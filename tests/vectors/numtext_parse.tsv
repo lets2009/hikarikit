@@ -1,0 +1,821 @@
+# 数値の読み書き（numtext） の正解表（docs/numtext-design.md）。数字のゆれを読む。parse.amount は a=文字列 b=端数処理(0 切り捨て 1 四捨五入 2 切り上げ 3 銀行型)、parse.fixed は a=文字列 b=小数点以下の桁数 c=端数処理
+# 金額の形（符号・かっこ・通貨記号・円・桁区切り・全角・万 億 兆 千 百 十）と、桁数の上限・形の誤り（!PARSE）・範囲（!RANGE）の境目
+# tools/gen_numtext_vectors.py で生成（手本は tools/numtext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
+fn	a	b	c	d	e	f	expected
+numtext.parse.amount	0	1					0
+numtext.parse.amount	1	1					1
+numtext.parse.amount	7	1					7
+numtext.parse.amount	10	1					10
+numtext.parse.amount	999	1					999
+numtext.parse.amount	1,000	1					1000
+numtext.parse.amount	1000	1					1000
+numtext.parse.amount	1,234	1					1234
+numtext.parse.amount	1,234,567	1					1234567
+numtext.parse.amount	1234567	1					1234567
+numtext.parse.amount	12,345,678,901,234	1					12345678901234
+numtext.parse.amount	999,999,999,999,999	1					999999999999999
+numtext.parse.amount	1,000,000,000,000,000	1					!RANGE
+numtext.parse.amount	999999999999999	1					999999999999999
+numtext.parse.amount	1000000000000000	1					!RANGE
+numtext.parse.amount	000123	1					123
+numtext.parse.amount	0,000	1					0
+numtext.parse.amount	00	1					0
+numtext.parse.amount	-0	1					0
+numtext.parse.amount	+0	1					0
+numtext.parse.amount	-1	1					-1
+numtext.parse.amount	+1	1					1
+numtext.parse.amount	-1,234	1					-1234
+numtext.parse.amount	+1,234	1					1234
+numtext.parse.amount	▲1,234	1					-1234
+numtext.parse.amount	△1,234	1					-1234
+numtext.parse.amount	▲0	1					0
+numtext.parse.amount	(1,234)	1					-1234
+numtext.parse.amount	(0)	1					0
+numtext.parse.amount	( 1,234 )	1					-1234
+numtext.parse.amount	（１，２３４）	1					-1234
+numtext.parse.amount	¥1,234	1					1234
+numtext.parse.amount	￥1,234	1					1234
+numtext.parse.amount	¥ 1,234	1					1234
+numtext.parse.amount	1,234円	1					1234
+numtext.parse.amount	1,234 円	1					1234
+numtext.parse.amount	¥1,234,567	1					1234567
+numtext.parse.amount	¥-1,234	1					-1234
+numtext.parse.amount	-¥1,234	1					-1234
+numtext.parse.amount	▲¥1,234	1					-1234
+numtext.parse.amount	¥▲1,234	1					-1234
+numtext.parse.amount	(¥1,234)	1					-1234
+numtext.parse.amount	-1,234円	1					-1234
+numtext.parse.amount	　¥1,234　	1					1234
+numtext.parse.amount	 1,234 	1					1234
+numtext.parse.amount	１，２３４	1					1234
+numtext.parse.amount	１２３４円	1					1234
+numtext.parse.amount	０	1					0
+numtext.parse.amount	１２,３４５	1					12345
+numtext.parse.amount	−1,234	1					-1234
+numtext.parse.amount	－1,234	1					-1234
+numtext.parse.amount	＋1,234	1					1234
+numtext.parse.amount	１，２３４．５６	1					1235
+numtext.parse.amount	1,234.5	0					1234
+numtext.parse.amount	1,234.5	1					1235
+numtext.parse.amount	1,234.5	2					1235
+numtext.parse.amount	1,234.5	3					1234
+numtext.parse.amount	1,234.4	0					1234
+numtext.parse.amount	1,234.4	1					1234
+numtext.parse.amount	1,234.4	2					1235
+numtext.parse.amount	1,234.4	3					1234
+numtext.parse.amount	1,234.5円	0					1234
+numtext.parse.amount	1,234.5円	1					1235
+numtext.parse.amount	1,234.5円	2					1235
+numtext.parse.amount	1,234.5円	3					1234
+numtext.parse.amount	2.5	0					2
+numtext.parse.amount	2.5	1					3
+numtext.parse.amount	2.5	2					3
+numtext.parse.amount	2.5	3					2
+numtext.parse.amount	3.5	0					3
+numtext.parse.amount	3.5	1					4
+numtext.parse.amount	3.5	2					4
+numtext.parse.amount	3.5	3					4
+numtext.parse.amount	-2.5	0					-2
+numtext.parse.amount	-2.5	1					-3
+numtext.parse.amount	-2.5	2					-3
+numtext.parse.amount	-2.5	3					-2
+numtext.parse.amount	-3.5	0					-3
+numtext.parse.amount	-3.5	1					-4
+numtext.parse.amount	-3.5	2					-4
+numtext.parse.amount	-3.5	3					-4
+numtext.parse.amount	0.5	0					0
+numtext.parse.amount	0.5	1					1
+numtext.parse.amount	0.5	2					1
+numtext.parse.amount	0.5	3					0
+numtext.parse.amount	0.4	0					0
+numtext.parse.amount	0.4	1					0
+numtext.parse.amount	0.4	2					1
+numtext.parse.amount	0.4	3					0
+numtext.parse.amount	-0.5	0					0
+numtext.parse.amount	-0.5	1					-1
+numtext.parse.amount	-0.5	2					-1
+numtext.parse.amount	-0.5	3					0
+numtext.parse.amount	0.4999	0					0
+numtext.parse.amount	0.4999	1					0
+numtext.parse.amount	0.4999	2					1
+numtext.parse.amount	0.4999	3					0
+numtext.parse.amount	1.4999	0					1
+numtext.parse.amount	1.4999	1					1
+numtext.parse.amount	1.4999	2					2
+numtext.parse.amount	1.4999	3					1
+numtext.parse.amount	1.5001	0					1
+numtext.parse.amount	1.5001	1					2
+numtext.parse.amount	1.5001	2					2
+numtext.parse.amount	1.5001	3					2
+numtext.parse.amount	2.5000	0					2
+numtext.parse.amount	2.5000	1					3
+numtext.parse.amount	2.5000	2					3
+numtext.parse.amount	2.5000	3					2
+numtext.parse.amount	1,234.567	0					1234
+numtext.parse.amount	1,234.567	1					1235
+numtext.parse.amount	1,234.567	2					1235
+numtext.parse.amount	1,234.567	3					1235
+numtext.parse.amount	0.000001	0					0
+numtext.parse.amount	0.000001	1					0
+numtext.parse.amount	0.000001	2					1
+numtext.parse.amount	0.000001	3					0
+numtext.parse.amount	0.0000009	0					!RANGE
+numtext.parse.amount	0.0000009	1					!RANGE
+numtext.parse.amount	0.0000009	2					!RANGE
+numtext.parse.amount	0.0000009	3					!RANGE
+numtext.parse.amount	1.0000001	0					!RANGE
+numtext.parse.amount	1.0000001	1					!RANGE
+numtext.parse.amount	1.0000001	2					!RANGE
+numtext.parse.amount	1.0000001	3					!RANGE
+numtext.parse.amount	1万	1					10000
+numtext.parse.amount	1.2万	0					12000
+numtext.parse.amount	1.2万	1					12000
+numtext.parse.amount	1.2万	2					12000
+numtext.parse.amount	1.2万	3					12000
+numtext.parse.amount	1.23万	0					12300
+numtext.parse.amount	1.23万	1					12300
+numtext.parse.amount	1.23万	2					12300
+numtext.parse.amount	1.23万	3					12300
+numtext.parse.amount	1.2345万	0					12345
+numtext.parse.amount	1.2345万	1					12345
+numtext.parse.amount	1.2345万	2					12345
+numtext.parse.amount	1.2345万	3					12345
+numtext.parse.amount	1.23456万	0					12345
+numtext.parse.amount	1.23456万	1					12346
+numtext.parse.amount	1.23456万	2					12346
+numtext.parse.amount	1.23456万	3					12346
+numtext.parse.amount	0.5万	0					5000
+numtext.parse.amount	0.5万	1					5000
+numtext.parse.amount	0.5万	2					5000
+numtext.parse.amount	0.5万	3					5000
+numtext.parse.amount	0.00005万	0					0
+numtext.parse.amount	0.00005万	1					1
+numtext.parse.amount	0.00005万	2					1
+numtext.parse.amount	0.00005万	3					0
+numtext.parse.amount	10万	1					100000
+numtext.parse.amount	3億	1					300000000
+numtext.parse.amount	3億5千万	1					350000000
+numtext.parse.amount	3億5,000万	1					350000000
+numtext.parse.amount	3億5,000万円	1					350000000
+numtext.parse.amount	3億5千万円	1					350000000
+numtext.parse.amount	1億2,345万6,789	1					123456789
+numtext.parse.amount	1億2345万6789	1					123456789
+numtext.parse.amount	1兆	1					1000000000000
+numtext.parse.amount	1兆2千億	1					1200000000000
+numtext.parse.amount	1兆2,000億	1					1200000000000
+numtext.parse.amount	1兆2億3万4千5百6十7	1					1000200034567
+numtext.parse.amount	9兆	1					9000000000000
+numtext.parse.amount	5千	1					5000
+numtext.parse.amount	千	1					1000
+numtext.parse.amount	百	1					100
+numtext.parse.amount	十	1					10
+numtext.parse.amount	千万	1					10000000
+numtext.parse.amount	百万	1					1000000
+numtext.parse.amount	十万	1					100000
+numtext.parse.amount	一	1					!PARSE
+numtext.parse.amount	3千万円	1					30000000
+numtext.parse.amount	1.5千万	0					15000000
+numtext.parse.amount	1.5千万	1					15000000
+numtext.parse.amount	1.5千万	2					15000000
+numtext.parse.amount	1.5千万	3					15000000
+numtext.parse.amount	1.5千	0					1500
+numtext.parse.amount	1.5千	1					1500
+numtext.parse.amount	1.5千	2					1500
+numtext.parse.amount	1.5千	3					1500
+numtext.parse.amount	2.5百	0					250
+numtext.parse.amount	2.5百	1					250
+numtext.parse.amount	2.5百	2					250
+numtext.parse.amount	2.5百	3					250
+numtext.parse.amount	5千3百	1					5300
+numtext.parse.amount	5千3百2十1	1					5321
+numtext.parse.amount	5千3	1					5003
+numtext.parse.amount	5千300	1					5300
+numtext.parse.amount	1,234万5,678	1					12345678
+numtext.parse.amount	1,234万	1					12340000
+numtext.parse.amount	123兆	1					123000000000000
+numtext.parse.amount	999兆9,999億9,999万9,999	1					999999999999999
+numtext.parse.amount	1000兆	1					!RANGE
+numtext.parse.amount	1,000兆	1					!RANGE
+numtext.parse.amount	9,999兆	1					!RANGE
+numtext.parse.amount	999兆9,999億9,999万9,999.5	0					999999999999999
+numtext.parse.amount	999兆9,999億9,999万9,999.5	1					!RANGE
+numtext.parse.amount	999兆9,999億9,999万9,999.5	2					!RANGE
+numtext.parse.amount	999兆9,999億9,999万9,999.5	3					!RANGE
+numtext.parse.amount	999兆9,999億9,999万9,999.4	0					999999999999999
+numtext.parse.amount	999兆9,999億9,999万9,999.4	1					999999999999999
+numtext.parse.amount	999兆9,999億9,999万9,999.4	2					!RANGE
+numtext.parse.amount	999兆9,999億9,999万9,999.4	3					999999999999999
+numtext.parse.amount	▲1.2万	0					-12000
+numtext.parse.amount	▲1.2万	1					-12000
+numtext.parse.amount	▲1.2万	2					-12000
+numtext.parse.amount	▲1.2万	3					-12000
+numtext.parse.amount	(1.2万)	0					-12000
+numtext.parse.amount	(1.2万)	1					-12000
+numtext.parse.amount	(1.2万)	2					-12000
+numtext.parse.amount	(1.2万)	3					-12000
+numtext.parse.amount	¥1.2万	0					12000
+numtext.parse.amount	¥1.2万	1					12000
+numtext.parse.amount	¥1.2万	2					12000
+numtext.parse.amount	¥1.2万	3					12000
+numtext.parse.amount	-3億5千万	1					-350000000
+numtext.parse.amount	１．２万	1					12000
+numtext.parse.amount	３億５，０００万	1					350000000
+numtext.parse.amount		1					!PARSE
+numtext.parse.amount	 	1					!PARSE
+numtext.parse.amount	　	1					!PARSE
+numtext.parse.amount	abc	1					!PARSE
+numtext.parse.amount	円	1					!PARSE
+numtext.parse.amount	¥	1					!PARSE
+numtext.parse.amount	¥円	1					!PARSE
+numtext.parse.amount	▲	1					!PARSE
+numtext.parse.amount	-	1					!PARSE
+numtext.parse.amount	+	1					!PARSE
+numtext.parse.amount	()	1					!PARSE
+numtext.parse.amount	(	1					!PARSE
+numtext.parse.amount	)	1					!PARSE
+numtext.parse.amount	1,23	1					!PARSE
+numtext.parse.amount	1,2345	1					!PARSE
+numtext.parse.amount	12,34,567	1					!PARSE
+numtext.parse.amount	,123	1					!PARSE
+numtext.parse.amount	1,	1					!PARSE
+numtext.parse.amount	1,,234	1					!PARSE
+numtext.parse.amount	1,23,456	1					!PARSE
+numtext.parse.amount	1234,567	1					!PARSE
+numtext.parse.amount	1.	0					!PARSE
+numtext.parse.amount	1.	1					!PARSE
+numtext.parse.amount	1.	2					!PARSE
+numtext.parse.amount	1.	3					!PARSE
+numtext.parse.amount	.5	0					!PARSE
+numtext.parse.amount	.5	1					!PARSE
+numtext.parse.amount	.5	2					!PARSE
+numtext.parse.amount	.5	3					!PARSE
+numtext.parse.amount	1..2	0					!PARSE
+numtext.parse.amount	1..2	1					!PARSE
+numtext.parse.amount	1..2	2					!PARSE
+numtext.parse.amount	1..2	3					!PARSE
+numtext.parse.amount	1.2.3	0					!PARSE
+numtext.parse.amount	1.2.3	1					!PARSE
+numtext.parse.amount	1.2.3	2					!PARSE
+numtext.parse.amount	1.2.3	3					!PARSE
+numtext.parse.amount	1,234.5,6	0					!PARSE
+numtext.parse.amount	1,234.5,6	1					!PARSE
+numtext.parse.amount	1,234.5,6	2					!PARSE
+numtext.parse.amount	1,234.5,6	3					!PARSE
+numtext.parse.amount	1.2,345	0					!PARSE
+numtext.parse.amount	1.2,345	1					!PARSE
+numtext.parse.amount	1.2,345	2					!PARSE
+numtext.parse.amount	1.2,345	3					!PARSE
+numtext.parse.amount	¥1,234円	1					!PARSE
+numtext.parse.amount	--1	1					!PARSE
+numtext.parse.amount	-+1	1					!PARSE
+numtext.parse.amount	(-1)	1					!PARSE
+numtext.parse.amount	(1	1					!PARSE
+numtext.parse.amount	1)	1					!PARSE
+numtext.parse.amount	-(1)	1					!PARSE
+numtext.parse.amount	1-	1					!PARSE
+numtext.parse.amount	1 234	1					!PARSE
+numtext.parse.amount	1 2	1					!PARSE
+numtext.parse.amount	1e3	1					!PARSE
+numtext.parse.amount	1E3	1					!PARSE
+numtext.parse.amount	0x10	1					!PARSE
+numtext.parse.amount	万	1					!PARSE
+numtext.parse.amount	億	1					!PARSE
+numtext.parse.amount	兆	1					!PARSE
+numtext.parse.amount	億万	1					!PARSE
+numtext.parse.amount	万億	1					!PARSE
+numtext.parse.amount	万万	1					!PARSE
+numtext.parse.amount	3万万	1					!PARSE
+numtext.parse.amount	3万2億	1					!PARSE
+numtext.parse.amount	1万1万	1					!PARSE
+numtext.parse.amount	千千	1					!PARSE
+numtext.parse.amount	5百3千	1					!PARSE
+numtext.parse.amount	3百5千	1					!PARSE
+numtext.parse.amount	5千3千	1					!PARSE
+numtext.parse.amount	1十百	1					!PARSE
+numtext.parse.amount	百千	1					!PARSE
+numtext.parse.amount	十百	1					!PARSE
+numtext.parse.amount	1万千万	1					!PARSE
+numtext.parse.amount	1,23万	1					!PARSE
+numtext.parse.amount	1.万	0					!PARSE
+numtext.parse.amount	1.万	1					!PARSE
+numtext.parse.amount	1.万	2					!PARSE
+numtext.parse.amount	1.万	3					!PARSE
+numtext.parse.amount	.5万	0					!PARSE
+numtext.parse.amount	.5万	1					!PARSE
+numtext.parse.amount	.5万	2					!PARSE
+numtext.parse.amount	.5万	3					!PARSE
+numtext.parse.amount	万1	1					!PARSE
+numtext.parse.amount	3億万	1					!PARSE
+numtext.parse.amount	3 億	1					!PARSE
+numtext.parse.amount	3億 5千万	1					!PARSE
+numtext.parse.amount	1千 2百	1					!PARSE
+numtext.parse.amount	三万	1					!PARSE
+numtext.parse.amount	1万円円	1					!PARSE
+numtext.parse.amount	1万￥	1					!PARSE
+numtext.parse.amount	円1	1					!PARSE
+numtext.parse.amount	¥1円	1					!PARSE
+numtext.parse.amount	2,5	1					!PARSE
+numtext.parse.amount	1２3	1					123
+numtext.parse.amount	1,234x	1					!PARSE
+numtext.parse.amount	x1,234	1					!PARSE
+numtext.parse.amount	1,000,000,000,000,000円	1					!RANGE
+numtext.parse.amount	1000000000000000円	1					!RANGE
+numtext.parse.amount	9999999999999999	1					!RANGE
+numtext.parse.amount	1234567890123456789	1					!RANGE
+numtext.parse.amount	1234567890123456789012	1					!RANGE
+numtext.parse.amount	12345678901234567	1					!RANGE
+numtext.parse.amount	1.1234567	0					!RANGE
+numtext.parse.amount	1.1234567	1					!RANGE
+numtext.parse.amount	1.1234567	2					!RANGE
+numtext.parse.amount	1.1234567	3					!RANGE
+numtext.parse.amount	1.1234567万	0					!RANGE
+numtext.parse.amount	1.1234567万	1					!RANGE
+numtext.parse.amount	1.1234567万	2					!RANGE
+numtext.parse.amount	1.1234567万	3					!RANGE
+numtext.parse.amount	0.0000001	0					!RANGE
+numtext.parse.amount	0.0000001	1					!RANGE
+numtext.parse.amount	0.0000001	2					!RANGE
+numtext.parse.amount	0.0000001	3					!RANGE
+numtext.parse.amount	0.0000000000001万	0					!RANGE
+numtext.parse.amount	0.0000000000001万	1					!RANGE
+numtext.parse.amount	0.0000000000001万	2					!RANGE
+numtext.parse.amount	0.0000000000001万	3					!RANGE
+numtext.parse.amount	1000000000000000.4	0					!RANGE
+numtext.parse.amount	1000000000000000.4	1					!RANGE
+numtext.parse.amount	1000000000000000.4	2					!RANGE
+numtext.parse.amount	1000000000000000.4	3					!RANGE
+numtext.parse.amount	999999999999999.5	0					999999999999999
+numtext.parse.amount	999999999999999.5	1					!RANGE
+numtext.parse.amount	999999999999999.5	2					!RANGE
+numtext.parse.amount	999999999999999.5	3					!RANGE
+numtext.parse.amount	999999999999999.4	0					999999999999999
+numtext.parse.amount	999999999999999.4	1					999999999999999
+numtext.parse.amount	999999999999999.4	2					!RANGE
+numtext.parse.amount	999999999999999.4	3					999999999999999
+numtext.parse.amount	-999999999999999.5	0					-999999999999999
+numtext.parse.amount	-999999999999999.5	1					!RANGE
+numtext.parse.amount	-999999999999999.5	2					!RANGE
+numtext.parse.amount	-999999999999999.5	3					!RANGE
+numtext.parse.amount	9000000000000000	1					!RANGE
+numtext.parse.amount	9999兆	1					!RANGE
+numtext.parse.amount	1京	1					!PARSE
+numtext.parse.amount	10000兆	1					!RANGE
+numtext.parse.amount	1,234\t	1					!PARSE
+numtext.parse.amount	\t1,234	1					!PARSE
+numtext.parse.amount	1,234\n	1					!PARSE
+numtext.parse.amount	1,234\r	1					!PARSE
+numtext.parse.amount	1\\	1					!PARSE
+numtext.parse.amount	1\x	1					!PARSE
+numtext.parse.amount	\1	1					!PARSE
+numtext.parse.amount	1,23\n4	1					!PARSE
+numtext.parse.amount	1	4					!INVALID
+numtext.parse.amount	1	-1					!INVALID
+numtext.parse.amount	x	9					!INVALID
+numtext.parse.amount	11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111	1					!PARSE
+numtext.parse.amount	1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111	1					!RANGE
+numtext.parse.amount	0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000	1					!RANGE
+numtext.parse.amount	111111111111111111	1					!RANGE
+numtext.parse.amount	000000000000000001	1					1
+numtext.parse.amount	0000000000000000001	1					!RANGE
+numtext.parse.amount	1,000000000000000	1					!PARSE
+numtext.parse.amount	▲５８０，８７２	1					-580872
+numtext.parse.amount	(460)	1					-460
+numtext.parse.amount	650074752697452	1					650074752697452
+numtext.parse.amount	￥946	1					946
+numtext.parse.amount	(￥２０４，８４０)	1					-204840
+numtext.parse.amount	５３０，１５６円	1					530156
+numtext.parse.amount	￥160,271,494,192,922	1					160271494192922
+numtext.parse.amount	▲￥324,379,104,305,126	1					-324379104305126
+numtext.parse.amount	-930,624,094,388,764	1					-930624094388764
+numtext.parse.amount	¥3,451,081,162	1					3451081162
+numtext.parse.amount	-８５６５４７７８０８２３０３７	1					-856547780823037
+numtext.parse.amount	¥309,766,715,909,606	1					309766715909606
+numtext.parse.amount	▲301円	1					-301
+numtext.parse.amount	△5,897,961,776	1					-5897961776
+numtext.parse.amount	￥４９４，９２４	1					494924
+numtext.parse.amount	-￥781,066	1					-781066
+numtext.parse.amount	-667,076,570,734,429	1					-667076570734429
+numtext.parse.amount	１５７，３５９，９１１，７２７，０７１円	1					157359911727071
+numtext.parse.amount	￥562,127	1					562127
+numtext.parse.amount	△2,984,624,456	1					-2984624456
+numtext.parse.amount	８１６５６１９７８７	1					8165619787
+numtext.parse.amount	-¥777	1					-777
+numtext.parse.amount	▲￥916,678	1					-916678
+numtext.parse.amount	１９６，３６３，９７１，４４５，９８２	1					196363971445982
+numtext.parse.amount	¥50,384,324,591,214	1					50384324591214
+numtext.parse.amount	▲9,075,035,251	1					-9075035251
+numtext.parse.amount	759,003	1					759003
+numtext.parse.amount	￥964	1					964
+numtext.parse.amount	７７１	1					771
+numtext.parse.amount	△¥659,137,246,458,280	1					-659137246458280
+numtext.parse.amount	￥５８３，３４４，９４４，４５３，６９９	1					583344944453699
+numtext.parse.amount	△¥758,972,553,134,478	1					-758972553134478
+numtext.parse.amount	３０２，２２０，９９２，０７９，２８６円	1					302220992079286
+numtext.parse.amount	¥３０４，８０２	1					304802
+numtext.parse.amount	２２円	1					22
+numtext.parse.amount	-151,318	1					-151318
+numtext.parse.amount	２６６６７５６２１８５７３６５	1					266675621857365
+numtext.parse.amount	615	1					615
+numtext.parse.amount	(¥4,586,360,969)	1					-4586360969
+numtext.parse.amount	(7897840599円)	1					-7897840599
+numtext.parse.amount	△430,354円	1					-430354
+numtext.parse.amount	¥６，７０９，６８４，０３９	1					6709684039
+numtext.parse.amount	719920	1					719920
+numtext.parse.amount	944,454	1					944454
+numtext.parse.amount	￥１，５４８，７０５，９７４	1					1548705974
+numtext.parse.amount	667,421	1					667421
+numtext.parse.amount	403,264	1					403264
+numtext.parse.amount	９０７４３９３８６７６４１８６	1					907439386764186
+numtext.parse.amount	336,952円	1					336952
+numtext.parse.amount	¥175,220	1					175220
+numtext.parse.amount	-913,120,830,978,854	1					-913120830978854
+numtext.parse.amount	１８６９１０５８８６	1					1869105886
+numtext.parse.amount	３３１１３６０００６円	1					3311360006
+numtext.parse.amount	490	1					490
+numtext.parse.amount	(２５３，１１８)	1					-253118
+numtext.parse.amount	292,607,128,522,300	1					292607128522300
+numtext.parse.amount	▲¥413771	1					-413771
+numtext.parse.amount	8,366,893,816円	1					8366893816
+numtext.parse.amount	¥518,663,913,240,248	1					518663913240248
+numtext.parse.amount	▲￥988	1					-988
+numtext.parse.amount	▲364,469	1					-364469
+numtext.parse.amount	613,288,026,040,255	1					613288026040255
+numtext.parse.amount	-156,001	1					-156001
+numtext.parse.amount	-603,867,171,524,686	1					-603867171524686
+numtext.parse.amount	-￥８０８	1					-808
+numtext.parse.amount	(¥484)	1					-484
+numtext.parse.amount	-950円	1					-950
+numtext.parse.amount	629	1					629
+numtext.parse.amount	(204)	1					-204
+numtext.parse.amount	△4,976,114,722	1					-4976114722
+numtext.parse.amount	4,630兆5,339億2,726万463	1					!RANGE
+numtext.parse.amount	257兆7,801億8887万4,346	1					257780188874346
+numtext.parse.amount	5308兆1,356億1358万9,786	1					!RANGE
+numtext.parse.amount	7203兆3,188億3311万2798円	1					!RANGE
+numtext.parse.amount	6028兆5349億8,868万4,348	1					!RANGE
+numtext.parse.amount	1073兆7,703億6,020万6,051円	1					!RANGE
+numtext.parse.amount	5,486兆1,950億3104万6,565	1					!RANGE
+numtext.parse.amount	8873兆30億106万1,247	1					!RANGE
+numtext.parse.amount	4715兆5,501億9347万1,836	1					!RANGE
+numtext.parse.amount	3,327兆2290億8,390万9839円	1					!RANGE
+numtext.parse.amount	2,800兆5415億9644万3,117円	1					!RANGE
+numtext.parse.amount	3127兆3093億3938万6,912円	1					!RANGE
+numtext.parse.amount	1,623兆8451億7,087万9741円	1					!RANGE
+numtext.parse.amount	5322兆8,750億4,613万5722	1					!RANGE
+numtext.parse.amount	9,620兆6327億4,832万7216	1					!RANGE
+numtext.parse.amount	8,956兆4882億3,753万1,090	1					!RANGE
+numtext.parse.amount	2040兆3650億6302万714円	1					!RANGE
+numtext.parse.amount	918兆9353億4,904万3363円	1					918935349043363
+numtext.parse.amount	7018兆2,377億722万8806円	1					!RANGE
+numtext.parse.amount	133兆2,058億3,317万3251	1					133205833173251
+numtext.parse.amount	3,185兆8,834億5714万963	1					!RANGE
+numtext.parse.amount	6,295兆6,836億589万3,163	1					!RANGE
+numtext.parse.amount	8,673兆1,032億4,274万8,913	1					!RANGE
+numtext.parse.amount	2228兆6,119億3,648万9,001	1					!RANGE
+numtext.parse.amount	6,515兆3,682億4,183万1278	1					!RANGE
+numtext.parse.amount	9688兆7380億7145万9,743円	1					!RANGE
+numtext.parse.amount	3,944兆7477億4,558万8,820円	1					!RANGE
+numtext.parse.amount	8,491兆7,685億4289万2072	1					!RANGE
+numtext.parse.amount	2,447兆7,731億9,094万158	1					!RANGE
+numtext.parse.amount	7,999兆6552億5,599万715円	1					!RANGE
+numtext.parse.amount	7,411兆592億1,064万1,982円	1					!RANGE
+numtext.parse.amount	3522兆8609億5517万1098	1					!RANGE
+numtext.parse.amount	2752兆7,712億3354万6,953円	1					!RANGE
+numtext.parse.amount	9,312兆9,589億7,835万1103	1					!RANGE
+numtext.parse.amount	4,157兆6,957億9071万4371円	1					!RANGE
+numtext.parse.amount	8,317兆1970億9405万9,324円	1					!RANGE
+numtext.parse.amount	6540兆7,391億6974万7,317円	1					!RANGE
+numtext.parse.amount	8,149兆4,170億4,735万2,971円	1					!RANGE
+numtext.parse.amount	5,809兆2691億4788万3,444	1					!RANGE
+numtext.parse.amount	2,935兆6579億1052万3,541	1					!RANGE
+numtext.parse.amount	8573兆3,428億6,386万7,906円	1					!RANGE
+numtext.parse.amount	3631兆2,127億8265万5,407円	1					!RANGE
+numtext.parse.amount	2,831兆9,121億6,537万520円	1					!RANGE
+numtext.parse.amount	881兆3547億6,413万4円	1					881354764130004
+numtext.parse.amount	9,047兆747億4,022万1,498円	1					!RANGE
+numtext.parse.amount	8922兆506億5299万1,004	1					!RANGE
+numtext.parse.amount	5263兆8,704億1,693万2,942円	1					!RANGE
+numtext.parse.amount	1420兆4,902億3,402万8,134円	1					!RANGE
+numtext.parse.amount	9056兆3,797億2,818万3680円	1					!RANGE
+numtext.parse.amount	887兆8,060億1,534万3925	1					887806015343925
+numtext.parse.fixed	0	0	1				0
+numtext.parse.fixed	0	2	1				0
+numtext.parse.fixed	1	0	1				1
+numtext.parse.fixed	1	2	1				100
+numtext.parse.fixed	12.345	0	0				12
+numtext.parse.fixed	12.345	0	1				12
+numtext.parse.fixed	12.345	0	2				13
+numtext.parse.fixed	12.345	0	3				12
+numtext.parse.fixed	12.345	1	0				123
+numtext.parse.fixed	12.345	1	1				123
+numtext.parse.fixed	12.345	1	2				124
+numtext.parse.fixed	12.345	1	3				123
+numtext.parse.fixed	12.345	2	0				1234
+numtext.parse.fixed	12.345	2	1				1235
+numtext.parse.fixed	12.345	2	2				1235
+numtext.parse.fixed	12.345	2	3				1234
+numtext.parse.fixed	12.345	3	0				12345
+numtext.parse.fixed	12.345	3	1				12345
+numtext.parse.fixed	12.345	3	2				12345
+numtext.parse.fixed	12.345	3	3				12345
+numtext.parse.fixed	12.345	6	0				12345000
+numtext.parse.fixed	12.345	6	1				12345000
+numtext.parse.fixed	12.345	6	2				12345000
+numtext.parse.fixed	12.345	6	3				12345000
+numtext.parse.fixed	12.345	9	0				12345000000
+numtext.parse.fixed	12.345	9	1				12345000000
+numtext.parse.fixed	12.345	9	2				12345000000
+numtext.parse.fixed	12.345	9	3				12345000000
+numtext.parse.fixed	12.3456	0	1				12
+numtext.parse.fixed	12.3456	2	1				1235
+numtext.parse.fixed	-12.345	0	1				-12
+numtext.parse.fixed	-12.345	2	1				-1235
+numtext.parse.fixed	▲12.345	0	1				-12
+numtext.parse.fixed	▲12.345	2	1				-1235
+numtext.parse.fixed	(12.345)	0	1				-12
+numtext.parse.fixed	(12.345)	2	1				-1235
+numtext.parse.fixed	¥1,234.56	0	1				1235
+numtext.parse.fixed	¥1,234.56	2	1				123456
+numtext.parse.fixed	1,234.56円	0	1				1235
+numtext.parse.fixed	1,234.56円	2	1				123456
+numtext.parse.fixed	１，２３４．５６７	0	1				1235
+numtext.parse.fixed	１，２３４．５６７	2	1				123457
+numtext.parse.fixed	0.001	0	1				0
+numtext.parse.fixed	0.001	2	1				0
+numtext.parse.fixed	0.0005	0	0				0
+numtext.parse.fixed	0.0005	0	1				0
+numtext.parse.fixed	0.0005	0	2				1
+numtext.parse.fixed	0.0005	0	3				0
+numtext.parse.fixed	0.0005	1	0				0
+numtext.parse.fixed	0.0005	1	1				0
+numtext.parse.fixed	0.0005	1	2				1
+numtext.parse.fixed	0.0005	1	3				0
+numtext.parse.fixed	0.0005	2	0				0
+numtext.parse.fixed	0.0005	2	1				0
+numtext.parse.fixed	0.0005	2	2				1
+numtext.parse.fixed	0.0005	2	3				0
+numtext.parse.fixed	0.0005	3	0				0
+numtext.parse.fixed	0.0005	3	1				1
+numtext.parse.fixed	0.0005	3	2				1
+numtext.parse.fixed	0.0005	3	3				0
+numtext.parse.fixed	0.0005	6	0				500
+numtext.parse.fixed	0.0005	6	1				500
+numtext.parse.fixed	0.0005	6	2				500
+numtext.parse.fixed	0.0005	6	3				500
+numtext.parse.fixed	0.0005	9	0				500000
+numtext.parse.fixed	0.0005	9	1				500000
+numtext.parse.fixed	0.0005	9	2				500000
+numtext.parse.fixed	0.0005	9	3				500000
+numtext.parse.fixed	0.0015	0	0				0
+numtext.parse.fixed	0.0015	0	1				0
+numtext.parse.fixed	0.0015	0	2				1
+numtext.parse.fixed	0.0015	0	3				0
+numtext.parse.fixed	0.0015	1	0				0
+numtext.parse.fixed	0.0015	1	1				0
+numtext.parse.fixed	0.0015	1	2				1
+numtext.parse.fixed	0.0015	1	3				0
+numtext.parse.fixed	0.0015	2	0				0
+numtext.parse.fixed	0.0015	2	1				0
+numtext.parse.fixed	0.0015	2	2				1
+numtext.parse.fixed	0.0015	2	3				0
+numtext.parse.fixed	0.0015	3	0				1
+numtext.parse.fixed	0.0015	3	1				2
+numtext.parse.fixed	0.0015	3	2				2
+numtext.parse.fixed	0.0015	3	3				2
+numtext.parse.fixed	0.0015	6	0				1500
+numtext.parse.fixed	0.0015	6	1				1500
+numtext.parse.fixed	0.0015	6	2				1500
+numtext.parse.fixed	0.0015	6	3				1500
+numtext.parse.fixed	0.0015	9	0				1500000
+numtext.parse.fixed	0.0015	9	1				1500000
+numtext.parse.fixed	0.0015	9	2				1500000
+numtext.parse.fixed	0.0015	9	3				1500000
+numtext.parse.fixed	0.0025	0	0				0
+numtext.parse.fixed	0.0025	0	1				0
+numtext.parse.fixed	0.0025	0	2				1
+numtext.parse.fixed	0.0025	0	3				0
+numtext.parse.fixed	0.0025	1	0				0
+numtext.parse.fixed	0.0025	1	1				0
+numtext.parse.fixed	0.0025	1	2				1
+numtext.parse.fixed	0.0025	1	3				0
+numtext.parse.fixed	0.0025	2	0				0
+numtext.parse.fixed	0.0025	2	1				0
+numtext.parse.fixed	0.0025	2	2				1
+numtext.parse.fixed	0.0025	2	3				0
+numtext.parse.fixed	0.0025	3	0				2
+numtext.parse.fixed	0.0025	3	1				3
+numtext.parse.fixed	0.0025	3	2				3
+numtext.parse.fixed	0.0025	3	3				2
+numtext.parse.fixed	0.0025	6	0				2500
+numtext.parse.fixed	0.0025	6	1				2500
+numtext.parse.fixed	0.0025	6	2				2500
+numtext.parse.fixed	0.0025	6	3				2500
+numtext.parse.fixed	0.0025	9	0				2500000
+numtext.parse.fixed	0.0025	9	1				2500000
+numtext.parse.fixed	0.0025	9	2				2500000
+numtext.parse.fixed	0.0025	9	3				2500000
+numtext.parse.fixed	-0.0025	0	0				0
+numtext.parse.fixed	-0.0025	0	1				0
+numtext.parse.fixed	-0.0025	0	2				-1
+numtext.parse.fixed	-0.0025	0	3				0
+numtext.parse.fixed	-0.0025	1	0				0
+numtext.parse.fixed	-0.0025	1	1				0
+numtext.parse.fixed	-0.0025	1	2				-1
+numtext.parse.fixed	-0.0025	1	3				0
+numtext.parse.fixed	-0.0025	2	0				0
+numtext.parse.fixed	-0.0025	2	1				0
+numtext.parse.fixed	-0.0025	2	2				-1
+numtext.parse.fixed	-0.0025	2	3				0
+numtext.parse.fixed	-0.0025	3	0				-2
+numtext.parse.fixed	-0.0025	3	1				-3
+numtext.parse.fixed	-0.0025	3	2				-3
+numtext.parse.fixed	-0.0025	3	3				-2
+numtext.parse.fixed	-0.0025	6	0				-2500
+numtext.parse.fixed	-0.0025	6	1				-2500
+numtext.parse.fixed	-0.0025	6	2				-2500
+numtext.parse.fixed	-0.0025	6	3				-2500
+numtext.parse.fixed	-0.0025	9	0				-2500000
+numtext.parse.fixed	-0.0025	9	1				-2500000
+numtext.parse.fixed	-0.0025	9	2				-2500000
+numtext.parse.fixed	-0.0025	9	3				-2500000
+numtext.parse.fixed	999999999999999999	0	1				999999999999999999
+numtext.parse.fixed	999999999999999999	2	1				!RANGE
+numtext.parse.fixed	1000000000000000000	0	1				!RANGE
+numtext.parse.fixed	1000000000000000000	2	1				!RANGE
+numtext.parse.fixed	999999999999999999.9	0	1				!RANGE
+numtext.parse.fixed	999999999999999999.9	2	1				!RANGE
+numtext.parse.fixed	99999999999999999.99	0	1				100000000000000000
+numtext.parse.fixed	99999999999999999.99	2	1				!RANGE
+numtext.parse.fixed	0.123456789012345678	0	1				0
+numtext.parse.fixed	0.123456789012345678	2	1				12
+numtext.parse.fixed	0.1234567890123456789	0	1				!RANGE
+numtext.parse.fixed	0.1234567890123456789	2	1				!RANGE
+numtext.parse.fixed	1234567890123456789	0	1				!RANGE
+numtext.parse.fixed	1234567890123456789	2	1				!RANGE
+numtext.parse.fixed	123456789012345678901234567890123456	0	1				!RANGE
+numtext.parse.fixed	123456789012345678901234567890123456	2	1				!RANGE
+numtext.parse.fixed	000000000000000000.5	0	1				1
+numtext.parse.fixed	000000000000000000.5	2	1				50
+numtext.parse.fixed	1.5	0	0				1
+numtext.parse.fixed	1.5	0	1				2
+numtext.parse.fixed	1.5	0	2				2
+numtext.parse.fixed	1.5	0	3				2
+numtext.parse.fixed	1.5	1	0				15
+numtext.parse.fixed	1.5	1	1				15
+numtext.parse.fixed	1.5	1	2				15
+numtext.parse.fixed	1.5	1	3				15
+numtext.parse.fixed	1.5	2	0				150
+numtext.parse.fixed	1.5	2	1				150
+numtext.parse.fixed	1.5	2	2				150
+numtext.parse.fixed	1.5	2	3				150
+numtext.parse.fixed	1.5	3	0				1500
+numtext.parse.fixed	1.5	3	1				1500
+numtext.parse.fixed	1.5	3	2				1500
+numtext.parse.fixed	1.5	3	3				1500
+numtext.parse.fixed	1.5	6	0				1500000
+numtext.parse.fixed	1.5	6	1				1500000
+numtext.parse.fixed	1.5	6	2				1500000
+numtext.parse.fixed	1.5	6	3				1500000
+numtext.parse.fixed	1.5	9	0				1500000000
+numtext.parse.fixed	1.5	9	1				1500000000
+numtext.parse.fixed	1.5	9	2				1500000000
+numtext.parse.fixed	1.5	9	3				1500000000
+numtext.parse.fixed	2.5	0	0				2
+numtext.parse.fixed	2.5	0	1				3
+numtext.parse.fixed	2.5	0	2				3
+numtext.parse.fixed	2.5	0	3				2
+numtext.parse.fixed	2.5	1	0				25
+numtext.parse.fixed	2.5	1	1				25
+numtext.parse.fixed	2.5	1	2				25
+numtext.parse.fixed	2.5	1	3				25
+numtext.parse.fixed	2.5	2	0				250
+numtext.parse.fixed	2.5	2	1				250
+numtext.parse.fixed	2.5	2	2				250
+numtext.parse.fixed	2.5	2	3				250
+numtext.parse.fixed	2.5	3	0				2500
+numtext.parse.fixed	2.5	3	1				2500
+numtext.parse.fixed	2.5	3	2				2500
+numtext.parse.fixed	2.5	3	3				2500
+numtext.parse.fixed	2.5	6	0				2500000
+numtext.parse.fixed	2.5	6	1				2500000
+numtext.parse.fixed	2.5	6	2				2500000
+numtext.parse.fixed	2.5	6	3				2500000
+numtext.parse.fixed	2.5	9	0				2500000000
+numtext.parse.fixed	2.5	9	1				2500000000
+numtext.parse.fixed	2.5	9	2				2500000000
+numtext.parse.fixed	2.5	9	3				2500000000
+numtext.parse.fixed	-1.5	0	1				-2
+numtext.parse.fixed	-1.5	2	1				-150
+numtext.parse.fixed	-2.5	0	0				-2
+numtext.parse.fixed	-2.5	0	1				-3
+numtext.parse.fixed	-2.5	0	2				-3
+numtext.parse.fixed	-2.5	0	3				-2
+numtext.parse.fixed	-2.5	1	0				-25
+numtext.parse.fixed	-2.5	1	1				-25
+numtext.parse.fixed	-2.5	1	2				-25
+numtext.parse.fixed	-2.5	1	3				-25
+numtext.parse.fixed	-2.5	2	0				-250
+numtext.parse.fixed	-2.5	2	1				-250
+numtext.parse.fixed	-2.5	2	2				-250
+numtext.parse.fixed	-2.5	2	3				-250
+numtext.parse.fixed	-2.5	3	0				-2500
+numtext.parse.fixed	-2.5	3	1				-2500
+numtext.parse.fixed	-2.5	3	2				-2500
+numtext.parse.fixed	-2.5	3	3				-2500
+numtext.parse.fixed	-2.5	6	0				-2500000
+numtext.parse.fixed	-2.5	6	1				-2500000
+numtext.parse.fixed	-2.5	6	2				-2500000
+numtext.parse.fixed	-2.5	6	3				-2500000
+numtext.parse.fixed	-2.5	9	0				-2500000000
+numtext.parse.fixed	-2.5	9	1				-2500000000
+numtext.parse.fixed	-2.5	9	2				-2500000000
+numtext.parse.fixed	-2.5	9	3				-2500000000
+numtext.parse.fixed	100	0	1				100
+numtext.parse.fixed	100	2	1				10000
+numtext.parse.fixed	1,000	0	1				1000
+numtext.parse.fixed	1,000	2	1				100000
+numtext.parse.fixed	0.00	0	1				0
+numtext.parse.fixed	0.00	2	1				0
+numtext.parse.fixed	1.00	0	1				1
+numtext.parse.fixed	1.00	2	1				100
+numtext.parse.fixed	1.10	0	1				1
+numtext.parse.fixed	1.10	2	1				110
+numtext.parse.fixed	10.0	0	1				10
+numtext.parse.fixed	10.0	2	1				1000
+numtext.parse.fixed		0	1				!PARSE
+numtext.parse.fixed		2	1				!PARSE
+numtext.parse.fixed	abc	0	1				!PARSE
+numtext.parse.fixed	abc	2	1				!PARSE
+numtext.parse.fixed	1,23	0	1				!PARSE
+numtext.parse.fixed	1,23	2	1				!PARSE
+numtext.parse.fixed	1.	0	1				!PARSE
+numtext.parse.fixed	1.	2	1				!PARSE
+numtext.parse.fixed	.5	0	1				!PARSE
+numtext.parse.fixed	.5	2	1				!PARSE
+numtext.parse.fixed	1..2	0	1				!PARSE
+numtext.parse.fixed	1..2	2	1				!PARSE
+numtext.parse.fixed	1万	0	1				!PARSE
+numtext.parse.fixed	1万	2	1				!PARSE
+numtext.parse.fixed	1,234.5.6	0	1				!PARSE
+numtext.parse.fixed	1,234.5.6	2	1				!PARSE
+numtext.parse.fixed	(1	0	1				!PARSE
+numtext.parse.fixed	(1	2	1				!PARSE
+numtext.parse.fixed	¥円	0	1				!PARSE
+numtext.parse.fixed	¥円	2	1				!PARSE
+numtext.parse.fixed	-	0	1				!PARSE
+numtext.parse.fixed	-	2	1				!PARSE
+numtext.parse.fixed	1	10	1				!INVALID
+numtext.parse.fixed	1	-1	1				!INVALID
+numtext.parse.fixed	1	2	4				!INVALID
+numtext.parse.fixed	x	10	1				!INVALID
+numtext.parse.fixed	x	-1	1				!INVALID
+numtext.parse.fixed	x	2	4				!INVALID
+numtext.parse.fixed	5824951.366	2	2				582495137
+numtext.parse.fixed	1	2	2				100
+numtext.parse.fixed	307634620864340.2	2	3				30763462086434020
+numtext.parse.fixed	779010866970613.783248279	8	1				!RANGE
+numtext.parse.fixed	66.11561504514	1	0				661
+numtext.parse.fixed	137.8485	7	0				1378485000
+numtext.parse.fixed	8007325135786.41884	4	1				80073251357864188
+numtext.parse.fixed	6140917034.6459924	1	1				61409170346
+numtext.parse.fixed	627.7397085399	4	1				6277397
+numtext.parse.fixed	249077	0	1				249077
+numtext.parse.fixed	2190528568.4620	8	1				219052856846200000
+numtext.parse.fixed	285316958092909.26056175	7	0				!RANGE
+numtext.parse.fixed	157708958.469417	4	3				1577089584694
+numtext.parse.fixed	53757867174.54708455	1	2				537578671746
+numtext.parse.fixed	2643281.16234360500	9	1				2643281162343605
+numtext.parse.fixed	85872804363176.244	7	2				!RANGE
+numtext.parse.fixed	880414136702775.70	9	2				!RANGE
+numtext.parse.fixed	127660656899.055289	0	2				127660656900
+numtext.parse.fixed	1341434376894.112	4	2				13414343768941120
+numtext.parse.fixed	80621	6	3				80621000000
+numtext.parse.fixed	718.818	3	1				718818
+numtext.parse.fixed	60178092248.57765	2	2				6017809224858
+numtext.parse.fixed	91128779752208.738473	0	2				91128779752209
+numtext.parse.fixed	29413109128.8053888311	6	2				29413109128805389
+numtext.parse.fixed	873772.5742140947	2	3				87377257
+numtext.parse.fixed	33.780994580850	4	1				337810
+numtext.parse.fixed	6865515096684.5302731103	6	0				!RANGE
+numtext.parse.fixed	508302.289	6	0				508302289000
+numtext.parse.fixed	286922114.7218	8	3				28692211472180000
+numtext.parse.fixed	54692.4146	2	0				5469241
+numtext.parse.fixed	5951.8992963	7	1				59518992963
+numtext.parse.fixed	36309149616688.332472862	3	0				36309149616688332
+numtext.parse.fixed	7382653756.331810195923	5	2				738265375633182
+numtext.parse.fixed	822.7	6	1				822700000
+numtext.parse.fixed	264109857657.71290	4	2				2641098576577129
+numtext.parse.fixed	48885024.9044670	7	0				488850249044670
+numtext.parse.fixed	653071934.4	2	1				65307193440
+numtext.parse.fixed	69005106.1	5	3				6900510610000
+numtext.parse.fixed	1999858606.42932128283	0	2				1999858607
+numtext.parse.fixed	454950647.7640301210	4	2				4549506477641
+numtext.parse.amount	1,a34	1					!PARSE
+numtext.parse.amount	1,2a4	1					!PARSE
+numtext.parse.amount	1,23a	1					!PARSE
+numtext.parse.amount	1,234,a56	1					!PARSE
+numtext.parse.amount	1,234,5a6	1					!PARSE
+numtext.parse.amount	1,234,56a	1					!PARSE
+numtext.parse.amount	　1,000　	1					1000
+numtext.parse.amount	1　000	1					!PARSE
+numtext.parse.amount	　　-1,000	1					-1000

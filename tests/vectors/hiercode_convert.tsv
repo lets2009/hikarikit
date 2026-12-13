@@ -1,0 +1,133 @@
+# 階層・ツリーの正解表。コードと親子の表の変換。to_table は a=コードの一覧 b=spec で 子|親。from_table は a=親子の表 b=spec で id|コード（深さ優先・兄弟は表の順に 1 から採番）。
+# next_sibling は a=既存コードの一覧 b=親のコード（空なら最上位）c=spec d=採番（0 最大+1・1 いちばん小さい空き）。
+# tools/gen_hierarchy_vectors.py で生成。手で編集しない。
+fn	a	b	c	d	e	expected
+hiercode.code.to_table	01|01-01|01-01-001|02|02-03	widths=2,2,3;sep=-				01|;01-01|01;01-01-001|01-01;02|;02-03|02
+hiercode.code.to_table	01-00-000|01-01-000|01-01-001	widths=2,2,3;sep=-;pad=1				01-00-000|;01-01-000|01-00-000;01-01-001|01-01-000
+hiercode.code.to_table		widths=2,2,3;sep=-				
+hiercode.code.to_table	01-1	widths=2,2,3;sep=-				!INVALID
+hiercode.code.to_table	01|01	widths=2,2,3;sep=-				01|;01|
+hiercode.code.to_table	0101|0102|01	widths=2,2				0101|01;0102|01;01|
+hiercode.code.to_table	A1|A1B2	widths=2,2;chars=alnum				A1|;A1B2|A1
+hiercode.code.from_table	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社	widths=2,2,2;sep=-				本社|01;営業本部|01-01;東京支店|01-01-01;大阪支店|01-01-02;開発本部|01-02;第一開発部|01-02-01;第二開発部|01-02-02;総務部|01-03
+hiercode.code.from_table	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社	widths=2,2,2;sep=-;pad=1				本社|01-00-00;営業本部|01-01-00;東京支店|01-01-01;大阪支店|01-01-02;開発本部|01-02-00;第一開発部|01-02-01;第二開発部|01-02-02;総務部|01-03-00
+hiercode.code.from_table	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社	widths=1,1,1				本社|1;営業本部|11;東京支店|111;大阪支店|112;開発本部|12;第一開発部|121;第二開発部|122;総務部|13
+hiercode.code.from_table	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社	widths=2,2,2,2;pad=1				本社|01000000;営業本部|01010000;東京支店|01010100;大阪支店|01010200;開発本部|01020000;第一開発部|01020100;第二開発部|01020200;総務部|01030000
+hiercode.code.from_table	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社	widths=1,1;sep=.				!RANGE
+hiercode.code.from_table	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社	widths=1,1,1;chars=alnum				本社|1;営業本部|11;東京支店|111;大阪支店|112;開発本部|12;第一開発部|121;第二開発部|122;総務部|13
+hiercode.code.from_table	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部	widths=2,2,2;sep=-				H|01;S|01-01;S1|01-01-01;S2|01-01-02;D|01-02;D1|01-02-01
+hiercode.code.from_table	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部	widths=2,2,2;sep=-;pad=1				H|01-00-00;S|01-01-00;S1|01-01-01;S2|01-01-02;D|01-02-00;D1|01-02-01
+hiercode.code.from_table	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部	widths=1,1,1				H|1;S|11;S1|111;S2|112;D|12;D1|121
+hiercode.code.from_table	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部	widths=2,2,2,2;pad=1				H|01000000;S|01010000;S1|01010100;S2|01010200;D|01020000;D1|01020100
+hiercode.code.from_table	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部	widths=1,1;sep=.				!RANGE
+hiercode.code.from_table	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部	widths=1,1,1;chars=alnum				H|1;S|11;S1|111;S2|112;D|12;D1|121
+hiercode.code.from_table	e|b;b|a;a|;d|b;c|a;f|c;g|	widths=2,2,2;sep=-				a|01;b|01-01;e|01-01-01;d|01-01-02;c|01-02;f|01-02-01;g|02
+hiercode.code.from_table	e|b;b|a;a|;d|b;c|a;f|c;g|	widths=2,2,2;sep=-;pad=1				a|01-00-00;b|01-01-00;e|01-01-01;d|01-01-02;c|01-02-00;f|01-02-01;g|02-00-00
+hiercode.code.from_table	e|b;b|a;a|;d|b;c|a;f|c;g|	widths=1,1,1				a|1;b|11;e|111;d|112;c|12;f|121;g|2
+hiercode.code.from_table	e|b;b|a;a|;d|b;c|a;f|c;g|	widths=2,2,2,2;pad=1				a|01000000;b|01010000;e|01010100;d|01010200;c|01020000;f|01020100;g|02000000
+hiercode.code.from_table	e|b;b|a;a|;d|b;c|a;f|c;g|	widths=1,1;sep=.				!RANGE
+hiercode.code.from_table	e|b;b|a;a|;d|b;c|a;f|c;g|	widths=1,1,1;chars=alnum				a|1;b|11;e|111;d|112;c|12;f|121;g|2
+hiercode.code.from_table	a|;b|a;x|;y|x;z|y;c|a	widths=2,2,2;sep=-				a|01;b|01-01;c|01-02;x|02;y|02-01;z|02-01-01
+hiercode.code.from_table	a|;b|a;x|;y|x;z|y;c|a	widths=2,2,2;sep=-;pad=1				a|01-00-00;b|01-01-00;c|01-02-00;x|02-00-00;y|02-01-00;z|02-01-01
+hiercode.code.from_table	a|;b|a;x|;y|x;z|y;c|a	widths=1,1,1				a|1;b|11;c|12;x|2;y|21;z|211
+hiercode.code.from_table	a|;b|a;x|;y|x;z|y;c|a	widths=2,2,2,2;pad=1				a|01000000;b|01010000;c|01020000;x|02000000;y|02010000;z|02010100
+hiercode.code.from_table	a|;b|a;x|;y|x;z|y;c|a	widths=1,1;sep=.				!RANGE
+hiercode.code.from_table	a|;b|a;x|;y|x;z|y;c|a	widths=1,1,1;chars=alnum				a|1;b|11;c|12;x|2;y|21;z|211
+hiercode.code.from_table	a|	widths=2,2,2;sep=-				a|01
+hiercode.code.from_table	a|	widths=2,2,2;sep=-;pad=1				a|01-00-00
+hiercode.code.from_table	a|	widths=1,1,1				a|1
+hiercode.code.from_table	a|	widths=2,2,2,2;pad=1				a|01000000
+hiercode.code.from_table	a|	widths=1,1;sep=.				a|1
+hiercode.code.from_table	a|	widths=1,1,1;chars=alnum				a|1
+hiercode.code.from_table	a|;b|a;c|b;d|c	widths=2,2,2;sep=-				!RANGE
+hiercode.code.from_table	a|;b|a;c|b;d|c	widths=2,2,2;sep=-;pad=1				!RANGE
+hiercode.code.from_table	a|;b|a;c|b;d|c	widths=1,1,1				!RANGE
+hiercode.code.from_table	a|;b|a;c|b;d|c	widths=2,2,2,2;pad=1				a|01000000;b|01010000;c|01010100;d|01010101
+hiercode.code.from_table	a|;b|a;c|b;d|c	widths=1,1;sep=.				!RANGE
+hiercode.code.from_table	a|;b|a;c|b;d|c	widths=1,1,1;chars=alnum				!RANGE
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r	widths=2,2,2;sep=-				r|01;k1|01-01;k2|01-02;k3|01-03;k4|01-04;k5|01-05;k6|01-06;k7|01-07
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r	widths=2,2,2;sep=-;pad=1				r|01-00-00;k1|01-01-00;k2|01-02-00;k3|01-03-00;k4|01-04-00;k5|01-05-00;k6|01-06-00;k7|01-07-00
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r	widths=1,1,1				r|1;k1|11;k2|12;k3|13;k4|14;k5|15;k6|16;k7|17
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r	widths=2,2,2,2;pad=1				r|01000000;k1|01010000;k2|01020000;k3|01030000;k4|01040000;k5|01050000;k6|01060000;k7|01070000
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r	widths=1,1;sep=.				r|1;k1|1.1;k2|1.2;k3|1.3;k4|1.4;k5|1.5;k6|1.6;k7|1.7
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r	widths=1,1,1;chars=alnum				r|1;k1|11;k2|12;k3|13;k4|14;k5|15;k6|16;k7|17
+hiercode.code.from_table	a|;b|a;c|zzz;d|c	widths=2,2,2;sep=-				a|01;b|01-01;c|02;d|02-01
+hiercode.code.from_table	a|;b|a;c|zzz;d|c	widths=2,2,2;sep=-;pad=1				a|01-00-00;b|01-01-00;c|02-00-00;d|02-01-00
+hiercode.code.from_table	a|;b|a;c|zzz;d|c	widths=1,1,1				a|1;b|11;c|2;d|21
+hiercode.code.from_table	a|;b|a;c|zzz;d|c	widths=2,2,2,2;pad=1				a|01000000;b|01010000;c|02000000;d|02010000
+hiercode.code.from_table	a|;b|a;c|zzz;d|c	widths=1,1;sep=.				a|1;b|1.1;c|2;d|2.1
+hiercode.code.from_table	a|;b|a;c|zzz;d|c	widths=1,1,1;chars=alnum				a|1;b|11;c|2;d|21
+hiercode.code.from_table	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社	widths=2,2,2;sep=-				全社|01;管理|01-01;経理課|01-01-01;人事課|01-01-02;営業|01-02
+hiercode.code.from_table	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社	widths=2,2,2;sep=-;pad=1				全社|01-00-00;管理|01-01-00;経理課|01-01-01;人事課|01-01-02;営業|01-02-00
+hiercode.code.from_table	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社	widths=1,1,1				全社|1;管理|11;経理課|111;人事課|112;営業|12
+hiercode.code.from_table	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社	widths=2,2,2,2;pad=1				全社|01000000;管理|01010000;経理課|01010100;人事課|01010200;営業|01020000
+hiercode.code.from_table	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社	widths=1,1;sep=.				!RANGE
+hiercode.code.from_table	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社	widths=1,1,1;chars=alnum				全社|1;管理|11;経理課|111;人事課|112;営業|12
+hiercode.code.from_table		widths=2,2,2;sep=-				
+hiercode.code.from_table		widths=2,2,2;sep=-;pad=1				
+hiercode.code.from_table		widths=1,1,1				
+hiercode.code.from_table		widths=2,2,2,2;pad=1				
+hiercode.code.from_table		widths=1,1;sep=.				
+hiercode.code.from_table		widths=1,1,1;chars=alnum				
+hiercode.code.from_table	a|;b|a;b|a;c|b	widths=2,2,2;sep=-				!INVALID
+hiercode.code.from_table	a|;b|a;b|a;c|b	widths=2,2,2;sep=-;pad=1				!INVALID
+hiercode.code.from_table	a|;b|a;b|a;c|b	widths=1,1,1				!INVALID
+hiercode.code.from_table	a|;b|a;b|a;c|b	widths=2,2,2,2;pad=1				!INVALID
+hiercode.code.from_table	a|;b|a;b|a;c|b	widths=1,1;sep=.				!INVALID
+hiercode.code.from_table	a|;b|a;b|a;c|b	widths=1,1,1;chars=alnum				!INVALID
+hiercode.code.from_table	a|b;b|a;c|	widths=2,2,2;sep=-				!INVALID
+hiercode.code.from_table	a|b;b|a;c|	widths=2,2,2;sep=-;pad=1				!INVALID
+hiercode.code.from_table	a|b;b|a;c|	widths=1,1,1				!INVALID
+hiercode.code.from_table	a|b;b|a;c|	widths=2,2,2,2;pad=1				!INVALID
+hiercode.code.from_table	a|b;b|a;c|	widths=1,1;sep=.				!INVALID
+hiercode.code.from_table	a|b;b|a;c|	widths=1,1,1;chars=alnum				!INVALID
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r;k8|r;k9|r	widths=1,1				r|1;k1|11;k2|12;k3|13;k4|14;k5|15;k6|16;k7|17;k8|18;k9|19
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r;k8|r;k9|r;k10|r	widths=1,1				!RANGE
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r;k8|r;k9|r;k10|r;k11|r;k12|r;k13|r;k14|r;k15|r;k16|r;k17|r;k18|r;k19|r;k20|r;k21|r;k22|r;k23|r;k24|r;k25|r;k26|r;k27|r;k28|r;k29|r;k30|r;k31|r;k32|r;k33|r;k34|r;k35|r	widths=1,1;chars=alnum				r|1;k1|11;k2|12;k3|13;k4|14;k5|15;k6|16;k7|17;k8|18;k9|19;k10|1A;k11|1B;k12|1C;k13|1D;k14|1E;k15|1F;k16|1G;k17|1H;k18|1I;k19|1J;k20|1K;k21|1L;k22|1M;k23|1N;k24|1O;k25|1P;k26|1Q;k27|1R;k28|1S;k29|1T;k30|1U;k31|1V;k32|1W;k33|1X;k34|1Y;k35|1Z
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r;k8|r;k9|r;k10|r;k11|r;k12|r;k13|r;k14|r;k15|r;k16|r;k17|r;k18|r;k19|r;k20|r;k21|r;k22|r;k23|r;k24|r;k25|r;k26|r;k27|r;k28|r;k29|r;k30|r;k31|r;k32|r;k33|r;k34|r;k35|r;k36|r	widths=1,1;chars=alnum				!RANGE
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r;k8|r;k9|r;k10|r;k11|r;k12|r;k13|r;k14|r;k15|r;k16|r;k17|r;k18|r;k19|r;k20|r;k21|r;k22|r;k23|r;k24|r;k25|r;k26|r;k27|r;k28|r;k29|r;k30|r;k31|r;k32|r;k33|r;k34|r;k35|r;k36|r;k37|r;k38|r;k39|r;k40|r;k41|r;k42|r;k43|r;k44|r;k45|r;k46|r;k47|r;k48|r;k49|r;k50|r;k51|r;k52|r;k53|r;k54|r;k55|r;k56|r;k57|r;k58|r;k59|r;k60|r;k61|r;k62|r;k63|r;k64|r;k65|r;k66|r;k67|r;k68|r;k69|r;k70|r;k71|r;k72|r;k73|r;k74|r;k75|r;k76|r;k77|r;k78|r;k79|r;k80|r;k81|r;k82|r;k83|r;k84|r;k85|r;k86|r;k87|r;k88|r;k89|r;k90|r;k91|r;k92|r;k93|r;k94|r;k95|r;k96|r;k97|r;k98|r;k99|r	widths=1,2				r|1;k1|101;k2|102;k3|103;k4|104;k5|105;k6|106;k7|107;k8|108;k9|109;k10|110;k11|111;k12|112;k13|113;k14|114;k15|115;k16|116;k17|117;k18|118;k19|119;k20|120;k21|121;k22|122;k23|123;k24|124;k25|125;k26|126;k27|127;k28|128;k29|129;k30|130;k31|131;k32|132;k33|133;k34|134;k35|135;k36|136;k37|137;k38|138;k39|139;k40|140;k41|141;k42|142;k43|143;k44|144;k45|145;k46|146;k47|147;k48|148;k49|149;k50|150;k51|151;k52|152;k53|153;k54|154;k55|155;k56|156;k57|157;k58|158;k59|159;k60|160;k61|161;k62|162;k63|163;k64|164;k65|165;k66|166;k67|167;k68|168;k69|169;k70|170;k71|171;k72|172;k73|173;k74|174;k75|175;k76|176;k77|177;k78|178;k79|179;k80|180;k81|181;k82|182;k83|183;k84|184;k85|185;k86|186;k87|187;k88|188;k89|189;k90|190;k91|191;k92|192;k93|193;k94|194;k95|195;k96|196;k97|197;k98|198;k99|199
+hiercode.code.from_table	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r;k8|r;k9|r;k10|r;k11|r;k12|r;k13|r;k14|r;k15|r;k16|r;k17|r;k18|r;k19|r;k20|r;k21|r;k22|r;k23|r;k24|r;k25|r;k26|r;k27|r;k28|r;k29|r;k30|r;k31|r;k32|r;k33|r;k34|r;k35|r;k36|r;k37|r;k38|r;k39|r;k40|r;k41|r;k42|r;k43|r;k44|r;k45|r;k46|r;k47|r;k48|r;k49|r;k50|r;k51|r;k52|r;k53|r;k54|r;k55|r;k56|r;k57|r;k58|r;k59|r;k60|r;k61|r;k62|r;k63|r;k64|r;k65|r;k66|r;k67|r;k68|r;k69|r;k70|r;k71|r;k72|r;k73|r;k74|r;k75|r;k76|r;k77|r;k78|r;k79|r;k80|r;k81|r;k82|r;k83|r;k84|r;k85|r;k86|r;k87|r;k88|r;k89|r;k90|r;k91|r;k92|r;k93|r;k94|r;k95|r;k96|r;k97|r;k98|r;k99|r;k100|r	widths=1,2				!RANGE
+hiercode.code.from_table	n0|;n1|n0;n2|n1;n3|n2;n4|n3;n5|n4;n6|n5;n7|n6	widths=1,1,1,1,1,1,1,1				n0|1;n1|11;n2|111;n3|1111;n4|11111;n5|111111;n6|1111111;n7|11111111
+hiercode.code.from_table	n0|;n1|n0;n2|n1;n3|n2;n4|n3;n5|n4;n6|n5;n7|n6;n8|n7	widths=1,1,1,1,1,1,1,1				!RANGE
+hiercode.code.from_table	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社					!INVALID@widths
+hiercode.code.from_table	n0|;n1|n0	widths=1,1,1,1,1,1,1,1;sep=.				n0|1;n1|1.1
+hiercode.code.from_table	n2|n0;n4|n0;n1|;n3|n2;n0|	widths=2,2,2,2,2;sep=-				n1|01;n0|02;n2|02-01;n3|02-01-01;n4|02-02
+hiercode.code.from_table	n1|;n0|;n12|n9;n2|n0;n7|n3;n10|n0;n6|n3;n5|n0;n4|n0;n8|n7;n11|n5;n3|n0;n9|n1	widths=2,2,2,2,2,2;pad=1				n1|010000000000;n9|010100000000;n12|010101000000;n0|020000000000;n2|020100000000;n10|020200000000;n5|020300000000;n11|020301000000;n4|020400000000;n3|020500000000;n7|020501000000;n8|020501010000;n6|020502000000
+hiercode.code.from_table	n6|;n5|n2;n8|n5;n7|n2;n3|n2;n0|;n1|n0;n2|n0;n4|n3	widths=2,2,2,2,2,2;pad=1				n6|010000000000;n0|020000000000;n1|020100000000;n2|020200000000;n5|020201000000;n8|020201010000;n7|020202000000;n3|020203000000;n4|020203010000
+hiercode.code.from_table	n6|n0;n1|n0;n5|;n7|n2;n0|;n9|n6;n2|n0;n11|n4;n8|n2;n10|n4;n3|n2;n4|n0	widths=2,2,2,2,2,2;pad=1				n5|010000000000;n0|020000000000;n6|020100000000;n9|020101000000;n1|020200000000;n2|020300000000;n7|020301000000;n8|020302000000;n3|020303000000;n4|020400000000;n11|020401000000;n10|020402000000
+hiercode.code.from_table	n1|n0;n2|n0;n3|n2;n5|n3;n8|n7;n6|n0;n0|;n7|;n4|n1	widths=2,2,2,2,2,2;pad=1				n0|010000000000;n1|010100000000;n4|010101000000;n2|010200000000;n3|010201000000;n5|010201010000;n6|010300000000;n7|020000000000;n8|020100000000
+hiercode.code.from_table	n1|n0;n6|n1;n0|;n5|n3;n4|n3;n2|n1;n7|n1;n3|	widths=2,2,2,2,2,2;pad=1				n0|010000000000;n1|010100000000;n6|010101000000;n2|010102000000;n7|010103000000;n3|020000000000;n5|020100000000;n4|020200000000
+hiercode.code.from_table	n0|	widths=2,2,2,2,2,2;pad=1				n0|010000000000
+hiercode.code.from_table	n4|n3;n3|n0;n0|;n9|n8;n1|n0;n11|n4;n2|n0;n12|n6;n6|n3;n8|n2;n10|n0;n13|n11;n7|n1;n5|n4	widths=2,2,2,2,2,2;pad=1				n0|010000000000;n3|010100000000;n4|010101000000;n11|010101010000;n13|010101010100;n5|010101020000;n6|010102000000;n12|010102010000;n1|010200000000;n7|010201000000;n2|010300000000;n8|010301000000;n9|010301010000;n10|010400000000
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003		widths=2,2,3;sep=-	0		03
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003		widths=2,2,3;sep=-	1		03
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01	widths=2,2,3;sep=-	0		01-05
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01	widths=2,2,3;sep=-	1		01-03
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01-01	widths=2,2,3;sep=-	0		01-01-004
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01-01	widths=2,2,3;sep=-	1		01-01-002
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	02	widths=2,2,3;sep=-	0		02-02
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	02	widths=2,2,3;sep=-	1		02-02
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	02-01	widths=2,2,3;sep=-	0		02-01-001
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	02-01	widths=2,2,3;sep=-	1		02-01-001
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	03	widths=2,2,3;sep=-	0		03-01
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	03	widths=2,2,3;sep=-	1		03-01
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01-01-001	widths=2,2,3;sep=-	0		!RANGE
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01-01-001	widths=2,2,3;sep=-	1		!RANGE
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01-99	widths=2,2,3;sep=-	0		01-99-001
+hiercode.code.next_sibling	01|01-01|01-02|01-04|02|02-01|01-01-001|01-01-003	01-99	widths=2,2,3;sep=-	1		01-99-001
+hiercode.code.next_sibling			widths=2,2,3;sep=-	0		01
+hiercode.code.next_sibling		01	widths=2,2,3;sep=-	1		01-01
+hiercode.code.next_sibling	01-00-000|02-00-000		widths=2,2,3;sep=-;pad=1	0		03-00-000
+hiercode.code.next_sibling	01-00-000|01-01-000|01-03-000	01-00-000	widths=2,2,3;sep=-;pad=1	0		01-04-000
+hiercode.code.next_sibling	01-00-000|01-01-000|01-03-000	01-00-000	widths=2,2,3;sep=-;pad=1	1		01-02-000
+hiercode.code.next_sibling	01|02|03|04|05|06|07|08|09|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99		widths=2	0		!RANGE
+hiercode.code.next_sibling	01|02|03|04|05|06|07|08|09|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99		widths=2	1		!RANGE
+hiercode.code.next_sibling	01|02|03|04|05|06|07|08|09|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98		widths=2	0		99
+hiercode.code.next_sibling	02|03|04|05|06|07|08|09|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99		widths=2	1		01
+hiercode.code.next_sibling	Z9|ZZ		widths=2;chars=alnum	0		!RANGE
+hiercode.code.next_sibling	09|0A|0Z		widths=2;chars=alnum	1		01
+hiercode.code.next_sibling	01	01-02-003	widths=2,2,3;sep=-	0		!RANGE
+hiercode.code.next_sibling	01	xx	widths=2,2,3;sep=-	0		!INVALID
+hiercode.code.next_sibling	xx	01	widths=2,2,3;sep=-	0		!INVALID
+hiercode.code.next_sibling	01	01	widths=2,2,3;sep=-	2		!INVALID
+hiercode.code.next_sibling	01	01		0		!INVALID@widths

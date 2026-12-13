@@ -1,0 +1,40 @@
+//! 1 件の CSV（`csv.line.*`）。
+
+use super::*;
+
+/// 項目を書く（区切り・"・CR・LF を含むときは " で囲み、中の " は 2 つにする）。
+/// mode: 0 必要なときだけ囲む（Excel と同じ）・1 すべて囲む・2 数字だけと空の項目以外を囲む
+pub fn quote_field(s: &str, delim: i64, mode: i64) -> Res<String> {
+    quote(s, delim_of(delim)?, mode)
+}
+
+/// 表計算で式として実行されうる先頭（= + - @ タブ CR）の前に ' を付ける。allow_numbers なら -12.5 のような数はそのまま
+pub fn neutralize_formula(s: &str, allow_numbers: bool) -> Res<String> {
+    if s.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+        if allow_numbers && is_plain_number(s) {
+            return Ok(s.to_string());
+        }
+        return Ok(format!("'{}", s));
+    }
+    Ok(s.to_string())
+}
+
+/// 1 件の CSV 文字列 → 1 行だけの表。ちょうど 1 件でなければ !PARSE
+pub fn parse_record(text: &str, delim: i64) -> Res<Vec<Vec<String>>> {
+    let d = delim_of(delim)?;
+    let chars: Vec<char> = text.chars().collect();
+    let recs = parse_records(&chars, d)?;
+    if recs.len() != 1 {
+        return Err(parse_err("1 件ではありません"));
+    }
+    Ok(recs)
+}
+
+/// 1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID）
+pub fn format_record(table: &[Vec<String>], delim: i64, mode: i64) -> Res<String> {
+    let d = delim_of(delim)?;
+    if table.len() != 1 {
+        return Err(invalid("1 行ではありません"));
+    }
+    quote_row(&table[0], d, mode)
+}

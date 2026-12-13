@@ -1,0 +1,1305 @@
+# 按分・単価（allocate） の正解表（docs/allocate-design.md）。単価×数量・掛け率・値引き・利益率と値入率・原価から売価。端数処理(0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型)
+# line_total は a=単価(小数) b=数量(小数) c=端数処理、apply_rate は a=金額 b=掛け率(%。72.5 は 7.25 掛け) c=端数処理、discount は a=金額 b=0 率・1 額 c=値(率は %・額は整数) d=端数処理、margin_to_markup・markup_to_margin は a=率(%) b=結果の小数点以下の桁数 c=端数処理、price_from_cost は a=原価 b=0 利益率・1 値入率 c=率(%) d=端数処理
+# tools/gen_allocate_vectors.py で生成（手本は tools/allocate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
+fn	a	b	c	d	e	f	expected
+allocate.price.line_total	100	3	0				300
+allocate.price.line_total	100	3	1				300
+allocate.price.line_total	100	3	2				300
+allocate.price.line_total	100	3	3				300
+allocate.price.line_total	12.345	2.5	0				30
+allocate.price.line_total	12.345	2.5	1				31
+allocate.price.line_total	12.345	2.5	2				31
+allocate.price.line_total	12.345	2.5	3				31
+allocate.price.line_total	0.5	1	0				0
+allocate.price.line_total	0.5	1	1				1
+allocate.price.line_total	0.5	1	2				1
+allocate.price.line_total	0.5	1	3				0
+allocate.price.line_total	0.5	3	0				1
+allocate.price.line_total	0.5	3	1				2
+allocate.price.line_total	0.5	3	2				2
+allocate.price.line_total	0.5	3	3				2
+allocate.price.line_total	0.25	2	0				0
+allocate.price.line_total	0.25	2	1				1
+allocate.price.line_total	0.25	2	2				1
+allocate.price.line_total	0.25	2	3				0
+allocate.price.line_total	0.125	4	0				0
+allocate.price.line_total	0.125	4	1				1
+allocate.price.line_total	0.125	4	2				1
+allocate.price.line_total	0.125	4	3				0
+allocate.price.line_total	1.5	1	0				1
+allocate.price.line_total	1.5	1	1				2
+allocate.price.line_total	1.5	1	2				2
+allocate.price.line_total	1.5	1	3				2
+allocate.price.line_total	2.5	1	0				2
+allocate.price.line_total	2.5	1	1				3
+allocate.price.line_total	2.5	1	2				3
+allocate.price.line_total	2.5	1	3				2
+allocate.price.line_total	-2.5	1	0				-2
+allocate.price.line_total	-2.5	1	1				-3
+allocate.price.line_total	-2.5	1	2				-3
+allocate.price.line_total	-2.5	1	3				-2
+allocate.price.line_total	2.5	-1	0				-2
+allocate.price.line_total	2.5	-1	1				-3
+allocate.price.line_total	2.5	-1	2				-3
+allocate.price.line_total	2.5	-1	3				-2
+allocate.price.line_total	-1.5	-1	0				1
+allocate.price.line_total	-1.5	-1	1				2
+allocate.price.line_total	-1.5	-1	2				2
+allocate.price.line_total	-1.5	-1	3				2
+allocate.price.line_total	0	5	0				0
+allocate.price.line_total	0	5	1				0
+allocate.price.line_total	0	5	2				0
+allocate.price.line_total	0	5	3				0
+allocate.price.line_total	5	0	0				0
+allocate.price.line_total	5	0	1				0
+allocate.price.line_total	5	0	2				0
+allocate.price.line_total	5	0	3				0
+allocate.price.line_total	0.01	50	0				0
+allocate.price.line_total	0.01	50	1				1
+allocate.price.line_total	0.01	50	2				1
+allocate.price.line_total	0.01	50	3				0
+allocate.price.line_total	0.01	49	0				0
+allocate.price.line_total	0.01	49	1				0
+allocate.price.line_total	0.01	49	2				1
+allocate.price.line_total	0.01	49	3				0
+allocate.price.line_total	0.01	51	0				0
+allocate.price.line_total	0.01	51	1				1
+allocate.price.line_total	0.01	51	2				1
+allocate.price.line_total	0.01	51	3				1
+allocate.price.line_total	1000000	0.000001	0				1
+allocate.price.line_total	1000000	0.000001	1				1
+allocate.price.line_total	1000000	0.000001	2				1
+allocate.price.line_total	1000000	0.000001	3				1
+allocate.price.line_total	0.000000001	1	0				0
+allocate.price.line_total	0.000000001	1	1				0
+allocate.price.line_total	0.000000001	1	2				1
+allocate.price.line_total	0.000000001	1	3				0
+allocate.price.line_total	999999999.999999999	1	0				999999999
+allocate.price.line_total	999999999.999999999	1	1				1000000000
+allocate.price.line_total	999999999.999999999	1	2				1000000000
+allocate.price.line_total	999999999.999999999	1	3				1000000000
+allocate.price.line_total	123456789012345.678	1	0				123456789012345
+allocate.price.line_total	123456789012345.678	1	1				123456789012346
+allocate.price.line_total	123456789012345.678	1	2				123456789012346
+allocate.price.line_total	123456789012345.678	1	3				123456789012346
+allocate.price.line_total	1000000000000000	1	0				!RANGE
+allocate.price.line_total	1000000000000000	1	1				!RANGE
+allocate.price.line_total	1000000000000000	1	2				!RANGE
+allocate.price.line_total	1000000000000000	1	3				!RANGE
+allocate.price.line_total	999999999999999	1	0				999999999999999
+allocate.price.line_total	999999999999999	1	1				999999999999999
+allocate.price.line_total	999999999999999	1	2				999999999999999
+allocate.price.line_total	999999999999999	1	3				999999999999999
+allocate.price.line_total	999999999999999	1.0	0				999999999999999
+allocate.price.line_total	999999999999999	1.0	1				999999999999999
+allocate.price.line_total	999999999999999	1.0	2				999999999999999
+allocate.price.line_total	999999999999999	1.0	3				999999999999999
+allocate.price.line_total	99999999	99999999.9	0				!RANGE
+allocate.price.line_total	99999999	99999999.9	1				!RANGE
+allocate.price.line_total	99999999	99999999.9	2				!RANGE
+allocate.price.line_total	99999999	99999999.9	3				!RANGE
+allocate.price.line_total	1.05	100	0				105
+allocate.price.line_total	1.05	100	1				105
+allocate.price.line_total	1.05	100	2				105
+allocate.price.line_total	1.05	100	3				105
+allocate.price.line_total	0.3	0.3	0				0
+allocate.price.line_total	0.3	0.3	1				0
+allocate.price.line_total	0.3	0.3	2				1
+allocate.price.line_total	0.3	0.3	3				0
+allocate.price.line_total	1.1	1.1	0				1
+allocate.price.line_total	1.1	1.1	1				1
+allocate.price.line_total	1.1	1.1	2				2
+allocate.price.line_total	1.1	1.1	3				1
+allocate.price.line_total	19.99	3	0				59
+allocate.price.line_total	19.99	3	1				60
+allocate.price.line_total	19.99	3	2				60
+allocate.price.line_total	19.99	3	3				60
+allocate.price.line_total	19.995	1	0				19
+allocate.price.line_total	19.995	1	1				20
+allocate.price.line_total	19.995	1	2				20
+allocate.price.line_total	19.995	1	3				20
+allocate.price.line_total	19.985	1	0				19
+allocate.price.line_total	19.985	1	1				20
+allocate.price.line_total	19.985	1	2				20
+allocate.price.line_total	19.985	1	3				20
+allocate.price.line_total	0.005	1	0				0
+allocate.price.line_total	0.005	1	1				0
+allocate.price.line_total	0.005	1	2				1
+allocate.price.line_total	0.005	1	3				0
+allocate.price.line_total	0.015	1	0				0
+allocate.price.line_total	0.015	1	1				0
+allocate.price.line_total	0.015	1	2				1
+allocate.price.line_total	0.015	1	3				0
+allocate.price.line_total	0.025	1	0				0
+allocate.price.line_total	0.025	1	1				0
+allocate.price.line_total	0.025	1	2				1
+allocate.price.line_total	0.025	1	3				0
+allocate.price.line_total	0.035	1	0				0
+allocate.price.line_total	0.035	1	1				0
+allocate.price.line_total	0.035	1	2				1
+allocate.price.line_total	0.035	1	3				0
+allocate.price.line_total	1	1	4				!INVALID
+allocate.price.line_total	x	1	1				!INVALID
+allocate.price.line_total	1		1				!INVALID
+allocate.price.line_total	1.	1	1				!INVALID
+allocate.price.line_total	.5	1	1				!INVALID
+allocate.price.line_total	+1	1	1				!INVALID
+allocate.price.line_total	1,000	1	1				!INVALID
+allocate.price.line_total	1e3	1	1				!INVALID
+allocate.price.line_total	1.0000000001	1	1				!RANGE
+allocate.price.line_total	1234567890123456789	1	1				!RANGE
+allocate.price.line_total	123456789012345678	1	1				!RANGE
+allocate.price.line_total	0.123456789	0.123456789	1				0
+allocate.price.line_total	１	1	1				!INVALID
+allocate.price.line_total	-0	1	1				0
+allocate.price.line_total	-0.0	1	1				0
+allocate.price.line_total	829.771	3.08	3				2556
+allocate.price.line_total	507606.7630	25	0				12690169
+allocate.price.line_total	1.50	10.84	0				16
+allocate.price.line_total	0.98153	6218	2				6104
+allocate.price.line_total	759397.01	0	1				0
+allocate.price.line_total	4662.551	1.2	2				5596
+allocate.price.line_total	7.624	8773	1				66885
+allocate.price.line_total	45.0	53.68	3				2416
+allocate.price.line_total	627.10	5518.4	1				3460589
+allocate.price.line_total	6454.7	15	3				96820
+allocate.price.line_total	96.4	2	2				193
+allocate.price.line_total	86.2189	8725	1				752260
+allocate.price.line_total	1.94	0.5	0				0
+allocate.price.line_total	4023.91	8.084	3				32529
+allocate.price.line_total	1.125	1.11	1				1
+allocate.price.line_total	93.25624	1	2				94
+allocate.price.line_total	517096.56437	2	1				1034193
+allocate.price.line_total	85303.33912	1.65	2				140751
+allocate.price.line_total	395193.5	3	3				1185580
+allocate.price.line_total	2100.84198	85	1				178572
+allocate.price.line_total	5423.0016	1538.994	2				8345967
+allocate.price.line_total	0.18	852.415	2				154
+allocate.price.line_total	4.2595	21.01	3				89
+allocate.price.line_total	1.65796	87.632	0				145
+allocate.price.line_total	10.1660	6950.318	3				70657
+allocate.price.line_total	74.54178	1	1				75
+allocate.price.line_total	26051.11	1.8	1				46892
+allocate.price.line_total	1.40	575.67	3				806
+allocate.price.line_total	594.0	6.5	1				3861
+allocate.price.line_total	3452.5210	1.7	3				5869
+allocate.price.line_total	79.91	195.931	2				15657
+allocate.price.line_total	7689.2	3197.2	1				24583910
+allocate.price.line_total	3585.2	3	0				10755
+allocate.price.line_total	95.490	14.574	0				1391
+allocate.price.line_total	56.51	0.00	2				0
+allocate.price.line_total	9008.3	9812.8	1				88396646
+allocate.price.line_total	66259.752	889.3	0				58924797
+allocate.price.line_total	1.13	5.58	1				6
+allocate.price.line_total	5193.083	205.92	2				1069360
+allocate.price.line_total	125933.60	10.0	2				1259336
+allocate.price.line_total	696951.7845	4.6	3				3205978
+allocate.price.line_total	52.8	62	0				3273
+allocate.price.line_total	6.33427	0.631	1				4
+allocate.price.line_total	7.080	717.57	2				5081
+allocate.price.line_total	1.5632	6452.67	2				10087
+allocate.price.line_total	401.08	63.16	1				25332
+allocate.price.line_total	867.1851	1	2				868
+allocate.price.line_total	0.1	0.6	2				1
+allocate.price.line_total	1.9	0.3	0				0
+allocate.price.line_total	1.97379	244.442	2				483
+allocate.price.line_total	413753.9	7.343	3				3038195
+allocate.price.line_total	554201.6155	959	2				531479350
+allocate.price.line_total	1.05112	322	1				338
+allocate.price.line_total	587.2	1942.092	1				1140396
+allocate.price.line_total	6.8	0.7	2				5
+allocate.price.line_total	285.7	62.69	3				17911
+allocate.price.line_total	8438.5957	3	0				25315
+allocate.price.line_total	14.239	1.074	2				16
+allocate.price.line_total	4.464	0.998	2				5
+allocate.price.apply_rate	0	100	1				0
+allocate.price.apply_rate	0	70	1				0
+allocate.price.apply_rate	0	72.5	0				0
+allocate.price.apply_rate	0	72.5	1				0
+allocate.price.apply_rate	0	72.5	2				0
+allocate.price.apply_rate	0	72.5	3				0
+allocate.price.apply_rate	0	0	1				0
+allocate.price.apply_rate	0	150	1				0
+allocate.price.apply_rate	0	33.333	0				0
+allocate.price.apply_rate	0	33.333	1				0
+allocate.price.apply_rate	0	33.333	2				0
+allocate.price.apply_rate	0	33.333	3				0
+allocate.price.apply_rate	0	-10	1				!INVALID
+allocate.price.apply_rate	0	x	1				!INVALID
+allocate.price.apply_rate	1	100	1				1
+allocate.price.apply_rate	1	70	1				1
+allocate.price.apply_rate	1	72.5	0				0
+allocate.price.apply_rate	1	72.5	1				1
+allocate.price.apply_rate	1	72.5	2				1
+allocate.price.apply_rate	1	72.5	3				1
+allocate.price.apply_rate	1	0	1				0
+allocate.price.apply_rate	1	150	1				2
+allocate.price.apply_rate	1	33.333	0				0
+allocate.price.apply_rate	1	33.333	1				0
+allocate.price.apply_rate	1	33.333	2				1
+allocate.price.apply_rate	1	33.333	3				0
+allocate.price.apply_rate	1	-10	1				!INVALID
+allocate.price.apply_rate	1	x	1				!INVALID
+allocate.price.apply_rate	100	100	1				100
+allocate.price.apply_rate	100	70	1				70
+allocate.price.apply_rate	100	72.5	0				72
+allocate.price.apply_rate	100	72.5	1				73
+allocate.price.apply_rate	100	72.5	2				73
+allocate.price.apply_rate	100	72.5	3				72
+allocate.price.apply_rate	100	0	1				0
+allocate.price.apply_rate	100	150	1				150
+allocate.price.apply_rate	100	33.333	0				33
+allocate.price.apply_rate	100	33.333	1				33
+allocate.price.apply_rate	100	33.333	2				34
+allocate.price.apply_rate	100	33.333	3				33
+allocate.price.apply_rate	100	-10	1				!INVALID
+allocate.price.apply_rate	100	x	1				!INVALID
+allocate.price.apply_rate	1000	100	1				1000
+allocate.price.apply_rate	1000	70	1				700
+allocate.price.apply_rate	1000	72.5	0				725
+allocate.price.apply_rate	1000	72.5	1				725
+allocate.price.apply_rate	1000	72.5	2				725
+allocate.price.apply_rate	1000	72.5	3				725
+allocate.price.apply_rate	1000	0	1				0
+allocate.price.apply_rate	1000	150	1				1500
+allocate.price.apply_rate	1000	33.333	0				333
+allocate.price.apply_rate	1000	33.333	1				333
+allocate.price.apply_rate	1000	33.333	2				334
+allocate.price.apply_rate	1000	33.333	3				333
+allocate.price.apply_rate	1000	-10	1				!INVALID
+allocate.price.apply_rate	1000	x	1				!INVALID
+allocate.price.apply_rate	1234	100	1				1234
+allocate.price.apply_rate	1234	70	1				864
+allocate.price.apply_rate	1234	72.5	0				894
+allocate.price.apply_rate	1234	72.5	1				895
+allocate.price.apply_rate	1234	72.5	2				895
+allocate.price.apply_rate	1234	72.5	3				895
+allocate.price.apply_rate	1234	0	1				0
+allocate.price.apply_rate	1234	150	1				1851
+allocate.price.apply_rate	1234	33.333	0				411
+allocate.price.apply_rate	1234	33.333	1				411
+allocate.price.apply_rate	1234	33.333	2				412
+allocate.price.apply_rate	1234	33.333	3				411
+allocate.price.apply_rate	1234	-10	1				!INVALID
+allocate.price.apply_rate	1234	x	1				!INVALID
+allocate.price.apply_rate	9999	100	1				9999
+allocate.price.apply_rate	9999	70	1				6999
+allocate.price.apply_rate	9999	72.5	0				7249
+allocate.price.apply_rate	9999	72.5	1				7249
+allocate.price.apply_rate	9999	72.5	2				7250
+allocate.price.apply_rate	9999	72.5	3				7249
+allocate.price.apply_rate	9999	0	1				0
+allocate.price.apply_rate	9999	150	1				14999
+allocate.price.apply_rate	9999	33.333	0				3332
+allocate.price.apply_rate	9999	33.333	1				3333
+allocate.price.apply_rate	9999	33.333	2				3333
+allocate.price.apply_rate	9999	33.333	3				3333
+allocate.price.apply_rate	9999	-10	1				!INVALID
+allocate.price.apply_rate	9999	x	1				!INVALID
+allocate.price.apply_rate	-1000	100	1				-1000
+allocate.price.apply_rate	-1000	70	1				-700
+allocate.price.apply_rate	-1000	72.5	0				-725
+allocate.price.apply_rate	-1000	72.5	1				-725
+allocate.price.apply_rate	-1000	72.5	2				-725
+allocate.price.apply_rate	-1000	72.5	3				-725
+allocate.price.apply_rate	-1000	0	1				0
+allocate.price.apply_rate	-1000	150	1				-1500
+allocate.price.apply_rate	-1000	33.333	0				-333
+allocate.price.apply_rate	-1000	33.333	1				-333
+allocate.price.apply_rate	-1000	33.333	2				-334
+allocate.price.apply_rate	-1000	33.333	3				-333
+allocate.price.apply_rate	-1000	-10	1				!INVALID
+allocate.price.apply_rate	-1000	x	1				!INVALID
+allocate.price.apply_rate	-1234	100	1				-1234
+allocate.price.apply_rate	-1234	70	1				-864
+allocate.price.apply_rate	-1234	72.5	0				-894
+allocate.price.apply_rate	-1234	72.5	1				-895
+allocate.price.apply_rate	-1234	72.5	2				-895
+allocate.price.apply_rate	-1234	72.5	3				-895
+allocate.price.apply_rate	-1234	0	1				0
+allocate.price.apply_rate	-1234	150	1				-1851
+allocate.price.apply_rate	-1234	33.333	0				-411
+allocate.price.apply_rate	-1234	33.333	1				-411
+allocate.price.apply_rate	-1234	33.333	2				-412
+allocate.price.apply_rate	-1234	33.333	3				-411
+allocate.price.apply_rate	-1234	-10	1				!INVALID
+allocate.price.apply_rate	-1234	x	1				!INVALID
+allocate.price.apply_rate	999999999999999	100	1				999999999999999
+allocate.price.apply_rate	999999999999999	70	1				699999999999999
+allocate.price.apply_rate	999999999999999	72.5	0				724999999999999
+allocate.price.apply_rate	999999999999999	72.5	1				724999999999999
+allocate.price.apply_rate	999999999999999	72.5	2				725000000000000
+allocate.price.apply_rate	999999999999999	72.5	3				724999999999999
+allocate.price.apply_rate	999999999999999	0	1				0
+allocate.price.apply_rate	999999999999999	150	1				!RANGE
+allocate.price.apply_rate	999999999999999	33.333	0				333329999999999
+allocate.price.apply_rate	999999999999999	33.333	1				333330000000000
+allocate.price.apply_rate	999999999999999	33.333	2				333330000000000
+allocate.price.apply_rate	999999999999999	33.333	3				333330000000000
+allocate.price.apply_rate	999999999999999	-10	1				!INVALID
+allocate.price.apply_rate	999999999999999	x	1				!INVALID
+allocate.price.apply_rate	-999999999999999	100	1				-999999999999999
+allocate.price.apply_rate	-999999999999999	70	1				-699999999999999
+allocate.price.apply_rate	-999999999999999	72.5	0				-724999999999999
+allocate.price.apply_rate	-999999999999999	72.5	1				-724999999999999
+allocate.price.apply_rate	-999999999999999	72.5	2				-725000000000000
+allocate.price.apply_rate	-999999999999999	72.5	3				-724999999999999
+allocate.price.apply_rate	-999999999999999	0	1				0
+allocate.price.apply_rate	-999999999999999	150	1				!RANGE
+allocate.price.apply_rate	-999999999999999	33.333	0				-333329999999999
+allocate.price.apply_rate	-999999999999999	33.333	1				-333330000000000
+allocate.price.apply_rate	-999999999999999	33.333	2				-333330000000000
+allocate.price.apply_rate	-999999999999999	33.333	3				-333330000000000
+allocate.price.apply_rate	-999999999999999	-10	1				!INVALID
+allocate.price.apply_rate	-999999999999999	x	1				!INVALID
+allocate.price.apply_rate	1000000000000000	100	1				!RANGE
+allocate.price.apply_rate	1000000000000000	70	1				!RANGE
+allocate.price.apply_rate	1000000000000000	72.5	0				!RANGE
+allocate.price.apply_rate	1000000000000000	72.5	1				!RANGE
+allocate.price.apply_rate	1000000000000000	72.5	2				!RANGE
+allocate.price.apply_rate	1000000000000000	72.5	3				!RANGE
+allocate.price.apply_rate	1000000000000000	0	1				!RANGE
+allocate.price.apply_rate	1000000000000000	150	1				!RANGE
+allocate.price.apply_rate	1000000000000000	33.333	0				!RANGE
+allocate.price.apply_rate	1000000000000000	33.333	1				!RANGE
+allocate.price.apply_rate	1000000000000000	33.333	2				!RANGE
+allocate.price.apply_rate	1000000000000000	33.333	3				!RANGE
+allocate.price.apply_rate	1000000000000000	-10	1				!INVALID
+allocate.price.apply_rate	1000000000000000	x	1				!INVALID
+allocate.price.apply_rate	7	100	1				7
+allocate.price.apply_rate	7	70	1				5
+allocate.price.apply_rate	7	72.5	0				5
+allocate.price.apply_rate	7	72.5	1				5
+allocate.price.apply_rate	7	72.5	2				6
+allocate.price.apply_rate	7	72.5	3				5
+allocate.price.apply_rate	7	0	1				0
+allocate.price.apply_rate	7	150	1				11
+allocate.price.apply_rate	7	33.333	0				2
+allocate.price.apply_rate	7	33.333	1				2
+allocate.price.apply_rate	7	33.333	2				3
+allocate.price.apply_rate	7	33.333	3				2
+allocate.price.apply_rate	7	-10	1				!INVALID
+allocate.price.apply_rate	7	x	1				!INVALID
+allocate.price.apply_rate	15	100	1				15
+allocate.price.apply_rate	15	70	0				10
+allocate.price.apply_rate	15	70	1				11
+allocate.price.apply_rate	15	70	2				11
+allocate.price.apply_rate	15	70	3				10
+allocate.price.apply_rate	15	72.5	0				10
+allocate.price.apply_rate	15	72.5	1				11
+allocate.price.apply_rate	15	72.5	2				11
+allocate.price.apply_rate	15	72.5	3				11
+allocate.price.apply_rate	15	0	1				0
+allocate.price.apply_rate	15	150	1				23
+allocate.price.apply_rate	15	33.333	0				4
+allocate.price.apply_rate	15	33.333	1				5
+allocate.price.apply_rate	15	33.333	2				5
+allocate.price.apply_rate	15	33.333	3				5
+allocate.price.apply_rate	15	-10	1				!INVALID
+allocate.price.apply_rate	15	x	1				!INVALID
+allocate.price.apply_rate	25	100	1				25
+allocate.price.apply_rate	25	70	1				18
+allocate.price.apply_rate	25	72.5	0				18
+allocate.price.apply_rate	25	72.5	1				18
+allocate.price.apply_rate	25	72.5	2				19
+allocate.price.apply_rate	25	72.5	3				18
+allocate.price.apply_rate	25	0	1				0
+allocate.price.apply_rate	25	150	1				38
+allocate.price.apply_rate	25	33.333	0				8
+allocate.price.apply_rate	25	33.333	1				8
+allocate.price.apply_rate	25	33.333	2				9
+allocate.price.apply_rate	25	33.333	3				8
+allocate.price.apply_rate	25	-10	1				!INVALID
+allocate.price.apply_rate	25	x	1				!INVALID
+allocate.price.apply_rate	100	70	4				!INVALID
+allocate.price.apply_rate	999999999999999	1000	1				!RANGE
+allocate.price.discount	0	0	10	1			0
+allocate.price.discount	0	0	7.5	1			0
+allocate.price.discount	0	0	0	1			0
+allocate.price.discount	0	0	100	1			0
+allocate.price.discount	0	0	100.01	1			!INVALID
+allocate.price.discount	0	0	-1	1			!INVALID
+allocate.price.discount	0	0	33.3333	1			0
+allocate.price.discount	0	1	0	1			0
+allocate.price.discount	0	1	100	1			!INVALID
+allocate.price.discount	0	1	1000	1			!INVALID
+allocate.price.discount	0	1	1234	1			!INVALID
+allocate.price.discount	0	1	99.5	1			!INVALID
+allocate.price.discount	0	1	-1	1			!INVALID
+allocate.price.discount	0	1	10000000000000000	1			!INVALID
+allocate.price.discount	0	2	10	1			!INVALID
+allocate.price.discount	0	-1	10	1			!INVALID
+allocate.price.discount	0	0	x	1			!INVALID
+allocate.price.discount	0	0	12.5	1			0
+allocate.price.discount	0	0	0.5	1			0
+allocate.price.discount	1	0	10	1			1
+allocate.price.discount	1	0	7.5	1			1
+allocate.price.discount	1	0	0	1			1
+allocate.price.discount	1	0	100	1			0
+allocate.price.discount	1	0	100.01	1			!INVALID
+allocate.price.discount	1	0	-1	1			!INVALID
+allocate.price.discount	1	0	33.3333	1			1
+allocate.price.discount	1	1	0	1			1
+allocate.price.discount	1	1	100	1			!INVALID
+allocate.price.discount	1	1	1000	1			!INVALID
+allocate.price.discount	1	1	1234	1			!INVALID
+allocate.price.discount	1	1	99.5	1			!INVALID
+allocate.price.discount	1	1	-1	1			!INVALID
+allocate.price.discount	1	1	10000000000000000	1			!INVALID
+allocate.price.discount	1	2	10	1			!INVALID
+allocate.price.discount	1	-1	10	1			!INVALID
+allocate.price.discount	1	0	x	1			!INVALID
+allocate.price.discount	1	0	12.5	1			1
+allocate.price.discount	1	0	0.5	1			1
+allocate.price.discount	100	0	10	1			90
+allocate.price.discount	100	0	7.5	1			92
+allocate.price.discount	100	0	0	1			100
+allocate.price.discount	100	0	100	1			0
+allocate.price.discount	100	0	100.01	1			!INVALID
+allocate.price.discount	100	0	-1	1			!INVALID
+allocate.price.discount	100	0	33.3333	1			67
+allocate.price.discount	100	1	0	1			100
+allocate.price.discount	100	1	100	1			0
+allocate.price.discount	100	1	1000	1			!INVALID
+allocate.price.discount	100	1	1234	1			!INVALID
+allocate.price.discount	100	1	99.5	1			!INVALID
+allocate.price.discount	100	1	-1	1			!INVALID
+allocate.price.discount	100	1	10000000000000000	1			!INVALID
+allocate.price.discount	100	2	10	1			!INVALID
+allocate.price.discount	100	-1	10	1			!INVALID
+allocate.price.discount	100	0	x	1			!INVALID
+allocate.price.discount	100	0	12.5	1			87
+allocate.price.discount	100	0	0.5	1			99
+allocate.price.discount	1000	0	10	1			900
+allocate.price.discount	1000	0	7.5	1			925
+allocate.price.discount	1000	0	0	1			1000
+allocate.price.discount	1000	0	100	1			0
+allocate.price.discount	1000	0	100.01	1			!INVALID
+allocate.price.discount	1000	0	-1	1			!INVALID
+allocate.price.discount	1000	0	33.3333	1			667
+allocate.price.discount	1000	1	0	1			1000
+allocate.price.discount	1000	1	100	1			900
+allocate.price.discount	1000	1	1000	1			0
+allocate.price.discount	1000	1	1234	1			!INVALID
+allocate.price.discount	1000	1	99.5	1			!INVALID
+allocate.price.discount	1000	1	-1	1			!INVALID
+allocate.price.discount	1000	1	10000000000000000	1			!INVALID
+allocate.price.discount	1000	2	10	1			!INVALID
+allocate.price.discount	1000	-1	10	1			!INVALID
+allocate.price.discount	1000	0	x	1			!INVALID
+allocate.price.discount	1000	0	12.5	1			875
+allocate.price.discount	1000	0	0.5	1			995
+allocate.price.discount	1234	0	10	1			1111
+allocate.price.discount	1234	0	7.5	0			1142
+allocate.price.discount	1234	0	7.5	1			1141
+allocate.price.discount	1234	0	7.5	2			1141
+allocate.price.discount	1234	0	7.5	3			1141
+allocate.price.discount	1234	0	0	1			1234
+allocate.price.discount	1234	0	100	1			0
+allocate.price.discount	1234	0	100.01	1			!INVALID
+allocate.price.discount	1234	0	-1	1			!INVALID
+allocate.price.discount	1234	0	33.3333	0			823
+allocate.price.discount	1234	0	33.3333	1			823
+allocate.price.discount	1234	0	33.3333	2			822
+allocate.price.discount	1234	0	33.3333	3			823
+allocate.price.discount	1234	1	0	1			1234
+allocate.price.discount	1234	1	100	1			1134
+allocate.price.discount	1234	1	1000	1			234
+allocate.price.discount	1234	1	1234	1			0
+allocate.price.discount	1234	1	99.5	1			!INVALID
+allocate.price.discount	1234	1	-1	1			!INVALID
+allocate.price.discount	1234	1	10000000000000000	1			!INVALID
+allocate.price.discount	1234	2	10	1			!INVALID
+allocate.price.discount	1234	-1	10	1			!INVALID
+allocate.price.discount	1234	0	x	1			!INVALID
+allocate.price.discount	1234	0	12.5	1			1080
+allocate.price.discount	1234	0	0.5	1			1228
+allocate.price.discount	9999	0	10	1			8999
+allocate.price.discount	9999	0	7.5	1			9249
+allocate.price.discount	9999	0	0	1			9999
+allocate.price.discount	9999	0	100	1			0
+allocate.price.discount	9999	0	100.01	1			!INVALID
+allocate.price.discount	9999	0	-1	1			!INVALID
+allocate.price.discount	9999	0	33.3333	1			6666
+allocate.price.discount	9999	1	0	1			9999
+allocate.price.discount	9999	1	100	1			9899
+allocate.price.discount	9999	1	1000	1			8999
+allocate.price.discount	9999	1	1234	1			8765
+allocate.price.discount	9999	1	99.5	1			!INVALID
+allocate.price.discount	9999	1	-1	1			!INVALID
+allocate.price.discount	9999	1	10000000000000000	1			!INVALID
+allocate.price.discount	9999	2	10	1			!INVALID
+allocate.price.discount	9999	-1	10	1			!INVALID
+allocate.price.discount	9999	0	x	1			!INVALID
+allocate.price.discount	9999	0	12.5	1			8749
+allocate.price.discount	9999	0	0.5	1			9949
+allocate.price.discount	999999999999999	0	10	1			899999999999999
+allocate.price.discount	999999999999999	0	7.5	1			924999999999999
+allocate.price.discount	999999999999999	0	0	1			999999999999999
+allocate.price.discount	999999999999999	0	100	1			0
+allocate.price.discount	999999999999999	0	100.01	1			!INVALID
+allocate.price.discount	999999999999999	0	-1	1			!INVALID
+allocate.price.discount	999999999999999	0	33.3333	1			666666999999999
+allocate.price.discount	999999999999999	1	0	1			999999999999999
+allocate.price.discount	999999999999999	1	100	1			999999999999899
+allocate.price.discount	999999999999999	1	1000	1			999999999998999
+allocate.price.discount	999999999999999	1	1234	1			999999999998765
+allocate.price.discount	999999999999999	1	99.5	1			!INVALID
+allocate.price.discount	999999999999999	1	-1	1			!INVALID
+allocate.price.discount	999999999999999	1	10000000000000000	1			!INVALID
+allocate.price.discount	999999999999999	2	10	1			!INVALID
+allocate.price.discount	999999999999999	-1	10	1			!INVALID
+allocate.price.discount	999999999999999	0	x	1			!INVALID
+allocate.price.discount	999999999999999	0	12.5	1			874999999999999
+allocate.price.discount	999999999999999	0	0.5	1			994999999999999
+allocate.price.discount	1000000000000000	0	10	1			!RANGE
+allocate.price.discount	1000000000000000	0	7.5	1			!RANGE
+allocate.price.discount	1000000000000000	0	0	1			!RANGE
+allocate.price.discount	1000000000000000	0	100	1			!RANGE
+allocate.price.discount	1000000000000000	0	100.01	1			!INVALID
+allocate.price.discount	1000000000000000	0	-1	1			!INVALID
+allocate.price.discount	1000000000000000	0	33.3333	1			!RANGE
+allocate.price.discount	1000000000000000	1	0	1			!RANGE
+allocate.price.discount	1000000000000000	1	100	1			!RANGE
+allocate.price.discount	1000000000000000	1	1000	1			!RANGE
+allocate.price.discount	1000000000000000	1	1234	1			!RANGE
+allocate.price.discount	1000000000000000	1	99.5	1			!INVALID
+allocate.price.discount	1000000000000000	1	-1	1			!INVALID
+allocate.price.discount	1000000000000000	1	10000000000000000	1			!INVALID
+allocate.price.discount	1000000000000000	2	10	1			!INVALID
+allocate.price.discount	1000000000000000	-1	10	1			!INVALID
+allocate.price.discount	1000000000000000	0	x	1			!INVALID
+allocate.price.discount	1000000000000000	0	12.5	1			!RANGE
+allocate.price.discount	1000000000000000	0	0.5	1			!RANGE
+allocate.price.discount	-1	0	10	1			!INVALID
+allocate.price.discount	-1	0	7.5	1			!INVALID
+allocate.price.discount	-1	0	0	1			!INVALID
+allocate.price.discount	-1	0	100	1			!INVALID
+allocate.price.discount	-1	0	100.01	1			!INVALID
+allocate.price.discount	-1	0	-1	1			!INVALID
+allocate.price.discount	-1	0	33.3333	1			!INVALID
+allocate.price.discount	-1	1	0	1			!INVALID
+allocate.price.discount	-1	1	100	1			!INVALID
+allocate.price.discount	-1	1	1000	1			!INVALID
+allocate.price.discount	-1	1	1234	1			!INVALID
+allocate.price.discount	-1	1	99.5	1			!INVALID
+allocate.price.discount	-1	1	-1	1			!INVALID
+allocate.price.discount	-1	1	10000000000000000	1			!INVALID
+allocate.price.discount	-1	2	10	1			!INVALID
+allocate.price.discount	-1	-1	10	1			!INVALID
+allocate.price.discount	-1	0	x	1			!INVALID
+allocate.price.discount	-1	0	12.5	1			!INVALID
+allocate.price.discount	-1	0	0.5	1			!INVALID
+allocate.price.discount	15	0	10	0			14
+allocate.price.discount	15	0	10	1			13
+allocate.price.discount	15	0	10	2			13
+allocate.price.discount	15	0	10	3			13
+allocate.price.discount	15	0	12.5	0			14
+allocate.price.discount	15	0	12.5	1			13
+allocate.price.discount	15	0	12.5	2			13
+allocate.price.discount	15	0	12.5	3			13
+allocate.price.discount	15	0	0.5	0			15
+allocate.price.discount	15	0	0.5	1			15
+allocate.price.discount	15	0	0.5	2			14
+allocate.price.discount	15	0	0.5	3			15
+allocate.price.discount	25	0	10	0			23
+allocate.price.discount	25	0	10	1			22
+allocate.price.discount	25	0	10	2			22
+allocate.price.discount	25	0	10	3			23
+allocate.price.discount	25	0	12.5	0			22
+allocate.price.discount	25	0	12.5	1			22
+allocate.price.discount	25	0	12.5	2			21
+allocate.price.discount	25	0	12.5	3			22
+allocate.price.discount	25	0	0.5	0			25
+allocate.price.discount	25	0	0.5	1			25
+allocate.price.discount	25	0	0.5	2			24
+allocate.price.discount	25	0	0.5	3			25
+allocate.price.discount	35	0	10	0			32
+allocate.price.discount	35	0	10	1			31
+allocate.price.discount	35	0	10	2			31
+allocate.price.discount	35	0	10	3			31
+allocate.price.discount	35	0	12.5	0			31
+allocate.price.discount	35	0	12.5	1			31
+allocate.price.discount	35	0	12.5	2			30
+allocate.price.discount	35	0	12.5	3			31
+allocate.price.discount	35	0	0.5	0			35
+allocate.price.discount	35	0	0.5	1			35
+allocate.price.discount	35	0	0.5	2			34
+allocate.price.discount	35	0	0.5	3			35
+allocate.price.discount	100	0	10	4			!INVALID
+allocate.price.discount	852263	0	11.40	2			755105
+allocate.price.discount	799	1	754	1			45
+allocate.price.discount	804928	1	760417	1			44511
+allocate.price.discount	827507	0	85.40	1			120816
+allocate.price.discount	1536525711	0	95.48	0			69450963
+allocate.price.discount	4600848318	1	929908086	1			3670940232
+allocate.price.discount	36247716	0	42.47	1			20853311
+allocate.price.discount	801392	0	97.68	2			18592
+allocate.price.discount	524499859	0	58.89	3			215621892
+allocate.price.discount	26406	0	93.57	3			1698
+allocate.price.discount	10	1	7	1			3
+allocate.price.discount	48	0	34.62	3			31
+allocate.price.discount	328	0	96.89	0			11
+allocate.price.discount	406257	0	64.13	0			145725
+allocate.price.discount	8867782073	1	2586423396	1			6281358677
+allocate.price.discount	7428009473	1	54350844	1			7373658629
+allocate.price.discount	966619937	1	769902677	1			196717260
+allocate.price.discount	90	0	81.26	0			17
+allocate.price.discount	92	1	84	1			8
+allocate.price.discount	3	0	40.31	1			2
+allocate.price.discount	82829	1	32610	1			50219
+allocate.price.discount	3290	0	16.8	2			2737
+allocate.price.discount	6732212	1	3528608	1			3203604
+allocate.price.discount	339	0	70.73	0			100
+allocate.price.discount	15252	0	1.95	1			14955
+allocate.price.discount	4	1	4	1			0
+allocate.price.discount	10591362	1	9047598	1			1543764
+allocate.price.discount	3	1	2	1			1
+allocate.price.discount	34534	1	12418	1			22116
+allocate.price.discount	678071728	1	221501823	1			456569905
+allocate.price.discount	9284722	0	5.81	3			8745280
+allocate.price.discount	76649892	1	73652935	1			2996957
+allocate.price.discount	75	0	41.89	2			43
+allocate.price.discount	886	0	50.2	3			441
+allocate.price.discount	51	0	34.45	3			33
+allocate.price.discount	7304177459	1	5142150252	1			2162027207
+allocate.price.discount	93651713	0	39.86	3			56322140
+allocate.price.discount	852338	0	48.79	0			436483
+allocate.price.discount	885280960	0	57.70	0			374473847
+allocate.price.discount	550	0	5.91	0			518
+allocate.price.margin_to_markup	0	0	1				0
+allocate.price.markup_to_margin	0	0	1				0
+allocate.price.margin_to_markup	0	2	0				0.00
+allocate.price.markup_to_margin	0	2	0				0.00
+allocate.price.margin_to_markup	0	2	1				0.00
+allocate.price.markup_to_margin	0	2	1				0.00
+allocate.price.margin_to_markup	0	2	2				0.00
+allocate.price.markup_to_margin	0	2	2				0.00
+allocate.price.margin_to_markup	0	2	3				0.00
+allocate.price.markup_to_margin	0	2	3				0.00
+allocate.price.margin_to_markup	0	4	1				0.0000
+allocate.price.markup_to_margin	0	4	1				0.0000
+allocate.price.margin_to_markup	10	0	1				11
+allocate.price.markup_to_margin	10	0	1				9
+allocate.price.margin_to_markup	10	2	0				11.11
+allocate.price.markup_to_margin	10	2	0				9.09
+allocate.price.margin_to_markup	10	2	1				11.11
+allocate.price.markup_to_margin	10	2	1				9.09
+allocate.price.margin_to_markup	10	2	2				11.12
+allocate.price.markup_to_margin	10	2	2				9.10
+allocate.price.margin_to_markup	10	2	3				11.11
+allocate.price.markup_to_margin	10	2	3				9.09
+allocate.price.margin_to_markup	10	4	1				11.1111
+allocate.price.markup_to_margin	10	4	1				9.0909
+allocate.price.margin_to_markup	20	0	1				25
+allocate.price.markup_to_margin	20	0	1				17
+allocate.price.margin_to_markup	20	2	0				25.00
+allocate.price.markup_to_margin	20	2	0				16.66
+allocate.price.margin_to_markup	20	2	1				25.00
+allocate.price.markup_to_margin	20	2	1				16.67
+allocate.price.margin_to_markup	20	2	2				25.00
+allocate.price.markup_to_margin	20	2	2				16.67
+allocate.price.margin_to_markup	20	2	3				25.00
+allocate.price.markup_to_margin	20	2	3				16.67
+allocate.price.margin_to_markup	20	4	1				25.0000
+allocate.price.markup_to_margin	20	4	1				16.6667
+allocate.price.margin_to_markup	25	0	1				33
+allocate.price.markup_to_margin	25	0	1				20
+allocate.price.margin_to_markup	25	2	0				33.33
+allocate.price.markup_to_margin	25	2	0				20.00
+allocate.price.margin_to_markup	25	2	1				33.33
+allocate.price.markup_to_margin	25	2	1				20.00
+allocate.price.margin_to_markup	25	2	2				33.34
+allocate.price.markup_to_margin	25	2	2				20.00
+allocate.price.margin_to_markup	25	2	3				33.33
+allocate.price.markup_to_margin	25	2	3				20.00
+allocate.price.margin_to_markup	25	4	1				33.3333
+allocate.price.markup_to_margin	25	4	1				20.0000
+allocate.price.margin_to_markup	30	0	1				43
+allocate.price.markup_to_margin	30	0	1				23
+allocate.price.margin_to_markup	30	2	0				42.85
+allocate.price.markup_to_margin	30	2	0				23.07
+allocate.price.margin_to_markup	30	2	1				42.86
+allocate.price.markup_to_margin	30	2	1				23.08
+allocate.price.margin_to_markup	30	2	2				42.86
+allocate.price.markup_to_margin	30	2	2				23.08
+allocate.price.margin_to_markup	30	2	3				42.86
+allocate.price.markup_to_margin	30	2	3				23.08
+allocate.price.margin_to_markup	30	4	1				42.8571
+allocate.price.markup_to_margin	30	4	1				23.0769
+allocate.price.margin_to_markup	33.3333	0	1				50
+allocate.price.markup_to_margin	33.3333	0	1				25
+allocate.price.margin_to_markup	33.3333	2	0				49.99
+allocate.price.markup_to_margin	33.3333	2	0				24.99
+allocate.price.margin_to_markup	33.3333	2	1				50.00
+allocate.price.markup_to_margin	33.3333	2	1				25.00
+allocate.price.margin_to_markup	33.3333	2	2				50.00
+allocate.price.markup_to_margin	33.3333	2	2				25.00
+allocate.price.margin_to_markup	33.3333	2	3				50.00
+allocate.price.markup_to_margin	33.3333	2	3				25.00
+allocate.price.margin_to_markup	33.3333	4	1				49.9999
+allocate.price.markup_to_margin	33.3333	4	1				25.0000
+allocate.price.margin_to_markup	50	0	1				100
+allocate.price.markup_to_margin	50	0	1				33
+allocate.price.margin_to_markup	50	2	0				100.00
+allocate.price.markup_to_margin	50	2	0				33.33
+allocate.price.margin_to_markup	50	2	1				100.00
+allocate.price.markup_to_margin	50	2	1				33.33
+allocate.price.margin_to_markup	50	2	2				100.00
+allocate.price.markup_to_margin	50	2	2				33.34
+allocate.price.margin_to_markup	50	2	3				100.00
+allocate.price.markup_to_margin	50	2	3				33.33
+allocate.price.margin_to_markup	50	4	1				100.0000
+allocate.price.markup_to_margin	50	4	1				33.3333
+allocate.price.margin_to_markup	66.6667	0	1				200
+allocate.price.markup_to_margin	66.6667	0	1				40
+allocate.price.margin_to_markup	66.6667	2	0				200.00
+allocate.price.markup_to_margin	66.6667	2	0				40.00
+allocate.price.margin_to_markup	66.6667	2	1				200.00
+allocate.price.markup_to_margin	66.6667	2	1				40.00
+allocate.price.margin_to_markup	66.6667	2	2				200.01
+allocate.price.markup_to_margin	66.6667	2	2				40.01
+allocate.price.margin_to_markup	66.6667	2	3				200.00
+allocate.price.markup_to_margin	66.6667	2	3				40.00
+allocate.price.margin_to_markup	66.6667	4	1				200.0003
+allocate.price.markup_to_margin	66.6667	4	1				40.0000
+allocate.price.margin_to_markup	75	0	1				300
+allocate.price.markup_to_margin	75	0	1				43
+allocate.price.margin_to_markup	75	2	0				300.00
+allocate.price.markup_to_margin	75	2	0				42.85
+allocate.price.margin_to_markup	75	2	1				300.00
+allocate.price.markup_to_margin	75	2	1				42.86
+allocate.price.margin_to_markup	75	2	2				300.00
+allocate.price.markup_to_margin	75	2	2				42.86
+allocate.price.margin_to_markup	75	2	3				300.00
+allocate.price.markup_to_margin	75	2	3				42.86
+allocate.price.margin_to_markup	75	4	1				300.0000
+allocate.price.markup_to_margin	75	4	1				42.8571
+allocate.price.margin_to_markup	80	0	1				400
+allocate.price.markup_to_margin	80	0	1				44
+allocate.price.margin_to_markup	80	2	0				400.00
+allocate.price.markup_to_margin	80	2	0				44.44
+allocate.price.margin_to_markup	80	2	1				400.00
+allocate.price.markup_to_margin	80	2	1				44.44
+allocate.price.margin_to_markup	80	2	2				400.00
+allocate.price.markup_to_margin	80	2	2				44.45
+allocate.price.margin_to_markup	80	2	3				400.00
+allocate.price.markup_to_margin	80	2	3				44.44
+allocate.price.margin_to_markup	80	4	1				400.0000
+allocate.price.markup_to_margin	80	4	1				44.4444
+allocate.price.margin_to_markup	90	0	1				900
+allocate.price.markup_to_margin	90	0	1				47
+allocate.price.margin_to_markup	90	2	0				900.00
+allocate.price.markup_to_margin	90	2	0				47.36
+allocate.price.margin_to_markup	90	2	1				900.00
+allocate.price.markup_to_margin	90	2	1				47.37
+allocate.price.margin_to_markup	90	2	2				900.00
+allocate.price.markup_to_margin	90	2	2				47.37
+allocate.price.margin_to_markup	90	2	3				900.00
+allocate.price.markup_to_margin	90	2	3				47.37
+allocate.price.margin_to_markup	90	4	1				900.0000
+allocate.price.markup_to_margin	90	4	1				47.3684
+allocate.price.margin_to_markup	99	0	1				9900
+allocate.price.markup_to_margin	99	0	1				50
+allocate.price.margin_to_markup	99	2	0				9900.00
+allocate.price.markup_to_margin	99	2	0				49.74
+allocate.price.margin_to_markup	99	2	1				9900.00
+allocate.price.markup_to_margin	99	2	1				49.75
+allocate.price.margin_to_markup	99	2	2				9900.00
+allocate.price.markup_to_margin	99	2	2				49.75
+allocate.price.margin_to_markup	99	2	3				9900.00
+allocate.price.markup_to_margin	99	2	3				49.75
+allocate.price.margin_to_markup	99	4	1				9900.0000
+allocate.price.markup_to_margin	99	4	1				49.7487
+allocate.price.margin_to_markup	99.9	0	1				99900
+allocate.price.markup_to_margin	99.9	0	1				50
+allocate.price.margin_to_markup	99.9	2	0				99900.00
+allocate.price.markup_to_margin	99.9	2	0				49.97
+allocate.price.margin_to_markup	99.9	2	1				99900.00
+allocate.price.markup_to_margin	99.9	2	1				49.97
+allocate.price.margin_to_markup	99.9	2	2				99900.00
+allocate.price.markup_to_margin	99.9	2	2				49.98
+allocate.price.margin_to_markup	99.9	2	3				99900.00
+allocate.price.markup_to_margin	99.9	2	3				49.97
+allocate.price.margin_to_markup	99.9	4	1				99900.0000
+allocate.price.markup_to_margin	99.9	4	1				49.9750
+allocate.price.margin_to_markup	99.999999	0	1				9999999900
+allocate.price.markup_to_margin	99.999999	0	1				50
+allocate.price.margin_to_markup	99.999999	2	0				9999999900.00
+allocate.price.markup_to_margin	99.999999	2	0				49.99
+allocate.price.margin_to_markup	99.999999	2	1				9999999900.00
+allocate.price.markup_to_margin	99.999999	2	1				50.00
+allocate.price.margin_to_markup	99.999999	2	2				9999999900.00
+allocate.price.markup_to_margin	99.999999	2	2				50.00
+allocate.price.margin_to_markup	99.999999	2	3				9999999900.00
+allocate.price.markup_to_margin	99.999999	2	3				50.00
+allocate.price.margin_to_markup	99.999999	4	1				9999999900.0000
+allocate.price.markup_to_margin	99.999999	4	1				50.0000
+allocate.price.margin_to_markup	100	0	1				!INVALID
+allocate.price.markup_to_margin	100	0	1				50
+allocate.price.margin_to_markup	100	2	0				!INVALID
+allocate.price.markup_to_margin	100	2	0				50.00
+allocate.price.margin_to_markup	100	2	1				!INVALID
+allocate.price.markup_to_margin	100	2	1				50.00
+allocate.price.margin_to_markup	100	2	2				!INVALID
+allocate.price.markup_to_margin	100	2	2				50.00
+allocate.price.margin_to_markup	100	2	3				!INVALID
+allocate.price.markup_to_margin	100	2	3				50.00
+allocate.price.margin_to_markup	100	4	1				!INVALID
+allocate.price.markup_to_margin	100	4	1				50.0000
+allocate.price.margin_to_markup	100.1	0	1				!INVALID
+allocate.price.markup_to_margin	100.1	0	1				50
+allocate.price.margin_to_markup	100.1	2	0				!INVALID
+allocate.price.markup_to_margin	100.1	2	0				50.02
+allocate.price.margin_to_markup	100.1	2	1				!INVALID
+allocate.price.markup_to_margin	100.1	2	1				50.02
+allocate.price.margin_to_markup	100.1	2	2				!INVALID
+allocate.price.markup_to_margin	100.1	2	2				50.03
+allocate.price.margin_to_markup	100.1	2	3				!INVALID
+allocate.price.markup_to_margin	100.1	2	3				50.02
+allocate.price.margin_to_markup	100.1	4	1				!INVALID
+allocate.price.markup_to_margin	100.1	4	1				50.0250
+allocate.price.margin_to_markup	150	0	1				!INVALID
+allocate.price.markup_to_margin	150	0	1				60
+allocate.price.margin_to_markup	150	2	0				!INVALID
+allocate.price.markup_to_margin	150	2	0				60.00
+allocate.price.margin_to_markup	150	2	1				!INVALID
+allocate.price.markup_to_margin	150	2	1				60.00
+allocate.price.margin_to_markup	150	2	2				!INVALID
+allocate.price.markup_to_margin	150	2	2				60.00
+allocate.price.margin_to_markup	150	2	3				!INVALID
+allocate.price.markup_to_margin	150	2	3				60.00
+allocate.price.margin_to_markup	150	4	1				!INVALID
+allocate.price.markup_to_margin	150	4	1				60.0000
+allocate.price.margin_to_markup	-10	0	1				-9
+allocate.price.markup_to_margin	-10	0	1				-11
+allocate.price.margin_to_markup	-10	2	0				-9.09
+allocate.price.markup_to_margin	-10	2	0				-11.11
+allocate.price.margin_to_markup	-10	2	1				-9.09
+allocate.price.markup_to_margin	-10	2	1				-11.11
+allocate.price.margin_to_markup	-10	2	2				-9.10
+allocate.price.markup_to_margin	-10	2	2				-11.12
+allocate.price.margin_to_markup	-10	2	3				-9.09
+allocate.price.markup_to_margin	-10	2	3				-11.11
+allocate.price.margin_to_markup	-10	4	1				-9.0909
+allocate.price.markup_to_margin	-10	4	1				-11.1111
+allocate.price.margin_to_markup	-50	0	1				-33
+allocate.price.markup_to_margin	-50	0	1				-100
+allocate.price.margin_to_markup	-50	2	0				-33.33
+allocate.price.markup_to_margin	-50	2	0				-100.00
+allocate.price.margin_to_markup	-50	2	1				-33.33
+allocate.price.markup_to_margin	-50	2	1				-100.00
+allocate.price.margin_to_markup	-50	2	2				-33.34
+allocate.price.markup_to_margin	-50	2	2				-100.00
+allocate.price.margin_to_markup	-50	2	3				-33.33
+allocate.price.markup_to_margin	-50	2	3				-100.00
+allocate.price.margin_to_markup	-50	4	1				-33.3333
+allocate.price.markup_to_margin	-50	4	1				-100.0000
+allocate.price.margin_to_markup	-99	0	1				-50
+allocate.price.markup_to_margin	-99	0	1				-9900
+allocate.price.margin_to_markup	-99	2	0				-49.74
+allocate.price.markup_to_margin	-99	2	0				-9900.00
+allocate.price.margin_to_markup	-99	2	1				-49.75
+allocate.price.markup_to_margin	-99	2	1				-9900.00
+allocate.price.margin_to_markup	-99	2	2				-49.75
+allocate.price.markup_to_margin	-99	2	2				-9900.00
+allocate.price.margin_to_markup	-99	2	3				-49.75
+allocate.price.markup_to_margin	-99	2	3				-9900.00
+allocate.price.margin_to_markup	-99	4	1				-49.7487
+allocate.price.markup_to_margin	-99	4	1				-9900.0000
+allocate.price.margin_to_markup	-100	0	1				-50
+allocate.price.markup_to_margin	-100	0	1				!INVALID
+allocate.price.margin_to_markup	-100	2	0				-50.00
+allocate.price.markup_to_margin	-100	2	0				!INVALID
+allocate.price.margin_to_markup	-100	2	1				-50.00
+allocate.price.markup_to_margin	-100	2	1				!INVALID
+allocate.price.margin_to_markup	-100	2	2				-50.00
+allocate.price.markup_to_margin	-100	2	2				!INVALID
+allocate.price.margin_to_markup	-100	2	3				-50.00
+allocate.price.markup_to_margin	-100	2	3				!INVALID
+allocate.price.margin_to_markup	-100	4	1				-50.0000
+allocate.price.markup_to_margin	-100	4	1				!INVALID
+allocate.price.margin_to_markup	-100.5	0	1				-50
+allocate.price.markup_to_margin	-100.5	0	1				!INVALID
+allocate.price.margin_to_markup	-100.5	2	0				-50.12
+allocate.price.markup_to_margin	-100.5	2	0				!INVALID
+allocate.price.margin_to_markup	-100.5	2	1				-50.12
+allocate.price.markup_to_margin	-100.5	2	1				!INVALID
+allocate.price.margin_to_markup	-100.5	2	2				-50.13
+allocate.price.markup_to_margin	-100.5	2	2				!INVALID
+allocate.price.margin_to_markup	-100.5	2	3				-50.12
+allocate.price.markup_to_margin	-100.5	2	3				!INVALID
+allocate.price.margin_to_markup	-100.5	4	1				-50.1247
+allocate.price.markup_to_margin	-100.5	4	1				!INVALID
+allocate.price.margin_to_markup	-1000	0	1				-91
+allocate.price.markup_to_margin	-1000	0	1				!INVALID
+allocate.price.margin_to_markup	-1000	2	0				-90.90
+allocate.price.markup_to_margin	-1000	2	0				!INVALID
+allocate.price.margin_to_markup	-1000	2	1				-90.91
+allocate.price.markup_to_margin	-1000	2	1				!INVALID
+allocate.price.margin_to_markup	-1000	2	2				-90.91
+allocate.price.markup_to_margin	-1000	2	2				!INVALID
+allocate.price.margin_to_markup	-1000	2	3				-90.91
+allocate.price.markup_to_margin	-1000	2	3				!INVALID
+allocate.price.margin_to_markup	-1000	4	1				-90.9091
+allocate.price.markup_to_margin	-1000	4	1				!INVALID
+allocate.price.margin_to_markup	x	0	1				!INVALID
+allocate.price.markup_to_margin	x	0	1				!INVALID
+allocate.price.margin_to_markup	x	2	0				!INVALID
+allocate.price.markup_to_margin	x	2	0				!INVALID
+allocate.price.margin_to_markup	x	2	1				!INVALID
+allocate.price.markup_to_margin	x	2	1				!INVALID
+allocate.price.margin_to_markup	x	2	2				!INVALID
+allocate.price.markup_to_margin	x	2	2				!INVALID
+allocate.price.margin_to_markup	x	2	3				!INVALID
+allocate.price.markup_to_margin	x	2	3				!INVALID
+allocate.price.margin_to_markup	x	4	1				!INVALID
+allocate.price.markup_to_margin	x	4	1				!INVALID
+allocate.price.margin_to_markup	0.01	0	1				0
+allocate.price.markup_to_margin	0.01	0	1				0
+allocate.price.margin_to_markup	0.01	2	0				0.01
+allocate.price.markup_to_margin	0.01	2	0				0.00
+allocate.price.margin_to_markup	0.01	2	1				0.01
+allocate.price.markup_to_margin	0.01	2	1				0.01
+allocate.price.margin_to_markup	0.01	2	2				0.02
+allocate.price.markup_to_margin	0.01	2	2				0.01
+allocate.price.margin_to_markup	0.01	2	3				0.01
+allocate.price.markup_to_margin	0.01	2	3				0.01
+allocate.price.margin_to_markup	0.01	4	1				0.0100
+allocate.price.markup_to_margin	0.01	4	1				0.0100
+allocate.price.margin_to_markup	12.345	0	1				14
+allocate.price.markup_to_margin	12.345	0	1				11
+allocate.price.margin_to_markup	12.345	2	0				14.08
+allocate.price.markup_to_margin	12.345	2	0				10.98
+allocate.price.margin_to_markup	12.345	2	1				14.08
+allocate.price.markup_to_margin	12.345	2	1				10.99
+allocate.price.margin_to_markup	12.345	2	2				14.09
+allocate.price.markup_to_margin	12.345	2	2				10.99
+allocate.price.margin_to_markup	12.345	2	3				14.08
+allocate.price.markup_to_margin	12.345	2	3				10.99
+allocate.price.margin_to_markup	12.345	4	1				14.0836
+allocate.price.markup_to_margin	12.345	4	1				10.9885
+allocate.price.margin_to_markup	1000	0	1				!INVALID
+allocate.price.markup_to_margin	1000	0	1				91
+allocate.price.margin_to_markup	1000	2	0				!INVALID
+allocate.price.markup_to_margin	1000	2	0				90.90
+allocate.price.margin_to_markup	1000	2	1				!INVALID
+allocate.price.markup_to_margin	1000	2	1				90.91
+allocate.price.margin_to_markup	1000	2	2				!INVALID
+allocate.price.markup_to_margin	1000	2	2				90.91
+allocate.price.margin_to_markup	1000	2	3				!INVALID
+allocate.price.markup_to_margin	1000	2	3				90.91
+allocate.price.margin_to_markup	1000	4	1				!INVALID
+allocate.price.markup_to_margin	1000	4	1				90.9091
+allocate.price.margin_to_markup	999999999	0	1				!INVALID
+allocate.price.markup_to_margin	999999999	0	1				100
+allocate.price.margin_to_markup	999999999	2	0				!INVALID
+allocate.price.markup_to_margin	999999999	2	0				99.99
+allocate.price.margin_to_markup	999999999	2	1				!INVALID
+allocate.price.markup_to_margin	999999999	2	1				100.00
+allocate.price.margin_to_markup	999999999	2	2				!INVALID
+allocate.price.markup_to_margin	999999999	2	2				100.00
+allocate.price.margin_to_markup	999999999	2	3				!INVALID
+allocate.price.markup_to_margin	999999999	2	3				100.00
+allocate.price.margin_to_markup	999999999	4	1				!INVALID
+allocate.price.markup_to_margin	999999999	4	1				100.0000
+allocate.price.margin_to_markup	20	10	1				!INVALID
+allocate.price.markup_to_margin	25	10	1				!INVALID
+allocate.price.margin_to_markup	20	-1	1				!INVALID
+allocate.price.markup_to_margin	25	-1	1				!INVALID
+allocate.price.margin_to_markup	20	2	4				!INVALID
+allocate.price.markup_to_margin	25	2	4				!INVALID
+allocate.price.margin_to_markup	20	9	1				25.000000000
+allocate.price.markup_to_margin	25	9	1				20.000000000
+allocate.price.margin_to_markup	20	9	0				25.000000000
+allocate.price.markup_to_margin	25	9	0				20.000000000
+allocate.price.margin_to_markup	99.999999999	9	1				!RANGE
+allocate.price.markup_to_margin	999999999.999999999	9	1				99.999990000
+allocate.price.margin_to_markup	31.8010	1	0				46.6
+allocate.price.markup_to_margin	31.8010	1	2				24.2
+allocate.price.margin_to_markup	73.2534	3	3				273.879
+allocate.price.markup_to_margin	73.2534	3	3				42.281
+allocate.price.margin_to_markup	11.4780	0	2				13
+allocate.price.markup_to_margin	11.4780	6	3				10.296202
+allocate.price.margin_to_markup	12.7409	0	2				15
+allocate.price.markup_to_margin	12.7409	6	3				11.301045
+allocate.price.margin_to_markup	72.4862	4	0				263.4539
+allocate.price.markup_to_margin	72.4862	6	3				42.024347
+allocate.price.margin_to_markup	27.8059	4	1				38.5155
+allocate.price.markup_to_margin	27.8059	6	1				21.756351
+allocate.price.margin_to_markup	83.1815	0	1				495
+allocate.price.markup_to_margin	83.1815	4	3				45.4093
+allocate.price.margin_to_markup	57.3940	1	2				134.8
+allocate.price.markup_to_margin	57.3940	6	2				36.465177
+allocate.price.margin_to_markup	47.3000	3	3				89.753
+allocate.price.markup_to_margin	47.3000	3	2				32.112
+allocate.price.margin_to_markup	98.4796	0	2				6478
+allocate.price.markup_to_margin	98.4796	3	3				49.617
+allocate.price.margin_to_markup	14.1260	1	0				16.4
+allocate.price.markup_to_margin	14.1260	4	3				12.3775
+allocate.price.margin_to_markup	9.171	1	0				10.0
+allocate.price.markup_to_margin	9.171	5	2				8.40059
+allocate.price.margin_to_markup	65.5163	3	0				189.992
+allocate.price.markup_to_margin	65.5163	5	3				39.58299
+allocate.price.margin_to_markup	1.4922	0	1				2
+allocate.price.markup_to_margin	1.4922	2	2				1.48
+allocate.price.margin_to_markup	82.3564	1	0				466.7
+allocate.price.markup_to_margin	82.3564	5	3				45.16233
+allocate.price.margin_to_markup	97.8461	1	0				4542.7
+allocate.price.markup_to_margin	97.8461	6	3				49.455663
+allocate.price.margin_to_markup	4.5696	3	0				4.788
+allocate.price.markup_to_margin	4.5696	4	0				4.3699
+allocate.price.margin_to_markup	10.2795	1	0				11.4
+allocate.price.markup_to_margin	10.2795	3	1				9.321
+allocate.price.margin_to_markup	41.418	2	3				70.70
+allocate.price.markup_to_margin	41.418	5	2				29.28765
+allocate.price.margin_to_markup	17.4635	4	1				21.1585
+allocate.price.markup_to_margin	17.4635	5	2				14.86718
+allocate.price.margin_to_markup	56.3731	3	0				129.216
+allocate.price.markup_to_margin	56.3731	2	0				36.05
+allocate.price.margin_to_markup	52.6422	1	2				111.2
+allocate.price.markup_to_margin	52.6422	2	3				34.49
+allocate.price.margin_to_markup	21.951	1	3				28.1
+allocate.price.markup_to_margin	21.951	1	2				18.0
+allocate.price.margin_to_markup	68.101	2	2				213.49
+allocate.price.markup_to_margin	68.101	1	1				40.5
+allocate.price.margin_to_markup	79.7872	2	3				394.74
+allocate.price.markup_to_margin	79.7872	1	0				44.3
+allocate.price.margin_to_markup	33.5809	3	0				50.559
+allocate.price.markup_to_margin	33.5809	5	2				25.13900
+allocate.price.margin_to_markup	43.834	5	2				78.04366
+allocate.price.markup_to_margin	43.834	0	3				30
+allocate.price.margin_to_markup	35.9620	1	0				56.1
+allocate.price.markup_to_margin	35.9620	5	2				26.45004
+allocate.price.margin_to_markup	27.8101	0	2				39
+allocate.price.markup_to_margin	27.8101	2	3				21.76
+allocate.price.margin_to_markup	39.1605	1	2				64.4
+allocate.price.markup_to_margin	39.1605	0	3				28
+allocate.price.price_from_cost	0	0	30	1			0
+allocate.price.price_from_cost	0	0	20	1			0
+allocate.price.price_from_cost	0	0	0	1			0
+allocate.price.price_from_cost	0	0	99.99	1			0
+allocate.price.price_from_cost	0	0	100	1			!INVALID
+allocate.price.price_from_cost	0	0	-25	1			0
+allocate.price.price_from_cost	0	0	33.3	1			0
+allocate.price.price_from_cost	0	1	30	1			0
+allocate.price.price_from_cost	0	1	25	1			0
+allocate.price.price_from_cost	0	1	0	1			0
+allocate.price.price_from_cost	0	1	100	1			0
+allocate.price.price_from_cost	0	1	-50	1			0
+allocate.price.price_from_cost	0	1	-100	1			!INVALID
+allocate.price.price_from_cost	0	1	-101	1			!INVALID
+allocate.price.price_from_cost	0	1	12.5	1			0
+allocate.price.price_from_cost	0	2	30	1			!INVALID
+allocate.price.price_from_cost	0	0	x	1			!INVALID
+allocate.price.price_from_cost	1	0	30	1			1
+allocate.price.price_from_cost	1	0	20	1			1
+allocate.price.price_from_cost	1	0	0	1			1
+allocate.price.price_from_cost	1	0	99.99	1			10000
+allocate.price.price_from_cost	1	0	100	1			!INVALID
+allocate.price.price_from_cost	1	0	-25	1			1
+allocate.price.price_from_cost	1	0	33.3	1			1
+allocate.price.price_from_cost	1	1	30	1			1
+allocate.price.price_from_cost	1	1	25	1			1
+allocate.price.price_from_cost	1	1	0	1			1
+allocate.price.price_from_cost	1	1	100	1			2
+allocate.price.price_from_cost	1	1	-50	1			1
+allocate.price.price_from_cost	1	1	-100	1			!INVALID
+allocate.price.price_from_cost	1	1	-101	1			!INVALID
+allocate.price.price_from_cost	1	1	12.5	1			1
+allocate.price.price_from_cost	1	2	30	1			!INVALID
+allocate.price.price_from_cost	1	0	x	1			!INVALID
+allocate.price.price_from_cost	70	0	30	1			100
+allocate.price.price_from_cost	70	0	20	1			88
+allocate.price.price_from_cost	70	0	0	1			70
+allocate.price.price_from_cost	70	0	99.99	1			700000
+allocate.price.price_from_cost	70	0	100	1			!INVALID
+allocate.price.price_from_cost	70	0	-25	1			56
+allocate.price.price_from_cost	70	0	33.3	1			105
+allocate.price.price_from_cost	70	1	30	1			91
+allocate.price.price_from_cost	70	1	25	1			88
+allocate.price.price_from_cost	70	1	0	1			70
+allocate.price.price_from_cost	70	1	100	1			140
+allocate.price.price_from_cost	70	1	-50	1			35
+allocate.price.price_from_cost	70	1	-100	1			!INVALID
+allocate.price.price_from_cost	70	1	-101	1			!INVALID
+allocate.price.price_from_cost	70	1	12.5	1			79
+allocate.price.price_from_cost	70	2	30	1			!INVALID
+allocate.price.price_from_cost	70	0	x	1			!INVALID
+allocate.price.price_from_cost	100	0	30	1			143
+allocate.price.price_from_cost	100	0	20	1			125
+allocate.price.price_from_cost	100	0	0	1			100
+allocate.price.price_from_cost	100	0	99.99	1			1000000
+allocate.price.price_from_cost	100	0	100	1			!INVALID
+allocate.price.price_from_cost	100	0	-25	1			80
+allocate.price.price_from_cost	100	0	33.3	1			150
+allocate.price.price_from_cost	100	1	30	1			130
+allocate.price.price_from_cost	100	1	25	1			125
+allocate.price.price_from_cost	100	1	0	1			100
+allocate.price.price_from_cost	100	1	100	1			200
+allocate.price.price_from_cost	100	1	-50	1			50
+allocate.price.price_from_cost	100	1	-100	1			!INVALID
+allocate.price.price_from_cost	100	1	-101	1			!INVALID
+allocate.price.price_from_cost	100	1	12.5	1			113
+allocate.price.price_from_cost	100	2	30	1			!INVALID
+allocate.price.price_from_cost	100	0	x	1			!INVALID
+allocate.price.price_from_cost	1000	0	30	1			1429
+allocate.price.price_from_cost	1000	0	20	1			1250
+allocate.price.price_from_cost	1000	0	0	1			1000
+allocate.price.price_from_cost	1000	0	99.99	1			10000000
+allocate.price.price_from_cost	1000	0	100	1			!INVALID
+allocate.price.price_from_cost	1000	0	-25	1			800
+allocate.price.price_from_cost	1000	0	33.3	1			1499
+allocate.price.price_from_cost	1000	1	30	1			1300
+allocate.price.price_from_cost	1000	1	25	1			1250
+allocate.price.price_from_cost	1000	1	0	1			1000
+allocate.price.price_from_cost	1000	1	100	1			2000
+allocate.price.price_from_cost	1000	1	-50	1			500
+allocate.price.price_from_cost	1000	1	-100	1			!INVALID
+allocate.price.price_from_cost	1000	1	-101	1			!INVALID
+allocate.price.price_from_cost	1000	1	12.5	1			1125
+allocate.price.price_from_cost	1000	2	30	1			!INVALID
+allocate.price.price_from_cost	1000	0	x	1			!INVALID
+allocate.price.price_from_cost	1234	0	30	1			1763
+allocate.price.price_from_cost	1234	0	20	1			1543
+allocate.price.price_from_cost	1234	0	0	1			1234
+allocate.price.price_from_cost	1234	0	99.99	1			12340000
+allocate.price.price_from_cost	1234	0	100	1			!INVALID
+allocate.price.price_from_cost	1234	0	-25	1			987
+allocate.price.price_from_cost	1234	0	33.3	1			1850
+allocate.price.price_from_cost	1234	1	30	1			1604
+allocate.price.price_from_cost	1234	1	25	1			1543
+allocate.price.price_from_cost	1234	1	0	1			1234
+allocate.price.price_from_cost	1234	1	100	1			2468
+allocate.price.price_from_cost	1234	1	-50	1			617
+allocate.price.price_from_cost	1234	1	-100	1			!INVALID
+allocate.price.price_from_cost	1234	1	-101	1			!INVALID
+allocate.price.price_from_cost	1234	1	12.5	1			1388
+allocate.price.price_from_cost	1234	2	30	1			!INVALID
+allocate.price.price_from_cost	1234	0	x	1			!INVALID
+allocate.price.price_from_cost	9999	0	30	1			14284
+allocate.price.price_from_cost	9999	0	20	1			12499
+allocate.price.price_from_cost	9999	0	0	1			9999
+allocate.price.price_from_cost	9999	0	99.99	1			99990000
+allocate.price.price_from_cost	9999	0	100	1			!INVALID
+allocate.price.price_from_cost	9999	0	-25	1			7999
+allocate.price.price_from_cost	9999	0	33.3	1			14991
+allocate.price.price_from_cost	9999	1	30	1			12999
+allocate.price.price_from_cost	9999	1	25	1			12499
+allocate.price.price_from_cost	9999	1	0	1			9999
+allocate.price.price_from_cost	9999	1	100	1			19998
+allocate.price.price_from_cost	9999	1	-50	1			5000
+allocate.price.price_from_cost	9999	1	-100	1			!INVALID
+allocate.price.price_from_cost	9999	1	-101	1			!INVALID
+allocate.price.price_from_cost	9999	1	12.5	1			11249
+allocate.price.price_from_cost	9999	2	30	1			!INVALID
+allocate.price.price_from_cost	9999	0	x	1			!INVALID
+allocate.price.price_from_cost	1000000000000	0	30	1			1428571428571
+allocate.price.price_from_cost	1000000000000	0	20	1			1250000000000
+allocate.price.price_from_cost	1000000000000	0	0	1			1000000000000
+allocate.price.price_from_cost	1000000000000	0	99.99	1			!RANGE
+allocate.price.price_from_cost	1000000000000	0	100	1			!INVALID
+allocate.price.price_from_cost	1000000000000	0	-25	1			800000000000
+allocate.price.price_from_cost	1000000000000	0	33.3	1			1499250374813
+allocate.price.price_from_cost	1000000000000	1	30	1			1300000000000
+allocate.price.price_from_cost	1000000000000	1	25	1			1250000000000
+allocate.price.price_from_cost	1000000000000	1	0	1			1000000000000
+allocate.price.price_from_cost	1000000000000	1	100	1			2000000000000
+allocate.price.price_from_cost	1000000000000	1	-50	1			500000000000
+allocate.price.price_from_cost	1000000000000	1	-100	1			!INVALID
+allocate.price.price_from_cost	1000000000000	1	-101	1			!INVALID
+allocate.price.price_from_cost	1000000000000	1	12.5	1			1125000000000
+allocate.price.price_from_cost	1000000000000	2	30	1			!INVALID
+allocate.price.price_from_cost	1000000000000	0	x	1			!INVALID
+allocate.price.price_from_cost	999999999999999	0	30	1			!RANGE
+allocate.price.price_from_cost	999999999999999	0	20	1			!RANGE
+allocate.price.price_from_cost	999999999999999	0	0	1			999999999999999
+allocate.price.price_from_cost	999999999999999	0	99.99	1			!RANGE
+allocate.price.price_from_cost	999999999999999	0	100	1			!INVALID
+allocate.price.price_from_cost	999999999999999	0	-25	1			799999999999999
+allocate.price.price_from_cost	999999999999999	0	33.3	1			!RANGE
+allocate.price.price_from_cost	999999999999999	1	30	1			!RANGE
+allocate.price.price_from_cost	999999999999999	1	25	1			!RANGE
+allocate.price.price_from_cost	999999999999999	1	0	1			999999999999999
+allocate.price.price_from_cost	999999999999999	1	100	1			!RANGE
+allocate.price.price_from_cost	999999999999999	1	-50	1			500000000000000
+allocate.price.price_from_cost	999999999999999	1	-100	1			!INVALID
+allocate.price.price_from_cost	999999999999999	1	-101	1			!INVALID
+allocate.price.price_from_cost	999999999999999	1	12.5	1			!RANGE
+allocate.price.price_from_cost	999999999999999	2	30	1			!INVALID
+allocate.price.price_from_cost	999999999999999	0	x	1			!INVALID
+allocate.price.price_from_cost	1000000000000000	0	30	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	0	20	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	0	0	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	0	99.99	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	0	100	1			!INVALID
+allocate.price.price_from_cost	1000000000000000	0	-25	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	0	33.3	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	1	30	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	1	25	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	1	0	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	1	100	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	1	-50	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	1	-100	1			!INVALID
+allocate.price.price_from_cost	1000000000000000	1	-101	1			!INVALID
+allocate.price.price_from_cost	1000000000000000	1	12.5	1			!RANGE
+allocate.price.price_from_cost	1000000000000000	2	30	1			!INVALID
+allocate.price.price_from_cost	1000000000000000	0	x	1			!INVALID
+allocate.price.price_from_cost	-1	0	30	1			!INVALID
+allocate.price.price_from_cost	-1	0	20	1			!INVALID
+allocate.price.price_from_cost	-1	0	0	1			!INVALID
+allocate.price.price_from_cost	-1	0	99.99	1			!INVALID
+allocate.price.price_from_cost	-1	0	100	1			!INVALID
+allocate.price.price_from_cost	-1	0	-25	1			!INVALID
+allocate.price.price_from_cost	-1	0	33.3	1			!INVALID
+allocate.price.price_from_cost	-1	1	30	1			!INVALID
+allocate.price.price_from_cost	-1	1	25	1			!INVALID
+allocate.price.price_from_cost	-1	1	0	1			!INVALID
+allocate.price.price_from_cost	-1	1	100	1			!INVALID
+allocate.price.price_from_cost	-1	1	-50	1			!INVALID
+allocate.price.price_from_cost	-1	1	-100	1			!INVALID
+allocate.price.price_from_cost	-1	1	-101	1			!INVALID
+allocate.price.price_from_cost	-1	1	12.5	1			!INVALID
+allocate.price.price_from_cost	-1	2	30	1			!INVALID
+allocate.price.price_from_cost	-1	0	x	1			!INVALID
+allocate.price.price_from_cost	7	0	30	0			10
+allocate.price.price_from_cost	7	0	30	1			10
+allocate.price.price_from_cost	7	0	30	2			10
+allocate.price.price_from_cost	7	0	30	3			10
+allocate.price.price_from_cost	7	1	30	0			9
+allocate.price.price_from_cost	7	1	30	1			9
+allocate.price.price_from_cost	7	1	30	2			10
+allocate.price.price_from_cost	7	1	30	3			9
+allocate.price.price_from_cost	7	1	25	0			8
+allocate.price.price_from_cost	7	1	25	1			9
+allocate.price.price_from_cost	7	1	25	2			9
+allocate.price.price_from_cost	7	1	25	3			9
+allocate.price.price_from_cost	7	1	12.5	0			7
+allocate.price.price_from_cost	7	1	12.5	1			8
+allocate.price.price_from_cost	7	1	12.5	2			8
+allocate.price.price_from_cost	7	1	12.5	3			8
+allocate.price.price_from_cost	15	0	30	0			21
+allocate.price.price_from_cost	15	0	30	1			21
+allocate.price.price_from_cost	15	0	30	2			22
+allocate.price.price_from_cost	15	0	30	3			21
+allocate.price.price_from_cost	15	1	30	0			19
+allocate.price.price_from_cost	15	1	30	1			20
+allocate.price.price_from_cost	15	1	30	2			20
+allocate.price.price_from_cost	15	1	30	3			20
+allocate.price.price_from_cost	15	1	25	0			18
+allocate.price.price_from_cost	15	1	25	1			19
+allocate.price.price_from_cost	15	1	25	2			19
+allocate.price.price_from_cost	15	1	25	3			19
+allocate.price.price_from_cost	15	1	12.5	0			16
+allocate.price.price_from_cost	15	1	12.5	1			17
+allocate.price.price_from_cost	15	1	12.5	2			17
+allocate.price.price_from_cost	15	1	12.5	3			17
+allocate.price.price_from_cost	100	0	30	4			!INVALID
+allocate.price.price_from_cost	999999999999999	0	99.9999	1			!RANGE
+allocate.price.line_total	1\t	1	1				!INVALID
+allocate.price.line_total	1	1\n	1				!INVALID
+allocate.price.line_total	1\\	1	1				!INVALID
+allocate.price.line_total	1\x	1	1				!INVALID
+allocate.price.line_total	1\|2	1	1				!INVALID
+allocate.price.line_total	1.5\r	2	1				!INVALID
+allocate.price.apply_rate	100	10\t	1				!INVALID

@@ -1,0 +1,846 @@
+package datescalc
+
+import (
+	"strings"
+	"time"
+)
+
+// 曜日の番号の付け方（Weekday の style）。
+const (
+	WeekdayISO  = 0 // 1=月 … 7=日
+	WeekdaySun0 = 1 // 0=日 … 6=土
+)
+
+// 曜日の名前の書式（WeekdayName の style）。
+const (
+	NameShort = 0 // 月
+	NameLong  = 1 // 月曜日
+	NameEn3   = 2 // Mon
+	NameEn    = 3 // Monday
+)
+
+// 月末の扱い（AddMonths・AddYMD の endMode）。
+const (
+	EndClamp    = 0 // 丸める（1/31+1か月→2/28）
+	EndOverflow = 1 // あふれる（1/31+1か月→3/3）
+	EndKeep     = 2 // 月末を保つ（2/28+1か月→3/31）
+)
+
+// 2/29 の扱い（AddYears の leapMode）。
+const (
+	LeapFeb28 = 0
+	LeapMar1  = 1
+)
+
+// 週の始まり。
+const (
+	WeekMon = 0
+	WeekSun = 1
+)
+
+const (
+	stems    = "甲乙丙丁戊己庚辛壬癸"
+	branches = "子丑寅卯辰巳午未申酉戌亥"
+)
+
+// ord は time.Time → 通日。年が 1〜9999 の外なら RANGE。
+func ord(t time.Time) (int, error) {
+	y := t.Year()
+	if y < 1 || y > 9999 {
+		return 0, RangeErr("日付が範囲外です")
+	}
+	return OrdOf(t), nil
+}
+
+func ord2(a, b time.Time) (int, int, error) {
+	x, err := ord(a)
+	if err != nil {
+		return 0, 0, err
+	}
+	y, err := ord(b)
+	return x, y, err
+}
+
+// AddMonthsOrd は通日に k か月を足す（mode は月末の扱い 0・1・2。外は INVALID）。部品として公開。
+func AddMonthsOrd(n, k, mode int) (int, error) {
+	if mode < 0 || mode > 2 {
+		return 0, InvalidErr("月末の扱いは 0・1・2 です")
+	}
+	if err := bigGuard(guardMonths, k); err != nil {
+		return 0, err
+	}
+	y, m, d := FromOrd(n)
+	y2, m2, err := YmAdd(y, m, k)
+	if err != nil {
+		return 0, err
+	}
+	dm := Dim(y2, m2)
+	if mode == 1 && d > dm {
+		return ToOrd(y2, m2, dm) + (d - dm), nil
+	}
+	if mode == 2 && d == Dim(y, m) {
+		return ToOrd(y2, m2, dm), nil
+	}
+	if d > dm {
+		d = dm
+	}
+	return ToOrd(y2, m2, d), nil
+}
+
+// diffMonths は a から b までの満月数（b < a なら負）。
+func diffMonths(a, b int) int {
+	if b < a {
+		return -diffMonths(b, a)
+	}
+	fy, fm, _ := FromOrd(a)
+	ty, tm, _ := FromOrd(b)
+	m0 := (ty*12 + tm) - (fy*12 + fm)
+	// a から m0 か月後は b と同じ年月なので範囲の外にならず、誤りは起こらない。
+	x, _ := AddMonthsOrd(a, m0, 0)
+	if x <= b {
+		return m0
+	}
+	return m0 - 1
+}
+
+func weekOffset(n, start int) (int, error) {
+	switch start {
+	case 0:
+		return IsoWd(n) - 1, nil
+	case 1:
+		return IsoWd(n) % 7, nil
+	}
+	return 0, InvalidErr("週の始まりは 0（月曜）か 1（日曜）です")
+}
+
+func needStart(sm int) error {
+	if sm < 1 || sm > 12 {
+		return InvalidErr("年度の始まりの月は 1〜12 です")
+	}
+	return nil
+}
+
+func fiscalK(n, sm int) (int, int, int) {
+	y, m, _ := FromOrd(n)
+	return y, m, FloorMod(m-sm, 12)
+}
+
+func eraByName(tok string) (int, bool) {
+	rs := []rune(tok)
+	for i, e := range Eras {
+		if tok == e.Name || tok == e.Short {
+			return i, true
+		}
+		if len(rs) == 1 && rs[0] < 128 {
+			u := strings.ToUpper(tok)
+			if u == e.Abbr && u[0] >= 'A' && u[0] <= 'Z' {
+				return i, true
+			}
+		}
+	}
+	return 0, false
+}
+
+func dateRes(n int) (time.Time, error) { return DateOf(n) }
+
+// Weekday は曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。
+func Weekday(date time.Time, style int) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	w := IsoWd(n)
+	switch style {
+	case 0:
+		return w, nil
+	case 1:
+		return w % 7, nil
+	}
+	return 0, InvalidErr("style は 0 か 1 です")
+}
+
+// WeekdayName は曜日の名前。style 0 「月」・1 「月曜日」・2 「Mon」・3 「Monday」。
+func WeekdayName(date time.Time, style int) (string, error) {
+	n, err := ord(date)
+	if err != nil {
+		return "", err
+	}
+	w := IsoWd(n) - 1
+	switch style {
+	case 0:
+		return WdKanjiAt(w), nil
+	case 1:
+		return WdKanjiAt(w) + "曜日", nil
+	case 2:
+		return WdEn3[w], nil
+	case 3:
+		return WdEn[w], nil
+	}
+	return "", InvalidErr("style は 0〜3 です")
+}
+
+// IsWeekend は土曜か日曜か。
+func IsWeekend(date time.Time) (bool, error) {
+	n, err := ord(date)
+	if err != nil {
+		return false, err
+	}
+	return IsoWd(n) >= 6, nil
+}
+
+// NextWeekday はその日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。
+func NextWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
+	n, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if weekday < 1 || weekday > 7 {
+		return time.Time{}, InvalidErr("曜日は 1〜7 です")
+	}
+	delta := FloorMod(weekday-IsoWd(n), 7)
+	if delta == 0 && !include {
+		delta = 7
+	}
+	return dateRes(n + delta)
+}
+
+// PrevWeekday はその日より前の最初の ○曜日。include なら当日も含める。
+func PrevWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
+	n, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if weekday < 1 || weekday > 7 {
+		return time.Time{}, InvalidErr("曜日は 1〜7 です")
+	}
+	delta := FloorMod(IsoWd(n)-weekday, 7)
+	if delta == 0 && !include {
+		delta = 7
+	}
+	return dateRes(n - delta)
+}
+
+// NthWeekday は第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。
+func NthWeekday(year, month, n, weekday int) (time.Time, error) {
+	if err := NeedMonth(month); err != nil {
+		return time.Time{}, err
+	}
+	if weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5 {
+		return time.Time{}, InvalidErr("n か曜日が範囲外です")
+	}
+	if err := NeedYear(year); err != nil {
+		return time.Time{}, err
+	}
+	first := ToOrd(year, month, 1)
+	dm := Dim(year, month)
+	var day int
+	if n > 0 {
+		day = 1 + FloorMod(weekday-IsoWd(first), 7) + 7*(n-1)
+	} else {
+		day = dm - FloorMod(IsoWd(first+dm-1)-weekday, 7) - 7*(-n-1)
+	}
+	if day < 1 || day > dm {
+		return time.Time{}, InvalidErr("その月に該当の日がありません")
+	}
+	return dateRes(first + day - 1)
+}
+
+// AddDays は n 日後。
+func AddDays(date time.Time, n int) (time.Time, error) {
+	o, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := bigGuard(guardDays, n); err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(o + n)
+}
+
+// AddWeeks は n 週後。
+func AddWeeks(date time.Time, n int) (time.Time, error) {
+	o, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := bigGuard(guardWeeks, n); err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(o + 7*n)
+}
+
+// AddMonths は n か月後。endMode は EndClamp・EndOverflow・EndKeep。
+func AddMonths(date time.Time, n, endMode int) (time.Time, error) {
+	o, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	r, err := AddMonthsOrd(o, n, endMode)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(r)
+}
+
+// AddYears は n 年後。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。
+func AddYears(date time.Time, n, leapMode int) (time.Time, error) {
+	o, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if leapMode != 0 && leapMode != 1 {
+		return time.Time{}, InvalidErr("leap_mode は 0 か 1 です")
+	}
+	if err := bigGuard(guardMonths, n); err != nil {
+		return time.Time{}, err
+	}
+	y, m, d := FromOrd(o)
+	y2 := y + n
+	if err := NeedYear(y2); err != nil {
+		return time.Time{}, err
+	}
+	if m == 2 && d == 29 && !IsLeap(y2) {
+		if leapMode == 0 {
+			return dateRes(ToOrd(y2, 2, 28))
+		}
+		return dateRes(ToOrd(y2, 3, 1))
+	}
+	return dateRes(ToOrd(y2, m, d))
+}
+
+// AddYMD は年・月・日をまとめて足す（年月を先に足し、あとで日を足す）。
+func AddYMD(date time.Time, years, months, days, endMode int) (time.Time, error) {
+	if endMode < 0 || endMode > 2 { // 列挙の番号の検査が先（範囲の検査より。docs/boundary-rules.md の 4）
+		return time.Time{}, InvalidErr("月末の扱いは 0・1・2 です")
+	}
+	o, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := bigGuard(guardMonths, years, months); err != nil {
+		return time.Time{}, err
+	}
+	if err := bigGuard(guardDays, days); err != nil {
+		return time.Time{}, err
+	}
+	r, err := AddMonthsOrd(o, years*12+months, endMode)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(r + days)
+}
+
+// DiffDays は日数の差（to - from）。
+func DiffDays(from, to time.Time) (int, error) {
+	a, b, err := ord2(from, to)
+	if err != nil {
+		return 0, err
+	}
+	return b - a, nil
+}
+
+// DiffWeeks は週数の差（0 の方へ切り捨て）。
+func DiffWeeks(from, to time.Time) (int, error) {
+	a, b, err := ord2(from, to)
+	if err != nil {
+		return 0, err
+	}
+	return truncDiv(b-a, 7), nil
+}
+
+// DiffMonths は満の月数（AddMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。
+func DiffMonths(from, to time.Time) (int, error) {
+	a, b, err := ord2(from, to)
+	if err != nil {
+		return 0, err
+	}
+	return diffMonths(a, b), nil
+}
+
+// DiffYears は満の年数（0 の方へ切り捨て）。
+func DiffYears(from, to time.Time) (int, error) {
+	a, b, err := ord2(from, to)
+	if err != nil {
+		return 0, err
+	}
+	return truncDiv(diffMonths(a, b), 12), nil
+}
+
+// DiffYMD は []int{年, 月, 日}。to が from より前なら INVALID。
+func DiffYMD(from, to time.Time) ([]int, error) {
+	a, b, err := ord2(from, to)
+	if err != nil {
+		return nil, err
+	}
+	if b < a {
+		return nil, InvalidErr("終了日が開始日より前です")
+	}
+	m := diffMonths(a, b)
+	// a から m か月後は b を超えない日付（同じ年月以前）なので、誤りは起こらない。
+	base, _ := AddMonthsOrd(a, m, 0)
+	return []int{m / 12, m % 12, b - base}, nil
+}
+
+// FirstOfMonth は月初め。
+func FirstOfMonth(date time.Time) (time.Time, error) {
+	o, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	y, m, _ := FromOrd(o)
+	return dateRes(ToOrd(y, m, 1))
+}
+
+// EndOfMonth は月末。
+func EndOfMonth(date time.Time) (time.Time, error) {
+	o, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	y, m, _ := FromOrd(o)
+	return dateRes(ToOrd(y, m, Dim(y, m)))
+}
+
+// DaysInMonth はその月の日数。
+func DaysInMonth(year, month int) (int, error) {
+	if err := NeedMonth(month); err != nil {
+		return 0, err
+	}
+	if err := NeedYear(year); err != nil {
+		return 0, err
+	}
+	return Dim(year, month), nil
+}
+
+// IsLeapYear はうるう年か。
+func IsLeapYear(year int) (bool, error) {
+	if err := NeedYear(year); err != nil {
+		return false, err
+	}
+	return IsLeap(year), nil
+}
+
+// DayOfYear は年の通し日（1 月 1 日が 1）。
+func DayOfYear(date time.Time) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	y, _, _ := FromOrd(n)
+	return n - ToOrd(y, 1, 1) + 1, nil
+}
+
+// AddYearMonth は年月（YYYY-MM）に n か月を足す。
+func AddYearMonth(ym string, n int) (string, error) {
+	y, m, err := ParseYM(ym)
+	if err != nil {
+		return "", err
+	}
+	if err := bigGuard(guardMonths, n); err != nil {
+		return "", err
+	}
+	y2, m2, err := YmAdd(y, m, n)
+	if err != nil {
+		return "", err
+	}
+	return FmtYM(y2, m2), nil
+}
+
+// DiffYearMonth は年月の差（か月）。
+func DiffYearMonth(fromYM, toYM string) (int, error) {
+	fy, fm, err := ParseYM(fromYM)
+	if err != nil {
+		return 0, err
+	}
+	ty, tm, err := ParseYM(toYM)
+	if err != nil {
+		return 0, err
+	}
+	return (ty*12 + tm) - (fy*12 + fm), nil
+}
+
+// ListYearMonths は両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。
+func ListYearMonths(fromYM, toYM string) ([]string, error) {
+	fy, fm, err := ParseYM(fromYM)
+	if err != nil {
+		return nil, err
+	}
+	ty, tm, err := ParseYM(toYM)
+	if err != nil {
+		return nil, err
+	}
+	cnt := (ty*12 + tm) - (fy*12 + fm) + 1
+	if cnt <= 0 {
+		return []string{}, nil
+	}
+	if cnt > ListLimit {
+		return nil, RangeErr("一覧が 3,700 個を超えます")
+	}
+	out := make([]string, 0, cnt)
+	for i := 0; i < cnt; i++ {
+		y, m, _ := YmAdd(fy, fm, i) // fy-fm から i か月後は to の年月以前なので範囲内
+		out = append(out, FmtYM(y, m))
+	}
+	return out, nil
+}
+
+// WeekStart は週の始まりの日（start 0=月曜始まり、1=日曜始まり）。
+func WeekStart(date time.Time, start int) (time.Time, error) {
+	n, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	off, err := weekOffset(n, start)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(n - off)
+}
+
+// WeekEnd は週の終わりの日。
+func WeekEnd(date time.Time, start int) (time.Time, error) {
+	n, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	off, err := weekOffset(n, start)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(n - off + 6)
+}
+
+// ISOWeek は ISO 週番号。
+func ISOWeek(date time.Time) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	th := n - IsoWd(n) + 4
+	y, _, _ := FromOrd(th)
+	return FloorDiv(th-ToOrd(y, 1, 1), 7) + 1, nil
+}
+
+// ISOWeekYear は ISO 週の年。
+func ISOWeekYear(date time.Time) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	y, _, _ := FromOrd(n - IsoWd(n) + 4)
+	return y, nil
+}
+
+// WeekOfMonth は 1 日を含む週を第 1 週として、何週目か。
+func WeekOfMonth(date time.Time, start int) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	y, m, d := FromOrd(n)
+	off, err := weekOffset(ToOrd(y, m, 1), start)
+	if err != nil {
+		return 0, err
+	}
+	return (off+d-1)/7 + 1, nil
+}
+
+// FiscalYear は年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）。
+func FiscalYear(date time.Time, startMonth int) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	if err := needStart(startMonth); err != nil {
+		return 0, err
+	}
+	y, m, _ := FromOrd(n)
+	if m >= startMonth {
+		return y, nil
+	}
+	return y - 1, nil
+}
+
+// FiscalYearStart は年度の初日。
+func FiscalYearStart(fiscalYear, startMonth int) (time.Time, error) {
+	if err := needStart(startMonth); err != nil {
+		return time.Time{}, err
+	}
+	if err := NeedYear(fiscalYear); err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(ToOrd(fiscalYear, startMonth, 1))
+}
+
+// FiscalYearEnd は年度の末日。
+func FiscalYearEnd(fiscalYear, startMonth int) (time.Time, error) {
+	if err := needStart(startMonth); err != nil {
+		return time.Time{}, err
+	}
+	if err := NeedYear(fiscalYear); err != nil {
+		return time.Time{}, err
+	}
+	if startMonth == 1 {
+		return dateRes(ToOrd(fiscalYear, 12, 31))
+	}
+	if err := NeedYear(fiscalYear + 1); err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(ToOrd(fiscalYear+1, startMonth, 1) - 1)
+}
+
+// FiscalQuarter は四半期（1〜4）。
+func FiscalQuarter(date time.Time, startMonth int) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	if err := needStart(startMonth); err != nil {
+		return 0, err
+	}
+	_, _, k := fiscalK(n, startMonth)
+	return k/3 + 1, nil
+}
+
+// QuarterStart は四半期の初日。
+func QuarterStart(date time.Time, startMonth int) (time.Time, error) {
+	n, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := needStart(startMonth); err != nil {
+		return time.Time{}, err
+	}
+	y, m, k := fiscalK(n, startMonth)
+	y2, m2, err := YmAdd(y, m, -(k % 3))
+	if err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(ToOrd(y2, m2, 1))
+}
+
+// QuarterEnd は四半期の末日。
+func QuarterEnd(date time.Time, startMonth int) (time.Time, error) {
+	n, err := ord(date)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := needStart(startMonth); err != nil {
+		return time.Time{}, err
+	}
+	y, m, k := fiscalK(n, startMonth)
+	y2, m2, err := YmAdd(y, m, 3-(k%3))
+	if err != nil {
+		return time.Time{}, err
+	}
+	return dateRes(ToOrd(y2, m2, 1) - 1)
+}
+
+// FiscalHalf は 1 上期・2 下期。
+func FiscalHalf(date time.Time, startMonth int) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	if err := needStart(startMonth); err != nil {
+		return 0, err
+	}
+	_, _, k := fiscalK(n, startMonth)
+	if k < 6 {
+		return 1, nil
+	}
+	return 2, nil
+}
+
+func four(a, b, c, d time.Time) ([4]int, error) {
+	var r [4]int
+	for i, t := range [4]time.Time{a, b, c, d} {
+		n, err := ord(t)
+		if err != nil {
+			return r, err
+		}
+		r[i] = n
+	}
+	if r[0] > r[1] || r[2] > r[3] {
+		return r, InvalidErr("期間の始めが終わりより後です")
+	}
+	return r, nil
+}
+
+// Overlaps は 2 つの期間（両端を含む）が重なるか。
+func Overlaps(aFrom, aTo, bFrom, bTo time.Time) (bool, error) {
+	r, err := four(aFrom, aTo, bFrom, bTo)
+	if err != nil {
+		return false, err
+	}
+	return maxInt(r[0], r[2]) <= minInt(r[1], r[3]), nil
+}
+
+// OverlapDays は 2 つの期間が重なる日数。
+func OverlapDays(aFrom, aTo, bFrom, bTo time.Time) (int, error) {
+	r, err := four(aFrom, aTo, bFrom, bTo)
+	if err != nil {
+		return 0, err
+	}
+	d := minInt(r[1], r[3]) - maxInt(r[0], r[2]) + 1
+	if d < 0 {
+		d = 0
+	}
+	return d, nil
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+// ListDays は期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。
+// 3,700 個を超えると RANGE。
+func ListDays(from, to time.Time, weekdays int) ([]time.Time, error) {
+	f, t, err := ord2(from, to)
+	if err != nil {
+		return nil, err
+	}
+	if weekdays < 1 || weekdays > 127 {
+		return nil, InvalidErr("weekdays は 1〜127 です")
+	}
+	out := []time.Time{}
+	for n := f; n <= t; n++ {
+		if weekdays&(1<<uint(IsoWd(n)-1)) != 0 {
+			d, _ := DateOf(n) // n は ord2 が確かめた範囲の中
+			out = append(out, d)
+			if len(out) > ListLimit {
+				return nil, RangeErr("一覧が 3,700 個を超えます")
+			}
+		}
+	}
+	return out, nil
+}
+
+// IsValidDate は YYYY-MM-DD（ゼロ埋め必須）で、0001-01-01〜9999-12-31 の実在する日なら true。
+func IsValidDate(text string) bool {
+	_, err := ParseISO(text)
+	return err == nil
+}
+
+// EraOf は元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。
+func EraOf(date time.Time) (string, error) {
+	n, err := ord(date)
+	if err != nil {
+		return "", err
+	}
+	i, err := EraOfOrd(n)
+	if err != nil {
+		return "", err
+	}
+	return Eras[i].Name, nil
+}
+
+// EraYear は元号の年（元年は 1）。
+func EraYear(date time.Time) (int, error) {
+	n, err := ord(date)
+	if err != nil {
+		return 0, err
+	}
+	_, y, err := EraParts(n)
+	return y, err
+}
+
+// EraRows は元号の表 [[元号, 略記, 初日, 末日], ...]（末日の無い令和は空文字）。
+func EraRows() [][]string {
+	out := make([][]string, len(Eras))
+	for i, e := range Eras {
+		end := ""
+		if e.HasEnd {
+			end = FmtDate(e.End)
+		}
+		out[i] = []string{e.Name, e.Abbr, FmtDate(e.Start), end}
+	}
+	return out
+}
+
+// ToSeireki は元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。
+func ToSeireki(era string, year int) (int, error) {
+	i, ok := eraByName(era)
+	if !ok || year < 1 {
+		return 0, InvalidErr("元号か年が不正です")
+	}
+	e := Eras[i]
+	sy, _, _ := FromOrd(e.Start)
+	// year は int 全体を受ける（手本の Python と同じ答え）。足し算であふれないよう、先に引き算の形で比べる
+	if e.HasEnd {
+		ey, _, _ := FromOrd(e.End)
+		if year > ey-sy+1 {
+			return 0, InvalidErr("その元号にない年です")
+		}
+	}
+	if year > WarekiMaxYear-sy+1 {
+		return 0, RangeErr("和暦は 1873〜2099 年だけです")
+	}
+	gy := sy + year - 1
+	if gy < WarekiMinYear {
+		return 0, RangeErr("和暦は 1873〜2099 年だけです")
+	}
+	return gy, nil
+}
+
+func eto(i int) string {
+	s := []rune(stems)
+	b := []rune(branches)
+	return string(s[i%10]) + string(b[i%12])
+}
+
+// EtoOfYear は年の干支（年の切り替わりは 1 月 1 日で、立春ではない）。
+func EtoOfYear(year int) (string, error) {
+	if err := NeedYear(year); err != nil {
+		return "", err
+	}
+	return eto(FloorMod(year-4, 60)), nil
+}
+
+// EtoOfDay は日の干支（60 日の周期。2000-01-01 は戊午）。
+func EtoOfDay(date time.Time) (string, error) {
+	n, err := ord(date)
+	if err != nil {
+		return "", err
+	}
+	return eto(FloorMod(n+1721425+49, 60)), nil
+}
+
+// SchoolGrade は基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。
+func SchoolGrade(birth, on time.Time) (int, error) {
+	b, o, err := ord2(birth, on)
+	if err != nil {
+		return 0, err
+	}
+	if o < b {
+		return 0, InvalidErr("基準日が生年月日より前です")
+	}
+	by, bm, bd := FromOrd(b)
+	oy, om, _ := FromOrd(o)
+	schoolYear := oy
+	if om < 4 {
+		schoolYear = oy - 1
+	}
+	entry := by + 7
+	if bm*100+bd <= 401 {
+		entry = by + 6
+	}
+	g := schoolYear - entry + 1
+	if g < 1 {
+		return 0, nil
+	}
+	if g > 12 {
+		return 13, nil
+	}
+	return g, nil
+}

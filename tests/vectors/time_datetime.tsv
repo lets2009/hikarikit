@@ -1,0 +1,307 @@
+# 時刻（docs/time-design.md） の正解表。日時（YYYY-MM-DD HH:MM）の足し引き。範囲は 0001-01-01 00:00〜9999-12-31 23:59。
+# add_minutes は a=日時 b=分（負も可）。diff_minutes は a=開始 b=終了（to − from）。
+# tools/gen_time_vectors.py で生成（手本は tools/time_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+time.datetime.add_minutes	2026-12-10 09:00	0				2026-12-10 09:00
+time.datetime.add_minutes	2026-12-10 09:00	1				2026-12-10 09:01
+time.datetime.add_minutes	2026-12-10 09:00	30				2026-12-10 09:30
+time.datetime.add_minutes	2026-12-10 09:00	525600				2027-12-10 09:00
+time.datetime.add_minutes	2026-12-10 09:00	-525600				2025-12-10 09:00
+time.datetime.add_minutes	2026-12-31 23:59	1				2027-01-01 00:00
+time.datetime.add_minutes	2026-12-31 23:59	-1				2026-12-31 23:58
+time.datetime.add_minutes	2026-12-31 23:59	60				2027-01-01 00:59
+time.datetime.add_minutes	2026-12-31 23:59	61				2027-01-01 01:00
+time.datetime.add_minutes	2026-12-31 23:59	1440				2027-01-01 23:59
+time.datetime.add_minutes	2026-12-31 23:59	-1440				2026-12-30 23:59
+time.datetime.add_minutes	2026-12-31 23:59	-1441				2026-12-30 23:58
+time.datetime.add_minutes	2026-12-31 23:59	525600				2027-12-31 23:59
+time.datetime.add_minutes	2026-12-31 23:59	-525600				2025-12-31 23:59
+time.datetime.add_minutes	2026-12-31 23:00	0				2026-12-31 23:00
+time.datetime.add_minutes	2026-12-31 23:00	1				2026-12-31 23:01
+time.datetime.add_minutes	2026-12-31 23:00	-30				2026-12-31 22:30
+time.datetime.add_minutes	2026-12-31 23:00	1439				2027-01-01 22:59
+time.datetime.add_minutes	2026-12-31 23:00	1440				2027-01-01 23:00
+time.datetime.add_minutes	2026-12-31 23:00	-1441				2026-12-30 22:59
+time.datetime.add_minutes	2026-12-31 23:00	44640				2027-01-31 23:00
+time.datetime.add_minutes	2026-12-31 23:00	-44640				2026-11-30 23:00
+time.datetime.add_minutes	2026-12-31 23:00	525600				2027-12-31 23:00
+time.datetime.add_minutes	2026-12-31 23:00	527040				2028-01-01 23:00
+time.datetime.add_minutes	2026-12-31 23:00	-525600				2025-12-31 23:00
+time.datetime.add_minutes	2027-01-01 00:00	0				2027-01-01 00:00
+time.datetime.add_minutes	2027-01-01 00:00	-30				2026-12-31 23:30
+time.datetime.add_minutes	2027-01-01 00:00	1439				2027-01-01 23:59
+time.datetime.add_minutes	2027-01-01 00:00	1441				2027-01-02 00:01
+time.datetime.add_minutes	2027-01-01 00:00	-1439				2026-12-31 00:01
+time.datetime.add_minutes	2027-01-01 00:00	-1440				2026-12-31 00:00
+time.datetime.add_minutes	2027-01-01 00:00	44640				2027-02-01 00:00
+time.datetime.add_minutes	2027-01-01 00:00	-44640				2026-12-01 00:00
+time.datetime.add_minutes	2027-01-01 00:00	525600				2028-01-01 00:00
+time.datetime.add_minutes	2024-02-28 23:30	1				2024-02-28 23:31
+time.datetime.add_minutes	2024-02-28 23:30	-1				2024-02-28 23:29
+time.datetime.add_minutes	2024-02-28 23:30	-30				2024-02-28 23:00
+time.datetime.add_minutes	2024-02-28 23:30	59				2024-02-29 00:29
+time.datetime.add_minutes	2024-02-28 23:30	1439				2024-02-29 23:29
+time.datetime.add_minutes	2024-02-28 23:30	1441				2024-02-29 23:31
+time.datetime.add_minutes	2024-02-28 23:30	525600				2025-02-27 23:30
+time.datetime.add_minutes	2024-02-28 23:30	-525600				2023-02-28 23:30
+time.datetime.add_minutes	2024-02-29 00:00	0				2024-02-29 00:00
+time.datetime.add_minutes	2024-02-29 00:00	1				2024-02-29 00:01
+time.datetime.add_minutes	2024-02-29 00:00	30				2024-02-29 00:30
+time.datetime.add_minutes	2024-02-29 00:00	59				2024-02-29 00:59
+time.datetime.add_minutes	2024-02-29 00:00	60				2024-02-29 01:00
+time.datetime.add_minutes	2024-02-29 00:00	61				2024-02-29 01:01
+time.datetime.add_minutes	2024-02-29 00:00	1441				2024-03-01 00:01
+time.datetime.add_minutes	2024-02-29 00:00	-1440				2024-02-28 00:00
+time.datetime.add_minutes	2024-02-29 00:00	-1441				2024-02-27 23:59
+time.datetime.add_minutes	2024-02-29 00:00	527040				2025-03-01 00:00
+time.datetime.add_minutes	2024-02-29 00:00	-525600				2023-03-01 00:00
+time.datetime.add_minutes	2023-02-28 23:59	-1				2023-02-28 23:58
+time.datetime.add_minutes	2023-02-28 23:59	59				2023-03-01 00:58
+time.datetime.add_minutes	2023-02-28 23:59	1440				2023-03-01 23:59
+time.datetime.add_minutes	2023-02-28 23:59	1441				2023-03-02 00:00
+time.datetime.add_minutes	2023-02-28 23:59	-1440				2023-02-27 23:59
+time.datetime.add_minutes	2023-02-28 23:59	-1441				2023-02-27 23:58
+time.datetime.add_minutes	2023-02-28 23:59	44640				2023-03-31 23:59
+time.datetime.add_minutes	2023-02-28 23:59	-44640				2023-01-28 23:59
+time.datetime.add_minutes	2023-02-28 23:59	527040				2024-02-29 23:59
+time.datetime.add_minutes	2000-02-28 12:00	1				2000-02-28 12:01
+time.datetime.add_minutes	2000-02-28 12:00	-30				2000-02-28 11:30
+time.datetime.add_minutes	2000-02-28 12:00	60				2000-02-28 13:00
+time.datetime.add_minutes	2000-02-28 12:00	61				2000-02-28 13:01
+time.datetime.add_minutes	2000-02-28 12:00	1440				2000-02-29 12:00
+time.datetime.add_minutes	2000-02-28 12:00	1441				2000-02-29 12:01
+time.datetime.add_minutes	2000-02-28 12:00	-1439				2000-02-27 12:01
+time.datetime.add_minutes	2000-02-28 12:00	-1440				2000-02-27 12:00
+time.datetime.add_minutes	2000-02-28 12:00	525600				2001-02-27 12:00
+time.datetime.add_minutes	2000-02-28 12:00	-525600				1999-02-28 12:00
+time.datetime.add_minutes	1900-02-28 12:00	60				1900-02-28 13:00
+time.datetime.add_minutes	1900-02-28 12:00	1439				1900-03-01 11:59
+time.datetime.add_minutes	1900-02-28 12:00	1441				1900-03-01 12:01
+time.datetime.add_minutes	1900-02-28 12:00	-1440				1900-02-27 12:00
+time.datetime.add_minutes	1900-02-28 12:00	-1441				1900-02-27 11:59
+time.datetime.add_minutes	1900-02-28 12:00	44640				1900-03-31 12:00
+time.datetime.add_minutes	1900-02-28 12:00	525600				1901-02-28 12:00
+time.datetime.add_minutes	1900-02-28 12:00	527040				1901-03-01 12:00
+time.datetime.add_minutes	2100-02-28 12:00	0				2100-02-28 12:00
+time.datetime.add_minutes	2100-02-28 12:00	-1				2100-02-28 11:59
+time.datetime.add_minutes	2100-02-28 12:00	-30				2100-02-28 11:30
+time.datetime.add_minutes	2100-02-28 12:00	59				2100-02-28 12:59
+time.datetime.add_minutes	2100-02-28 12:00	44640				2100-03-31 12:00
+time.datetime.add_minutes	2100-02-28 12:00	-44640				2100-01-28 12:00
+time.datetime.add_minutes	2100-02-28 12:00	527040				2101-03-01 12:00
+time.datetime.add_minutes	2100-02-28 12:00	-525600				2099-02-28 12:00
+time.datetime.add_minutes	0001-01-01 00:00	-30				!RANGE
+time.datetime.add_minutes	0001-01-01 00:00	59				0001-01-01 00:59
+time.datetime.add_minutes	0001-01-01 00:00	60				0001-01-01 01:00
+time.datetime.add_minutes	0001-01-01 00:00	61				0001-01-01 01:01
+time.datetime.add_minutes	0001-01-01 00:00	1439				0001-01-01 23:59
+time.datetime.add_minutes	0001-01-01 00:00	-1439				!RANGE
+time.datetime.add_minutes	0001-01-01 00:00	-1440				!RANGE
+time.datetime.add_minutes	0001-01-01 00:00	-1441				!RANGE
+time.datetime.add_minutes	0001-01-01 00:00	527040				0002-01-02 00:00
+time.datetime.add_minutes	0001-01-01 00:01	0				0001-01-01 00:01
+time.datetime.add_minutes	0001-01-01 00:01	1				0001-01-01 00:02
+time.datetime.add_minutes	0001-01-01 00:01	30				0001-01-01 00:31
+time.datetime.add_minutes	0001-01-01 00:01	60				0001-01-01 01:01
+time.datetime.add_minutes	0001-01-01 00:01	61				0001-01-01 01:02
+time.datetime.add_minutes	0001-01-01 00:01	1439				0001-01-02 00:00
+time.datetime.add_minutes	0001-01-01 00:01	1440				0001-01-02 00:01
+time.datetime.add_minutes	0001-01-01 00:01	-1439				!RANGE
+time.datetime.add_minutes	0001-01-01 00:01	-1441				!RANGE
+time.datetime.add_minutes	0001-01-01 00:01	-44640				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	0				9999-12-31 23:59
+time.datetime.add_minutes	9999-12-31 23:59	-1				9999-12-31 23:58
+time.datetime.add_minutes	9999-12-31 23:59	30				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	59				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	60				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	61				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	1440				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	1441				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	-1439				9999-12-31 00:00
+time.datetime.add_minutes	9999-12-31 23:59	-1441				9999-12-30 23:58
+time.datetime.add_minutes	9999-12-31 23:59	44640				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	-525600				9998-12-31 23:59
+time.datetime.add_minutes	9999-12-31 23:58	0				9999-12-31 23:58
+time.datetime.add_minutes	9999-12-31 23:58	1				9999-12-31 23:59
+time.datetime.add_minutes	9999-12-31 23:58	-30				9999-12-31 23:28
+time.datetime.add_minutes	9999-12-31 23:58	-1441				9999-12-30 23:57
+time.datetime.add_minutes	9999-12-31 23:58	-44640				9999-11-30 23:58
+time.datetime.add_minutes	9999-12-31 23:58	527040				!RANGE
+time.datetime.add_minutes	9999-12-31 23:58	-525600				9998-12-31 23:58
+time.datetime.add_minutes	9999-12-31 00:00	1				9999-12-31 00:01
+time.datetime.add_minutes	9999-12-31 00:00	-30				9999-12-30 23:30
+time.datetime.add_minutes	9999-12-31 00:00	1439				9999-12-31 23:59
+time.datetime.add_minutes	9999-12-31 00:00	1441				!RANGE
+time.datetime.add_minutes	2026-03-31 23:59	-1				2026-03-31 23:58
+time.datetime.add_minutes	2026-03-31 23:59	-30				2026-03-31 23:29
+time.datetime.add_minutes	2026-03-31 23:59	59				2026-04-01 00:58
+time.datetime.add_minutes	2026-03-31 23:59	60				2026-04-01 00:59
+time.datetime.add_minutes	2026-03-31 23:59	61				2026-04-01 01:00
+time.datetime.add_minutes	2026-03-31 23:59	1439				2026-04-01 23:58
+time.datetime.add_minutes	2026-03-31 23:59	1440				2026-04-01 23:59
+time.datetime.add_minutes	2026-03-31 23:59	1441				2026-04-02 00:00
+time.datetime.add_minutes	2026-03-31 23:59	-1439				2026-03-31 00:00
+time.datetime.add_minutes	2026-03-31 23:59	-1440				2026-03-30 23:59
+time.datetime.add_minutes	2026-03-31 23:59	-1441				2026-03-30 23:58
+time.datetime.add_minutes	2026-03-31 23:59	-44640				2026-02-28 23:59
+time.datetime.add_minutes	2026-03-31 23:59	-525600				2025-03-31 23:59
+time.datetime.add_minutes	2026-10-31 23:59	0				2026-10-31 23:59
+time.datetime.add_minutes	2026-10-31 23:59	-1				2026-10-31 23:58
+time.datetime.add_minutes	2026-10-31 23:59	60				2026-11-01 00:59
+time.datetime.add_minutes	2026-10-31 23:59	61				2026-11-01 01:00
+time.datetime.add_minutes	2026-10-31 23:59	1439				2026-11-01 23:58
+time.datetime.add_minutes	2026-10-31 23:59	1440				2026-11-01 23:59
+time.datetime.add_minutes	2026-10-31 23:59	1441				2026-11-02 00:00
+time.datetime.add_minutes	2026-10-31 23:59	-1440				2026-10-30 23:59
+time.datetime.add_minutes	2026-10-31 23:59	525600				2027-10-31 23:59
+time.datetime.add_minutes	2026-10-31 23:59	-525600				2025-10-31 23:59
+time.datetime.add_minutes	0001-01-01 00:00	-1				!RANGE
+time.datetime.add_minutes	0001-01-01 00:00	0				0001-01-01 00:00
+time.datetime.add_minutes	9999-12-31 23:59	1				!RANGE
+time.datetime.add_minutes	0001-01-01 00:00	5259491999				!RANGE
+time.datetime.add_minutes	0001-01-01 00:00	5259492000				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	-5259491999				!RANGE
+time.datetime.add_minutes	9999-12-31 23:59	-5259492000				!RANGE
+time.datetime.add_minutes	2026-12-10 09:00	10000000000				!RANGE
+time.datetime.add_minutes	2026-12-10 09:00	10000000001				!RANGE
+time.datetime.add_minutes	2026-12-10 09:00	-10000000000				!RANGE
+time.datetime.add_minutes	2026-12-10 09:00	-10000000001				!RANGE
+time.datetime.add_minutes	2026-12-10 09:00	9223372036854775807				!RANGE
+time.datetime.add_minutes	2026-12-10 24:00	1				!INVALID
+time.datetime.add_minutes	2026-12-10 09:60	1				!INVALID
+time.datetime.add_minutes	2026-02-30 09:00	1				!INVALID
+time.datetime.add_minutes	2026-12-10T09:00	1				!INVALID
+time.datetime.add_minutes	2026-12-10	1				!INVALID
+time.datetime.add_minutes	2026-12-10 9:00	1				!INVALID
+time.datetime.add_minutes	0000-12-31 23:59	1				!INVALID
+time.datetime.add_minutes	7487-07-20 16:44	-2091518				7483-07-29 06:06
+time.datetime.add_minutes	3963-02-04 08:10	-479813				3962-03-08 03:17
+time.datetime.add_minutes	9058-01-07 03:30	-1241565				9055-08-28 22:45
+time.datetime.add_minutes	0431-04-10 21:55	-65243				0431-02-24 14:32
+time.datetime.add_minutes	7248-06-08 06:05	-2580001				7243-07-13 14:04
+time.datetime.add_minutes	4802-05-16 21:06	2341800				4806-10-29 03:06
+time.datetime.add_minutes	2779-08-09 01:39	1631685				2782-09-15 04:24
+time.datetime.add_minutes	3499-06-15 14:31	631403				3500-08-28 01:54
+time.datetime.add_minutes	9243-05-13 02:40	-599327				9242-03-22 21:53
+time.datetime.add_minutes	4041-07-27 18:02	1667412				4044-09-27 16:14
+time.datetime.add_minutes	7784-05-06 12:53	-1006637				7782-06-07 11:36
+time.datetime.add_minutes	1362-11-17 03:36	-2669482				1357-10-20 08:14
+time.datetime.add_minutes	6852-09-09 06:17	-1390083				6850-01-17 22:14
+time.datetime.add_minutes	5862-08-13 23:57	-762490				5861-03-02 11:47
+time.datetime.add_minutes	4518-11-28 17:14	-2225214				4514-09-05 10:20
+time.datetime.add_minutes	9007-06-19 07:27	1202836				9009-10-01 14:43
+time.datetime.add_minutes	1795-06-01 18:03	-1694414				1792-03-12 01:49
+time.datetime.add_minutes	7055-11-04 18:56	1896496				7059-06-13 19:12
+time.datetime.add_minutes	0598-06-26 10:53	1232569				0600-10-30 09:42
+time.datetime.add_minutes	6958-02-20 15:12	-1245567				6955-10-09 15:45
+time.datetime.add_minutes	5338-10-17 13:05	-2228272				5334-07-23 03:13
+time.datetime.add_minutes	0683-11-18 08:18	-1614975				0680-10-22 20:03
+time.datetime.add_minutes	0245-07-16 06:33	2721160				0250-09-17 23:13
+time.datetime.add_minutes	7048-07-28 23:34	1600687				7051-08-14 13:41
+time.datetime.add_minutes	1185-07-26 22:15	1299556				1188-01-15 09:31
+time.datetime.add_minutes	3231-02-16 11:27	1076016				3233-03-04 17:03
+time.datetime.add_minutes	8109-09-13 01:29	2156147				8113-10-19 09:16
+time.datetime.add_minutes	8989-10-27 20:42	-507286				8988-11-09 13:56
+time.datetime.add_minutes	8920-02-20 23:11	-2836526				8914-09-30 03:45
+time.datetime.add_minutes	6116-06-25 19:17	-2306439				6112-02-06 02:38
+time.datetime.add_minutes	3165-01-25 09:01	-465745				3164-03-07 22:36
+time.datetime.add_minutes	2818-06-03 02:16	804972				2819-12-14 02:28
+time.datetime.add_minutes	9022-05-21 08:53	356612				9023-01-24 00:25
+time.datetime.add_minutes	6826-08-01 05:17	1421686				6829-04-14 12:03
+time.datetime.add_minutes	4759-09-20 03:59	904041				4761-06-08 23:20
+time.datetime.add_minutes	5225-03-14 21:59	-193309				5224-10-31 16:10
+time.datetime.add_minutes	8793-02-15 01:09	882959				8794-10-21 05:08
+time.datetime.add_minutes	4146-07-28 06:11	-482687				4145-08-27 01:24
+time.datetime.add_minutes	2992-03-11 11:31	-391207				2991-06-13 19:24
+time.datetime.add_minutes	7262-11-25 20:39	1417441				7265-08-06 04:40
+time.datetime.diff_minutes	2026-12-10 09:00	2026-12-10 18:00				540
+time.datetime.diff_minutes	2026-12-10 22:00	2026-12-11 06:00				480
+time.datetime.diff_minutes	2026-12-10 09:00	2026-12-10 09:00				0
+time.datetime.diff_minutes	2026-12-11 09:00	2026-12-10 09:00				-1440
+time.datetime.diff_minutes	2026-12-31 23:59	2027-01-01 00:00				1
+time.datetime.diff_minutes	2024-02-28 12:00	2024-03-01 12:00				2880
+time.datetime.diff_minutes	2023-02-28 12:00	2023-03-01 12:00				1440
+time.datetime.diff_minutes	0001-01-01 00:00	9999-12-31 23:59				5258964959
+time.datetime.diff_minutes	9999-12-31 23:59	0001-01-01 00:00				-5258964959
+time.datetime.diff_minutes	2000-12-31 23:59	2001-12-31 23:59				525600
+time.datetime.diff_minutes	2026-12-10 09:00	x				!INVALID
+time.datetime.diff_minutes	x	2026-12-10 09:00				!INVALID
+time.datetime.diff_minutes	2026-12-10 24:00	2026-12-11 00:00				!INVALID
+time.datetime.diff_minutes	9859-06-01 11:58	1136-11-17 08:00				-4587611278
+time.datetime.diff_minutes	4480-10-20 03:57	4257-08-09 23:11				-117390526
+time.datetime.diff_minutes	7282-04-03 18:33	9599-04-14 05:21				1218638088
+time.datetime.diff_minutes	1183-02-20 00:06	2462-06-11 22:26				672851420
+time.datetime.diff_minutes	9548-12-23 06:30	1128-05-24 00:28				-4428799562
+time.datetime.diff_minutes	1473-01-15 20:10	6656-05-17 13:11				2726170141
+time.datetime.diff_minutes	1543-09-15 12:48	3124-10-28 08:15				831588207
+time.datetime.diff_minutes	1903-08-05 11:29	1540-10-27 18:19				-190798150
+time.datetime.diff_minutes	6210-11-24 00:56	7606-05-10 09:34				733941158
+time.datetime.diff_minutes	6566-08-07 11:31	0421-06-01 10:39				-3232054132
+time.datetime.diff_minutes	0777-11-14 00:58	7264-10-28 10:47				3411809869
+time.datetime.diff_minutes	5843-10-05 11:54	9780-03-10 17:47				2070363233
+time.datetime.diff_minutes	3314-11-18 08:54	1319-02-24 05:34				-1049653640
+time.datetime.diff_minutes	9442-10-06 10:59	7101-12-27 10:07				-1231129492
+time.datetime.diff_minutes	5472-09-01 09:45	3191-08-23 09:30				-1199704335
+time.datetime.diff_minutes	5096-10-04 19:43	3578-01-24 12:18				-798756925
+time.datetime.diff_minutes	0816-09-06 15:53	2874-03-19 07:01				1082156588
+time.datetime.diff_minutes	2863-05-23 07:02	8939-11-06 20:59				3195908037
+time.datetime.diff_minutes	3878-04-20 18:25	1829-07-13 16:10				-1077549255
+time.datetime.diff_minutes	2330-05-03 15:03	8029-09-21 11:50				2997588767
+time.datetime.diff_minutes	1116-10-09 20:05	7534-01-01 04:57				3375135892
+time.datetime.diff_minutes	6288-09-26 04:56	8742-11-07 21:33				1290739237
+time.datetime.diff_minutes	7829-07-27 05:14	1864-01-07 10:20				-3137576814
+time.datetime.diff_minutes	2469-12-13 02:47	6299-07-03 17:40				2014150493
+time.datetime.diff_minutes	1783-09-06 20:18	1429-06-01 02:10				-186327008
+time.datetime.diff_minutes	1386-06-08 11:18	4377-01-12 06:57				1572901659
+time.datetime.diff_minutes	0832-12-22 11:28	7538-02-05 01:32				3526552204
+time.datetime.diff_minutes	9054-05-23 08:10	4850-04-07 01:19				-2211156411
+time.datetime.diff_minutes	8355-12-04 01:01	4129-09-16 14:00				-2222773141
+time.datetime.diff_minutes	9464-10-15 01:05	5442-11-11 19:51				-2115328634
+time.datetime.diff_minutes	2130-11-23 09:26	5233-08-23 18:34				1631889188
+time.datetime.diff_minutes	5294-06-15 17:48	3140-09-18 11:41				-1132759087
+time.datetime.diff_minutes	1771-05-12 22:07	2951-03-13 23:36				620533529
+time.datetime.diff_minutes	0277-11-04 00:16	8707-02-03 20:38				4433356582
+time.datetime.diff_minutes	5852-11-11 18:02	9427-01-11 04:30				1879828468
+time.datetime.diff_minutes	9517-09-02 19:47	7590-01-17 11:18				-1013832509
+time.datetime.diff_minutes	8165-08-27 19:35	4138-08-13 07:46				-2118018949
+time.datetime.diff_minutes	5915-03-11 02:23	7446-09-13 00:29				805497006
+time.datetime.diff_minutes	4259-01-28 21:26	9926-10-15 10:08				2980927482
+time.datetime.diff_minutes	3297-06-28 21:45	8126-02-12 15:09				2539610964
+time.datetime.diff_minutes	1956-07-24 18:39	1956-12-07 00:47				194768
+time.datetime.diff_minutes	2076-06-06 11:36	2076-10-17 15:58				191782
+time.datetime.diff_minutes	1919-03-14 16:46	1918-11-30 00:20				-150746
+time.datetime.diff_minutes	1969-05-05 08:28	1969-05-23 13:04				26196
+time.datetime.diff_minutes	2003-06-08 17:25	2003-09-26 08:19				157854
+time.datetime.diff_minutes	1944-03-22 16:05	1944-07-08 05:22				154877
+time.datetime.diff_minutes	2040-09-05 18:57	2040-09-10 02:59				6242
+time.datetime.diff_minutes	2065-06-20 09:40	2065-05-31 18:51				-28249
+time.datetime.diff_minutes	1903-08-14 05:36	1903-05-15 10:14				-130762
+time.datetime.diff_minutes	2078-05-04 13:43	2078-06-23 19:56				72373
+time.datetime.diff_minutes	1952-11-21 00:55	1952-12-14 11:43				33768
+time.datetime.diff_minutes	2070-12-17 01:16	2071-03-22 16:52				137736
+time.datetime.diff_minutes	2040-12-11 09:27	2040-10-23 06:31				-70736
+time.datetime.diff_minutes	1900-04-18 00:56	1900-08-23 18:43				183947
+time.datetime.diff_minutes	2086-08-25 21:02	2086-06-27 00:43				-86179
+time.datetime.diff_minutes	1927-01-25 21:41	1927-03-17 06:31				72530
+time.datetime.diff_minutes	1979-07-23 05:38	1979-10-08 01:02				110604
+time.datetime.diff_minutes	1941-02-15 21:44	1941-04-01 18:08				64584
+time.datetime.diff_minutes	1910-05-21 22:39	1910-08-30 12:02				144803
+time.datetime.diff_minutes	1951-04-04 16:37	1950-12-15 07:35				-158942
+time.datetime.add_minutes	2026-12-10 09:00	-9223372036854775808				!INVALID
+time.datetime.diff_minutes	2026-12-10	x				!INVALID
+time.datetime.diff_minutes	2026-12-1	2026-12-10 09:00				!INVALID
+time.datetime.diff_minutes	2026-2-30	2026-12-10 09:00				!INVALID
+time.datetime.add_minutes	2026-12-10 09-00	1				!INVALID
+time.datetime.diff_minutes	2026-12-10 09-00	2026-12-10 09:00				!INVALID
+time.datetime.diff_minutes	2026-12-10 09:00	2026-12-10 09-00				!INVALID
+time.datetime.add_minutes	2026-12-10 0a:00	1				!INVALID
+time.datetime.diff_minutes	2026-12-10 0a:00	2026-12-10 09:00				!INVALID
+time.datetime.diff_minutes	2026-12-10 09:00	2026-12-10 0a:00				!INVALID
+time.datetime.add_minutes	2026-12-10 09:0a	1				!INVALID
+time.datetime.diff_minutes	2026-12-10 09:0a	2026-12-10 09:00				!INVALID
+time.datetime.diff_minutes	2026-12-10 09:00	2026-12-10 09:0a				!INVALID
+time.datetime.add_minutes	2026-12-10 09:0	1				!INVALID
+time.datetime.diff_minutes	2026-12-10 09:0	2026-12-10 09:00				!INVALID
+time.datetime.diff_minutes	2026-12-10 09:00	2026-12-10 09:0				!INVALID
+time.datetime.diff_minutes	2026-12-10T09:00	2026-12-10 09:00				!INVALID
+time.datetime.diff_minutes	2026-12-10 09:00	2026-12-10T09:00				!INVALID

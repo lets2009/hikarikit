@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit 日付の計算モジュール（C# 版）。曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
+    エラーの型と祝日の表に HikariKit.Dates を使う。
+    netstandard2.0 なので .NET Framework 4.6.1 以上・.NET Core・.NET 5〜8 以降のどれからも使える。
+    ソースを直接取り込む場合も Visual Studio 2017 で通るよう C# 7.3 の範囲で書いている。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>HikariKit.DatesCalc</AssemblyName>
+    <RootNamespace>MileageTechno.HikariKit.DatesCalc</RootNamespace>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HikariKit.Dates/HikariKit.Dates.csproj" />
+  </ItemGroup>
+</Project>

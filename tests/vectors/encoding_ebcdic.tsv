@@ -1,0 +1,4332 @@
+# 文字コードの変換（docs/encoding-design.md）の正解表。EBCDIC（IBM の日本語）。ccsid: 37・290（英数カナ）・930・939・1390・1399（漢字混在。SO=0e・SI=0f で 2 バイトを囲む）
+# 表の出典: ICU の .ucm（Unicode License v3）。on_error: 0 エラー・1 代わりの文字（1 バイトの 3f）/U+FFFD・2 読み飛ばす
+# 例（IBM の公表）: CCSID 37 の `HELLO` は c8c5d3d3d6、`0` は f0、空白は 40
+# tools/gen_encoding_vectors.py で生成（手本は tools/encoding_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
+fn	a	b	c	d	e	expected
+encoding.ebcdic.encode		37	0			
+encoding.ebcdic.encode		37	1			
+encoding.ebcdic.encode		37	2			
+encoding.ebcdic.find_unconvertible		37				-1
+encoding.ebcdic.decode		37	0			
+encoding.ebcdic.is_valid		37				true
+encoding.ebcdic.encode	HELLO	37	0			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	37	1			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	37	2			c8c5d3d3d6
+encoding.ebcdic.find_unconvertible	HELLO	37				-1
+encoding.ebcdic.decode	c8c5d3d3d6	37	0			HELLO
+encoding.ebcdic.is_valid	c8c5d3d3d6	37				true
+encoding.ebcdic.encode	Hello, World!	37	0			c8859393966b40e6969993845a
+encoding.ebcdic.encode	Hello, World!	37	1			c8859393966b40e6969993845a
+encoding.ebcdic.encode	Hello, World!	37	2			c8859393966b40e6969993845a
+encoding.ebcdic.find_unconvertible	Hello, World!	37				-1
+encoding.ebcdic.decode	c8859393966b40e6969993845a	37	0			Hello, World!
+encoding.ebcdic.is_valid	c8859393966b40e6969993845a	37				true
+encoding.ebcdic.encode	0123456789	37	0			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	37	1			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	37	2			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.find_unconvertible	0123456789	37				-1
+encoding.ebcdic.decode	f0f1f2f3f4f5f6f7f8f9	37	0			0123456789
+encoding.ebcdic.is_valid	f0f1f2f3f4f5f6f7f8f9	37				true
+encoding.ebcdic.encode	 	37	0			40
+encoding.ebcdic.encode	 	37	1			40
+encoding.ebcdic.encode	 	37	2			40
+encoding.ebcdic.find_unconvertible	 	37				-1
+encoding.ebcdic.decode	40	37	0			 
+encoding.ebcdic.is_valid	40	37				true
+encoding.ebcdic.encode	ABCabc	37	0			c1c2c3818283
+encoding.ebcdic.encode	ABCabc	37	1			c1c2c3818283
+encoding.ebcdic.encode	ABCabc	37	2			c1c2c3818283
+encoding.ebcdic.find_unconvertible	ABCabc	37				-1
+encoding.ebcdic.decode	c1c2c3818283	37	0			ABCabc
+encoding.ebcdic.is_valid	c1c2c3818283	37				true
+encoding.ebcdic.encode	ｱｲｳｴｵ	37	0			!INVALID@0
+encoding.ebcdic.encode	ｱｲｳｴｵ	37	1			3f3f3f3f3f
+encoding.ebcdic.encode	ｱｲｳｴｵ	37	2			
+encoding.ebcdic.find_unconvertible	ｱｲｳｴｵ	37				0
+encoding.ebcdic.encode	ｶﾞｷﾞ	37	0			!INVALID@0
+encoding.ebcdic.encode	ｶﾞｷﾞ	37	1			3f3f3f3f
+encoding.ebcdic.encode	ｶﾞｷﾞ	37	2			
+encoding.ebcdic.find_unconvertible	ｶﾞｷﾞ	37				0
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	37	0			!INVALID@0
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	37	1			3f3f3f3f
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	37	2			
+encoding.ebcdic.find_unconvertible	ﾊﾟﾋﾟ	37				0
+encoding.ebcdic.encode	ｦ	37	0			!INVALID@0
+encoding.ebcdic.encode	ｦ	37	1			3f
+encoding.ebcdic.encode	ｦ	37	2			
+encoding.ebcdic.find_unconvertible	ｦ	37				0
+encoding.ebcdic.encode	ﾝ	37	0			!INVALID@0
+encoding.ebcdic.encode	ﾝ	37	1			3f
+encoding.ebcdic.encode	ﾝ	37	2			
+encoding.ebcdic.find_unconvertible	ﾝ	37				0
+encoding.ebcdic.encode	｡｢｣､･ｰ	37	0			!INVALID@0
+encoding.ebcdic.encode	｡｢｣､･ｰ	37	1			3f3f3f3f3f3f
+encoding.ebcdic.encode	｡｢｣､･ｰ	37	2			
+encoding.ebcdic.find_unconvertible	｡｢｣､･ｰ	37				0
+encoding.ebcdic.encode	a-z A-Z	37	0			8160a940c160e9
+encoding.ebcdic.encode	a-z A-Z	37	1			8160a940c160e9
+encoding.ebcdic.encode	a-z A-Z	37	2			8160a940c160e9
+encoding.ebcdic.find_unconvertible	a-z A-Z	37				-1
+encoding.ebcdic.decode	8160a940c160e9	37	0			a-z A-Z
+encoding.ebcdic.is_valid	8160a940c160e9	37				true
+encoding.ebcdic.encode	$%&*()_+-=	37	0			5b6c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	37	1			5b6c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	37	2			5b6c505c4d5d6d4e607e
+encoding.ebcdic.find_unconvertible	$%&*()_+-=	37				-1
+encoding.ebcdic.decode	5b6c505c4d5d6d4e607e	37	0			$%&*()_+-=
+encoding.ebcdic.is_valid	5b6c505c4d5d6d4e607e	37				true
+encoding.ebcdic.encode	\n	37	0			25
+encoding.ebcdic.encode	\n	37	1			25
+encoding.ebcdic.encode	\n	37	2			25
+encoding.ebcdic.find_unconvertible	\n	37				-1
+encoding.ebcdic.decode	25	37	0			\n
+encoding.ebcdic.is_valid	25	37				true
+encoding.ebcdic.encode	\r	37	0			0d
+encoding.ebcdic.encode	\r	37	1			0d
+encoding.ebcdic.encode	\r	37	2			0d
+encoding.ebcdic.find_unconvertible	\r	37				-1
+encoding.ebcdic.decode	0d	37	0			\r
+encoding.ebcdic.is_valid	0d	37				true
+encoding.ebcdic.encode	\t	37	0			05
+encoding.ebcdic.encode	\t	37	1			05
+encoding.ebcdic.encode	\t	37	2			05
+encoding.ebcdic.find_unconvertible	\t	37				-1
+encoding.ebcdic.decode	05	37	0			\t
+encoding.ebcdic.is_valid	05	37				true
+encoding.ebcdic.encode		37	0			01
+encoding.ebcdic.encode		37	1			01
+encoding.ebcdic.encode		37	2			01
+encoding.ebcdic.find_unconvertible		37				-1
+encoding.ebcdic.decode	01	37	0			
+encoding.ebcdic.is_valid	01	37				true
+encoding.ebcdic.encode	漢字	37	0			!INVALID@0
+encoding.ebcdic.encode	漢字	37	1			3f3f
+encoding.ebcdic.encode	漢字	37	2			
+encoding.ebcdic.find_unconvertible	漢字	37				0
+encoding.ebcdic.encode	日本語	37	0			!INVALID@0
+encoding.ebcdic.encode	日本語	37	1			3f3f3f
+encoding.ebcdic.encode	日本語	37	2			
+encoding.ebcdic.find_unconvertible	日本語	37				0
+encoding.ebcdic.encode	日本語ABC	37	0			!INVALID@0
+encoding.ebcdic.encode	日本語ABC	37	1			3f3f3fc1c2c3
+encoding.ebcdic.encode	日本語ABC	37	2			c1c2c3
+encoding.ebcdic.find_unconvertible	日本語ABC	37				0
+encoding.ebcdic.encode	ABC日本語	37	0			!INVALID@3
+encoding.ebcdic.encode	ABC日本語	37	1			c1c2c33f3f3f
+encoding.ebcdic.encode	ABC日本語	37	2			c1c2c3
+encoding.ebcdic.find_unconvertible	ABC日本語	37				3
+encoding.ebcdic.encode	ア日本語イ	37	0			!INVALID@0
+encoding.ebcdic.encode	ア日本語イ	37	1			3f3f3f3f3f
+encoding.ebcdic.encode	ア日本語イ	37	2			
+encoding.ebcdic.find_unconvertible	ア日本語イ	37				0
+encoding.ebcdic.encode	あいうえお	37	0			!INVALID@0
+encoding.ebcdic.encode	あいうえお	37	1			3f3f3f3f3f
+encoding.ebcdic.encode	あいうえお	37	2			
+encoding.ebcdic.find_unconvertible	あいうえお	37				0
+encoding.ebcdic.encode	アイウエオ	37	0			!INVALID@0
+encoding.ebcdic.encode	アイウエオ	37	1			3f3f3f3f3f
+encoding.ebcdic.encode	アイウエオ	37	2			
+encoding.ebcdic.find_unconvertible	アイウエオ	37				0
+encoding.ebcdic.encode	全角　空白	37	0			!INVALID@0
+encoding.ebcdic.encode	全角　空白	37	1			3f3f3f3f3f
+encoding.ebcdic.encode	全角　空白	37	2			
+encoding.ebcdic.find_unconvertible	全角　空白	37				0
+encoding.ebcdic.encode	東京都千代田区	37	0			!INVALID@0
+encoding.ebcdic.encode	東京都千代田区	37	1			3f3f3f3f3f3f3f
+encoding.ebcdic.encode	東京都千代田区	37	2			
+encoding.ebcdic.find_unconvertible	東京都千代田区	37				0
+encoding.ebcdic.encode	髙橋	37	0			!INVALID@0
+encoding.ebcdic.encode	髙橋	37	1			3f3f
+encoding.ebcdic.encode	髙橋	37	2			
+encoding.ebcdic.find_unconvertible	髙橋	37				0
+encoding.ebcdic.encode	𠮷野家	37	0			!INVALID@0
+encoding.ebcdic.encode	𠮷野家	37	1			3f3f3f
+encoding.ebcdic.encode	𠮷野家	37	2			
+encoding.ebcdic.find_unconvertible	𠮷野家	37				0
+encoding.ebcdic.encode	😀	37	0			!INVALID@0
+encoding.ebcdic.encode	😀	37	1			3f
+encoding.ebcdic.encode	😀	37	2			
+encoding.ebcdic.find_unconvertible	😀	37				0
+encoding.ebcdic.encode	①㈱	37	0			!INVALID@0
+encoding.ebcdic.encode	①㈱	37	1			3f3f
+encoding.ebcdic.encode	①㈱	37	2			
+encoding.ebcdic.find_unconvertible	①㈱	37				0
+encoding.ebcdic.encode	ＡＢＣ	37	0			c1c2c3
+encoding.ebcdic.encode	ＡＢＣ	37	1			c1c2c3
+encoding.ebcdic.encode	ＡＢＣ	37	2			c1c2c3
+encoding.ebcdic.find_unconvertible	ＡＢＣ	37				-1
+encoding.ebcdic.decode	c1c2c3	37	0			ABC
+encoding.ebcdic.is_valid	c1c2c3	37				true
+encoding.ebcdic.encode	ａｂｃ１２３	37	0			818283f1f2f3
+encoding.ebcdic.encode	ａｂｃ１２３	37	1			818283f1f2f3
+encoding.ebcdic.encode	ａｂｃ１２３	37	2			818283f1f2f3
+encoding.ebcdic.find_unconvertible	ａｂｃ１２３	37				-1
+encoding.ebcdic.decode	818283f1f2f3	37	0			abc123
+encoding.ebcdic.is_valid	818283f1f2f3	37				true
+encoding.ebcdic.encode	か゚	37	0			!INVALID@0
+encoding.ebcdic.encode	か゚	37	1			3f3f
+encoding.ebcdic.encode	か゚	37	2			
+encoding.ebcdic.find_unconvertible	か゚	37				0
+encoding.ebcdic.encode	ｶ日本語ｷ	37	0			!INVALID@0
+encoding.ebcdic.encode	ｶ日本語ｷ	37	1			3f3f3f3f3f
+encoding.ebcdic.encode	ｶ日本語ｷ	37	2			
+encoding.ebcdic.find_unconvertible	ｶ日本語ｷ	37				0
+encoding.ebcdic.encode	日本語日本語	37	0			!INVALID@0
+encoding.ebcdic.encode	日本語日本語	37	1			3f3f3f3f3f3f
+encoding.ebcdic.encode	日本語日本語	37	2			
+encoding.ebcdic.find_unconvertible	日本語日本語	37				0
+encoding.ebcdic.encode	日 本	37	0			!INVALID@0
+encoding.ebcdic.encode	日 本	37	1			3f403f
+encoding.ebcdic.encode	日 本	37	2			40
+encoding.ebcdic.find_unconvertible	日 本	37				0
+encoding.ebcdic.encode	¥	37	0			b2
+encoding.ebcdic.encode	¥	37	1			b2
+encoding.ebcdic.encode	¥	37	2			b2
+encoding.ebcdic.find_unconvertible	¥	37				-1
+encoding.ebcdic.decode	b2	37	0			¥
+encoding.ebcdic.is_valid	b2	37				true
+encoding.ebcdic.encode	~	37	0			a1
+encoding.ebcdic.encode	~	37	1			a1
+encoding.ebcdic.encode	~	37	2			a1
+encoding.ebcdic.find_unconvertible	~	37				-1
+encoding.ebcdic.decode	a1	37	0			~
+encoding.ebcdic.is_valid	a1	37				true
+encoding.ebcdic.encode	\\	37	0			e0
+encoding.ebcdic.encode	\\	37	1			e0
+encoding.ebcdic.encode	\\	37	2			e0
+encoding.ebcdic.find_unconvertible	\\	37				-1
+encoding.ebcdic.decode	e0	37	0			\\
+encoding.ebcdic.is_valid	e0	37				true
+encoding.ebcdic.encode	[]	37	0			babb
+encoding.ebcdic.encode	[]	37	1			babb
+encoding.ebcdic.encode	[]	37	2			babb
+encoding.ebcdic.find_unconvertible	[]	37				-1
+encoding.ebcdic.decode	babb	37	0			[]
+encoding.ebcdic.is_valid	babb	37				true
+encoding.ebcdic.encode	{}	37	0			c0d0
+encoding.ebcdic.encode	{}	37	1			c0d0
+encoding.ebcdic.encode	{}	37	2			c0d0
+encoding.ebcdic.find_unconvertible	{}	37				-1
+encoding.ebcdic.decode	c0d0	37	0			{}
+encoding.ebcdic.is_valid	c0d0	37				true
+encoding.ebcdic.encode	|	37	0			4f
+encoding.ebcdic.encode	|	37	1			4f
+encoding.ebcdic.encode	|	37	2			4f
+encoding.ebcdic.find_unconvertible	|	37				-1
+encoding.ebcdic.decode	4f	37	0			|
+encoding.ebcdic.is_valid	4f	37				true
+encoding.ebcdic.encode	!	37	0			5a
+encoding.ebcdic.encode	!	37	1			5a
+encoding.ebcdic.encode	!	37	2			5a
+encoding.ebcdic.find_unconvertible	!	37				-1
+encoding.ebcdic.decode	5a	37	0			!
+encoding.ebcdic.is_valid	5a	37				true
+encoding.ebcdic.encode	^	37	0			b0
+encoding.ebcdic.encode	^	37	1			b0
+encoding.ebcdic.encode	^	37	2			b0
+encoding.ebcdic.find_unconvertible	^	37				-1
+encoding.ebcdic.decode	b0	37	0			^
+encoding.ebcdic.is_valid	b0	37				true
+encoding.ebcdic.encode	`	37	0			79
+encoding.ebcdic.encode	`	37	1			79
+encoding.ebcdic.encode	`	37	2			79
+encoding.ebcdic.find_unconvertible	`	37				-1
+encoding.ebcdic.decode	79	37	0			`
+encoding.ebcdic.is_valid	79	37				true
+encoding.ebcdic.encode	@	37	0			7c
+encoding.ebcdic.encode	@	37	1			7c
+encoding.ebcdic.encode	@	37	2			7c
+encoding.ebcdic.find_unconvertible	@	37				-1
+encoding.ebcdic.decode	7c	37	0			@
+encoding.ebcdic.is_valid	7c	37				true
+encoding.ebcdic.encode	#	37	0			7b
+encoding.ebcdic.encode	#	37	1			7b
+encoding.ebcdic.encode	#	37	2			7b
+encoding.ebcdic.find_unconvertible	#	37				-1
+encoding.ebcdic.decode	7b	37	0			#
+encoding.ebcdic.is_valid	7b	37				true
+encoding.ebcdic.encode	é	37	0			51
+encoding.ebcdic.encode	é	37	1			51
+encoding.ebcdic.encode	é	37	2			51
+encoding.ebcdic.find_unconvertible	é	37				-1
+encoding.ebcdic.decode	51	37	0			é
+encoding.ebcdic.is_valid	51	37				true
+encoding.ebcdic.encode	ß	37	0			59
+encoding.ebcdic.encode	ß	37	1			59
+encoding.ebcdic.encode	ß	37	2			59
+encoding.ebcdic.find_unconvertible	ß	37				-1
+encoding.ebcdic.decode	59	37	0			ß
+encoding.ebcdic.is_valid	59	37				true
+encoding.ebcdic.encode	€	37	0			!INVALID@0
+encoding.ebcdic.encode	€	37	1			3f
+encoding.ebcdic.encode	€	37	2			
+encoding.ebcdic.find_unconvertible	€	37				0
+encoding.ebcdic.encode	�	37	0			!INVALID@0
+encoding.ebcdic.encode	�	37	1			3f
+encoding.ebcdic.encode	�	37	2			
+encoding.ebcdic.find_unconvertible	�	37				0
+encoding.ebcdic.encode	ヴ	37	0			!INVALID@0
+encoding.ebcdic.encode	ヴ	37	1			3f
+encoding.ebcdic.encode	ヴ	37	2			
+encoding.ebcdic.find_unconvertible	ヴ	37				0
+encoding.ebcdic.encode	ー	37	0			!INVALID@0
+encoding.ebcdic.encode	ー	37	1			3f
+encoding.ebcdic.encode	ー	37	2			
+encoding.ebcdic.find_unconvertible	ー	37				0
+encoding.ebcdic.encode	〜	37	0			!INVALID@0
+encoding.ebcdic.encode	〜	37	1			3f
+encoding.ebcdic.encode	〜	37	2			
+encoding.ebcdic.find_unconvertible	〜	37				0
+encoding.ebcdic.encode	～	37	0			a1
+encoding.ebcdic.encode	～	37	1			a1
+encoding.ebcdic.encode	～	37	2			a1
+encoding.ebcdic.find_unconvertible	～	37				-1
+encoding.ebcdic.encode	￥	37	0			!INVALID@0
+encoding.ebcdic.encode	￥	37	1			3f
+encoding.ebcdic.encode	￥	37	2			
+encoding.ebcdic.find_unconvertible	￥	37				0
+encoding.ebcdic.encode	＼	37	0			e0
+encoding.ebcdic.encode	＼	37	1			e0
+encoding.ebcdic.encode	＼	37	2			e0
+encoding.ebcdic.find_unconvertible	＼	37				-1
+encoding.ebcdic.encode		290	0			
+encoding.ebcdic.encode		290	1			
+encoding.ebcdic.encode		290	2			
+encoding.ebcdic.find_unconvertible		290				-1
+encoding.ebcdic.decode		290	0			
+encoding.ebcdic.is_valid		290				true
+encoding.ebcdic.encode	HELLO	290	0			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	290	1			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	290	2			c8c5d3d3d6
+encoding.ebcdic.find_unconvertible	HELLO	290				-1
+encoding.ebcdic.decode	c8c5d3d3d6	290	0			HELLO
+encoding.ebcdic.is_valid	c8c5d3d3d6	290				true
+encoding.ebcdic.encode	Hello, World!	290	0			c8667474776b40e6779b74655a
+encoding.ebcdic.encode	Hello, World!	290	1			c8667474776b40e6779b74655a
+encoding.ebcdic.encode	Hello, World!	290	2			c8667474776b40e6779b74655a
+encoding.ebcdic.find_unconvertible	Hello, World!	290				-1
+encoding.ebcdic.decode	c8667474776b40e6779b74655a	290	0			Hello, World!
+encoding.ebcdic.is_valid	c8667474776b40e6779b74655a	290				true
+encoding.ebcdic.encode	0123456789	290	0			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	290	1			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	290	2			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.find_unconvertible	0123456789	290				-1
+encoding.ebcdic.decode	f0f1f2f3f4f5f6f7f8f9	290	0			0123456789
+encoding.ebcdic.is_valid	f0f1f2f3f4f5f6f7f8f9	290				true
+encoding.ebcdic.encode	 	290	0			40
+encoding.ebcdic.encode	 	290	1			40
+encoding.ebcdic.encode	 	290	2			40
+encoding.ebcdic.find_unconvertible	 	290				-1
+encoding.ebcdic.decode	40	290	0			 
+encoding.ebcdic.is_valid	40	290				true
+encoding.ebcdic.encode	ABCabc	290	0			c1c2c3626364
+encoding.ebcdic.encode	ABCabc	290	1			c1c2c3626364
+encoding.ebcdic.encode	ABCabc	290	2			c1c2c3626364
+encoding.ebcdic.find_unconvertible	ABCabc	290				-1
+encoding.ebcdic.decode	c1c2c3626364	290	0			ABCabc
+encoding.ebcdic.is_valid	c1c2c3626364	290				true
+encoding.ebcdic.encode	ｱｲｳｴｵ	290	0			8182838485
+encoding.ebcdic.encode	ｱｲｳｴｵ	290	1			8182838485
+encoding.ebcdic.encode	ｱｲｳｴｵ	290	2			8182838485
+encoding.ebcdic.find_unconvertible	ｱｲｳｴｵ	290				-1
+encoding.ebcdic.decode	8182838485	290	0			ｱｲｳｴｵ
+encoding.ebcdic.is_valid	8182838485	290				true
+encoding.ebcdic.encode	ｶﾞｷﾞ	290	0			86be87be
+encoding.ebcdic.encode	ｶﾞｷﾞ	290	1			86be87be
+encoding.ebcdic.encode	ｶﾞｷﾞ	290	2			86be87be
+encoding.ebcdic.find_unconvertible	ｶﾞｷﾞ	290				-1
+encoding.ebcdic.decode	86be87be	290	0			ｶﾞｷﾞ
+encoding.ebcdic.is_valid	86be87be	290				true
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	290	0			9dbf9ebf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	290	1			9dbf9ebf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	290	2			9dbf9ebf
+encoding.ebcdic.find_unconvertible	ﾊﾟﾋﾟ	290				-1
+encoding.ebcdic.decode	9dbf9ebf	290	0			ﾊﾟﾋﾟ
+encoding.ebcdic.is_valid	9dbf9ebf	290				true
+encoding.ebcdic.encode	ｦ	290	0			46
+encoding.ebcdic.encode	ｦ	290	1			46
+encoding.ebcdic.encode	ｦ	290	2			46
+encoding.ebcdic.find_unconvertible	ｦ	290				-1
+encoding.ebcdic.decode	46	290	0			ｦ
+encoding.ebcdic.is_valid	46	290				true
+encoding.ebcdic.encode	ﾝ	290	0			bd
+encoding.ebcdic.encode	ﾝ	290	1			bd
+encoding.ebcdic.encode	ﾝ	290	2			bd
+encoding.ebcdic.find_unconvertible	ﾝ	290				-1
+encoding.ebcdic.decode	bd	290	0			ﾝ
+encoding.ebcdic.is_valid	bd	290				true
+encoding.ebcdic.encode	｡｢｣､･ｰ	290	0			414243444558
+encoding.ebcdic.encode	｡｢｣､･ｰ	290	1			414243444558
+encoding.ebcdic.encode	｡｢｣､･ｰ	290	2			414243444558
+encoding.ebcdic.find_unconvertible	｡｢｣､･ｰ	290				-1
+encoding.ebcdic.decode	414243444558	290	0			｡｢｣､･ｰ
+encoding.ebcdic.is_valid	414243444558	290				true
+encoding.ebcdic.encode	a-z A-Z	290	0			6260b940c160e9
+encoding.ebcdic.encode	a-z A-Z	290	1			6260b940c160e9
+encoding.ebcdic.encode	a-z A-Z	290	2			6260b940c160e9
+encoding.ebcdic.find_unconvertible	a-z A-Z	290				-1
+encoding.ebcdic.decode	6260b940c160e9	290	0			a-z A-Z
+encoding.ebcdic.is_valid	6260b940c160e9	290				true
+encoding.ebcdic.encode	$%&*()_+-=	290	0			e06c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	290	1			e06c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	290	2			e06c505c4d5d6d4e607e
+encoding.ebcdic.find_unconvertible	$%&*()_+-=	290				-1
+encoding.ebcdic.decode	e06c505c4d5d6d4e607e	290	0			$%&*()_+-=
+encoding.ebcdic.is_valid	e06c505c4d5d6d4e607e	290				true
+encoding.ebcdic.encode	\n	290	0			25
+encoding.ebcdic.encode	\n	290	1			25
+encoding.ebcdic.encode	\n	290	2			25
+encoding.ebcdic.find_unconvertible	\n	290				-1
+encoding.ebcdic.decode	25	290	0			\n
+encoding.ebcdic.is_valid	25	290				true
+encoding.ebcdic.encode	\r	290	0			0d
+encoding.ebcdic.encode	\r	290	1			0d
+encoding.ebcdic.encode	\r	290	2			0d
+encoding.ebcdic.find_unconvertible	\r	290				-1
+encoding.ebcdic.decode	0d	290	0			\r
+encoding.ebcdic.is_valid	0d	290				true
+encoding.ebcdic.encode	\t	290	0			05
+encoding.ebcdic.encode	\t	290	1			05
+encoding.ebcdic.encode	\t	290	2			05
+encoding.ebcdic.find_unconvertible	\t	290				-1
+encoding.ebcdic.decode	05	290	0			\t
+encoding.ebcdic.is_valid	05	290				true
+encoding.ebcdic.encode		290	0			01
+encoding.ebcdic.encode		290	1			01
+encoding.ebcdic.encode		290	2			01
+encoding.ebcdic.find_unconvertible		290				-1
+encoding.ebcdic.decode	01	290	0			
+encoding.ebcdic.is_valid	01	290				true
+encoding.ebcdic.encode	漢字	290	0			!INVALID@0
+encoding.ebcdic.encode	漢字	290	1			3f3f
+encoding.ebcdic.encode	漢字	290	2			
+encoding.ebcdic.find_unconvertible	漢字	290				0
+encoding.ebcdic.encode	日本語	290	0			!INVALID@0
+encoding.ebcdic.encode	日本語	290	1			3f3f3f
+encoding.ebcdic.encode	日本語	290	2			
+encoding.ebcdic.find_unconvertible	日本語	290				0
+encoding.ebcdic.encode	日本語ABC	290	0			!INVALID@0
+encoding.ebcdic.encode	日本語ABC	290	1			3f3f3fc1c2c3
+encoding.ebcdic.encode	日本語ABC	290	2			c1c2c3
+encoding.ebcdic.find_unconvertible	日本語ABC	290				0
+encoding.ebcdic.encode	ABC日本語	290	0			!INVALID@3
+encoding.ebcdic.encode	ABC日本語	290	1			c1c2c33f3f3f
+encoding.ebcdic.encode	ABC日本語	290	2			c1c2c3
+encoding.ebcdic.find_unconvertible	ABC日本語	290				3
+encoding.ebcdic.encode	ア日本語イ	290	0			!INVALID@0
+encoding.ebcdic.encode	ア日本語イ	290	1			3f3f3f3f3f
+encoding.ebcdic.encode	ア日本語イ	290	2			
+encoding.ebcdic.find_unconvertible	ア日本語イ	290				0
+encoding.ebcdic.encode	あいうえお	290	0			!INVALID@0
+encoding.ebcdic.encode	あいうえお	290	1			3f3f3f3f3f
+encoding.ebcdic.encode	あいうえお	290	2			
+encoding.ebcdic.find_unconvertible	あいうえお	290				0
+encoding.ebcdic.encode	アイウエオ	290	0			!INVALID@0
+encoding.ebcdic.encode	アイウエオ	290	1			3f3f3f3f3f
+encoding.ebcdic.encode	アイウエオ	290	2			
+encoding.ebcdic.find_unconvertible	アイウエオ	290				0
+encoding.ebcdic.encode	全角　空白	290	0			!INVALID@0
+encoding.ebcdic.encode	全角　空白	290	1			3f3f3f3f3f
+encoding.ebcdic.encode	全角　空白	290	2			
+encoding.ebcdic.find_unconvertible	全角　空白	290				0
+encoding.ebcdic.encode	東京都千代田区	290	0			!INVALID@0
+encoding.ebcdic.encode	東京都千代田区	290	1			3f3f3f3f3f3f3f
+encoding.ebcdic.encode	東京都千代田区	290	2			
+encoding.ebcdic.find_unconvertible	東京都千代田区	290				0
+encoding.ebcdic.encode	髙橋	290	0			!INVALID@0
+encoding.ebcdic.encode	髙橋	290	1			3f3f
+encoding.ebcdic.encode	髙橋	290	2			
+encoding.ebcdic.find_unconvertible	髙橋	290				0
+encoding.ebcdic.encode	𠮷野家	290	0			!INVALID@0
+encoding.ebcdic.encode	𠮷野家	290	1			3f3f3f
+encoding.ebcdic.encode	𠮷野家	290	2			
+encoding.ebcdic.find_unconvertible	𠮷野家	290				0
+encoding.ebcdic.encode	😀	290	0			!INVALID@0
+encoding.ebcdic.encode	😀	290	1			3f
+encoding.ebcdic.encode	😀	290	2			
+encoding.ebcdic.find_unconvertible	😀	290				0
+encoding.ebcdic.encode	①㈱	290	0			!INVALID@0
+encoding.ebcdic.encode	①㈱	290	1			3f3f
+encoding.ebcdic.encode	①㈱	290	2			
+encoding.ebcdic.find_unconvertible	①㈱	290				0
+encoding.ebcdic.encode	ＡＢＣ	290	0			c1c2c3
+encoding.ebcdic.encode	ＡＢＣ	290	1			c1c2c3
+encoding.ebcdic.encode	ＡＢＣ	290	2			c1c2c3
+encoding.ebcdic.find_unconvertible	ＡＢＣ	290				-1
+encoding.ebcdic.decode	c1c2c3	290	0			ABC
+encoding.ebcdic.is_valid	c1c2c3	290				true
+encoding.ebcdic.encode	ａｂｃ１２３	290	0			626364f1f2f3
+encoding.ebcdic.encode	ａｂｃ１２３	290	1			626364f1f2f3
+encoding.ebcdic.encode	ａｂｃ１２３	290	2			626364f1f2f3
+encoding.ebcdic.find_unconvertible	ａｂｃ１２３	290				-1
+encoding.ebcdic.decode	626364f1f2f3	290	0			abc123
+encoding.ebcdic.is_valid	626364f1f2f3	290				true
+encoding.ebcdic.encode	か゚	290	0			!INVALID@0
+encoding.ebcdic.encode	か゚	290	1			3f3f
+encoding.ebcdic.encode	か゚	290	2			
+encoding.ebcdic.find_unconvertible	か゚	290				0
+encoding.ebcdic.encode	ｶ日本語ｷ	290	0			!INVALID@1
+encoding.ebcdic.encode	ｶ日本語ｷ	290	1			863f3f3f87
+encoding.ebcdic.encode	ｶ日本語ｷ	290	2			8687
+encoding.ebcdic.find_unconvertible	ｶ日本語ｷ	290				1
+encoding.ebcdic.encode	日本語日本語	290	0			!INVALID@0
+encoding.ebcdic.encode	日本語日本語	290	1			3f3f3f3f3f3f
+encoding.ebcdic.encode	日本語日本語	290	2			
+encoding.ebcdic.find_unconvertible	日本語日本語	290				0
+encoding.ebcdic.encode	日 本	290	0			!INVALID@0
+encoding.ebcdic.encode	日 本	290	1			3f403f
+encoding.ebcdic.encode	日 本	290	2			40
+encoding.ebcdic.find_unconvertible	日 本	290				0
+encoding.ebcdic.encode	¥	290	0			5b
+encoding.ebcdic.encode	¥	290	1			5b
+encoding.ebcdic.encode	¥	290	2			5b
+encoding.ebcdic.find_unconvertible	¥	290				-1
+encoding.ebcdic.decode	5b	290	0			¥
+encoding.ebcdic.is_valid	5b	290				true
+encoding.ebcdic.encode	~	290	0			a0
+encoding.ebcdic.encode	~	290	1			a0
+encoding.ebcdic.encode	~	290	2			a0
+encoding.ebcdic.find_unconvertible	~	290				-1
+encoding.ebcdic.decode	a0	290	0			~
+encoding.ebcdic.is_valid	a0	290				true
+encoding.ebcdic.encode	\\	290	0			b2
+encoding.ebcdic.encode	\\	290	1			b2
+encoding.ebcdic.encode	\\	290	2			b2
+encoding.ebcdic.find_unconvertible	\\	290				-1
+encoding.ebcdic.decode	b2	290	0			\\
+encoding.ebcdic.is_valid	b2	290				true
+encoding.ebcdic.encode	[]	290	0			7080
+encoding.ebcdic.encode	[]	290	1			7080
+encoding.ebcdic.encode	[]	290	2			7080
+encoding.ebcdic.find_unconvertible	[]	290				-1
+encoding.ebcdic.decode	7080	290	0			[]
+encoding.ebcdic.is_valid	7080	290				true
+encoding.ebcdic.encode	{}	290	0			c0d0
+encoding.ebcdic.encode	{}	290	1			c0d0
+encoding.ebcdic.encode	{}	290	2			c0d0
+encoding.ebcdic.find_unconvertible	{}	290				-1
+encoding.ebcdic.decode	c0d0	290	0			{}
+encoding.ebcdic.is_valid	c0d0	290				true
+encoding.ebcdic.encode	|	290	0			4f
+encoding.ebcdic.encode	|	290	1			4f
+encoding.ebcdic.encode	|	290	2			4f
+encoding.ebcdic.find_unconvertible	|	290				-1
+encoding.ebcdic.decode	4f	290	0			|
+encoding.ebcdic.is_valid	4f	290				true
+encoding.ebcdic.encode	!	290	0			5a
+encoding.ebcdic.encode	!	290	1			5a
+encoding.ebcdic.encode	!	290	2			5a
+encoding.ebcdic.find_unconvertible	!	290				-1
+encoding.ebcdic.decode	5a	290	0			!
+encoding.ebcdic.is_valid	5a	290				true
+encoding.ebcdic.encode	^	290	0			b0
+encoding.ebcdic.encode	^	290	1			b0
+encoding.ebcdic.encode	^	290	2			b0
+encoding.ebcdic.find_unconvertible	^	290				-1
+encoding.ebcdic.decode	b0	290	0			^
+encoding.ebcdic.is_valid	b0	290				true
+encoding.ebcdic.encode	`	290	0			79
+encoding.ebcdic.encode	`	290	1			79
+encoding.ebcdic.encode	`	290	2			79
+encoding.ebcdic.find_unconvertible	`	290				-1
+encoding.ebcdic.decode	79	290	0			`
+encoding.ebcdic.is_valid	79	290				true
+encoding.ebcdic.encode	@	290	0			7c
+encoding.ebcdic.encode	@	290	1			7c
+encoding.ebcdic.encode	@	290	2			7c
+encoding.ebcdic.find_unconvertible	@	290				-1
+encoding.ebcdic.decode	7c	290	0			@
+encoding.ebcdic.is_valid	7c	290				true
+encoding.ebcdic.encode	#	290	0			7b
+encoding.ebcdic.encode	#	290	1			7b
+encoding.ebcdic.encode	#	290	2			7b
+encoding.ebcdic.find_unconvertible	#	290				-1
+encoding.ebcdic.decode	7b	290	0			#
+encoding.ebcdic.is_valid	7b	290				true
+encoding.ebcdic.encode	é	290	0			!INVALID@0
+encoding.ebcdic.encode	é	290	1			3f
+encoding.ebcdic.encode	é	290	2			
+encoding.ebcdic.find_unconvertible	é	290				0
+encoding.ebcdic.encode	ß	290	0			!INVALID@0
+encoding.ebcdic.encode	ß	290	1			3f
+encoding.ebcdic.encode	ß	290	2			
+encoding.ebcdic.find_unconvertible	ß	290				0
+encoding.ebcdic.encode	€	290	0			!INVALID@0
+encoding.ebcdic.encode	€	290	1			3f
+encoding.ebcdic.encode	€	290	2			
+encoding.ebcdic.find_unconvertible	€	290				0
+encoding.ebcdic.encode	�	290	0			!INVALID@0
+encoding.ebcdic.encode	�	290	1			3f
+encoding.ebcdic.encode	�	290	2			
+encoding.ebcdic.find_unconvertible	�	290				0
+encoding.ebcdic.encode	ヴ	290	0			!INVALID@0
+encoding.ebcdic.encode	ヴ	290	1			3f
+encoding.ebcdic.encode	ヴ	290	2			
+encoding.ebcdic.find_unconvertible	ヴ	290				0
+encoding.ebcdic.encode	ー	290	0			!INVALID@0
+encoding.ebcdic.encode	ー	290	1			3f
+encoding.ebcdic.encode	ー	290	2			
+encoding.ebcdic.find_unconvertible	ー	290				0
+encoding.ebcdic.encode	〜	290	0			!INVALID@0
+encoding.ebcdic.encode	〜	290	1			3f
+encoding.ebcdic.encode	〜	290	2			
+encoding.ebcdic.find_unconvertible	〜	290				0
+encoding.ebcdic.encode	～	290	0			a0
+encoding.ebcdic.encode	～	290	1			a0
+encoding.ebcdic.encode	～	290	2			a0
+encoding.ebcdic.find_unconvertible	～	290				-1
+encoding.ebcdic.encode	￥	290	0			!INVALID@0
+encoding.ebcdic.encode	￥	290	1			3f
+encoding.ebcdic.encode	￥	290	2			
+encoding.ebcdic.find_unconvertible	￥	290				0
+encoding.ebcdic.encode	＼	290	0			b2
+encoding.ebcdic.encode	＼	290	1			b2
+encoding.ebcdic.encode	＼	290	2			b2
+encoding.ebcdic.find_unconvertible	＼	290				-1
+encoding.ebcdic.encode		930	0			
+encoding.ebcdic.encode		930	1			
+encoding.ebcdic.encode		930	2			
+encoding.ebcdic.find_unconvertible		930				-1
+encoding.ebcdic.decode		930	0			
+encoding.ebcdic.is_valid		930				true
+encoding.ebcdic.encode	HELLO	930	0			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	930	1			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	930	2			c8c5d3d3d6
+encoding.ebcdic.find_unconvertible	HELLO	930				-1
+encoding.ebcdic.decode	c8c5d3d3d6	930	0			HELLO
+encoding.ebcdic.is_valid	c8c5d3d3d6	930				true
+encoding.ebcdic.encode	Hello, World!	930	0			c8667474776b40e6779b74655a
+encoding.ebcdic.encode	Hello, World!	930	1			c8667474776b40e6779b74655a
+encoding.ebcdic.encode	Hello, World!	930	2			c8667474776b40e6779b74655a
+encoding.ebcdic.find_unconvertible	Hello, World!	930				-1
+encoding.ebcdic.decode	c8667474776b40e6779b74655a	930	0			Hello, World!
+encoding.ebcdic.is_valid	c8667474776b40e6779b74655a	930				true
+encoding.ebcdic.encode	0123456789	930	0			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	930	1			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	930	2			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.find_unconvertible	0123456789	930				-1
+encoding.ebcdic.decode	f0f1f2f3f4f5f6f7f8f9	930	0			0123456789
+encoding.ebcdic.is_valid	f0f1f2f3f4f5f6f7f8f9	930				true
+encoding.ebcdic.encode	 	930	0			40
+encoding.ebcdic.encode	 	930	1			40
+encoding.ebcdic.encode	 	930	2			40
+encoding.ebcdic.find_unconvertible	 	930				-1
+encoding.ebcdic.decode	40	930	0			 
+encoding.ebcdic.is_valid	40	930				true
+encoding.ebcdic.encode	ABCabc	930	0			c1c2c3626364
+encoding.ebcdic.encode	ABCabc	930	1			c1c2c3626364
+encoding.ebcdic.encode	ABCabc	930	2			c1c2c3626364
+encoding.ebcdic.find_unconvertible	ABCabc	930				-1
+encoding.ebcdic.decode	c1c2c3626364	930	0			ABCabc
+encoding.ebcdic.is_valid	c1c2c3626364	930				true
+encoding.ebcdic.encode	ｱｲｳｴｵ	930	0			8182838485
+encoding.ebcdic.encode	ｱｲｳｴｵ	930	1			8182838485
+encoding.ebcdic.encode	ｱｲｳｴｵ	930	2			8182838485
+encoding.ebcdic.find_unconvertible	ｱｲｳｴｵ	930				-1
+encoding.ebcdic.decode	8182838485	930	0			ｱｲｳｴｵ
+encoding.ebcdic.is_valid	8182838485	930				true
+encoding.ebcdic.encode	ｶﾞｷﾞ	930	0			86be87be
+encoding.ebcdic.encode	ｶﾞｷﾞ	930	1			86be87be
+encoding.ebcdic.encode	ｶﾞｷﾞ	930	2			86be87be
+encoding.ebcdic.find_unconvertible	ｶﾞｷﾞ	930				-1
+encoding.ebcdic.decode	86be87be	930	0			ｶﾞｷﾞ
+encoding.ebcdic.is_valid	86be87be	930				true
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	930	0			9dbf9ebf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	930	1			9dbf9ebf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	930	2			9dbf9ebf
+encoding.ebcdic.find_unconvertible	ﾊﾟﾋﾟ	930				-1
+encoding.ebcdic.decode	9dbf9ebf	930	0			ﾊﾟﾋﾟ
+encoding.ebcdic.is_valid	9dbf9ebf	930				true
+encoding.ebcdic.encode	ｦ	930	0			46
+encoding.ebcdic.encode	ｦ	930	1			46
+encoding.ebcdic.encode	ｦ	930	2			46
+encoding.ebcdic.find_unconvertible	ｦ	930				-1
+encoding.ebcdic.decode	46	930	0			ｦ
+encoding.ebcdic.is_valid	46	930				true
+encoding.ebcdic.encode	ﾝ	930	0			bd
+encoding.ebcdic.encode	ﾝ	930	1			bd
+encoding.ebcdic.encode	ﾝ	930	2			bd
+encoding.ebcdic.find_unconvertible	ﾝ	930				-1
+encoding.ebcdic.decode	bd	930	0			ﾝ
+encoding.ebcdic.is_valid	bd	930				true
+encoding.ebcdic.encode	｡｢｣､･ｰ	930	0			414243444558
+encoding.ebcdic.encode	｡｢｣､･ｰ	930	1			414243444558
+encoding.ebcdic.encode	｡｢｣､･ｰ	930	2			414243444558
+encoding.ebcdic.find_unconvertible	｡｢｣､･ｰ	930				-1
+encoding.ebcdic.decode	414243444558	930	0			｡｢｣､･ｰ
+encoding.ebcdic.is_valid	414243444558	930				true
+encoding.ebcdic.encode	a-z A-Z	930	0			6260b940c160e9
+encoding.ebcdic.encode	a-z A-Z	930	1			6260b940c160e9
+encoding.ebcdic.encode	a-z A-Z	930	2			6260b940c160e9
+encoding.ebcdic.find_unconvertible	a-z A-Z	930				-1
+encoding.ebcdic.decode	6260b940c160e9	930	0			a-z A-Z
+encoding.ebcdic.is_valid	6260b940c160e9	930				true
+encoding.ebcdic.encode	$%&*()_+-=	930	0			e06c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	930	1			e06c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	930	2			e06c505c4d5d6d4e607e
+encoding.ebcdic.find_unconvertible	$%&*()_+-=	930				-1
+encoding.ebcdic.decode	e06c505c4d5d6d4e607e	930	0			$%&*()_+-=
+encoding.ebcdic.is_valid	e06c505c4d5d6d4e607e	930				true
+encoding.ebcdic.encode	\n	930	0			25
+encoding.ebcdic.encode	\n	930	1			25
+encoding.ebcdic.encode	\n	930	2			25
+encoding.ebcdic.find_unconvertible	\n	930				-1
+encoding.ebcdic.decode	25	930	0			\n
+encoding.ebcdic.is_valid	25	930				true
+encoding.ebcdic.encode	\r	930	0			0d
+encoding.ebcdic.encode	\r	930	1			0d
+encoding.ebcdic.encode	\r	930	2			0d
+encoding.ebcdic.find_unconvertible	\r	930				-1
+encoding.ebcdic.decode	0d	930	0			\r
+encoding.ebcdic.is_valid	0d	930				true
+encoding.ebcdic.encode	\t	930	0			05
+encoding.ebcdic.encode	\t	930	1			05
+encoding.ebcdic.encode	\t	930	2			05
+encoding.ebcdic.find_unconvertible	\t	930				-1
+encoding.ebcdic.decode	05	930	0			\t
+encoding.ebcdic.is_valid	05	930				true
+encoding.ebcdic.encode		930	0			01
+encoding.ebcdic.encode		930	1			01
+encoding.ebcdic.encode		930	2			01
+encoding.ebcdic.find_unconvertible		930				-1
+encoding.ebcdic.decode	01	930	0			
+encoding.ebcdic.is_valid	01	930				true
+encoding.ebcdic.encode	漢字	930	0			0e4f5848f20f
+encoding.ebcdic.encode	漢字	930	1			0e4f5848f20f
+encoding.ebcdic.encode	漢字	930	2			0e4f5848f20f
+encoding.ebcdic.find_unconvertible	漢字	930				-1
+encoding.ebcdic.decode	0e4f5848f20f	930	0			漢字
+encoding.ebcdic.is_valid	0e4f5848f20f	930				true
+encoding.ebcdic.encode	日本語	930	0			0e4562456648e70f
+encoding.ebcdic.encode	日本語	930	1			0e4562456648e70f
+encoding.ebcdic.encode	日本語	930	2			0e4562456648e70f
+encoding.ebcdic.find_unconvertible	日本語	930				-1
+encoding.ebcdic.decode	0e4562456648e70f	930	0			日本語
+encoding.ebcdic.is_valid	0e4562456648e70f	930				true
+encoding.ebcdic.encode	日本語ABC	930	0			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	930	1			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	930	2			0e4562456648e70fc1c2c3
+encoding.ebcdic.find_unconvertible	日本語ABC	930				-1
+encoding.ebcdic.decode	0e4562456648e70fc1c2c3	930	0			日本語ABC
+encoding.ebcdic.is_valid	0e4562456648e70fc1c2c3	930				true
+encoding.ebcdic.encode	ABC日本語	930	0			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	930	1			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	930	2			c1c2c30e4562456648e70f
+encoding.ebcdic.find_unconvertible	ABC日本語	930				-1
+encoding.ebcdic.decode	c1c2c30e4562456648e70f	930	0			ABC日本語
+encoding.ebcdic.is_valid	c1c2c30e4562456648e70f	930				true
+encoding.ebcdic.encode	ア日本語イ	930	0			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	930	1			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	930	2			0e43814562456648e743820f
+encoding.ebcdic.find_unconvertible	ア日本語イ	930				-1
+encoding.ebcdic.decode	0e43814562456648e743820f	930	0			ア日本語イ
+encoding.ebcdic.is_valid	0e43814562456648e743820f	930				true
+encoding.ebcdic.encode	あいうえお	930	0			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	930	1			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	930	2			0e448144824483448444850f
+encoding.ebcdic.find_unconvertible	あいうえお	930				-1
+encoding.ebcdic.decode	0e448144824483448444850f	930	0			あいうえお
+encoding.ebcdic.is_valid	0e448144824483448444850f	930				true
+encoding.ebcdic.encode	アイウエオ	930	0			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	930	1			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	930	2			0e438143824383438443850f
+encoding.ebcdic.find_unconvertible	アイウエオ	930				-1
+encoding.ebcdic.decode	0e438143824383438443850f	930	0			アイウエオ
+encoding.ebcdic.is_valid	0e438143824383438443850f	930				true
+encoding.ebcdic.encode	全角　空白	930	0			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	930	1			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	930	2			0e46b1477d4040478d46590f
+encoding.ebcdic.find_unconvertible	全角　空白	930				-1
+encoding.ebcdic.decode	0e46b1477d4040478d46590f	930	0			全角　空白
+encoding.ebcdic.is_valid	0e46b1477d4040478d46590f	930				true
+encoding.ebcdic.encode	東京都千代田区	930	0			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	930	1			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	930	2			0e45574575454f454c459a456345540f
+encoding.ebcdic.find_unconvertible	東京都千代田区	930				-1
+encoding.ebcdic.decode	0e45574575454f454c459a456345540f	930	0			東京都千代田区
+encoding.ebcdic.is_valid	0e45574575454f454c459a456345540f	930				true
+encoding.ebcdic.encode	髙橋	930	0			0e676b45890f
+encoding.ebcdic.encode	髙橋	930	1			0e676b45890f
+encoding.ebcdic.encode	髙橋	930	2			0e676b45890f
+encoding.ebcdic.find_unconvertible	髙橋	930				-1
+encoding.ebcdic.decode	0e676b45890f	930	0			髙橋
+encoding.ebcdic.is_valid	0e676b45890f	930				true
+encoding.ebcdic.encode	𠮷野家	930	0			!INVALID@0
+encoding.ebcdic.encode	𠮷野家	930	1			3f0e456946860f
+encoding.ebcdic.encode	𠮷野家	930	2			0e456946860f
+encoding.ebcdic.find_unconvertible	𠮷野家	930				0
+encoding.ebcdic.encode	😀	930	0			!INVALID@0
+encoding.ebcdic.encode	😀	930	1			3f
+encoding.ebcdic.encode	😀	930	2			
+encoding.ebcdic.find_unconvertible	😀	930				0
+encoding.ebcdic.encode	①㈱	930	0			!INVALID@0
+encoding.ebcdic.encode	①㈱	930	1			3f0e446d0f
+encoding.ebcdic.encode	①㈱	930	2			0e446d0f
+encoding.ebcdic.find_unconvertible	①㈱	930				0
+encoding.ebcdic.encode	ＡＢＣ	930	0			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	930	1			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	930	2			0e42c142c242c30f
+encoding.ebcdic.find_unconvertible	ＡＢＣ	930				-1
+encoding.ebcdic.decode	0e42c142c242c30f	930	0			ＡＢＣ
+encoding.ebcdic.is_valid	0e42c142c242c30f	930				true
+encoding.ebcdic.encode	ａｂｃ１２３	930	0			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	930	1			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	930	2			0e42814282428342f142f242f30f
+encoding.ebcdic.find_unconvertible	ａｂｃ１２３	930				-1
+encoding.ebcdic.decode	0e42814282428342f142f242f30f	930	0			ａｂｃ１２３
+encoding.ebcdic.is_valid	0e42814282428342f142f242f30f	930				true
+encoding.ebcdic.encode	か゚	930	0			!INVALID@1
+encoding.ebcdic.encode	か゚	930	1			0e44860f3f
+encoding.ebcdic.encode	か゚	930	2			0e44860f
+encoding.ebcdic.find_unconvertible	か゚	930				1
+encoding.ebcdic.encode	ｶ日本語ｷ	930	0			860e4562456648e70f87
+encoding.ebcdic.encode	ｶ日本語ｷ	930	1			860e4562456648e70f87
+encoding.ebcdic.encode	ｶ日本語ｷ	930	2			860e4562456648e70f87
+encoding.ebcdic.find_unconvertible	ｶ日本語ｷ	930				-1
+encoding.ebcdic.decode	860e4562456648e70f87	930	0			ｶ日本語ｷ
+encoding.ebcdic.is_valid	860e4562456648e70f87	930				true
+encoding.ebcdic.encode	日本語日本語	930	0			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	930	1			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	930	2			0e4562456648e74562456648e70f
+encoding.ebcdic.find_unconvertible	日本語日本語	930				-1
+encoding.ebcdic.decode	0e4562456648e74562456648e70f	930	0			日本語日本語
+encoding.ebcdic.is_valid	0e4562456648e74562456648e70f	930				true
+encoding.ebcdic.encode	日 本	930	0			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	930	1			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	930	2			0e45620f400e45660f
+encoding.ebcdic.find_unconvertible	日 本	930				-1
+encoding.ebcdic.decode	0e45620f400e45660f	930	0			日 本
+encoding.ebcdic.is_valid	0e45620f400e45660f	930				true
+encoding.ebcdic.encode	¥	930	0			5b
+encoding.ebcdic.encode	¥	930	1			5b
+encoding.ebcdic.encode	¥	930	2			5b
+encoding.ebcdic.find_unconvertible	¥	930				-1
+encoding.ebcdic.decode	5b	930	0			¥
+encoding.ebcdic.is_valid	5b	930				true
+encoding.ebcdic.encode	~	930	0			a0
+encoding.ebcdic.encode	~	930	1			a0
+encoding.ebcdic.encode	~	930	2			a0
+encoding.ebcdic.find_unconvertible	~	930				-1
+encoding.ebcdic.decode	a0	930	0			~
+encoding.ebcdic.is_valid	a0	930				true
+encoding.ebcdic.encode	\\	930	0			b2
+encoding.ebcdic.encode	\\	930	1			b2
+encoding.ebcdic.encode	\\	930	2			b2
+encoding.ebcdic.find_unconvertible	\\	930				-1
+encoding.ebcdic.decode	b2	930	0			\\
+encoding.ebcdic.is_valid	b2	930				true
+encoding.ebcdic.encode	[]	930	0			7080
+encoding.ebcdic.encode	[]	930	1			7080
+encoding.ebcdic.encode	[]	930	2			7080
+encoding.ebcdic.find_unconvertible	[]	930				-1
+encoding.ebcdic.decode	7080	930	0			[]
+encoding.ebcdic.is_valid	7080	930				true
+encoding.ebcdic.encode	{}	930	0			c0d0
+encoding.ebcdic.encode	{}	930	1			c0d0
+encoding.ebcdic.encode	{}	930	2			c0d0
+encoding.ebcdic.find_unconvertible	{}	930				-1
+encoding.ebcdic.decode	c0d0	930	0			{}
+encoding.ebcdic.is_valid	c0d0	930				true
+encoding.ebcdic.encode	|	930	0			4f
+encoding.ebcdic.encode	|	930	1			4f
+encoding.ebcdic.encode	|	930	2			4f
+encoding.ebcdic.find_unconvertible	|	930				-1
+encoding.ebcdic.decode	4f	930	0			|
+encoding.ebcdic.is_valid	4f	930				true
+encoding.ebcdic.encode	!	930	0			5a
+encoding.ebcdic.encode	!	930	1			5a
+encoding.ebcdic.encode	!	930	2			5a
+encoding.ebcdic.find_unconvertible	!	930				-1
+encoding.ebcdic.decode	5a	930	0			!
+encoding.ebcdic.is_valid	5a	930				true
+encoding.ebcdic.encode	^	930	0			b0
+encoding.ebcdic.encode	^	930	1			b0
+encoding.ebcdic.encode	^	930	2			b0
+encoding.ebcdic.find_unconvertible	^	930				-1
+encoding.ebcdic.decode	b0	930	0			^
+encoding.ebcdic.is_valid	b0	930				true
+encoding.ebcdic.encode	`	930	0			79
+encoding.ebcdic.encode	`	930	1			79
+encoding.ebcdic.encode	`	930	2			79
+encoding.ebcdic.find_unconvertible	`	930				-1
+encoding.ebcdic.decode	79	930	0			`
+encoding.ebcdic.is_valid	79	930				true
+encoding.ebcdic.encode	@	930	0			7c
+encoding.ebcdic.encode	@	930	1			7c
+encoding.ebcdic.encode	@	930	2			7c
+encoding.ebcdic.find_unconvertible	@	930				-1
+encoding.ebcdic.decode	7c	930	0			@
+encoding.ebcdic.is_valid	7c	930				true
+encoding.ebcdic.encode	#	930	0			7b
+encoding.ebcdic.encode	#	930	1			7b
+encoding.ebcdic.encode	#	930	2			7b
+encoding.ebcdic.find_unconvertible	#	930				-1
+encoding.ebcdic.decode	7b	930	0			#
+encoding.ebcdic.is_valid	7b	930				true
+encoding.ebcdic.encode	é	930	0			!INVALID@0
+encoding.ebcdic.encode	é	930	1			3f
+encoding.ebcdic.encode	é	930	2			
+encoding.ebcdic.find_unconvertible	é	930				0
+encoding.ebcdic.encode	ß	930	0			!INVALID@0
+encoding.ebcdic.encode	ß	930	1			3f
+encoding.ebcdic.encode	ß	930	2			
+encoding.ebcdic.find_unconvertible	ß	930				0
+encoding.ebcdic.encode	€	930	0			!INVALID@0
+encoding.ebcdic.encode	€	930	1			3f
+encoding.ebcdic.encode	€	930	2			
+encoding.ebcdic.find_unconvertible	€	930				0
+encoding.ebcdic.encode	�	930	0			!INVALID@0
+encoding.ebcdic.encode	�	930	1			3f
+encoding.ebcdic.encode	�	930	2			
+encoding.ebcdic.find_unconvertible	�	930				0
+encoding.ebcdic.encode	ヴ	930	0			0e43d40f
+encoding.ebcdic.encode	ヴ	930	1			0e43d40f
+encoding.ebcdic.encode	ヴ	930	2			0e43d40f
+encoding.ebcdic.find_unconvertible	ヴ	930				-1
+encoding.ebcdic.decode	0e43d40f	930	0			ヴ
+encoding.ebcdic.is_valid	0e43d40f	930				true
+encoding.ebcdic.encode	ー	930	0			0e43580f
+encoding.ebcdic.encode	ー	930	1			0e43580f
+encoding.ebcdic.encode	ー	930	2			0e43580f
+encoding.ebcdic.find_unconvertible	ー	930				-1
+encoding.ebcdic.decode	0e43580f	930	0			ー
+encoding.ebcdic.is_valid	0e43580f	930				true
+encoding.ebcdic.encode	〜	930	0			0e43a10f
+encoding.ebcdic.encode	〜	930	1			0e43a10f
+encoding.ebcdic.encode	〜	930	2			0e43a10f
+encoding.ebcdic.find_unconvertible	〜	930				-1
+encoding.ebcdic.decode	0e43a10f	930	0			〜
+encoding.ebcdic.is_valid	0e43a10f	930				true
+encoding.ebcdic.encode	～	930	0			0e43a10f
+encoding.ebcdic.encode	～	930	1			0e43a10f
+encoding.ebcdic.encode	～	930	2			0e43a10f
+encoding.ebcdic.find_unconvertible	～	930				-1
+encoding.ebcdic.encode	￥	930	0			0e425b0f
+encoding.ebcdic.encode	￥	930	1			0e425b0f
+encoding.ebcdic.encode	￥	930	2			0e425b0f
+encoding.ebcdic.find_unconvertible	￥	930				-1
+encoding.ebcdic.decode	0e425b0f	930	0			￥
+encoding.ebcdic.is_valid	0e425b0f	930				true
+encoding.ebcdic.encode	＼	930	0			0e43e00f
+encoding.ebcdic.encode	＼	930	1			0e43e00f
+encoding.ebcdic.encode	＼	930	2			0e43e00f
+encoding.ebcdic.find_unconvertible	＼	930				-1
+encoding.ebcdic.decode	0e43e00f	930	0			＼
+encoding.ebcdic.is_valid	0e43e00f	930				true
+encoding.ebcdic.encode		939	0			
+encoding.ebcdic.encode		939	1			
+encoding.ebcdic.encode		939	2			
+encoding.ebcdic.find_unconvertible		939				-1
+encoding.ebcdic.decode		939	0			
+encoding.ebcdic.is_valid		939				true
+encoding.ebcdic.encode	HELLO	939	0			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	939	1			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	939	2			c8c5d3d3d6
+encoding.ebcdic.find_unconvertible	HELLO	939				-1
+encoding.ebcdic.decode	c8c5d3d3d6	939	0			HELLO
+encoding.ebcdic.is_valid	c8c5d3d3d6	939				true
+encoding.ebcdic.encode	Hello, World!	939	0			c8859393966b40e6969993845a
+encoding.ebcdic.encode	Hello, World!	939	1			c8859393966b40e6969993845a
+encoding.ebcdic.encode	Hello, World!	939	2			c8859393966b40e6969993845a
+encoding.ebcdic.find_unconvertible	Hello, World!	939				-1
+encoding.ebcdic.decode	c8859393966b40e6969993845a	939	0			Hello, World!
+encoding.ebcdic.is_valid	c8859393966b40e6969993845a	939				true
+encoding.ebcdic.encode	0123456789	939	0			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	939	1			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	939	2			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.find_unconvertible	0123456789	939				-1
+encoding.ebcdic.decode	f0f1f2f3f4f5f6f7f8f9	939	0			0123456789
+encoding.ebcdic.is_valid	f0f1f2f3f4f5f6f7f8f9	939				true
+encoding.ebcdic.encode	 	939	0			40
+encoding.ebcdic.encode	 	939	1			40
+encoding.ebcdic.encode	 	939	2			40
+encoding.ebcdic.find_unconvertible	 	939				-1
+encoding.ebcdic.decode	40	939	0			 
+encoding.ebcdic.is_valid	40	939				true
+encoding.ebcdic.encode	ABCabc	939	0			c1c2c3818283
+encoding.ebcdic.encode	ABCabc	939	1			c1c2c3818283
+encoding.ebcdic.encode	ABCabc	939	2			c1c2c3818283
+encoding.ebcdic.find_unconvertible	ABCabc	939				-1
+encoding.ebcdic.decode	c1c2c3818283	939	0			ABCabc
+encoding.ebcdic.is_valid	c1c2c3818283	939				true
+encoding.ebcdic.encode	ｱｲｳｴｵ	939	0			5962636465
+encoding.ebcdic.encode	ｱｲｳｴｵ	939	1			5962636465
+encoding.ebcdic.encode	ｱｲｳｴｵ	939	2			5962636465
+encoding.ebcdic.find_unconvertible	ｱｲｳｴｵ	939				-1
+encoding.ebcdic.decode	5962636465	939	0			ｱｲｳｴｵ
+encoding.ebcdic.is_valid	5962636465	939				true
+encoding.ebcdic.encode	ｶﾞｷﾞ	939	0			66be67be
+encoding.ebcdic.encode	ｶﾞｷﾞ	939	1			66be67be
+encoding.ebcdic.encode	ｶﾞｷﾞ	939	2			66be67be
+encoding.ebcdic.find_unconvertible	ｶﾞｷﾞ	939				-1
+encoding.ebcdic.decode	66be67be	939	0			ｶﾞｷﾞ
+encoding.ebcdic.is_valid	66be67be	939				true
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	939	0			9bbf9cbf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	939	1			9bbf9cbf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	939	2			9bbf9cbf
+encoding.ebcdic.find_unconvertible	ﾊﾟﾋﾟ	939				-1
+encoding.ebcdic.decode	9bbf9cbf	939	0			ﾊﾟﾋﾟ
+encoding.ebcdic.is_valid	9bbf9cbf	939				true
+encoding.ebcdic.encode	ｦ	939	0			47
+encoding.ebcdic.encode	ｦ	939	1			47
+encoding.ebcdic.encode	ｦ	939	2			47
+encoding.ebcdic.find_unconvertible	ｦ	939				-1
+encoding.ebcdic.decode	47	939	0			ｦ
+encoding.ebcdic.is_valid	47	939				true
+encoding.ebcdic.encode	ﾝ	939	0			bc
+encoding.ebcdic.encode	ﾝ	939	1			bc
+encoding.ebcdic.encode	ﾝ	939	2			bc
+encoding.ebcdic.find_unconvertible	ﾝ	939				-1
+encoding.ebcdic.decode	bc	939	0			ﾝ
+encoding.ebcdic.is_valid	bc	939				true
+encoding.ebcdic.encode	｡｢｣､･ｰ	939	0			424344454658
+encoding.ebcdic.encode	｡｢｣､･ｰ	939	1			424344454658
+encoding.ebcdic.encode	｡｢｣､･ｰ	939	2			424344454658
+encoding.ebcdic.find_unconvertible	｡｢｣､･ｰ	939				-1
+encoding.ebcdic.decode	424344454658	939	0			｡｢｣､･ｰ
+encoding.ebcdic.is_valid	424344454658	939				true
+encoding.ebcdic.encode	a-z A-Z	939	0			8160a940c160e9
+encoding.ebcdic.encode	a-z A-Z	939	1			8160a940c160e9
+encoding.ebcdic.encode	a-z A-Z	939	2			8160a940c160e9
+encoding.ebcdic.find_unconvertible	a-z A-Z	939				-1
+encoding.ebcdic.decode	8160a940c160e9	939	0			a-z A-Z
+encoding.ebcdic.is_valid	8160a940c160e9	939				true
+encoding.ebcdic.encode	$%&*()_+-=	939	0			5b6c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	939	1			5b6c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	939	2			5b6c505c4d5d6d4e607e
+encoding.ebcdic.find_unconvertible	$%&*()_+-=	939				-1
+encoding.ebcdic.decode	5b6c505c4d5d6d4e607e	939	0			$%&*()_+-=
+encoding.ebcdic.is_valid	5b6c505c4d5d6d4e607e	939				true
+encoding.ebcdic.encode	\n	939	0			25
+encoding.ebcdic.encode	\n	939	1			25
+encoding.ebcdic.encode	\n	939	2			25
+encoding.ebcdic.find_unconvertible	\n	939				-1
+encoding.ebcdic.decode	25	939	0			\n
+encoding.ebcdic.is_valid	25	939				true
+encoding.ebcdic.encode	\r	939	0			0d
+encoding.ebcdic.encode	\r	939	1			0d
+encoding.ebcdic.encode	\r	939	2			0d
+encoding.ebcdic.find_unconvertible	\r	939				-1
+encoding.ebcdic.decode	0d	939	0			\r
+encoding.ebcdic.is_valid	0d	939				true
+encoding.ebcdic.encode	\t	939	0			05
+encoding.ebcdic.encode	\t	939	1			05
+encoding.ebcdic.encode	\t	939	2			05
+encoding.ebcdic.find_unconvertible	\t	939				-1
+encoding.ebcdic.decode	05	939	0			\t
+encoding.ebcdic.is_valid	05	939				true
+encoding.ebcdic.encode		939	0			01
+encoding.ebcdic.encode		939	1			01
+encoding.ebcdic.encode		939	2			01
+encoding.ebcdic.find_unconvertible		939				-1
+encoding.ebcdic.decode	01	939	0			
+encoding.ebcdic.is_valid	01	939				true
+encoding.ebcdic.encode	漢字	939	0			0e4f5848f20f
+encoding.ebcdic.encode	漢字	939	1			0e4f5848f20f
+encoding.ebcdic.encode	漢字	939	2			0e4f5848f20f
+encoding.ebcdic.find_unconvertible	漢字	939				-1
+encoding.ebcdic.decode	0e4f5848f20f	939	0			漢字
+encoding.ebcdic.is_valid	0e4f5848f20f	939				true
+encoding.ebcdic.encode	日本語	939	0			0e4562456648e70f
+encoding.ebcdic.encode	日本語	939	1			0e4562456648e70f
+encoding.ebcdic.encode	日本語	939	2			0e4562456648e70f
+encoding.ebcdic.find_unconvertible	日本語	939				-1
+encoding.ebcdic.decode	0e4562456648e70f	939	0			日本語
+encoding.ebcdic.is_valid	0e4562456648e70f	939				true
+encoding.ebcdic.encode	日本語ABC	939	0			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	939	1			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	939	2			0e4562456648e70fc1c2c3
+encoding.ebcdic.find_unconvertible	日本語ABC	939				-1
+encoding.ebcdic.decode	0e4562456648e70fc1c2c3	939	0			日本語ABC
+encoding.ebcdic.is_valid	0e4562456648e70fc1c2c3	939				true
+encoding.ebcdic.encode	ABC日本語	939	0			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	939	1			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	939	2			c1c2c30e4562456648e70f
+encoding.ebcdic.find_unconvertible	ABC日本語	939				-1
+encoding.ebcdic.decode	c1c2c30e4562456648e70f	939	0			ABC日本語
+encoding.ebcdic.is_valid	c1c2c30e4562456648e70f	939				true
+encoding.ebcdic.encode	ア日本語イ	939	0			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	939	1			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	939	2			0e43814562456648e743820f
+encoding.ebcdic.find_unconvertible	ア日本語イ	939				-1
+encoding.ebcdic.decode	0e43814562456648e743820f	939	0			ア日本語イ
+encoding.ebcdic.is_valid	0e43814562456648e743820f	939				true
+encoding.ebcdic.encode	あいうえお	939	0			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	939	1			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	939	2			0e448144824483448444850f
+encoding.ebcdic.find_unconvertible	あいうえお	939				-1
+encoding.ebcdic.decode	0e448144824483448444850f	939	0			あいうえお
+encoding.ebcdic.is_valid	0e448144824483448444850f	939				true
+encoding.ebcdic.encode	アイウエオ	939	0			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	939	1			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	939	2			0e438143824383438443850f
+encoding.ebcdic.find_unconvertible	アイウエオ	939				-1
+encoding.ebcdic.decode	0e438143824383438443850f	939	0			アイウエオ
+encoding.ebcdic.is_valid	0e438143824383438443850f	939				true
+encoding.ebcdic.encode	全角　空白	939	0			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	939	1			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	939	2			0e46b1477d4040478d46590f
+encoding.ebcdic.find_unconvertible	全角　空白	939				-1
+encoding.ebcdic.decode	0e46b1477d4040478d46590f	939	0			全角　空白
+encoding.ebcdic.is_valid	0e46b1477d4040478d46590f	939				true
+encoding.ebcdic.encode	東京都千代田区	939	0			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	939	1			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	939	2			0e45574575454f454c459a456345540f
+encoding.ebcdic.find_unconvertible	東京都千代田区	939				-1
+encoding.ebcdic.decode	0e45574575454f454c459a456345540f	939	0			東京都千代田区
+encoding.ebcdic.is_valid	0e45574575454f454c459a456345540f	939				true
+encoding.ebcdic.encode	髙橋	939	0			0e676b45890f
+encoding.ebcdic.encode	髙橋	939	1			0e676b45890f
+encoding.ebcdic.encode	髙橋	939	2			0e676b45890f
+encoding.ebcdic.find_unconvertible	髙橋	939				-1
+encoding.ebcdic.decode	0e676b45890f	939	0			髙橋
+encoding.ebcdic.is_valid	0e676b45890f	939				true
+encoding.ebcdic.encode	𠮷野家	939	0			!INVALID@0
+encoding.ebcdic.encode	𠮷野家	939	1			3f0e456946860f
+encoding.ebcdic.encode	𠮷野家	939	2			0e456946860f
+encoding.ebcdic.find_unconvertible	𠮷野家	939				0
+encoding.ebcdic.encode	😀	939	0			!INVALID@0
+encoding.ebcdic.encode	😀	939	1			3f
+encoding.ebcdic.encode	😀	939	2			
+encoding.ebcdic.find_unconvertible	😀	939				0
+encoding.ebcdic.encode	①㈱	939	0			!INVALID@0
+encoding.ebcdic.encode	①㈱	939	1			3f0e446d0f
+encoding.ebcdic.encode	①㈱	939	2			0e446d0f
+encoding.ebcdic.find_unconvertible	①㈱	939				0
+encoding.ebcdic.encode	ＡＢＣ	939	0			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	939	1			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	939	2			0e42c142c242c30f
+encoding.ebcdic.find_unconvertible	ＡＢＣ	939				-1
+encoding.ebcdic.decode	0e42c142c242c30f	939	0			ＡＢＣ
+encoding.ebcdic.is_valid	0e42c142c242c30f	939				true
+encoding.ebcdic.encode	ａｂｃ１２３	939	0			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	939	1			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	939	2			0e42814282428342f142f242f30f
+encoding.ebcdic.find_unconvertible	ａｂｃ１２３	939				-1
+encoding.ebcdic.decode	0e42814282428342f142f242f30f	939	0			ａｂｃ１２３
+encoding.ebcdic.is_valid	0e42814282428342f142f242f30f	939				true
+encoding.ebcdic.encode	か゚	939	0			!INVALID@1
+encoding.ebcdic.encode	か゚	939	1			0e44860f3f
+encoding.ebcdic.encode	か゚	939	2			0e44860f
+encoding.ebcdic.find_unconvertible	か゚	939				1
+encoding.ebcdic.encode	ｶ日本語ｷ	939	0			660e4562456648e70f67
+encoding.ebcdic.encode	ｶ日本語ｷ	939	1			660e4562456648e70f67
+encoding.ebcdic.encode	ｶ日本語ｷ	939	2			660e4562456648e70f67
+encoding.ebcdic.find_unconvertible	ｶ日本語ｷ	939				-1
+encoding.ebcdic.decode	660e4562456648e70f67	939	0			ｶ日本語ｷ
+encoding.ebcdic.is_valid	660e4562456648e70f67	939				true
+encoding.ebcdic.encode	日本語日本語	939	0			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	939	1			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	939	2			0e4562456648e74562456648e70f
+encoding.ebcdic.find_unconvertible	日本語日本語	939				-1
+encoding.ebcdic.decode	0e4562456648e74562456648e70f	939	0			日本語日本語
+encoding.ebcdic.is_valid	0e4562456648e74562456648e70f	939				true
+encoding.ebcdic.encode	日 本	939	0			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	939	1			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	939	2			0e45620f400e45660f
+encoding.ebcdic.find_unconvertible	日 本	939				-1
+encoding.ebcdic.decode	0e45620f400e45660f	939	0			日 本
+encoding.ebcdic.is_valid	0e45620f400e45660f	939				true
+encoding.ebcdic.encode	¥	939	0			b2
+encoding.ebcdic.encode	¥	939	1			b2
+encoding.ebcdic.encode	¥	939	2			b2
+encoding.ebcdic.find_unconvertible	¥	939				-1
+encoding.ebcdic.decode	b2	939	0			¥
+encoding.ebcdic.is_valid	b2	939				true
+encoding.ebcdic.encode	~	939	0			a1
+encoding.ebcdic.encode	~	939	1			a1
+encoding.ebcdic.encode	~	939	2			a1
+encoding.ebcdic.find_unconvertible	~	939				-1
+encoding.ebcdic.decode	a1	939	0			~
+encoding.ebcdic.is_valid	a1	939				true
+encoding.ebcdic.encode	\\	939	0			e0
+encoding.ebcdic.encode	\\	939	1			e0
+encoding.ebcdic.encode	\\	939	2			e0
+encoding.ebcdic.find_unconvertible	\\	939				-1
+encoding.ebcdic.decode	e0	939	0			\\
+encoding.ebcdic.is_valid	e0	939				true
+encoding.ebcdic.encode	[]	939	0			adbd
+encoding.ebcdic.encode	[]	939	1			adbd
+encoding.ebcdic.encode	[]	939	2			adbd
+encoding.ebcdic.find_unconvertible	[]	939				-1
+encoding.ebcdic.decode	adbd	939	0			[]
+encoding.ebcdic.is_valid	adbd	939				true
+encoding.ebcdic.encode	{}	939	0			c0d0
+encoding.ebcdic.encode	{}	939	1			c0d0
+encoding.ebcdic.encode	{}	939	2			c0d0
+encoding.ebcdic.find_unconvertible	{}	939				-1
+encoding.ebcdic.decode	c0d0	939	0			{}
+encoding.ebcdic.is_valid	c0d0	939				true
+encoding.ebcdic.encode	|	939	0			4f
+encoding.ebcdic.encode	|	939	1			4f
+encoding.ebcdic.encode	|	939	2			4f
+encoding.ebcdic.find_unconvertible	|	939				-1
+encoding.ebcdic.decode	4f	939	0			|
+encoding.ebcdic.is_valid	4f	939				true
+encoding.ebcdic.encode	!	939	0			5a
+encoding.ebcdic.encode	!	939	1			5a
+encoding.ebcdic.encode	!	939	2			5a
+encoding.ebcdic.find_unconvertible	!	939				-1
+encoding.ebcdic.decode	5a	939	0			!
+encoding.ebcdic.is_valid	5a	939				true
+encoding.ebcdic.encode	^	939	0			b0
+encoding.ebcdic.encode	^	939	1			b0
+encoding.ebcdic.encode	^	939	2			b0
+encoding.ebcdic.find_unconvertible	^	939				-1
+encoding.ebcdic.decode	b0	939	0			^
+encoding.ebcdic.is_valid	b0	939				true
+encoding.ebcdic.encode	`	939	0			79
+encoding.ebcdic.encode	`	939	1			79
+encoding.ebcdic.encode	`	939	2			79
+encoding.ebcdic.find_unconvertible	`	939				-1
+encoding.ebcdic.decode	79	939	0			`
+encoding.ebcdic.is_valid	79	939				true
+encoding.ebcdic.encode	@	939	0			7c
+encoding.ebcdic.encode	@	939	1			7c
+encoding.ebcdic.encode	@	939	2			7c
+encoding.ebcdic.find_unconvertible	@	939				-1
+encoding.ebcdic.decode	7c	939	0			@
+encoding.ebcdic.is_valid	7c	939				true
+encoding.ebcdic.encode	#	939	0			7b
+encoding.ebcdic.encode	#	939	1			7b
+encoding.ebcdic.encode	#	939	2			7b
+encoding.ebcdic.find_unconvertible	#	939				-1
+encoding.ebcdic.decode	7b	939	0			#
+encoding.ebcdic.is_valid	7b	939				true
+encoding.ebcdic.encode	é	939	0			!INVALID@0
+encoding.ebcdic.encode	é	939	1			3f
+encoding.ebcdic.encode	é	939	2			
+encoding.ebcdic.find_unconvertible	é	939				0
+encoding.ebcdic.encode	ß	939	0			!INVALID@0
+encoding.ebcdic.encode	ß	939	1			3f
+encoding.ebcdic.encode	ß	939	2			
+encoding.ebcdic.find_unconvertible	ß	939				0
+encoding.ebcdic.encode	€	939	0			!INVALID@0
+encoding.ebcdic.encode	€	939	1			3f
+encoding.ebcdic.encode	€	939	2			
+encoding.ebcdic.find_unconvertible	€	939				0
+encoding.ebcdic.encode	�	939	0			!INVALID@0
+encoding.ebcdic.encode	�	939	1			3f
+encoding.ebcdic.encode	�	939	2			
+encoding.ebcdic.find_unconvertible	�	939				0
+encoding.ebcdic.encode	ヴ	939	0			0e43d40f
+encoding.ebcdic.encode	ヴ	939	1			0e43d40f
+encoding.ebcdic.encode	ヴ	939	2			0e43d40f
+encoding.ebcdic.find_unconvertible	ヴ	939				-1
+encoding.ebcdic.decode	0e43d40f	939	0			ヴ
+encoding.ebcdic.is_valid	0e43d40f	939				true
+encoding.ebcdic.encode	ー	939	0			0e43580f
+encoding.ebcdic.encode	ー	939	1			0e43580f
+encoding.ebcdic.encode	ー	939	2			0e43580f
+encoding.ebcdic.find_unconvertible	ー	939				-1
+encoding.ebcdic.decode	0e43580f	939	0			ー
+encoding.ebcdic.is_valid	0e43580f	939				true
+encoding.ebcdic.encode	〜	939	0			0e43a10f
+encoding.ebcdic.encode	〜	939	1			0e43a10f
+encoding.ebcdic.encode	〜	939	2			0e43a10f
+encoding.ebcdic.find_unconvertible	〜	939				-1
+encoding.ebcdic.decode	0e43a10f	939	0			〜
+encoding.ebcdic.is_valid	0e43a10f	939				true
+encoding.ebcdic.encode	～	939	0			0e43a10f
+encoding.ebcdic.encode	～	939	1			0e43a10f
+encoding.ebcdic.encode	～	939	2			0e43a10f
+encoding.ebcdic.find_unconvertible	～	939				-1
+encoding.ebcdic.encode	￥	939	0			0e425b0f
+encoding.ebcdic.encode	￥	939	1			0e425b0f
+encoding.ebcdic.encode	￥	939	2			0e425b0f
+encoding.ebcdic.find_unconvertible	￥	939				-1
+encoding.ebcdic.decode	0e425b0f	939	0			￥
+encoding.ebcdic.is_valid	0e425b0f	939				true
+encoding.ebcdic.encode	＼	939	0			0e43e00f
+encoding.ebcdic.encode	＼	939	1			0e43e00f
+encoding.ebcdic.encode	＼	939	2			0e43e00f
+encoding.ebcdic.find_unconvertible	＼	939				-1
+encoding.ebcdic.decode	0e43e00f	939	0			＼
+encoding.ebcdic.is_valid	0e43e00f	939				true
+encoding.ebcdic.encode		1390	0			
+encoding.ebcdic.encode		1390	1			
+encoding.ebcdic.encode		1390	2			
+encoding.ebcdic.find_unconvertible		1390				-1
+encoding.ebcdic.decode		1390	0			
+encoding.ebcdic.is_valid		1390				true
+encoding.ebcdic.encode	HELLO	1390	0			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	1390	1			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	1390	2			c8c5d3d3d6
+encoding.ebcdic.find_unconvertible	HELLO	1390				-1
+encoding.ebcdic.decode	c8c5d3d3d6	1390	0			HELLO
+encoding.ebcdic.is_valid	c8c5d3d3d6	1390				true
+encoding.ebcdic.encode	Hello, World!	1390	0			c8667474776b40e6779b74655a
+encoding.ebcdic.encode	Hello, World!	1390	1			c8667474776b40e6779b74655a
+encoding.ebcdic.encode	Hello, World!	1390	2			c8667474776b40e6779b74655a
+encoding.ebcdic.find_unconvertible	Hello, World!	1390				-1
+encoding.ebcdic.decode	c8667474776b40e6779b74655a	1390	0			Hello, World!
+encoding.ebcdic.is_valid	c8667474776b40e6779b74655a	1390				true
+encoding.ebcdic.encode	0123456789	1390	0			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	1390	1			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	1390	2			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.find_unconvertible	0123456789	1390				-1
+encoding.ebcdic.decode	f0f1f2f3f4f5f6f7f8f9	1390	0			0123456789
+encoding.ebcdic.is_valid	f0f1f2f3f4f5f6f7f8f9	1390				true
+encoding.ebcdic.encode	 	1390	0			40
+encoding.ebcdic.encode	 	1390	1			40
+encoding.ebcdic.encode	 	1390	2			40
+encoding.ebcdic.find_unconvertible	 	1390				-1
+encoding.ebcdic.decode	40	1390	0			 
+encoding.ebcdic.is_valid	40	1390				true
+encoding.ebcdic.encode	ABCabc	1390	0			c1c2c3626364
+encoding.ebcdic.encode	ABCabc	1390	1			c1c2c3626364
+encoding.ebcdic.encode	ABCabc	1390	2			c1c2c3626364
+encoding.ebcdic.find_unconvertible	ABCabc	1390				-1
+encoding.ebcdic.decode	c1c2c3626364	1390	0			ABCabc
+encoding.ebcdic.is_valid	c1c2c3626364	1390				true
+encoding.ebcdic.encode	ｱｲｳｴｵ	1390	0			8182838485
+encoding.ebcdic.encode	ｱｲｳｴｵ	1390	1			8182838485
+encoding.ebcdic.encode	ｱｲｳｴｵ	1390	2			8182838485
+encoding.ebcdic.find_unconvertible	ｱｲｳｴｵ	1390				-1
+encoding.ebcdic.decode	8182838485	1390	0			ｱｲｳｴｵ
+encoding.ebcdic.is_valid	8182838485	1390				true
+encoding.ebcdic.encode	ｶﾞｷﾞ	1390	0			86be87be
+encoding.ebcdic.encode	ｶﾞｷﾞ	1390	1			86be87be
+encoding.ebcdic.encode	ｶﾞｷﾞ	1390	2			86be87be
+encoding.ebcdic.find_unconvertible	ｶﾞｷﾞ	1390				-1
+encoding.ebcdic.decode	86be87be	1390	0			ｶﾞｷﾞ
+encoding.ebcdic.is_valid	86be87be	1390				true
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	1390	0			9dbf9ebf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	1390	1			9dbf9ebf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	1390	2			9dbf9ebf
+encoding.ebcdic.find_unconvertible	ﾊﾟﾋﾟ	1390				-1
+encoding.ebcdic.decode	9dbf9ebf	1390	0			ﾊﾟﾋﾟ
+encoding.ebcdic.is_valid	9dbf9ebf	1390				true
+encoding.ebcdic.encode	ｦ	1390	0			46
+encoding.ebcdic.encode	ｦ	1390	1			46
+encoding.ebcdic.encode	ｦ	1390	2			46
+encoding.ebcdic.find_unconvertible	ｦ	1390				-1
+encoding.ebcdic.decode	46	1390	0			ｦ
+encoding.ebcdic.is_valid	46	1390				true
+encoding.ebcdic.encode	ﾝ	1390	0			bd
+encoding.ebcdic.encode	ﾝ	1390	1			bd
+encoding.ebcdic.encode	ﾝ	1390	2			bd
+encoding.ebcdic.find_unconvertible	ﾝ	1390				-1
+encoding.ebcdic.decode	bd	1390	0			ﾝ
+encoding.ebcdic.is_valid	bd	1390				true
+encoding.ebcdic.encode	｡｢｣､･ｰ	1390	0			414243444558
+encoding.ebcdic.encode	｡｢｣､･ｰ	1390	1			414243444558
+encoding.ebcdic.encode	｡｢｣､･ｰ	1390	2			414243444558
+encoding.ebcdic.find_unconvertible	｡｢｣､･ｰ	1390				-1
+encoding.ebcdic.decode	414243444558	1390	0			｡｢｣､･ｰ
+encoding.ebcdic.is_valid	414243444558	1390				true
+encoding.ebcdic.encode	a-z A-Z	1390	0			6260b940c160e9
+encoding.ebcdic.encode	a-z A-Z	1390	1			6260b940c160e9
+encoding.ebcdic.encode	a-z A-Z	1390	2			6260b940c160e9
+encoding.ebcdic.find_unconvertible	a-z A-Z	1390				-1
+encoding.ebcdic.decode	6260b940c160e9	1390	0			a-z A-Z
+encoding.ebcdic.is_valid	6260b940c160e9	1390				true
+encoding.ebcdic.encode	$%&*()_+-=	1390	0			e06c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	1390	1			e06c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	1390	2			e06c505c4d5d6d4e607e
+encoding.ebcdic.find_unconvertible	$%&*()_+-=	1390				-1
+encoding.ebcdic.decode	e06c505c4d5d6d4e607e	1390	0			$%&*()_+-=
+encoding.ebcdic.is_valid	e06c505c4d5d6d4e607e	1390				true
+encoding.ebcdic.encode	\n	1390	0			25
+encoding.ebcdic.encode	\n	1390	1			25
+encoding.ebcdic.encode	\n	1390	2			25
+encoding.ebcdic.find_unconvertible	\n	1390				-1
+encoding.ebcdic.decode	25	1390	0			\n
+encoding.ebcdic.is_valid	25	1390				true
+encoding.ebcdic.encode	\r	1390	0			0d
+encoding.ebcdic.encode	\r	1390	1			0d
+encoding.ebcdic.encode	\r	1390	2			0d
+encoding.ebcdic.find_unconvertible	\r	1390				-1
+encoding.ebcdic.decode	0d	1390	0			\r
+encoding.ebcdic.is_valid	0d	1390				true
+encoding.ebcdic.encode	\t	1390	0			05
+encoding.ebcdic.encode	\t	1390	1			05
+encoding.ebcdic.encode	\t	1390	2			05
+encoding.ebcdic.find_unconvertible	\t	1390				-1
+encoding.ebcdic.decode	05	1390	0			\t
+encoding.ebcdic.is_valid	05	1390				true
+encoding.ebcdic.encode		1390	0			01
+encoding.ebcdic.encode		1390	1			01
+encoding.ebcdic.encode		1390	2			01
+encoding.ebcdic.find_unconvertible		1390				-1
+encoding.ebcdic.decode	01	1390	0			
+encoding.ebcdic.is_valid	01	1390				true
+encoding.ebcdic.encode	漢字	1390	0			0e4f5848f20f
+encoding.ebcdic.encode	漢字	1390	1			0e4f5848f20f
+encoding.ebcdic.encode	漢字	1390	2			0e4f5848f20f
+encoding.ebcdic.find_unconvertible	漢字	1390				-1
+encoding.ebcdic.decode	0e4f5848f20f	1390	0			漢字
+encoding.ebcdic.is_valid	0e4f5848f20f	1390				true
+encoding.ebcdic.encode	日本語	1390	0			0e4562456648e70f
+encoding.ebcdic.encode	日本語	1390	1			0e4562456648e70f
+encoding.ebcdic.encode	日本語	1390	2			0e4562456648e70f
+encoding.ebcdic.find_unconvertible	日本語	1390				-1
+encoding.ebcdic.decode	0e4562456648e70f	1390	0			日本語
+encoding.ebcdic.is_valid	0e4562456648e70f	1390				true
+encoding.ebcdic.encode	日本語ABC	1390	0			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	1390	1			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	1390	2			0e4562456648e70fc1c2c3
+encoding.ebcdic.find_unconvertible	日本語ABC	1390				-1
+encoding.ebcdic.decode	0e4562456648e70fc1c2c3	1390	0			日本語ABC
+encoding.ebcdic.is_valid	0e4562456648e70fc1c2c3	1390				true
+encoding.ebcdic.encode	ABC日本語	1390	0			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	1390	1			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	1390	2			c1c2c30e4562456648e70f
+encoding.ebcdic.find_unconvertible	ABC日本語	1390				-1
+encoding.ebcdic.decode	c1c2c30e4562456648e70f	1390	0			ABC日本語
+encoding.ebcdic.is_valid	c1c2c30e4562456648e70f	1390				true
+encoding.ebcdic.encode	ア日本語イ	1390	0			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	1390	1			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	1390	2			0e43814562456648e743820f
+encoding.ebcdic.find_unconvertible	ア日本語イ	1390				-1
+encoding.ebcdic.decode	0e43814562456648e743820f	1390	0			ア日本語イ
+encoding.ebcdic.is_valid	0e43814562456648e743820f	1390				true
+encoding.ebcdic.encode	あいうえお	1390	0			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	1390	1			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	1390	2			0e448144824483448444850f
+encoding.ebcdic.find_unconvertible	あいうえお	1390				-1
+encoding.ebcdic.decode	0e448144824483448444850f	1390	0			あいうえお
+encoding.ebcdic.is_valid	0e448144824483448444850f	1390				true
+encoding.ebcdic.encode	アイウエオ	1390	0			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	1390	1			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	1390	2			0e438143824383438443850f
+encoding.ebcdic.find_unconvertible	アイウエオ	1390				-1
+encoding.ebcdic.decode	0e438143824383438443850f	1390	0			アイウエオ
+encoding.ebcdic.is_valid	0e438143824383438443850f	1390				true
+encoding.ebcdic.encode	全角　空白	1390	0			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	1390	1			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	1390	2			0e46b1477d4040478d46590f
+encoding.ebcdic.find_unconvertible	全角　空白	1390				-1
+encoding.ebcdic.decode	0e46b1477d4040478d46590f	1390	0			全角　空白
+encoding.ebcdic.is_valid	0e46b1477d4040478d46590f	1390				true
+encoding.ebcdic.encode	東京都千代田区	1390	0			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	1390	1			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	1390	2			0e45574575454f454c459a456345540f
+encoding.ebcdic.find_unconvertible	東京都千代田区	1390				-1
+encoding.ebcdic.decode	0e45574575454f454c459a456345540f	1390	0			東京都千代田区
+encoding.ebcdic.is_valid	0e45574575454f454c459a456345540f	1390				true
+encoding.ebcdic.encode	髙橋	1390	0			0e676b45890f
+encoding.ebcdic.encode	髙橋	1390	1			0e676b45890f
+encoding.ebcdic.encode	髙橋	1390	2			0e676b45890f
+encoding.ebcdic.find_unconvertible	髙橋	1390				-1
+encoding.ebcdic.decode	0e676b45890f	1390	0			髙橋
+encoding.ebcdic.is_valid	0e676b45890f	1390				true
+encoding.ebcdic.encode	𠮷野家	1390	0			!INVALID@0
+encoding.ebcdic.encode	𠮷野家	1390	1			3f0e456946860f
+encoding.ebcdic.encode	𠮷野家	1390	2			0e456946860f
+encoding.ebcdic.find_unconvertible	𠮷野家	1390				0
+encoding.ebcdic.encode	😀	1390	0			!INVALID@0
+encoding.ebcdic.encode	😀	1390	1			3f
+encoding.ebcdic.encode	😀	1390	2			
+encoding.ebcdic.find_unconvertible	😀	1390				0
+encoding.ebcdic.encode	①㈱	1390	0			0ee270446d0f
+encoding.ebcdic.encode	①㈱	1390	1			0ee270446d0f
+encoding.ebcdic.encode	①㈱	1390	2			0ee270446d0f
+encoding.ebcdic.find_unconvertible	①㈱	1390				-1
+encoding.ebcdic.decode	0ee270446d0f	1390	0			①㈱
+encoding.ebcdic.is_valid	0ee270446d0f	1390				true
+encoding.ebcdic.encode	ＡＢＣ	1390	0			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	1390	1			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	1390	2			0e42c142c242c30f
+encoding.ebcdic.find_unconvertible	ＡＢＣ	1390				-1
+encoding.ebcdic.decode	0e42c142c242c30f	1390	0			ＡＢＣ
+encoding.ebcdic.is_valid	0e42c142c242c30f	1390				true
+encoding.ebcdic.encode	ａｂｃ１２３	1390	0			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	1390	1			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	1390	2			0e42814282428342f142f242f30f
+encoding.ebcdic.find_unconvertible	ａｂｃ１２３	1390				-1
+encoding.ebcdic.decode	0e42814282428342f142f242f30f	1390	0			ａｂｃ１２３
+encoding.ebcdic.is_valid	0e42814282428342f142f242f30f	1390				true
+encoding.ebcdic.encode	か゚	1390	0			0eecb50f
+encoding.ebcdic.encode	か゚	1390	1			0eecb50f
+encoding.ebcdic.encode	か゚	1390	2			0eecb50f
+encoding.ebcdic.find_unconvertible	か゚	1390				-1
+encoding.ebcdic.decode	0eecb50f	1390	0			か゚
+encoding.ebcdic.is_valid	0eecb50f	1390				true
+encoding.ebcdic.encode	ｶ日本語ｷ	1390	0			860e4562456648e70f87
+encoding.ebcdic.encode	ｶ日本語ｷ	1390	1			860e4562456648e70f87
+encoding.ebcdic.encode	ｶ日本語ｷ	1390	2			860e4562456648e70f87
+encoding.ebcdic.find_unconvertible	ｶ日本語ｷ	1390				-1
+encoding.ebcdic.decode	860e4562456648e70f87	1390	0			ｶ日本語ｷ
+encoding.ebcdic.is_valid	860e4562456648e70f87	1390				true
+encoding.ebcdic.encode	日本語日本語	1390	0			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	1390	1			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	1390	2			0e4562456648e74562456648e70f
+encoding.ebcdic.find_unconvertible	日本語日本語	1390				-1
+encoding.ebcdic.decode	0e4562456648e74562456648e70f	1390	0			日本語日本語
+encoding.ebcdic.is_valid	0e4562456648e74562456648e70f	1390				true
+encoding.ebcdic.encode	日 本	1390	0			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	1390	1			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	1390	2			0e45620f400e45660f
+encoding.ebcdic.find_unconvertible	日 本	1390				-1
+encoding.ebcdic.decode	0e45620f400e45660f	1390	0			日 本
+encoding.ebcdic.is_valid	0e45620f400e45660f	1390				true
+encoding.ebcdic.encode	¥	1390	0			5b
+encoding.ebcdic.encode	¥	1390	1			5b
+encoding.ebcdic.encode	¥	1390	2			5b
+encoding.ebcdic.find_unconvertible	¥	1390				-1
+encoding.ebcdic.decode	5b	1390	0			¥
+encoding.ebcdic.is_valid	5b	1390				true
+encoding.ebcdic.encode	~	1390	0			a0
+encoding.ebcdic.encode	~	1390	1			a0
+encoding.ebcdic.encode	~	1390	2			a0
+encoding.ebcdic.find_unconvertible	~	1390				-1
+encoding.ebcdic.decode	a0	1390	0			~
+encoding.ebcdic.is_valid	a0	1390				true
+encoding.ebcdic.encode	\\	1390	0			b2
+encoding.ebcdic.encode	\\	1390	1			b2
+encoding.ebcdic.encode	\\	1390	2			b2
+encoding.ebcdic.find_unconvertible	\\	1390				-1
+encoding.ebcdic.decode	b2	1390	0			\\
+encoding.ebcdic.is_valid	b2	1390				true
+encoding.ebcdic.encode	[]	1390	0			7080
+encoding.ebcdic.encode	[]	1390	1			7080
+encoding.ebcdic.encode	[]	1390	2			7080
+encoding.ebcdic.find_unconvertible	[]	1390				-1
+encoding.ebcdic.decode	7080	1390	0			[]
+encoding.ebcdic.is_valid	7080	1390				true
+encoding.ebcdic.encode	{}	1390	0			c0d0
+encoding.ebcdic.encode	{}	1390	1			c0d0
+encoding.ebcdic.encode	{}	1390	2			c0d0
+encoding.ebcdic.find_unconvertible	{}	1390				-1
+encoding.ebcdic.decode	c0d0	1390	0			{}
+encoding.ebcdic.is_valid	c0d0	1390				true
+encoding.ebcdic.encode	|	1390	0			4f
+encoding.ebcdic.encode	|	1390	1			4f
+encoding.ebcdic.encode	|	1390	2			4f
+encoding.ebcdic.find_unconvertible	|	1390				-1
+encoding.ebcdic.decode	4f	1390	0			|
+encoding.ebcdic.is_valid	4f	1390				true
+encoding.ebcdic.encode	!	1390	0			5a
+encoding.ebcdic.encode	!	1390	1			5a
+encoding.ebcdic.encode	!	1390	2			5a
+encoding.ebcdic.find_unconvertible	!	1390				-1
+encoding.ebcdic.decode	5a	1390	0			!
+encoding.ebcdic.is_valid	5a	1390				true
+encoding.ebcdic.encode	^	1390	0			b0
+encoding.ebcdic.encode	^	1390	1			b0
+encoding.ebcdic.encode	^	1390	2			b0
+encoding.ebcdic.find_unconvertible	^	1390				-1
+encoding.ebcdic.decode	b0	1390	0			^
+encoding.ebcdic.is_valid	b0	1390				true
+encoding.ebcdic.encode	`	1390	0			79
+encoding.ebcdic.encode	`	1390	1			79
+encoding.ebcdic.encode	`	1390	2			79
+encoding.ebcdic.find_unconvertible	`	1390				-1
+encoding.ebcdic.decode	79	1390	0			`
+encoding.ebcdic.is_valid	79	1390				true
+encoding.ebcdic.encode	@	1390	0			7c
+encoding.ebcdic.encode	@	1390	1			7c
+encoding.ebcdic.encode	@	1390	2			7c
+encoding.ebcdic.find_unconvertible	@	1390				-1
+encoding.ebcdic.decode	7c	1390	0			@
+encoding.ebcdic.is_valid	7c	1390				true
+encoding.ebcdic.encode	#	1390	0			7b
+encoding.ebcdic.encode	#	1390	1			7b
+encoding.ebcdic.encode	#	1390	2			7b
+encoding.ebcdic.find_unconvertible	#	1390				-1
+encoding.ebcdic.decode	7b	1390	0			#
+encoding.ebcdic.is_valid	7b	1390				true
+encoding.ebcdic.encode	é	1390	0			0ed67e0f
+encoding.ebcdic.encode	é	1390	1			0ed67e0f
+encoding.ebcdic.encode	é	1390	2			0ed67e0f
+encoding.ebcdic.find_unconvertible	é	1390				-1
+encoding.ebcdic.decode	0ed67e0f	1390	0			é
+encoding.ebcdic.is_valid	0ed67e0f	1390				true
+encoding.ebcdic.encode	ß	1390	0			0ed6740f
+encoding.ebcdic.encode	ß	1390	1			0ed6740f
+encoding.ebcdic.encode	ß	1390	2			0ed6740f
+encoding.ebcdic.find_unconvertible	ß	1390				-1
+encoding.ebcdic.decode	0ed6740f	1390	0			ß
+encoding.ebcdic.is_valid	0ed6740f	1390				true
+encoding.ebcdic.encode	€	1390	0			e1
+encoding.ebcdic.encode	€	1390	1			e1
+encoding.ebcdic.encode	€	1390	2			e1
+encoding.ebcdic.find_unconvertible	€	1390				-1
+encoding.ebcdic.decode	e1	1390	0			€
+encoding.ebcdic.is_valid	e1	1390				true
+encoding.ebcdic.encode	�	1390	0			!INVALID@0
+encoding.ebcdic.encode	�	1390	1			3f
+encoding.ebcdic.encode	�	1390	2			
+encoding.ebcdic.find_unconvertible	�	1390				0
+encoding.ebcdic.encode	ヴ	1390	0			0e43d40f
+encoding.ebcdic.encode	ヴ	1390	1			0e43d40f
+encoding.ebcdic.encode	ヴ	1390	2			0e43d40f
+encoding.ebcdic.find_unconvertible	ヴ	1390				-1
+encoding.ebcdic.decode	0e43d40f	1390	0			ヴ
+encoding.ebcdic.is_valid	0e43d40f	1390				true
+encoding.ebcdic.encode	ー	1390	0			0e43580f
+encoding.ebcdic.encode	ー	1390	1			0e43580f
+encoding.ebcdic.encode	ー	1390	2			0e43580f
+encoding.ebcdic.find_unconvertible	ー	1390				-1
+encoding.ebcdic.decode	0e43580f	1390	0			ー
+encoding.ebcdic.is_valid	0e43580f	1390				true
+encoding.ebcdic.encode	〜	1390	0			0e43a10f
+encoding.ebcdic.encode	〜	1390	1			0e43a10f
+encoding.ebcdic.encode	〜	1390	2			0e43a10f
+encoding.ebcdic.find_unconvertible	〜	1390				-1
+encoding.ebcdic.decode	0e43a10f	1390	0			〜
+encoding.ebcdic.is_valid	0e43a10f	1390				true
+encoding.ebcdic.encode	～	1390	0			0ee9f40f
+encoding.ebcdic.encode	～	1390	1			0ee9f40f
+encoding.ebcdic.encode	～	1390	2			0ee9f40f
+encoding.ebcdic.find_unconvertible	～	1390				-1
+encoding.ebcdic.decode	0ee9f40f	1390	0			～
+encoding.ebcdic.is_valid	0ee9f40f	1390				true
+encoding.ebcdic.encode	￥	1390	0			0e425b0f
+encoding.ebcdic.encode	￥	1390	1			0e425b0f
+encoding.ebcdic.encode	￥	1390	2			0e425b0f
+encoding.ebcdic.find_unconvertible	￥	1390				-1
+encoding.ebcdic.decode	0e425b0f	1390	0			￥
+encoding.ebcdic.is_valid	0e425b0f	1390				true
+encoding.ebcdic.encode	＼	1390	0			0e43e00f
+encoding.ebcdic.encode	＼	1390	1			0e43e00f
+encoding.ebcdic.encode	＼	1390	2			0e43e00f
+encoding.ebcdic.find_unconvertible	＼	1390				-1
+encoding.ebcdic.decode	0e43e00f	1390	0			＼
+encoding.ebcdic.is_valid	0e43e00f	1390				true
+encoding.ebcdic.encode		1399	0			
+encoding.ebcdic.encode		1399	1			
+encoding.ebcdic.encode		1399	2			
+encoding.ebcdic.find_unconvertible		1399				-1
+encoding.ebcdic.decode		1399	0			
+encoding.ebcdic.is_valid		1399				true
+encoding.ebcdic.encode	HELLO	1399	0			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	1399	1			c8c5d3d3d6
+encoding.ebcdic.encode	HELLO	1399	2			c8c5d3d3d6
+encoding.ebcdic.find_unconvertible	HELLO	1399				-1
+encoding.ebcdic.decode	c8c5d3d3d6	1399	0			HELLO
+encoding.ebcdic.is_valid	c8c5d3d3d6	1399				true
+encoding.ebcdic.encode	Hello, World!	1399	0			c8859393966b40e6969993845a
+encoding.ebcdic.encode	Hello, World!	1399	1			c8859393966b40e6969993845a
+encoding.ebcdic.encode	Hello, World!	1399	2			c8859393966b40e6969993845a
+encoding.ebcdic.find_unconvertible	Hello, World!	1399				-1
+encoding.ebcdic.decode	c8859393966b40e6969993845a	1399	0			Hello, World!
+encoding.ebcdic.is_valid	c8859393966b40e6969993845a	1399				true
+encoding.ebcdic.encode	0123456789	1399	0			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	1399	1			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.encode	0123456789	1399	2			f0f1f2f3f4f5f6f7f8f9
+encoding.ebcdic.find_unconvertible	0123456789	1399				-1
+encoding.ebcdic.decode	f0f1f2f3f4f5f6f7f8f9	1399	0			0123456789
+encoding.ebcdic.is_valid	f0f1f2f3f4f5f6f7f8f9	1399				true
+encoding.ebcdic.encode	 	1399	0			40
+encoding.ebcdic.encode	 	1399	1			40
+encoding.ebcdic.encode	 	1399	2			40
+encoding.ebcdic.find_unconvertible	 	1399				-1
+encoding.ebcdic.decode	40	1399	0			 
+encoding.ebcdic.is_valid	40	1399				true
+encoding.ebcdic.encode	ABCabc	1399	0			c1c2c3818283
+encoding.ebcdic.encode	ABCabc	1399	1			c1c2c3818283
+encoding.ebcdic.encode	ABCabc	1399	2			c1c2c3818283
+encoding.ebcdic.find_unconvertible	ABCabc	1399				-1
+encoding.ebcdic.decode	c1c2c3818283	1399	0			ABCabc
+encoding.ebcdic.is_valid	c1c2c3818283	1399				true
+encoding.ebcdic.encode	ｱｲｳｴｵ	1399	0			5962636465
+encoding.ebcdic.encode	ｱｲｳｴｵ	1399	1			5962636465
+encoding.ebcdic.encode	ｱｲｳｴｵ	1399	2			5962636465
+encoding.ebcdic.find_unconvertible	ｱｲｳｴｵ	1399				-1
+encoding.ebcdic.decode	5962636465	1399	0			ｱｲｳｴｵ
+encoding.ebcdic.is_valid	5962636465	1399				true
+encoding.ebcdic.encode	ｶﾞｷﾞ	1399	0			66be67be
+encoding.ebcdic.encode	ｶﾞｷﾞ	1399	1			66be67be
+encoding.ebcdic.encode	ｶﾞｷﾞ	1399	2			66be67be
+encoding.ebcdic.find_unconvertible	ｶﾞｷﾞ	1399				-1
+encoding.ebcdic.decode	66be67be	1399	0			ｶﾞｷﾞ
+encoding.ebcdic.is_valid	66be67be	1399				true
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	1399	0			9bbf9cbf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	1399	1			9bbf9cbf
+encoding.ebcdic.encode	ﾊﾟﾋﾟ	1399	2			9bbf9cbf
+encoding.ebcdic.find_unconvertible	ﾊﾟﾋﾟ	1399				-1
+encoding.ebcdic.decode	9bbf9cbf	1399	0			ﾊﾟﾋﾟ
+encoding.ebcdic.is_valid	9bbf9cbf	1399				true
+encoding.ebcdic.encode	ｦ	1399	0			47
+encoding.ebcdic.encode	ｦ	1399	1			47
+encoding.ebcdic.encode	ｦ	1399	2			47
+encoding.ebcdic.find_unconvertible	ｦ	1399				-1
+encoding.ebcdic.decode	47	1399	0			ｦ
+encoding.ebcdic.is_valid	47	1399				true
+encoding.ebcdic.encode	ﾝ	1399	0			bc
+encoding.ebcdic.encode	ﾝ	1399	1			bc
+encoding.ebcdic.encode	ﾝ	1399	2			bc
+encoding.ebcdic.find_unconvertible	ﾝ	1399				-1
+encoding.ebcdic.decode	bc	1399	0			ﾝ
+encoding.ebcdic.is_valid	bc	1399				true
+encoding.ebcdic.encode	｡｢｣､･ｰ	1399	0			424344454658
+encoding.ebcdic.encode	｡｢｣､･ｰ	1399	1			424344454658
+encoding.ebcdic.encode	｡｢｣､･ｰ	1399	2			424344454658
+encoding.ebcdic.find_unconvertible	｡｢｣､･ｰ	1399				-1
+encoding.ebcdic.decode	424344454658	1399	0			｡｢｣､･ｰ
+encoding.ebcdic.is_valid	424344454658	1399				true
+encoding.ebcdic.encode	a-z A-Z	1399	0			8160a940c160e9
+encoding.ebcdic.encode	a-z A-Z	1399	1			8160a940c160e9
+encoding.ebcdic.encode	a-z A-Z	1399	2			8160a940c160e9
+encoding.ebcdic.find_unconvertible	a-z A-Z	1399				-1
+encoding.ebcdic.decode	8160a940c160e9	1399	0			a-z A-Z
+encoding.ebcdic.is_valid	8160a940c160e9	1399				true
+encoding.ebcdic.encode	$%&*()_+-=	1399	0			5b6c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	1399	1			5b6c505c4d5d6d4e607e
+encoding.ebcdic.encode	$%&*()_+-=	1399	2			5b6c505c4d5d6d4e607e
+encoding.ebcdic.find_unconvertible	$%&*()_+-=	1399				-1
+encoding.ebcdic.decode	5b6c505c4d5d6d4e607e	1399	0			$%&*()_+-=
+encoding.ebcdic.is_valid	5b6c505c4d5d6d4e607e	1399				true
+encoding.ebcdic.encode	\n	1399	0			25
+encoding.ebcdic.encode	\n	1399	1			25
+encoding.ebcdic.encode	\n	1399	2			25
+encoding.ebcdic.find_unconvertible	\n	1399				-1
+encoding.ebcdic.decode	25	1399	0			\n
+encoding.ebcdic.is_valid	25	1399				true
+encoding.ebcdic.encode	\r	1399	0			0d
+encoding.ebcdic.encode	\r	1399	1			0d
+encoding.ebcdic.encode	\r	1399	2			0d
+encoding.ebcdic.find_unconvertible	\r	1399				-1
+encoding.ebcdic.decode	0d	1399	0			\r
+encoding.ebcdic.is_valid	0d	1399				true
+encoding.ebcdic.encode	\t	1399	0			05
+encoding.ebcdic.encode	\t	1399	1			05
+encoding.ebcdic.encode	\t	1399	2			05
+encoding.ebcdic.find_unconvertible	\t	1399				-1
+encoding.ebcdic.decode	05	1399	0			\t
+encoding.ebcdic.is_valid	05	1399				true
+encoding.ebcdic.encode		1399	0			01
+encoding.ebcdic.encode		1399	1			01
+encoding.ebcdic.encode		1399	2			01
+encoding.ebcdic.find_unconvertible		1399				-1
+encoding.ebcdic.decode	01	1399	0			
+encoding.ebcdic.is_valid	01	1399				true
+encoding.ebcdic.encode	漢字	1399	0			0e4f5848f20f
+encoding.ebcdic.encode	漢字	1399	1			0e4f5848f20f
+encoding.ebcdic.encode	漢字	1399	2			0e4f5848f20f
+encoding.ebcdic.find_unconvertible	漢字	1399				-1
+encoding.ebcdic.decode	0e4f5848f20f	1399	0			漢字
+encoding.ebcdic.is_valid	0e4f5848f20f	1399				true
+encoding.ebcdic.encode	日本語	1399	0			0e4562456648e70f
+encoding.ebcdic.encode	日本語	1399	1			0e4562456648e70f
+encoding.ebcdic.encode	日本語	1399	2			0e4562456648e70f
+encoding.ebcdic.find_unconvertible	日本語	1399				-1
+encoding.ebcdic.decode	0e4562456648e70f	1399	0			日本語
+encoding.ebcdic.is_valid	0e4562456648e70f	1399				true
+encoding.ebcdic.encode	日本語ABC	1399	0			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	1399	1			0e4562456648e70fc1c2c3
+encoding.ebcdic.encode	日本語ABC	1399	2			0e4562456648e70fc1c2c3
+encoding.ebcdic.find_unconvertible	日本語ABC	1399				-1
+encoding.ebcdic.decode	0e4562456648e70fc1c2c3	1399	0			日本語ABC
+encoding.ebcdic.is_valid	0e4562456648e70fc1c2c3	1399				true
+encoding.ebcdic.encode	ABC日本語	1399	0			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	1399	1			c1c2c30e4562456648e70f
+encoding.ebcdic.encode	ABC日本語	1399	2			c1c2c30e4562456648e70f
+encoding.ebcdic.find_unconvertible	ABC日本語	1399				-1
+encoding.ebcdic.decode	c1c2c30e4562456648e70f	1399	0			ABC日本語
+encoding.ebcdic.is_valid	c1c2c30e4562456648e70f	1399				true
+encoding.ebcdic.encode	ア日本語イ	1399	0			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	1399	1			0e43814562456648e743820f
+encoding.ebcdic.encode	ア日本語イ	1399	2			0e43814562456648e743820f
+encoding.ebcdic.find_unconvertible	ア日本語イ	1399				-1
+encoding.ebcdic.decode	0e43814562456648e743820f	1399	0			ア日本語イ
+encoding.ebcdic.is_valid	0e43814562456648e743820f	1399				true
+encoding.ebcdic.encode	あいうえお	1399	0			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	1399	1			0e448144824483448444850f
+encoding.ebcdic.encode	あいうえお	1399	2			0e448144824483448444850f
+encoding.ebcdic.find_unconvertible	あいうえお	1399				-1
+encoding.ebcdic.decode	0e448144824483448444850f	1399	0			あいうえお
+encoding.ebcdic.is_valid	0e448144824483448444850f	1399				true
+encoding.ebcdic.encode	アイウエオ	1399	0			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	1399	1			0e438143824383438443850f
+encoding.ebcdic.encode	アイウエオ	1399	2			0e438143824383438443850f
+encoding.ebcdic.find_unconvertible	アイウエオ	1399				-1
+encoding.ebcdic.decode	0e438143824383438443850f	1399	0			アイウエオ
+encoding.ebcdic.is_valid	0e438143824383438443850f	1399				true
+encoding.ebcdic.encode	全角　空白	1399	0			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	1399	1			0e46b1477d4040478d46590f
+encoding.ebcdic.encode	全角　空白	1399	2			0e46b1477d4040478d46590f
+encoding.ebcdic.find_unconvertible	全角　空白	1399				-1
+encoding.ebcdic.decode	0e46b1477d4040478d46590f	1399	0			全角　空白
+encoding.ebcdic.is_valid	0e46b1477d4040478d46590f	1399				true
+encoding.ebcdic.encode	東京都千代田区	1399	0			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	1399	1			0e45574575454f454c459a456345540f
+encoding.ebcdic.encode	東京都千代田区	1399	2			0e45574575454f454c459a456345540f
+encoding.ebcdic.find_unconvertible	東京都千代田区	1399				-1
+encoding.ebcdic.decode	0e45574575454f454c459a456345540f	1399	0			東京都千代田区
+encoding.ebcdic.is_valid	0e45574575454f454c459a456345540f	1399				true
+encoding.ebcdic.encode	髙橋	1399	0			0e676b45890f
+encoding.ebcdic.encode	髙橋	1399	1			0e676b45890f
+encoding.ebcdic.encode	髙橋	1399	2			0e676b45890f
+encoding.ebcdic.find_unconvertible	髙橋	1399				-1
+encoding.ebcdic.decode	0e676b45890f	1399	0			髙橋
+encoding.ebcdic.is_valid	0e676b45890f	1399				true
+encoding.ebcdic.encode	𠮷野家	1399	0			!INVALID@0
+encoding.ebcdic.encode	𠮷野家	1399	1			3f0e456946860f
+encoding.ebcdic.encode	𠮷野家	1399	2			0e456946860f
+encoding.ebcdic.find_unconvertible	𠮷野家	1399				0
+encoding.ebcdic.encode	😀	1399	0			!INVALID@0
+encoding.ebcdic.encode	😀	1399	1			3f
+encoding.ebcdic.encode	😀	1399	2			
+encoding.ebcdic.find_unconvertible	😀	1399				0
+encoding.ebcdic.encode	①㈱	1399	0			0ee270446d0f
+encoding.ebcdic.encode	①㈱	1399	1			0ee270446d0f
+encoding.ebcdic.encode	①㈱	1399	2			0ee270446d0f
+encoding.ebcdic.find_unconvertible	①㈱	1399				-1
+encoding.ebcdic.decode	0ee270446d0f	1399	0			①㈱
+encoding.ebcdic.is_valid	0ee270446d0f	1399				true
+encoding.ebcdic.encode	ＡＢＣ	1399	0			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	1399	1			0e42c142c242c30f
+encoding.ebcdic.encode	ＡＢＣ	1399	2			0e42c142c242c30f
+encoding.ebcdic.find_unconvertible	ＡＢＣ	1399				-1
+encoding.ebcdic.decode	0e42c142c242c30f	1399	0			ＡＢＣ
+encoding.ebcdic.is_valid	0e42c142c242c30f	1399				true
+encoding.ebcdic.encode	ａｂｃ１２３	1399	0			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	1399	1			0e42814282428342f142f242f30f
+encoding.ebcdic.encode	ａｂｃ１２３	1399	2			0e42814282428342f142f242f30f
+encoding.ebcdic.find_unconvertible	ａｂｃ１２３	1399				-1
+encoding.ebcdic.decode	0e42814282428342f142f242f30f	1399	0			ａｂｃ１２３
+encoding.ebcdic.is_valid	0e42814282428342f142f242f30f	1399				true
+encoding.ebcdic.encode	か゚	1399	0			0eecb50f
+encoding.ebcdic.encode	か゚	1399	1			0eecb50f
+encoding.ebcdic.encode	か゚	1399	2			0eecb50f
+encoding.ebcdic.find_unconvertible	か゚	1399				-1
+encoding.ebcdic.decode	0eecb50f	1399	0			か゚
+encoding.ebcdic.is_valid	0eecb50f	1399				true
+encoding.ebcdic.encode	ｶ日本語ｷ	1399	0			660e4562456648e70f67
+encoding.ebcdic.encode	ｶ日本語ｷ	1399	1			660e4562456648e70f67
+encoding.ebcdic.encode	ｶ日本語ｷ	1399	2			660e4562456648e70f67
+encoding.ebcdic.find_unconvertible	ｶ日本語ｷ	1399				-1
+encoding.ebcdic.decode	660e4562456648e70f67	1399	0			ｶ日本語ｷ
+encoding.ebcdic.is_valid	660e4562456648e70f67	1399				true
+encoding.ebcdic.encode	日本語日本語	1399	0			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	1399	1			0e4562456648e74562456648e70f
+encoding.ebcdic.encode	日本語日本語	1399	2			0e4562456648e74562456648e70f
+encoding.ebcdic.find_unconvertible	日本語日本語	1399				-1
+encoding.ebcdic.decode	0e4562456648e74562456648e70f	1399	0			日本語日本語
+encoding.ebcdic.is_valid	0e4562456648e74562456648e70f	1399				true
+encoding.ebcdic.encode	日 本	1399	0			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	1399	1			0e45620f400e45660f
+encoding.ebcdic.encode	日 本	1399	2			0e45620f400e45660f
+encoding.ebcdic.find_unconvertible	日 本	1399				-1
+encoding.ebcdic.decode	0e45620f400e45660f	1399	0			日 本
+encoding.ebcdic.is_valid	0e45620f400e45660f	1399				true
+encoding.ebcdic.encode	¥	1399	0			b2
+encoding.ebcdic.encode	¥	1399	1			b2
+encoding.ebcdic.encode	¥	1399	2			b2
+encoding.ebcdic.find_unconvertible	¥	1399				-1
+encoding.ebcdic.decode	b2	1399	0			¥
+encoding.ebcdic.is_valid	b2	1399				true
+encoding.ebcdic.encode	~	1399	0			a1
+encoding.ebcdic.encode	~	1399	1			a1
+encoding.ebcdic.encode	~	1399	2			a1
+encoding.ebcdic.find_unconvertible	~	1399				-1
+encoding.ebcdic.decode	a1	1399	0			~
+encoding.ebcdic.is_valid	a1	1399				true
+encoding.ebcdic.encode	\\	1399	0			e0
+encoding.ebcdic.encode	\\	1399	1			e0
+encoding.ebcdic.encode	\\	1399	2			e0
+encoding.ebcdic.find_unconvertible	\\	1399				-1
+encoding.ebcdic.decode	e0	1399	0			\\
+encoding.ebcdic.is_valid	e0	1399				true
+encoding.ebcdic.encode	[]	1399	0			adbd
+encoding.ebcdic.encode	[]	1399	1			adbd
+encoding.ebcdic.encode	[]	1399	2			adbd
+encoding.ebcdic.find_unconvertible	[]	1399				-1
+encoding.ebcdic.decode	adbd	1399	0			[]
+encoding.ebcdic.is_valid	adbd	1399				true
+encoding.ebcdic.encode	{}	1399	0			c0d0
+encoding.ebcdic.encode	{}	1399	1			c0d0
+encoding.ebcdic.encode	{}	1399	2			c0d0
+encoding.ebcdic.find_unconvertible	{}	1399				-1
+encoding.ebcdic.decode	c0d0	1399	0			{}
+encoding.ebcdic.is_valid	c0d0	1399				true
+encoding.ebcdic.encode	|	1399	0			4f
+encoding.ebcdic.encode	|	1399	1			4f
+encoding.ebcdic.encode	|	1399	2			4f
+encoding.ebcdic.find_unconvertible	|	1399				-1
+encoding.ebcdic.decode	4f	1399	0			|
+encoding.ebcdic.is_valid	4f	1399				true
+encoding.ebcdic.encode	!	1399	0			5a
+encoding.ebcdic.encode	!	1399	1			5a
+encoding.ebcdic.encode	!	1399	2			5a
+encoding.ebcdic.find_unconvertible	!	1399				-1
+encoding.ebcdic.decode	5a	1399	0			!
+encoding.ebcdic.is_valid	5a	1399				true
+encoding.ebcdic.encode	^	1399	0			b0
+encoding.ebcdic.encode	^	1399	1			b0
+encoding.ebcdic.encode	^	1399	2			b0
+encoding.ebcdic.find_unconvertible	^	1399				-1
+encoding.ebcdic.decode	b0	1399	0			^
+encoding.ebcdic.is_valid	b0	1399				true
+encoding.ebcdic.encode	`	1399	0			79
+encoding.ebcdic.encode	`	1399	1			79
+encoding.ebcdic.encode	`	1399	2			79
+encoding.ebcdic.find_unconvertible	`	1399				-1
+encoding.ebcdic.decode	79	1399	0			`
+encoding.ebcdic.is_valid	79	1399				true
+encoding.ebcdic.encode	@	1399	0			7c
+encoding.ebcdic.encode	@	1399	1			7c
+encoding.ebcdic.encode	@	1399	2			7c
+encoding.ebcdic.find_unconvertible	@	1399				-1
+encoding.ebcdic.decode	7c	1399	0			@
+encoding.ebcdic.is_valid	7c	1399				true
+encoding.ebcdic.encode	#	1399	0			7b
+encoding.ebcdic.encode	#	1399	1			7b
+encoding.ebcdic.encode	#	1399	2			7b
+encoding.ebcdic.find_unconvertible	#	1399				-1
+encoding.ebcdic.decode	7b	1399	0			#
+encoding.ebcdic.is_valid	7b	1399				true
+encoding.ebcdic.encode	é	1399	0			0ed67e0f
+encoding.ebcdic.encode	é	1399	1			0ed67e0f
+encoding.ebcdic.encode	é	1399	2			0ed67e0f
+encoding.ebcdic.find_unconvertible	é	1399				-1
+encoding.ebcdic.decode	0ed67e0f	1399	0			é
+encoding.ebcdic.is_valid	0ed67e0f	1399				true
+encoding.ebcdic.encode	ß	1399	0			0ed6740f
+encoding.ebcdic.encode	ß	1399	1			0ed6740f
+encoding.ebcdic.encode	ß	1399	2			0ed6740f
+encoding.ebcdic.find_unconvertible	ß	1399				-1
+encoding.ebcdic.decode	0ed6740f	1399	0			ß
+encoding.ebcdic.is_valid	0ed6740f	1399				true
+encoding.ebcdic.encode	€	1399	0			e1
+encoding.ebcdic.encode	€	1399	1			e1
+encoding.ebcdic.encode	€	1399	2			e1
+encoding.ebcdic.find_unconvertible	€	1399				-1
+encoding.ebcdic.decode	e1	1399	0			€
+encoding.ebcdic.is_valid	e1	1399				true
+encoding.ebcdic.encode	�	1399	0			!INVALID@0
+encoding.ebcdic.encode	�	1399	1			3f
+encoding.ebcdic.encode	�	1399	2			
+encoding.ebcdic.find_unconvertible	�	1399				0
+encoding.ebcdic.encode	ヴ	1399	0			0e43d40f
+encoding.ebcdic.encode	ヴ	1399	1			0e43d40f
+encoding.ebcdic.encode	ヴ	1399	2			0e43d40f
+encoding.ebcdic.find_unconvertible	ヴ	1399				-1
+encoding.ebcdic.decode	0e43d40f	1399	0			ヴ
+encoding.ebcdic.is_valid	0e43d40f	1399				true
+encoding.ebcdic.encode	ー	1399	0			0e43580f
+encoding.ebcdic.encode	ー	1399	1			0e43580f
+encoding.ebcdic.encode	ー	1399	2			0e43580f
+encoding.ebcdic.find_unconvertible	ー	1399				-1
+encoding.ebcdic.decode	0e43580f	1399	0			ー
+encoding.ebcdic.is_valid	0e43580f	1399				true
+encoding.ebcdic.encode	〜	1399	0			0e43a10f
+encoding.ebcdic.encode	〜	1399	1			0e43a10f
+encoding.ebcdic.encode	〜	1399	2			0e43a10f
+encoding.ebcdic.find_unconvertible	〜	1399				-1
+encoding.ebcdic.decode	0e43a10f	1399	0			〜
+encoding.ebcdic.is_valid	0e43a10f	1399				true
+encoding.ebcdic.encode	～	1399	0			0ee9f40f
+encoding.ebcdic.encode	～	1399	1			0ee9f40f
+encoding.ebcdic.encode	～	1399	2			0ee9f40f
+encoding.ebcdic.find_unconvertible	～	1399				-1
+encoding.ebcdic.decode	0ee9f40f	1399	0			～
+encoding.ebcdic.is_valid	0ee9f40f	1399				true
+encoding.ebcdic.encode	￥	1399	0			0e425b0f
+encoding.ebcdic.encode	￥	1399	1			0e425b0f
+encoding.ebcdic.encode	￥	1399	2			0e425b0f
+encoding.ebcdic.find_unconvertible	￥	1399				-1
+encoding.ebcdic.decode	0e425b0f	1399	0			￥
+encoding.ebcdic.is_valid	0e425b0f	1399				true
+encoding.ebcdic.encode	＼	1399	0			0e43e00f
+encoding.ebcdic.encode	＼	1399	1			0e43e00f
+encoding.ebcdic.encode	＼	1399	2			0e43e00f
+encoding.ebcdic.find_unconvertible	＼	1399				-1
+encoding.ebcdic.decode	0e43e00f	1399	0			＼
+encoding.ebcdic.is_valid	0e43e00f	1399				true
+encoding.ebcdic.decode	0e	37	0			
+encoding.ebcdic.decode	0e	37	1			
+encoding.ebcdic.decode	0e	37	2			
+encoding.ebcdic.is_valid	0e	37				true
+encoding.ebcdic.decode	0f	37	0			
+encoding.ebcdic.decode	0f	37	1			
+encoding.ebcdic.decode	0f	37	2			
+encoding.ebcdic.is_valid	0f	37				true
+encoding.ebcdic.decode	0e0f	37	0			
+encoding.ebcdic.decode	0e0f	37	1			
+encoding.ebcdic.decode	0e0f	37	2			
+encoding.ebcdic.is_valid	0e0f	37				true
+encoding.ebcdic.decode	0f0f	37	0			
+encoding.ebcdic.decode	0f0f	37	1			
+encoding.ebcdic.decode	0f0f	37	2			
+encoding.ebcdic.is_valid	0f0f	37				true
+encoding.ebcdic.decode	0e4040	37	0			  
+encoding.ebcdic.decode	0e4040	37	1			  
+encoding.ebcdic.decode	0e4040	37	2			  
+encoding.ebcdic.is_valid	0e4040	37				true
+encoding.ebcdic.decode	0e40400f	37	0			  
+encoding.ebcdic.decode	0e40400f	37	1			  
+encoding.ebcdic.decode	0e40400f	37	2			  
+encoding.ebcdic.is_valid	0e40400f	37				true
+encoding.ebcdic.decode	0e44410f	37	0			à 
+encoding.ebcdic.decode	0e44410f	37	1			à 
+encoding.ebcdic.decode	0e44410f	37	2			à 
+encoding.ebcdic.is_valid	0e44410f	37				true
+encoding.ebcdic.decode	0e4441	37	0			à 
+encoding.ebcdic.decode	0e4441	37	1			à 
+encoding.ebcdic.decode	0e4441	37	2			à 
+encoding.ebcdic.is_valid	0e4441	37				true
+encoding.ebcdic.decode	0e44	37	0			à
+encoding.ebcdic.decode	0e44	37	1			à
+encoding.ebcdic.decode	0e44	37	2			à
+encoding.ebcdic.is_valid	0e44	37				true
+encoding.ebcdic.decode	0e0f0e0f	37	0			
+encoding.ebcdic.decode	0e0f0e0f	37	1			
+encoding.ebcdic.decode	0e0f0e0f	37	2			
+encoding.ebcdic.is_valid	0e0f0e0f	37				true
+encoding.ebcdic.decode	0e44410f41	37	0			à  
+encoding.ebcdic.decode	0e44410f41	37	1			à  
+encoding.ebcdic.decode	0e44410f41	37	2			à  
+encoding.ebcdic.is_valid	0e44410f41	37				true
+encoding.ebcdic.decode	0e0e44410f	37	0			à 
+encoding.ebcdic.decode	0e0e44410f	37	1			à 
+encoding.ebcdic.decode	0e0e44410f	37	2			à 
+encoding.ebcdic.is_valid	0e0e44410f	37				true
+encoding.ebcdic.decode	414243	37	0			 âä
+encoding.ebcdic.decode	414243	37	1			 âä
+encoding.ebcdic.decode	414243	37	2			 âä
+encoding.ebcdic.is_valid	414243	37				true
+encoding.ebcdic.decode	0e40400e40400f	37	0			    
+encoding.ebcdic.decode	0e40400e40400f	37	1			    
+encoding.ebcdic.decode	0e40400e40400f	37	2			    
+encoding.ebcdic.is_valid	0e40400e40400f	37				true
+encoding.ebcdic.decode	3f	37	0			
+encoding.ebcdic.decode	3f	37	1			
+encoding.ebcdic.decode	3f	37	2			
+encoding.ebcdic.is_valid	3f	37				true
+encoding.ebcdic.is_valid	00	37				true
+encoding.ebcdic.decode	ff	37	0			
+encoding.ebcdic.decode	ff	37	1			
+encoding.ebcdic.decode	ff	37	2			
+encoding.ebcdic.is_valid	ff	37				true
+encoding.ebcdic.decode	fe	37	0			Ú
+encoding.ebcdic.decode	fe	37	1			Ú
+encoding.ebcdic.decode	fe	37	2			Ú
+encoding.ebcdic.is_valid	fe	37				true
+encoding.ebcdic.decode	fefe	37	0			ÚÚ
+encoding.ebcdic.decode	fefe	37	1			ÚÚ
+encoding.ebcdic.decode	fefe	37	2			ÚÚ
+encoding.ebcdic.is_valid	fefe	37				true
+encoding.ebcdic.decode	0efefe0f	37	0			ÚÚ
+encoding.ebcdic.decode	0efefe0f	37	1			ÚÚ
+encoding.ebcdic.decode	0efefe0f	37	2			ÚÚ
+encoding.ebcdic.is_valid	0efefe0f	37				true
+encoding.ebcdic.is_valid	0e00000f	37				true
+encoding.ebcdic.decode	0e41410f	37	0			  
+encoding.ebcdic.decode	0e41410f	37	1			  
+encoding.ebcdic.decode	0e41410f	37	2			  
+encoding.ebcdic.is_valid	0e41410f	37				true
+encoding.ebcdic.decode	0e4f4f0f	37	0			||
+encoding.ebcdic.decode	0e4f4f0f	37	1			||
+encoding.ebcdic.decode	0e4f4f0f	37	2			||
+encoding.ebcdic.is_valid	0e4f4f0f	37				true
+encoding.ebcdic.decode	0e55550f	37	0			íí
+encoding.ebcdic.decode	0e55550f	37	1			íí
+encoding.ebcdic.decode	0e55550f	37	2			íí
+encoding.ebcdic.is_valid	0e55550f	37				true
+encoding.ebcdic.decode	0e4562456648e70f	37	0			áÂáÃçX
+encoding.ebcdic.decode	0e4562456648e70f	37	1			áÂáÃçX
+encoding.ebcdic.decode	0e4562456648e70f	37	2			áÂáÃçX
+encoding.ebcdic.is_valid	0e4562456648e70f	37				true
+encoding.ebcdic.decode	c10e45620fc2	37	0			AáÂB
+encoding.ebcdic.decode	c10e45620fc2	37	1			AáÂB
+encoding.ebcdic.decode	c10e45620fc2	37	2			AáÂB
+encoding.ebcdic.is_valid	c10e45620fc2	37				true
+encoding.ebcdic.decode	0fc1	37	0			A
+encoding.ebcdic.decode	0fc1	37	1			A
+encoding.ebcdic.decode	0fc1	37	2			A
+encoding.ebcdic.is_valid	0fc1	37				true
+encoding.ebcdic.decode	0e0f0f	37	0			
+encoding.ebcdic.decode	0e0f0f	37	1			
+encoding.ebcdic.decode	0e0f0f	37	2			
+encoding.ebcdic.is_valid	0e0f0f	37				true
+encoding.ebcdic.decode	0e41410f0f	37	0			  
+encoding.ebcdic.decode	0e41410f0f	37	1			  
+encoding.ebcdic.decode	0e41410f0f	37	2			  
+encoding.ebcdic.is_valid	0e41410f0f	37				true
+encoding.ebcdic.decode	0e	290	0			
+encoding.ebcdic.decode	0e	290	1			
+encoding.ebcdic.decode	0e	290	2			
+encoding.ebcdic.is_valid	0e	290				true
+encoding.ebcdic.decode	0f	290	0			
+encoding.ebcdic.decode	0f	290	1			
+encoding.ebcdic.decode	0f	290	2			
+encoding.ebcdic.is_valid	0f	290				true
+encoding.ebcdic.decode	0e0f	290	0			
+encoding.ebcdic.decode	0e0f	290	1			
+encoding.ebcdic.decode	0e0f	290	2			
+encoding.ebcdic.is_valid	0e0f	290				true
+encoding.ebcdic.decode	0f0f	290	0			
+encoding.ebcdic.decode	0f0f	290	1			
+encoding.ebcdic.decode	0f0f	290	2			
+encoding.ebcdic.is_valid	0f0f	290				true
+encoding.ebcdic.decode	0e4040	290	0			  
+encoding.ebcdic.decode	0e4040	290	1			  
+encoding.ebcdic.decode	0e4040	290	2			  
+encoding.ebcdic.is_valid	0e4040	290				true
+encoding.ebcdic.decode	0e40400f	290	0			  
+encoding.ebcdic.decode	0e40400f	290	1			  
+encoding.ebcdic.decode	0e40400f	290	2			  
+encoding.ebcdic.is_valid	0e40400f	290				true
+encoding.ebcdic.decode	0e44410f	290	0			､｡
+encoding.ebcdic.decode	0e44410f	290	1			､｡
+encoding.ebcdic.decode	0e44410f	290	2			､｡
+encoding.ebcdic.is_valid	0e44410f	290				true
+encoding.ebcdic.decode	0e4441	290	0			､｡
+encoding.ebcdic.decode	0e4441	290	1			､｡
+encoding.ebcdic.decode	0e4441	290	2			､｡
+encoding.ebcdic.is_valid	0e4441	290				true
+encoding.ebcdic.decode	0e44	290	0			､
+encoding.ebcdic.decode	0e44	290	1			､
+encoding.ebcdic.decode	0e44	290	2			､
+encoding.ebcdic.is_valid	0e44	290				true
+encoding.ebcdic.decode	0e0f0e0f	290	0			
+encoding.ebcdic.decode	0e0f0e0f	290	1			
+encoding.ebcdic.decode	0e0f0e0f	290	2			
+encoding.ebcdic.is_valid	0e0f0e0f	290				true
+encoding.ebcdic.decode	0e44410f41	290	0			､｡｡
+encoding.ebcdic.decode	0e44410f41	290	1			､｡｡
+encoding.ebcdic.decode	0e44410f41	290	2			､｡｡
+encoding.ebcdic.is_valid	0e44410f41	290				true
+encoding.ebcdic.decode	0e0e44410f	290	0			､｡
+encoding.ebcdic.decode	0e0e44410f	290	1			､｡
+encoding.ebcdic.decode	0e0e44410f	290	2			､｡
+encoding.ebcdic.is_valid	0e0e44410f	290				true
+encoding.ebcdic.decode	414243	290	0			｡｢｣
+encoding.ebcdic.decode	414243	290	1			｡｢｣
+encoding.ebcdic.decode	414243	290	2			｡｢｣
+encoding.ebcdic.is_valid	414243	290				true
+encoding.ebcdic.decode	0e40400e40400f	290	0			    
+encoding.ebcdic.decode	0e40400e40400f	290	1			    
+encoding.ebcdic.decode	0e40400e40400f	290	2			    
+encoding.ebcdic.is_valid	0e40400e40400f	290				true
+encoding.ebcdic.decode	3f	290	0			
+encoding.ebcdic.decode	3f	290	1			
+encoding.ebcdic.decode	3f	290	2			
+encoding.ebcdic.is_valid	3f	290				true
+encoding.ebcdic.is_valid	00	290				true
+encoding.ebcdic.decode	ff	290	0			
+encoding.ebcdic.decode	ff	290	1			
+encoding.ebcdic.decode	ff	290	2			
+encoding.ebcdic.is_valid	ff	290				true
+encoding.ebcdic.decode	fe	290	0			!INVALID@0
+encoding.ebcdic.decode	fe	290	1			�
+encoding.ebcdic.decode	fe	290	2			
+encoding.ebcdic.is_valid	fe	290				false
+encoding.ebcdic.decode	fefe	290	0			!INVALID@0
+encoding.ebcdic.decode	fefe	290	1			��
+encoding.ebcdic.decode	fefe	290	2			
+encoding.ebcdic.is_valid	fefe	290				false
+encoding.ebcdic.decode	0efefe0f	290	0			!INVALID@1
+encoding.ebcdic.decode	0efefe0f	290	1			��
+encoding.ebcdic.decode	0efefe0f	290	2			
+encoding.ebcdic.is_valid	0efefe0f	290				false
+encoding.ebcdic.is_valid	0e00000f	290				true
+encoding.ebcdic.decode	0e41410f	290	0			｡｡
+encoding.ebcdic.decode	0e41410f	290	1			｡｡
+encoding.ebcdic.decode	0e41410f	290	2			｡｡
+encoding.ebcdic.is_valid	0e41410f	290				true
+encoding.ebcdic.decode	0e4f4f0f	290	0			||
+encoding.ebcdic.decode	0e4f4f0f	290	1			||
+encoding.ebcdic.decode	0e4f4f0f	290	2			||
+encoding.ebcdic.is_valid	0e4f4f0f	290				true
+encoding.ebcdic.decode	0e55550f	290	0			ｮｮ
+encoding.ebcdic.decode	0e55550f	290	1			ｮｮ
+encoding.ebcdic.decode	0e55550f	290	2			ｮｮ
+encoding.ebcdic.is_valid	0e55550f	290				true
+encoding.ebcdic.decode	0e4562456648e70f	290	0			･a･eｨX
+encoding.ebcdic.decode	0e4562456648e70f	290	1			･a･eｨX
+encoding.ebcdic.decode	0e4562456648e70f	290	2			･a･eｨX
+encoding.ebcdic.is_valid	0e4562456648e70f	290				true
+encoding.ebcdic.decode	c10e45620fc2	290	0			A･aB
+encoding.ebcdic.decode	c10e45620fc2	290	1			A･aB
+encoding.ebcdic.decode	c10e45620fc2	290	2			A･aB
+encoding.ebcdic.is_valid	c10e45620fc2	290				true
+encoding.ebcdic.decode	0fc1	290	0			A
+encoding.ebcdic.decode	0fc1	290	1			A
+encoding.ebcdic.decode	0fc1	290	2			A
+encoding.ebcdic.is_valid	0fc1	290				true
+encoding.ebcdic.decode	0e0f0f	290	0			
+encoding.ebcdic.decode	0e0f0f	290	1			
+encoding.ebcdic.decode	0e0f0f	290	2			
+encoding.ebcdic.is_valid	0e0f0f	290				true
+encoding.ebcdic.decode	0e41410f0f	290	0			｡｡
+encoding.ebcdic.decode	0e41410f0f	290	1			｡｡
+encoding.ebcdic.decode	0e41410f0f	290	2			｡｡
+encoding.ebcdic.is_valid	0e41410f0f	290				true
+encoding.ebcdic.decode	0e	930	0			!INVALID@1
+encoding.ebcdic.decode	0e	930	1			
+encoding.ebcdic.decode	0e	930	2			
+encoding.ebcdic.is_valid	0e	930				false
+encoding.ebcdic.decode	0f	930	0			
+encoding.ebcdic.decode	0f	930	1			
+encoding.ebcdic.decode	0f	930	2			
+encoding.ebcdic.is_valid	0f	930				true
+encoding.ebcdic.decode	0e0f	930	0			
+encoding.ebcdic.decode	0e0f	930	1			
+encoding.ebcdic.decode	0e0f	930	2			
+encoding.ebcdic.is_valid	0e0f	930				true
+encoding.ebcdic.decode	0f0f	930	0			
+encoding.ebcdic.decode	0f0f	930	1			
+encoding.ebcdic.decode	0f0f	930	2			
+encoding.ebcdic.is_valid	0f0f	930				true
+encoding.ebcdic.decode	0e4040	930	0			!INVALID@3
+encoding.ebcdic.decode	0e4040	930	1			　
+encoding.ebcdic.decode	0e4040	930	2			　
+encoding.ebcdic.is_valid	0e4040	930				false
+encoding.ebcdic.decode	0e40400f	930	0			　
+encoding.ebcdic.decode	0e40400f	930	1			　
+encoding.ebcdic.decode	0e40400f	930	2			　
+encoding.ebcdic.is_valid	0e40400f	930				true
+encoding.ebcdic.decode	0e44410f	930	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f	930	1			�
+encoding.ebcdic.decode	0e44410f	930	2			
+encoding.ebcdic.is_valid	0e44410f	930				false
+encoding.ebcdic.decode	0e4441	930	0			!INVALID@1
+encoding.ebcdic.decode	0e4441	930	1			�
+encoding.ebcdic.decode	0e4441	930	2			
+encoding.ebcdic.is_valid	0e4441	930				false
+encoding.ebcdic.decode	0e44	930	0			!INVALID@1
+encoding.ebcdic.decode	0e44	930	1			�
+encoding.ebcdic.decode	0e44	930	2			
+encoding.ebcdic.is_valid	0e44	930				false
+encoding.ebcdic.decode	0e0f0e0f	930	0			
+encoding.ebcdic.decode	0e0f0e0f	930	1			
+encoding.ebcdic.decode	0e0f0e0f	930	2			
+encoding.ebcdic.is_valid	0e0f0e0f	930				true
+encoding.ebcdic.decode	0e44410f41	930	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f41	930	1			�｡
+encoding.ebcdic.decode	0e44410f41	930	2			｡
+encoding.ebcdic.is_valid	0e44410f41	930				false
+encoding.ebcdic.decode	0e0e44410f	930	0			!INVALID@1
+encoding.ebcdic.decode	0e0e44410f	930	1			��
+encoding.ebcdic.decode	0e0e44410f	930	2			
+encoding.ebcdic.is_valid	0e0e44410f	930				false
+encoding.ebcdic.decode	414243	930	0			｡｢｣
+encoding.ebcdic.decode	414243	930	1			｡｢｣
+encoding.ebcdic.decode	414243	930	2			｡｢｣
+encoding.ebcdic.is_valid	414243	930				true
+encoding.ebcdic.decode	0e40400e40400f	930	0			!INVALID@3
+encoding.ebcdic.decode	0e40400e40400f	930	1			　��
+encoding.ebcdic.decode	0e40400e40400f	930	2			　
+encoding.ebcdic.is_valid	0e40400e40400f	930				false
+encoding.ebcdic.decode	3f	930	0			
+encoding.ebcdic.decode	3f	930	1			
+encoding.ebcdic.decode	3f	930	2			
+encoding.ebcdic.is_valid	3f	930				true
+encoding.ebcdic.is_valid	00	930				true
+encoding.ebcdic.decode	ff	930	0			
+encoding.ebcdic.decode	ff	930	1			
+encoding.ebcdic.decode	ff	930	2			
+encoding.ebcdic.is_valid	ff	930				true
+encoding.ebcdic.decode	fe	930	0			!INVALID@0
+encoding.ebcdic.decode	fe	930	1			�
+encoding.ebcdic.decode	fe	930	2			
+encoding.ebcdic.is_valid	fe	930				false
+encoding.ebcdic.decode	fefe	930	0			!INVALID@0
+encoding.ebcdic.decode	fefe	930	1			��
+encoding.ebcdic.decode	fefe	930	2			
+encoding.ebcdic.is_valid	fefe	930				false
+encoding.ebcdic.decode	0efefe0f	930	0			!INVALID@1
+encoding.ebcdic.decode	0efefe0f	930	1			�
+encoding.ebcdic.decode	0efefe0f	930	2			
+encoding.ebcdic.is_valid	0efefe0f	930				false
+encoding.ebcdic.decode	0e00000f	930	0			!INVALID@1
+encoding.ebcdic.decode	0e00000f	930	1			�
+encoding.ebcdic.decode	0e00000f	930	2			
+encoding.ebcdic.is_valid	0e00000f	930				false
+encoding.ebcdic.decode	0e41410f	930	0			α
+encoding.ebcdic.decode	0e41410f	930	1			α
+encoding.ebcdic.decode	0e41410f	930	2			α
+encoding.ebcdic.is_valid	0e41410f	930				true
+encoding.ebcdic.decode	0e4f4f0f	930	0			賠
+encoding.ebcdic.decode	0e4f4f0f	930	1			賠
+encoding.ebcdic.decode	0e4f4f0f	930	2			賠
+encoding.ebcdic.is_valid	0e4f4f0f	930				true
+encoding.ebcdic.decode	0e55550f	930	0			挿
+encoding.ebcdic.decode	0e55550f	930	1			挿
+encoding.ebcdic.decode	0e55550f	930	2			挿
+encoding.ebcdic.is_valid	0e55550f	930				true
+encoding.ebcdic.decode	0e4562456648e70f	930	1			日本語
+encoding.ebcdic.decode	0e4562456648e70f	930	2			日本語
+encoding.ebcdic.decode	c10e45620fc2	930	0			A日B
+encoding.ebcdic.decode	c10e45620fc2	930	1			A日B
+encoding.ebcdic.decode	c10e45620fc2	930	2			A日B
+encoding.ebcdic.is_valid	c10e45620fc2	930				true
+encoding.ebcdic.decode	0fc1	930	0			A
+encoding.ebcdic.decode	0fc1	930	1			A
+encoding.ebcdic.decode	0fc1	930	2			A
+encoding.ebcdic.is_valid	0fc1	930				true
+encoding.ebcdic.decode	0e0f0f	930	0			
+encoding.ebcdic.decode	0e0f0f	930	1			
+encoding.ebcdic.decode	0e0f0f	930	2			
+encoding.ebcdic.is_valid	0e0f0f	930				true
+encoding.ebcdic.decode	0e41410f0f	930	0			α
+encoding.ebcdic.decode	0e41410f0f	930	1			α
+encoding.ebcdic.decode	0e41410f0f	930	2			α
+encoding.ebcdic.is_valid	0e41410f0f	930				true
+encoding.ebcdic.decode	0e	939	0			!INVALID@1
+encoding.ebcdic.decode	0e	939	1			
+encoding.ebcdic.decode	0e	939	2			
+encoding.ebcdic.is_valid	0e	939				false
+encoding.ebcdic.decode	0f	939	0			
+encoding.ebcdic.decode	0f	939	1			
+encoding.ebcdic.decode	0f	939	2			
+encoding.ebcdic.is_valid	0f	939				true
+encoding.ebcdic.decode	0e0f	939	0			
+encoding.ebcdic.decode	0e0f	939	1			
+encoding.ebcdic.decode	0e0f	939	2			
+encoding.ebcdic.is_valid	0e0f	939				true
+encoding.ebcdic.decode	0f0f	939	0			
+encoding.ebcdic.decode	0f0f	939	1			
+encoding.ebcdic.decode	0f0f	939	2			
+encoding.ebcdic.is_valid	0f0f	939				true
+encoding.ebcdic.decode	0e4040	939	0			!INVALID@3
+encoding.ebcdic.decode	0e4040	939	1			　
+encoding.ebcdic.decode	0e4040	939	2			　
+encoding.ebcdic.is_valid	0e4040	939				false
+encoding.ebcdic.decode	0e40400f	939	0			　
+encoding.ebcdic.decode	0e40400f	939	1			　
+encoding.ebcdic.decode	0e40400f	939	2			　
+encoding.ebcdic.is_valid	0e40400f	939				true
+encoding.ebcdic.decode	0e44410f	939	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f	939	1			�
+encoding.ebcdic.decode	0e44410f	939	2			
+encoding.ebcdic.is_valid	0e44410f	939				false
+encoding.ebcdic.decode	0e4441	939	0			!INVALID@1
+encoding.ebcdic.decode	0e4441	939	1			�
+encoding.ebcdic.decode	0e4441	939	2			
+encoding.ebcdic.is_valid	0e4441	939				false
+encoding.ebcdic.decode	0e44	939	0			!INVALID@1
+encoding.ebcdic.decode	0e44	939	1			�
+encoding.ebcdic.decode	0e44	939	2			
+encoding.ebcdic.is_valid	0e44	939				false
+encoding.ebcdic.decode	0e0f0e0f	939	0			
+encoding.ebcdic.decode	0e0f0e0f	939	1			
+encoding.ebcdic.decode	0e0f0e0f	939	2			
+encoding.ebcdic.is_valid	0e0f0e0f	939				true
+encoding.ebcdic.decode	0e44410f41	939	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f41	939	1			��
+encoding.ebcdic.decode	0e44410f41	939	2			
+encoding.ebcdic.is_valid	0e44410f41	939				false
+encoding.ebcdic.decode	0e0e44410f	939	0			!INVALID@1
+encoding.ebcdic.decode	0e0e44410f	939	1			��
+encoding.ebcdic.decode	0e0e44410f	939	2			
+encoding.ebcdic.is_valid	0e0e44410f	939				false
+encoding.ebcdic.decode	414243	939	0			!INVALID@0
+encoding.ebcdic.decode	414243	939	1			�｡｢
+encoding.ebcdic.decode	414243	939	2			｡｢
+encoding.ebcdic.is_valid	414243	939				false
+encoding.ebcdic.decode	0e40400e40400f	939	0			!INVALID@3
+encoding.ebcdic.decode	0e40400e40400f	939	1			　��
+encoding.ebcdic.decode	0e40400e40400f	939	2			　
+encoding.ebcdic.is_valid	0e40400e40400f	939				false
+encoding.ebcdic.decode	3f	939	0			
+encoding.ebcdic.decode	3f	939	1			
+encoding.ebcdic.decode	3f	939	2			
+encoding.ebcdic.is_valid	3f	939				true
+encoding.ebcdic.is_valid	00	939				true
+encoding.ebcdic.decode	ff	939	0			
+encoding.ebcdic.decode	ff	939	1			
+encoding.ebcdic.decode	ff	939	2			
+encoding.ebcdic.is_valid	ff	939				true
+encoding.ebcdic.decode	fe	939	0			!INVALID@0
+encoding.ebcdic.decode	fe	939	1			�
+encoding.ebcdic.decode	fe	939	2			
+encoding.ebcdic.is_valid	fe	939				false
+encoding.ebcdic.decode	fefe	939	0			!INVALID@0
+encoding.ebcdic.decode	fefe	939	1			��
+encoding.ebcdic.decode	fefe	939	2			
+encoding.ebcdic.is_valid	fefe	939				false
+encoding.ebcdic.decode	0efefe0f	939	0			!INVALID@1
+encoding.ebcdic.decode	0efefe0f	939	1			�
+encoding.ebcdic.decode	0efefe0f	939	2			
+encoding.ebcdic.is_valid	0efefe0f	939				false
+encoding.ebcdic.decode	0e00000f	939	0			!INVALID@1
+encoding.ebcdic.decode	0e00000f	939	1			�
+encoding.ebcdic.decode	0e00000f	939	2			
+encoding.ebcdic.is_valid	0e00000f	939				false
+encoding.ebcdic.decode	0e41410f	939	0			α
+encoding.ebcdic.decode	0e41410f	939	1			α
+encoding.ebcdic.decode	0e41410f	939	2			α
+encoding.ebcdic.is_valid	0e41410f	939				true
+encoding.ebcdic.decode	0e4f4f0f	939	0			賠
+encoding.ebcdic.decode	0e4f4f0f	939	1			賠
+encoding.ebcdic.decode	0e4f4f0f	939	2			賠
+encoding.ebcdic.is_valid	0e4f4f0f	939				true
+encoding.ebcdic.decode	0e55550f	939	0			挿
+encoding.ebcdic.decode	0e55550f	939	1			挿
+encoding.ebcdic.decode	0e55550f	939	2			挿
+encoding.ebcdic.is_valid	0e55550f	939				true
+encoding.ebcdic.decode	0e4562456648e70f	939	1			日本語
+encoding.ebcdic.decode	0e4562456648e70f	939	2			日本語
+encoding.ebcdic.decode	c10e45620fc2	939	0			A日B
+encoding.ebcdic.decode	c10e45620fc2	939	1			A日B
+encoding.ebcdic.decode	c10e45620fc2	939	2			A日B
+encoding.ebcdic.is_valid	c10e45620fc2	939				true
+encoding.ebcdic.decode	0fc1	939	0			A
+encoding.ebcdic.decode	0fc1	939	1			A
+encoding.ebcdic.decode	0fc1	939	2			A
+encoding.ebcdic.is_valid	0fc1	939				true
+encoding.ebcdic.decode	0e0f0f	939	0			
+encoding.ebcdic.decode	0e0f0f	939	1			
+encoding.ebcdic.decode	0e0f0f	939	2			
+encoding.ebcdic.is_valid	0e0f0f	939				true
+encoding.ebcdic.decode	0e41410f0f	939	0			α
+encoding.ebcdic.decode	0e41410f0f	939	1			α
+encoding.ebcdic.decode	0e41410f0f	939	2			α
+encoding.ebcdic.is_valid	0e41410f0f	939				true
+encoding.ebcdic.decode	0e	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e	1390	1			
+encoding.ebcdic.decode	0e	1390	2			
+encoding.ebcdic.is_valid	0e	1390				false
+encoding.ebcdic.decode	0f	1390	0			
+encoding.ebcdic.decode	0f	1390	1			
+encoding.ebcdic.decode	0f	1390	2			
+encoding.ebcdic.is_valid	0f	1390				true
+encoding.ebcdic.decode	0e0f	1390	0			
+encoding.ebcdic.decode	0e0f	1390	1			
+encoding.ebcdic.decode	0e0f	1390	2			
+encoding.ebcdic.is_valid	0e0f	1390				true
+encoding.ebcdic.decode	0f0f	1390	0			
+encoding.ebcdic.decode	0f0f	1390	1			
+encoding.ebcdic.decode	0f0f	1390	2			
+encoding.ebcdic.is_valid	0f0f	1390				true
+encoding.ebcdic.decode	0e4040	1390	0			!INVALID@3
+encoding.ebcdic.decode	0e4040	1390	1			　
+encoding.ebcdic.decode	0e4040	1390	2			　
+encoding.ebcdic.is_valid	0e4040	1390				false
+encoding.ebcdic.decode	0e40400f	1390	0			　
+encoding.ebcdic.decode	0e40400f	1390	1			　
+encoding.ebcdic.decode	0e40400f	1390	2			　
+encoding.ebcdic.is_valid	0e40400f	1390				true
+encoding.ebcdic.decode	0e44410f	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f	1390	1			�
+encoding.ebcdic.decode	0e44410f	1390	2			
+encoding.ebcdic.is_valid	0e44410f	1390				false
+encoding.ebcdic.decode	0e4441	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e4441	1390	1			�
+encoding.ebcdic.decode	0e4441	1390	2			
+encoding.ebcdic.is_valid	0e4441	1390				false
+encoding.ebcdic.decode	0e44	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e44	1390	1			�
+encoding.ebcdic.decode	0e44	1390	2			
+encoding.ebcdic.is_valid	0e44	1390				false
+encoding.ebcdic.decode	0e0f0e0f	1390	0			
+encoding.ebcdic.decode	0e0f0e0f	1390	1			
+encoding.ebcdic.decode	0e0f0e0f	1390	2			
+encoding.ebcdic.is_valid	0e0f0e0f	1390				true
+encoding.ebcdic.decode	0e44410f41	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f41	1390	1			�｡
+encoding.ebcdic.decode	0e44410f41	1390	2			｡
+encoding.ebcdic.is_valid	0e44410f41	1390				false
+encoding.ebcdic.decode	0e0e44410f	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e0e44410f	1390	1			��
+encoding.ebcdic.decode	0e0e44410f	1390	2			
+encoding.ebcdic.is_valid	0e0e44410f	1390				false
+encoding.ebcdic.decode	414243	1390	0			｡｢｣
+encoding.ebcdic.decode	414243	1390	1			｡｢｣
+encoding.ebcdic.decode	414243	1390	2			｡｢｣
+encoding.ebcdic.is_valid	414243	1390				true
+encoding.ebcdic.decode	0e40400e40400f	1390	0			!INVALID@3
+encoding.ebcdic.decode	0e40400e40400f	1390	1			　��
+encoding.ebcdic.decode	0e40400e40400f	1390	2			　
+encoding.ebcdic.is_valid	0e40400e40400f	1390				false
+encoding.ebcdic.decode	3f	1390	0			
+encoding.ebcdic.decode	3f	1390	1			
+encoding.ebcdic.decode	3f	1390	2			
+encoding.ebcdic.is_valid	3f	1390				true
+encoding.ebcdic.is_valid	00	1390				true
+encoding.ebcdic.decode	ff	1390	0			
+encoding.ebcdic.decode	ff	1390	1			
+encoding.ebcdic.decode	ff	1390	2			
+encoding.ebcdic.is_valid	ff	1390				true
+encoding.ebcdic.decode	fe	1390	0			!INVALID@0
+encoding.ebcdic.decode	fe	1390	1			�
+encoding.ebcdic.decode	fe	1390	2			
+encoding.ebcdic.is_valid	fe	1390				false
+encoding.ebcdic.decode	fefe	1390	0			!INVALID@0
+encoding.ebcdic.decode	fefe	1390	1			��
+encoding.ebcdic.decode	fefe	1390	2			
+encoding.ebcdic.is_valid	fefe	1390				false
+encoding.ebcdic.decode	0efefe0f	1390	0			!INVALID@1
+encoding.ebcdic.decode	0efefe0f	1390	1			�
+encoding.ebcdic.decode	0efefe0f	1390	2			
+encoding.ebcdic.is_valid	0efefe0f	1390				false
+encoding.ebcdic.decode	0e00000f	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e00000f	1390	1			�
+encoding.ebcdic.decode	0e00000f	1390	2			
+encoding.ebcdic.is_valid	0e00000f	1390				false
+encoding.ebcdic.decode	0e41410f	1390	0			α
+encoding.ebcdic.decode	0e41410f	1390	1			α
+encoding.ebcdic.decode	0e41410f	1390	2			α
+encoding.ebcdic.is_valid	0e41410f	1390				true
+encoding.ebcdic.decode	0e4f4f0f	1390	0			賠
+encoding.ebcdic.decode	0e4f4f0f	1390	1			賠
+encoding.ebcdic.decode	0e4f4f0f	1390	2			賠
+encoding.ebcdic.is_valid	0e4f4f0f	1390				true
+encoding.ebcdic.decode	0e55550f	1390	0			挿
+encoding.ebcdic.decode	0e55550f	1390	1			挿
+encoding.ebcdic.decode	0e55550f	1390	2			挿
+encoding.ebcdic.is_valid	0e55550f	1390				true
+encoding.ebcdic.decode	0e4562456648e70f	1390	1			日本語
+encoding.ebcdic.decode	0e4562456648e70f	1390	2			日本語
+encoding.ebcdic.decode	c10e45620fc2	1390	0			A日B
+encoding.ebcdic.decode	c10e45620fc2	1390	1			A日B
+encoding.ebcdic.decode	c10e45620fc2	1390	2			A日B
+encoding.ebcdic.is_valid	c10e45620fc2	1390				true
+encoding.ebcdic.decode	0fc1	1390	0			A
+encoding.ebcdic.decode	0fc1	1390	1			A
+encoding.ebcdic.decode	0fc1	1390	2			A
+encoding.ebcdic.is_valid	0fc1	1390				true
+encoding.ebcdic.decode	0e0f0f	1390	0			
+encoding.ebcdic.decode	0e0f0f	1390	1			
+encoding.ebcdic.decode	0e0f0f	1390	2			
+encoding.ebcdic.is_valid	0e0f0f	1390				true
+encoding.ebcdic.decode	0e41410f0f	1390	0			α
+encoding.ebcdic.decode	0e41410f0f	1390	1			α
+encoding.ebcdic.decode	0e41410f0f	1390	2			α
+encoding.ebcdic.is_valid	0e41410f0f	1390				true
+encoding.ebcdic.decode	0e	1399	0			!INVALID@1
+encoding.ebcdic.decode	0e	1399	1			
+encoding.ebcdic.decode	0e	1399	2			
+encoding.ebcdic.is_valid	0e	1399				false
+encoding.ebcdic.decode	0f	1399	0			
+encoding.ebcdic.decode	0f	1399	1			
+encoding.ebcdic.decode	0f	1399	2			
+encoding.ebcdic.is_valid	0f	1399				true
+encoding.ebcdic.decode	0e0f	1399	0			
+encoding.ebcdic.decode	0e0f	1399	1			
+encoding.ebcdic.decode	0e0f	1399	2			
+encoding.ebcdic.is_valid	0e0f	1399				true
+encoding.ebcdic.decode	0f0f	1399	0			
+encoding.ebcdic.decode	0f0f	1399	1			
+encoding.ebcdic.decode	0f0f	1399	2			
+encoding.ebcdic.is_valid	0f0f	1399				true
+encoding.ebcdic.decode	0e4040	1399	0			!INVALID@3
+encoding.ebcdic.decode	0e4040	1399	1			　
+encoding.ebcdic.decode	0e4040	1399	2			　
+encoding.ebcdic.is_valid	0e4040	1399				false
+encoding.ebcdic.decode	0e40400f	1399	0			　
+encoding.ebcdic.decode	0e40400f	1399	1			　
+encoding.ebcdic.decode	0e40400f	1399	2			　
+encoding.ebcdic.is_valid	0e40400f	1399				true
+encoding.ebcdic.decode	0e44410f	1399	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f	1399	1			�
+encoding.ebcdic.decode	0e44410f	1399	2			
+encoding.ebcdic.is_valid	0e44410f	1399				false
+encoding.ebcdic.decode	0e4441	1399	0			!INVALID@1
+encoding.ebcdic.decode	0e4441	1399	1			�
+encoding.ebcdic.decode	0e4441	1399	2			
+encoding.ebcdic.is_valid	0e4441	1399				false
+encoding.ebcdic.decode	0e44	1399	0			!INVALID@1
+encoding.ebcdic.decode	0e44	1399	1			�
+encoding.ebcdic.decode	0e44	1399	2			
+encoding.ebcdic.is_valid	0e44	1399				false
+encoding.ebcdic.decode	0e0f0e0f	1399	0			
+encoding.ebcdic.decode	0e0f0e0f	1399	1			
+encoding.ebcdic.decode	0e0f0e0f	1399	2			
+encoding.ebcdic.is_valid	0e0f0e0f	1399				true
+encoding.ebcdic.decode	0e44410f41	1399	0			!INVALID@1
+encoding.ebcdic.decode	0e44410f41	1399	1			��
+encoding.ebcdic.decode	0e44410f41	1399	2			
+encoding.ebcdic.is_valid	0e44410f41	1399				false
+encoding.ebcdic.decode	0e0e44410f	1399	0			!INVALID@1
+encoding.ebcdic.decode	0e0e44410f	1399	1			��
+encoding.ebcdic.decode	0e0e44410f	1399	2			
+encoding.ebcdic.is_valid	0e0e44410f	1399				false
+encoding.ebcdic.decode	414243	1399	0			!INVALID@0
+encoding.ebcdic.decode	414243	1399	1			�｡｢
+encoding.ebcdic.decode	414243	1399	2			｡｢
+encoding.ebcdic.is_valid	414243	1399				false
+encoding.ebcdic.decode	0e40400e40400f	1399	0			!INVALID@3
+encoding.ebcdic.decode	0e40400e40400f	1399	1			　��
+encoding.ebcdic.decode	0e40400e40400f	1399	2			　
+encoding.ebcdic.is_valid	0e40400e40400f	1399				false
+encoding.ebcdic.decode	3f	1399	0			
+encoding.ebcdic.decode	3f	1399	1			
+encoding.ebcdic.decode	3f	1399	2			
+encoding.ebcdic.is_valid	3f	1399				true
+encoding.ebcdic.is_valid	00	1399				true
+encoding.ebcdic.decode	ff	1399	0			
+encoding.ebcdic.decode	ff	1399	1			
+encoding.ebcdic.decode	ff	1399	2			
+encoding.ebcdic.is_valid	ff	1399				true
+encoding.ebcdic.decode	fe	1399	0			!INVALID@0
+encoding.ebcdic.decode	fe	1399	1			�
+encoding.ebcdic.decode	fe	1399	2			
+encoding.ebcdic.is_valid	fe	1399				false
+encoding.ebcdic.decode	fefe	1399	0			!INVALID@0
+encoding.ebcdic.decode	fefe	1399	1			��
+encoding.ebcdic.decode	fefe	1399	2			
+encoding.ebcdic.is_valid	fefe	1399				false
+encoding.ebcdic.decode	0efefe0f	1399	0			!INVALID@1
+encoding.ebcdic.decode	0efefe0f	1399	1			�
+encoding.ebcdic.decode	0efefe0f	1399	2			
+encoding.ebcdic.is_valid	0efefe0f	1399				false
+encoding.ebcdic.decode	0e00000f	1399	0			!INVALID@1
+encoding.ebcdic.decode	0e00000f	1399	1			�
+encoding.ebcdic.decode	0e00000f	1399	2			
+encoding.ebcdic.is_valid	0e00000f	1399				false
+encoding.ebcdic.decode	0e41410f	1399	0			α
+encoding.ebcdic.decode	0e41410f	1399	1			α
+encoding.ebcdic.decode	0e41410f	1399	2			α
+encoding.ebcdic.is_valid	0e41410f	1399				true
+encoding.ebcdic.decode	0e4f4f0f	1399	0			賠
+encoding.ebcdic.decode	0e4f4f0f	1399	1			賠
+encoding.ebcdic.decode	0e4f4f0f	1399	2			賠
+encoding.ebcdic.is_valid	0e4f4f0f	1399				true
+encoding.ebcdic.decode	0e55550f	1399	0			挿
+encoding.ebcdic.decode	0e55550f	1399	1			挿
+encoding.ebcdic.decode	0e55550f	1399	2			挿
+encoding.ebcdic.is_valid	0e55550f	1399				true
+encoding.ebcdic.decode	0e4562456648e70f	1399	1			日本語
+encoding.ebcdic.decode	0e4562456648e70f	1399	2			日本語
+encoding.ebcdic.decode	c10e45620fc2	1399	0			A日B
+encoding.ebcdic.decode	c10e45620fc2	1399	1			A日B
+encoding.ebcdic.decode	c10e45620fc2	1399	2			A日B
+encoding.ebcdic.is_valid	c10e45620fc2	1399				true
+encoding.ebcdic.decode	0fc1	1399	0			A
+encoding.ebcdic.decode	0fc1	1399	1			A
+encoding.ebcdic.decode	0fc1	1399	2			A
+encoding.ebcdic.is_valid	0fc1	1399				true
+encoding.ebcdic.decode	0e0f0f	1399	0			
+encoding.ebcdic.decode	0e0f0f	1399	1			
+encoding.ebcdic.decode	0e0f0f	1399	2			
+encoding.ebcdic.is_valid	0e0f0f	1399				true
+encoding.ebcdic.decode	0e41410f0f	1399	0			α
+encoding.ebcdic.decode	0e41410f0f	1399	1			α
+encoding.ebcdic.decode	0e41410f0f	1399	2			α
+encoding.ebcdic.is_valid	0e41410f0f	1399				true
+encoding.ebcdic.encode	A	0	0			!INVALID
+encoding.ebcdic.decode	c1	0	0			!INVALID
+encoding.ebcdic.find_unconvertible	A	0				!INVALID
+encoding.ebcdic.is_valid	c1	0				!INVALID
+encoding.ebcdic.encode	A	36	0			!INVALID
+encoding.ebcdic.decode	c1	36	0			!INVALID
+encoding.ebcdic.find_unconvertible	A	36				!INVALID
+encoding.ebcdic.is_valid	c1	36				!INVALID
+encoding.ebcdic.encode	A	38	0			!INVALID
+encoding.ebcdic.decode	c1	38	0			!INVALID
+encoding.ebcdic.find_unconvertible	A	38				!INVALID
+encoding.ebcdic.is_valid	c1	38				!INVALID
+encoding.ebcdic.encode	A	1027	0			!INVALID
+encoding.ebcdic.decode	c1	1027	0			!INVALID
+encoding.ebcdic.find_unconvertible	A	1027				!INVALID
+encoding.ebcdic.is_valid	c1	1027				!INVALID
+encoding.ebcdic.encode	A	5026	0			!INVALID
+encoding.ebcdic.decode	c1	5026	0			!INVALID
+encoding.ebcdic.find_unconvertible	A	5026				!INVALID
+encoding.ebcdic.is_valid	c1	5026				!INVALID
+encoding.ebcdic.encode	A	-1	0			!INVALID
+encoding.ebcdic.decode	c1	-1	0			!INVALID
+encoding.ebcdic.find_unconvertible	A	-1				!INVALID
+encoding.ebcdic.is_valid	c1	-1				!INVALID
+encoding.ebcdic.encode	A	99999	0			!INVALID
+encoding.ebcdic.decode	c1	99999	0			!INVALID
+encoding.ebcdic.find_unconvertible	A	99999				!INVALID
+encoding.ebcdic.is_valid	c1	99999				!INVALID
+encoding.ebcdic.encode	A	37	3			!INVALID
+encoding.ebcdic.decode	c1	37	3			!INVALID
+encoding.ebcdic.decode	02	37	0			
+encoding.ebcdic.decode	03	37	0			
+encoding.ebcdic.decode	04	37	0			
+encoding.ebcdic.decode	06	37	0			
+encoding.ebcdic.decode	07	37	0			
+encoding.ebcdic.decode	08	37	0			
+encoding.ebcdic.decode	09	37	0			
+encoding.ebcdic.decode	0a	37	0			
+encoding.ebcdic.decode	0b	37	0			
+encoding.ebcdic.decode	0c	37	0			
+encoding.ebcdic.decode	10	37	0			
+encoding.ebcdic.decode	11	37	0			
+encoding.ebcdic.decode	12	37	0			
+encoding.ebcdic.decode	13	37	0			
+encoding.ebcdic.decode	14	37	0			
+encoding.ebcdic.decode	15	37	0			
+encoding.ebcdic.decode	16	37	0			
+encoding.ebcdic.decode	17	37	0			
+encoding.ebcdic.decode	18	37	0			
+encoding.ebcdic.decode	19	37	0			
+encoding.ebcdic.decode	1a	37	0			
+encoding.ebcdic.decode	1b	37	0			
+encoding.ebcdic.decode	1c	37	0			
+encoding.ebcdic.decode	1d	37	0			
+encoding.ebcdic.decode	1e	37	0			
+encoding.ebcdic.decode	1f	37	0			
+encoding.ebcdic.decode	20	37	0			
+encoding.ebcdic.decode	21	37	0			
+encoding.ebcdic.decode	22	37	0			
+encoding.ebcdic.decode	23	37	0			
+encoding.ebcdic.decode	24	37	0			
+encoding.ebcdic.decode	26	37	0			
+encoding.ebcdic.decode	27	37	0			
+encoding.ebcdic.decode	28	37	0			
+encoding.ebcdic.decode	29	37	0			
+encoding.ebcdic.decode	2a	37	0			
+encoding.ebcdic.decode	2b	37	0			
+encoding.ebcdic.decode	2c	37	0			
+encoding.ebcdic.decode	2d	37	0			
+encoding.ebcdic.decode	2e	37	0			
+encoding.ebcdic.decode	2f	37	0			
+encoding.ebcdic.decode	30	37	0			
+encoding.ebcdic.decode	31	37	0			
+encoding.ebcdic.decode	32	37	0			
+encoding.ebcdic.decode	33	37	0			
+encoding.ebcdic.decode	34	37	0			
+encoding.ebcdic.decode	35	37	0			
+encoding.ebcdic.decode	36	37	0			
+encoding.ebcdic.decode	37	37	0			
+encoding.ebcdic.decode	38	37	0			
+encoding.ebcdic.decode	39	37	0			
+encoding.ebcdic.decode	3a	37	0			
+encoding.ebcdic.decode	3b	37	0			
+encoding.ebcdic.decode	3c	37	0			
+encoding.ebcdic.decode	3d	37	0			
+encoding.ebcdic.decode	3e	37	0			
+encoding.ebcdic.decode	41	37	0			 
+encoding.ebcdic.decode	42	37	0			â
+encoding.ebcdic.decode	43	37	0			ä
+encoding.ebcdic.decode	44	37	0			à
+encoding.ebcdic.decode	45	37	0			á
+encoding.ebcdic.decode	46	37	0			ã
+encoding.ebcdic.decode	47	37	0			å
+encoding.ebcdic.decode	48	37	0			ç
+encoding.ebcdic.decode	49	37	0			ñ
+encoding.ebcdic.decode	4a	37	0			¢
+encoding.ebcdic.decode	4b	37	0			.
+encoding.ebcdic.decode	4c	37	0			<
+encoding.ebcdic.decode	4d	37	0			(
+encoding.ebcdic.decode	4e	37	0			+
+encoding.ebcdic.decode	50	37	0			&
+encoding.ebcdic.decode	52	37	0			ê
+encoding.ebcdic.decode	53	37	0			ë
+encoding.ebcdic.decode	54	37	0			è
+encoding.ebcdic.decode	55	37	0			í
+encoding.ebcdic.decode	56	37	0			î
+encoding.ebcdic.decode	57	37	0			ï
+encoding.ebcdic.decode	58	37	0			ì
+encoding.ebcdic.decode	5b	37	0			$
+encoding.ebcdic.decode	5c	37	0			*
+encoding.ebcdic.decode	5d	37	0			)
+encoding.ebcdic.decode	5e	37	0			;
+encoding.ebcdic.decode	5f	37	0			¬
+encoding.ebcdic.decode	60	37	0			-
+encoding.ebcdic.decode	61	37	0			/
+encoding.ebcdic.decode	62	37	0			Â
+encoding.ebcdic.decode	63	37	0			Ä
+encoding.ebcdic.decode	64	37	0			À
+encoding.ebcdic.decode	65	37	0			Á
+encoding.ebcdic.decode	66	37	0			Ã
+encoding.ebcdic.decode	67	37	0			Å
+encoding.ebcdic.decode	68	37	0			Ç
+encoding.ebcdic.decode	69	37	0			Ñ
+encoding.ebcdic.decode	6a	37	0			¦
+encoding.ebcdic.decode	6b	37	0			,
+encoding.ebcdic.decode	6c	37	0			%
+encoding.ebcdic.decode	6d	37	0			_
+encoding.ebcdic.decode	6e	37	0			>
+encoding.ebcdic.decode	6f	37	0			?
+encoding.ebcdic.decode	70	37	0			ø
+encoding.ebcdic.decode	71	37	0			É
+encoding.ebcdic.decode	72	37	0			Ê
+encoding.ebcdic.decode	73	37	0			Ë
+encoding.ebcdic.decode	74	37	0			È
+encoding.ebcdic.decode	75	37	0			Í
+encoding.ebcdic.decode	76	37	0			Î
+encoding.ebcdic.decode	77	37	0			Ï
+encoding.ebcdic.decode	78	37	0			Ì
+encoding.ebcdic.decode	7a	37	0			:
+encoding.ebcdic.decode	7d	37	0			'
+encoding.ebcdic.decode	7e	37	0			=
+encoding.ebcdic.decode	7f	37	0			"
+encoding.ebcdic.decode	80	37	0			Ø
+encoding.ebcdic.decode	81	37	0			a
+encoding.ebcdic.decode	82	37	0			b
+encoding.ebcdic.decode	83	37	0			c
+encoding.ebcdic.decode	84	37	0			d
+encoding.ebcdic.decode	85	37	0			e
+encoding.ebcdic.decode	86	37	0			f
+encoding.ebcdic.decode	87	37	0			g
+encoding.ebcdic.decode	88	37	0			h
+encoding.ebcdic.decode	89	37	0			i
+encoding.ebcdic.decode	8a	37	0			«
+encoding.ebcdic.decode	8b	37	0			»
+encoding.ebcdic.decode	8c	37	0			ð
+encoding.ebcdic.decode	8d	37	0			ý
+encoding.ebcdic.decode	8e	37	0			þ
+encoding.ebcdic.decode	8f	37	0			±
+encoding.ebcdic.decode	90	37	0			°
+encoding.ebcdic.decode	91	37	0			j
+encoding.ebcdic.decode	92	37	0			k
+encoding.ebcdic.decode	93	37	0			l
+encoding.ebcdic.decode	94	37	0			m
+encoding.ebcdic.decode	95	37	0			n
+encoding.ebcdic.decode	96	37	0			o
+encoding.ebcdic.decode	97	37	0			p
+encoding.ebcdic.decode	98	37	0			q
+encoding.ebcdic.decode	99	37	0			r
+encoding.ebcdic.decode	9a	37	0			ª
+encoding.ebcdic.decode	9b	37	0			º
+encoding.ebcdic.decode	9c	37	0			æ
+encoding.ebcdic.decode	9d	37	0			¸
+encoding.ebcdic.decode	9e	37	0			Æ
+encoding.ebcdic.decode	9f	37	0			¤
+encoding.ebcdic.decode	a0	37	0			µ
+encoding.ebcdic.decode	a2	37	0			s
+encoding.ebcdic.decode	a3	37	0			t
+encoding.ebcdic.decode	a4	37	0			u
+encoding.ebcdic.decode	a5	37	0			v
+encoding.ebcdic.decode	a6	37	0			w
+encoding.ebcdic.decode	a7	37	0			x
+encoding.ebcdic.decode	a8	37	0			y
+encoding.ebcdic.decode	a9	37	0			z
+encoding.ebcdic.decode	aa	37	0			¡
+encoding.ebcdic.decode	ab	37	0			¿
+encoding.ebcdic.decode	ac	37	0			Ð
+encoding.ebcdic.decode	ad	37	0			Ý
+encoding.ebcdic.decode	ae	37	0			Þ
+encoding.ebcdic.decode	af	37	0			®
+encoding.ebcdic.decode	b1	37	0			£
+encoding.ebcdic.decode	b3	37	0			·
+encoding.ebcdic.decode	b4	37	0			©
+encoding.ebcdic.decode	b5	37	0			§
+encoding.ebcdic.decode	b6	37	0			¶
+encoding.ebcdic.decode	b7	37	0			¼
+encoding.ebcdic.decode	b8	37	0			½
+encoding.ebcdic.decode	b9	37	0			¾
+encoding.ebcdic.decode	ba	37	0			[
+encoding.ebcdic.decode	bb	37	0			]
+encoding.ebcdic.decode	bc	37	0			¯
+encoding.ebcdic.decode	bd	37	0			¨
+encoding.ebcdic.decode	be	37	0			´
+encoding.ebcdic.decode	bf	37	0			×
+encoding.ebcdic.decode	c0	37	0			{
+encoding.ebcdic.decode	c1	37	0			A
+encoding.ebcdic.decode	c2	37	0			B
+encoding.ebcdic.decode	c3	37	0			C
+encoding.ebcdic.decode	c4	37	0			D
+encoding.ebcdic.decode	c5	37	0			E
+encoding.ebcdic.decode	c6	37	0			F
+encoding.ebcdic.decode	c7	37	0			G
+encoding.ebcdic.decode	c8	37	0			H
+encoding.ebcdic.decode	c9	37	0			I
+encoding.ebcdic.decode	ca	37	0			­
+encoding.ebcdic.decode	cb	37	0			ô
+encoding.ebcdic.decode	cc	37	0			ö
+encoding.ebcdic.decode	cd	37	0			ò
+encoding.ebcdic.decode	ce	37	0			ó
+encoding.ebcdic.decode	cf	37	0			õ
+encoding.ebcdic.decode	d0	37	0			}
+encoding.ebcdic.decode	d1	37	0			J
+encoding.ebcdic.decode	d2	37	0			K
+encoding.ebcdic.decode	d3	37	0			L
+encoding.ebcdic.decode	d4	37	0			M
+encoding.ebcdic.decode	d5	37	0			N
+encoding.ebcdic.decode	d6	37	0			O
+encoding.ebcdic.decode	d7	37	0			P
+encoding.ebcdic.decode	d8	37	0			Q
+encoding.ebcdic.decode	d9	37	0			R
+encoding.ebcdic.decode	da	37	0			¹
+encoding.ebcdic.decode	db	37	0			û
+encoding.ebcdic.decode	dc	37	0			ü
+encoding.ebcdic.decode	dd	37	0			ù
+encoding.ebcdic.decode	de	37	0			ú
+encoding.ebcdic.decode	df	37	0			ÿ
+encoding.ebcdic.decode	e1	37	0			÷
+encoding.ebcdic.decode	e2	37	0			S
+encoding.ebcdic.decode	e3	37	0			T
+encoding.ebcdic.decode	e4	37	0			U
+encoding.ebcdic.decode	e5	37	0			V
+encoding.ebcdic.decode	e6	37	0			W
+encoding.ebcdic.decode	e7	37	0			X
+encoding.ebcdic.decode	e8	37	0			Y
+encoding.ebcdic.decode	e9	37	0			Z
+encoding.ebcdic.decode	ea	37	0			²
+encoding.ebcdic.decode	eb	37	0			Ô
+encoding.ebcdic.decode	ec	37	0			Ö
+encoding.ebcdic.decode	ed	37	0			Ò
+encoding.ebcdic.decode	ee	37	0			Ó
+encoding.ebcdic.decode	ef	37	0			Õ
+encoding.ebcdic.decode	f0	37	0			0
+encoding.ebcdic.decode	f1	37	0			1
+encoding.ebcdic.decode	f2	37	0			2
+encoding.ebcdic.decode	f3	37	0			3
+encoding.ebcdic.decode	f4	37	0			4
+encoding.ebcdic.decode	f5	37	0			5
+encoding.ebcdic.decode	f6	37	0			6
+encoding.ebcdic.decode	f7	37	0			7
+encoding.ebcdic.decode	f8	37	0			8
+encoding.ebcdic.decode	f9	37	0			9
+encoding.ebcdic.decode	fa	37	0			³
+encoding.ebcdic.decode	fb	37	0			Û
+encoding.ebcdic.decode	fc	37	0			Ü
+encoding.ebcdic.decode	fd	37	0			Ù
+encoding.ebcdic.decode	02	290	0			
+encoding.ebcdic.decode	03	290	0			
+encoding.ebcdic.decode	04	290	0			
+encoding.ebcdic.decode	06	290	0			
+encoding.ebcdic.decode	07	290	0			
+encoding.ebcdic.decode	08	290	0			
+encoding.ebcdic.decode	09	290	0			
+encoding.ebcdic.decode	0a	290	0			
+encoding.ebcdic.decode	0b	290	0			
+encoding.ebcdic.decode	0c	290	0			
+encoding.ebcdic.decode	10	290	0			
+encoding.ebcdic.decode	11	290	0			
+encoding.ebcdic.decode	12	290	0			
+encoding.ebcdic.decode	13	290	0			
+encoding.ebcdic.decode	14	290	0			
+encoding.ebcdic.decode	15	290	0			
+encoding.ebcdic.decode	16	290	0			
+encoding.ebcdic.decode	17	290	0			
+encoding.ebcdic.decode	18	290	0			
+encoding.ebcdic.decode	19	290	0			
+encoding.ebcdic.decode	1a	290	0			
+encoding.ebcdic.decode	1b	290	0			
+encoding.ebcdic.decode	1c	290	0			
+encoding.ebcdic.decode	1d	290	0			
+encoding.ebcdic.decode	1e	290	0			
+encoding.ebcdic.decode	1f	290	0			
+encoding.ebcdic.decode	20	290	0			
+encoding.ebcdic.decode	21	290	0			
+encoding.ebcdic.decode	22	290	0			
+encoding.ebcdic.decode	23	290	0			
+encoding.ebcdic.decode	24	290	0			
+encoding.ebcdic.decode	26	290	0			
+encoding.ebcdic.decode	27	290	0			
+encoding.ebcdic.decode	28	290	0			
+encoding.ebcdic.decode	29	290	0			
+encoding.ebcdic.decode	2a	290	0			
+encoding.ebcdic.decode	2b	290	0			
+encoding.ebcdic.decode	2c	290	0			
+encoding.ebcdic.decode	2d	290	0			
+encoding.ebcdic.decode	2e	290	0			
+encoding.ebcdic.decode	2f	290	0			
+encoding.ebcdic.decode	30	290	0			
+encoding.ebcdic.decode	31	290	0			
+encoding.ebcdic.decode	32	290	0			
+encoding.ebcdic.decode	33	290	0			
+encoding.ebcdic.decode	34	290	0			
+encoding.ebcdic.decode	35	290	0			
+encoding.ebcdic.decode	36	290	0			
+encoding.ebcdic.decode	37	290	0			
+encoding.ebcdic.decode	38	290	0			
+encoding.ebcdic.decode	39	290	0			
+encoding.ebcdic.decode	3a	290	0			
+encoding.ebcdic.decode	3b	290	0			
+encoding.ebcdic.decode	3c	290	0			
+encoding.ebcdic.decode	3d	290	0			
+encoding.ebcdic.decode	3e	290	0			
+encoding.ebcdic.decode	41	290	0			｡
+encoding.ebcdic.decode	42	290	0			｢
+encoding.ebcdic.decode	43	290	0			｣
+encoding.ebcdic.decode	44	290	0			､
+encoding.ebcdic.decode	45	290	0			･
+encoding.ebcdic.decode	47	290	0			ｧ
+encoding.ebcdic.decode	48	290	0			ｨ
+encoding.ebcdic.decode	49	290	0			ｩ
+encoding.ebcdic.decode	4a	290	0			£
+encoding.ebcdic.decode	4b	290	0			.
+encoding.ebcdic.decode	4c	290	0			<
+encoding.ebcdic.decode	4d	290	0			(
+encoding.ebcdic.decode	4e	290	0			+
+encoding.ebcdic.decode	50	290	0			&
+encoding.ebcdic.decode	51	290	0			ｪ
+encoding.ebcdic.decode	52	290	0			ｫ
+encoding.ebcdic.decode	53	290	0			ｬ
+encoding.ebcdic.decode	54	290	0			ｭ
+encoding.ebcdic.decode	55	290	0			ｮ
+encoding.ebcdic.decode	56	290	0			ｯ
+encoding.ebcdic.decode	57	290	0			!INVALID@0
+encoding.ebcdic.decode	58	290	0			ｰ
+encoding.ebcdic.decode	59	290	0			!INVALID@0
+encoding.ebcdic.decode	5c	290	0			*
+encoding.ebcdic.decode	5d	290	0			)
+encoding.ebcdic.decode	5e	290	0			;
+encoding.ebcdic.decode	5f	290	0			¬
+encoding.ebcdic.decode	60	290	0			-
+encoding.ebcdic.decode	61	290	0			/
+encoding.ebcdic.decode	62	290	0			a
+encoding.ebcdic.decode	63	290	0			b
+encoding.ebcdic.decode	64	290	0			c
+encoding.ebcdic.decode	65	290	0			d
+encoding.ebcdic.decode	66	290	0			e
+encoding.ebcdic.decode	67	290	0			f
+encoding.ebcdic.decode	68	290	0			g
+encoding.ebcdic.decode	69	290	0			h
+encoding.ebcdic.decode	6a	290	0			!INVALID@0
+encoding.ebcdic.decode	6b	290	0			,
+encoding.ebcdic.decode	6c	290	0			%
+encoding.ebcdic.decode	6d	290	0			_
+encoding.ebcdic.decode	6e	290	0			>
+encoding.ebcdic.decode	6f	290	0			?
+encoding.ebcdic.decode	70	290	0			[
+encoding.ebcdic.decode	71	290	0			i
+encoding.ebcdic.decode	72	290	0			j
+encoding.ebcdic.decode	73	290	0			k
+encoding.ebcdic.decode	74	290	0			l
+encoding.ebcdic.decode	75	290	0			m
+encoding.ebcdic.decode	76	290	0			n
+encoding.ebcdic.decode	77	290	0			o
+encoding.ebcdic.decode	78	290	0			p
+encoding.ebcdic.decode	7a	290	0			:
+encoding.ebcdic.decode	7d	290	0			'
+encoding.ebcdic.decode	7e	290	0			=
+encoding.ebcdic.decode	7f	290	0			"
+encoding.ebcdic.decode	80	290	0			]
+encoding.ebcdic.decode	81	290	0			ｱ
+encoding.ebcdic.decode	82	290	0			ｲ
+encoding.ebcdic.decode	83	290	0			ｳ
+encoding.ebcdic.decode	84	290	0			ｴ
+encoding.ebcdic.decode	85	290	0			ｵ
+encoding.ebcdic.decode	86	290	0			ｶ
+encoding.ebcdic.decode	87	290	0			ｷ
+encoding.ebcdic.decode	88	290	0			ｸ
+encoding.ebcdic.decode	89	290	0			ｹ
+encoding.ebcdic.decode	8a	290	0			ｺ
+encoding.ebcdic.decode	8b	290	0			q
+encoding.ebcdic.decode	8c	290	0			ｻ
+encoding.ebcdic.decode	8d	290	0			ｼ
+encoding.ebcdic.decode	8e	290	0			ｽ
+encoding.ebcdic.decode	8f	290	0			ｾ
+encoding.ebcdic.decode	90	290	0			ｿ
+encoding.ebcdic.decode	91	290	0			ﾀ
+encoding.ebcdic.decode	92	290	0			ﾁ
+encoding.ebcdic.decode	93	290	0			ﾂ
+encoding.ebcdic.decode	94	290	0			ﾃ
+encoding.ebcdic.decode	95	290	0			ﾄ
+encoding.ebcdic.decode	96	290	0			ﾅ
+encoding.ebcdic.decode	97	290	0			ﾆ
+encoding.ebcdic.decode	98	290	0			ﾇ
+encoding.ebcdic.decode	99	290	0			ﾈ
+encoding.ebcdic.decode	9a	290	0			ﾉ
+encoding.ebcdic.decode	9b	290	0			r
+encoding.ebcdic.decode	9c	290	0			!INVALID@0
+encoding.ebcdic.decode	9d	290	0			ﾊ
+encoding.ebcdic.decode	9e	290	0			ﾋ
+encoding.ebcdic.decode	9f	290	0			ﾌ
+encoding.ebcdic.decode	a1	290	0			‾
+encoding.ebcdic.decode	a2	290	0			ﾍ
+encoding.ebcdic.decode	a3	290	0			ﾎ
+encoding.ebcdic.decode	a4	290	0			ﾏ
+encoding.ebcdic.decode	a5	290	0			ﾐ
+encoding.ebcdic.decode	a6	290	0			ﾑ
+encoding.ebcdic.decode	a7	290	0			ﾒ
+encoding.ebcdic.decode	a8	290	0			ﾓ
+encoding.ebcdic.decode	a9	290	0			ﾔ
+encoding.ebcdic.decode	aa	290	0			ﾕ
+encoding.ebcdic.decode	ab	290	0			s
+encoding.ebcdic.decode	ac	290	0			ﾖ
+encoding.ebcdic.decode	ad	290	0			ﾗ
+encoding.ebcdic.decode	ae	290	0			ﾘ
+encoding.ebcdic.decode	af	290	0			ﾙ
+encoding.ebcdic.decode	b1	290	0			¢
+encoding.ebcdic.decode	b3	290	0			t
+encoding.ebcdic.decode	b4	290	0			u
+encoding.ebcdic.decode	b5	290	0			v
+encoding.ebcdic.decode	b6	290	0			w
+encoding.ebcdic.decode	b7	290	0			x
+encoding.ebcdic.decode	b8	290	0			y
+encoding.ebcdic.decode	b9	290	0			z
+encoding.ebcdic.decode	ba	290	0			ﾚ
+encoding.ebcdic.decode	bb	290	0			ﾛ
+encoding.ebcdic.decode	bc	290	0			ﾜ
+encoding.ebcdic.decode	be	290	0			ﾞ
+encoding.ebcdic.decode	bf	290	0			ﾟ
+encoding.ebcdic.decode	c0	290	0			{
+encoding.ebcdic.decode	c1	290	0			A
+encoding.ebcdic.decode	c2	290	0			B
+encoding.ebcdic.decode	c3	290	0			C
+encoding.ebcdic.decode	c4	290	0			D
+encoding.ebcdic.decode	c5	290	0			E
+encoding.ebcdic.decode	c6	290	0			F
+encoding.ebcdic.decode	c7	290	0			G
+encoding.ebcdic.decode	c8	290	0			H
+encoding.ebcdic.decode	c9	290	0			I
+encoding.ebcdic.decode	ca	290	0			!INVALID@0
+encoding.ebcdic.decode	cb	290	0			!INVALID@0
+encoding.ebcdic.decode	cc	290	0			!INVALID@0
+encoding.ebcdic.decode	cd	290	0			!INVALID@0
+encoding.ebcdic.decode	ce	290	0			!INVALID@0
+encoding.ebcdic.decode	cf	290	0			!INVALID@0
+encoding.ebcdic.decode	d0	290	0			}
+encoding.ebcdic.decode	d1	290	0			J
+encoding.ebcdic.decode	d2	290	0			K
+encoding.ebcdic.decode	d3	290	0			L
+encoding.ebcdic.decode	d4	290	0			M
+encoding.ebcdic.decode	d5	290	0			N
+encoding.ebcdic.decode	d6	290	0			O
+encoding.ebcdic.decode	d7	290	0			P
+encoding.ebcdic.decode	d8	290	0			Q
+encoding.ebcdic.decode	d9	290	0			R
+encoding.ebcdic.decode	da	290	0			!INVALID@0
+encoding.ebcdic.decode	db	290	0			!INVALID@0
+encoding.ebcdic.decode	dc	290	0			!INVALID@0
+encoding.ebcdic.decode	dd	290	0			!INVALID@0
+encoding.ebcdic.decode	de	290	0			!INVALID@0
+encoding.ebcdic.decode	df	290	0			!INVALID@0
+encoding.ebcdic.decode	e0	290	0			$
+encoding.ebcdic.decode	e1	290	0			!INVALID@0
+encoding.ebcdic.decode	e2	290	0			S
+encoding.ebcdic.decode	e3	290	0			T
+encoding.ebcdic.decode	e4	290	0			U
+encoding.ebcdic.decode	e5	290	0			V
+encoding.ebcdic.decode	e6	290	0			W
+encoding.ebcdic.decode	e7	290	0			X
+encoding.ebcdic.decode	e8	290	0			Y
+encoding.ebcdic.decode	e9	290	0			Z
+encoding.ebcdic.decode	ea	290	0			!INVALID@0
+encoding.ebcdic.decode	eb	290	0			!INVALID@0
+encoding.ebcdic.decode	ec	290	0			!INVALID@0
+encoding.ebcdic.decode	ed	290	0			!INVALID@0
+encoding.ebcdic.decode	ee	290	0			!INVALID@0
+encoding.ebcdic.decode	ef	290	0			!INVALID@0
+encoding.ebcdic.decode	f0	290	0			0
+encoding.ebcdic.decode	f1	290	0			1
+encoding.ebcdic.decode	f2	290	0			2
+encoding.ebcdic.decode	f3	290	0			3
+encoding.ebcdic.decode	f4	290	0			4
+encoding.ebcdic.decode	f5	290	0			5
+encoding.ebcdic.decode	f6	290	0			6
+encoding.ebcdic.decode	f7	290	0			7
+encoding.ebcdic.decode	f8	290	0			8
+encoding.ebcdic.decode	f9	290	0			9
+encoding.ebcdic.decode	fa	290	0			!INVALID@0
+encoding.ebcdic.decode	fb	290	0			!INVALID@0
+encoding.ebcdic.decode	fc	290	0			!INVALID@0
+encoding.ebcdic.decode	fd	290	0			!INVALID@0
+encoding.ebcdic.decode	03	930	0			
+encoding.ebcdic.decode	04	930	0			
+encoding.ebcdic.decode	07	930	0			
+encoding.ebcdic.decode	0a	930	0			
+encoding.ebcdic.decode	19	930	0			
+encoding.ebcdic.decode	1c	930	0			
+encoding.ebcdic.decode	23	930	0			
+encoding.ebcdic.decode	2d	930	0			
+encoding.ebcdic.decode	30	930	0			
+encoding.ebcdic.decode	39	930	0			
+encoding.ebcdic.decode	3b	930	0			
+encoding.ebcdic.decode	3e	930	0			
+encoding.ebcdic.decode	43	930	0			｣
+encoding.ebcdic.decode	44	930	0			､
+encoding.ebcdic.decode	49	930	0			ｩ
+encoding.ebcdic.decode	4b	930	0			.
+encoding.ebcdic.decode	4d	930	0			(
+encoding.ebcdic.decode	4e	930	0			+
+encoding.ebcdic.decode	58	930	0			ｰ
+encoding.ebcdic.decode	5e	930	0			;
+encoding.ebcdic.decode	68	930	0			g
+encoding.ebcdic.decode	6a	930	0			!INVALID@0
+encoding.ebcdic.decode	6b	930	0			,
+encoding.ebcdic.decode	6c	930	0			%
+encoding.ebcdic.decode	6e	930	0			>
+encoding.ebcdic.decode	7d	930	0			'
+encoding.ebcdic.decode	7f	930	0			"
+encoding.ebcdic.decode	82	930	0			ｲ
+encoding.ebcdic.decode	87	930	0			ｷ
+encoding.ebcdic.decode	8c	930	0			ｻ
+encoding.ebcdic.decode	8e	930	0			ｽ
+encoding.ebcdic.decode	90	930	0			ｿ
+encoding.ebcdic.decode	91	930	0			ﾀ
+encoding.ebcdic.decode	92	930	0			ﾁ
+encoding.ebcdic.decode	94	930	0			ﾃ
+encoding.ebcdic.decode	95	930	0			ﾄ
+encoding.ebcdic.decode	97	930	0			ﾆ
+encoding.ebcdic.decode	98	930	0			ﾇ
+encoding.ebcdic.decode	9b	930	0			r
+encoding.ebcdic.decode	9c	930	0			!INVALID@0
+encoding.ebcdic.decode	a6	930	0			ﾑ
+encoding.ebcdic.decode	a7	930	0			ﾒ
+encoding.ebcdic.decode	a9	930	0			ﾔ
+encoding.ebcdic.decode	aa	930	0			ﾕ
+encoding.ebcdic.decode	ab	930	0			s
+encoding.ebcdic.decode	ad	930	0			ﾗ
+encoding.ebcdic.decode	af	930	0			ﾙ
+encoding.ebcdic.decode	b1	930	0			¢
+encoding.ebcdic.decode	b4	930	0			u
+encoding.ebcdic.decode	b6	930	0			w
+encoding.ebcdic.decode	b7	930	0			x
+encoding.ebcdic.decode	ba	930	0			ﾚ
+encoding.ebcdic.decode	be	930	0			ﾞ
+encoding.ebcdic.decode	c5	930	0			E
+encoding.ebcdic.decode	c8	930	0			H
+encoding.ebcdic.decode	ca	930	0			!INVALID@0
+encoding.ebcdic.decode	cc	930	0			!INVALID@0
+encoding.ebcdic.decode	ce	930	0			!INVALID@0
+encoding.ebcdic.decode	d2	930	0			K
+encoding.ebcdic.decode	d3	930	0			L
+encoding.ebcdic.decode	da	930	0			!INVALID@0
+encoding.ebcdic.decode	db	930	0			!INVALID@0
+encoding.ebcdic.decode	dd	930	0			!INVALID@0
+encoding.ebcdic.decode	e5	930	0			V
+encoding.ebcdic.decode	e7	930	0			X
+encoding.ebcdic.decode	ea	930	0			!INVALID@0
+encoding.ebcdic.decode	ec	930	0			!INVALID@0
+encoding.ebcdic.decode	f0	930	0			0
+encoding.ebcdic.decode	f3	930	0			3
+encoding.ebcdic.decode	f8	930	0			8
+encoding.ebcdic.decode	fa	930	0			!INVALID@0
+encoding.ebcdic.decode	fc	930	0			!INVALID@0
+encoding.ebcdic.encode	　	930	0			0e40400f
+encoding.ebcdic.decode	0e7ffe0f	930	0			
+encoding.ebcdic.encode		930	0			0e7ffe0f
+encoding.ebcdic.decode	0e60ce0f	930	0			經
+encoding.ebcdic.encode	經	930	0			0e60ce0f
+encoding.ebcdic.decode	0e60a80f	930	0			粳
+encoding.ebcdic.encode	粳	930	0			0e60a80f
+encoding.ebcdic.decode	0e6d9b0f	930	0			
+encoding.ebcdic.encode		930	0			0e6d9b0f
+encoding.ebcdic.decode	0e67e00f	930	0			鵤
+encoding.ebcdic.encode	鵤	930	0			0e67e00f
+encoding.ebcdic.decode	0e6f600f	930	0			
+encoding.ebcdic.encode		930	0			0e6f600f
+encoding.ebcdic.decode	0e448f0f	930	0			せ
+encoding.ebcdic.encode	せ	930	0			0e448f0f
+encoding.ebcdic.decode	0e63eb0f	930	0			諢
+encoding.ebcdic.encode	諢	930	0			0e63eb0f
+encoding.ebcdic.decode	0e4ef40f	930	0			輩
+encoding.ebcdic.encode	輩	930	0			0e4ef40f
+encoding.ebcdic.decode	0e65730f	930	0			酳
+encoding.ebcdic.encode	酳	930	0			0e65730f
+encoding.ebcdic.decode	0e537e0f	930	0			癖
+encoding.ebcdic.encode	癖	930	0			0e537e0f
+encoding.ebcdic.decode	0e7e5a0f	930	0			
+encoding.ebcdic.encode		930	0			0e7e5a0f
+encoding.ebcdic.decode	0e79500f	930	0			
+encoding.ebcdic.encode		930	0			0e79500f
+encoding.ebcdic.decode	0e4cd50f	930	0			驚
+encoding.ebcdic.encode	驚	930	0			0e4cd50f
+encoding.ebcdic.decode	0e75560f	930	0			
+encoding.ebcdic.encode		930	0			0e75560f
+encoding.ebcdic.decode	0e594d0f	930	0			將
+encoding.ebcdic.encode	將	930	0			0e594d0f
+encoding.ebcdic.decode	0e46480f	930	0			豊
+encoding.ebcdic.encode	豊	930	0			0e46480f
+encoding.ebcdic.decode	0e57c70f	930	0			哢
+encoding.ebcdic.encode	哢	930	0			0e57c70f
+encoding.ebcdic.decode	0e726d0f	930	0			
+encoding.ebcdic.encode		930	0			0e726d0f
+encoding.ebcdic.decode	0e419b0f	930	0			ъ
+encoding.ebcdic.encode	ъ	930	0			0e419b0f
+encoding.ebcdic.decode	0e57630f	930	0			匇
+encoding.ebcdic.encode	匇	930	0			0e57630f
+encoding.ebcdic.decode	0e6fef0f	930	0			
+encoding.ebcdic.encode		930	0			0e6fef0f
+encoding.ebcdic.decode	0e52710f	930	0			溢
+encoding.ebcdic.encode	溢	930	0			0e52710f
+encoding.ebcdic.decode	0e7e720f	930	0			
+encoding.ebcdic.encode		930	0			0e7e720f
+encoding.ebcdic.decode	0e61f80f	930	0			茁
+encoding.ebcdic.encode	茁	930	0			0e61f80f
+encoding.ebcdic.decode	0e43c60f	930	0			ジ
+encoding.ebcdic.encode	ジ	930	0			0e43c60f
+encoding.ebcdic.decode	0e7e750f	930	0			
+encoding.ebcdic.encode		930	0			0e7e750f
+encoding.ebcdic.decode	0e5b9a0f	930	0			杲
+encoding.ebcdic.encode	杲	930	0			0e5b9a0f
+encoding.ebcdic.decode	0e7be40f	930	0			
+encoding.ebcdic.encode		930	0			0e7be40f
+encoding.ebcdic.decode	0e7a410f	930	0			
+encoding.ebcdic.encode		930	0			0e7a410f
+encoding.ebcdic.decode	0e618c0f	930	0			聒
+encoding.ebcdic.encode	聒	930	0			0e618c0f
+encoding.ebcdic.decode	0e7edf0f	930	0			
+encoding.ebcdic.encode		930	0			0e7edf0f
+encoding.ebcdic.decode	0e4dcd0f	930	0			彩
+encoding.ebcdic.encode	彩	930	0			0e4dcd0f
+encoding.ebcdic.decode	0e7a6c0f	930	0			
+encoding.ebcdic.encode		930	0			0e7a6c0f
+encoding.ebcdic.decode	0e67ac0f	930	0			鯲
+encoding.ebcdic.encode	鯲	930	0			0e67ac0f
+encoding.ebcdic.decode	0e4e9e0f	930	0			迪
+encoding.ebcdic.encode	迪	930	0			0e4e9e0f
+encoding.ebcdic.decode	0e58810f	930	0			塒
+encoding.ebcdic.encode	塒	930	0			0e58810f
+encoding.ebcdic.decode	0e4ac70f	930	0			筆
+encoding.ebcdic.encode	筆	930	0			0e4ac70f
+encoding.ebcdic.decode	0e654c0f	930	0			遒
+encoding.ebcdic.encode	遒	930	0			0e654c0f
+encoding.ebcdic.decode	0e6cf60f	930	0			
+encoding.ebcdic.encode		930	0			0e6cf60f
+encoding.ebcdic.decode	0e7a9f0f	930	0			
+encoding.ebcdic.encode		930	0			0e7a9f0f
+encoding.ebcdic.decode	0e666c0f	930	0			陝
+encoding.ebcdic.encode	陝	930	0			0e666c0f
+encoding.ebcdic.decode	02	939	0			
+encoding.ebcdic.decode	04	939	0			
+encoding.ebcdic.decode	06	939	0			
+encoding.ebcdic.decode	08	939	0			
+encoding.ebcdic.decode	0c	939	0			
+encoding.ebcdic.decode	11	939	0			
+encoding.ebcdic.decode	12	939	0			
+encoding.ebcdic.decode	19	939	0			
+encoding.ebcdic.decode	1c	939	0			
+encoding.ebcdic.decode	1d	939	0			
+encoding.ebcdic.decode	20	939	0			
+encoding.ebcdic.decode	22	939	0			
+encoding.ebcdic.decode	2b	939	0			
+encoding.ebcdic.decode	2d	939	0			
+encoding.ebcdic.decode	2e	939	0			
+encoding.ebcdic.decode	2f	939	0			
+encoding.ebcdic.decode	36	939	0			
+encoding.ebcdic.decode	37	939	0			
+encoding.ebcdic.decode	38	939	0			
+encoding.ebcdic.decode	39	939	0			
+encoding.ebcdic.decode	3a	939	0			
+encoding.ebcdic.decode	3c	939	0			
+encoding.ebcdic.decode	3e	939	0			
+encoding.ebcdic.decode	41	939	0			!INVALID@0
+encoding.ebcdic.decode	42	939	0			｡
+encoding.ebcdic.decode	43	939	0			｢
+encoding.ebcdic.decode	45	939	0			､
+encoding.ebcdic.decode	46	939	0			･
+encoding.ebcdic.decode	48	939	0			ｧ
+encoding.ebcdic.decode	4b	939	0			.
+encoding.ebcdic.decode	51	939	0			ｩ
+encoding.ebcdic.decode	53	939	0			ｫ
+encoding.ebcdic.decode	55	939	0			ｭ
+encoding.ebcdic.decode	5b	939	0			$
+encoding.ebcdic.decode	5c	939	0			*
+encoding.ebcdic.decode	66	939	0			ｶ
+encoding.ebcdic.decode	69	939	0			ｹ
+encoding.ebcdic.decode	6a	939	0			!INVALID@0
+encoding.ebcdic.decode	6b	939	0			,
+encoding.ebcdic.decode	6c	939	0			%
+encoding.ebcdic.decode	6d	939	0			_
+encoding.ebcdic.decode	76	939	0			ﾀ
+encoding.ebcdic.decode	7f	939	0			"
+encoding.ebcdic.decode	81	939	0			a
+encoding.ebcdic.decode	88	939	0			h
+encoding.ebcdic.decode	89	939	0			i
+encoding.ebcdic.decode	8b	939	0			ﾄ
+encoding.ebcdic.decode	8c	939	0			ﾅ
+encoding.ebcdic.decode	8e	939	0			ﾇ
+encoding.ebcdic.decode	91	939	0			j
+encoding.ebcdic.decode	97	939	0			p
+encoding.ebcdic.decode	9b	939	0			ﾊ
+encoding.ebcdic.decode	9c	939	0			ﾋ
+encoding.ebcdic.decode	9e	939	0			ﾍ
+encoding.ebcdic.decode	a0	939	0			‾
+encoding.ebcdic.decode	a4	939	0			u
+encoding.ebcdic.decode	a6	939	0			w
+encoding.ebcdic.decode	a9	939	0			z
+encoding.ebcdic.decode	aa	939	0			ﾏ
+encoding.ebcdic.decode	ab	939	0			ﾐ
+encoding.ebcdic.decode	ac	939	0			ﾑ
+encoding.ebcdic.decode	b3	939	0			ﾔ
+encoding.ebcdic.decode	b7	939	0			ﾘ
+encoding.ebcdic.decode	b9	939	0			ﾚ
+encoding.ebcdic.decode	ba	939	0			ﾛ
+encoding.ebcdic.decode	be	939	0			ﾞ
+encoding.ebcdic.decode	c0	939	0			{
+encoding.ebcdic.decode	c4	939	0			D
+encoding.ebcdic.decode	c5	939	0			E
+encoding.ebcdic.decode	c6	939	0			F
+encoding.ebcdic.decode	ca	939	0			!INVALID@0
+encoding.ebcdic.decode	cd	939	0			!INVALID@0
+encoding.ebcdic.decode	ce	939	0			!INVALID@0
+encoding.ebcdic.decode	cf	939	0			!INVALID@0
+encoding.ebcdic.decode	d0	939	0			}
+encoding.ebcdic.decode	d2	939	0			K
+encoding.ebcdic.decode	d5	939	0			N
+encoding.ebcdic.decode	d8	939	0			Q
+encoding.ebcdic.decode	d9	939	0			R
+encoding.ebcdic.decode	dd	939	0			!INVALID@0
+encoding.ebcdic.decode	de	939	0			!INVALID@0
+encoding.ebcdic.decode	df	939	0			!INVALID@0
+encoding.ebcdic.decode	e1	939	0			!INVALID@0
+encoding.ebcdic.decode	e6	939	0			W
+encoding.ebcdic.decode	e8	939	0			Y
+encoding.ebcdic.decode	ef	939	0			!INVALID@0
+encoding.ebcdic.decode	f7	939	0			7
+encoding.ebcdic.decode	f8	939	0			8
+encoding.ebcdic.decode	fc	939	0			!INVALID@0
+encoding.ebcdic.decode	fd	939	0			!INVALID@0
+encoding.ebcdic.encode	　	939	0			0e40400f
+encoding.ebcdic.decode	0e7ffe0f	939	0			
+encoding.ebcdic.encode		939	0			0e7ffe0f
+encoding.ebcdic.decode	0e60ce0f	939	0			經
+encoding.ebcdic.encode	經	939	0			0e60ce0f
+encoding.ebcdic.decode	0e56cd0f	939	0			兢
+encoding.ebcdic.encode	兢	939	0			0e56cd0f
+encoding.ebcdic.decode	0e47700f	939	0			何
+encoding.ebcdic.encode	何	939	0			0e47700f
+encoding.ebcdic.decode	0e4ca00f	939	0			腹
+encoding.ebcdic.encode	腹	939	0			0e4ca00f
+encoding.ebcdic.decode	0e5a460f	939	0			恷
+encoding.ebcdic.encode	恷	939	0			0e5a460f
+encoding.ebcdic.decode	0e4ec60f	939	0			塑
+encoding.ebcdic.encode	塑	939	0			0e4ec60f
+encoding.ebcdic.decode	0e65810f	939	0			釋
+encoding.ebcdic.encode	釋	939	0			0e65810f
+encoding.ebcdic.decode	0e6bab0f	939	0			
+encoding.ebcdic.encode		939	0			0e6bab0f
+encoding.ebcdic.decode	0e56d40f	939	0			囘
+encoding.ebcdic.encode	囘	939	0			0e56d40f
+encoding.ebcdic.decode	0e52440f	939	0			寔
+encoding.ebcdic.encode	寔	939	0			0e52440f
+encoding.ebcdic.decode	0e52cb0f	939	0			魁
+encoding.ebcdic.encode	魁	939	0			0e52cb0f
+encoding.ebcdic.decode	0e45bc0f	939	0			利
+encoding.ebcdic.encode	利	939	0			0e45bc0f
+encoding.ebcdic.decode	0e46700f	939	0			者
+encoding.ebcdic.encode	者	939	0			0e46700f
+encoding.ebcdic.decode	0e657e0f	939	0			醺
+encoding.ebcdic.encode	醺	939	0			0e657e0f
+encoding.ebcdic.decode	0e7c950f	939	0			
+encoding.ebcdic.encode		939	0			0e7c950f
+encoding.ebcdic.decode	0e529f0f	939	0			琶
+encoding.ebcdic.encode	琶	939	0			0e529f0f
+encoding.ebcdic.decode	0e57b20f	939	0			咢
+encoding.ebcdic.encode	咢	939	0			0e57b20f
+encoding.ebcdic.decode	0e529a0f	939	0			腿
+encoding.ebcdic.encode	腿	939	0			0e529a0f
+encoding.ebcdic.decode	0e59fb0f	939	0			怫
+encoding.ebcdic.encode	怫	939	0			0e59fb0f
+encoding.ebcdic.decode	0e6b800f	939	0			
+encoding.ebcdic.encode		939	0			0e6b800f
+encoding.ebcdic.decode	0e67cc0f	939	0			鴃
+encoding.ebcdic.encode	鴃	939	0			0e67cc0f
+encoding.ebcdic.decode	0e44dd0f	939	0			ゞ
+encoding.ebcdic.encode	ゞ	939	0			0e44dd0f
+encoding.ebcdic.decode	0e6c7e0f	939	0			
+encoding.ebcdic.encode		939	0			0e6c7e0f
+encoding.ebcdic.decode	0e7ea70f	939	0			
+encoding.ebcdic.encode		939	0			0e7ea70f
+encoding.ebcdic.decode	0e7d8b0f	939	0			
+encoding.ebcdic.encode		939	0			0e7d8b0f
+encoding.ebcdic.decode	0e4d960f	939	0			机
+encoding.ebcdic.encode	机	939	0			0e4d960f
+encoding.ebcdic.decode	0e7ab00f	939	0			
+encoding.ebcdic.encode		939	0			0e7ab00f
+encoding.ebcdic.decode	0e6fcb0f	939	0			
+encoding.ebcdic.encode		939	0			0e6fcb0f
+encoding.ebcdic.decode	0e55a50f	939	0			罷
+encoding.ebcdic.encode	罷	939	0			0e55a50f
+encoding.ebcdic.decode	0e59eb0f	939	0			忻
+encoding.ebcdic.encode	忻	939	0			0e59eb0f
+encoding.ebcdic.decode	0e4ba30f	939	0			飲
+encoding.ebcdic.encode	飲	939	0			0e4ba30f
+encoding.ebcdic.decode	0e4b600f	939	0			寸
+encoding.ebcdic.encode	寸	939	0			0e4b600f
+encoding.ebcdic.decode	0e4ba70f	939	0			禎
+encoding.ebcdic.encode	禎	939	0			0e4ba70f
+encoding.ebcdic.decode	0e55790f	939	0			罵
+encoding.ebcdic.encode	罵	939	0			0e55790f
+encoding.ebcdic.decode	0e66870f	939	0			雜
+encoding.ebcdic.encode	雜	939	0			0e66870f
+encoding.ebcdic.decode	0e7b430f	939	0			
+encoding.ebcdic.encode		939	0			0e7b430f
+encoding.ebcdic.decode	0e6ea30f	939	0			
+encoding.ebcdic.encode		939	0			0e6ea30f
+encoding.ebcdic.decode	0e50770f	939	0			壺
+encoding.ebcdic.encode	壺	939	0			0e50770f
+encoding.ebcdic.decode	0e5f670f	939	0			癶
+encoding.ebcdic.encode	癶	939	0			0e5f670f
+encoding.ebcdic.decode	0e799a0f	939	0			
+encoding.ebcdic.encode		939	0			0e799a0f
+encoding.ebcdic.decode	0e45420f	939	0			二
+encoding.ebcdic.encode	二	939	0			0e45420f
+encoding.ebcdic.decode	02	1390	0			
+encoding.ebcdic.decode	04	1390	0			
+encoding.ebcdic.decode	09	1390	0			
+encoding.ebcdic.decode	10	1390	0			
+encoding.ebcdic.decode	13	1390	0			
+encoding.ebcdic.decode	14	1390	0			
+encoding.ebcdic.decode	17	1390	0			
+encoding.ebcdic.decode	18	1390	0			
+encoding.ebcdic.decode	1b	1390	0			
+encoding.ebcdic.decode	1c	1390	0			
+encoding.ebcdic.decode	20	1390	0			
+encoding.ebcdic.decode	28	1390	0			
+encoding.ebcdic.decode	2b	1390	0			
+encoding.ebcdic.decode	2c	1390	0			
+encoding.ebcdic.decode	31	1390	0			
+encoding.ebcdic.decode	36	1390	0			
+encoding.ebcdic.decode	37	1390	0			
+encoding.ebcdic.decode	38	1390	0			
+encoding.ebcdic.decode	3c	1390	0			
+encoding.ebcdic.decode	3e	1390	0			
+encoding.ebcdic.decode	41	1390	0			｡
+encoding.ebcdic.decode	43	1390	0			｣
+encoding.ebcdic.decode	44	1390	0			､
+encoding.ebcdic.decode	47	1390	0			ｧ
+encoding.ebcdic.decode	49	1390	0			ｩ
+encoding.ebcdic.decode	50	1390	0			&
+encoding.ebcdic.decode	56	1390	0			ｯ
+encoding.ebcdic.decode	58	1390	0			ｰ
+encoding.ebcdic.decode	5c	1390	0			*
+encoding.ebcdic.decode	5f	1390	0			¬
+encoding.ebcdic.decode	61	1390	0			/
+encoding.ebcdic.decode	65	1390	0			d
+encoding.ebcdic.decode	67	1390	0			f
+encoding.ebcdic.decode	69	1390	0			h
+encoding.ebcdic.decode	6c	1390	0			%
+encoding.ebcdic.decode	71	1390	0			i
+encoding.ebcdic.decode	77	1390	0			o
+encoding.ebcdic.decode	7a	1390	0			:
+encoding.ebcdic.decode	7e	1390	0			=
+encoding.ebcdic.decode	7f	1390	0			"
+encoding.ebcdic.decode	82	1390	0			ｲ
+encoding.ebcdic.decode	85	1390	0			ｵ
+encoding.ebcdic.decode	86	1390	0			ｶ
+encoding.ebcdic.decode	87	1390	0			ｷ
+encoding.ebcdic.decode	8e	1390	0			ｽ
+encoding.ebcdic.decode	90	1390	0			ｿ
+encoding.ebcdic.decode	91	1390	0			ﾀ
+encoding.ebcdic.decode	96	1390	0			ﾅ
+encoding.ebcdic.decode	a1	1390	0			‾
+encoding.ebcdic.decode	a2	1390	0			ﾍ
+encoding.ebcdic.decode	a3	1390	0			ﾎ
+encoding.ebcdic.decode	a5	1390	0			ﾐ
+encoding.ebcdic.decode	a6	1390	0			ﾑ
+encoding.ebcdic.decode	a7	1390	0			ﾒ
+encoding.ebcdic.decode	aa	1390	0			ﾕ
+encoding.ebcdic.decode	ab	1390	0			s
+encoding.ebcdic.decode	ae	1390	0			ﾘ
+encoding.ebcdic.decode	b4	1390	0			u
+encoding.ebcdic.decode	b5	1390	0			v
+encoding.ebcdic.decode	b6	1390	0			w
+encoding.ebcdic.decode	b7	1390	0			x
+encoding.ebcdic.decode	ba	1390	0			ﾚ
+encoding.ebcdic.decode	be	1390	0			ﾞ
+encoding.ebcdic.decode	c0	1390	0			{
+encoding.ebcdic.decode	c1	1390	0			A
+encoding.ebcdic.decode	c2	1390	0			B
+encoding.ebcdic.decode	c3	1390	0			C
+encoding.ebcdic.decode	c4	1390	0			D
+encoding.ebcdic.decode	c6	1390	0			F
+encoding.ebcdic.decode	c8	1390	0			H
+encoding.ebcdic.decode	c9	1390	0			I
+encoding.ebcdic.decode	ca	1390	0			!INVALID@0
+encoding.ebcdic.decode	d1	1390	0			J
+encoding.ebcdic.decode	d7	1390	0			P
+encoding.ebcdic.decode	d8	1390	0			Q
+encoding.ebcdic.decode	dc	1390	0			!INVALID@0
+encoding.ebcdic.decode	de	1390	0			!INVALID@0
+encoding.ebcdic.decode	df	1390	0			!INVALID@0
+encoding.ebcdic.decode	e3	1390	0			T
+encoding.ebcdic.decode	e5	1390	0			V
+encoding.ebcdic.decode	ea	1390	0			!INVALID@0
+encoding.ebcdic.decode	ee	1390	0			!INVALID@0
+encoding.ebcdic.decode	f1	1390	0			1
+encoding.ebcdic.decode	fd	1390	0			!INVALID@0
+encoding.ebcdic.encode	　	1390	0			0e40400f
+encoding.ebcdic.decode	0eeccd0f	1390	0			˥˩
+encoding.ebcdic.encode	˥˩	1390	0			0eeccd0f
+encoding.ebcdic.decode	0e7cf00f	1390	0			
+encoding.ebcdic.encode		1390	0			0e7cf00f
+encoding.ebcdic.decode	0ec0b70f	1390	0			晾
+encoding.ebcdic.encode	晾	1390	0			0ec0b70f
+encoding.ebcdic.decode	0e89460f	1390	0			
+encoding.ebcdic.encode		1390	0			0e89460f
+encoding.ebcdic.decode	0e69750f	1390	0			
+encoding.ebcdic.encode		1390	0			0e69750f
+encoding.ebcdic.decode	0ed0480f	1390	0			醡
+encoding.ebcdic.encode	醡	1390	0			0ed0480f
+encoding.ebcdic.decode	0e4bbf0f	1390	0			乱
+encoding.ebcdic.encode	乱	1390	0			0e4bbf0f
+encoding.ebcdic.decode	0e66940f	1390	0			霤
+encoding.ebcdic.encode	霤	1390	0			0e66940f
+encoding.ebcdic.decode	0e47f80f	1390	0			寛
+encoding.ebcdic.encode	寛	1390	0			0e47f80f
+encoding.ebcdic.decode	0e4f610f	1390	0			拒
+encoding.ebcdic.encode	拒	1390	0			0e4f610f
+encoding.ebcdic.decode	0e4dab0f	1390	0			旗
+encoding.ebcdic.encode	旗	1390	0			0e4dab0f
+encoding.ebcdic.decode	0e62dc0f	1390	0			蚯
+encoding.ebcdic.encode	蚯	1390	0			0e62dc0f
+encoding.ebcdic.decode	0e84b80f	1390	0			
+encoding.ebcdic.encode		1390	0			0e84b80f
+encoding.ebcdic.decode	0eb3cb0f	1390	0			㚑
+encoding.ebcdic.encode	㚑	1390	0			0eb3cb0f
+encoding.ebcdic.decode	0e59eb0f	1390	0			忻
+encoding.ebcdic.encode	忻	1390	0			0e59eb0f
+encoding.ebcdic.decode	0e6a470f	1390	0			
+encoding.ebcdic.encode		1390	0			0e6a470f
+encoding.ebcdic.decode	0ec28d0f	1390	0			毡
+encoding.ebcdic.encode	毡	1390	0			0ec28d0f
+encoding.ebcdic.decode	0e85740f	1390	0			
+encoding.ebcdic.encode		1390	0			0e85740f
+encoding.ebcdic.decode	0ec79d0f	1390	0			稞
+encoding.ebcdic.encode	稞	1390	0			0ec79d0f
+encoding.ebcdic.decode	0e80f60f	1390	0			
+encoding.ebcdic.encode		1390	0			0e80f60f
+encoding.ebcdic.decode	0ed2c20f	1390	0			饇
+encoding.ebcdic.encode	饇	1390	0			0ed2c20f
+encoding.ebcdic.decode	0e85ad0f	1390	0			
+encoding.ebcdic.encode		1390	0			0e85ad0f
+encoding.ebcdic.decode	0ec17f0f	1390	0			棐
+encoding.ebcdic.encode	棐	1390	0			0ec17f0f
+encoding.ebcdic.decode	0e46df0f	1390	0			越
+encoding.ebcdic.encode	越	1390	0			0e46df0f
+encoding.ebcdic.decode	0e6cd30f	1390	0			
+encoding.ebcdic.encode		1390	0			0e6cd30f
+encoding.ebcdic.decode	0e748c0f	1390	0			
+encoding.ebcdic.encode		1390	0			0e748c0f
+encoding.ebcdic.decode	0e74850f	1390	0			
+encoding.ebcdic.encode		1390	0			0e74850f
+encoding.ebcdic.decode	0e51460f	1390	0			冶
+encoding.ebcdic.encode	冶	1390	0			0e51460f
+encoding.ebcdic.decode	0ec2430f	1390	0			櫈
+encoding.ebcdic.encode	櫈	1390	0			0ec2430f
+encoding.ebcdic.decode	0e43720f	1390	0			Å
+encoding.ebcdic.encode	Å	1390	0			0e43720f
+encoding.ebcdic.decode	0ec2440f	1390	0			櫉
+encoding.ebcdic.encode	櫉	1390	0			0ec2440f
+encoding.ebcdic.decode	0eda6c0f	1390	0			қ
+encoding.ebcdic.encode	қ	1390	0			0eda6c0f
+encoding.ebcdic.decode	0e75ed0f	1390	0			
+encoding.ebcdic.encode		1390	0			0e75ed0f
+encoding.ebcdic.decode	0e4dfa0f	1390	0			羅
+encoding.ebcdic.encode	羅	1390	0			0e4dfa0f
+encoding.ebcdic.decode	0e784c0f	1390	0			
+encoding.ebcdic.encode		1390	0			0e784c0f
+encoding.ebcdic.decode	0e62e00f	1390	0			蛉
+encoding.ebcdic.encode	蛉	1390	0			0e62e00f
+encoding.ebcdic.decode	0e63cd0f	1390	0			詒
+encoding.ebcdic.encode	詒	1390	0			0e63cd0f
+encoding.ebcdic.decode	0ebba70f	1390	0			垕
+encoding.ebcdic.encode	垕	1390	0			0ebba70f
+encoding.ebcdic.decode	0e566a0f	1390	0			伹
+encoding.ebcdic.encode	伹	1390	0			0e566a0f
+encoding.ebcdic.decode	0e47b50f	1390	0			量
+encoding.ebcdic.encode	量	1390	0			0e47b50f
+encoding.ebcdic.decode	0e52fe0f	1390	0			狸
+encoding.ebcdic.encode	狸	1390	0			0e52fe0f
+encoding.ebcdic.decode	0e80c20f	1390	0			
+encoding.ebcdic.encode		1390	0			0e80c20f
+encoding.ebcdic.decode	04	1399	0			
+encoding.ebcdic.decode	07	1399	0			
+encoding.ebcdic.decode	08	1399	0			
+encoding.ebcdic.decode	09	1399	0			
+encoding.ebcdic.decode	0b	1399	0			
+encoding.ebcdic.decode	0c	1399	0			
+encoding.ebcdic.decode	10	1399	0			
+encoding.ebcdic.decode	12	1399	0			
+encoding.ebcdic.decode	15	1399	0			
+encoding.ebcdic.decode	19	1399	0			
+encoding.ebcdic.decode	1a	1399	0			
+encoding.ebcdic.decode	1c	1399	0			
+encoding.ebcdic.decode	1d	1399	0			
+encoding.ebcdic.decode	1f	1399	0			
+encoding.ebcdic.decode	24	1399	0			
+encoding.ebcdic.decode	28	1399	0			
+encoding.ebcdic.decode	2b	1399	0			
+encoding.ebcdic.decode	2f	1399	0			
+encoding.ebcdic.decode	36	1399	0			
+encoding.ebcdic.decode	37	1399	0			
+encoding.ebcdic.decode	38	1399	0			
+encoding.ebcdic.decode	3b	1399	0			
+encoding.ebcdic.decode	3c	1399	0			
+encoding.ebcdic.decode	42	1399	0			｡
+encoding.ebcdic.decode	4a	1399	0			¢
+encoding.ebcdic.decode	4b	1399	0			.
+encoding.ebcdic.decode	4c	1399	0			<
+encoding.ebcdic.decode	4d	1399	0			(
+encoding.ebcdic.decode	51	1399	0			ｩ
+encoding.ebcdic.decode	52	1399	0			ｪ
+encoding.ebcdic.decode	55	1399	0			ｭ
+encoding.ebcdic.decode	56	1399	0			ｮ
+encoding.ebcdic.decode	5c	1399	0			*
+encoding.ebcdic.decode	62	1399	0			ｲ
+encoding.ebcdic.decode	67	1399	0			ｷ
+encoding.ebcdic.decode	6c	1399	0			%
+encoding.ebcdic.decode	77	1399	0			ﾁ
+encoding.ebcdic.decode	7d	1399	0			'
+encoding.ebcdic.decode	84	1399	0			d
+encoding.ebcdic.decode	88	1399	0			h
+encoding.ebcdic.decode	8b	1399	0			ﾄ
+encoding.ebcdic.decode	91	1399	0			j
+encoding.ebcdic.decode	92	1399	0			k
+encoding.ebcdic.decode	93	1399	0			l
+encoding.ebcdic.decode	96	1399	0			o
+encoding.ebcdic.decode	97	1399	0			p
+encoding.ebcdic.decode	98	1399	0			q
+encoding.ebcdic.decode	9a	1399	0			ﾉ
+encoding.ebcdic.decode	9d	1399	0			ﾌ
+encoding.ebcdic.decode	9f	1399	0			ﾎ
+encoding.ebcdic.decode	a5	1399	0			v
+encoding.ebcdic.decode	a6	1399	0			w
+encoding.ebcdic.decode	aa	1399	0			ﾏ
+encoding.ebcdic.decode	ad	1399	0			[
+encoding.ebcdic.decode	ae	1399	0			ﾒ
+encoding.ebcdic.decode	af	1399	0			ﾓ
+encoding.ebcdic.decode	b1	1399	0			£
+encoding.ebcdic.decode	b3	1399	0			ﾔ
+encoding.ebcdic.decode	b6	1399	0			ﾗ
+encoding.ebcdic.decode	b7	1399	0			ﾘ
+encoding.ebcdic.decode	c1	1399	0			A
+encoding.ebcdic.decode	c5	1399	0			E
+encoding.ebcdic.decode	c6	1399	0			F
+encoding.ebcdic.decode	c8	1399	0			H
+encoding.ebcdic.decode	ce	1399	0			!INVALID@0
+encoding.ebcdic.decode	d0	1399	0			}
+encoding.ebcdic.decode	d2	1399	0			K
+encoding.ebcdic.decode	d7	1399	0			P
+encoding.ebcdic.decode	da	1399	0			!INVALID@0
+encoding.ebcdic.decode	dc	1399	0			!INVALID@0
+encoding.ebcdic.decode	dd	1399	0			!INVALID@0
+encoding.ebcdic.decode	e2	1399	0			S
+encoding.ebcdic.decode	e3	1399	0			T
+encoding.ebcdic.decode	e6	1399	0			W
+encoding.ebcdic.decode	eb	1399	0			!INVALID@0
+encoding.ebcdic.decode	f0	1399	0			0
+encoding.ebcdic.decode	f2	1399	0			2
+encoding.ebcdic.decode	f3	1399	0			3
+encoding.ebcdic.decode	f6	1399	0			6
+encoding.ebcdic.decode	f7	1399	0			7
+encoding.ebcdic.decode	fb	1399	0			!INVALID@0
+encoding.ebcdic.encode	　	1399	0			0e40400f
+encoding.ebcdic.decode	0eeccd0f	1399	0			˥˩
+encoding.ebcdic.encode	˥˩	1399	0			0eeccd0f
+encoding.ebcdic.decode	0e7cf00f	1399	0			
+encoding.ebcdic.encode		1399	0			0e7cf00f
+encoding.ebcdic.decode	0e6b700f	1399	0			
+encoding.ebcdic.encode		1399	0			0e6b700f
+encoding.ebcdic.decode	0e62bf0f	1399	0			薹
+encoding.ebcdic.encode	薹	1399	0			0e62bf0f
+encoding.ebcdic.decode	0e545b0f	1399	0			碗
+encoding.ebcdic.encode	碗	1399	0			0e545b0f
+encoding.ebcdic.decode	0ebfb00f	1399	0			掮
+encoding.ebcdic.encode	掮	1399	0			0ebfb00f
+encoding.ebcdic.decode	0ee8e80f	1399	0			㎋
+encoding.ebcdic.encode	㎋	1399	0			0ee8e80f
+encoding.ebcdic.decode	0ece500f	1399	0			豘
+encoding.ebcdic.encode	豘	1399	0			0ece500f
+encoding.ebcdic.decode	0ed9990f	1399	0			ώ
+encoding.ebcdic.encode	ώ	1399	0			0ed9990f
+encoding.ebcdic.decode	0ee0680f	1399	0			≶
+encoding.ebcdic.encode	≶	1399	0			0ee0680f
+encoding.ebcdic.decode	0eb5500f	1399	0			涫
+encoding.ebcdic.encode	涫	1399	0			0eb5500f
+encoding.ebcdic.decode	0eda440f	1399	0			Ѫ
+encoding.ebcdic.encode	Ѫ	1399	0			0eda440f
+encoding.ebcdic.decode	0ebf920f	1399	0			捎
+encoding.ebcdic.encode	捎	1399	0			0ebf920f
+encoding.ebcdic.decode	0e49790f	1399	0			養
+encoding.ebcdic.encode	養	1399	0			0e49790f
+encoding.ebcdic.decode	0ebc6a0f	1399	0			奼
+encoding.ebcdic.encode	奼	1399	0			0ebc6a0f
+encoding.ebcdic.decode	0ed14e0f	1399	0			鏌
+encoding.ebcdic.encode	鏌	1399	0			0ed14e0f
+encoding.ebcdic.decode	0ec0f90f	1399	0			枼
+encoding.ebcdic.encode	枼	1399	0			0ec0f90f
+encoding.ebcdic.decode	0eb76e0f	1399	0			鏱
+encoding.ebcdic.encode	鏱	1399	0			0eb76e0f
+encoding.ebcdic.decode	0e61920f	1399	0			聲
+encoding.ebcdic.encode	聲	1399	0			0e61920f
+encoding.ebcdic.decode	0ec1ae0f	1399	0			楲
+encoding.ebcdic.encode	楲	1399	0			0ec1ae0f
+encoding.ebcdic.decode	0e4be80f	1399	0			兄
+encoding.ebcdic.encode	兄	1399	0			0e4be80f
+encoding.ebcdic.decode	0ec2b70f	1399	0			汸
+encoding.ebcdic.encode	汸	1399	0			0ec2b70f
+encoding.ebcdic.decode	0e6b8d0f	1399	0			
+encoding.ebcdic.encode		1399	0			0e6b8d0f
+encoding.ebcdic.decode	0e68470f	1399	0			麋
+encoding.ebcdic.encode	麋	1399	0			0e68470f
+encoding.ebcdic.decode	0e65710f	1399	0			酥
+encoding.ebcdic.encode	酥	1399	0			0e65710f
+encoding.ebcdic.decode	0e85ae0f	1399	0			
+encoding.ebcdic.encode		1399	0			0e85ae0f
+encoding.ebcdic.decode	0e45b90f	1399	0			気
+encoding.ebcdic.encode	気	1399	0			0e45b90f
+encoding.ebcdic.decode	0e5ef10f	1399	0			疔
+encoding.ebcdic.encode	疔	1399	0			0e5ef10f
+encoding.ebcdic.decode	0e56660f	1399	0			伃
+encoding.ebcdic.encode	伃	1399	0			0e56660f
+encoding.ebcdic.decode	0e66430f	1399	0			鑽
+encoding.ebcdic.encode	鑽	1399	0			0e66430f
+encoding.ebcdic.decode	0ebec40f	1399	0			愓
+encoding.ebcdic.encode	愓	1399	0			0ebec40f
+encoding.ebcdic.decode	0e748d0f	1399	0			
+encoding.ebcdic.encode		1399	0			0e748d0f
+encoding.ebcdic.decode	0ecc5f0f	1399	0			蛽
+encoding.ebcdic.encode	蛽	1399	0			0ecc5f0f
+encoding.ebcdic.decode	0e5dc30f	1399	0			潘
+encoding.ebcdic.encode	潘	1399	0			0e5dc30f
+encoding.ebcdic.decode	0e5d4f0f	1399	0			泝
+encoding.ebcdic.encode	泝	1399	0			0e5d4f0f
+encoding.ebcdic.decode	0eea6e0f	1399	0			̝
+encoding.ebcdic.encode	̝	1399	0			0eea6e0f
+encoding.ebcdic.decode	0e88490f	1399	0			
+encoding.ebcdic.encode		1399	0			0e88490f
+encoding.ebcdic.decode	0e4e570f	1399	0			錠
+encoding.ebcdic.encode	錠	1399	0			0e4e570f
+encoding.ebcdic.decode	0ecf720f	1399	0			迁
+encoding.ebcdic.encode	迁	1399	0			0ecf720f
+encoding.ebcdic.decode	0e61df0f	1399	0			舮
+encoding.ebcdic.encode	舮	1399	0			0e61df0f
+encoding.ebcdic.decode	0e6e600f	1399	0			
+encoding.ebcdic.encode		1399	0			0e6e600f
+encoding.ebcdic.decode	0e56b60f	1399	0			僭
+encoding.ebcdic.encode	僭	1399	0			0e56b60f
+encoding.ebcdic.encode	東　	37	1			3f3f
+encoding.ebcdic.encode	髙	37	2			
+encoding.ebcdic.encode	ｲ9	37	1			3ff9
+encoding.ebcdic.encode	語	37	0			!INVALID@0
+encoding.ebcdic.encode	x	37	0			a7
+encoding.ebcdic.encode	字ｶイ都	37	0			!INVALID@0
+encoding.ebcdic.encode	イ1髙B本ﾞ,	37	1			3ff13fc23f3f6b
+encoding.ebcdic.encode	うCウﾝｶ	37	1			3fc33f3f3f
+encoding.ebcdic.encode	漢ｲ x	37	0			!INVALID@0
+encoding.ebcdic.encode	ア日あﾊ字A都	37	0			!INVALID@0
+encoding.ebcdic.encode	髙.ｶ..日イ	37	1			3f4b3f4b4b3f3f
+encoding.ebcdic.encode	ｳア	37	0			!INVALID@0
+encoding.ebcdic.encode	いｲ	37	1			3f3f
+encoding.ebcdic.encode	ア1ｲ都あ髙9い	37	1			3ff13f3f3f3ff93f
+encoding.ebcdic.encode	都東AB 	37	2			c1c240
+encoding.ebcdic.encode	東語B東都	37	1			3f3fc23f3f
+encoding.ebcdic.encode	ﾊ.-	37	2			4b60
+encoding.ebcdic.encode	ア髙zい0 う	37	2			a9f040
+encoding.ebcdic.encode	ﾝABC	37	2			c1c2c3
+encoding.ebcdic.encode	Aアﾊ日Cう1	37	0			!INVALID@1
+encoding.ebcdic.encode	9東東	37	2			f9
+encoding.ebcdic.encode	イ髙日日zｳ東	37	0			!INVALID@0
+encoding.ebcdic.encode	う都	37	1			3f3f
+encoding.ebcdic.encode	都う本いﾊﾝ	37	1			3f3f3f3f3f3f
+encoding.ebcdic.encode	京い,本	37	0			!INVALID@0
+encoding.ebcdic.encode	髙9東ﾟ	37	1			3ff93f3f
+encoding.ebcdic.encode	ウ Aﾞ字1ﾝ-	37	0			!INVALID@0
+encoding.ebcdic.encode	日本アyC,	37	2			a8c36b
+encoding.ebcdic.encode	ﾞ0あ髙C	37	1			3ff03f3fc3
+encoding.ebcdic.encode	z	37	1			a9
+encoding.ebcdic.encode	語0C.髙C	37	2			f0c34bc3
+encoding.ebcdic.encode	髙語ｳ字字--い	37	1			3f3f3f3f3f60603f
+encoding.ebcdic.encode	語9-いCｱウ漢	37	0			!INVALID@0
+encoding.ebcdic.encode	う漢	37	1			3f3f
+encoding.ebcdic.encode	B 　zﾝﾞ0	37	1			c2403fa93f3ff0
+encoding.ebcdic.encode	ﾊ日アア	37	0			!INVALID@0
+encoding.ebcdic.encode	Cｳ	37	1			c33f
+encoding.ebcdic.encode	本イ9字　9ﾝ	37	0			!INVALID@0
+encoding.ebcdic.encode	ウ.ｲ.東zA語	37	1			3f4b3f4b3fa9c13f
+encoding.ebcdic.encode	うBイ	37	1			3fc23f
+encoding.ebcdic.encode	.ﾝイ.字	37	0			!INVALID@1
+encoding.ebcdic.encode	あy	37	1			3fa8
+encoding.ebcdic.encode	　ﾞ髙う京京	37	2			
+encoding.ebcdic.encode	日	37	1			3f
+encoding.ebcdic.encode	髙ｶ字アアCい	37	0			!INVALID@0
+encoding.ebcdic.encode	字ﾟ	37	2			
+encoding.ebcdic.encode	ﾞ都zあ漢	37	0			!INVALID@0
+encoding.ebcdic.encode	9語	37	0			!INVALID@1
+encoding.ebcdic.encode	ﾝAx語ｳx あ	37	1			3fc1a73f3fa7403f
+encoding.ebcdic.encode	y-	37	0			a860
+encoding.ebcdic.encode	ﾝア字z髙う	37	1			3f3f3fa93f3f
+encoding.ebcdic.encode	9うz	37	2			f9a9
+encoding.ebcdic.encode	BCC 1本ウﾟ	37	2			c2c3c340f1
+encoding.ebcdic.encode	x　	37	1			a73f
+encoding.ebcdic.encode	-　y語AB 	37	0			!INVALID@1
+encoding.ebcdic.encode	ｳﾞﾟ-ﾞア語	37	1			3f3f3f603f3f3f
+encoding.ebcdic.encode	い　ﾊ字イあ京	37	2			
+encoding.ebcdic.encode	B,東1	37	0			!INVALID@2
+encoding.ebcdic.encode	字Cﾟ	37	1			3fc33f
+encoding.ebcdic.decode	570f0f621f	37	1			ïÂ
+encoding.ebcdic.decode	0ebb8b0f0e	37	0			]»
+encoding.ebcdic.decode	0e58690f0f0e0f	37	2			ìÑ
+encoding.ebcdic.decode	46fe0e4b5c0e	37	1			ãÚ.*
+encoding.ebcdic.decode	b7f70e0f0e0f0f01	37	2			¼7
+encoding.ebcdic.decode	980e0e0e0eb5	37	2			q§
+encoding.ebcdic.decode	0f6b840f2fe6	37	2			,dW
+encoding.ebcdic.decode	0f178b0ed0f10f55	37	1			»}1í
+encoding.ebcdic.decode	0ff0e00eeb3c	37	2			0\\Ô
+encoding.ebcdic.decode	7298c9f6f6	37	0			ÊqI66
+encoding.ebcdic.decode	1d0f3b	37	2			
+encoding.ebcdic.decode	0e0f0e0e0f0f	37	1			
+encoding.ebcdic.decode	a2470e0e3619	37	2			så
+encoding.ebcdic.decode	460f5fd1	37	2			ã¬J
+encoding.ebcdic.decode	0eaae8	37	0			¡Y
+encoding.ebcdic.decode	0e0eee0f	37	2			Ó
+encoding.ebcdic.decode	fe870fb40f0e0f	37	2			Úg©
+encoding.ebcdic.decode	0faa04	37	0			¡
+encoding.ebcdic.decode	0febc8530fc60fbb	37	0			ÔHëF]
+encoding.ebcdic.decode	e50e3a7c0e0f080e	37	0			V@
+encoding.ebcdic.decode	0e0e767d0f0e7536	37	2			Î'Í
+encoding.ebcdic.decode	ac0f	37	2			Ð
+encoding.ebcdic.decode	0f0e31810e0e0f09	37	1			a
+encoding.ebcdic.decode	76	37	1			Î
+encoding.ebcdic.decode	0f0f0f0e5b0e	37	0			$
+encoding.ebcdic.decode	0e5f0f0f0e0e	37	1			¬
+encoding.ebcdic.decode	a9f7c40e570f0ee7	37	0			z7DïX
+encoding.ebcdic.decode	91e70f0f	37	0			jX
+encoding.ebcdic.decode	6e	37	2			>
+encoding.ebcdic.decode	db	37	2			û
+encoding.ebcdic.decode	0f4a	37	2			¢
+encoding.ebcdic.decode	d70e0e0e	37	2			P
+encoding.ebcdic.decode	0f0ec6	37	0			F
+encoding.ebcdic.decode	0e8f	37	2			±
+encoding.ebcdic.decode	81b360	37	1			a·-
+encoding.ebcdic.encode	京- う	290	2			6040
+encoding.ebcdic.encode	イ字-.Bア東.	290	0			!INVALID@0
+encoding.ebcdic.encode	Bxﾞ京z.	290	0			!INVALID@3
+encoding.ebcdic.encode	あ本ｱｶAアy	290	1			3f3f8186c13fb8
+encoding.ebcdic.encode	ｶ	290	1			86
+encoding.ebcdic.encode	z漢ﾊA京京	290	1			b93f9dc13f3f
+encoding.ebcdic.encode	ｲ京ﾊ C	290	1			823f9d40c3
+encoding.ebcdic.encode	Aｳ	290	1			c183
+encoding.ebcdic.encode	字x都ﾊC.1	290	0			!INVALID@0
+encoding.ebcdic.encode	都い	290	0			!INVALID@0
+encoding.ebcdic.encode	髙東ｲ	290	1			3f3f82
+encoding.ebcdic.encode	ﾞア京	290	2			be
+encoding.ebcdic.encode	B	290	1			c2
+encoding.ebcdic.encode	うアB09京ﾞ	290	0			!INVALID@0
+encoding.ebcdic.encode	Bうい京	290	1			c23f3f3f
+encoding.ebcdic.encode	京髙-ｳ本ｲ 	290	2			60838240
+encoding.ebcdic.encode	漢京京A漢ウイ	290	0			!INVALID@0
+encoding.ebcdic.encode	京東	290	2			
+encoding.ebcdic.encode	Byいｱ	290	0			!INVALID@2
+encoding.ebcdic.encode	-うﾞ.	290	1			603fbe4b
+encoding.ebcdic.encode	1	290	1			f1
+encoding.ebcdic.encode	　東う日ｲCﾝ都	290	1			3f3f3f3f82c3bd3f
+encoding.ebcdic.encode	本ﾝ語字	290	0			!INVALID@0
+encoding.ebcdic.encode	ﾝアあ語日い字C	290	2			bdc3
+encoding.ebcdic.encode	都ﾊ　日C 	290	2			9dc340
+encoding.ebcdic.encode	z語イ都あアｶ	290	1			b93f3f3f3f3f86
+encoding.ebcdic.encode	y　	290	2			b8
+encoding.ebcdic.encode	ﾞxｶC,0A	290	1			beb786c36bf0c1
+encoding.ebcdic.encode	東0	290	1			3ff0
+encoding.ebcdic.encode	いｳ1日	290	1			3f83f13f
+encoding.ebcdic.encode	漢字 BｶxﾝA	290	0			!INVALID@0
+encoding.ebcdic.encode	漢ｳ	290	2			83
+encoding.ebcdic.encode	アﾞ	290	1			3fbe
+encoding.ebcdic.encode	あx-	290	0			!INVALID@0
+encoding.ebcdic.encode	1B ウy漢い	290	1			f1c2403fb83f3f
+encoding.ebcdic.encode	0A本ﾊ	290	1			f0c13f9d
+encoding.ebcdic.encode	字 	290	0			!INVALID@0
+encoding.ebcdic.encode	ﾞ,ﾟ髙ﾞ1東0	290	1			be6bbf3fbef13ff0
+encoding.ebcdic.encode	9髙zｱいウﾊあ	290	2			f9b9819d
+encoding.ebcdic.encode	　ﾝ都ﾊzう漢	290	1			3fbd3f9db93f3f
+encoding.ebcdic.encode	zｲCｳﾟ本ﾝ	290	0			!INVALID@5
+encoding.ebcdic.encode	語,ウイ	290	2			6b
+encoding.ebcdic.encode	.京語.ｱ東y	290	0			!INVALID@1
+encoding.ebcdic.encode	字	290	0			!INVALID@0
+encoding.ebcdic.encode	xｶｱ	290	1			b78681
+encoding.ebcdic.encode	アｱ語ウﾊ	290	0			!INVALID@0
+encoding.ebcdic.encode	B京.ｶ-	290	1			c23f4b8660
+encoding.ebcdic.encode	ウい1Bz都漢	290	2			f1c2b9
+encoding.ebcdic.encode	ｲ9ﾊz1　ア	290	2			82f99db9f1
+encoding.ebcdic.encode	都Bｱz日	290	0			!INVALID@0
+encoding.ebcdic.encode	あ	290	1			3f
+encoding.ebcdic.encode	A	290	1			c1
+encoding.ebcdic.encode	ア本う髙	290	2			
+encoding.ebcdic.encode	　髙髙本	290	1			3f3f3f3f
+encoding.ebcdic.encode	髙	290	2			
+encoding.ebcdic.encode	語	290	0			!INVALID@0
+encoding.ebcdic.encode	ｳｲ	290	1			8382
+encoding.ebcdic.encode	y日yイ都yﾝB	290	2			b8b8b8bdc2
+encoding.ebcdic.encode	漢	290	0			!INVALID@0
+encoding.ebcdic.decode	ec5a0f0e0f1a	290	1			�!
+encoding.ebcdic.decode	0f0f0f0ecb	290	0			!INVALID@4
+encoding.ebcdic.decode	d60fdc0e0f0f0e16	290	0			!INVALID@2
+encoding.ebcdic.decode	b30e0e0fb80f	290	0			ty
+encoding.ebcdic.decode	f50e0f02ea	290	0			!INVALID@4
+encoding.ebcdic.decode	55cd0f0f0e	290	1			ｮ�
+encoding.ebcdic.decode	67a70e3b0f	290	2			fﾒ
+encoding.ebcdic.decode	fd0e	290	1			�
+encoding.ebcdic.decode	0f730f	290	0			k
+encoding.ebcdic.decode	0e6c0fe40f	290	0			%U
+encoding.ebcdic.decode	b2a10fda84	290	1			\\‾�ｴ
+encoding.ebcdic.decode	81ae0f0e	290	2			ｱﾘ
+encoding.ebcdic.decode	0eb6	290	1			w
+encoding.ebcdic.decode	0e8d4d0e720e0f49	290	0			ｼ(jｩ
+encoding.ebcdic.decode	0f0f0e	290	0			
+encoding.ebcdic.decode	c40f0e0e0f28	290	0			D
+encoding.ebcdic.decode	0e40	290	2			 
+encoding.ebcdic.decode	c3	290	1			C
+encoding.ebcdic.decode	0faa0f0f0f	290	1			ﾕ
+encoding.ebcdic.decode	4e0f0f0f	290	0			+
+encoding.ebcdic.decode	770e0e3c0e0f7573	290	2			omk
+encoding.ebcdic.decode	0e0e0f0fd4930f	290	0			Mﾂ
+encoding.ebcdic.decode	0e0fbd2606	290	1			ﾝ
+encoding.ebcdic.decode	0e780e0e4f	290	1			p|
+encoding.ebcdic.decode	980f540e	290	2			ﾇｭ
+encoding.ebcdic.decode	0eb39a0e109b0e0f	290	2			tﾉr
+encoding.ebcdic.decode	8996890e	290	0			ｹﾅｹ
+encoding.ebcdic.decode	720e	290	0			j
+encoding.ebcdic.decode	eb0f480f	290	1			�ｨ
+encoding.ebcdic.decode	0e0e	290	0			
+encoding.ebcdic.decode	44101f0ee20e0e	290	2			､S
+encoding.ebcdic.decode	290f5d0f	290	2			)
+encoding.ebcdic.decode	880f8d	290	1			ｸｼ
+encoding.ebcdic.decode	eb9cc0e70f0f0f	290	1			��{X
+encoding.ebcdic.encode	本 ア東. 字y	930	0			0e45660f400e438145570f4b400e48f20fb8
+encoding.ebcdic.encode	9	930	2			f9
+encoding.ebcdic.encode	ﾞCﾝ東	930	1			bec3bd0e45570f
+encoding.ebcdic.encode	B	930	2			c2
+encoding.ebcdic.encode	髙ｶ　　ﾞ,z	930	1			0e676b0f860e404040400fbe6bb9
+encoding.ebcdic.encode	-ｱいy	930	1			60810e44820fb8
+encoding.ebcdic.encode	ｳ	930	2			83
+encoding.ebcdic.encode	本.Ayｳ	930	1			0e45660f4bc1b883
+encoding.ebcdic.encode	う都ア	930	0			0e4483454f43810f
+encoding.ebcdic.encode	う字C0いいﾟ	930	2			0e448348f20fc3f00e448244820fbf
+encoding.ebcdic.encode	ﾝう	930	1			bd0e44830f
+encoding.ebcdic.encode	Bウ-Cｶ本	930	1			c20e43830f60c3860e45660f
+encoding.ebcdic.encode	Aア,zア	930	1			c10e43810f6bb90e43810f
+encoding.ebcdic.encode	ﾞ京漢字漢yｱ	930	1			be0e45754f5848f24f580fb881
+encoding.ebcdic.encode	い	930	0			0e44820f
+encoding.ebcdic.encode	ｲC0イyAｶ	930	0			82c3f00e43820fb8c186
+encoding.ebcdic.encode	A　ﾊzﾞﾟ	930	0			c10e40400f9db9bebf
+encoding.ebcdic.encode	ｶｶ本あｱ	930	1			86860e456644810f81
+encoding.ebcdic.encode	B-B京ｲ	930	2			c260c20e45750f82
+encoding.ebcdic.encode	xﾞｶウ	930	0			b7be860e43830f
+encoding.ebcdic.encode	ｲう1	930	0			820e44830ff1
+encoding.ebcdic.encode	ｶC京	930	2			86c30e45750f
+encoding.ebcdic.encode	ウウ京字	930	2			0e43834383457548f20f
+encoding.ebcdic.encode	本xう語,	930	0			0e45660fb70e448348e70f6b
+encoding.ebcdic.encode	A,ｳ京0アｱz	930	2			c16b830e45750ff00e43810f81b9
+encoding.ebcdic.encode	ﾊ	930	1			9d
+encoding.ebcdic.encode	字zAいﾞ字Aｳ	930	2			0e48f20fb9c10e44820fbe0e48f20fc183
+encoding.ebcdic.encode	ｲ京	930	2			820e45750f
+encoding.ebcdic.encode	ﾞ .京ｱ	930	2			be404b0e45750f81
+encoding.ebcdic.encode	y京ｲ字 	930	1			b80e45750f820e48f20f40
+encoding.ebcdic.encode	字ｱ京C	930	0			0e48f20f810e45750fc3
+encoding.ebcdic.encode	東yy	930	2			0e45570fb8b8
+encoding.ebcdic.encode	ﾝﾊ東	930	0			bd9d0e45570f
+encoding.ebcdic.encode	1あzB	930	2			f10e44810fb9c2
+encoding.ebcdic.encode	 ﾊ日　1	930	2			409d0e456240400ff1
+encoding.ebcdic.encode	本ﾟ髙,あ9	930	2			0e45660fbf0e676b0f6b0e44810ff9
+encoding.ebcdic.encode	y	930	0			b8
+encoding.ebcdic.encode	ウﾞ9	930	1			0e43830fbef9
+encoding.ebcdic.encode	日.ﾊウ-漢ｶ 	930	2			0e45620f4b9d0e43830f600e4f580f8640
+encoding.ebcdic.encode	 9ﾟ本日イ字	930	0			40f9bf0e45664562438248f20f
+encoding.ebcdic.encode	字ｳ字	930	2			0e48f20f830e48f20f
+encoding.ebcdic.encode	日京ｲx	930	2			0e456245750f82b7
+encoding.ebcdic.encode	.0yCxﾝ	930	0			4bf0b8c3b7bd
+encoding.ebcdic.encode	1xﾊ.ｲ東ｳ	930	2			f1b79d4b820e45570f83
+encoding.ebcdic.encode	zウ,A　x	930	0			b90e43830f6bc10e40400fb7
+encoding.ebcdic.encode	ｶｲ	930	1			8682
+encoding.ebcdic.encode	都い都.	930	2			0e454f4482454f0f4b
+encoding.ebcdic.encode	,ﾟﾞ京	930	0			6bbfbe0e45750f
+encoding.ebcdic.encode	-ウ0	930	0			600e43830ff0
+encoding.ebcdic.encode	ﾟ髙あ	930	1			bf0e676b44810f
+encoding.ebcdic.encode	ウ0ｶCﾟ京ｲ	930	1			0e43830ff086c3bf0e45750f82
+encoding.ebcdic.encode	ｶｳﾝ京東字東	930	1			8683bd0e4575455748f245570f
+encoding.ebcdic.encode	ﾊｳ漢	930	2			9d830e4f580f
+encoding.ebcdic.encode	y C	930	0			b840c3
+encoding.ebcdic.encode	09日BCイあ	930	2			f0f90e45620fc2c30e438244810f
+encoding.ebcdic.encode	都漢1髙ｶ	930	1			0e454f4f580ff10e676b0f86
+encoding.ebcdic.encode	　Bﾟ髙z日A,	930	0			0e40400fc2bf0e676b0fb90e45620fc16b
+encoding.ebcdic.encode	C1ﾟｲｶy.	930	0			c3f1bf8286b84b
+encoding.ebcdic.encode	zﾝ語ア東	930	2			b9bd0e48e7438145570f
+encoding.ebcdic.encode	うﾝﾟｶ語xあﾊ	930	0			0e44830fbdbf860e48e70fb70e44810f9d
+encoding.ebcdic.decode	0f0e0f0f8fdb	930	2			ｾ
+encoding.ebcdic.decode	8c0ebc190f	930	0			!INVALID@2
+encoding.ebcdic.decode	b80e0fe90e0f0e0e	930	1			yZ�
+encoding.ebcdic.decode	0f0f3461	930	0			/
+encoding.ebcdic.decode	e6	930	1			W
+encoding.ebcdic.decode	db	930	2			
+encoding.ebcdic.decode	670e42	930	0			!INVALID@2
+encoding.ebcdic.decode	c5	930	1			E
+encoding.ebcdic.decode	060e0e54f10e0e	930	2			
+encoding.ebcdic.decode	0e0e0e0e67	930	2			
+encoding.ebcdic.decode	0e9d680efe430ee3	930	2			
+encoding.ebcdic.decode	0e890e1e	930	2			
+encoding.ebcdic.decode	c50e0f0f	930	2			E
+encoding.ebcdic.decode	620f0e0ed8	930	0			!INVALID@3
+encoding.ebcdic.decode	2d270ebc52	930	0			!INVALID@3
+encoding.ebcdic.decode	0f0f840f0f0fb00f	930	0			ｴ^
+encoding.ebcdic.decode	0ee39e0f	930	1			�
+encoding.ebcdic.decode	94	930	2			ﾃ
+encoding.ebcdic.decode	99dd0f600ebf	930	0			!INVALID@1
+encoding.ebcdic.decode	0f0fbfc2e70f16	930	1			ﾟBX
+encoding.ebcdic.decode	0e68b1	930	2			
+encoding.ebcdic.decode	9be5fe0f0f0ecad4	930	1			rV��
+encoding.ebcdic.decode	0e8226	930	0			!INVALID@1
+encoding.ebcdic.decode	0f0fd40f0e	930	0			!INVALID@5
+encoding.ebcdic.decode	0e0f0f0f	930	0			
+encoding.ebcdic.decode	0f0fd4e5ebfa0f	930	2			MV
+encoding.ebcdic.decode	d08b0e90	930	2			}q
+encoding.ebcdic.decode	07fe	930	2			
+encoding.ebcdic.decode	a0	930	2			~
+encoding.ebcdic.decode	0f980e0f0e37	930	1			ﾇ�
+encoding.ebcdic.decode	0e0f0f0e0e49a862	930	2			
+encoding.ebcdic.decode	330e0e0e7ce00f	930	2			
+encoding.ebcdic.decode	0fe244	930	1			S､
+encoding.ebcdic.decode	a40e1776914f	930	2			ﾏ
+encoding.ebcdic.decode	726c0fe4	930	1			j%U
+encoding.ebcdic.decode	0e0e0f0fc5	930	0			!INVALID@1
+encoding.ebcdic.encode	京, 9ｳ	939	2			0e45750f6b40f963
+encoding.ebcdic.encode	  -	939	2			404060
+encoding.ebcdic.encode	ﾊ髙　漢	939	1			9b0e676b40404f580f
+encoding.ebcdic.encode	東ｳ	939	0			0e45570f63
+encoding.ebcdic.encode	9日日Aあx1z	939	1			f90e456245620fc10e44810fa7f1a9
+encoding.ebcdic.encode	日京	939	2			0e456245750f
+encoding.ebcdic.encode	　z日Cｱ	939	0			0e40400fa90e45620fc359
+encoding.ebcdic.encode	ﾞA京	939	2			bec10e45750f
+encoding.ebcdic.encode	0あ.ｳC	939	2			f00e44810f4b63c3
+encoding.ebcdic.encode	　ｳ日字	939	0			0e40400f630e456248f20f
+encoding.ebcdic.encode	1Aうﾝ 	939	2			f1c10e44830fbc40
+encoding.ebcdic.encode	ウ 漢ﾊ	939	1			0e43830f400e4f580f9b
+encoding.ebcdic.encode	ｶﾟｳｱ	939	1			66bf6359
+encoding.ebcdic.encode	京語Aｶ	939	1			0e457548e70fc166
+encoding.ebcdic.encode	都　	939	0			0e454f40400f
+encoding.ebcdic.encode	ｱい	939	0			590e44820f
+encoding.ebcdic.encode	ｲ東	939	1			620e45570f
+encoding.ebcdic.encode	日本髙イ.	939	0			0e45624566676b43820f4b
+encoding.ebcdic.encode	字ﾞC　	939	1			0e48f20fbec30e40400f
+encoding.ebcdic.encode	東.日ﾊア髙	939	1			0e45570f4b0e45620f9b0e4381676b0f
+encoding.ebcdic.encode	日いウｱ都-ﾊ	939	0			0e4562448243830f590e454f0f609b
+encoding.ebcdic.encode	　日ウ字ｲ	939	2			0e40404562438348f20f62
+encoding.ebcdic.encode	都BAイﾞx	939	0			0e454f0fc2c10e43820fbea7
+encoding.ebcdic.encode	漢ﾊウあい9x	939	2			0e4f580f9b0e4383448144820ff9a7
+encoding.ebcdic.encode	y	939	2			a8
+encoding.ebcdic.encode	漢	939	1			0e4f580f
+encoding.ebcdic.encode	.ﾊ,	939	2			4b9b6b
+encoding.ebcdic.encode	京1東zA日髙-	939	1			0e45750ff10e45570fa9c10e4562676b0f60
+encoding.ebcdic.encode	9本ﾞｱ漢ｱ髙	939	2			f90e45660fbe590e4f580f590e676b0f
+encoding.ebcdic.encode	あﾝ字ﾝ	939	1			0e44810fbc0e48f20fbc
+encoding.ebcdic.encode	東ｲ	939	1			0e45570f62
+encoding.ebcdic.encode	1あウ字z都A	939	2			f10e4481438348f20fa90e454f0fc1
+encoding.ebcdic.encode	9ウ99東	939	2			f90e43830ff9f90e45570f
+encoding.ebcdic.encode	アあ	939	1			0e438144810f
+encoding.ebcdic.encode	日ﾞ都ア	939	2			0e45620fbe0e454f43810f
+encoding.ebcdic.encode	髙都　東	939	0			0e676b454f404045570f
+encoding.ebcdic.encode	　ア1本C9A髙	939	2			0e404043810ff10e45660fc3f9c10e676b0f
+encoding.ebcdic.encode	東イ	939	1			0e455743820f
+encoding.ebcdic.encode	.-東 本.	939	2			4b600e45570f400e45660f4b
+encoding.ebcdic.encode	ﾝ1yz髙京京z	939	1			bcf1a8a90e676b457545750fa9
+encoding.ebcdic.encode	ｶxうウ	939	1			66a70e448343830f
+encoding.ebcdic.encode	ｶ	939	0			66
+encoding.ebcdic.encode	0京1	939	0			f00e45750ff1
+encoding.ebcdic.encode	語ｳ	939	1			0e48e70f63
+encoding.ebcdic.encode	本東いｲ髙0	939	0			0e4566455744820f620e676b0ff0
+encoding.ebcdic.encode	字いういｲｱ　本	939	1			0e48f24482448344820f62590e404045660f
+encoding.ebcdic.encode	9	939	0			f9
+encoding.ebcdic.encode	--いﾟ本ﾟ	939	0			60600e44820fbf0e45660fbf
+encoding.ebcdic.encode	.C	939	0			4bc3
+encoding.ebcdic.encode	9ｶ東	939	1			f9660e45570f
+encoding.ebcdic.encode	日ﾟ	939	2			0e45620fbf
+encoding.ebcdic.encode	-ｳ字ｱ0-	939	2			60630e48f20f59f060
+encoding.ebcdic.encode	yｶ都アzﾞ,ア	939	2			a8660e454f43810fa9be6b0e43810f
+encoding.ebcdic.encode	語ﾝﾞCｳ	939	0			0e48e70fbcbec363
+encoding.ebcdic.encode	0イ髙う	939	1			f00e4382676b44830f
+encoding.ebcdic.encode	xイﾝ	939	2			a70e43820fbc
+encoding.ebcdic.encode	ﾊ9都,都Cz	939	1			9bf90e454f0f6b0e454f0fc3a9
+encoding.ebcdic.encode	 A-ﾞ1x.ア	939	1			40c160bef1a74b0e43810f
+encoding.ebcdic.encode	x都漢髙漢漢,	939	2			a70e454f4f58676b4f584f580f6b
+encoding.ebcdic.encode	x本ﾟアy--z	939	0			a70e45660fbf0e43810fa86060a9
+encoding.ebcdic.decode	0f0ee6	939	1			�
+encoding.ebcdic.decode	0e0ec6	939	2			
+encoding.ebcdic.decode	0e0e0f0e9649	939	1			���
+encoding.ebcdic.decode	c70e	939	1			G
+encoding.ebcdic.decode	0e930f	939	0			!INVALID@1
+encoding.ebcdic.decode	0fa1	939	2			~
+encoding.ebcdic.decode	0e30	939	1			�
+encoding.ebcdic.decode	935ca7	939	2			l*x
+encoding.ebcdic.decode	7fd84d7b0e76f3	939	2			"Q(#
+encoding.ebcdic.decode	d0147c87ad0e	939	1			}@g[
+encoding.ebcdic.decode	0f7999	939	0			`r
+encoding.ebcdic.decode	0f15db25	939	2			\n
+encoding.ebcdic.decode	bf0fd0	939	0			ﾟ}
+encoding.ebcdic.decode	0eac0f	939	0			!INVALID@1
+encoding.ebcdic.decode	0ecf0e	939	2			
+encoding.ebcdic.decode	0e0e	939	1			�
+encoding.ebcdic.decode	0ec0c90ea80f	939	1			��
+encoding.ebcdic.decode	f90f	939	0			9
+encoding.ebcdic.decode	ac0e	939	1			ﾑ
+encoding.ebcdic.decode	0f8cfb	939	0			!INVALID@2
+encoding.ebcdic.decode	0f25	939	0			\n
+encoding.ebcdic.decode	66123d8e0e66	939	2			ｶﾇ
+encoding.ebcdic.decode	a10e9e	939	0			!INVALID@2
+encoding.ebcdic.decode	0fabfee2f89e8451	939	0			!INVALID@2
+encoding.ebcdic.decode	476bd256c80e1b0f	939	1			ｦ,KｮH�
+encoding.ebcdic.decode	0e0ebc	939	1			�
+encoding.ebcdic.decode	0fbb0e	939	0			!INVALID@3
+encoding.ebcdic.decode	df0f6ed5d2	939	1			�>NK
+encoding.ebcdic.decode	500e	939	0			!INVALID@2
+encoding.ebcdic.decode	de0f	939	2			
+encoding.ebcdic.decode	5e85ec0e0e	939	0			!INVALID@2
+encoding.ebcdic.decode	95600f	939	1			n-
+encoding.ebcdic.decode	7f0f0e	939	2			"
+encoding.ebcdic.decode	0e0e530f0f	939	0			!INVALID@1
+encoding.ebcdic.decode	b9ee6f0e0e	939	1			ﾚ�?�
+encoding.ebcdic.encode	Cアｱ語0東都	1390	1			c30e43810f810e48e70ff00e4557454f0f
+encoding.ebcdic.encode	都,ｲイ0zﾟ	1390	2			0e454f0f6b820e43820ff0b9bf
+encoding.ebcdic.encode	日アア	1390	1			0e4562438143810f
+encoding.ebcdic.encode	ﾊ語zA本ﾞう	1390	0			9d0e48e70fb9c10e45660fbe0e44830f
+encoding.ebcdic.encode	-	1390	2			60
+encoding.ebcdic.encode	ｲ日ﾝ本A　C	1390	2			820e45620fbd0e45660fc10e40400fc3
+encoding.ebcdic.encode	髙ﾊ髙イ　,1	1390	1			0e676b0f9d0e676b438240400f6bf1
+encoding.ebcdic.encode	イ東う99う都ｳ	1390	0			0e4382455744830ff9f90e4483454f0f83
+encoding.ebcdic.encode	あﾞｳ	1390	2			0e44810fbe83
+encoding.ebcdic.encode	z日あ	1390	1			b90e456244810f
+encoding.ebcdic.encode	99ｲ.Bう	1390	2			f9f9824bc20e44830f
+encoding.ebcdic.encode	日アｱ	1390	2			0e456243810f81
+encoding.ebcdic.encode	イ9zA	1390	0			0e43820ff9b9c1
+encoding.ebcdic.encode	い本ｳ,アウ	1390	2			0e448245660f836b0e438143830f
+encoding.ebcdic.encode	9京ウ東	1390	1			f90e4575438345570f
+encoding.ebcdic.encode	xﾝ 　語あC	1390	2			b7bd400e404048e744810fc3
+encoding.ebcdic.encode	日本髙イﾞ.	1390	0			0e45624566676b43820fbe4b
+encoding.ebcdic.encode	ﾞﾞz,y	1390	0			bebeb96bb8
+encoding.ebcdic.encode	字ｳ漢	1390	0			0e48f20f830e4f580f
+encoding.ebcdic.encode	本ウCﾟ1	1390	1			0e456643830fc3bff1
+encoding.ebcdic.encode	ｶy日いｳ	1390	1			86b80e456244820f83
+encoding.ebcdic.encode	ｶ9ウアBCA.	1390	0			86f90e438343810fc2c3c14b
+encoding.ebcdic.encode	ﾟ髙	1390	2			bf0e676b0f
+encoding.ebcdic.encode	Bﾞﾞyｱ	1390	1			c2bebeb881
+encoding.ebcdic.encode	1ｶ本	1390	2			f1860e45660f
+encoding.ebcdic.encode	字x京日-9 	1390	1			0e48f20fb70e457545620f60f940
+encoding.ebcdic.encode	ﾝ髙B	1390	1			bd0e676b0fc2
+encoding.ebcdic.encode	本ウ,ｲ	1390	1			0e456643830f6b82
+encoding.ebcdic.encode	あ語.y Bｲｱ	1390	1			0e448148e70f4bb840c28281
+encoding.ebcdic.encode	z	1390	2			b9
+encoding.ebcdic.encode	ウイ漢ｶC漢	1390	0			0e438343824f580f86c30e4f580f
+encoding.ebcdic.encode	い字漢　	1390	2			0e448248f24f5840400f
+encoding.ebcdic.encode	本髙A語	1390	0			0e4566676b0fc10e48e70f
+encoding.ebcdic.encode	x.0本ﾞ本	1390	1			b74bf00e45660fbe0e45660f
+encoding.ebcdic.encode	A東　日,イｳ　	1390	1			c10e4557404045620f6b0e43820f830e40400f
+encoding.ebcdic.encode	あ髙,ア日z	1390	1			0e4481676b0f6b0e438145620fb9
+encoding.ebcdic.encode	ｶﾟ	1390	1			86bf
+encoding.ebcdic.encode	東漢アｳ日	1390	2			0e45574f5843810f830e45620f
+encoding.ebcdic.encode	都	1390	2			0e454f0f
+encoding.ebcdic.encode	いy京イ	1390	1			0e44820fb80e457543820f
+encoding.ebcdic.encode	1,Bｶい漢Bイ	1390	2			f16bc2860e44824f580fc20e43820f
+encoding.ebcdic.encode	日ﾟzBｳ	1390	1			0e45620fbfb9c283
+encoding.ebcdic.encode	,いｳx	1390	1			6b0e44820f83b7
+encoding.ebcdic.encode	.ﾟ0ア-日ア	1390	2			4bbff00e43810f600e456243810f
+encoding.ebcdic.encode	ﾊ	1390	2			9d
+encoding.ebcdic.encode	0  アウ	1390	0			f040400e438143830f
+encoding.ebcdic.encode	ｱ髙ﾟあイCｱ	1390	1			810e676b0fbf0e448143820fc381
+encoding.ebcdic.encode	y本語	1390	2			b80e456648e70f
+encoding.ebcdic.encode	00アあ漢　ｲｳ	1390	2			f0f00e438144814f5840400f8283
+encoding.ebcdic.encode	本	1390	0			0e45660f
+encoding.ebcdic.encode	ｱア	1390	1			810e43810f
+encoding.ebcdic.encode	0yｱいい	1390	0			f0b8810e448244820f
+encoding.ebcdic.encode	,x	1390	1			6bb7
+encoding.ebcdic.encode	アﾟAｲ9うあ	1390	1			0e43810fbfc182f90e448344810f
+encoding.ebcdic.encode	う本字髙日ア	1390	1			0e4483456648f2676b456243810f
+encoding.ebcdic.encode	語うﾟいB0-	1390	2			0e48e744830fbf0e44820fc2f060
+encoding.ebcdic.encode	,1-語ﾞ	1390	2			6bf1600e48e70fbe
+encoding.ebcdic.encode	京ｱｲCC	1390	0			0e45750f8182c3c3
+encoding.ebcdic.encode	y.zﾝイｱﾞC	1390	0			b84bb9bd0e43820f81bec3
+encoding.ebcdic.decode	760f15b20e5e0fee	1390	0			!INVALID@5
+encoding.ebcdic.decode	4e0e0f0e	1390	0			!INVALID@4
+encoding.ebcdic.decode	7f0e	1390	0			!INVALID@2
+encoding.ebcdic.decode	0f0f0f0e530e460e	1390	0			!INVALID@4
+encoding.ebcdic.decode	6f0f880eb0ea	1390	1			?ｸ�
+encoding.ebcdic.decode	0e0e	1390	2			
+encoding.ebcdic.decode	e2db0fd211c9	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e92970e	1390	0			!INVALID@1
+encoding.ebcdic.decode	0eaf0f0eb40e0ee9	1390	1			����
+encoding.ebcdic.decode	0e954d0f	1390	1			�
+encoding.ebcdic.decode	0f0f0f7a0f	1390	1			:
+encoding.ebcdic.decode	550e0e5569ab	1390	1			ｮ�
+encoding.ebcdic.decode	9f0fe30f0e0e57ba	1390	1			ﾌT��
+encoding.ebcdic.decode	930e8655b40e0f0f	1390	0			!INVALID@4
+encoding.ebcdic.decode	0f83	1390	2			ｳ
+encoding.ebcdic.decode	6d0e94	1390	2			_
+encoding.ebcdic.decode	0e23	1390	0			!INVALID@1
+encoding.ebcdic.decode	0e0fecee0e	1390	2			
+encoding.ebcdic.decode	7ba8	1390	0			#ﾓ
+encoding.ebcdic.decode	1df9	1390	1			9
+encoding.ebcdic.decode	0f0e	1390	1			
+encoding.ebcdic.decode	0f795f54720f	1390	0			`¬ｭj
+encoding.ebcdic.decode	bb0e	1390	2			ﾛ
+encoding.ebcdic.decode	0f0f0f0e0251b30f	1390	0			!INVALID@4
+encoding.ebcdic.decode	0fa0	1390	2			~
+encoding.ebcdic.decode	e369a60e84a00f	1390	2			Thﾑ
+encoding.ebcdic.decode	660f0e	1390	0			!INVALID@3
+encoding.ebcdic.decode	0f620e	1390	2			a
+encoding.ebcdic.decode	91e2	1390	2			ﾀS
+encoding.ebcdic.decode	0fbb0e0f897e93	1390	0			ﾛｹ=ﾂ
+encoding.ebcdic.decode	640e0f	1390	2			c
+encoding.ebcdic.decode	0f770f0e57	1390	2			o
+encoding.ebcdic.decode	0e3f0ed50f0e0f	1390	0			!INVALID@1
+encoding.ebcdic.decode	6377fe9ce9	1390	0			!INVALID@2
+encoding.ebcdic.decode	40df9d412e150f	1390	2			 ﾊ｡
+encoding.ebcdic.decode	41	1390	2			｡
+encoding.ebcdic.decode	0e0f0f8c0ff8	1390	1			ｻ8
+encoding.ebcdic.decode	525ad4	1390	0			ｫ!M
+encoding.ebcdic.decode	0f55	1390	0			ｮ
+encoding.ebcdic.encode	ｶ字語	1399	0			660e48f248e70f
+encoding.ebcdic.encode	ﾊあy	1399	0			9b0e44810fa8
+encoding.ebcdic.encode	う.都,-	1399	2			0e44830f4b0e454f0f6b60
+encoding.ebcdic.encode	ﾊ	1399	2			9b
+encoding.ebcdic.encode	C字漢都	1399	2			c30e48f24f58454f0f
+encoding.ebcdic.encode	字イ髙都-,0イ	1399	0			0e48f24382676b454f0f606bf00e43820f
+encoding.ebcdic.encode	字都髙	1399	1			0e48f2454f676b0f
+encoding.ebcdic.encode	日ﾟ都Bx.本A	1399	0			0e45620fbf0e454f0fc2a74b0e45660fc1
+encoding.ebcdic.encode	語イ	1399	2			0e48e743820f
+encoding.ebcdic.encode	ﾝ1	1399	0			bcf1
+encoding.ebcdic.encode	髙ｱｶﾝzウﾝ	1399	2			0e676b0f5966bca90e43830fbc
+encoding.ebcdic.encode	ﾝイ.字-	1399	0			bc0e43820f4b0e48f20f60
+encoding.ebcdic.encode	 う	1399	0			400e44830f
+encoding.ebcdic.encode	東z1字	1399	0			0e45570fa9f10e48f20f
+encoding.ebcdic.encode	本	1399	1			0e45660f
+encoding.ebcdic.encode	zyA京	1399	1			a9a8c10e45750f
+encoding.ebcdic.encode	 　x本B	1399	1			400e40400fa70e45660fc2
+encoding.ebcdic.encode	イ	1399	2			0e43820f
+encoding.ebcdic.encode	いｶア語あ	1399	0			0e44820f660e438148e744810f
+encoding.ebcdic.encode	髙語xイ本ｳウ漢	1399	0			0e676b48e70fa70e438245660f630e43834f580f
+encoding.ebcdic.encode	京ﾟ本ﾟ	1399	2			0e45750fbf0e45660fbf
+encoding.ebcdic.encode	0ﾟﾝ本東東ウx	1399	1			f0bfbc0e45664557455743830fa7
+encoding.ebcdic.encode	ｲい ﾟ髙	1399	2			620e44820f40bf0e676b0f
+encoding.ebcdic.encode	A漢.いxy	1399	0			c10e4f580f4b0e44820fa7a8
+encoding.ebcdic.encode	z-都1.B	1399	1			a9600e454f0ff14bc2
+encoding.ebcdic.encode	ｳﾟ髙漢　本9	1399	0			63bf0e676b4f58404045660ff9
+encoding.ebcdic.encode	xﾞ漢い	1399	2			a7be0e4f5844820f
+encoding.ebcdic.encode	　ﾝ	1399	0			0e40400fbc
+encoding.ebcdic.encode	ｲ1.髙.	1399	0			62f14b0e676b0f4b
+encoding.ebcdic.encode	-日漢	1399	1			600e45624f580f
+encoding.ebcdic.encode	ﾊ0イ京11	1399	0			9bf00e438245750ff1f1
+encoding.ebcdic.encode	字い京0. ﾞ	1399	2			0e48f2448245750ff04b40be
+encoding.ebcdic.encode	xウ  　	1399	2			a70e43830f40400e40400f
+encoding.ebcdic.encode	語ウC1B9いy	1399	2			0e48e743830fc3f1c2f90e44820fa8
+encoding.ebcdic.encode	髙ウ119	1399	0			0e676b43830ff1f1f9
+encoding.ebcdic.encode	9Cうﾟzy	1399	0			f9c30e44830fbfa9a8
+encoding.ebcdic.encode	ﾟ,zア.東	1399	1			bf6ba90e43810f4b0e45570f
+encoding.ebcdic.encode	京	1399	2			0e45750f
+encoding.ebcdic.encode	C1B髙ｲC本あ	1399	1			c3f1c20e676b0f62c30e456644810f
+encoding.ebcdic.encode	CB	1399	0			c3c2
+encoding.ebcdic.encode	いｳ語あ0アCｱ	1399	2			0e44820f630e48e744810ff00e43810fc359
+encoding.ebcdic.encode	B	1399	0			c2
+encoding.ebcdic.encode	い漢ｳあｶ	1399	2			0e44824f580f630e44810f66
+encoding.ebcdic.encode	Aｲ　都ｳア京	1399	1			c1620e4040454f0f630e438145750f
+encoding.ebcdic.encode	ﾟいｶyz本	1399	1			bf0e44820f66a8a90e45660f
+encoding.ebcdic.encode	ｳﾟ	1399	1			63bf
+encoding.ebcdic.encode	ｶﾊ髙ﾊ日	1399	1			669b0e676b0f9b0e45620f
+encoding.ebcdic.encode	A　ﾟ髙A-漢A	1399	1			c10e40400fbf0e676b0fc1600e4f580fc1
+encoding.ebcdic.encode	いイC0字イ　	1399	2			0e448243820fc3f00e48f2438240400f
+encoding.ebcdic.encode	ﾝ語ﾞﾟイ	1399	2			bc0e48e70fbebf0e43820f
+encoding.ebcdic.encode	xC.本東-ﾞ	1399	1			a7c34b0e456645570f60be
+encoding.ebcdic.encode	い1z語あ9y	1399	0			0e44820ff1a90e48e744810ff9a8
+encoding.ebcdic.encode	0yA　ﾞ9	1399	1			f0a8c10e40400fbef9
+encoding.ebcdic.encode	字	1399	2			0e48f20f
+encoding.ebcdic.encode	漢語ﾝいｲﾊA	1399	1			0e4f5848e70fbc0e44820f629bc1
+encoding.ebcdic.encode	　ｲBﾟ本ｲ	1399	2			0e40400f62c2bf0e45660f62
+encoding.ebcdic.encode	1日京ｶ本東ｲ	1399	2			f10e456245750f660e456645570f62
+encoding.ebcdic.encode	髙9.髙ｲ0ｱ語	1399	0			0e676b0ff94b0e676b0f62f0590e48e70f
+encoding.ebcdic.encode	1 .-	1399	0			f1404b60
+encoding.ebcdic.decode	9b70	1399	0			ﾊｺ
+encoding.ebcdic.decode	0e0fea0e0e26	1399	2			
+encoding.ebcdic.decode	fba1fa370f0e	1399	1			�~�
+encoding.ebcdic.decode	960e0f0f0e0fb6	1399	0			oﾗ
+encoding.ebcdic.decode	fd0f	1399	0			!INVALID@0
+encoding.ebcdic.decode	0f0f0f0e40	1399	1			�
+encoding.ebcdic.decode	0f0e0f0e0e850e	1399	0			!INVALID@4
+encoding.ebcdic.decode	cf0facf40f	1399	0			!INVALID@0
+encoding.ebcdic.decode	0f0efae349	1399	0			!INVALID@2
+encoding.ebcdic.decode	3c	1399	1			
+encoding.ebcdic.decode	c60f0e	1399	2			F
+encoding.ebcdic.decode	af54	1399	1			ﾓｬ
+encoding.ebcdic.decode	0e670e0e0e83430e	1399	1			���
+encoding.ebcdic.decode	850f0f1c0e0f0f0e	1399	1			e
+encoding.ebcdic.decode	d20e0e	1399	2			K
+encoding.ebcdic.decode	440f75	1399	2			｣ｿ
+encoding.ebcdic.decode	cd0f60	1399	0			!INVALID@0
+encoding.ebcdic.decode	da	1399	2			
+encoding.ebcdic.decode	0ef15f580fc8	1399	0			!INVALID@1
+encoding.ebcdic.decode	bc9709	1399	2			ﾝp
+encoding.ebcdic.decode	25c50eec	1399	0			!INVALID@3
+encoding.ebcdic.decode	0e570e	1399	0			!INVALID@1
+encoding.ebcdic.decode	49b59d760f0e4d0e	1399	0			!INVALID@6
+encoding.ebcdic.decode	0fef950ec50e	1399	2			n
+encoding.ebcdic.decode	19b10fce0e	1399	1			£�
+encoding.ebcdic.decode	d6bc0f	1399	2			Oﾝ
+encoding.ebcdic.decode	0f0e0e0e	1399	1			�
+encoding.ebcdic.decode	0e0e	1399	1			�
+encoding.ebcdic.decode	97	1399	2			p
+encoding.ebcdic.decode	b00e540e	1399	1			^�
+encoding.ebcdic.decode	29d85a0e	1399	1			Q!
+encoding.ebcdic.decode	440e0f7c8b6f0f	1399	1			｣@ﾄ?
+encoding.ebcdic.decode	590f4f12	1399	0			ｱ|
+encoding.ebcdic.decode	0eff	1399	2			
+encoding.ebcdic.decode	e9b6cc	1399	0			!INVALID@2
+encoding.ebcdic.encode	a\xb	37	0			81e0a782
+encoding.ebcdic.encode	\	37	0			e0
+encoding.ebcdic.encode	a\	37	0			81e0
+encoding.ebcdic.encode	\x	37	0			e0a7

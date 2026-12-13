@@ -1,0 +1,152 @@
+# reconcile_totals.total.sha256_hex は SHA-256（FIPS 180-4）の 16 進（小文字 64 桁）。公表されたテストベクトル（NIST の例）: abc・空・448 ビットの文章。
+# セルの符号化は `(UTF-8 のバイト数):(バイト列)`。列のダイジェスト = SHA-256("C"+符号化)、行のダイジェスト = SHA-256("R"+列数+";"+各セルの符号化)。
+# 順序によらないハッシュ（column_hash・table_hash）= ダイジェストの先頭 16 バイトを 128 ビットの整数として足し 2^128 の余り（32 桁）。順序つき（*_ordered）= ダイジェストをつないで SHA-256 の先頭 16 バイト。
+# オプション: header=1 見出し行を除く・trim=1 前後の空白を取る・num=1（column_*）/ num=列,列（table_*。選んだ列の何番目か）を数として整える・cols=列,列 で列を選ぶ。
+# tools/gen_migrate_vectors.py で生成（手本は tools/migrate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置 !INVALID@行:規則、値なしは !NULL。
+fn	a	b	c	d	e	expected
+reconcile_totals.total.sha256_hex	abc					ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+reconcile_totals.total.sha256_hex						e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+reconcile_totals.total.sha256_hex	abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq					248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+reconcile_totals.total.sha256_hex	あ					dc5a4d3d82f7e15792959dc661538ae0e541ce66494516f5c9cfd9cd3308494d
+reconcile_totals.total.sha256_hex	日本語					77710aedc74ecfa33685e33a6c7df5cc83004da1bdcef7fb280f5c2b2e97e0a5
+reconcile_totals.total.sha256_hex	😀					f0443a342c5ef54783a111b51ba56c938e474c32324d90c3a60c9c8e3a37e2d9
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					2f3d335432c70b580af0e8e1b3674a7c020d683aa5f73aaaedfdc55af904c21c
+reconcile_totals.total.sha256_hex	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa					41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3
+reconcile_totals.total.sha256_hex	The quick brown fox jumps over the lazy dog					d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592
+reconcile_totals.total.sha256_hex	The quick brown fox jumps over the lazy dog.					ef537f25c895bfa782526529a9b63d97aa631564d5d789c2b765448c8635fb6c
+reconcile_totals.total.sha256_hex	 					36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068
+reconcile_totals.total.sha256_hex	\					a9253dc8529dd214e5f22397888e78d3390daa47593e26f68c18f97fd7a3876b
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1				86e7dd094405b01d3d2e542f2c61b042
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1				3f582fbc894825e624029b6477a908cd
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	header=1			6b61a3d45df82bfd1506dce75948ade7
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	header=1			62d30728c7e76bf749736286492e1c2c
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	trim=1			86e7dd094405b01d3d2e542f2c61b042
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	trim=1			3f582fbc894825e624029b6477a908cd
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1			86e7dd094405b01d3d2e542f2c61b042
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1			3f582fbc894825e624029b6477a908cd
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1;trim=1;header=1			6b61a3d45df82bfd1506dce75948ade7
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=1;trim=1;header=1			62d30728c7e76bf749736286492e1c2c
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2				9d45ee1df1d346e7d4227d79fb5a833c
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2				e4b5dee9a1c2f8690f2409237c7804d1
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	header=1			8d413796a21cb8e5a71026f931ea2eeb
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	header=1			177986f77f2e8135555a1391519a27c9
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	trim=1			9d45ee1df1d346e7d4227d79fb5a833c
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	trim=1			e4b5dee9a1c2f8690f2409237c7804d1
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	num=1			!INVALID@1
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	num=1			!INVALID@1
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	num=1;trim=1;header=1			!INVALID@2
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	2	num=1;trim=1;header=1			!INVALID@2
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3				b36fa26533cde7ddad4f30e7cab90a1b
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3				7c20051cec6c31618c33b71c899a13db
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	header=1			d24ee1fd81f454e819017b34695d1bc1
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	header=1			235b0f90f53e5026da5e65e2e038044f
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	trim=1			ea64944077fdd62a8f6379a457813e1b
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	trim=1			f8cd334fbea0fd96e422f3cc2633dd85
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	num=1			c55f1a80e72115e621e632c6c509db7b
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	num=1			9925197dd1afc71d6aeaf755361294a8
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	num=1;trim=1;header=1			fffee58ca8b3e898b025a3e518671564
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	3	num=1;trim=1;header=1			528bb6bb26075c3299fedcfe95f93628
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4				acc3216f93902fa3df1f1d924047a654
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4				329ad9c128f696a5b53ff981543871cf
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	header=1			01925913aeac23bae757562db035bcbf
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	header=1			0d4ba380626f95cd4c3cbf18920349f9
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	trim=1			acc3216f93902fa3df1f1d924047a654
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	trim=1			329ad9c128f696a5b53ff981543871cf
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	num=1			acc3216f93902fa3df1f1d924047a654
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	num=1			329ad9c128f696a5b53ff981543871cf
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	num=1;trim=1;header=1			01925913aeac23bae757562db035bcbf
+reconcile_totals.total.column_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	4	num=1;trim=1;header=1			0d4ba380626f95cd4c3cbf18920349f9
+reconcile_totals.total.column_hash		1				00000000000000000000000000000000
+reconcile_totals.total.column_hash_ordered		1				e3b0c44298fc1c149afbf4c8996fb924
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	0				!INVALID
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	num=2			!INVALID@num
+reconcile_totals.total.column_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	1	foo=1			!INVALID@foo
+reconcile_totals.total.column_hash	a;b;c	1				5d90145171863a5b1bfbbe604ddd723f
+reconcile_totals.total.column_hash_ordered	a;b;c	1				d9231dfbef7230b1aa8b93800a691f48
+reconcile_totals.total.column_hash	a;a;b	1				6e831e09b65d13f2a189c530f08a3eea
+reconcile_totals.total.column_hash_ordered	a;a;b	1				826aa19480fa0c2503af9dae2ffc2fdf
+reconcile_totals.total.column_hash	a;b	1				be0dc2953aad96c8b04f30a6e77288a8
+reconcile_totals.total.column_hash_ordered	a;b	1				15d11f46637fe6e57b6ae03db96abc32
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||					e795e9b769b77136409f2acdb4e8e4f4
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||					d4df6927a8915dabc97934011c58cfce
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	header=1				e26e7bbeab188315bc86ae33096aa87b
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	header=1				8947db4daf8de13ed1e93294127ea357
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	trim=1				75ecb0f387106c66b2a60fd9b26d7ea8
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	trim=1				4864545962dce2f55678c79eb4a2df2e
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	num=3				0039ddf26ea8daa2eb0a77425a1b9071
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	num=3				856b9278e5b5ffb842052c84535cdfe3
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	num=2,3				!INVALID@1:2
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	num=2,3				!INVALID@1:2
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=1,3				eaa9686b3ac49f1ba2af201f28e4a25a
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=1,3				b7e214db257832010c749b82cd70b0be
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=3,1				507dcf180544d63f78dab09f247d129c
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=3,1				e9ad09296d418c2da4cb5db78fc4e0d7
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=1;num=1				a50a02e43d6b225bbfd6d999558241e5
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=1;num=1				102973f219db8eb4fea1af3f5a2e9f69
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=2;trim=1				b8fc8f98232ded674a7b1ba3a66533e2
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=2;trim=1				c74e887d45b2919028367da5fbfe1f3d
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=5				7905145a6c31bb10d66fddaab56e4fd0
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=5				9e15b911bfa41328a32bc288567d2895
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=1,1				!INVALID@cols
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=1,1				!INVALID@cols
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	num=0				!INVALID@num
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	num=0				!INVALID@num
+reconcile_totals.total.table_hash	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=3;num=1;header=1				ed571c7297b542e4e62a50181ebe2bca
+reconcile_totals.total.table_hash_ordered	1|あ|1,000;2|い|1000.0;3|あ| 5 ;||	cols=3;num=1;header=1				d675843bb855d4f9cc153f69a59dfbec
+reconcile_totals.total.table_hash						00000000000000000000000000000000
+reconcile_totals.total.table_hash_ordered						e3b0c44298fc1c149afbf4c8996fb924
+reconcile_totals.total.table_hash	a|bc					25d3041f50a5ec9a232292e9c5faebe5
+reconcile_totals.total.table_hash	ab|c					5e405242963ec3a328166d206a8d7a35
+reconcile_totals.total.table_hash	abc					5594648f98cb8690c389f16da5d7292d
+reconcile_totals.total.table_hash	a|b;c					a4abdf7918bdbc4d89a62b60f7af9471
+reconcile_totals.total.row_hash	a|b					7388c4025b2a70651ab3a2aa980947d3
+reconcile_totals.total.row_hash	a|					831b24e9edacae18c7aba8b51e482408
+reconcile_totals.total.row_hash	a					c53a877590759a5d32410a27042d7fcf
+reconcile_totals.total.row_hash						895994631f33d1397f3c30e48f4ced66
+reconcile_totals.total.row_hash	1,000|x	num=1				93437575de1a023cbb98f9f098c91edc
+reconcile_totals.total.row_hash	1000.0|x	num=1				93437575de1a023cbb98f9f098c91edc
+reconcile_totals.total.row_hash	 a 	trim=1				c53a877590759a5d32410a27042d7fcf
+reconcile_totals.total.row_hash	a|b|c	num=4				0119f69bf584ce3976db504961a348fd
+reconcile_totals.total.row_hash	x	num=1				!INVALID@1:1
+reconcile_totals.total.sha256_hex	a\tb\r\n					5de247b2161b94cd384a0011bf87e8a98fd2825df1a5031db1bc9ed2388e7a82
+reconcile_totals.total.sha256_hex	\\n					a80e516bfb196e1c48a9acbe39da8fceb6bc82e0d991b8a990b8f3239c7efaed
+reconcile_totals.total.table_hash	a\tb|c\nd;e|f\r	trim=1				2515b2332a872201e242a54d25a56d68
+reconcile_totals.total.row_hash	a\tb|c\nd| e\r	trim=1				73c80cf509e6db666cc2864ab452d8c3
+reconcile_totals.total.sha256_hex	😀a   😀bあbあbあ😀😀あ😀bあab😀b😀😀あ😀bbあbaあ a😀あbbbab a あ😀					2f8210aca786983cebe610199667159505d9e5ca50337bfce15c1d4b2296aaa9
+reconcile_totals.total.row_hash	 b |あ|1.50|1,000					0597be7eab1834018c267b151c095547
+reconcile_totals.total.sha256_hex	b ab😀😀😀あ  あ					8ca1f0ff78eb241c5ce19570ecbcbf3799b8e271e1483592bc180a39df04edbe
+reconcile_totals.total.row_hash	1.50|a|1.50|	trim=1				ce972f8815f2d45e15d6aa3a5a804905
+reconcile_totals.total.sha256_hex	abb😀あ 😀😀 ああああaaあb😀😀abab😀b  😀あbbあ😀aあbabaあ😀  😀aaaあb a あab 					2321cc25fffe22fdb909acfe7fec26aca1bf2e47147bebd1b05d1f0e1950c3a6
+reconcile_totals.total.row_hash	 b |a|1.50|	num=1,3;trim=1				!INVALID@1:1
+reconcile_totals.total.sha256_hex	ba😀 😀b😀b😀ba 😀a😀b abaa abあ  あabb aaaaaあba 😀😀bあaaabb baあ 😀b😀😀😀 bあb😀😀a   あaああ😀 😀 aa 😀 					dc09a6b57e907dc9b415f615b1189be4d0b51dab3a280444ff4e495f6cfdd4f6
+reconcile_totals.total.row_hash	あ||1.50	num=1,3;trim=1				!INVALID@1:1
+reconcile_totals.total.sha256_hex	bbaa😀あ  bあa😀a bab😀aa😀あbbaa aa  aあa  ba aaaa😀あ  😀あ😀a😀a   ああa a bあ😀aあaあbb					1423fa938ff365318e63f0941e99ad4bf50f77729475b71fbf9a9298ed54b3fb
+reconcile_totals.total.row_hash	 b |あ	trim=1				5a466469664f02d99008316663aa39e8
+reconcile_totals.total.sha256_hex	a b 😀😀aaaa bあb aあ ああ😀aa😀 b					bedb88faf1751f7f51b3be35e01e26095ac2670dfcc4277cbde6bab6eb06447d
+reconcile_totals.total.row_hash	 b |あ|1.50|1,000|1,000	num=1,3;trim=1				!INVALID@1:1
+reconcile_totals.total.sha256_hex	 bあ😀😀あ😀b a😀あb aa a baあ😀😀a  😀bあbb😀  😀😀😀aabあ あ aaあ bb b😀bあ😀abaaあa					f18496f4b55f214155f9b92ffa0bc0746b58a0bed0a09cf3978cf00a9bb01899
+reconcile_totals.total.row_hash	|1,000|あ|1,000|a					032d5da7993aa0a3ae55d6c448839aa4
+reconcile_totals.total.sha256_hex	a😀bbb😀😀あaab ba😀😀😀あ😀aaaあ aabあb😀あああaabあb😀 😀babああ😀 あ   あabbあba😀bあ あabbbaあaa😀b ab😀あ😀a😀😀aaあab😀aあbああ😀 a bb😀😀 					4259925d4a08d22133a36c2ff37a97c2a960de7df494a591b27cb5d27e6becd0
+reconcile_totals.total.row_hash	1.50|a|あ|1,000|あ					81d802eaba1f9c16f02fd1f53744327d
+reconcile_totals.total.sha256_hex	😀b b😀あ aあa😀😀 😀 a					db88d8714313c7e49ccc40567f37576554913ab1785c48e5079c96fddac771d2
+reconcile_totals.total.row_hash	 b | b 	trim=1				df2806e7c8b63faa771e0cdd1810d52c
+reconcile_totals.total.sha256_hex	ab😀bb b 😀baあba😀あ  ba😀ab 😀 😀😀😀					fbbb87f56b953c5e4b4dfcfc8f1e75f9f6072a3413ca45cf765efe69dcd41e36
+reconcile_totals.total.row_hash	1.50|1.50	trim=1				497d368bb4f2b174e57439ff1244ef4b
+reconcile_totals.total.sha256_hex	 bbあ 😀あaa bああ bbあ😀  あa😀ab😀bb😀 aあ😀b😀あ😀😀 あa あ 😀あa😀 😀😀b😀bbbあb    😀あaあ b😀aa あ ああ😀あa😀ああ😀あ    😀 あ aa 😀😀😀bb😀   😀あ😀aba aあ b😀a 					3dfe1d6fb4f008fd76687e26594a794d0ee2f41f95b7b3b606bdd58fb4f02e0d
+reconcile_totals.total.row_hash	あ|あ| b 	num=1,3;trim=1				!INVALID@1:1
+reconcile_totals.total.sha256_hex	😀abあb😀bb 😀a  ba  aあbb  あb 😀a ab					5985b1efe0b8fdfe24d046a9c4b0d4ec3ad4ca67e2cea1619a81c210006e1c14
+reconcile_totals.total.row_hash	1,000|あ|あ|a|	trim=1				971dea86ab1d4ea4edf5144112a4d103
+reconcile_totals.total.sha256_hex	あbbbb😀 😀あb bあ😀bあ😀a aab bbab😀あ😀  aああa  😀abaあa😀  bb😀					9d180d733dcf55235bb6f46695bee93730944c68cf844f69f2d2c5bcb4d20492
+reconcile_totals.total.row_hash	 b |あ||| b 					b25087dc5a4537c21987dc9f9f42cc19
+reconcile_totals.total.sha256_hex	😀a😀baab😀😀😀😀 bあa😀a a😀  あ😀あ aba😀 bbbabba😀😀あaああa😀b😀bbab😀あaab a😀😀b 😀  😀 aあa😀😀 😀😀😀aあ   😀 あb😀😀 abあaba ああa bあb あaaあ					26444d1ec0eda68458b44d6dab8d79d9313e6293cb1a5c702e4a3003d16e0f97
+reconcile_totals.total.row_hash	1.50|1.50|1.50					81a180b85e213123663dd04c48486342
+reconcile_totals.total.row_hash	a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a					!RANGE
+reconcile_totals.total.row_hash	a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a|a					e2d1651f7711564642559d77f1e7908f
+reconcile_totals.total.table_hash	1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|122|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|143|144|145|146|147|148|149|150|151|152|153|154|155|156|157|158|159|160|161|162|163|164|165|166|167|168|169|170|171|172|173|174|175|176|177|178|179|180|181|182|183|184|185|186|187|188|189|190|191|192|193|194|195|196|197|198|199|200|201|202|203|204|205|206|207|208|209|210|211|212|213|214|215|216|217|218|219|220|221|222|223|224|225|226|227|228|229|230|231|232|233|234|235|236|237|238|239|240|241|242|243|244|245|246|247|248|249|250|251|252|253|254|255|256|257|258|259|260|261|262|263|264|265|266|267|268|269|270|271|272|273|274|275|276|277|278|279|280|281|282|283|284|285|286|287|288|289|290|291|292|293|294|295|296|297|298|299|300|301|302|303|304|305|306|307|308|309|310|311|312|313|314|315|316|317|318|319|320|321|322|323|324|325|326|327|328|329|330|331|332|333|334|335|336|337|338|339|340|341|342|343|344|345|346|347|348|349|350|351|352|353|354|355|356|357|358|359|360|361|362|363|364|365|366|367|368|369|370|371|372|373|374|375|376|377|378|379|380|381|382|383|384|385|386|387|388|389|390|391|392|393|394|395|396|397|398|399|400|401|402|403|404|405|406|407|408|409|410|411|412|413|414|415|416|417|418|419|420|421|422|423|424|425|426|427|428|429|430|431|432|433|434|435|436|437|438|439|440|441|442|443|444|445|446|447|448|449|450|451|452|453|454|455|456|457|458|459|460|461|462|463|464|465|466|467|468|469|470|471|472|473|474|475|476|477|478|479|480|481|482|483|484|485|486|487|488|489|490|491|492|493|494|495|496|497|498|499|500|501|502|503|504|505|506|507|508|509|510|511|512|513|514|515|516|517|518|519|520|521|522|523|524|525|526|527|528|529|530|531|532|533|534|535|536|537|538|539|540|541|542|543|544|545|546|547|548|549|550|551|552|553|554|555|556|557|558|559|560|561|562|563|564|565|566|567|568|569|570|571|572|573|574|575|576|577|578|579|580|581|582|583|584|585|586|587|588|589|590|591|592|593|594|595|596|597|598|599|600|601|602|603|604|605|606|607|608|609|610|611|612|613|614|615|616|617|618|619|620|621|622|623|624|625|626|627|628|629|630|631|632|633|634|635|636|637|638|639|640|641|642|643|644|645|646|647|648|649|650|651|652|653|654|655|656|657|658|659|660|661|662|663|664|665|666|667|668|669|670|671|672|673|674|675|676|677|678|679|680|681|682|683|684|685|686|687|688|689|690|691|692|693|694|695|696|697|698|699|700|701|702|703|704|705|706|707|708|709|710|711|712|713|714|715|716|717|718|719|720|721|722|723|724|725|726|727|728|729|730|731|732|733|734|735|736|737|738|739|740|741|742|743|744|745|746|747|748|749|750|751|752|753|754|755|756|757|758|759|760|761|762|763|764|765|766|767|768|769|770|771|772|773|774|775|776|777|778|779|780|781|782|783|784|785|786|787|788|789|790|791|792|793|794|795|796|797|798|799|800|801|802|803|804|805|806|807|808|809|810|811|812|813|814|815|816|817|818|819|820|821|822|823|824|825|826|827|828|829|830|831|832|833|834|835|836|837|838|839|840|841|842|843|844|845|846|847|848|849|850|851|852|853|854|855|856|857|858|859|860|861|862|863|864|865|866|867|868|869|870|871|872|873|874|875|876|877|878|879|880|881|882|883|884|885|886|887|888|889|890|891|892|893|894|895|896|897|898|899|900|901|902|903|904|905|906|907|908|909|910|911|912|913|914|915|916|917|918|919|920|921|922|923|924|925|926|927|928|929|930|931|932|933|934|935|936|937|938|939|940|941|942|943|944|945|946|947|948|949|950|951|952|953|954|955|956|957|958|959|960|961|962|963|964|965|966|967|968|969|970|971|972|973|974|975|976|977|978|979|980|981|982|983|984|985|986|987|988|989|990|991|992|993|994|995|996|997|998|999|1000|1001					17adb2c80c7558dc0ab8549282bfc00c
+reconcile_totals.total.table_hash	1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|122|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|143|144|145|146|147|148|149|150|151|152|153|154|155|156|157|158|159|160|161|162|163|164|165|166|167|168|169|170|171|172|173|174|175|176|177|178|179|180|181|182|183|184|185|186|187|188|189|190|191|192|193|194|195|196|197|198|199|200|201|202|203|204|205|206|207|208|209|210|211|212|213|214|215|216|217|218|219|220|221|222|223|224|225|226|227|228|229|230|231|232|233|234|235|236|237|238|239|240|241|242|243|244|245|246|247|248|249|250|251|252|253|254|255|256|257|258|259|260|261|262|263|264|265|266|267|268|269|270|271|272|273|274|275|276|277|278|279|280|281|282|283|284|285|286|287|288|289|290|291|292|293|294|295|296|297|298|299|300|301|302|303|304|305|306|307|308|309|310|311|312|313|314|315|316|317|318|319|320|321|322|323|324|325|326|327|328|329|330|331|332|333|334|335|336|337|338|339|340|341|342|343|344|345|346|347|348|349|350|351|352|353|354|355|356|357|358|359|360|361|362|363|364|365|366|367|368|369|370|371|372|373|374|375|376|377|378|379|380|381|382|383|384|385|386|387|388|389|390|391|392|393|394|395|396|397|398|399|400|401|402|403|404|405|406|407|408|409|410|411|412|413|414|415|416|417|418|419|420|421|422|423|424|425|426|427|428|429|430|431|432|433|434|435|436|437|438|439|440|441|442|443|444|445|446|447|448|449|450|451|452|453|454|455|456|457|458|459|460|461|462|463|464|465|466|467|468|469|470|471|472|473|474|475|476|477|478|479|480|481|482|483|484|485|486|487|488|489|490|491|492|493|494|495|496|497|498|499|500|501|502|503|504|505|506|507|508|509|510|511|512|513|514|515|516|517|518|519|520|521|522|523|524|525|526|527|528|529|530|531|532|533|534|535|536|537|538|539|540|541|542|543|544|545|546|547|548|549|550|551|552|553|554|555|556|557|558|559|560|561|562|563|564|565|566|567|568|569|570|571|572|573|574|575|576|577|578|579|580|581|582|583|584|585|586|587|588|589|590|591|592|593|594|595|596|597|598|599|600|601|602|603|604|605|606|607|608|609|610|611|612|613|614|615|616|617|618|619|620|621|622|623|624|625|626|627|628|629|630|631|632|633|634|635|636|637|638|639|640|641|642|643|644|645|646|647|648|649|650|651|652|653|654|655|656|657|658|659|660|661|662|663|664|665|666|667|668|669|670|671|672|673|674|675|676|677|678|679|680|681|682|683|684|685|686|687|688|689|690|691|692|693|694|695|696|697|698|699|700|701|702|703|704|705|706|707|708|709|710|711|712|713|714|715|716|717|718|719|720|721|722|723|724|725|726|727|728|729|730|731|732|733|734|735|736|737|738|739|740|741|742|743|744|745|746|747|748|749|750|751|752|753|754|755|756|757|758|759|760|761|762|763|764|765|766|767|768|769|770|771|772|773|774|775|776|777|778|779|780|781|782|783|784|785|786|787|788|789|790|791|792|793|794|795|796|797|798|799|800|801|802|803|804|805|806|807|808|809|810|811|812|813|814|815|816|817|818|819|820|821|822|823|824|825|826|827|828|829|830|831|832|833|834|835|836|837|838|839|840|841|842|843|844|845|846|847|848|849|850|851|852|853|854|855|856|857|858|859|860|861|862|863|864|865|866|867|868|869|870|871|872|873|874|875|876|877|878|879|880|881|882|883|884|885|886|887|888|889|890|891|892|893|894|895|896|897|898|899|900|901|902|903|904|905|906|907|908|909|910|911|912|913|914|915|916|917|918|919|920|921|922|923|924|925|926|927|928|929|930|931|932|933|934|935|936|937|938|939|940|941|942|943|944|945|946|947|948|949|950|951|952|953|954|955|956|957|958|959|960|961|962|963|964|965|966|967|968|969|970|971|972|973|974|975|976|977|978|979|980|981|982|983|984|985|986|987|988|989|990|991|992|993|994|995|996|997|998|999|1000|1001	num=1,2				17adb2c80c7558dc0ab8549282bfc00c

@@ -1,0 +1,569 @@
+# 時刻（docs/time-design.md） の正解表。時刻（HH:MM。00:00〜47:59）の読み書き・計算。
+# time.clock.parse は a=文字列。format は a=時刻 b=書式（0 HH:MM・1 H:MM・2 H時M分・3 H時（0分は省く・30分は半）・4 午前午後）。
+# to_minutes は a=時刻。from_minutes は a=分。diff_minutes は a=開始 b=終了 c=日をまたぐか。add_minutes は a=時刻 b=分。overlap_minutes は a〜d=2 つの時間帯。
+# 根拠: 労働基準法・施行規則の勤怠の書き方（25:30 のような翌日にかかる時刻）は実務の慣行。午前 0 時・午後 0 時の扱いは 午前 0〜11・午後 0〜11（12 時間制の 12 は使わない）と決めた。
+# tools/gen_time_vectors.py で生成（手本は tools/time_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+time.clock.parse	09:00					09:00
+time.clock.parse	9:05					09:05
+time.clock.parse	09:05					09:05
+time.clock.parse	0:00					00:00
+time.clock.parse	00:00					00:00
+time.clock.parse	23:59					23:59
+time.clock.parse	24:00					24:00
+time.clock.parse	25:30					25:30
+time.clock.parse	47:59					47:59
+time.clock.parse	48:00					!RANGE
+time.clock.parse	99:59					!RANGE
+time.clock.parse	09:60					!INVALID
+time.clock.parse	09:5					!PARSE
+time.clock.parse	9:5					!PARSE
+time.clock.parse	09-05					!PARSE
+time.clock.parse	0905					09:05
+time.clock.parse	905					!PARSE
+time.clock.parse	2400					24:00
+time.clock.parse	2530					25:30
+time.clock.parse	4759					47:59
+time.clock.parse	4800					!RANGE
+time.clock.parse	9時					09:00
+time.clock.parse	9時5分					09:05
+time.clock.parse	9時05分					09:05
+time.clock.parse	9時半					09:30
+time.clock.parse	9時30分					09:30
+time.clock.parse	09時30分					09:30
+time.clock.parse	0時0分					00:00
+time.clock.parse	24時					24:00
+time.clock.parse	25時30分					25:30
+time.clock.parse	47時59分					47:59
+time.clock.parse	48時					!RANGE
+time.clock.parse	9時60分					!INVALID
+time.clock.parse	9時5					!PARSE
+time.clock.parse	9時間					!PARSE
+time.clock.parse	9時半分					!PARSE
+time.clock.parse	午前9時					09:00
+time.clock.parse	午後3時30分					15:30
+time.clock.parse	午後3:30					15:30
+time.clock.parse	午前0時					00:00
+time.clock.parse	午前0時5分					00:05
+time.clock.parse	午前11時59分					11:59
+time.clock.parse	午前12時					!INVALID
+time.clock.parse	午後0時					12:00
+time.clock.parse	午後0時0分					12:00
+time.clock.parse	午後11時59分					23:59
+time.clock.parse	午後12時					!INVALID
+time.clock.parse	午後12時30分					!INVALID
+time.clock.parse	午前13時					!INVALID
+time.clock.parse	午前					!PARSE
+time.clock.parse	午後					!PARSE
+time.clock.parse	９：０５					09:05
+time.clock.parse	９時５分					09:05
+time.clock.parse	０９：０５					09:05
+time.clock.parse	２５：３０					25:30
+time.clock.parse	９時半					09:30
+time.clock.parse	 9:05 					09:05
+time.clock.parse	　9:05　					09:05
+time.clock.parse	9: 05					!PARSE
+time.clock.parse	9 :05					!PARSE
+time.clock.parse	9:05 					09:05
+time.clock.parse	9:05:00					!PARSE
+time.clock.parse	09:05:30					!PARSE
+time.clock.parse						!PARSE
+time.clock.parse	abc					!PARSE
+time.clock.parse	9:					!PARSE
+time.clock.parse	:05					!PARSE
+time.clock.parse	9時分					!PARSE
+time.clock.parse	時					!PARSE
+time.clock.parse	半					!PARSE
+time.clock.parse	9.5					!PARSE
+time.clock.parse	-1:00					!PARSE
+time.clock.parse	+9:00					!PARSE
+time.clock.parse	9時5分6秒					!PARSE
+time.clock.parse	1:2:3					!PARSE
+time.clock.parse	９：０５分					!PARSE
+time.clock.parse	午前９時					09:00
+time.clock.parse	午後３時３０分					15:30
+time.clock.parse	3519					35:19
+time.clock.parse	午前6時15分					06:15
+time.clock.parse	19:18					19:18
+time.clock.parse	午前10時34分					10:34
+time.clock.parse	午前7時45分					07:45
+time.clock.parse	34時49分					34:49
+time.clock.parse	3時32分					03:32
+time.clock.parse	41:04					41:04
+time.clock.parse	29時6分					29:06
+time.clock.parse	24:30					24:30
+time.clock.parse	2436					24:36
+time.clock.parse	20時27分					20:27
+time.clock.parse	26時20分					26:20
+time.clock.parse	25:59					25:59
+time.clock.parse	2250					22:50
+time.clock.parse	３８：１４					38:14
+time.clock.parse	12:59					12:59
+time.clock.parse	３０：１７					30:17
+time.clock.parse	22時6分					22:06
+time.clock.parse	0956					09:56
+time.clock.parse	0125					01:25
+time.clock.parse	2726					27:26
+time.clock.parse	12:11					12:11
+time.clock.parse	08:47					08:47
+time.clock.parse	31:17					31:17
+time.clock.parse	３１：０７					31:07
+time.clock.parse	2003					20:03
+time.clock.parse	3:32					03:32
+time.clock.parse	40:41					40:41
+time.clock.parse	21:35					21:35
+time.clock.parse	47:28					47:28
+time.clock.parse	15:09					15:09
+time.clock.parse	4408					44:08
+time.clock.parse	7時9分					07:09
+time.clock.parse	午前0時29分					00:29
+time.clock.parse	午後7時42分					19:42
+time.clock.parse	13時49分					13:49
+time.clock.parse	1時25分					01:25
+time.clock.parse	25時35分					25:35
+time.clock.parse	19時1分					19:01
+time.clock.parse	47時34分					47:34
+time.clock.parse	10:06					10:06
+time.clock.parse	31:03					31:03
+time.clock.parse	２：４０					02:40
+time.clock.parse	４０：２５					40:25
+time.clock.parse	24時4分					24:04
+time.clock.parse	31時38分					31:38
+time.clock.parse	18時24分					18:24
+time.clock.parse	21:16					21:16
+time.clock.parse	12:51					12:51
+time.clock.parse	7時34分					07:34
+time.clock.parse	4048					40:48
+time.clock.parse	0417					04:17
+time.clock.parse	午後9時52分					21:52
+time.clock.parse	２５：３６					25:36
+time.clock.parse	3553					35:53
+time.clock.parse	45:44					45:44
+time.clock.parse	30時9分					30:09
+time.clock.parse	午前1時19分					01:19
+time.clock.parse	39:09					39:09
+time.clock.format	00:00	0				00:00
+time.clock.format	00:00	1				0:00
+time.clock.format	00:00	2				0時0分
+time.clock.format	00:00	3				0時
+time.clock.format	00:00	4				午前0時0分
+time.clock.format	00:01	0				00:01
+time.clock.format	00:01	1				0:01
+time.clock.format	00:01	2				0時1分
+time.clock.format	00:01	3				0時1分
+time.clock.format	00:01	4				午前0時1分
+time.clock.format	05:00	0				05:00
+time.clock.format	05:00	1				5:00
+time.clock.format	05:00	2				5時0分
+time.clock.format	05:00	3				5時
+time.clock.format	05:00	4				午前5時0分
+time.clock.format	09:00	0				09:00
+time.clock.format	09:00	1				9:00
+time.clock.format	09:00	2				9時0分
+time.clock.format	09:00	3				9時
+time.clock.format	09:00	4				午前9時0分
+time.clock.format	09:05	0				09:05
+time.clock.format	09:05	1				9:05
+time.clock.format	09:05	2				9時5分
+time.clock.format	09:05	3				9時5分
+time.clock.format	09:05	4				午前9時5分
+time.clock.format	11:59	0				11:59
+time.clock.format	11:59	1				11:59
+time.clock.format	11:59	2				11時59分
+time.clock.format	11:59	3				11時59分
+time.clock.format	11:59	4				午前11時59分
+time.clock.format	12:00	0				12:00
+time.clock.format	12:00	1				12:00
+time.clock.format	12:00	2				12時0分
+time.clock.format	12:00	3				12時
+time.clock.format	12:00	4				午後0時0分
+time.clock.format	12:01	0				12:01
+time.clock.format	12:01	1				12:01
+time.clock.format	12:01	2				12時1分
+time.clock.format	12:01	3				12時1分
+time.clock.format	12:01	4				午後0時1分
+time.clock.format	13:00	0				13:00
+time.clock.format	13:00	1				13:00
+time.clock.format	13:00	2				13時0分
+time.clock.format	13:00	3				13時
+time.clock.format	13:00	4				午後1時0分
+time.clock.format	17:30	0				17:30
+time.clock.format	17:30	1				17:30
+time.clock.format	17:30	2				17時30分
+time.clock.format	17:30	3				17時半
+time.clock.format	17:30	4				午後5時30分
+time.clock.format	23:59	0				23:59
+time.clock.format	23:59	1				23:59
+time.clock.format	23:59	2				23時59分
+time.clock.format	23:59	3				23時59分
+time.clock.format	23:59	4				午後11時59分
+time.clock.format	24:00	0				24:00
+time.clock.format	24:00	1				24:00
+time.clock.format	24:00	2				24時0分
+time.clock.format	24:00	3				24時
+time.clock.format	24:00	4				!RANGE
+time.clock.format	24:01	0				24:01
+time.clock.format	24:01	1				24:01
+time.clock.format	24:01	2				24時1分
+time.clock.format	24:01	3				24時1分
+time.clock.format	24:01	4				!RANGE
+time.clock.format	25:30	0				25:30
+time.clock.format	25:30	1				25:30
+time.clock.format	25:30	2				25時30分
+time.clock.format	25:30	3				25時半
+time.clock.format	25:30	4				!RANGE
+time.clock.format	47:59	0				47:59
+time.clock.format	47:59	1				47:59
+time.clock.format	47:59	2				47時59分
+time.clock.format	47:59	3				47時59分
+time.clock.format	47:59	4				!RANGE
+time.clock.format	48:00	0				!RANGE
+time.clock.format	9:05	0				!INVALID
+time.clock.format	09:60	0				!INVALID
+time.clock.format	0900	0				!INVALID
+time.clock.format		0				!INVALID
+time.clock.format	09:5	0				!INVALID
+time.clock.format	09:05	-1				!INVALID
+time.clock.format	09:05	5				!INVALID
+time.clock.format	09:05	99				!INVALID
+time.clock.format	18:46	3				18時46分
+time.clock.format	38:28	3				38時28分
+time.clock.format	04:42	0				04:42
+time.clock.format	01:34	2				1時34分
+time.clock.format	35:03	3				35時3分
+time.clock.format	29:42	0				29:42
+time.clock.format	01:25	0				01:25
+time.clock.format	39:53	1				39:53
+time.clock.format	04:55	4				午前4時55分
+time.clock.format	04:36	0				04:36
+time.clock.format	46:14	4				!RANGE
+time.clock.format	10:30	2				10時30分
+time.clock.format	06:09	2				6時9分
+time.clock.format	44:48	4				!RANGE
+time.clock.format	25:28	2				25時28分
+time.clock.format	34:00	2				34時0分
+time.clock.format	18:17	2				18時17分
+time.clock.format	30:11	3				30時11分
+time.clock.format	45:42	4				!RANGE
+time.clock.format	45:37	1				45:37
+time.clock.format	17:39	3				17時39分
+time.clock.format	45:06	0				45:06
+time.clock.format	23:22	0				23:22
+time.clock.format	10:01	2				10時1分
+time.clock.format	08:29	2				8時29分
+time.clock.format	16:16	4				午後4時16分
+time.clock.format	30:52	2				30時52分
+time.clock.format	11:55	3				11時55分
+time.clock.format	00:19	2				0時19分
+time.clock.format	00:18	1				0:18
+time.clock.format	24:20	0				24:20
+time.clock.format	03:20	0				03:20
+time.clock.format	02:57	2				2時57分
+time.clock.format	18:01	4				午後6時1分
+time.clock.format	07:23	3				7時23分
+time.clock.format	37:22	2				37時22分
+time.clock.format	40:26	4				!RANGE
+time.clock.format	26:10	3				26時10分
+time.clock.format	05:37	4				午前5時37分
+time.clock.format	29:41	0				29:41
+time.clock.to_minutes	00:00					0
+time.clock.to_minutes	00:01					1
+time.clock.to_minutes	05:00					300
+time.clock.to_minutes	09:00					540
+time.clock.to_minutes	09:05					545
+time.clock.to_minutes	11:59					719
+time.clock.to_minutes	12:00					720
+time.clock.to_minutes	12:01					721
+time.clock.to_minutes	13:00					780
+time.clock.to_minutes	17:30					1050
+time.clock.to_minutes	23:59					1439
+time.clock.to_minutes	24:00					1440
+time.clock.to_minutes	24:01					1441
+time.clock.to_minutes	25:30					1530
+time.clock.to_minutes	47:59					2879
+time.clock.to_minutes	10:10					610
+time.clock.to_minutes	48:00					!RANGE
+time.clock.to_minutes	99:99					!INVALID
+time.clock.to_minutes	9:00					!INVALID
+time.clock.to_minutes	ab:cd					!INVALID
+time.clock.from_minutes	0					00:00
+time.clock.from_minutes	1					00:01
+time.clock.from_minutes	59					00:59
+time.clock.from_minutes	60					01:00
+time.clock.from_minutes	61					01:01
+time.clock.from_minutes	599					09:59
+time.clock.from_minutes	600					10:00
+time.clock.from_minutes	1439					23:59
+time.clock.from_minutes	1440					24:00
+time.clock.from_minutes	1441					24:01
+time.clock.from_minutes	1530					25:30
+time.clock.from_minutes	2879					47:59
+time.clock.from_minutes	2880					!RANGE
+time.clock.from_minutes	2881					!RANGE
+time.clock.from_minutes	-1					!RANGE
+time.clock.from_minutes	-60					!RANGE
+time.clock.from_minutes	100000					!RANGE
+time.clock.from_minutes	9223372036854775807					!RANGE
+time.clock.from_minutes	1539					25:39
+time.clock.from_minutes	407					06:47
+time.clock.from_minutes	2650					44:10
+time.clock.from_minutes	2443					40:43
+time.clock.from_minutes	2257					37:37
+time.clock.from_minutes	303					05:03
+time.clock.from_minutes	2867					47:47
+time.clock.from_minutes	717					11:57
+time.clock.from_minutes	139					02:19
+time.clock.from_minutes	1274					21:14
+time.clock.from_minutes	858					14:18
+time.clock.from_minutes	572					09:32
+time.clock.from_minutes	1858					30:58
+time.clock.from_minutes	1826					30:26
+time.clock.from_minutes	49					00:49
+time.clock.from_minutes	299					04:59
+time.clock.from_minutes	913					15:13
+time.clock.from_minutes	2563					42:43
+time.clock.from_minutes	121					02:01
+time.clock.from_minutes	2574					42:54
+time.clock.from_minutes	1961					32:41
+time.clock.from_minutes	739					12:19
+time.clock.from_minutes	2195					36:35
+time.clock.from_minutes	1162					19:22
+time.clock.from_minutes	1405					23:25
+time.clock.from_minutes	1099					18:19
+time.clock.from_minutes	2054					34:14
+time.clock.from_minutes	2360					39:20
+time.clock.from_minutes	2481					41:21
+time.clock.from_minutes	2593					43:13
+time.clock.diff_minutes	09:00	18:00	false			540
+time.clock.diff_minutes	09:00	18:00	true			540
+time.clock.diff_minutes	22:00	06:00	false			!INVALID
+time.clock.diff_minutes	22:00	06:00	true			480
+time.clock.diff_minutes	22:00	30:00	false			480
+time.clock.diff_minutes	22:00	30:00	true			480
+time.clock.diff_minutes	00:00	00:00	false			0
+time.clock.diff_minutes	00:00	00:00	true			0
+time.clock.diff_minutes	18:00	09:00	false			!INVALID
+time.clock.diff_minutes	18:00	09:00	true			900
+time.clock.diff_minutes	23:59	00:00	false			!INVALID
+time.clock.diff_minutes	23:59	00:00	true			1
+time.clock.diff_minutes	00:00	23:59	false			1439
+time.clock.diff_minutes	00:00	23:59	true			1439
+time.clock.diff_minutes	12:00	12:00	false			0
+time.clock.diff_minutes	12:00	12:00	true			0
+time.clock.diff_minutes	25:00	02:00	false			!INVALID
+time.clock.diff_minutes	25:00	02:00	true			60
+time.clock.diff_minutes	47:59	00:00	false			!INVALID
+time.clock.diff_minutes	47:59	00:00	true			-1439
+time.clock.diff_minutes	00:00	47:59	false			2879
+time.clock.diff_minutes	00:00	47:59	true			2879
+time.clock.diff_minutes	48:00	10:00	false			!RANGE
+time.clock.diff_minutes	48:00	10:00	true			!RANGE
+time.clock.diff_minutes	10:00	9:00	false			!INVALID
+time.clock.diff_minutes	10:00	9:00	true			!INVALID
+time.clock.diff_minutes	09:00	09:01	false			1
+time.clock.diff_minutes	09:00	09:01	true			1
+time.clock.diff_minutes	23:00	01:30	false			!INVALID
+time.clock.diff_minutes	23:00	01:30	true			150
+time.clock.diff_minutes	14:06	07:21	true			1035
+time.clock.diff_minutes	31:33	19:25	true			712
+time.clock.diff_minutes	29:09	47:26	true			1097
+time.clock.diff_minutes	20:47	20:33	true			1426
+time.clock.diff_minutes	07:21	14:33	false			432
+time.clock.diff_minutes	08:37	02:19	false			!INVALID
+time.clock.diff_minutes	08:24	22:58	false			874
+time.clock.diff_minutes	28:30	17:36	false			!INVALID
+time.clock.diff_minutes	10:21	30:44	true			1223
+time.clock.diff_minutes	29:00	44:38	true			938
+time.clock.diff_minutes	36:07	10:31	true			-96
+time.clock.diff_minutes	00:59	13:13	true			734
+time.clock.diff_minutes	13:00	05:04	true			964
+time.clock.diff_minutes	02:11	46:54	false			2683
+time.clock.diff_minutes	42:07	12:39	true			-328
+time.clock.diff_minutes	14:14	22:42	false			508
+time.clock.diff_minutes	22:06	43:33	true			1287
+time.clock.diff_minutes	17:59	30:26	true			747
+time.clock.diff_minutes	32:40	15:04	true			384
+time.clock.diff_minutes	25:16	01:28	true			12
+time.clock.diff_minutes	10:53	09:06	true			1333
+time.clock.diff_minutes	03:03	29:31	false			1588
+time.clock.diff_minutes	19:23	31:59	true			756
+time.clock.diff_minutes	10:24	04:01	true			1057
+time.clock.diff_minutes	38:58	17:24	false			!INVALID
+time.clock.diff_minutes	43:13	16:04	false			!INVALID
+time.clock.diff_minutes	46:32	04:11	false			!INVALID
+time.clock.diff_minutes	08:37	16:00	false			443
+time.clock.diff_minutes	42:17	29:23	true			666
+time.clock.diff_minutes	44:12	38:54	true			1122
+time.clock.diff_minutes	17:53	46:23	true			1710
+time.clock.diff_minutes	03:24	40:38	false			2234
+time.clock.diff_minutes	39:02	17:07	false			!INVALID
+time.clock.diff_minutes	28:43	10:07	false			!INVALID
+time.clock.diff_minutes	08:20	22:57	true			877
+time.clock.diff_minutes	34:33	29:23	true			1130
+time.clock.diff_minutes	30:29	25:25	false			!INVALID
+time.clock.diff_minutes	18:32	12:33	true			1081
+time.clock.diff_minutes	10:53	41:39	false			1846
+time.clock.diff_minutes	23:21	37:13	false			832
+time.clock.add_minutes	09:00	30				09:30
+time.clock.add_minutes	09:00	-30				08:30
+time.clock.add_minutes	00:00	-1				!RANGE
+time.clock.add_minutes	00:00	0				00:00
+time.clock.add_minutes	23:59	1				24:00
+time.clock.add_minutes	23:59	2				24:01
+time.clock.add_minutes	47:59	0				47:59
+time.clock.add_minutes	47:59	1				!RANGE
+time.clock.add_minutes	00:00	2879				47:59
+time.clock.add_minutes	00:00	2880				!RANGE
+time.clock.add_minutes	12:00	10000000				!RANGE
+time.clock.add_minutes	12:00	10000001				!RANGE
+time.clock.add_minutes	12:00	-10000000				!RANGE
+time.clock.add_minutes	12:00	-10000001				!RANGE
+time.clock.add_minutes	09:00	9223372036854775807				!RANGE
+time.clock.add_minutes	09:00	-9223372036854775807				!RANGE
+time.clock.add_minutes	22:30	90				24:00
+time.clock.add_minutes	22:30	1500				47:30
+time.clock.add_minutes	bad	1				!INVALID
+time.clock.add_minutes	23:19	497				31:36
+time.clock.add_minutes	46:06	-150				43:36
+time.clock.add_minutes	23:50	897				38:47
+time.clock.add_minutes	29:58	-621				19:37
+time.clock.add_minutes	39:02	1449				!RANGE
+time.clock.add_minutes	13:15	-1304				!RANGE
+time.clock.add_minutes	08:00	832				21:52
+time.clock.add_minutes	05:00	-187				01:53
+time.clock.add_minutes	46:52	-229				43:03
+time.clock.add_minutes	01:58	399				08:37
+time.clock.add_minutes	39:31	622				!RANGE
+time.clock.add_minutes	29:10	1170				!RANGE
+time.clock.add_minutes	39:08	-662				28:06
+time.clock.add_minutes	09:46	-836				!RANGE
+time.clock.add_minutes	24:12	947				39:59
+time.clock.add_minutes	23:07	1221				43:28
+time.clock.add_minutes	12:23	-518				03:45
+time.clock.add_minutes	31:33	-1494				06:39
+time.clock.add_minutes	04:38	1261				25:39
+time.clock.add_minutes	30:34	-814				17:00
+time.clock.add_minutes	08:47	564				18:11
+time.clock.add_minutes	29:42	-1301				08:01
+time.clock.add_minutes	06:16	-6				06:10
+time.clock.add_minutes	30:10	-78				28:52
+time.clock.add_minutes	02:43	1402				26:05
+time.clock.add_minutes	01:35	-449				!RANGE
+time.clock.add_minutes	35:29	-238				31:31
+time.clock.add_minutes	18:19	216				21:55
+time.clock.add_minutes	17:50	1389				40:59
+time.clock.add_minutes	08:19	209				11:48
+time.clock.overlap_minutes	09:00	12:00	11:00	13:00		60
+time.clock.overlap_minutes	09:00	12:00	12:00	13:00		0
+time.clock.overlap_minutes	09:00	12:00	13:00	14:00		0
+time.clock.overlap_minutes	09:00	09:00	09:00	09:00		0
+time.clock.overlap_minutes	22:00	29:00	23:30	24:30		60
+time.clock.overlap_minutes	22:00	29:00	00:00	05:00		0
+time.clock.overlap_minutes	00:00	05:00	22:00	29:00		0
+time.clock.overlap_minutes	22:00	29:00	26:00	35:00		180
+time.clock.overlap_minutes	09:00	08:00	00:00	10:00		!INVALID
+time.clock.overlap_minutes	00:00	10:00	09:00	08:00		!INVALID
+time.clock.overlap_minutes	00:00	47:59	00:00	47:59		2879
+time.clock.overlap_minutes	00:00	48:00	00:00	10:00		!RANGE
+time.clock.overlap_minutes	09:00	18:00	12:00	13:00		60
+time.clock.overlap_minutes	09:00	18:00	08:00	19:00		540
+time.clock.overlap_minutes	09:00	18:00	18:00	18:00		0
+time.clock.overlap_minutes	02:31	38:58	08:54	19:03		609
+time.clock.overlap_minutes	20:48	44:48	29:23	39:01		578
+time.clock.overlap_minutes	12:04	31:30	14:54	35:30		996
+time.clock.overlap_minutes	01:31	10:37	04:21	37:10		376
+time.clock.overlap_minutes	05:44	24:27	13:30	20:11		401
+time.clock.overlap_minutes	11:47	24:40	18:26	22:55		269
+time.clock.overlap_minutes	09:51	18:04	20:16	29:01		0
+time.clock.overlap_minutes	11:37	41:43	32:24	47:37		559
+time.clock.overlap_minutes	22:33	45:05	28:37	43:05		868
+time.clock.overlap_minutes	12:22	20:09	00:40	29:23		467
+time.clock.overlap_minutes	07:39	17:31	16:10	31:25		81
+time.clock.overlap_minutes	14:23	41:01	33:36	41:48		445
+time.clock.overlap_minutes	01:07	29:36	07:49	20:29		760
+time.clock.overlap_minutes	22:34	26:38	08:13	42:38		244
+time.clock.overlap_minutes	04:37	36:37	23:44	24:06		22
+time.clock.overlap_minutes	20:34	39:31	30:46	40:11		525
+time.clock.overlap_minutes	14:07	35:51	46:43	46:49		0
+time.clock.overlap_minutes	23:53	35:30	24:43	33:30		527
+time.clock.overlap_minutes	19:23	33:26	23:43	35:55		583
+time.clock.overlap_minutes	05:13	09:20	43:01	44:25		0
+time.clock.overlap_minutes	10:34	28:01	12:57	31:40		904
+time.clock.overlap_minutes	06:47	11:17	36:36	37:00		0
+time.clock.overlap_minutes	17:10	45:03	10:07	45:54		1673
+time.clock.overlap_minutes	10:19	18:20	04:04	28:59		481
+time.clock.overlap_minutes	05:34	45:30	13:00	42:21		1761
+time.clock.overlap_minutes	02:06	12:51	15:34	24:07		0
+time.clock.overlap_minutes	05:14	45:01	05:21	35:17		1796
+time.clock.overlap_minutes	04:54	10:59	08:12	23:55		167
+time.clock.overlap_minutes	06:15	19:30	37:25	47:38		0
+time.clock.overlap_minutes	16:06	43:02	06:38	43:35		1616
+time.clock.overlap_minutes	16:57	30:55	22:20	33:37		515
+time.clock.overlap_minutes	00:34	44:44	12:05	40:47		1722
+time.clock.overlap_minutes	06:32	47:26	15:54	43:36		1662
+time.clock.overlap_minutes	11:46	16:32	32:16	40:28		0
+time.clock.overlap_minutes	28:57	42:26	25:40	43:27		809
+time.clock.overlap_minutes	00:23	30:14	03:55	44:45		1579
+time.clock.overlap_minutes	06:19	34:01	36:59	45:52		0
+time.clock.overlap_minutes	17:46	41:13	07:31	41:46		1407
+time.clock.overlap_minutes	27:18	32:11	32:10	36:35		1
+time.clock.overlap_minutes	18:37	33:06	11:48	46:37		869
+time.clock.overlap_minutes	10:34	38:54	31:15	44:05		459
+time.clock.overlap_minutes	20:13	29:25	13:16	47:32		552
+time.clock.overlap_minutes	21:34	45:49	31:49	38:04		375
+time.clock.overlap_minutes	06:57	24:30	11:58	38:18		752
+time.clock.overlap_minutes	37:32	38:47	10:33	47:47		75
+time.clock.overlap_minutes	01:44	27:49	10:41	36:36		1028
+time.clock.overlap_minutes	00:53	11:24	01:01	05:44		283
+time.clock.overlap_minutes	06:16	15:57	13:09	28:07		168
+time.clock.overlap_minutes	09:37	20:04	07:48	32:16		627
+time.clock.overlap_minutes	02:45	07:16	02:20	39:52		271
+time.clock.overlap_minutes	04:29	41:05	25:08	39:33		865
+time.clock.overlap_minutes	37:58	38:45	18:46	43:52		47
+time.clock.overlap_minutes	14:11	29:42	03:55	31:24		931
+time.clock.overlap_minutes	05:55	17:30	14:15	23:57		195
+time.clock.overlap_minutes	12:23	37:26	42:37	43:48		0
+time.clock.overlap_minutes	09:16	24:46	09:34	23:59		865
+time.clock.overlap_minutes	03:54	18:13	27:54	31:43		0
+time.clock.overlap_minutes	28:59	32:18	28:16	32:42		199
+time.clock.overlap_minutes	05:21	34:20	18:41	28:41		600
+time.clock.overlap_minutes	01:12	39:10	22:37	41:58		993
+time.clock.format	09:05	9				!INVALID
+time.clock.format	48:00	-1				!INVALID
+time.clock.format	09:60	5				!INVALID
+time.clock.format	bad	2147483648				!PROTOCOL
+time.clock.format	09:05	x				!PROTOCOL
+time.clock.format	09:05					!PROTOCOL
+time.clock.diff_minutes	09:00	10:00	yes			!PROTOCOL
+time.clock.diff_minutes	09:00	10:00	True			!PROTOCOL
+time.clock.diff_minutes	09:00	10:00				!PROTOCOL
+time.clock.diff_minutes	09:00	10:00	1			!PROTOCOL
+time.clock.from_minutes	-9223372036854775808					!INVALID
+time.clock.from_minutes	9223372036854775808					!PROTOCOL
+time.clock.from_minutes	-9223372036854775807					!RANGE
+time.clock.from_minutes	1.5					!PROTOCOL
+time.clock.from_minutes	+5					!PROTOCOL
+time.clock.from_minutes	 5					!PROTOCOL
+time.clock.from_minutes	0x10					!PROTOCOL
+time.clock.from_minutes	００					!PROTOCOL
+time.clock.add_minutes	09:00	-9223372036854775808				!INVALID
+time.clock.parse	9:05\t					09:05
+time.clock.parse	\t9:05\n					09:05
+time.clock.parse	9:05\r\n					09:05
+time.clock.parse	9\x05					!PARSE
+time.clock.parse	9:05\\					!PARSE
+time.clock.parse	\9:05					!PARSE
+time.clock.parse	９：０５\t					09:05
+time.clock.parse	午後３時３０分　					15:30
+time.clock.to_minutes	09:0a					!INVALID
+time.clock.to_minutes	0a:00					!INVALID
+time.clock.to_minutes	09-00					!INVALID
+time.clock.to_minutes	09:0					!INVALID
+time.clock.parse	123時					!PARSE
+time.clock.parse	ab時					!PARSE
+time.clock.parse	9時ab分					!PARSE
+time.clock.parse	午前0900					!PARSE
+time.clock.parse	午後0900					!PARSE
+time.clock.parse	09:0a					!PARSE
+time.clock.parse	123:00					!PARSE
+time.clock.parse	ab:00					!PARSE

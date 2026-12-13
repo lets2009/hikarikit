@@ -1,0 +1,3405 @@
+# 文字の検査・整え（docs/text-check-design.md）の正解表。文字の検査。位置は文字（コードポイント）の 0 始まり（𠮷 も 1 文字）。is_ 系は空文字列なら false
+# かな: 全角 U+30A1〜30FA・30FC〜30FE（flags 1=空白 2=・）／半角 U+FF66〜FF9F（flags 1=空白 2=･ 4=｡｢｣､）／ひらがな U+3041〜3096・309D・309E・30FC
+# 機種依存は Windows の CP932 に直したとき 87 区（NEC 13 区）・FA〜FC（IBM 拡張）になる文字。JIS の水準は CP932 の区から数える（1〜8 区=非漢字・16〜47=第 1・48〜84=第 2）
+# tools/gen_text_check_vectors.py で生成（手本は tools/text_check_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
+fn	a	b	c	d	e	expected
+text_check.kind.is_zenkaku_kana		0				false
+text_check.kind.is_zenkaku_kana		1				false
+text_check.kind.is_zenkaku_kana		2				false
+text_check.kind.is_zenkaku_kana		3				false
+text_check.kind.is_zenkaku_kana	カタカナ	0				true
+text_check.kind.is_zenkaku_kana	カタカナ	1				true
+text_check.kind.is_zenkaku_kana	カタカナ	2				true
+text_check.kind.is_zenkaku_kana	カタカナ	3				true
+text_check.kind.is_zenkaku_kana	カタカナー	0				true
+text_check.kind.is_zenkaku_kana	カタカナー	1				true
+text_check.kind.is_zenkaku_kana	カタカナー	2				true
+text_check.kind.is_zenkaku_kana	カタカナー	3				true
+text_check.kind.is_zenkaku_kana	ガギグゲゴ	0				true
+text_check.kind.is_zenkaku_kana	ガギグゲゴ	1				true
+text_check.kind.is_zenkaku_kana	ガギグゲゴ	2				true
+text_check.kind.is_zenkaku_kana	ガギグゲゴ	3				true
+text_check.kind.is_zenkaku_kana	ヴァ	0				true
+text_check.kind.is_zenkaku_kana	ヴァ	1				true
+text_check.kind.is_zenkaku_kana	ヴァ	2				true
+text_check.kind.is_zenkaku_kana	ヴァ	3				true
+text_check.kind.is_zenkaku_kana	ヷヸヹヺ	0				true
+text_check.kind.is_zenkaku_kana	ヷヸヹヺ	1				true
+text_check.kind.is_zenkaku_kana	ヷヸヹヺ	2				true
+text_check.kind.is_zenkaku_kana	ヷヸヹヺ	3				true
+text_check.kind.is_zenkaku_kana	ァィゥェォ	0				true
+text_check.kind.is_zenkaku_kana	ァィゥェォ	1				true
+text_check.kind.is_zenkaku_kana	ァィゥェォ	2				true
+text_check.kind.is_zenkaku_kana	ァィゥェォ	3				true
+text_check.kind.is_zenkaku_kana	ッャュョ	0				true
+text_check.kind.is_zenkaku_kana	ッャュョ	1				true
+text_check.kind.is_zenkaku_kana	ッャュョ	2				true
+text_check.kind.is_zenkaku_kana	ッャュョ	3				true
+text_check.kind.is_zenkaku_kana	ヵヶ	0				true
+text_check.kind.is_zenkaku_kana	ヵヶ	1				true
+text_check.kind.is_zenkaku_kana	ヵヶ	2				true
+text_check.kind.is_zenkaku_kana	ヵヶ	3				true
+text_check.kind.is_zenkaku_kana	ヽヾ	0				true
+text_check.kind.is_zenkaku_kana	ヽヾ	1				true
+text_check.kind.is_zenkaku_kana	ヽヾ	2				true
+text_check.kind.is_zenkaku_kana	ヽヾ	3				true
+text_check.kind.is_zenkaku_kana	ヿ	0				false
+text_check.kind.is_zenkaku_kana	ヿ	1				false
+text_check.kind.is_zenkaku_kana	ヿ	2				false
+text_check.kind.is_zenkaku_kana	ヿ	3				false
+text_check.kind.is_zenkaku_kana	・	0				false
+text_check.kind.is_zenkaku_kana	・	1				false
+text_check.kind.is_zenkaku_kana	・	2				true
+text_check.kind.is_zenkaku_kana	・	3				true
+text_check.kind.is_zenkaku_kana	カナ・カナ	0				false
+text_check.kind.is_zenkaku_kana	カナ・カナ	1				false
+text_check.kind.is_zenkaku_kana	カナ・カナ	2				true
+text_check.kind.is_zenkaku_kana	カナ・カナ	3				true
+text_check.kind.is_zenkaku_kana	カナ カナ	0				false
+text_check.kind.is_zenkaku_kana	カナ カナ	1				true
+text_check.kind.is_zenkaku_kana	カナ カナ	2				false
+text_check.kind.is_zenkaku_kana	カナ カナ	3				true
+text_check.kind.is_zenkaku_kana	カナ　カナ	0				false
+text_check.kind.is_zenkaku_kana	カナ　カナ	1				true
+text_check.kind.is_zenkaku_kana	カナ　カナ	2				false
+text_check.kind.is_zenkaku_kana	カナ　カナ	3				true
+text_check.kind.is_zenkaku_kana	ｶﾅ	0				false
+text_check.kind.is_zenkaku_kana	ｶﾅ	1				false
+text_check.kind.is_zenkaku_kana	ｶﾅ	2				false
+text_check.kind.is_zenkaku_kana	ｶﾅ	3				false
+text_check.kind.is_zenkaku_kana	かな	0				false
+text_check.kind.is_zenkaku_kana	かな	1				false
+text_check.kind.is_zenkaku_kana	かな	2				false
+text_check.kind.is_zenkaku_kana	かな	3				false
+text_check.kind.is_zenkaku_kana	漢字	0				false
+text_check.kind.is_zenkaku_kana	漢字	1				false
+text_check.kind.is_zenkaku_kana	漢字	2				false
+text_check.kind.is_zenkaku_kana	漢字	3				false
+text_check.kind.is_zenkaku_kana	カナ1	0				false
+text_check.kind.is_zenkaku_kana	カナ1	1				false
+text_check.kind.is_zenkaku_kana	カナ1	2				false
+text_check.kind.is_zenkaku_kana	カナ1	3				false
+text_check.kind.is_zenkaku_kana	ＡＢ	0				false
+text_check.kind.is_zenkaku_kana	ＡＢ	1				false
+text_check.kind.is_zenkaku_kana	ＡＢ	2				false
+text_check.kind.is_zenkaku_kana	ＡＢ	3				false
+text_check.kind.is_zenkaku_kana	゠	0				false
+text_check.kind.is_zenkaku_kana	゠	1				false
+text_check.kind.is_zenkaku_kana	゠	2				false
+text_check.kind.is_zenkaku_kana	゠	3				false
+text_check.kind.is_zenkaku_kana	ァ	0				true
+text_check.kind.is_zenkaku_kana	ァ	1				true
+text_check.kind.is_zenkaku_kana	ァ	2				true
+text_check.kind.is_zenkaku_kana	ァ	3				true
+text_check.kind.is_zenkaku_kana	ヺ	0				true
+text_check.kind.is_zenkaku_kana	ヺ	1				true
+text_check.kind.is_zenkaku_kana	ヺ	2				true
+text_check.kind.is_zenkaku_kana	ヺ	3				true
+text_check.kind.is_zenkaku_kana	ー	0				true
+text_check.kind.is_zenkaku_kana	ー	1				true
+text_check.kind.is_zenkaku_kana	ー	2				true
+text_check.kind.is_zenkaku_kana	ー	3				true
+text_check.kind.is_zenkaku_kana	ヽ	0				true
+text_check.kind.is_zenkaku_kana	ヽ	1				true
+text_check.kind.is_zenkaku_kana	ヽ	2				true
+text_check.kind.is_zenkaku_kana	ヽ	3				true
+text_check.kind.is_zenkaku_kana	ヾ	0				true
+text_check.kind.is_zenkaku_kana	ヾ	1				true
+text_check.kind.is_zenkaku_kana	ヾ	2				true
+text_check.kind.is_zenkaku_kana	ヾ	3				true
+text_check.kind.is_zenkaku_kana	゙	0				false
+text_check.kind.is_zenkaku_kana	゙	1				false
+text_check.kind.is_zenkaku_kana	゙	2				false
+text_check.kind.is_zenkaku_kana	゙	3				false
+text_check.kind.is_zenkaku_kana	゚	0				false
+text_check.kind.is_zenkaku_kana	゚	1				false
+text_check.kind.is_zenkaku_kana	゚	2				false
+text_check.kind.is_zenkaku_kana	゚	3				false
+text_check.kind.is_zenkaku_kana	ｦ	0				false
+text_check.kind.is_zenkaku_kana	ｦ	1				false
+text_check.kind.is_zenkaku_kana	ｦ	2				false
+text_check.kind.is_zenkaku_kana	ｦ	3				false
+text_check.kind.is_zenkaku_kana	ﾟ	0				false
+text_check.kind.is_zenkaku_kana	ﾟ	1				false
+text_check.kind.is_zenkaku_kana	ﾟ	2				false
+text_check.kind.is_zenkaku_kana	ﾟ	3				false
+text_check.kind.is_zenkaku_kana	ｰ	0				false
+text_check.kind.is_zenkaku_kana	ｰ	1				false
+text_check.kind.is_zenkaku_kana	ｰ	2				false
+text_check.kind.is_zenkaku_kana	ｰ	3				false
+text_check.kind.is_zenkaku_kana	カナ カナ・	0				false
+text_check.kind.is_zenkaku_kana	カナ カナ・	1				false
+text_check.kind.is_zenkaku_kana	カナ カナ・	2				false
+text_check.kind.is_zenkaku_kana	カナ カナ・	3				true
+text_check.kind.is_zenkaku_kana	 カナ	0				false
+text_check.kind.is_zenkaku_kana	 カナ	1				true
+text_check.kind.is_zenkaku_kana	 カナ	2				false
+text_check.kind.is_zenkaku_kana	 カナ	3				true
+text_check.kind.is_zenkaku_kana	カナ 	0				false
+text_check.kind.is_zenkaku_kana	カナ 	1				true
+text_check.kind.is_zenkaku_kana	カナ 	2				false
+text_check.kind.is_zenkaku_kana	カナ 	3				true
+text_check.kind.is_zenkaku_kana	　	0				false
+text_check.kind.is_zenkaku_kana	　	1				true
+text_check.kind.is_zenkaku_kana	　	2				false
+text_check.kind.is_zenkaku_kana	　	3				true
+text_check.kind.is_zenkaku_kana	 	0				false
+text_check.kind.is_zenkaku_kana	 	1				true
+text_check.kind.is_zenkaku_kana	 	2				false
+text_check.kind.is_zenkaku_kana	 	3				true
+text_check.kind.is_zenkaku_kana	ーー	0				true
+text_check.kind.is_zenkaku_kana	ーー	1				true
+text_check.kind.is_zenkaku_kana	ーー	2				true
+text_check.kind.is_zenkaku_kana	ーー	3				true
+text_check.kind.is_zenkaku_kana	カナ	4				!INVALID
+text_check.kind.is_zenkaku_kana	カナ	-1				!INVALID
+text_check.kind.is_hankaku_kana		0				false
+text_check.kind.is_hankaku_kana		1				false
+text_check.kind.is_hankaku_kana		2				false
+text_check.kind.is_hankaku_kana		4				false
+text_check.kind.is_hankaku_kana		7				false
+text_check.kind.is_hankaku_kana	ｶﾅ	0				true
+text_check.kind.is_hankaku_kana	ｶﾅ	1				true
+text_check.kind.is_hankaku_kana	ｶﾅ	2				true
+text_check.kind.is_hankaku_kana	ｶﾅ	4				true
+text_check.kind.is_hankaku_kana	ｶﾅ	7				true
+text_check.kind.is_hankaku_kana	ﾊﾟｰﾄ	0				true
+text_check.kind.is_hankaku_kana	ﾊﾟｰﾄ	1				true
+text_check.kind.is_hankaku_kana	ﾊﾟｰﾄ	2				true
+text_check.kind.is_hankaku_kana	ﾊﾟｰﾄ	4				true
+text_check.kind.is_hankaku_kana	ﾊﾟｰﾄ	7				true
+text_check.kind.is_hankaku_kana	ｦｱｲｳ	0				true
+text_check.kind.is_hankaku_kana	ｦｱｲｳ	1				true
+text_check.kind.is_hankaku_kana	ｦｱｲｳ	2				true
+text_check.kind.is_hankaku_kana	ｦｱｲｳ	4				true
+text_check.kind.is_hankaku_kana	ｦｱｲｳ	7				true
+text_check.kind.is_hankaku_kana	ﾝﾞ	0				true
+text_check.kind.is_hankaku_kana	ﾝﾞ	1				true
+text_check.kind.is_hankaku_kana	ﾝﾞ	2				true
+text_check.kind.is_hankaku_kana	ﾝﾞ	4				true
+text_check.kind.is_hankaku_kana	ﾝﾞ	7				true
+text_check.kind.is_hankaku_kana	ﾟ	0				true
+text_check.kind.is_hankaku_kana	ﾟ	1				true
+text_check.kind.is_hankaku_kana	ﾟ	2				true
+text_check.kind.is_hankaku_kana	ﾟ	4				true
+text_check.kind.is_hankaku_kana	ﾟ	7				true
+text_check.kind.is_hankaku_kana	ｰ	0				true
+text_check.kind.is_hankaku_kana	ｰ	1				true
+text_check.kind.is_hankaku_kana	ｰ	2				true
+text_check.kind.is_hankaku_kana	ｰ	4				true
+text_check.kind.is_hankaku_kana	ｰ	7				true
+text_check.kind.is_hankaku_kana	ｶ ﾅ	0				false
+text_check.kind.is_hankaku_kana	ｶ ﾅ	1				true
+text_check.kind.is_hankaku_kana	ｶ ﾅ	2				false
+text_check.kind.is_hankaku_kana	ｶ ﾅ	4				false
+text_check.kind.is_hankaku_kana	ｶ ﾅ	7				true
+text_check.kind.is_hankaku_kana	ｶ　ﾅ	0				false
+text_check.kind.is_hankaku_kana	ｶ　ﾅ	1				false
+text_check.kind.is_hankaku_kana	ｶ　ﾅ	2				false
+text_check.kind.is_hankaku_kana	ｶ　ﾅ	4				false
+text_check.kind.is_hankaku_kana	ｶ　ﾅ	7				false
+text_check.kind.is_hankaku_kana	･	0				false
+text_check.kind.is_hankaku_kana	･	1				false
+text_check.kind.is_hankaku_kana	･	2				true
+text_check.kind.is_hankaku_kana	･	4				false
+text_check.kind.is_hankaku_kana	･	7				true
+text_check.kind.is_hankaku_kana	ｶ･ﾅ	0				false
+text_check.kind.is_hankaku_kana	ｶ･ﾅ	1				false
+text_check.kind.is_hankaku_kana	ｶ･ﾅ	2				true
+text_check.kind.is_hankaku_kana	ｶ･ﾅ	4				false
+text_check.kind.is_hankaku_kana	ｶ･ﾅ	7				true
+text_check.kind.is_hankaku_kana	｡	0				false
+text_check.kind.is_hankaku_kana	｡	1				false
+text_check.kind.is_hankaku_kana	｡	2				false
+text_check.kind.is_hankaku_kana	｡	4				true
+text_check.kind.is_hankaku_kana	｡	7				true
+text_check.kind.is_hankaku_kana	｢ｶ｣	0				false
+text_check.kind.is_hankaku_kana	｢ｶ｣	1				false
+text_check.kind.is_hankaku_kana	｢ｶ｣	2				false
+text_check.kind.is_hankaku_kana	｢ｶ｣	4				true
+text_check.kind.is_hankaku_kana	｢ｶ｣	7				true
+text_check.kind.is_hankaku_kana	､	0				false
+text_check.kind.is_hankaku_kana	､	1				false
+text_check.kind.is_hankaku_kana	､	2				false
+text_check.kind.is_hankaku_kana	､	4				true
+text_check.kind.is_hankaku_kana	､	7				true
+text_check.kind.is_hankaku_kana	ｶﾅ｡	0				false
+text_check.kind.is_hankaku_kana	ｶﾅ｡	1				false
+text_check.kind.is_hankaku_kana	ｶﾅ｡	2				false
+text_check.kind.is_hankaku_kana	ｶﾅ｡	4				true
+text_check.kind.is_hankaku_kana	ｶﾅ｡	7				true
+text_check.kind.is_hankaku_kana	カナ	0				false
+text_check.kind.is_hankaku_kana	カナ	1				false
+text_check.kind.is_hankaku_kana	カナ	2				false
+text_check.kind.is_hankaku_kana	カナ	4				false
+text_check.kind.is_hankaku_kana	カナ	7				false
+text_check.kind.is_hankaku_kana	abc	0				false
+text_check.kind.is_hankaku_kana	abc	1				false
+text_check.kind.is_hankaku_kana	abc	2				false
+text_check.kind.is_hankaku_kana	abc	4				false
+text_check.kind.is_hankaku_kana	abc	7				false
+text_check.kind.is_hankaku_kana	ｦ	0				true
+text_check.kind.is_hankaku_kana	ｦ	1				true
+text_check.kind.is_hankaku_kana	ｦ	2				true
+text_check.kind.is_hankaku_kana	ｦ	4				true
+text_check.kind.is_hankaku_kana	ｦ	7				true
+text_check.kind.is_hankaku_kana	ﾠ	0				false
+text_check.kind.is_hankaku_kana	ﾠ	1				false
+text_check.kind.is_hankaku_kana	ﾠ	2				false
+text_check.kind.is_hankaku_kana	ﾠ	4				false
+text_check.kind.is_hankaku_kana	ﾠ	7				false
+text_check.kind.is_hankaku_kana	ｱ1	0				false
+text_check.kind.is_hankaku_kana	ｱ1	1				false
+text_check.kind.is_hankaku_kana	ｱ1	2				false
+text_check.kind.is_hankaku_kana	ｱ1	4				false
+text_check.kind.is_hankaku_kana	ｱ1	7				false
+text_check.kind.is_hankaku_kana	 	0				false
+text_check.kind.is_hankaku_kana	 	1				true
+text_check.kind.is_hankaku_kana	 	2				false
+text_check.kind.is_hankaku_kana	 	4				false
+text_check.kind.is_hankaku_kana	 	7				true
+text_check.kind.is_hankaku_kana	 ｶ	0				false
+text_check.kind.is_hankaku_kana	 ｶ	1				true
+text_check.kind.is_hankaku_kana	 ｶ	2				false
+text_check.kind.is_hankaku_kana	 ｶ	4				false
+text_check.kind.is_hankaku_kana	 ｶ	7				true
+text_check.kind.is_hankaku_kana	ｶ 	0				false
+text_check.kind.is_hankaku_kana	ｶ 	1				true
+text_check.kind.is_hankaku_kana	ｶ 	2				false
+text_check.kind.is_hankaku_kana	ｶ 	4				false
+text_check.kind.is_hankaku_kana	ｶ 	7				true
+text_check.kind.is_hankaku_kana	　	0				false
+text_check.kind.is_hankaku_kana	　	1				false
+text_check.kind.is_hankaku_kana	　	2				false
+text_check.kind.is_hankaku_kana	　	4				false
+text_check.kind.is_hankaku_kana	　	7				false
+text_check.kind.is_hankaku_kana	ｶ	8				!INVALID
+text_check.kind.is_hankaku_kana	ｶ	-1				!INVALID
+text_check.kind.is_hiragana		0				false
+text_check.kind.is_hiragana		1				false
+text_check.kind.is_hiragana		2				false
+text_check.kind.is_hiragana		3				false
+text_check.kind.is_hiragana	ひらがな	0				true
+text_check.kind.is_hiragana	ひらがな	1				true
+text_check.kind.is_hiragana	ひらがな	2				true
+text_check.kind.is_hiragana	ひらがな	3				true
+text_check.kind.is_hiragana	ひらがなー	0				true
+text_check.kind.is_hiragana	ひらがなー	1				true
+text_check.kind.is_hiragana	ひらがなー	2				true
+text_check.kind.is_hiragana	ひらがなー	3				true
+text_check.kind.is_hiragana	ゔ	0				true
+text_check.kind.is_hiragana	ゔ	1				true
+text_check.kind.is_hiragana	ゔ	2				true
+text_check.kind.is_hiragana	ゔ	3				true
+text_check.kind.is_hiragana	ぁぃぅぇぉ	0				true
+text_check.kind.is_hiragana	ぁぃぅぇぉ	1				true
+text_check.kind.is_hiragana	ぁぃぅぇぉ	2				true
+text_check.kind.is_hiragana	ぁぃぅぇぉ	3				true
+text_check.kind.is_hiragana	ゝゞ	0				true
+text_check.kind.is_hiragana	ゝゞ	1				true
+text_check.kind.is_hiragana	ゝゞ	2				true
+text_check.kind.is_hiragana	ゝゞ	3				true
+text_check.kind.is_hiragana	ゟ	0				false
+text_check.kind.is_hiragana	ゟ	1				false
+text_check.kind.is_hiragana	ゟ	2				false
+text_check.kind.is_hiragana	ゟ	3				false
+text_check.kind.is_hiragana	ひら・がな	0				false
+text_check.kind.is_hiragana	ひら・がな	1				false
+text_check.kind.is_hiragana	ひら・がな	2				true
+text_check.kind.is_hiragana	ひら・がな	3				true
+text_check.kind.is_hiragana	ひら がな	0				false
+text_check.kind.is_hiragana	ひら がな	1				true
+text_check.kind.is_hiragana	ひら がな	2				false
+text_check.kind.is_hiragana	ひら がな	3				true
+text_check.kind.is_hiragana	ひら　がな	0				false
+text_check.kind.is_hiragana	ひら　がな	1				true
+text_check.kind.is_hiragana	ひら　がな	2				false
+text_check.kind.is_hiragana	ひら　がな	3				true
+text_check.kind.is_hiragana	カタカナ	0				false
+text_check.kind.is_hiragana	カタカナ	1				false
+text_check.kind.is_hiragana	カタカナ	2				false
+text_check.kind.is_hiragana	カタカナ	3				false
+text_check.kind.is_hiragana	漢字	0				false
+text_check.kind.is_hiragana	漢字	1				false
+text_check.kind.is_hiragana	漢字	2				false
+text_check.kind.is_hiragana	漢字	3				false
+text_check.kind.is_hiragana	぀	0				false
+text_check.kind.is_hiragana	぀	1				false
+text_check.kind.is_hiragana	぀	2				false
+text_check.kind.is_hiragana	぀	3				false
+text_check.kind.is_hiragana	ぁ	0				true
+text_check.kind.is_hiragana	ぁ	1				true
+text_check.kind.is_hiragana	ぁ	2				true
+text_check.kind.is_hiragana	ぁ	3				true
+text_check.kind.is_hiragana	ゖ	0				true
+text_check.kind.is_hiragana	ゖ	1				true
+text_check.kind.is_hiragana	ゖ	2				true
+text_check.kind.is_hiragana	ゖ	3				true
+text_check.kind.is_hiragana	゗	0				false
+text_check.kind.is_hiragana	゗	1				false
+text_check.kind.is_hiragana	゗	2				false
+text_check.kind.is_hiragana	゗	3				false
+text_check.kind.is_hiragana	゛	0				false
+text_check.kind.is_hiragana	゛	1				false
+text_check.kind.is_hiragana	゛	2				false
+text_check.kind.is_hiragana	゛	3				false
+text_check.kind.is_hiragana	゜	0				false
+text_check.kind.is_hiragana	゜	1				false
+text_check.kind.is_hiragana	゜	2				false
+text_check.kind.is_hiragana	゜	3				false
+text_check.kind.is_hiragana	ゝ	0				true
+text_check.kind.is_hiragana	ゝ	1				true
+text_check.kind.is_hiragana	ゝ	2				true
+text_check.kind.is_hiragana	ゝ	3				true
+text_check.kind.is_hiragana	ゞ	0				true
+text_check.kind.is_hiragana	ゞ	1				true
+text_check.kind.is_hiragana	ゞ	2				true
+text_check.kind.is_hiragana	ゞ	3				true
+text_check.kind.is_hiragana	ー	0				true
+text_check.kind.is_hiragana	ー	1				true
+text_check.kind.is_hiragana	ー	2				true
+text_check.kind.is_hiragana	ー	3				true
+text_check.kind.is_hiragana	・	0				false
+text_check.kind.is_hiragana	・	1				false
+text_check.kind.is_hiragana	・	2				true
+text_check.kind.is_hiragana	・	3				true
+text_check.kind.is_hiragana	ひらｶ	0				false
+text_check.kind.is_hiragana	ひらｶ	1				false
+text_check.kind.is_hiragana	ひらｶ	2				false
+text_check.kind.is_hiragana	ひらｶ	3				false
+text_check.kind.is_hiragana	 	0				false
+text_check.kind.is_hiragana	 	1				true
+text_check.kind.is_hiragana	 	2				false
+text_check.kind.is_hiragana	 	3				true
+text_check.kind.is_hiragana	　	0				false
+text_check.kind.is_hiragana	　	1				true
+text_check.kind.is_hiragana	　	2				false
+text_check.kind.is_hiragana	　	3				true
+text_check.kind.is_hiragana	あ	4				!INVALID
+text_check.kind.is_alnum		0				false
+text_check.kind.is_digits		0				false
+text_check.kind.is_alnum		1				false
+text_check.kind.is_digits		1				false
+text_check.kind.is_alnum		2				false
+text_check.kind.is_digits		2				false
+text_check.kind.is_alnum	abc	0				true
+text_check.kind.is_digits	abc	0				false
+text_check.kind.is_alnum	abc	1				false
+text_check.kind.is_digits	abc	1				false
+text_check.kind.is_alnum	abc	2				true
+text_check.kind.is_digits	abc	2				false
+text_check.kind.is_alnum	ABC	0				true
+text_check.kind.is_digits	ABC	0				false
+text_check.kind.is_alnum	ABC	1				false
+text_check.kind.is_digits	ABC	1				false
+text_check.kind.is_alnum	ABC	2				true
+text_check.kind.is_digits	ABC	2				false
+text_check.kind.is_alnum	abc123	0				true
+text_check.kind.is_digits	abc123	0				false
+text_check.kind.is_alnum	abc123	1				false
+text_check.kind.is_digits	abc123	1				false
+text_check.kind.is_alnum	abc123	2				true
+text_check.kind.is_digits	abc123	2				false
+text_check.kind.is_alnum	0123456789	0				true
+text_check.kind.is_digits	0123456789	0				true
+text_check.kind.is_alnum	0123456789	1				false
+text_check.kind.is_digits	0123456789	1				false
+text_check.kind.is_alnum	0123456789	2				true
+text_check.kind.is_digits	0123456789	2				true
+text_check.kind.is_alnum	ＡＢＣ	0				false
+text_check.kind.is_digits	ＡＢＣ	0				false
+text_check.kind.is_alnum	ＡＢＣ	1				true
+text_check.kind.is_digits	ＡＢＣ	1				false
+text_check.kind.is_alnum	ＡＢＣ	2				true
+text_check.kind.is_digits	ＡＢＣ	2				false
+text_check.kind.is_alnum	ａｂｃ１２３	0				false
+text_check.kind.is_digits	ａｂｃ１２３	0				false
+text_check.kind.is_alnum	ａｂｃ１２３	1				true
+text_check.kind.is_digits	ａｂｃ１２３	1				false
+text_check.kind.is_alnum	ａｂｃ１２３	2				true
+text_check.kind.is_digits	ａｂｃ１２３	2				false
+text_check.kind.is_alnum	ＡBC	0				false
+text_check.kind.is_digits	ＡBC	0				false
+text_check.kind.is_alnum	ＡBC	1				false
+text_check.kind.is_digits	ＡBC	1				false
+text_check.kind.is_alnum	ＡBC	2				true
+text_check.kind.is_digits	ＡBC	2				false
+text_check.kind.is_alnum	ａbc	0				false
+text_check.kind.is_digits	ａbc	0				false
+text_check.kind.is_alnum	ａbc	1				false
+text_check.kind.is_digits	ａbc	1				false
+text_check.kind.is_alnum	ａbc	2				true
+text_check.kind.is_digits	ａbc	2				false
+text_check.kind.is_alnum	０9	0				false
+text_check.kind.is_digits	０9	0				false
+text_check.kind.is_alnum	０9	1				false
+text_check.kind.is_digits	０9	1				false
+text_check.kind.is_alnum	０9	2				true
+text_check.kind.is_digits	０9	2				true
+text_check.kind.is_alnum	abc-123	0				false
+text_check.kind.is_digits	abc-123	0				false
+text_check.kind.is_alnum	abc-123	1				false
+text_check.kind.is_digits	abc-123	1				false
+text_check.kind.is_alnum	abc-123	2				false
+text_check.kind.is_digits	abc-123	2				false
+text_check.kind.is_alnum	abc 123	0				false
+text_check.kind.is_digits	abc 123	0				false
+text_check.kind.is_alnum	abc 123	1				false
+text_check.kind.is_digits	abc 123	1				false
+text_check.kind.is_alnum	abc 123	2				false
+text_check.kind.is_digits	abc 123	2				false
+text_check.kind.is_alnum	abc_	0				false
+text_check.kind.is_digits	abc_	0				false
+text_check.kind.is_alnum	abc_	1				false
+text_check.kind.is_digits	abc_	1				false
+text_check.kind.is_alnum	abc_	2				false
+text_check.kind.is_digits	abc_	2				false
+text_check.kind.is_alnum	日本	0				false
+text_check.kind.is_digits	日本	0				false
+text_check.kind.is_alnum	日本	1				false
+text_check.kind.is_digits	日本	1				false
+text_check.kind.is_alnum	日本	2				false
+text_check.kind.is_digits	日本	2				false
+text_check.kind.is_alnum	１２３４	0				false
+text_check.kind.is_digits	１２３４	0				false
+text_check.kind.is_alnum	１２３４	1				true
+text_check.kind.is_digits	１２３４	1				true
+text_check.kind.is_alnum	１２３４	2				true
+text_check.kind.is_digits	１２３４	2				true
+text_check.kind.is_alnum	／	0				false
+text_check.kind.is_digits	／	0				false
+text_check.kind.is_alnum	／	1				false
+text_check.kind.is_digits	／	1				false
+text_check.kind.is_alnum	／	2				false
+text_check.kind.is_digits	／	2				false
+text_check.kind.is_alnum	０	0				false
+text_check.kind.is_digits	０	0				false
+text_check.kind.is_alnum	０	1				true
+text_check.kind.is_digits	０	1				true
+text_check.kind.is_alnum	０	2				true
+text_check.kind.is_digits	０	2				true
+text_check.kind.is_alnum	９	0				false
+text_check.kind.is_digits	９	0				false
+text_check.kind.is_alnum	９	1				true
+text_check.kind.is_digits	９	1				true
+text_check.kind.is_alnum	９	2				true
+text_check.kind.is_digits	９	2				true
+text_check.kind.is_alnum	：	0				false
+text_check.kind.is_digits	：	0				false
+text_check.kind.is_alnum	：	1				false
+text_check.kind.is_digits	：	1				false
+text_check.kind.is_alnum	：	2				false
+text_check.kind.is_digits	：	2				false
+text_check.kind.is_alnum	＠	0				false
+text_check.kind.is_digits	＠	0				false
+text_check.kind.is_alnum	＠	1				false
+text_check.kind.is_digits	＠	1				false
+text_check.kind.is_alnum	＠	2				false
+text_check.kind.is_digits	＠	2				false
+text_check.kind.is_alnum	Ａ	0				false
+text_check.kind.is_digits	Ａ	0				false
+text_check.kind.is_alnum	Ａ	1				true
+text_check.kind.is_digits	Ａ	1				false
+text_check.kind.is_alnum	Ａ	2				true
+text_check.kind.is_digits	Ａ	2				false
+text_check.kind.is_alnum	Ｚ	0				false
+text_check.kind.is_digits	Ｚ	0				false
+text_check.kind.is_alnum	Ｚ	1				true
+text_check.kind.is_digits	Ｚ	1				false
+text_check.kind.is_alnum	Ｚ	2				true
+text_check.kind.is_digits	Ｚ	2				false
+text_check.kind.is_alnum	［	0				false
+text_check.kind.is_digits	［	0				false
+text_check.kind.is_alnum	［	1				false
+text_check.kind.is_digits	［	1				false
+text_check.kind.is_alnum	［	2				false
+text_check.kind.is_digits	［	2				false
+text_check.kind.is_alnum	｀	0				false
+text_check.kind.is_digits	｀	0				false
+text_check.kind.is_alnum	｀	1				false
+text_check.kind.is_digits	｀	1				false
+text_check.kind.is_alnum	｀	2				false
+text_check.kind.is_digits	｀	2				false
+text_check.kind.is_alnum	ａ	0				false
+text_check.kind.is_digits	ａ	0				false
+text_check.kind.is_alnum	ａ	1				true
+text_check.kind.is_digits	ａ	1				false
+text_check.kind.is_alnum	ａ	2				true
+text_check.kind.is_digits	ａ	2				false
+text_check.kind.is_alnum	ｚ	0				false
+text_check.kind.is_digits	ｚ	0				false
+text_check.kind.is_alnum	ｚ	1				true
+text_check.kind.is_digits	ｚ	1				false
+text_check.kind.is_alnum	ｚ	2				true
+text_check.kind.is_digits	ｚ	2				false
+text_check.kind.is_alnum	｛	0				false
+text_check.kind.is_digits	｛	0				false
+text_check.kind.is_alnum	｛	1				false
+text_check.kind.is_digits	｛	1				false
+text_check.kind.is_alnum	｛	2				false
+text_check.kind.is_digits	｛	2				false
+text_check.kind.is_alnum	/	0				false
+text_check.kind.is_digits	/	0				false
+text_check.kind.is_alnum	/	1				false
+text_check.kind.is_digits	/	1				false
+text_check.kind.is_alnum	/	2				false
+text_check.kind.is_digits	/	2				false
+text_check.kind.is_alnum	0	0				true
+text_check.kind.is_digits	0	0				true
+text_check.kind.is_alnum	0	1				false
+text_check.kind.is_digits	0	1				false
+text_check.kind.is_alnum	0	2				true
+text_check.kind.is_digits	0	2				true
+text_check.kind.is_alnum	9	0				true
+text_check.kind.is_digits	9	0				true
+text_check.kind.is_alnum	9	1				false
+text_check.kind.is_digits	9	1				false
+text_check.kind.is_alnum	9	2				true
+text_check.kind.is_digits	9	2				true
+text_check.kind.is_alnum	:	0				false
+text_check.kind.is_digits	:	0				false
+text_check.kind.is_alnum	:	1				false
+text_check.kind.is_digits	:	1				false
+text_check.kind.is_alnum	:	2				false
+text_check.kind.is_digits	:	2				false
+text_check.kind.is_alnum	@	0				false
+text_check.kind.is_digits	@	0				false
+text_check.kind.is_alnum	@	1				false
+text_check.kind.is_digits	@	1				false
+text_check.kind.is_alnum	@	2				false
+text_check.kind.is_digits	@	2				false
+text_check.kind.is_alnum	A	0				true
+text_check.kind.is_digits	A	0				false
+text_check.kind.is_alnum	A	1				false
+text_check.kind.is_digits	A	1				false
+text_check.kind.is_alnum	A	2				true
+text_check.kind.is_digits	A	2				false
+text_check.kind.is_alnum	Z	0				true
+text_check.kind.is_digits	Z	0				false
+text_check.kind.is_alnum	Z	1				false
+text_check.kind.is_digits	Z	1				false
+text_check.kind.is_alnum	Z	2				true
+text_check.kind.is_digits	Z	2				false
+text_check.kind.is_alnum	[	0				false
+text_check.kind.is_digits	[	0				false
+text_check.kind.is_alnum	[	1				false
+text_check.kind.is_digits	[	1				false
+text_check.kind.is_alnum	[	2				false
+text_check.kind.is_digits	[	2				false
+text_check.kind.is_alnum	`	0				false
+text_check.kind.is_digits	`	0				false
+text_check.kind.is_alnum	`	1				false
+text_check.kind.is_digits	`	1				false
+text_check.kind.is_alnum	`	2				false
+text_check.kind.is_digits	`	2				false
+text_check.kind.is_alnum	a	0				true
+text_check.kind.is_digits	a	0				false
+text_check.kind.is_alnum	a	1				false
+text_check.kind.is_digits	a	1				false
+text_check.kind.is_alnum	a	2				true
+text_check.kind.is_digits	a	2				false
+text_check.kind.is_alnum	z	0				true
+text_check.kind.is_digits	z	0				false
+text_check.kind.is_alnum	z	1				false
+text_check.kind.is_digits	z	1				false
+text_check.kind.is_alnum	z	2				true
+text_check.kind.is_digits	z	2				false
+text_check.kind.is_alnum	{	0				false
+text_check.kind.is_digits	{	0				false
+text_check.kind.is_alnum	{	1				false
+text_check.kind.is_digits	{	1				false
+text_check.kind.is_alnum	{	2				false
+text_check.kind.is_digits	{	2				false
+text_check.kind.is_alnum	٣	0				false
+text_check.kind.is_digits	٣	0				false
+text_check.kind.is_alnum	٣	1				false
+text_check.kind.is_digits	٣	1				false
+text_check.kind.is_alnum	٣	2				false
+text_check.kind.is_digits	٣	2				false
+text_check.kind.is_alnum	²	0				false
+text_check.kind.is_digits	²	0				false
+text_check.kind.is_alnum	²	1				false
+text_check.kind.is_digits	²	1				false
+text_check.kind.is_alnum	²	2				false
+text_check.kind.is_digits	²	2				false
+text_check.kind.is_alnum	①	0				false
+text_check.kind.is_digits	①	0				false
+text_check.kind.is_alnum	①	1				false
+text_check.kind.is_digits	①	1				false
+text_check.kind.is_alnum	①	2				false
+text_check.kind.is_digits	①	2				false
+text_check.kind.is_alnum	ｱ	0				false
+text_check.kind.is_digits	ｱ	0				false
+text_check.kind.is_alnum	ｱ	1				false
+text_check.kind.is_digits	ｱ	1				false
+text_check.kind.is_alnum	ｱ	2				false
+text_check.kind.is_digits	ｱ	2				false
+text_check.kind.is_alnum	a	3				!INVALID
+text_check.kind.is_digits	1	-1				!INVALID
+text_check.kind.jis_level	A					0
+text_check.kind.find_platform_dependent	A					-1
+text_check.kind.is_jis_x0208	A	1	false			false
+text_check.kind.is_jis_x0208	A	1	true			true
+text_check.kind.is_jis_x0208	A	2	false			false
+text_check.kind.is_jis_x0208	A	2	true			true
+text_check.kind.jis_level	ｱ					0
+text_check.kind.find_platform_dependent	ｱ					-1
+text_check.kind.is_jis_x0208	ｱ	1	false			false
+text_check.kind.is_jis_x0208	ｱ	1	true			true
+text_check.kind.is_jis_x0208	ｱ	2	false			false
+text_check.kind.is_jis_x0208	ｱ	2	true			true
+text_check.kind.jis_level	~					0
+text_check.kind.find_platform_dependent	~					-1
+text_check.kind.is_jis_x0208	~	1	false			false
+text_check.kind.is_jis_x0208	~	1	true			true
+text_check.kind.is_jis_x0208	~	2	false			false
+text_check.kind.is_jis_x0208	~	2	true			true
+text_check.kind.jis_level	 					0
+text_check.kind.find_platform_dependent	 					-1
+text_check.kind.is_jis_x0208	 	1	false			false
+text_check.kind.is_jis_x0208	 	1	true			true
+text_check.kind.is_jis_x0208	 	2	false			false
+text_check.kind.is_jis_x0208	 	2	true			true
+text_check.kind.jis_level	あ					1
+text_check.kind.find_platform_dependent	あ					-1
+text_check.kind.is_jis_x0208	あ	1	false			true
+text_check.kind.is_jis_x0208	あ	1	true			true
+text_check.kind.is_jis_x0208	あ	2	false			true
+text_check.kind.is_jis_x0208	あ	2	true			true
+text_check.kind.jis_level	ア					1
+text_check.kind.find_platform_dependent	ア					-1
+text_check.kind.is_jis_x0208	ア	1	false			true
+text_check.kind.is_jis_x0208	ア	1	true			true
+text_check.kind.is_jis_x0208	ア	2	false			true
+text_check.kind.is_jis_x0208	ア	2	true			true
+text_check.kind.jis_level	、					1
+text_check.kind.find_platform_dependent	、					-1
+text_check.kind.is_jis_x0208	、	1	false			true
+text_check.kind.is_jis_x0208	、	1	true			true
+text_check.kind.is_jis_x0208	、	2	false			true
+text_check.kind.is_jis_x0208	、	2	true			true
+text_check.kind.jis_level	ー					1
+text_check.kind.find_platform_dependent	ー					-1
+text_check.kind.is_jis_x0208	ー	1	false			true
+text_check.kind.is_jis_x0208	ー	1	true			true
+text_check.kind.is_jis_x0208	ー	2	false			true
+text_check.kind.is_jis_x0208	ー	2	true			true
+text_check.kind.jis_level	亜					2
+text_check.kind.find_platform_dependent	亜					-1
+text_check.kind.is_jis_x0208	亜	1	false			true
+text_check.kind.is_jis_x0208	亜	1	true			true
+text_check.kind.is_jis_x0208	亜	2	false			true
+text_check.kind.is_jis_x0208	亜	2	true			true
+text_check.kind.jis_level	唖					2
+text_check.kind.find_platform_dependent	唖					-1
+text_check.kind.is_jis_x0208	唖	1	false			true
+text_check.kind.is_jis_x0208	唖	1	true			true
+text_check.kind.is_jis_x0208	唖	2	false			true
+text_check.kind.is_jis_x0208	唖	2	true			true
+text_check.kind.jis_level	熙					3
+text_check.kind.find_platform_dependent	熙					-1
+text_check.kind.is_jis_x0208	熙	1	false			false
+text_check.kind.is_jis_x0208	熙	1	true			false
+text_check.kind.is_jis_x0208	熙	2	false			true
+text_check.kind.is_jis_x0208	熙	2	true			true
+text_check.kind.jis_level	腕					2
+text_check.kind.find_platform_dependent	腕					-1
+text_check.kind.is_jis_x0208	腕	1	false			true
+text_check.kind.is_jis_x0208	腕	1	true			true
+text_check.kind.is_jis_x0208	腕	2	false			true
+text_check.kind.is_jis_x0208	腕	2	true			true
+text_check.kind.jis_level	弌					3
+text_check.kind.find_platform_dependent	弌					-1
+text_check.kind.is_jis_x0208	弌	1	false			false
+text_check.kind.is_jis_x0208	弌	1	true			false
+text_check.kind.is_jis_x0208	弌	2	false			true
+text_check.kind.is_jis_x0208	弌	2	true			true
+text_check.kind.jis_level	丐					3
+text_check.kind.find_platform_dependent	丐					-1
+text_check.kind.is_jis_x0208	丐	1	false			false
+text_check.kind.is_jis_x0208	丐	1	true			false
+text_check.kind.is_jis_x0208	丐	2	false			true
+text_check.kind.is_jis_x0208	丐	2	true			true
+text_check.kind.jis_level	堯					3
+text_check.kind.find_platform_dependent	堯					-1
+text_check.kind.is_jis_x0208	堯	1	false			false
+text_check.kind.is_jis_x0208	堯	1	true			false
+text_check.kind.is_jis_x0208	堯	2	false			true
+text_check.kind.is_jis_x0208	堯	2	true			true
+text_check.kind.jis_level	槇					3
+text_check.kind.find_platform_dependent	槇					-1
+text_check.kind.is_jis_x0208	槇	1	false			false
+text_check.kind.is_jis_x0208	槇	1	true			false
+text_check.kind.is_jis_x0208	槇	2	false			true
+text_check.kind.is_jis_x0208	槇	2	true			true
+text_check.kind.jis_level	遙					3
+text_check.kind.find_platform_dependent	遙					-1
+text_check.kind.is_jis_x0208	遙	1	false			false
+text_check.kind.is_jis_x0208	遙	1	true			false
+text_check.kind.is_jis_x0208	遙	2	false			true
+text_check.kind.is_jis_x0208	遙	2	true			true
+text_check.kind.jis_level	瑤					3
+text_check.kind.find_platform_dependent	瑤					-1
+text_check.kind.is_jis_x0208	瑤	1	false			false
+text_check.kind.is_jis_x0208	瑤	1	true			false
+text_check.kind.is_jis_x0208	瑤	2	false			true
+text_check.kind.is_jis_x0208	瑤	2	true			true
+text_check.kind.jis_level	凜					3
+text_check.kind.find_platform_dependent	凜					-1
+text_check.kind.is_jis_x0208	凜	1	false			false
+text_check.kind.is_jis_x0208	凜	1	true			false
+text_check.kind.is_jis_x0208	凜	2	false			true
+text_check.kind.is_jis_x0208	凜	2	true			true
+text_check.kind.jis_level	①					4
+text_check.kind.find_platform_dependent	①					0
+text_check.kind.is_jis_x0208	①	1	false			false
+text_check.kind.is_jis_x0208	①	1	true			false
+text_check.kind.is_jis_x0208	①	2	false			false
+text_check.kind.is_jis_x0208	①	2	true			false
+text_check.kind.jis_level	㈱					4
+text_check.kind.find_platform_dependent	㈱					0
+text_check.kind.is_jis_x0208	㈱	1	false			false
+text_check.kind.is_jis_x0208	㈱	1	true			false
+text_check.kind.is_jis_x0208	㈱	2	false			false
+text_check.kind.is_jis_x0208	㈱	2	true			false
+text_check.kind.jis_level	髙					4
+text_check.kind.find_platform_dependent	髙					0
+text_check.kind.is_jis_x0208	髙	1	false			false
+text_check.kind.is_jis_x0208	髙	1	true			false
+text_check.kind.is_jis_x0208	髙	2	false			false
+text_check.kind.is_jis_x0208	髙	2	true			false
+text_check.kind.jis_level	﨑					4
+text_check.kind.find_platform_dependent	﨑					0
+text_check.kind.is_jis_x0208	﨑	1	false			false
+text_check.kind.is_jis_x0208	﨑	1	true			false
+text_check.kind.is_jis_x0208	﨑	2	false			false
+text_check.kind.is_jis_x0208	﨑	2	true			false
+text_check.kind.jis_level	∵					1
+text_check.kind.find_platform_dependent	∵					-1
+text_check.kind.is_jis_x0208	∵	1	false			true
+text_check.kind.is_jis_x0208	∵	1	true			true
+text_check.kind.is_jis_x0208	∵	2	false			true
+text_check.kind.is_jis_x0208	∵	2	true			true
+text_check.kind.jis_level	Ⅰ					4
+text_check.kind.find_platform_dependent	Ⅰ					0
+text_check.kind.is_jis_x0208	Ⅰ	1	false			false
+text_check.kind.is_jis_x0208	Ⅰ	1	true			false
+text_check.kind.is_jis_x0208	Ⅰ	2	false			false
+text_check.kind.is_jis_x0208	Ⅰ	2	true			false
+text_check.kind.jis_level	ⅰ					4
+text_check.kind.find_platform_dependent	ⅰ					0
+text_check.kind.is_jis_x0208	ⅰ	1	false			false
+text_check.kind.is_jis_x0208	ⅰ	1	true			false
+text_check.kind.is_jis_x0208	ⅰ	2	false			false
+text_check.kind.is_jis_x0208	ⅰ	2	true			false
+text_check.kind.jis_level	￢					1
+text_check.kind.find_platform_dependent	￢					-1
+text_check.kind.is_jis_x0208	￢	1	false			true
+text_check.kind.is_jis_x0208	￢	1	true			true
+text_check.kind.is_jis_x0208	￢	2	false			true
+text_check.kind.is_jis_x0208	￢	2	true			true
+text_check.kind.jis_level	ＡＢ					!INVALID
+text_check.kind.find_platform_dependent	ＡＢ					-1
+text_check.kind.is_jis_x0208	ＡＢ	1	false			true
+text_check.kind.is_jis_x0208	ＡＢ	1	true			true
+text_check.kind.is_jis_x0208	ＡＢ	2	false			true
+text_check.kind.is_jis_x0208	ＡＢ	2	true			true
+text_check.kind.jis_level	ａ					1
+text_check.kind.find_platform_dependent	ａ					-1
+text_check.kind.is_jis_x0208	ａ	1	false			true
+text_check.kind.is_jis_x0208	ａ	1	true			true
+text_check.kind.is_jis_x0208	ａ	2	false			true
+text_check.kind.is_jis_x0208	ａ	2	true			true
+text_check.kind.jis_level	０					1
+text_check.kind.find_platform_dependent	０					-1
+text_check.kind.is_jis_x0208	０	1	false			true
+text_check.kind.is_jis_x0208	０	1	true			true
+text_check.kind.is_jis_x0208	０	2	false			true
+text_check.kind.is_jis_x0208	０	2	true			true
+text_check.kind.jis_level	　					1
+text_check.kind.find_platform_dependent	　					-1
+text_check.kind.is_jis_x0208	　	1	false			true
+text_check.kind.is_jis_x0208	　	1	true			true
+text_check.kind.is_jis_x0208	　	2	false			true
+text_check.kind.is_jis_x0208	　	2	true			true
+text_check.kind.jis_level	～					1
+text_check.kind.find_platform_dependent	～					-1
+text_check.kind.is_jis_x0208	～	1	false			true
+text_check.kind.is_jis_x0208	～	1	true			true
+text_check.kind.is_jis_x0208	～	2	false			true
+text_check.kind.is_jis_x0208	～	2	true			true
+text_check.kind.jis_level	〜					-1
+text_check.kind.find_platform_dependent	〜					-1
+text_check.kind.is_jis_x0208	〜	1	false			false
+text_check.kind.is_jis_x0208	〜	1	true			false
+text_check.kind.is_jis_x0208	〜	2	false			false
+text_check.kind.is_jis_x0208	〜	2	true			false
+text_check.kind.jis_level	𠮷					-1
+text_check.kind.find_platform_dependent	𠮷					-1
+text_check.kind.is_jis_x0208	𠮷	1	false			false
+text_check.kind.is_jis_x0208	𠮷	1	true			false
+text_check.kind.is_jis_x0208	𠮷	2	false			false
+text_check.kind.is_jis_x0208	𠮷	2	true			false
+text_check.kind.jis_level	😀					-1
+text_check.kind.find_platform_dependent	😀					-1
+text_check.kind.is_jis_x0208	😀	1	false			false
+text_check.kind.is_jis_x0208	😀	1	true			false
+text_check.kind.is_jis_x0208	😀	2	false			false
+text_check.kind.is_jis_x0208	😀	2	true			false
+text_check.kind.jis_level	¥					-1
+text_check.kind.find_platform_dependent	¥					-1
+text_check.kind.is_jis_x0208	¥	1	false			false
+text_check.kind.is_jis_x0208	¥	1	true			false
+text_check.kind.is_jis_x0208	¥	2	false			false
+text_check.kind.is_jis_x0208	¥	2	true			false
+text_check.kind.jis_level	≒					1
+text_check.kind.find_platform_dependent	≒					-1
+text_check.kind.is_jis_x0208	≒	1	false			true
+text_check.kind.is_jis_x0208	≒	1	true			true
+text_check.kind.is_jis_x0208	≒	2	false			true
+text_check.kind.is_jis_x0208	≒	2	true			true
+text_check.kind.jis_level	№					4
+text_check.kind.find_platform_dependent	№					0
+text_check.kind.is_jis_x0208	№	1	false			false
+text_check.kind.is_jis_x0208	№	1	true			false
+text_check.kind.is_jis_x0208	№	2	false			false
+text_check.kind.is_jis_x0208	№	2	true			false
+text_check.kind.jis_level	℡					4
+text_check.kind.find_platform_dependent	℡					0
+text_check.kind.is_jis_x0208	℡	1	false			false
+text_check.kind.is_jis_x0208	℡	1	true			false
+text_check.kind.is_jis_x0208	℡	2	false			false
+text_check.kind.is_jis_x0208	℡	2	true			false
+text_check.kind.jis_level	者					-1
+text_check.kind.find_platform_dependent	者					-1
+text_check.kind.is_jis_x0208	者	1	false			false
+text_check.kind.is_jis_x0208	者	1	true			false
+text_check.kind.is_jis_x0208	者	2	false			false
+text_check.kind.is_jis_x0208	者	2	true			false
+text_check.kind.jis_level						-1
+text_check.kind.find_platform_dependent						-1
+text_check.kind.is_jis_x0208		1	false			false
+text_check.kind.is_jis_x0208		1	true			false
+text_check.kind.is_jis_x0208		2	false			false
+text_check.kind.is_jis_x0208		2	true			false
+text_check.kind.jis_level						4
+text_check.kind.find_platform_dependent						-1
+text_check.kind.is_jis_x0208		1	false			false
+text_check.kind.is_jis_x0208		1	true			false
+text_check.kind.is_jis_x0208		2	false			false
+text_check.kind.is_jis_x0208		2	true			false
+text_check.kind.jis_level	纊					4
+text_check.kind.find_platform_dependent	纊					0
+text_check.kind.is_jis_x0208	纊	1	false			false
+text_check.kind.is_jis_x0208	纊	1	true			false
+text_check.kind.is_jis_x0208	纊	2	false			false
+text_check.kind.is_jis_x0208	纊	2	true			false
+text_check.kind.jis_level	￤					4
+text_check.kind.find_platform_dependent	￤					0
+text_check.kind.is_jis_x0208	￤	1	false			false
+text_check.kind.is_jis_x0208	￤	1	true			false
+text_check.kind.is_jis_x0208	￤	2	false			false
+text_check.kind.is_jis_x0208	￤	2	true			false
+text_check.kind.jis_level	＇					4
+text_check.kind.find_platform_dependent	＇					0
+text_check.kind.is_jis_x0208	＇	1	false			false
+text_check.kind.is_jis_x0208	＇	1	true			false
+text_check.kind.is_jis_x0208	＇	2	false			false
+text_check.kind.is_jis_x0208	＇	2	true			false
+text_check.kind.jis_level	＂					4
+text_check.kind.find_platform_dependent	＂					0
+text_check.kind.is_jis_x0208	＂	1	false			false
+text_check.kind.is_jis_x0208	＂	1	true			false
+text_check.kind.is_jis_x0208	＂	2	false			false
+text_check.kind.is_jis_x0208	＂	2	true			false
+text_check.kind.jis_level	黑					4
+text_check.kind.find_platform_dependent	黑					0
+text_check.kind.is_jis_x0208	黑	1	false			false
+text_check.kind.is_jis_x0208	黑	1	true			false
+text_check.kind.is_jis_x0208	黑	2	false			false
+text_check.kind.is_jis_x0208	黑	2	true			false
+text_check.kind.jis_level	丂					-1
+text_check.kind.find_platform_dependent	丂					-1
+text_check.kind.is_jis_x0208	丂	1	false			false
+text_check.kind.is_jis_x0208	丂	1	true			false
+text_check.kind.is_jis_x0208	丂	2	false			false
+text_check.kind.is_jis_x0208	丂	2	true			false
+text_check.kind.jis_level	丄					-1
+text_check.kind.find_platform_dependent	丄					-1
+text_check.kind.is_jis_x0208	丄	1	false			false
+text_check.kind.is_jis_x0208	丄	1	true			false
+text_check.kind.is_jis_x0208	丄	2	false			false
+text_check.kind.is_jis_x0208	丄	2	true			false
+text_check.kind.jis_level	龠					3
+text_check.kind.find_platform_dependent	龠					-1
+text_check.kind.is_jis_x0208	龠	1	false			false
+text_check.kind.is_jis_x0208	龠	1	true			false
+text_check.kind.is_jis_x0208	龠	2	false			true
+text_check.kind.is_jis_x0208	龠	2	true			true
+text_check.kind.jis_level						!INVALID
+text_check.kind.jis_level	ab					!INVALID
+text_check.kind.jis_level	あい					!INVALID
+text_check.kind.find_platform_dependent						-1
+text_check.kind.find_platform_dependent	abc					-1
+text_check.kind.find_platform_dependent	あいう					-1
+text_check.kind.find_platform_dependent	abc①					3
+text_check.kind.find_platform_dependent	㈱テスト					0
+text_check.kind.find_platform_dependent	髙橋					0
+text_check.kind.find_platform_dependent	≒∫					-1
+text_check.kind.find_platform_dependent	ａｂｃ					-1
+text_check.kind.find_platform_dependent	ｱｲｳ					-1
+text_check.kind.find_platform_dependent	Ａ①					1
+text_check.kind.find_platform_dependent	😀①					1
+text_check.kind.find_platform_dependent	漢字					-1
+text_check.kind.find_platform_dependent	ＡＢＣ					-1
+text_check.kind.find_platform_dependent	〜①					1
+text_check.kind.find_platform_dependent	≒≡					-1
+text_check.kind.find_platform_dependent	㌔㌍㌘					0
+text_check.kind.find_platform_dependent	ⅠⅡⅢ					0
+text_check.kind.find_platform_dependent	①②③④⑤⑥⑦⑧⑨⑩					0
+text_check.kind.find_platform_dependent	㍻㍼㍽㍾					0
+text_check.kind.find_platform_dependent	朗					-1
+text_check.kind.find_platform_dependent	ＡＢ髙					2
+text_check.kind.is_jis_x0208	あいう漢字	1	false			true
+text_check.kind.is_jis_x0208	あいう漢字	1	true			true
+text_check.kind.is_jis_x0208	あいう漢字	2	false			true
+text_check.kind.is_jis_x0208	あいう漢字	2	true			true
+text_check.kind.is_jis_x0208	亜唖	1	false			true
+text_check.kind.is_jis_x0208	亜唖	1	true			true
+text_check.kind.is_jis_x0208	亜唖	2	false			true
+text_check.kind.is_jis_x0208	亜唖	2	true			true
+text_check.kind.is_jis_x0208	弌丐	1	false			false
+text_check.kind.is_jis_x0208	弌丐	1	true			false
+text_check.kind.is_jis_x0208	弌丐	2	false			true
+text_check.kind.is_jis_x0208	弌丐	2	true			true
+text_check.kind.is_jis_x0208	あ髙	1	false			false
+text_check.kind.is_jis_x0208	あ髙	1	true			false
+text_check.kind.is_jis_x0208	あ髙	2	false			false
+text_check.kind.is_jis_x0208	あ髙	2	true			false
+text_check.kind.is_jis_x0208	ABC	1	false			false
+text_check.kind.is_jis_x0208	ABC	1	true			true
+text_check.kind.is_jis_x0208	ABC	2	false			false
+text_check.kind.is_jis_x0208	ABC	2	true			true
+text_check.kind.is_jis_x0208	ｱｲｳ	1	false			false
+text_check.kind.is_jis_x0208	ｱｲｳ	1	true			true
+text_check.kind.is_jis_x0208	ｱｲｳ	2	false			false
+text_check.kind.is_jis_x0208	ｱｲｳ	2	true			true
+text_check.kind.is_jis_x0208	ＡＢＣ	1	false			true
+text_check.kind.is_jis_x0208	ＡＢＣ	1	true			true
+text_check.kind.is_jis_x0208	ＡＢＣ	2	false			true
+text_check.kind.is_jis_x0208	ＡＢＣ	2	true			true
+text_check.kind.is_jis_x0208	あA	1	false			false
+text_check.kind.is_jis_x0208	あA	1	true			true
+text_check.kind.is_jis_x0208	あA	2	false			false
+text_check.kind.is_jis_x0208	あA	2	true			true
+text_check.kind.is_jis_x0208	亜Aｱ	1	false			false
+text_check.kind.is_jis_x0208	亜Aｱ	1	true			true
+text_check.kind.is_jis_x0208	亜Aｱ	2	false			false
+text_check.kind.is_jis_x0208	亜Aｱ	2	true			true
+text_check.kind.is_jis_x0208		1	false			false
+text_check.kind.is_jis_x0208		1	true			false
+text_check.kind.is_jis_x0208		2	false			false
+text_check.kind.is_jis_x0208		2	true			false
+text_check.kind.is_jis_x0208	漢字　全角空白	1	false			true
+text_check.kind.is_jis_x0208	漢字　全角空白	1	true			true
+text_check.kind.is_jis_x0208	漢字　全角空白	2	false			true
+text_check.kind.is_jis_x0208	漢字　全角空白	2	true			true
+text_check.kind.is_jis_x0208	あ	3	false			!INVALID
+text_check.kind.is_jis_x0208	あ	0	false			!INVALID
+text_check.kind.find_platform_dependent	あ　					-1
+text_check.kind.find_platform_dependent	あ、					-1
+text_check.kind.jis_level	。					1
+text_check.kind.find_platform_dependent	あ。					-1
+text_check.kind.find_platform_dependent	あ０					-1
+text_check.kind.jis_level	１					1
+text_check.kind.find_platform_dependent	あ１					-1
+text_check.kind.jis_level	２					1
+text_check.kind.find_platform_dependent	あ２					-1
+text_check.kind.jis_level	ァ					1
+text_check.kind.find_platform_dependent	あァ					-1
+text_check.kind.find_platform_dependent	あア					-1
+text_check.kind.jis_level	ィ					1
+text_check.kind.find_platform_dependent	あィ					-1
+text_check.kind.jis_level	А					1
+text_check.kind.find_platform_dependent	あА					-1
+text_check.kind.jis_level	Б					1
+text_check.kind.find_platform_dependent	あБ					-1
+text_check.kind.jis_level	В					1
+text_check.kind.find_platform_dependent	あВ					-1
+text_check.kind.find_platform_dependent	あ①					1
+text_check.kind.jis_level	②					4
+text_check.kind.find_platform_dependent	あ②					1
+text_check.kind.jis_level	③					4
+text_check.kind.find_platform_dependent	あ③					1
+text_check.kind.find_platform_dependent	あ亜					-1
+text_check.kind.find_platform_dependent	あ唖					-1
+text_check.kind.jis_level	娃					2
+text_check.kind.find_platform_dependent	あ娃					-1
+text_check.kind.jis_level	院					2
+text_check.kind.find_platform_dependent	あ院					-1
+text_check.kind.jis_level	陰					2
+text_check.kind.find_platform_dependent	あ陰					-1
+text_check.kind.jis_level	隠					2
+text_check.kind.find_platform_dependent	あ隠					-1
+text_check.kind.jis_level	檗					3
+text_check.kind.find_platform_dependent	あ檗					-1
+text_check.kind.jis_level	蘗					3
+text_check.kind.find_platform_dependent	あ蘗					-1
+text_check.kind.jis_level	檻					3
+text_check.kind.find_platform_dependent	あ檻					-1
+text_check.kind.jis_level	漾					3
+text_check.kind.find_platform_dependent	あ漾					-1
+text_check.kind.jis_level	漓					3
+text_check.kind.find_platform_dependent	あ漓					-1
+text_check.kind.jis_level	滷					3
+text_check.kind.find_platform_dependent	あ滷					-1
+text_check.kind.jis_level	紂					3
+text_check.kind.find_platform_dependent	あ紂					-1
+text_check.kind.jis_level	紜					3
+text_check.kind.find_platform_dependent	あ紜					-1
+text_check.kind.jis_level	紕					3
+text_check.kind.find_platform_dependent	あ紕					-1
+text_check.kind.jis_level	隋					3
+text_check.kind.find_platform_dependent	あ隋					-1
+text_check.kind.jis_level	腆					3
+text_check.kind.find_platform_dependent	あ腆					-1
+text_check.kind.jis_level	脾					3
+text_check.kind.find_platform_dependent	あ脾					-1
+text_check.kind.jis_level	鵝					3
+text_check.kind.find_platform_dependent	あ鵝					-1
+text_check.kind.jis_level	鵞					3
+text_check.kind.find_platform_dependent	あ鵞					-1
+text_check.kind.jis_level	鵤					3
+text_check.kind.find_platform_dependent	あ鵤					-1
+text_check.kind.find_platform_dependent	あ					-1
+text_check.kind.jis_level						4
+text_check.kind.find_platform_dependent	あ					-1
+text_check.kind.jis_level						4
+text_check.kind.find_platform_dependent	あ					-1
+text_check.kind.find_platform_dependent	あⅰ					1
+text_check.kind.jis_level	ⅱ					4
+text_check.kind.find_platform_dependent	あⅱ					1
+text_check.kind.jis_level	ⅲ					4
+text_check.kind.find_platform_dependent	あⅲ					1
+text_check.kind.jis_level	涖					4
+text_check.kind.find_platform_dependent	あ涖					1
+text_check.kind.jis_level	涬					4
+text_check.kind.find_platform_dependent	あ涬					1
+text_check.kind.jis_level	淏					4
+text_check.kind.find_platform_dependent	あ淏					1
+text_check.kind.jis_level	髜					4
+text_check.kind.find_platform_dependent	あ髜					1
+text_check.kind.jis_level	魵					4
+text_check.kind.find_platform_dependent	あ魵					1
+text_check.kind.jis_level	魲					4
+text_check.kind.find_platform_dependent	あ魲					1
+text_check.kind.find_nonbmp	ｱあ😀😀𠮷￿					2
+text_check.kind.count_nonbmp	ｱあ😀😀𠮷￿					3
+text_check.kind.find_nonbmp	😀					0
+text_check.kind.count_nonbmp	😀					1
+text_check.kind.find_nonbmp	あa					-1
+text_check.kind.count_nonbmp	あa					0
+text_check.kind.find_nonbmp	あｱ￿𠮷￿￿					3
+text_check.kind.count_nonbmp	あｱ￿𠮷￿￿					1
+text_check.kind.find_nonbmp	￿𠮷😀ｱ𐀀					1
+text_check.kind.count_nonbmp	￿𠮷😀ｱ𐀀					3
+text_check.kind.find_nonbmp	aｱｱ𐀀					3
+text_check.kind.count_nonbmp	aｱｱ𐀀					1
+text_check.kind.find_nonbmp	a𠮷😀aあ					1
+text_check.kind.count_nonbmp	a𠮷😀aあ					2
+text_check.kind.find_nonbmp	😀a😀					0
+text_check.kind.count_nonbmp	😀a😀					2
+text_check.kind.find_nonbmp	😀あ😀あ					0
+text_check.kind.count_nonbmp	😀あ😀あ					2
+text_check.kind.find_nonbmp	あｱ😀					2
+text_check.kind.count_nonbmp	あｱ😀					1
+text_check.kind.find_nonbmp						-1
+text_check.kind.count_nonbmp						0
+text_check.kind.find_nonbmp	𐀀😀					0
+text_check.kind.count_nonbmp	𐀀😀					2
+text_check.kind.find_nonbmp	𠮷𐀀𠮷a					0
+text_check.kind.count_nonbmp	𠮷𐀀𠮷a					3
+text_check.kind.find_nonbmp	あ𐀀あ					1
+text_check.kind.count_nonbmp	あ𐀀あ					1
+text_check.kind.find_nonbmp	abc					-1
+text_check.kind.count_nonbmp	abc					0
+text_check.kind.find_nonbmp	𠮷					0
+text_check.kind.count_nonbmp	𠮷					1
+text_check.kind.find_nonbmp	a𠮷b					1
+text_check.kind.count_nonbmp	a𠮷b					1
+text_check.kind.find_nonbmp	😀😀					0
+text_check.kind.count_nonbmp	😀😀					2
+text_check.kind.find_nonbmp	😀a					0
+text_check.kind.count_nonbmp	😀a					1
+text_check.kind.find_nonbmp	￿					-1
+text_check.kind.count_nonbmp	￿					0
+text_check.kind.find_nonbmp	𐀀					0
+text_check.kind.count_nonbmp	𐀀					1
+text_check.kind.find_nonbmp	􏿿					0
+text_check.kind.count_nonbmp	􏿿					1
+text_check.kind.find_nonbmp	퟿					-1
+text_check.kind.count_nonbmp	퟿					0
+text_check.kind.find_nonbmp	あ					-1
+text_check.kind.count_nonbmp	あ					0
+text_check.kind.find_nonbmp	𠮷野家					0
+text_check.kind.count_nonbmp	𠮷野家					1
+text_check.kind.find_nonbmp	𩸽					0
+text_check.kind.count_nonbmp	𩸽					1
+text_check.kind.find_nonbmp	a𠮷b𠮷					1
+text_check.kind.count_nonbmp	a𠮷b𠮷					2
+text_check.kind.find_control		0				-1
+text_check.kind.find_control		1				-1
+text_check.kind.find_control		2				-1
+text_check.kind.find_control		3				-1
+text_check.kind.find_control		4				-1
+text_check.kind.find_control		8				-1
+text_check.kind.find_control		12				-1
+text_check.kind.find_control		15				-1
+text_check.kind.find_control	abc	0				-1
+text_check.kind.find_control	abc	1				-1
+text_check.kind.find_control	abc	2				-1
+text_check.kind.find_control	abc	3				-1
+text_check.kind.find_control	abc	4				-1
+text_check.kind.find_control	abc	8				-1
+text_check.kind.find_control	abc	12				-1
+text_check.kind.find_control	abc	15				-1
+text_check.kind.find_control	a\tb	0				-1
+text_check.kind.find_control	a\tb	1				-1
+text_check.kind.find_control	a\tb	2				1
+text_check.kind.find_control	a\tb	3				1
+text_check.kind.find_control	a\tb	4				-1
+text_check.kind.find_control	a\tb	8				-1
+text_check.kind.find_control	a\tb	12				-1
+text_check.kind.find_control	a\tb	15				1
+text_check.kind.find_control	a\nb	0				-1
+text_check.kind.find_control	a\nb	1				-1
+text_check.kind.find_control	a\nb	2				1
+text_check.kind.find_control	a\nb	3				1
+text_check.kind.find_control	a\nb	4				-1
+text_check.kind.find_control	a\nb	8				-1
+text_check.kind.find_control	a\nb	12				-1
+text_check.kind.find_control	a\nb	15				1
+text_check.kind.find_control	a\r\nb	0				-1
+text_check.kind.find_control	a\r\nb	1				-1
+text_check.kind.find_control	a\r\nb	2				1
+text_check.kind.find_control	a\r\nb	3				1
+text_check.kind.find_control	a\r\nb	4				-1
+text_check.kind.find_control	a\r\nb	8				-1
+text_check.kind.find_control	a\r\nb	12				-1
+text_check.kind.find_control	a\r\nb	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				-1
+text_check.kind.find_control	ab	12				-1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				-1
+text_check.kind.find_control	ab	12				-1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				-1
+text_check.kind.find_control	ab	12				-1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				-1
+text_check.kind.find_control	ab	12				-1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				-1
+text_check.kind.find_control	ab	12				-1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	a b	0				-1
+text_check.kind.find_control	a b	1				-1
+text_check.kind.find_control	a b	2				-1
+text_check.kind.find_control	a b	3				-1
+text_check.kind.find_control	a b	4				-1
+text_check.kind.find_control	a b	8				-1
+text_check.kind.find_control	a b	12				-1
+text_check.kind.find_control	a b	15				-1
+text_check.kind.find_control	a​b	0				-1
+text_check.kind.find_control	a​b	1				-1
+text_check.kind.find_control	a​b	2				-1
+text_check.kind.find_control	a​b	3				-1
+text_check.kind.find_control	a​b	4				1
+text_check.kind.find_control	a​b	8				-1
+text_check.kind.find_control	a​b	12				1
+text_check.kind.find_control	a​b	15				1
+text_check.kind.find_control	a‎b	0				-1
+text_check.kind.find_control	a‎b	1				-1
+text_check.kind.find_control	a‎b	2				-1
+text_check.kind.find_control	a‎b	3				-1
+text_check.kind.find_control	a‎b	4				1
+text_check.kind.find_control	a‎b	8				-1
+text_check.kind.find_control	a‎b	12				1
+text_check.kind.find_control	a‎b	15				1
+text_check.kind.find_control	a‏b	0				-1
+text_check.kind.find_control	a‏b	1				-1
+text_check.kind.find_control	a‏b	2				-1
+text_check.kind.find_control	a‏b	3				-1
+text_check.kind.find_control	a‏b	4				1
+text_check.kind.find_control	a‏b	8				-1
+text_check.kind.find_control	a‏b	12				1
+text_check.kind.find_control	a‏b	15				1
+text_check.kind.find_control	a b	0				-1
+text_check.kind.find_control	a b	1				-1
+text_check.kind.find_control	a b	2				-1
+text_check.kind.find_control	a b	3				-1
+text_check.kind.find_control	a b	4				-1
+text_check.kind.find_control	a b	8				-1
+text_check.kind.find_control	a b	12				-1
+text_check.kind.find_control	a b	15				-1
+text_check.kind.find_control	a‪b	0				-1
+text_check.kind.find_control	a‪b	1				-1
+text_check.kind.find_control	a‪b	2				-1
+text_check.kind.find_control	a‪b	3				-1
+text_check.kind.find_control	a‪b	4				1
+text_check.kind.find_control	a‪b	8				-1
+text_check.kind.find_control	a‪b	12				1
+text_check.kind.find_control	a‪b	15				1
+text_check.kind.find_control	a‮b	0				-1
+text_check.kind.find_control	a‮b	1				-1
+text_check.kind.find_control	a‮b	2				-1
+text_check.kind.find_control	a‮b	3				-1
+text_check.kind.find_control	a‮b	4				1
+text_check.kind.find_control	a‮b	8				-1
+text_check.kind.find_control	a‮b	12				1
+text_check.kind.find_control	a‮b	15				1
+text_check.kind.find_control	a b	0				-1
+text_check.kind.find_control	a b	1				-1
+text_check.kind.find_control	a b	2				-1
+text_check.kind.find_control	a b	3				-1
+text_check.kind.find_control	a b	4				-1
+text_check.kind.find_control	a b	8				-1
+text_check.kind.find_control	a b	12				-1
+text_check.kind.find_control	a b	15				-1
+text_check.kind.find_control	a⁠b	0				-1
+text_check.kind.find_control	a⁠b	1				-1
+text_check.kind.find_control	a⁠b	2				-1
+text_check.kind.find_control	a⁠b	3				-1
+text_check.kind.find_control	a⁠b	4				1
+text_check.kind.find_control	a⁠b	8				-1
+text_check.kind.find_control	a⁠b	12				1
+text_check.kind.find_control	a⁠b	15				1
+text_check.kind.find_control	a⁤b	0				-1
+text_check.kind.find_control	a⁤b	1				-1
+text_check.kind.find_control	a⁤b	2				-1
+text_check.kind.find_control	a⁤b	3				-1
+text_check.kind.find_control	a⁤b	4				1
+text_check.kind.find_control	a⁤b	8				-1
+text_check.kind.find_control	a⁤b	12				1
+text_check.kind.find_control	a⁤b	15				1
+text_check.kind.find_control	a⁥b	0				-1
+text_check.kind.find_control	a⁥b	1				-1
+text_check.kind.find_control	a⁥b	2				-1
+text_check.kind.find_control	a⁥b	3				-1
+text_check.kind.find_control	a⁥b	4				-1
+text_check.kind.find_control	a⁥b	8				-1
+text_check.kind.find_control	a⁥b	12				-1
+text_check.kind.find_control	a⁥b	15				-1
+text_check.kind.find_control	a⁦b	0				-1
+text_check.kind.find_control	a⁦b	1				-1
+text_check.kind.find_control	a⁦b	2				-1
+text_check.kind.find_control	a⁦b	3				-1
+text_check.kind.find_control	a⁦b	4				1
+text_check.kind.find_control	a⁦b	8				-1
+text_check.kind.find_control	a⁦b	12				1
+text_check.kind.find_control	a⁦b	15				1
+text_check.kind.find_control	a⁯b	0				-1
+text_check.kind.find_control	a⁯b	1				-1
+text_check.kind.find_control	a⁯b	2				-1
+text_check.kind.find_control	a⁯b	3				-1
+text_check.kind.find_control	a⁯b	4				1
+text_check.kind.find_control	a⁯b	8				-1
+text_check.kind.find_control	a⁯b	12				1
+text_check.kind.find_control	a⁯b	15				1
+text_check.kind.find_control	a⁰b	0				-1
+text_check.kind.find_control	a⁰b	1				-1
+text_check.kind.find_control	a⁰b	2				-1
+text_check.kind.find_control	a⁰b	3				-1
+text_check.kind.find_control	a⁰b	4				-1
+text_check.kind.find_control	a⁰b	8				-1
+text_check.kind.find_control	a⁰b	12				-1
+text_check.kind.find_control	a⁰b	15				-1
+text_check.kind.find_control	a﻿b	0				-1
+text_check.kind.find_control	a﻿b	1				-1
+text_check.kind.find_control	a﻿b	2				-1
+text_check.kind.find_control	a﻿b	3				-1
+text_check.kind.find_control	a﻿b	4				1
+text_check.kind.find_control	a﻿b	8				-1
+text_check.kind.find_control	a﻿b	12				1
+text_check.kind.find_control	a﻿b	15				1
+text_check.kind.find_control	a­b	0				-1
+text_check.kind.find_control	a­b	1				-1
+text_check.kind.find_control	a­b	2				-1
+text_check.kind.find_control	a­b	3				-1
+text_check.kind.find_control	a­b	4				1
+text_check.kind.find_control	a­b	8				-1
+text_check.kind.find_control	a­b	12				1
+text_check.kind.find_control	a­b	15				1
+text_check.kind.find_control	a؜b	0				-1
+text_check.kind.find_control	a؜b	1				-1
+text_check.kind.find_control	a؜b	2				-1
+text_check.kind.find_control	a؜b	3				-1
+text_check.kind.find_control	a؜b	4				1
+text_check.kind.find_control	a؜b	8				-1
+text_check.kind.find_control	a؜b	12				1
+text_check.kind.find_control	a؜b	15				1
+text_check.kind.find_control	a᠎b	0				-1
+text_check.kind.find_control	a᠎b	1				-1
+text_check.kind.find_control	a᠎b	2				-1
+text_check.kind.find_control	a᠎b	3				-1
+text_check.kind.find_control	a᠎b	4				1
+text_check.kind.find_control	a᠎b	8				-1
+text_check.kind.find_control	a᠎b	12				1
+text_check.kind.find_control	a᠎b	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				-1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				-1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				1
+text_check.kind.find_control	ab	12				1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				-1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				-1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				1
+text_check.kind.find_control	ab	12				1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	aﬀb	0				-1
+text_check.kind.find_control	aﬀb	1				-1
+text_check.kind.find_control	aﬀb	2				-1
+text_check.kind.find_control	aﬀb	3				-1
+text_check.kind.find_control	aﬀb	4				-1
+text_check.kind.find_control	aﬀb	8				-1
+text_check.kind.find_control	aﬀb	12				-1
+text_check.kind.find_control	aﬀb	15				-1
+text_check.kind.find_control	a󰀀b	0				-1
+text_check.kind.find_control	a󰀀b	1				-1
+text_check.kind.find_control	a󰀀b	2				-1
+text_check.kind.find_control	a󰀀b	3				-1
+text_check.kind.find_control	a󰀀b	4				-1
+text_check.kind.find_control	a󰀀b	8				1
+text_check.kind.find_control	a󰀀b	12				1
+text_check.kind.find_control	a󰀀b	15				1
+text_check.kind.find_control	a󿿽b	0				-1
+text_check.kind.find_control	a󿿽b	1				-1
+text_check.kind.find_control	a󿿽b	2				-1
+text_check.kind.find_control	a󿿽b	3				-1
+text_check.kind.find_control	a󿿽b	4				-1
+text_check.kind.find_control	a󿿽b	8				1
+text_check.kind.find_control	a󿿽b	12				1
+text_check.kind.find_control	a󿿽b	15				1
+text_check.kind.find_control	a󿿾b	0				-1
+text_check.kind.find_control	a󿿾b	1				-1
+text_check.kind.find_control	a󿿾b	2				-1
+text_check.kind.find_control	a󿿾b	3				-1
+text_check.kind.find_control	a󿿾b	4				-1
+text_check.kind.find_control	a󿿾b	8				-1
+text_check.kind.find_control	a󿿾b	12				-1
+text_check.kind.find_control	a󿿾b	15				-1
+text_check.kind.find_control	a􀀀b	0				-1
+text_check.kind.find_control	a􀀀b	1				-1
+text_check.kind.find_control	a􀀀b	2				-1
+text_check.kind.find_control	a􀀀b	3				-1
+text_check.kind.find_control	a􀀀b	4				-1
+text_check.kind.find_control	a􀀀b	8				1
+text_check.kind.find_control	a􀀀b	12				1
+text_check.kind.find_control	a􀀀b	15				1
+text_check.kind.find_control	a􏿽b	0				-1
+text_check.kind.find_control	a􏿽b	1				-1
+text_check.kind.find_control	a􏿽b	2				-1
+text_check.kind.find_control	a􏿽b	3				-1
+text_check.kind.find_control	a􏿽b	4				-1
+text_check.kind.find_control	a􏿽b	8				1
+text_check.kind.find_control	a􏿽b	12				1
+text_check.kind.find_control	a􏿽b	15				1
+text_check.kind.find_control	a　b	0				-1
+text_check.kind.find_control	a　b	1				-1
+text_check.kind.find_control	a　b	2				-1
+text_check.kind.find_control	a　b	3				-1
+text_check.kind.find_control	a　b	4				-1
+text_check.kind.find_control	a　b	8				-1
+text_check.kind.find_control	a　b	12				-1
+text_check.kind.find_control	a　b	15				-1
+text_check.kind.find_control	あ​	0				-1
+text_check.kind.find_control	あ​	1				-1
+text_check.kind.find_control	あ​	2				-1
+text_check.kind.find_control	あ​	3				-1
+text_check.kind.find_control	あ​	4				1
+text_check.kind.find_control	あ​	8				-1
+text_check.kind.find_control	あ​	12				1
+text_check.kind.find_control	あ​	15				1
+text_check.kind.find_control	﻿abc	0				-1
+text_check.kind.find_control	﻿abc	1				-1
+text_check.kind.find_control	﻿abc	2				-1
+text_check.kind.find_control	﻿abc	3				-1
+text_check.kind.find_control	﻿abc	4				0
+text_check.kind.find_control	﻿abc	8				-1
+text_check.kind.find_control	﻿abc	12				0
+text_check.kind.find_control	﻿abc	15				0
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				-1
+text_check.kind.find_control	ab	12				-1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	ab	0				-1
+text_check.kind.find_control	ab	1				1
+text_check.kind.find_control	ab	2				-1
+text_check.kind.find_control	ab	3				1
+text_check.kind.find_control	ab	4				-1
+text_check.kind.find_control	ab	8				-1
+text_check.kind.find_control	ab	12				-1
+text_check.kind.find_control	ab	15				1
+text_check.kind.find_control	a[0m	0				-1
+text_check.kind.find_control	a[0m	1				1
+text_check.kind.find_control	a[0m	2				-1
+text_check.kind.find_control	a[0m	3				1
+text_check.kind.find_control	a[0m	4				-1
+text_check.kind.find_control	a[0m	8				-1
+text_check.kind.find_control	a[0m	12				-1
+text_check.kind.find_control	a[0m	15				1
+text_check.kind.find_control	a	16				!INVALID
+text_check.kind.find_control	a	-1				!INVALID
+text_check.kind.is_postal_code	123-4567	0				true
+text_check.kind.is_postal_code	123-4567	1				false
+text_check.kind.is_postal_code	123-4567	2				true
+text_check.kind.format_postal_code	123-4567	false				1234567
+text_check.kind.format_postal_code	123-4567	true				123-4567
+text_check.kind.is_postal_code	1234567	0				false
+text_check.kind.is_postal_code	1234567	1				true
+text_check.kind.is_postal_code	1234567	2				true
+text_check.kind.format_postal_code	1234567	false				1234567
+text_check.kind.format_postal_code	1234567	true				123-4567
+text_check.kind.is_postal_code	000-0000	0				true
+text_check.kind.is_postal_code	000-0000	1				false
+text_check.kind.is_postal_code	000-0000	2				true
+text_check.kind.format_postal_code	000-0000	false				0000000
+text_check.kind.format_postal_code	000-0000	true				000-0000
+text_check.kind.is_postal_code	999-9999	0				true
+text_check.kind.is_postal_code	999-9999	1				false
+text_check.kind.is_postal_code	999-9999	2				true
+text_check.kind.format_postal_code	999-9999	false				9999999
+text_check.kind.format_postal_code	999-9999	true				999-9999
+text_check.kind.is_postal_code	123-456	0				false
+text_check.kind.is_postal_code	123-456	1				false
+text_check.kind.is_postal_code	123-456	2				false
+text_check.kind.format_postal_code	123-456	false				!INVALID
+text_check.kind.format_postal_code	123-456	true				!INVALID
+text_check.kind.is_postal_code	12-34567	0				false
+text_check.kind.is_postal_code	12-34567	1				false
+text_check.kind.is_postal_code	12-34567	2				false
+text_check.kind.format_postal_code	12-34567	false				!INVALID
+text_check.kind.format_postal_code	12-34567	true				!INVALID
+text_check.kind.is_postal_code	123-45678	0				false
+text_check.kind.is_postal_code	123-45678	1				false
+text_check.kind.is_postal_code	123-45678	2				false
+text_check.kind.format_postal_code	123-45678	false				!INVALID
+text_check.kind.format_postal_code	123-45678	true				!INVALID
+text_check.kind.is_postal_code	123--4567	0				false
+text_check.kind.is_postal_code	123--4567	1				false
+text_check.kind.is_postal_code	123--4567	2				false
+text_check.kind.format_postal_code	123--4567	false				!INVALID
+text_check.kind.format_postal_code	123--4567	true				!INVALID
+text_check.kind.is_postal_code	1234-567	0				false
+text_check.kind.is_postal_code	1234-567	1				false
+text_check.kind.is_postal_code	1234-567	2				false
+text_check.kind.format_postal_code	1234-567	false				!INVALID
+text_check.kind.format_postal_code	1234-567	true				!INVALID
+text_check.kind.is_postal_code	123-4567 	0				false
+text_check.kind.is_postal_code	123-4567 	1				false
+text_check.kind.is_postal_code	123-4567 	2				false
+text_check.kind.format_postal_code	123-4567 	false				!INVALID
+text_check.kind.format_postal_code	123-4567 	true				!INVALID
+text_check.kind.is_postal_code	 123-4567	0				false
+text_check.kind.is_postal_code	 123-4567	1				false
+text_check.kind.is_postal_code	 123-4567	2				false
+text_check.kind.format_postal_code	 123-4567	false				!INVALID
+text_check.kind.format_postal_code	 123-4567	true				!INVALID
+text_check.kind.is_postal_code	123 4567	0				false
+text_check.kind.is_postal_code	123 4567	1				false
+text_check.kind.is_postal_code	123 4567	2				false
+text_check.kind.format_postal_code	123 4567	false				!INVALID
+text_check.kind.format_postal_code	123 4567	true				!INVALID
+text_check.kind.is_postal_code	１２３-４５６７	0				false
+text_check.kind.is_postal_code	１２３-４５６７	1				false
+text_check.kind.is_postal_code	１２３-４５６７	2				false
+text_check.kind.format_postal_code	１２３-４５６７	false				!INVALID
+text_check.kind.format_postal_code	１２３-４５６７	true				!INVALID
+text_check.kind.is_postal_code	123−4567	0				false
+text_check.kind.is_postal_code	123−4567	1				false
+text_check.kind.is_postal_code	123−4567	2				false
+text_check.kind.format_postal_code	123−4567	false				!INVALID
+text_check.kind.format_postal_code	123−4567	true				!INVALID
+text_check.kind.is_postal_code	123‐4567	0				false
+text_check.kind.is_postal_code	123‐4567	1				false
+text_check.kind.is_postal_code	123‐4567	2				false
+text_check.kind.format_postal_code	123‐4567	false				!INVALID
+text_check.kind.format_postal_code	123‐4567	true				!INVALID
+text_check.kind.is_postal_code	12345678	0				false
+text_check.kind.is_postal_code	12345678	1				false
+text_check.kind.is_postal_code	12345678	2				false
+text_check.kind.format_postal_code	12345678	false				!INVALID
+text_check.kind.format_postal_code	12345678	true				!INVALID
+text_check.kind.is_postal_code	123456	0				false
+text_check.kind.is_postal_code	123456	1				false
+text_check.kind.is_postal_code	123456	2				false
+text_check.kind.format_postal_code	123456	false				!INVALID
+text_check.kind.format_postal_code	123456	true				!INVALID
+text_check.kind.is_postal_code		0				false
+text_check.kind.is_postal_code		1				false
+text_check.kind.is_postal_code		2				false
+text_check.kind.format_postal_code		false				!INVALID
+text_check.kind.format_postal_code		true				!INVALID
+text_check.kind.is_postal_code	-	0				false
+text_check.kind.is_postal_code	-	1				false
+text_check.kind.is_postal_code	-	2				false
+text_check.kind.format_postal_code	-	false				!INVALID
+text_check.kind.format_postal_code	-	true				!INVALID
+text_check.kind.is_postal_code	abc-defg	0				false
+text_check.kind.is_postal_code	abc-defg	1				false
+text_check.kind.is_postal_code	abc-defg	2				false
+text_check.kind.format_postal_code	abc-defg	false				!INVALID
+text_check.kind.format_postal_code	abc-defg	true				!INVALID
+text_check.kind.is_postal_code	123-456a	0				false
+text_check.kind.is_postal_code	123-456a	1				false
+text_check.kind.is_postal_code	123-456a	2				false
+text_check.kind.format_postal_code	123-456a	false				!INVALID
+text_check.kind.format_postal_code	123-456a	true				!INVALID
+text_check.kind.is_postal_code	123-4567\n	0				false
+text_check.kind.is_postal_code	123-4567\n	1				false
+text_check.kind.is_postal_code	123-4567\n	2				false
+text_check.kind.format_postal_code	123-4567\n	false				!INVALID
+text_check.kind.format_postal_code	123-4567\n	true				!INVALID
+text_check.kind.is_postal_code	1234 567	0				false
+text_check.kind.is_postal_code	1234 567	1				false
+text_check.kind.is_postal_code	1234 567	2				false
+text_check.kind.format_postal_code	1234 567	false				!INVALID
+text_check.kind.format_postal_code	1234 567	true				!INVALID
+text_check.kind.is_postal_code	12 3-4567	0				false
+text_check.kind.is_postal_code	12 3-4567	1				false
+text_check.kind.is_postal_code	12 3-4567	2				false
+text_check.kind.format_postal_code	12 3-4567	false				!INVALID
+text_check.kind.format_postal_code	12 3-4567	true				!INVALID
+text_check.kind.is_postal_code	0000000	0				false
+text_check.kind.is_postal_code	0000000	1				true
+text_check.kind.is_postal_code	0000000	2				true
+text_check.kind.format_postal_code	0000000	false				0000000
+text_check.kind.format_postal_code	0000000	true				000-0000
+text_check.kind.is_postal_code	1234567	3				!INVALID
+text_check.kind.is_email	a@b.co	false				true
+text_check.kind.is_email	a@b.co	true				true
+text_check.kind.is_email	taro@example.com	false				true
+text_check.kind.is_email	taro@example.com	true				true
+text_check.kind.is_email	taro.yamada@example.co.jp	false				true
+text_check.kind.is_email	taro.yamada@example.co.jp	true				true
+text_check.kind.is_email	taro_yamada+tag@example.com	false				true
+text_check.kind.is_email	taro_yamada+tag@example.com	true				true
+text_check.kind.is_email	a.b.c@example.com	false				true
+text_check.kind.is_email	a.b.c@example.com	true				true
+text_check.kind.is_email	a..b@example.com	false				false
+text_check.kind.is_email	a..b@example.com	true				true
+text_check.kind.is_email	.a@example.com	false				false
+text_check.kind.is_email	.a@example.com	true				true
+text_check.kind.is_email	a.@example.com	false				false
+text_check.kind.is_email	a.@example.com	true				true
+text_check.kind.is_email	a@@example.com	false				false
+text_check.kind.is_email	a@@example.com	true				false
+text_check.kind.is_email	a@example	false				false
+text_check.kind.is_email	a@example	true				false
+text_check.kind.is_email	a@.example.com	false				false
+text_check.kind.is_email	a@.example.com	true				false
+text_check.kind.is_email	a@example..com	false				false
+text_check.kind.is_email	a@example..com	true				false
+text_check.kind.is_email	a@example.com.	false				false
+text_check.kind.is_email	a@example.com.	true				false
+text_check.kind.is_email	a@-example.com	false				false
+text_check.kind.is_email	a@-example.com	true				false
+text_check.kind.is_email	a@example-.com	false				false
+text_check.kind.is_email	a@example-.com	true				false
+text_check.kind.is_email	a@exa-mple.com	false				true
+text_check.kind.is_email	a@exa-mple.com	true				true
+text_check.kind.is_email	a@exa_mple.com	false				false
+text_check.kind.is_email	a@exa_mple.com	true				false
+text_check.kind.is_email	a@example.c	false				true
+text_check.kind.is_email	a@example.c	true				true
+text_check.kind.is_email	a@example.123	false				false
+text_check.kind.is_email	a@example.123	true				false
+text_check.kind.is_email	a@123.123	false				false
+text_check.kind.is_email	a@123.123	true				false
+text_check.kind.is_email	a@1.co	false				true
+text_check.kind.is_email	a@1.co	true				true
+text_check.kind.is_email	@example.com	false				false
+text_check.kind.is_email	@example.com	true				false
+text_check.kind.is_email	a@	false				false
+text_check.kind.is_email	a@	true				false
+text_check.kind.is_email		false				false
+text_check.kind.is_email		true				false
+text_check.kind.is_email	a	false				false
+text_check.kind.is_email	a	true				false
+text_check.kind.is_email	a b@example.com	false				false
+text_check.kind.is_email	a b@example.com	true				false
+text_check.kind.is_email	a@exam ple.com	false				false
+text_check.kind.is_email	a@exam ple.com	true				false
+text_check.kind.is_email	日本@example.com	false				false
+text_check.kind.is_email	日本@example.com	true				false
+text_check.kind.is_email	a@例え.jp	false				false
+text_check.kind.is_email	a@例え.jp	true				false
+text_check.kind.is_email	a@example.com\n	false				false
+text_check.kind.is_email	a@example.com\n	true				false
+text_check.kind.is_email	a'b@example.com	false				true
+text_check.kind.is_email	a'b@example.com	true				true
+text_check.kind.is_email	a!#$%&'*+-/=?^_`{|}~@example.com	false				true
+text_check.kind.is_email	a!#$%&'*+-/=?^_`{|}~@example.com	true				true
+text_check.kind.is_email	a(b)@example.com	false				false
+text_check.kind.is_email	a(b)@example.com	true				false
+text_check.kind.is_email	a,b@example.com	false				false
+text_check.kind.is_email	a,b@example.com	true				false
+text_check.kind.is_email	a;b@example.com	false				false
+text_check.kind.is_email	a;b@example.com	true				false
+text_check.kind.is_email	a"b"@example.com	false				false
+text_check.kind.is_email	a"b"@example.com	true				false
+text_check.kind.is_email	a<b@example.com	false				false
+text_check.kind.is_email	a<b@example.com	true				false
+text_check.kind.is_email	a@b@example.com	false				false
+text_check.kind.is_email	a@b@example.com	true				false
+text_check.kind.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com	false				true
+text_check.kind.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com	true				true
+text_check.kind.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com	false				false
+text_check.kind.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com	true				false
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	false				true
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	true				true
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	false				false
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	true				false
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	false				true
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	true				true
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	false				true
+text_check.kind.is_email	a@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.com	true				true
+text_check.kind.is_email	a@abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.jp	false				true
+text_check.kind.is_email	a@abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.abcdefghi.jp	true				true
+text_check.kind.is_email	a.b-c@d-e.f-g.h	false				true
+text_check.kind.is_email	a.b-c@d-e.f-g.h	true				true
+text_check.kind.is_email	A@B.COM	false				true
+text_check.kind.is_email	A@B.COM	true				true
+text_check.kind.is_email	user@sub.domain.example.org	false				true
+text_check.kind.is_email	user@sub.domain.example.org	true				true
+text_check.kind.is_email	user@xn--r8jz45g.jp	false				true
+text_check.kind.is_email	user@xn--r8jz45g.jp	true				true
+text_check.kind.is_email	a@b.c-d	false				true
+text_check.kind.is_email	a@b.c-d	true				true
+text_check.kind.is_email	a@b.-cd	false				false
+text_check.kind.is_email	a@b.-cd	true				false
+text_check.kind.is_email	0@0.aa	false				true
+text_check.kind.is_email	0@0.aa	true				true
+text_check.kind.is_email	a@[127.0.0.1]	false				false
+text_check.kind.is_email	a@[127.0.0.1]	true				false
+text_check.kind.is_email	ａ@example.com	false				false
+text_check.kind.is_email	ａ@example.com	true				false
+text_check.kind.is_email	a@ｅxample.com	false				false
+text_check.kind.is_email	a@ｅxample.com	true				false
+text_check.kind.is_kana_name	ヤマダ タロウ	0	0			true
+text_check.kind.is_kana_name	ヤマダ タロウ	0	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ	0	2			true
+text_check.kind.is_kana_name	ヤマダ タロウ	1	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ	1	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ	1	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ	2	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ	2	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダ　タロウ	0	0			true
+text_check.kind.is_kana_name	ヤマダ　タロウ	0	1			false
+text_check.kind.is_kana_name	ヤマダ　タロウ	0	2			true
+text_check.kind.is_kana_name	ヤマダ　タロウ	1	0			false
+text_check.kind.is_kana_name	ヤマダ　タロウ	1	1			false
+text_check.kind.is_kana_name	ヤマダ　タロウ	1	2			false
+text_check.kind.is_kana_name	ヤマダ　タロウ	2	0			false
+text_check.kind.is_kana_name	ヤマダ　タロウ	2	1			false
+text_check.kind.is_kana_name	ヤマダ　タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダタロウ	0	0			false
+text_check.kind.is_kana_name	ヤマダタロウ	0	1			true
+text_check.kind.is_kana_name	ヤマダタロウ	0	2			true
+text_check.kind.is_kana_name	ヤマダタロウ	1	0			false
+text_check.kind.is_kana_name	ヤマダタロウ	1	1			false
+text_check.kind.is_kana_name	ヤマダタロウ	1	2			false
+text_check.kind.is_kana_name	ヤマダタロウ	2	0			false
+text_check.kind.is_kana_name	ヤマダタロウ	2	1			false
+text_check.kind.is_kana_name	ヤマダタロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダ	0	0			false
+text_check.kind.is_kana_name	ヤマダ	0	1			true
+text_check.kind.is_kana_name	ヤマダ	0	2			true
+text_check.kind.is_kana_name	ヤマダ	1	0			false
+text_check.kind.is_kana_name	ヤマダ	1	1			false
+text_check.kind.is_kana_name	ヤマダ	1	2			false
+text_check.kind.is_kana_name	ヤマダ	2	0			false
+text_check.kind.is_kana_name	ヤマダ	2	1			false
+text_check.kind.is_kana_name	ヤマダ	2	2			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	0	0			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	0	1			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	0	2			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	1	0			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	1	1			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	1	2			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	2	0			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	2	1			false
+text_check.kind.is_kana_name	ヤマダ  タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	0	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	0	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	0	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	1	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	1	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	1	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	2	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	2	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ ハナコ	2	2			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	0	0			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	0	1			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	0	2			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	1	0			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	1	1			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	1	2			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	2	0			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	2	1			false
+text_check.kind.is_kana_name	 ヤマダ タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	0	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	0	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	0	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	1	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	1	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	1	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	2	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	2	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ 	2	2			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	0	0			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	0	1			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	0	2			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	1	0			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	1	1			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	1	2			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	2	0			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	2	1			false
+text_check.kind.is_kana_name	ヤマダ　 タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	0	0			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	0	1			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	0	2			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	1	0			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	1	1			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	1	2			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	2	0			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	2	1			false
+text_check.kind.is_kana_name	ヤマ・ダ タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダー タロウ	0	0			true
+text_check.kind.is_kana_name	ヤマダー タロウ	0	1			false
+text_check.kind.is_kana_name	ヤマダー タロウ	0	2			true
+text_check.kind.is_kana_name	ヤマダー タロウ	1	0			false
+text_check.kind.is_kana_name	ヤマダー タロウ	1	1			false
+text_check.kind.is_kana_name	ヤマダー タロウ	1	2			false
+text_check.kind.is_kana_name	ヤマダー タロウ	2	0			false
+text_check.kind.is_kana_name	ヤマダー タロウ	2	1			false
+text_check.kind.is_kana_name	ヤマダー タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダ 太郎	0	0			false
+text_check.kind.is_kana_name	ヤマダ 太郎	0	1			false
+text_check.kind.is_kana_name	ヤマダ 太郎	0	2			false
+text_check.kind.is_kana_name	ヤマダ 太郎	1	0			false
+text_check.kind.is_kana_name	ヤマダ 太郎	1	1			false
+text_check.kind.is_kana_name	ヤマダ 太郎	1	2			false
+text_check.kind.is_kana_name	ヤマダ 太郎	2	0			false
+text_check.kind.is_kana_name	ヤマダ 太郎	2	1			false
+text_check.kind.is_kana_name	ヤマダ 太郎	2	2			false
+text_check.kind.is_kana_name	ヤマダ たろう	0	0			false
+text_check.kind.is_kana_name	ヤマダ たろう	0	1			false
+text_check.kind.is_kana_name	ヤマダ たろう	0	2			false
+text_check.kind.is_kana_name	ヤマダ たろう	1	0			false
+text_check.kind.is_kana_name	ヤマダ たろう	1	1			false
+text_check.kind.is_kana_name	ヤマダ たろう	1	2			false
+text_check.kind.is_kana_name	ヤマダ たろう	2	0			false
+text_check.kind.is_kana_name	ヤマダ たろう	2	1			false
+text_check.kind.is_kana_name	ヤマダ たろう	2	2			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	0	0			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	0	1			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	0	2			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	1	0			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	1	1			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	1	2			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	2	0			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	2	1			false
+text_check.kind.is_kana_name	ヤマダ ﾀﾛｳ	2	2			false
+text_check.kind.is_kana_name		0	0			false
+text_check.kind.is_kana_name		0	1			false
+text_check.kind.is_kana_name		0	2			false
+text_check.kind.is_kana_name		1	0			false
+text_check.kind.is_kana_name		1	1			false
+text_check.kind.is_kana_name		1	2			false
+text_check.kind.is_kana_name		2	0			false
+text_check.kind.is_kana_name		2	1			false
+text_check.kind.is_kana_name		2	2			false
+text_check.kind.is_kana_name	 	0	0			false
+text_check.kind.is_kana_name	 	0	1			false
+text_check.kind.is_kana_name	 	0	2			false
+text_check.kind.is_kana_name	 	1	0			false
+text_check.kind.is_kana_name	 	1	1			false
+text_check.kind.is_kana_name	 	1	2			false
+text_check.kind.is_kana_name	 	2	0			false
+text_check.kind.is_kana_name	 	2	1			false
+text_check.kind.is_kana_name	 	2	2			false
+text_check.kind.is_kana_name	　	0	0			false
+text_check.kind.is_kana_name	　	0	1			false
+text_check.kind.is_kana_name	　	0	2			false
+text_check.kind.is_kana_name	　	1	0			false
+text_check.kind.is_kana_name	　	1	1			false
+text_check.kind.is_kana_name	　	1	2			false
+text_check.kind.is_kana_name	　	2	0			false
+text_check.kind.is_kana_name	　	2	1			false
+text_check.kind.is_kana_name	　	2	2			false
+text_check.kind.is_kana_name	ヤマダ　	0	0			false
+text_check.kind.is_kana_name	ヤマダ　	0	1			false
+text_check.kind.is_kana_name	ヤマダ　	0	2			false
+text_check.kind.is_kana_name	ヤマダ　	1	0			false
+text_check.kind.is_kana_name	ヤマダ　	1	1			false
+text_check.kind.is_kana_name	ヤマダ　	1	2			false
+text_check.kind.is_kana_name	ヤマダ　	2	0			false
+text_check.kind.is_kana_name	ヤマダ　	2	1			false
+text_check.kind.is_kana_name	ヤマダ　	2	2			false
+text_check.kind.is_kana_name	　タロウ	0	0			false
+text_check.kind.is_kana_name	　タロウ	0	1			false
+text_check.kind.is_kana_name	　タロウ	0	2			false
+text_check.kind.is_kana_name	　タロウ	1	0			false
+text_check.kind.is_kana_name	　タロウ	1	1			false
+text_check.kind.is_kana_name	　タロウ	1	2			false
+text_check.kind.is_kana_name	　タロウ	2	0			false
+text_check.kind.is_kana_name	　タロウ	2	1			false
+text_check.kind.is_kana_name	　タロウ	2	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	0	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	0	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	0	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	1	0			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	1	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	1	2			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	2	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	2	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ ﾀﾛｳ	2	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	0	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	0	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	0	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	1	0			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	1	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	1	2			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	2	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	2	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ　ﾀﾛｳ	2	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	0	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	0	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	0	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	1	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	1	1			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	1	2			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	2	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	2	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞﾀﾛｳ	2	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	0	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	0	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	0	2			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	1	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	1	1			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	1	2			true
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	2	0			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	2	1			false
+text_check.kind.is_kana_name	ﾔﾏﾀﾞ	2	2			false
+text_check.kind.is_kana_name	やまだ たろう	0	0			false
+text_check.kind.is_kana_name	やまだ たろう	0	1			false
+text_check.kind.is_kana_name	やまだ たろう	0	2			false
+text_check.kind.is_kana_name	やまだ たろう	1	0			false
+text_check.kind.is_kana_name	やまだ たろう	1	1			false
+text_check.kind.is_kana_name	やまだ たろう	1	2			false
+text_check.kind.is_kana_name	やまだ たろう	2	0			true
+text_check.kind.is_kana_name	やまだ たろう	2	1			false
+text_check.kind.is_kana_name	やまだ たろう	2	2			true
+text_check.kind.is_kana_name	やまだ　たろう	0	0			false
+text_check.kind.is_kana_name	やまだ　たろう	0	1			false
+text_check.kind.is_kana_name	やまだ　たろう	0	2			false
+text_check.kind.is_kana_name	やまだ　たろう	1	0			false
+text_check.kind.is_kana_name	やまだ　たろう	1	1			false
+text_check.kind.is_kana_name	やまだ　たろう	1	2			false
+text_check.kind.is_kana_name	やまだ　たろう	2	0			true
+text_check.kind.is_kana_name	やまだ　たろう	2	1			false
+text_check.kind.is_kana_name	やまだ　たろう	2	2			true
+text_check.kind.is_kana_name	やまだたろう	0	0			false
+text_check.kind.is_kana_name	やまだたろう	0	1			false
+text_check.kind.is_kana_name	やまだたろう	0	2			false
+text_check.kind.is_kana_name	やまだたろう	1	0			false
+text_check.kind.is_kana_name	やまだたろう	1	1			false
+text_check.kind.is_kana_name	やまだたろう	1	2			false
+text_check.kind.is_kana_name	やまだたろう	2	0			false
+text_check.kind.is_kana_name	やまだたろう	2	1			true
+text_check.kind.is_kana_name	やまだたろう	2	2			true
+text_check.kind.is_kana_name	やまだ	0	0			false
+text_check.kind.is_kana_name	やまだ	0	1			false
+text_check.kind.is_kana_name	やまだ	0	2			false
+text_check.kind.is_kana_name	やまだ	1	0			false
+text_check.kind.is_kana_name	やまだ	1	1			false
+text_check.kind.is_kana_name	やまだ	1	2			false
+text_check.kind.is_kana_name	やまだ	2	0			false
+text_check.kind.is_kana_name	やまだ	2	1			true
+text_check.kind.is_kana_name	やまだ	2	2			true
+text_check.kind.is_kana_name	やまだ タロウ	0	0			false
+text_check.kind.is_kana_name	やまだ タロウ	0	1			false
+text_check.kind.is_kana_name	やまだ タロウ	0	2			false
+text_check.kind.is_kana_name	やまだ タロウ	1	0			false
+text_check.kind.is_kana_name	やまだ タロウ	1	1			false
+text_check.kind.is_kana_name	やまだ タロウ	1	2			false
+text_check.kind.is_kana_name	やまだ タロウ	2	0			false
+text_check.kind.is_kana_name	やまだ タロウ	2	1			false
+text_check.kind.is_kana_name	やまだ タロウ	2	2			false
+text_check.kind.is_kana_name	ヤマダ taro	0	0			false
+text_check.kind.is_kana_name	ヤマダ taro	0	1			false
+text_check.kind.is_kana_name	ヤマダ taro	0	2			false
+text_check.kind.is_kana_name	ヤマダ taro	1	0			false
+text_check.kind.is_kana_name	ヤマダ taro	1	1			false
+text_check.kind.is_kana_name	ヤマダ taro	1	2			false
+text_check.kind.is_kana_name	ヤマダ taro	2	0			false
+text_check.kind.is_kana_name	ヤマダ taro	2	1			false
+text_check.kind.is_kana_name	ヤマダ taro	2	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	0	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	0	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	0	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	1	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	1	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	1	2			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	2	0			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	2	1			false
+text_check.kind.is_kana_name	ヤマダ タロウ1	2	2			false
+text_check.kind.is_kana_name	ヤマダ	3	0			!INVALID
+text_check.kind.is_kana_name	ヤマダ	0	3			!INVALID
+text_check.kind.is_hiragana	ﾟ	0				false
+text_check.kind.is_alnum	ﾟ	1				false
+text_check.kind.is_digits	ﾟ	1				false
+text_check.kind.is_zenkaku_kana	｀｛ヾー	0				false
+text_check.kind.is_hankaku_kana	｀｛ヾー	2				false
+text_check.kind.is_hiragana	｀｛ヾー	1				false
+text_check.kind.is_alnum	｀｛ヾー	1				false
+text_check.kind.is_digits	｀｛ヾー	1				false
+text_check.kind.is_zenkaku_kana	0	0				false
+text_check.kind.is_hankaku_kana	0	5				false
+text_check.kind.is_hiragana	0	0				false
+text_check.kind.is_zenkaku_kana	ゞz{ヿ：	1				false
+text_check.kind.is_hankaku_kana	ゞz{ヿ：	7				false
+text_check.kind.is_hiragana	ゞz{ヿ：	0				false
+text_check.kind.is_alnum	ゞz{ヿ：	0				false
+text_check.kind.is_digits	ゞz{ヿ：	0				false
+text_check.kind.is_zenkaku_kana	Aァ	3				false
+text_check.kind.is_hankaku_kana	Aァ	1				false
+text_check.kind.is_hiragana	Aァ	1				false
+text_check.kind.is_alnum	Aァ	2				false
+text_check.kind.is_digits	Aァ	2				false
+text_check.kind.is_zenkaku_kana	あａヾ぀	1				false
+text_check.kind.is_hankaku_kana	あａヾ぀	4				false
+text_check.kind.is_hiragana	あａヾ぀	3				false
+text_check.kind.is_alnum	あａヾ぀	0				false
+text_check.kind.is_digits	あａヾ぀	1				false
+text_check.kind.is_zenkaku_kana	［	2				false
+text_check.kind.is_hankaku_kana	［	6				false
+text_check.kind.is_hiragana	［	2				false
+text_check.kind.is_zenkaku_kana	1@／	1				false
+text_check.kind.is_hankaku_kana	1@／	1				false
+text_check.kind.is_hiragana	1@／	1				false
+text_check.kind.is_alnum	1@／	1				false
+text_check.kind.is_digits	1@／	0				false
+text_check.kind.is_zenkaku_kana	ゖ	3				false
+text_check.kind.is_hankaku_kana	ゖ	6				false
+text_check.kind.is_alnum	ゖ	1				false
+text_check.kind.is_digits	ゖ	1				false
+text_check.kind.is_zenkaku_kana	9／Ｚ０：	2				false
+text_check.kind.is_hankaku_kana	9／Ｚ０：	1				false
+text_check.kind.is_hiragana	9／Ｚ０：	1				false
+text_check.kind.is_alnum	9／Ｚ０：	0				false
+text_check.kind.is_digits	9／Ｚ０：	0				false
+text_check.kind.is_zenkaku_kana	９zｱ［ゝ	2				false
+text_check.kind.is_hankaku_kana	９zｱ［ゝ	7				false
+text_check.kind.is_hiragana	９zｱ［ゝ	0				false
+text_check.kind.is_alnum	９zｱ［ゝ	2				false
+text_check.kind.is_digits	９zｱ［ゝ	1				false
+text_check.kind.is_zenkaku_kana	［ZｱAａ	0				false
+text_check.kind.is_hankaku_kana	［ZｱAａ	7				false
+text_check.kind.is_hiragana	［ZｱAａ	1				false
+text_check.kind.is_alnum	［ZｱAａ	2				false
+text_check.kind.is_digits	［ZｱAａ	2				false
+text_check.kind.is_zenkaku_kana	ａゟ゠	1				false
+text_check.kind.is_hankaku_kana	ａゟ゠	2				false
+text_check.kind.is_hiragana	ａゟ゠	2				false
+text_check.kind.is_alnum	ａゟ゠	2				false
+text_check.kind.is_digits	ａゟ゠	1				false
+text_check.kind.is_zenkaku_kana	｛　　ゝ぀	0				false
+text_check.kind.is_hankaku_kana	｛　　ゝ぀	4				false
+text_check.kind.is_hiragana	｛　　ゝ぀	3				false
+text_check.kind.is_alnum	｛　　ゝ぀	1				false
+text_check.kind.is_digits	｛　　ゝ぀	0				false
+text_check.kind.is_zenkaku_kana	ゝ	1				false
+text_check.kind.is_hankaku_kana	ゝ	1				false
+text_check.kind.is_alnum	ゝ	0				false
+text_check.kind.is_digits	ゝ	2				false
+text_check.kind.is_zenkaku_kana	ｱｱヺﾠゞ	2				false
+text_check.kind.is_hankaku_kana	ｱｱヺﾠゞ	5				false
+text_check.kind.is_hiragana	ｱｱヺﾠゞ	2				false
+text_check.kind.is_alnum	ｱｱヺﾠゞ	1				false
+text_check.kind.is_digits	ｱｱヺﾠゞ	1				false
+text_check.kind.is_zenkaku_kana	ﾠｚ0	1				false
+text_check.kind.is_hankaku_kana	ﾠｚ0	4				false
+text_check.kind.is_hiragana	ﾠｚ0	3				false
+text_check.kind.is_alnum	ﾠｚ0	2				false
+text_check.kind.is_digits	ﾠｚ0	0				false
+text_check.kind.is_zenkaku_kana	ゝヺﾟ	0				false
+text_check.kind.is_hankaku_kana	ゝヺﾟ	5				false
+text_check.kind.is_hiragana	ゝヺﾟ	1				false
+text_check.kind.is_alnum	ゝヺﾟ	2				false
+text_check.kind.is_digits	ゝヺﾟ	1				false
+text_check.kind.is_zenkaku_kana	ー1 	3				false
+text_check.kind.is_hankaku_kana	ー1 	0				false
+text_check.kind.is_hiragana	ー1 	2				false
+text_check.kind.is_alnum	ー1 	0				false
+text_check.kind.is_digits	ー1 	0				false
+text_check.kind.is_zenkaku_kana	ぁ1゗	0				false
+text_check.kind.is_hankaku_kana	ぁ1゗	0				false
+text_check.kind.is_hiragana	ぁ1゗	2				false
+text_check.kind.is_alnum	ぁ1゗	1				false
+text_check.kind.is_digits	ぁ1゗	2				false
+text_check.kind.is_alnum	　	1				false
+text_check.kind.is_digits	　	0				false
+text_check.kind.is_zenkaku_kana	ａゝＺゟ{	0				false
+text_check.kind.is_hankaku_kana	ａゝＺゟ{	2				false
+text_check.kind.is_hiragana	ａゝＺゟ{	0				false
+text_check.kind.is_alnum	ａゝＺゟ{	1				false
+text_check.kind.is_digits	ａゝＺゟ{	0				false
+text_check.kind.is_zenkaku_kana	ａ｛	3				false
+text_check.kind.is_hankaku_kana	ａ｛	0				false
+text_check.kind.is_hiragana	ａ｛	0				false
+text_check.kind.is_alnum	ａ｛	0				false
+text_check.kind.is_digits	ａ｛	2				false
+text_check.kind.is_zenkaku_kana	z	3				false
+text_check.kind.is_hankaku_kana	z	2				false
+text_check.kind.is_hiragana	z	2				false
+text_check.kind.is_zenkaku_kana	ａZ`zヿ	0				false
+text_check.kind.is_hankaku_kana	ａZ`zヿ	3				false
+text_check.kind.is_hiragana	ａZ`zヿ	3				false
+text_check.kind.is_alnum	ａZ`zヿ	1				false
+text_check.kind.is_digits	ａZ`zヿ	0				false
+text_check.kind.is_zenkaku_kana	Aヾ００	0				false
+text_check.kind.is_hankaku_kana	Aヾ００	1				false
+text_check.kind.is_hiragana	Aヾ００	1				false
+text_check.kind.is_alnum	Aヾ００	1				false
+text_check.kind.is_digits	Aヾ００	0				false
+text_check.kind.is_zenkaku_kana	：	0				false
+text_check.kind.is_hankaku_kana	：	5				false
+text_check.kind.is_hiragana	：	3				false
+text_check.kind.is_zenkaku_kana	ヺｚヾ	3				false
+text_check.kind.is_hankaku_kana	ヺｚヾ	3				false
+text_check.kind.is_hiragana	ヺｚヾ	1				false
+text_check.kind.is_alnum	ヺｚヾ	2				false
+text_check.kind.is_digits	ヺｚヾ	0				false
+text_check.kind.is_zenkaku_kana	１	1				false
+text_check.kind.is_hankaku_kana	１	2				false
+text_check.kind.is_hiragana	１	1				false
+text_check.kind.is_alnum	１	0				false
+text_check.kind.is_digits	１	0				false
+text_check.kind.is_zenkaku_kana	あ	3				false
+text_check.kind.is_hankaku_kana	あ	2				false
+text_check.kind.is_hiragana	あ	0				true
+text_check.kind.is_alnum	あ	0				false
+text_check.kind.is_digits	あ	1				false
+text_check.kind.is_zenkaku_kana	Ｚ９zｦ　	2				false
+text_check.kind.is_hankaku_kana	Ｚ９zｦ　	7				false
+text_check.kind.is_hiragana	Ｚ９zｦ　	1				false
+text_check.kind.is_alnum	Ｚ９zｦ　	2				false
+text_check.kind.is_digits	Ｚ９zｦ　	1				false
+text_check.kind.is_zenkaku_kana	あゖ	2				false
+text_check.kind.is_hankaku_kana	あゖ	0				false
+text_check.kind.is_hiragana	あゖ	0				true
+text_check.kind.is_alnum	あゖ	0				false
+text_check.kind.is_digits	あゖ	0				false
+text_check.kind.is_digits	ゖ	0				false
+text_check.kind.is_zenkaku_kana	゗:	0				false
+text_check.kind.is_hankaku_kana	゗:	4				false
+text_check.kind.is_hiragana	゗:	2				false
+text_check.kind.is_alnum	゗:	2				false
+text_check.kind.is_digits	゗:	0				false
+text_check.kind.is_zenkaku_kana	ｱあ゗	2				false
+text_check.kind.is_hankaku_kana	ｱあ゗	2				false
+text_check.kind.is_hiragana	ｱあ゗	1				false
+text_check.kind.is_alnum	ｱあ゗	1				false
+text_check.kind.is_digits	ｱあ゗	2				false
+text_check.kind.is_zenkaku_kana	ａｱ@1ｦ	1				false
+text_check.kind.is_hankaku_kana	ａｱ@1ｦ	4				false
+text_check.kind.is_hiragana	ａｱ@1ｦ	1				false
+text_check.kind.is_alnum	ａｱ@1ｦ	0				false
+text_check.kind.is_digits	ａｱ@1ｦ	2				false
+text_check.kind.is_zenkaku_kana	０Z ﾟ｀	3				false
+text_check.kind.is_hankaku_kana	０Z ﾟ｀	2				false
+text_check.kind.is_hiragana	０Z ﾟ｀	2				false
+text_check.kind.is_alnum	０Z ﾟ｀	0				false
+text_check.kind.is_digits	０Z ﾟ｀	1				false
+text_check.kind.is_zenkaku_kana	9	3				false
+text_check.kind.is_hankaku_kana	9	2				false
+text_check.kind.is_hiragana	9	3				false
+text_check.kind.is_zenkaku_kana	ﾠー1	0				false
+text_check.kind.is_hankaku_kana	ﾠー1	2				false
+text_check.kind.is_hiragana	ﾠー1	3				false
+text_check.kind.is_alnum	ﾠー1	1				false
+text_check.kind.is_digits	ﾠー1	2				false
+text_check.kind.is_zenkaku_kana	：0あ	2				false
+text_check.kind.is_hankaku_kana	：0あ	5				false
+text_check.kind.is_hiragana	：0あ	3				false
+text_check.kind.is_alnum	：0あ	0				false
+text_check.kind.is_digits	：0あ	2				false
+text_check.kind.is_zenkaku_kana	゗゠	0				false
+text_check.kind.is_hankaku_kana	゗゠	5				false
+text_check.kind.is_hiragana	゗゠	2				false
+text_check.kind.is_alnum	゗゠	0				false
+text_check.kind.is_digits	゗゠	1				false
+text_check.kind.is_zenkaku_kana	:ａａ{Z	1				false
+text_check.kind.is_hankaku_kana	:ａａ{Z	2				false
+text_check.kind.is_hiragana	:ａａ{Z	1				false
+text_check.kind.is_alnum	:ａａ{Z	1				false
+text_check.kind.is_digits	:ａａ{Z	2				false
+text_check.kind.is_zenkaku_kana	アーｦ	3				false
+text_check.kind.is_hankaku_kana	アーｦ	0				false
+text_check.kind.is_hiragana	アーｦ	0				false
+text_check.kind.is_alnum	アーｦ	2				false
+text_check.kind.is_digits	アーｦ	1				false
+text_check.kind.is_zenkaku_kana	ァ9	3				false
+text_check.kind.is_hankaku_kana	ァ9	0				false
+text_check.kind.is_hiragana	ァ9	0				false
+text_check.kind.is_alnum	ァ9	1				false
+text_check.kind.is_digits	ァ9	1				false
+text_check.kind.is_zenkaku_kana	ゖａぁ	2				false
+text_check.kind.is_hankaku_kana	ゖａぁ	4				false
+text_check.kind.is_hiragana	ゖａぁ	2				false
+text_check.kind.is_alnum	ゖａぁ	1				false
+text_check.kind.is_digits	ゖａぁ	1				false
+text_check.kind.is_zenkaku_kana	｀	0				false
+text_check.kind.is_hankaku_kana	｀	4				false
+text_check.kind.is_hiragana	｀	1				false
+text_check.kind.is_zenkaku_kana	　Z０ア	2				false
+text_check.kind.is_hankaku_kana	　Z０ア	3				false
+text_check.kind.is_hiragana	　Z０ア	3				false
+text_check.kind.is_alnum	　Z０ア	0				false
+text_check.kind.is_digits	　Z０ア	2				false
+text_check.kind.is_zenkaku_kana	ゝヺ	0				false
+text_check.kind.is_hankaku_kana	ゝヺ	2				false
+text_check.kind.is_hiragana	ゝヺ	1				false
+text_check.kind.is_alnum	ゝヺ	1				false
+text_check.kind.is_digits	ゝヺ	1				false
+text_check.kind.is_zenkaku_kana	９	2				false
+text_check.kind.is_hankaku_kana	９	2				false
+text_check.kind.is_hiragana	９	2				false
+text_check.kind.is_zenkaku_kana	ﾟヺ１1	2				false
+text_check.kind.is_hankaku_kana	ﾟヺ１1	0				false
+text_check.kind.is_hiragana	ﾟヺ１1	3				false
+text_check.kind.is_alnum	ﾟヺ１1	2				false
+text_check.kind.is_digits	ﾟヺ１1	0				false
+text_check.kind.is_zenkaku_kana	ヿ１z　ア	3				false
+text_check.kind.is_hankaku_kana	ヿ１z　ア	5				false
+text_check.kind.is_hiragana	ヿ１z　ア	2				false
+text_check.kind.is_alnum	ヿ１z　ア	0				false
+text_check.kind.is_digits	ヿ１z　ア	0				false
+text_check.kind.is_zenkaku_kana	ａａﾟ	1				false
+text_check.kind.is_hankaku_kana	ａａﾟ	7				false
+text_check.kind.is_hiragana	ａａﾟ	0				false
+text_check.kind.is_alnum	ａａﾟ	0				false
+text_check.kind.is_digits	ａａﾟ	2				false
+text_check.kind.is_zenkaku_kana	　0	1				false
+text_check.kind.is_hankaku_kana	　0	0				false
+text_check.kind.is_hiragana	　0	3				false
+text_check.kind.is_alnum	　0	1				false
+text_check.kind.is_digits	　0	0				false
+text_check.kind.is_zenkaku_kana	：aＺ	0				false
+text_check.kind.is_hankaku_kana	：aＺ	7				false
+text_check.kind.is_hiragana	：aＺ	2				false
+text_check.kind.is_alnum	：aＺ	2				false
+text_check.kind.is_digits	：aＺ	0				false
+text_check.kind.is_zenkaku_kana	：[[	2				false
+text_check.kind.is_hankaku_kana	：[[	7				false
+text_check.kind.is_hiragana	：[[	1				false
+text_check.kind.is_alnum	：[[	2				false
+text_check.kind.is_digits	：[[	2				false
+text_check.kind.is_zenkaku_kana	:゠	2				false
+text_check.kind.is_hankaku_kana	:゠	7				false
+text_check.kind.is_hiragana	:゠	2				false
+text_check.kind.is_alnum	:゠	1				false
+text_check.kind.is_digits	:゠	2				false
+text_check.kind.is_zenkaku_kana	0／ァ	1				false
+text_check.kind.is_hankaku_kana	0／ァ	1				false
+text_check.kind.is_hiragana	0／ァ	0				false
+text_check.kind.is_alnum	0／ァ	0				false
+text_check.kind.is_digits	0／ァ	1				false
+text_check.kind.is_zenkaku_kana	｀z	1				false
+text_check.kind.is_hankaku_kana	｀z	2				false
+text_check.kind.is_hiragana	｀z	0				false
+text_check.kind.is_alnum	｀z	0				false
+text_check.kind.is_digits	｀z	2				false
+text_check.kind.is_zenkaku_kana	アヺ｛	1				false
+text_check.kind.is_hankaku_kana	アヺ｛	6				false
+text_check.kind.is_hiragana	アヺ｛	2				false
+text_check.kind.is_alnum	アヺ｛	0				false
+text_check.kind.is_digits	アヺ｛	2				false
+text_check.kind.is_zenkaku_kana	AＺヾゞa	2				false
+text_check.kind.is_hankaku_kana	AＺヾゞa	5				false
+text_check.kind.is_hiragana	AＺヾゞa	1				false
+text_check.kind.is_alnum	AＺヾゞa	0				false
+text_check.kind.is_digits	AＺヾゞa	0				false
+text_check.kind.is_zenkaku_kana	ア	0				true
+text_check.kind.is_hankaku_kana	ア	1				false
+text_check.kind.is_hiragana	ア	2				false
+text_check.kind.is_alnum	ア	2				false
+text_check.kind.is_digits	ア	0				false
+text_check.kind.is_zenkaku_kana	ゝ	2				false
+text_check.kind.is_hankaku_kana	ゝ	2				false
+text_check.kind.is_alnum	ゝ	2				false
+text_check.kind.is_digits	ゝ	1				false
+text_check.kind.is_zenkaku_kana	ゟ	1				false
+text_check.kind.is_hankaku_kana	ゟ	6				false
+text_check.kind.is_alnum	ゟ	1				false
+text_check.kind.is_digits	ゟ	1				false
+text_check.kind.is_zenkaku_kana	ァ`぀	1				false
+text_check.kind.is_hankaku_kana	ァ`぀	5				false
+text_check.kind.is_hiragana	ァ`぀	0				false
+text_check.kind.is_alnum	ァ`぀	0				false
+text_check.kind.is_digits	ァ`぀	2				false
+text_check.kind.is_zenkaku_kana	ー[ｦ	3				false
+text_check.kind.is_hankaku_kana	ー[ｦ	1				false
+text_check.kind.is_hiragana	ー[ｦ	3				false
+text_check.kind.is_alnum	ー[ｦ	1				false
+text_check.kind.is_digits	ー[ｦ	2				false
+text_check.kind.is_zenkaku_kana	぀゗ｚ{	1				false
+text_check.kind.is_hankaku_kana	぀゗ｚ{	1				false
+text_check.kind.is_hiragana	぀゗ｚ{	3				false
+text_check.kind.is_alnum	぀゗ｚ{	0				false
+text_check.kind.is_digits	぀゗ｚ{	2				false
+text_check.kind.is_zenkaku_kana	a゠Ｚ	3				false
+text_check.kind.is_hankaku_kana	a゠Ｚ	7				false
+text_check.kind.is_hiragana	a゠Ｚ	3				false
+text_check.kind.is_alnum	a゠Ｚ	0				false
+text_check.kind.is_digits	a゠Ｚ	1				false
+text_check.kind.is_zenkaku_kana	0あ	3				false
+text_check.kind.is_hankaku_kana	0あ	2				false
+text_check.kind.is_hiragana	0あ	3				false
+text_check.kind.is_alnum	0あ	0				false
+text_check.kind.is_digits	0あ	2				false
+text_check.kind.is_zenkaku_kana	　／ヾあ	3				false
+text_check.kind.is_hankaku_kana	　／ヾあ	5				false
+text_check.kind.is_hiragana	　／ヾあ	3				false
+text_check.kind.is_alnum	　／ヾあ	2				false
+text_check.kind.is_digits	　／ヾあ	1				false
+text_check.kind.is_zenkaku_kana	＠A	0				false
+text_check.kind.is_hankaku_kana	＠A	2				false
+text_check.kind.is_hiragana	＠A	1				false
+text_check.kind.is_alnum	＠A	2				false
+text_check.kind.is_digits	＠A	2				false
+text_check.kind.is_zenkaku_kana	｀@ぁ・	1				false
+text_check.kind.is_hankaku_kana	｀@ぁ・	0				false
+text_check.kind.is_hiragana	｀@ぁ・	1				false
+text_check.kind.is_alnum	｀@ぁ・	0				false
+text_check.kind.is_digits	｀@ぁ・	0				false
+text_check.kind.is_zenkaku_kana	ゞ･｀	1				false
+text_check.kind.is_hankaku_kana	ゞ･｀	3				false
+text_check.kind.is_hiragana	ゞ･｀	3				false
+text_check.kind.is_alnum	ゞ･｀	1				false
+text_check.kind.is_digits	ゞ･｀	0				false
+text_check.kind.is_zenkaku_kana	｀[	0				false
+text_check.kind.is_hankaku_kana	｀[	0				false
+text_check.kind.is_hiragana	｀[	0				false
+text_check.kind.is_alnum	｀[	2				false
+text_check.kind.is_digits	｀[	2				false
+text_check.kind.is_zenkaku_kana	[`Ａゝ	2				false
+text_check.kind.is_hankaku_kana	[`Ａゝ	4				false
+text_check.kind.is_hiragana	[`Ａゝ	3				false
+text_check.kind.is_alnum	[`Ａゝ	0				false
+text_check.kind.is_digits	[`Ａゝ	1				false
+text_check.kind.is_zenkaku_kana	ヿＺヿ＠	0				false
+text_check.kind.is_hankaku_kana	ヿＺヿ＠	4				false
+text_check.kind.is_hiragana	ヿＺヿ＠	1				false
+text_check.kind.is_alnum	ヿＺヿ＠	2				false
+text_check.kind.is_digits	ヿＺヿ＠	2				false
+text_check.kind.is_zenkaku_kana	A゗	1				false
+text_check.kind.is_hankaku_kana	A゗	2				false
+text_check.kind.is_hiragana	A゗	2				false
+text_check.kind.is_alnum	A゗	1				false
+text_check.kind.is_digits	A゗	2				false
+text_check.kind.is_zenkaku_kana	１　゗	3				false
+text_check.kind.is_hankaku_kana	１　゗	6				false
+text_check.kind.is_hiragana	１　゗	2				false
+text_check.kind.is_alnum	１　゗	0				false
+text_check.kind.is_digits	１　゗	1				false
+text_check.kind.is_zenkaku_kana	/ａ/9	2				false
+text_check.kind.is_hankaku_kana	/ａ/9	6				false
+text_check.kind.is_hiragana	/ａ/9	0				false
+text_check.kind.is_alnum	/ａ/9	2				false
+text_check.kind.is_digits	/ａ/9	2				false
+text_check.kind.is_zenkaku_kana	ぁZa	2				false
+text_check.kind.is_hankaku_kana	ぁZa	3				false
+text_check.kind.is_hiragana	ぁZa	3				false
+text_check.kind.is_alnum	ぁZa	1				false
+text_check.kind.is_digits	ぁZa	2				false
+text_check.kind.is_zenkaku_kana	ｦ:	1				false
+text_check.kind.is_hankaku_kana	ｦ:	3				false
+text_check.kind.is_hiragana	ｦ:	3				false
+text_check.kind.is_alnum	ｦ:	0				false
+text_check.kind.is_digits	ｦ:	0				false
+text_check.kind.is_zenkaku_kana	a	3				false
+text_check.kind.is_hankaku_kana	a	1				false
+text_check.kind.is_hiragana	a	0				false
+text_check.kind.is_zenkaku_kana	ァｦ:/	2				false
+text_check.kind.is_hankaku_kana	ァｦ:/	7				false
+text_check.kind.is_hiragana	ァｦ:/	3				false
+text_check.kind.is_alnum	ァｦ:/	2				false
+text_check.kind.is_digits	ァｦ:/	2				false
+text_check.kind.is_zenkaku_kana	９	3				false
+text_check.kind.is_hankaku_kana	９	5				false
+text_check.kind.is_hiragana	９	1				false
+text_check.kind.is_zenkaku_kana	ﾠ	1				false
+text_check.kind.is_hiragana	ﾠ	0				false
+text_check.kind.is_alnum	ﾠ	0				false
+text_check.kind.is_digits	ﾠ	1				false
+text_check.kind.is_zenkaku_kana	＠/ゞ	2				false
+text_check.kind.is_hankaku_kana	＠/ゞ	2				false
+text_check.kind.is_hiragana	＠/ゞ	3				false
+text_check.kind.is_alnum	＠/ゞ	1				false
+text_check.kind.is_digits	＠/ゞ	2				false
+text_check.kind.is_zenkaku_kana	／ａ	1				false
+text_check.kind.is_hankaku_kana	／ａ	7				false
+text_check.kind.is_hiragana	／ａ	0				false
+text_check.kind.is_alnum	／ａ	1				false
+text_check.kind.is_digits	／ａ	1				false
+text_check.kind.is_zenkaku_kana	ａ：゠ヿ	0				false
+text_check.kind.is_hankaku_kana	ａ：゠ヿ	0				false
+text_check.kind.is_hiragana	ａ：゠ヿ	0				false
+text_check.kind.is_alnum	ａ：゠ヿ	1				false
+text_check.kind.is_digits	ａ：゠ヿ	2				false
+text_check.kind.is_zenkaku_kana	ゞゝ{z@	1				false
+text_check.kind.is_hankaku_kana	ゞゝ{z@	2				false
+text_check.kind.is_hiragana	ゞゝ{z@	2				false
+text_check.kind.is_alnum	ゞゝ{z@	0				false
+text_check.kind.is_digits	ゞゝ{z@	0				false
+text_check.kind.is_zenkaku_kana	＠	2				false
+text_check.kind.is_hankaku_kana	＠	3				false
+text_check.kind.is_hiragana	＠	1				false
+text_check.kind.is_zenkaku_kana	ｚ［ＡAﾟ	1				false
+text_check.kind.is_hankaku_kana	ｚ［ＡAﾟ	3				false
+text_check.kind.is_hiragana	ｚ［ＡAﾟ	3				false
+text_check.kind.is_alnum	ｚ［ＡAﾟ	1				false
+text_check.kind.is_digits	ｚ［ＡAﾟ	0				false
+text_check.kind.is_zenkaku_kana	ｦ@あｚ：	2				false
+text_check.kind.is_hankaku_kana	ｦ@あｚ：	6				false
+text_check.kind.is_hiragana	ｦ@あｚ：	3				false
+text_check.kind.is_alnum	ｦ@あｚ：	2				false
+text_check.kind.is_digits	ｦ@あｚ：	0				false
+text_check.kind.is_hankaku_kana	ァ	2				false
+text_check.kind.is_hiragana	ァ	3				false
+text_check.kind.is_alnum	ァ	2				false
+text_check.kind.is_digits	ァ	2				false
+text_check.kind.is_zenkaku_kana	ﾟ぀ｱ	2				false
+text_check.kind.is_hankaku_kana	ﾟ぀ｱ	7				false
+text_check.kind.is_hiragana	ﾟ぀ｱ	0				false
+text_check.kind.is_alnum	ﾟ぀ｱ	2				false
+text_check.kind.is_digits	ﾟ぀ｱ	2				false
+text_check.kind.is_zenkaku_kana	{ぁ　	3				false
+text_check.kind.is_hankaku_kana	{ぁ　	0				false
+text_check.kind.is_hiragana	{ぁ　	2				false
+text_check.kind.is_alnum	{ぁ　	0				false
+text_check.kind.is_digits	{ぁ　	1				false
+text_check.kind.is_zenkaku_kana	・・	3				true
+text_check.kind.is_hankaku_kana	・・	7				false
+text_check.kind.is_hiragana	・・	1				false
+text_check.kind.is_alnum	・・	0				false
+text_check.kind.is_digits	・・	1				false
+text_check.kind.is_zenkaku_kana	あヿヾ０	3				false
+text_check.kind.is_hankaku_kana	あヿヾ０	1				false
+text_check.kind.is_hiragana	あヿヾ０	1				false
+text_check.kind.is_alnum	あヿヾ０	1				false
+text_check.kind.is_digits	あヿヾ０	2				false
+text_check.kind.is_zenkaku_kana	ﾠ・ー	1				false
+text_check.kind.is_hankaku_kana	ﾠ・ー	7				false
+text_check.kind.is_hiragana	ﾠ・ー	3				false
+text_check.kind.is_alnum	ﾠ・ー	0				false
+text_check.kind.is_digits	ﾠ・ー	0				false
+text_check.kind.is_zenkaku_kana	0{あ	0				false
+text_check.kind.is_hankaku_kana	0{あ	1				false
+text_check.kind.is_hiragana	0{あ	0				false
+text_check.kind.is_alnum	0{あ	2				false
+text_check.kind.is_digits	0{あ	2				false
+text_check.kind.is_zenkaku_kana	ー:぀／	2				false
+text_check.kind.is_hankaku_kana	ー:぀／	7				false
+text_check.kind.is_hiragana	ー:぀／	0				false
+text_check.kind.is_alnum	ー:぀／	1				false
+text_check.kind.is_digits	ー:぀／	2				false
+text_check.kind.is_zenkaku_kana	ぁゞ	3				false
+text_check.kind.is_hankaku_kana	ぁゞ	0				false
+text_check.kind.is_hiragana	ぁゞ	0				true
+text_check.kind.is_alnum	ぁゞ	1				false
+text_check.kind.is_digits	ぁゞ	1				false
+text_check.kind.is_zenkaku_kana	９ ヾAA	3				false
+text_check.kind.is_hankaku_kana	９ ヾAA	4				false
+text_check.kind.is_hiragana	９ ヾAA	1				false
+text_check.kind.is_alnum	９ ヾAA	1				false
+text_check.kind.is_digits	９ ヾAA	0				false
+text_check.kind.is_zenkaku_kana	@＠／゗［	0				false
+text_check.kind.is_hankaku_kana	@＠／゗［	6				false
+text_check.kind.is_hiragana	@＠／゗［	1				false
+text_check.kind.is_alnum	@＠／゗［	0				false
+text_check.kind.is_digits	@＠／゗［	2				false
+text_check.kind.is_zenkaku_kana	／９・	0				false
+text_check.kind.is_hankaku_kana	／９・	7				false
+text_check.kind.is_hiragana	／９・	0				false
+text_check.kind.is_alnum	／９・	1				false
+text_check.kind.is_digits	／９・	1				false
+text_check.kind.is_zenkaku_kana	ヾぁａ/@	2				false
+text_check.kind.is_hankaku_kana	ヾぁａ/@	2				false
+text_check.kind.is_hiragana	ヾぁａ/@	1				false
+text_check.kind.is_alnum	ヾぁａ/@	0				false
+text_check.kind.is_digits	ヾぁａ/@	0				false
+text_check.kind.is_zenkaku_kana	９	0				false
+text_check.kind.is_hankaku_kana	９	1				false
+text_check.kind.is_hiragana	９	0				false
+text_check.kind.is_zenkaku_kana	ゝゟ[ヿ１	3				false
+text_check.kind.is_hankaku_kana	ゝゟ[ヿ１	3				false
+text_check.kind.is_hiragana	ゝゟ[ヿ１	1				false
+text_check.kind.is_alnum	ゝゟ[ヿ１	0				false
+text_check.kind.is_digits	ゝゟ[ヿ１	2				false
+text_check.kind.is_zenkaku_kana	a：:［	2				false
+text_check.kind.is_hankaku_kana	a：:［	5				false
+text_check.kind.is_hiragana	a：:［	2				false
+text_check.kind.is_alnum	a：:［	2				false
+text_check.kind.is_digits	a：:［	0				false
+text_check.kind.is_zenkaku_kana	［ゖァ	0				false
+text_check.kind.is_hankaku_kana	［ゖァ	1				false
+text_check.kind.is_hiragana	［ゖァ	3				false
+text_check.kind.is_alnum	［ゖァ	1				false
+text_check.kind.is_digits	［ゖァ	1				false
+text_check.kind.is_zenkaku_kana	0	2				false
+text_check.kind.is_hankaku_kana	0	3				false
+text_check.kind.is_hiragana	0	1				false
+text_check.kind.is_zenkaku_kana	゠ヾ［	1				false
+text_check.kind.is_hankaku_kana	゠ヾ［	2				false
+text_check.kind.is_hiragana	゠ヾ［	2				false
+text_check.kind.is_alnum	゠ヾ［	0				false
+text_check.kind.is_digits	゠ヾ［	2				false
+text_check.kind.is_zenkaku_kana	@ア	0				false
+text_check.kind.is_hankaku_kana	@ア	0				false
+text_check.kind.is_hiragana	@ア	0				false
+text_check.kind.is_alnum	@ア	2				false
+text_check.kind.is_digits	@ア	2				false
+text_check.kind.is_alnum	 	2				false
+text_check.kind.is_digits	 	1				false
+text_check.kind.is_zenkaku_kana	Z ゠	2				false
+text_check.kind.is_hankaku_kana	Z ゠	4				false
+text_check.kind.is_hiragana	Z ゠	2				false
+text_check.kind.is_alnum	Z ゠	2				false
+text_check.kind.is_digits	Z ゠	0				false
+text_check.kind.is_zenkaku_kana	ｱゞヾァ	2				false
+text_check.kind.is_hankaku_kana	ｱゞヾァ	4				false
+text_check.kind.is_hiragana	ｱゞヾァ	3				false
+text_check.kind.is_alnum	ｱゞヾァ	2				false
+text_check.kind.is_digits	ｱゞヾァ	2				false
+text_check.kind.is_zenkaku_kana	・A{ア	2				false
+text_check.kind.is_hankaku_kana	・A{ア	3				false
+text_check.kind.is_hiragana	・A{ア	3				false
+text_check.kind.is_alnum	・A{ア	2				false
+text_check.kind.is_digits	・A{ア	2				false
+text_check.kind.is_zenkaku_kana	１ァ＠９	2				false
+text_check.kind.is_hankaku_kana	１ァ＠９	3				false
+text_check.kind.is_hiragana	１ァ＠９	1				false
+text_check.kind.is_alnum	１ァ＠９	0				false
+text_check.kind.is_digits	１ァ＠９	1				false
+text_check.kind.is_zenkaku_kana	゠ｱﾟ1	0				false
+text_check.kind.is_hankaku_kana	゠ｱﾟ1	6				false
+text_check.kind.is_hiragana	゠ｱﾟ1	3				false
+text_check.kind.is_alnum	゠ｱﾟ1	1				false
+text_check.kind.is_digits	゠ｱﾟ1	2				false
+text_check.kind.is_zenkaku_kana	 アﾠ	2				false
+text_check.kind.is_hankaku_kana	 アﾠ	4				false
+text_check.kind.is_hiragana	 アﾠ	2				false
+text_check.kind.is_alnum	 アﾠ	1				false
+text_check.kind.is_digits	 アﾠ	1				false
+text_check.kind.is_zenkaku_kana	ヿ[［	0				false
+text_check.kind.is_hankaku_kana	ヿ[［	6				false
+text_check.kind.is_hiragana	ヿ[［	2				false
+text_check.kind.is_alnum	ヿ[［	2				false
+text_check.kind.is_digits	ヿ[［	1				false
+text_check.kind.is_zenkaku_kana	［Ａ｀	0				false
+text_check.kind.is_hankaku_kana	［Ａ｀	2				false
+text_check.kind.is_hiragana	［Ａ｀	2				false
+text_check.kind.is_alnum	［Ａ｀	0				false
+text_check.kind.is_digits	［Ａ｀	2				false
+text_check.kind.is_zenkaku_kana	ａ	0				false
+text_check.kind.is_hankaku_kana	ａ	6				false
+text_check.kind.is_hiragana	ａ	0				false
+text_check.kind.is_hankaku_kana	゠	6				false
+text_check.kind.is_hiragana	゠	0				false
+text_check.kind.is_alnum	゠	2				false
+text_check.kind.is_digits	゠	2				false
+text_check.kind.is_zenkaku_kana	ゖＡア０゗	2				false
+text_check.kind.is_hankaku_kana	ゖＡア０゗	3				false
+text_check.kind.is_hiragana	ゖＡア０゗	3				false
+text_check.kind.is_alnum	ゖＡア０゗	1				false
+text_check.kind.is_digits	ゖＡア０゗	2				false
+text_check.kind.is_zenkaku_kana	/ａヺゖa	0				false
+text_check.kind.is_hankaku_kana	/ａヺゖa	7				false
+text_check.kind.is_hiragana	/ａヺゖa	1				false
+text_check.kind.is_alnum	/ａヺゖa	0				false
+text_check.kind.is_digits	/ａヺゖa	1				false
+text_check.kind.is_hankaku_kana	ァ	3				false
+text_check.kind.is_hiragana	ァ	1				false
+text_check.kind.is_alnum	ァ	1				false
+text_check.kind.is_digits	ァ	1				false
+text_check.kind.is_zenkaku_kana	ｱz	1				false
+text_check.kind.is_hankaku_kana	ｱz	0				false
+text_check.kind.is_hiragana	ｱz	1				false
+text_check.kind.is_alnum	ｱz	2				false
+text_check.kind.is_digits	ｱz	1				false
+text_check.kind.is_hankaku_kana	ー	2				false
+text_check.kind.is_alnum	ー	2				false
+text_check.kind.is_digits	ー	0				false
+text_check.kind.is_zenkaku_kana	｀ゖヾヿ	0				false
+text_check.kind.is_hankaku_kana	｀ゖヾヿ	7				false
+text_check.kind.is_hiragana	｀ゖヾヿ	1				false
+text_check.kind.is_alnum	｀ゖヾヿ	0				false
+text_check.kind.is_digits	｀ゖヾヿ	2				false
+text_check.kind.is_zenkaku_kana	ゝﾟ@｀゗	2				false
+text_check.kind.is_hankaku_kana	ゝﾟ@｀゗	3				false
+text_check.kind.is_hiragana	ゝﾟ@｀゗	3				false
+text_check.kind.is_alnum	ゝﾟ@｀゗	0				false
+text_check.kind.is_digits	ゝﾟ@｀゗	1				false
+text_check.kind.is_zenkaku_kana	／・[	0				false
+text_check.kind.is_hankaku_kana	／・[	6				false
+text_check.kind.is_hiragana	／・[	1				false
+text_check.kind.is_alnum	／・[	1				false
+text_check.kind.is_digits	／・[	2				false
+text_check.kind.is_zenkaku_kana	０	0				false
+text_check.kind.is_hankaku_kana	０	2				false
+text_check.kind.is_hiragana	０	1				false
+text_check.kind.is_zenkaku_kana	ｚAａあ`	0				false
+text_check.kind.is_hankaku_kana	ｚAａあ`	7				false
+text_check.kind.is_hiragana	ｚAａあ`	3				false
+text_check.kind.is_alnum	ｚAａあ`	2				false
+text_check.kind.is_digits	ｚAａあ`	2				false
+text_check.kind.is_zenkaku_kana	ｦ ｛	2				false
+text_check.kind.is_hankaku_kana	ｦ ｛	3				false
+text_check.kind.is_hiragana	ｦ ｛	0				false
+text_check.kind.is_alnum	ｦ ｛	2				false
+text_check.kind.is_digits	ｦ ｛	2				false
+text_check.kind.is_zenkaku_kana	／a０	3				false
+text_check.kind.is_hankaku_kana	／a０	4				false
+text_check.kind.is_hiragana	／a０	1				false
+text_check.kind.is_alnum	／a０	0				false
+text_check.kind.is_digits	／a０	2				false
+text_check.kind.is_zenkaku_kana	[あ	2				false
+text_check.kind.is_hankaku_kana	[あ	0				false
+text_check.kind.is_hiragana	[あ	1				false
+text_check.kind.is_alnum	[あ	2				false
+text_check.kind.is_digits	[あ	2				false
+text_check.kind.is_zenkaku_kana	A1぀぀	1				false
+text_check.kind.is_hankaku_kana	A1぀぀	6				false
+text_check.kind.is_hiragana	A1぀぀	3				false
+text_check.kind.is_alnum	A1぀぀	1				false
+text_check.kind.is_digits	A1぀぀	0				false
+text_check.kind.is_zenkaku_kana	0	3				false
+text_check.kind.is_zenkaku_kana	ゖゖﾠア１	2				false
+text_check.kind.is_hankaku_kana	ゖゖﾠア１	7				false
+text_check.kind.is_hiragana	ゖゖﾠア１	0				false
+text_check.kind.is_alnum	ゖゖﾠア１	2				false
+text_check.kind.is_digits	ゖゖﾠア１	0				false
+text_check.kind.is_zenkaku_kana	ぁ	0				false
+text_check.kind.is_hankaku_kana	ぁ	1				false
+text_check.kind.is_alnum	ぁ	0				false
+text_check.kind.is_digits	ぁ	2				false
+text_check.kind.is_zenkaku_kana	ヿ:：z	0				false
+text_check.kind.is_hankaku_kana	ヿ:：z	3				false
+text_check.kind.is_hiragana	ヿ:：z	0				false
+text_check.kind.is_alnum	ヿ:：z	0				false
+text_check.kind.is_digits	ヿ:：z	0				false
+text_check.kind.is_zenkaku_kana	zヿａ@	2				false
+text_check.kind.is_hankaku_kana	zヿａ@	4				false
+text_check.kind.is_hiragana	zヿａ@	1				false
+text_check.kind.is_alnum	zヿａ@	1				false
+text_check.kind.is_digits	zヿａ@	2				false
+text_check.kind.is_zenkaku_kana	9ａ0Z[	3				false
+text_check.kind.is_hankaku_kana	9ａ0Z[	1				false
+text_check.kind.is_hiragana	9ａ0Z[	2				false
+text_check.kind.is_alnum	9ａ0Z[	2				false
+text_check.kind.is_digits	9ａ0Z[	0				false
+text_check.kind.is_zenkaku_kana	[	0				false
+text_check.kind.is_hankaku_kana	[	4				false
+text_check.kind.is_hiragana	[	3				false
+text_check.kind.is_zenkaku_kana	あ゠/ 	1				false
+text_check.kind.is_hankaku_kana	あ゠/ 	4				false
+text_check.kind.is_hiragana	あ゠/ 	0				false
+text_check.kind.is_alnum	あ゠/ 	2				false
+text_check.kind.is_digits	あ゠/ 	2				false
+text_check.kind.is_zenkaku_kana	゠アヺＡ	2				false
+text_check.kind.is_hankaku_kana	゠アヺＡ	5				false
+text_check.kind.is_hiragana	゠アヺＡ	3				false
+text_check.kind.is_alnum	゠アヺＡ	1				false
+text_check.kind.is_digits	゠アヺＡ	1				false
+text_check.kind.is_zenkaku_kana	 ゞ A	1				false
+text_check.kind.is_hankaku_kana	 ゞ A	2				false
+text_check.kind.is_hiragana	 ゞ A	2				false
+text_check.kind.is_alnum	 ゞ A	1				false
+text_check.kind.is_digits	 ゞ A	2				false
+text_check.kind.is_zenkaku_kana	／ーﾟ	0				false
+text_check.kind.is_hankaku_kana	／ーﾟ	1				false
+text_check.kind.is_hiragana	／ーﾟ	2				false
+text_check.kind.is_alnum	／ーﾟ	1				false
+text_check.kind.is_digits	／ーﾟ	0				false
+text_check.kind.is_zenkaku_kana	アﾟａ＠	1				false
+text_check.kind.is_hankaku_kana	アﾟａ＠	4				false
+text_check.kind.is_hiragana	アﾟａ＠	1				false
+text_check.kind.is_alnum	アﾟａ＠	1				false
+text_check.kind.is_digits	アﾟａ＠	0				false
+text_check.kind.is_zenkaku_kana	：９ー゗ー	3				false
+text_check.kind.is_hankaku_kana	：９ー゗ー	1				false
+text_check.kind.is_hiragana	：９ー゗ー	1				false
+text_check.kind.is_alnum	：９ー゗ー	1				false
+text_check.kind.is_digits	：９ー゗ー	2				false
+text_check.kind.is_zenkaku_kana	zｱＡＺ･	1				false
+text_check.kind.is_hankaku_kana	zｱＡＺ･	6				false
+text_check.kind.is_hiragana	zｱＡＺ･	3				false
+text_check.kind.is_alnum	zｱＡＺ･	2				false
+text_check.kind.is_digits	zｱＡＺ･	1				false
+text_check.kind.is_zenkaku_kana	ヺ゗	2				false
+text_check.kind.is_hankaku_kana	ヺ゗	5				false
+text_check.kind.is_hiragana	ヺ゗	2				false
+text_check.kind.is_alnum	ヺ゗	0				false
+text_check.kind.is_digits	ヺ゗	0				false
+text_check.kind.is_zenkaku_kana	：　･［ゞ	1				false
+text_check.kind.is_hankaku_kana	：　･［ゞ	7				false
+text_check.kind.is_hiragana	：　･［ゞ	3				false
+text_check.kind.is_alnum	：　･［ゞ	0				false
+text_check.kind.is_digits	：　･［ゞ	2				false
+text_check.kind.is_zenkaku_kana	ゖ｛{／	2				false
+text_check.kind.is_hankaku_kana	ゖ｛{／	3				false
+text_check.kind.is_hiragana	ゖ｛{／	2				false
+text_check.kind.is_alnum	ゖ｛{／	2				false
+text_check.kind.is_digits	ゖ｛{／	1				false
+text_check.kind.is_zenkaku_kana	：゗ヿ［぀	0				false
+text_check.kind.is_hankaku_kana	：゗ヿ［぀	5				false
+text_check.kind.is_hiragana	：゗ヿ［぀	0				false
+text_check.kind.is_alnum	：゗ヿ［぀	2				false
+text_check.kind.is_digits	：゗ヿ［぀	0				false
+text_check.kind.is_hiragana	ｦ	0				false
+text_check.kind.is_alnum	ｦ	0				false
+text_check.kind.is_digits	ｦ	0				false
+text_check.kind.is_zenkaku_kana	@{ぁ	2				false
+text_check.kind.is_hankaku_kana	@{ぁ	0				false
+text_check.kind.is_hiragana	@{ぁ	0				false
+text_check.kind.is_alnum	@{ぁ	2				false
+text_check.kind.is_digits	@{ぁ	2				false
+text_check.kind.is_zenkaku_kana	ゞ１ｦ９	0				false
+text_check.kind.is_hankaku_kana	ゞ１ｦ９	2				false
+text_check.kind.is_hiragana	ゞ１ｦ９	1				false
+text_check.kind.is_alnum	ゞ１ｦ９	0				false
+text_check.kind.is_digits	ゞ１ｦ９	1				false
+text_check.kind.is_zenkaku_kana	Ａａ	3				false
+text_check.kind.is_hankaku_kana	Ａａ	1				false
+text_check.kind.is_hiragana	Ａａ	2				false
+text_check.kind.is_alnum	Ａａ	0				false
+text_check.kind.is_digits	Ａａ	1				false
+text_check.kind.is_hankaku_kana	＠	4				false
+text_check.kind.is_hiragana	＠	3				false
+text_check.kind.is_zenkaku_kana	A･ー	1				false
+text_check.kind.is_hankaku_kana	A･ー	6				false
+text_check.kind.is_hiragana	A･ー	3				false
+text_check.kind.is_alnum	A･ー	1				false
+text_check.kind.is_digits	A･ー	1				false
+text_check.kind.is_zenkaku_kana	゗0ゞｦ	0				false
+text_check.kind.is_hankaku_kana	゗0ゞｦ	2				false
+text_check.kind.is_hiragana	゗0ゞｦ	2				false
+text_check.kind.is_alnum	゗0ゞｦ	1				false
+text_check.kind.is_digits	゗0ゞｦ	2				false
+text_check.kind.is_zenkaku_kana	｀＠	1				false
+text_check.kind.is_hankaku_kana	｀＠	3				false
+text_check.kind.is_hiragana	｀＠	3				false
+text_check.kind.is_alnum	｀＠	1				false
+text_check.kind.is_digits	｀＠	0				false
+text_check.kind.is_zenkaku_kana	぀ゟぁ	1				false
+text_check.kind.is_hankaku_kana	぀ゟぁ	4				false
+text_check.kind.is_hiragana	぀ゟぁ	2				false
+text_check.kind.is_alnum	぀ゟぁ	0				false
+text_check.kind.is_digits	぀ゟぁ	0				false
+text_check.kind.is_zenkaku_kana	［`	3				false
+text_check.kind.is_hankaku_kana	［`	3				false
+text_check.kind.is_hiragana	［`	1				false
+text_check.kind.is_alnum	［`	1				false
+text_check.kind.is_digits	［`	2				false
+text_check.kind.is_zenkaku_kana	ーｚZ{A	1				false
+text_check.kind.is_hankaku_kana	ーｚZ{A	1				false
+text_check.kind.is_hiragana	ーｚZ{A	0				false
+text_check.kind.is_alnum	ーｚZ{A	0				false
+text_check.kind.is_digits	ーｚZ{A	1				false
+text_check.kind.is_zenkaku_kana	゠：ぁ０	2				false
+text_check.kind.is_hankaku_kana	゠：ぁ０	1				false
+text_check.kind.is_hiragana	゠：ぁ０	2				false
+text_check.kind.is_alnum	゠：ぁ０	0				false
+text_check.kind.is_digits	゠：ぁ０	0				false
+text_check.kind.is_zenkaku_kana	ァﾠ	2				false
+text_check.kind.is_hankaku_kana	ァﾠ	5				false
+text_check.kind.is_hiragana	ァﾠ	3				false
+text_check.kind.is_alnum	ァﾠ	2				false
+text_check.kind.is_digits	ァﾠ	0				false
+text_check.kind.is_hankaku_kana	＠	7				false
+text_check.kind.is_hiragana	＠	2				false
+text_check.kind.is_zenkaku_kana	アA００1	1				false
+text_check.kind.is_hankaku_kana	アA００1	6				false
+text_check.kind.is_hiragana	アA００1	2				false
+text_check.kind.is_alnum	アA００1	1				false
+text_check.kind.is_digits	アA００1	1				false
+text_check.kind.is_zenkaku_kana	１９Z	1				false
+text_check.kind.is_hankaku_kana	１９Z	4				false
+text_check.kind.is_hiragana	１９Z	0				false
+text_check.kind.is_alnum	１９Z	0				false
+text_check.kind.is_digits	１９Z	0				false
+text_check.kind.is_zenkaku_kana	{/ヿ[0	0				false
+text_check.kind.is_hankaku_kana	{/ヿ[0	5				false
+text_check.kind.is_hiragana	{/ヿ[0	1				false
+text_check.kind.is_alnum	{/ヿ[0	2				false
+text_check.kind.is_digits	{/ヿ[0	2				false
+text_check.kind.is_zenkaku_kana	ヺＡｦ	0				false
+text_check.kind.is_hankaku_kana	ヺＡｦ	0				false
+text_check.kind.is_hiragana	ヺＡｦ	1				false
+text_check.kind.is_alnum	ヺＡｦ	2				false
+text_check.kind.is_digits	ヺＡｦ	2				false
+text_check.kind.is_zenkaku_kana	／	2				false
+text_check.kind.is_hankaku_kana	／	6				false
+text_check.kind.is_hiragana	／	1				false
+text_check.kind.is_zenkaku_kana	:ﾟ	1				false
+text_check.kind.is_hankaku_kana	:ﾟ	6				false
+text_check.kind.is_hiragana	:ﾟ	0				false
+text_check.kind.is_alnum	:ﾟ	2				false
+text_check.kind.is_digits	:ﾟ	1				false
+text_check.kind.is_zenkaku_kana	゠/１＠	3				false
+text_check.kind.is_hankaku_kana	゠/１＠	0				false
+text_check.kind.is_hiragana	゠/１＠	1				false
+text_check.kind.is_alnum	゠/１＠	1				false
+text_check.kind.is_digits	゠/１＠	1				false
+text_check.kind.is_zenkaku_kana	Zzﾠ゠	3				false
+text_check.kind.is_hankaku_kana	Zzﾠ゠	4				false
+text_check.kind.is_hiragana	Zzﾠ゠	3				false
+text_check.kind.is_alnum	Zzﾠ゠	2				false
+text_check.kind.is_digits	Zzﾠ゠	2				false
+text_check.kind.is_zenkaku_kana	:９／/	0				false
+text_check.kind.is_hankaku_kana	:９／/	4				false
+text_check.kind.is_hiragana	:９／/	2				false
+text_check.kind.is_alnum	:９／/	1				false
+text_check.kind.is_digits	:９／/	0				false
+text_check.kind.is_zenkaku_kana	｀{・	0				false
+text_check.kind.is_hankaku_kana	｀{・	6				false
+text_check.kind.is_hiragana	｀{・	1				false
+text_check.kind.is_alnum	｀{・	2				false
+text_check.kind.is_digits	｀{・	0				false
+text_check.kind.is_zenkaku_kana	ヾＺ぀	2				false
+text_check.kind.is_hankaku_kana	ヾＺ぀	0				false
+text_check.kind.is_hiragana	ヾＺ぀	0				false
+text_check.kind.is_alnum	ヾＺ぀	2				false
+text_check.kind.is_digits	ヾＺ぀	0				false
+text_check.kind.is_zenkaku_kana	ｦァﾟ／A	3				false
+text_check.kind.is_hankaku_kana	ｦァﾟ／A	4				false
+text_check.kind.is_hiragana	ｦァﾟ／A	3				false
+text_check.kind.is_alnum	ｦァﾟ／A	1				false
+text_check.kind.is_digits	ｦァﾟ／A	0				false
+text_check.kind.is_zenkaku_kana	ゖ[ﾠａ	0				false
+text_check.kind.is_hankaku_kana	ゖ[ﾠａ	6				false
+text_check.kind.is_hiragana	ゖ[ﾠａ	0				false
+text_check.kind.is_alnum	ゖ[ﾠａ	1				false
+text_check.kind.is_digits	ゖ[ﾠａ	2				false
+text_check.kind.is_zenkaku_kana	ー:`	0				false
+text_check.kind.is_hankaku_kana	ー:`	4				false
+text_check.kind.is_hiragana	ー:`	0				false
+text_check.kind.is_alnum	ー:`	1				false
+text_check.kind.is_digits	ー:`	0				false
+text_check.kind.is_zenkaku_kana	゠゠	1				false
+text_check.kind.is_hankaku_kana	゠゠	4				false
+text_check.kind.is_hiragana	゠゠	2				false
+text_check.kind.is_alnum	゠゠	1				false
+text_check.kind.is_digits	゠゠	2				false
+text_check.kind.is_zenkaku_kana	{	3				false
+text_check.kind.is_hankaku_kana	{	7				false
+text_check.kind.is_hiragana	{	1				false
+text_check.kind.is_zenkaku_kana	ゟ あ:･	1				false
+text_check.kind.is_hankaku_kana	ゟ あ:･	0				false
+text_check.kind.is_hiragana	ゟ あ:･	3				false
+text_check.kind.is_alnum	ゟ あ:･	1				false
+text_check.kind.is_digits	ゟ あ:･	1				false
+text_check.kind.is_zenkaku_kana	あ/［Ａ	1				false
+text_check.kind.is_hankaku_kana	あ/［Ａ	5				false
+text_check.kind.is_hiragana	あ/［Ａ	3				false
+text_check.kind.is_alnum	あ/［Ａ	1				false
+text_check.kind.is_digits	あ/［Ａ	0				false
+text_check.kind.is_zenkaku_kana	０/･ｱ゗	2				false
+text_check.kind.is_hankaku_kana	０/･ｱ゗	5				false
+text_check.kind.is_hiragana	０/･ｱ゗	1				false
+text_check.kind.is_alnum	０/･ｱ゗	2				false
+text_check.kind.is_digits	０/･ｱ゗	2				false
+text_check.kind.is_zenkaku_kana	＠	1				false
+text_check.kind.is_hiragana	＠	0				false
+text_check.kind.is_zenkaku_kana	ＡあＡ	3				false
+text_check.kind.is_hankaku_kana	ＡあＡ	4				false
+text_check.kind.is_hiragana	ＡあＡ	1				false
+text_check.kind.is_alnum	ＡあＡ	0				false
+text_check.kind.is_digits	ＡあＡ	1				false
+text_check.kind.is_zenkaku_kana	a	2				false
+text_check.kind.is_hankaku_kana	a	7				false
+text_check.kind.is_hiragana	a	1				false
+text_check.kind.is_zenkaku_kana	ｱ｛:	0				false
+text_check.kind.is_hankaku_kana	ｱ｛:	4				false
+text_check.kind.is_hiragana	ｱ｛:	2				false
+text_check.kind.is_alnum	ｱ｛:	2				false
+text_check.kind.is_digits	ｱ｛:	0				false
+text_check.kind.is_zenkaku_kana	Ａぁ０zー	3				false
+text_check.kind.is_hankaku_kana	Ａぁ０zー	5				false
+text_check.kind.is_hiragana	Ａぁ０zー	1				false
+text_check.kind.is_alnum	Ａぁ０zー	0				false
+text_check.kind.is_digits	Ａぁ０zー	0				false
+text_check.kind.is_zenkaku_kana	ｦゟ{ゝ	0				false
+text_check.kind.is_hankaku_kana	ｦゟ{ゝ	3				false
+text_check.kind.is_hiragana	ｦゟ{ゝ	3				false
+text_check.kind.is_alnum	ｦゟ{ゝ	2				false
+text_check.kind.is_digits	ｦゟ{ゝ	0				false
+text_check.kind.is_zenkaku_kana	0ｦ・	3				false
+text_check.kind.is_hankaku_kana	0ｦ・	1				false
+text_check.kind.is_hiragana	0ｦ・	2				false
+text_check.kind.is_alnum	0ｦ・	1				false
+text_check.kind.is_digits	0ｦ・	2				false
+text_check.kind.is_zenkaku_kana	ヺゟ@{	3				false
+text_check.kind.is_hankaku_kana	ヺゟ@{	5				false
+text_check.kind.is_hiragana	ヺゟ@{	0				false
+text_check.kind.is_alnum	ヺゟ@{	1				false
+text_check.kind.is_digits	ヺゟ@{	2				false
+text_check.kind.is_zenkaku_kana	ゝﾠ［	1				false
+text_check.kind.is_hankaku_kana	ゝﾠ［	1				false
+text_check.kind.is_hiragana	ゝﾠ［	1				false
+text_check.kind.is_alnum	ゝﾠ［	1				false
+text_check.kind.is_digits	ゝﾠ［	1				false
+text_check.kind.is_zenkaku_kana	`[ヺa{	3				false
+text_check.kind.is_hankaku_kana	`[ヺa{	3				false
+text_check.kind.is_hiragana	`[ヺa{	3				false
+text_check.kind.is_alnum	`[ヺa{	0				false
+text_check.kind.is_digits	`[ヺa{	1				false
+text_check.kind.is_zenkaku_kana	 ･･ヺz	2				false
+text_check.kind.is_hankaku_kana	 ･･ヺz	7				false
+text_check.kind.is_hiragana	 ･･ヺz	1				false
+text_check.kind.is_alnum	 ･･ヺz	2				false
+text_check.kind.is_digits	 ･･ヺz	2				false
+text_check.kind.is_zenkaku_kana	ー･ゟa	2				false
+text_check.kind.is_hankaku_kana	ー･ゟa	3				false
+text_check.kind.is_hiragana	ー･ゟa	1				false
+text_check.kind.is_alnum	ー･ゟa	0				false
+text_check.kind.is_digits	ー･ゟa	2				false
+text_check.kind.is_zenkaku_kana	゗	0				false
+text_check.kind.is_hankaku_kana	゗	5				false
+text_check.kind.is_alnum	゗	0				false
+text_check.kind.is_digits	゗	1				false
+text_check.kind.is_zenkaku_kana	・ゟａ	3				false
+text_check.kind.is_hankaku_kana	・ゟａ	6				false
+text_check.kind.is_hiragana	・ゟａ	1				false
+text_check.kind.is_alnum	・ゟａ	2				false
+text_check.kind.is_digits	・ゟａ	1				false
+text_check.kind.is_zenkaku_kana	：0	0				false
+text_check.kind.is_hankaku_kana	：0	2				false
+text_check.kind.is_hiragana	：0	0				false
+text_check.kind.is_alnum	：0	1				false
+text_check.kind.is_digits	：0	1				false
+text_check.kind.is_zenkaku_kana	Ａ0Zぁ	2				false
+text_check.kind.is_hankaku_kana	Ａ0Zぁ	4				false
+text_check.kind.is_hiragana	Ａ0Zぁ	3				false
+text_check.kind.is_alnum	Ａ0Zぁ	1				false
+text_check.kind.is_digits	Ａ0Zぁ	0				false
+text_check.kind.is_zenkaku_kana	゗@`ゞ	2				false
+text_check.kind.is_hankaku_kana	゗@`ゞ	2				false
+text_check.kind.is_hiragana	゗@`ゞ	1				false
+text_check.kind.is_alnum	゗@`ゞ	1				false
+text_check.kind.is_digits	゗@`ゞ	2				false
+text_check.kind.is_zenkaku_kana	ゟ	2				false
+text_check.kind.is_hankaku_kana	ゟ	7				false
+text_check.kind.is_alnum	ゟ	2				false
+text_check.kind.is_digits	ゟ	2				false
+text_check.kind.is_zenkaku_kana	･１ﾠａ	1				false
+text_check.kind.is_hankaku_kana	･１ﾠａ	3				false
+text_check.kind.is_hiragana	･１ﾠａ	1				false
+text_check.kind.is_alnum	･１ﾠａ	0				false
+text_check.kind.is_digits	･１ﾠａ	0				false
+text_check.kind.is_zenkaku_kana	ヺアAｦゖ	2				false
+text_check.kind.is_hankaku_kana	ヺアAｦゖ	6				false
+text_check.kind.is_hiragana	ヺアAｦゖ	3				false
+text_check.kind.is_alnum	ヺアAｦゖ	1				false
+text_check.kind.is_digits	ヺアAｦゖ	2				false
+text_check.kind.is_zenkaku_kana	１ゖヾ	0				false
+text_check.kind.is_hankaku_kana	１ゖヾ	1				false
+text_check.kind.is_hiragana	１ゖヾ	1				false
+text_check.kind.is_alnum	１ゖヾ	0				false
+text_check.kind.is_digits	１ゖヾ	0				false
+text_check.kind.is_zenkaku_kana	　＠ﾟ	1				false
+text_check.kind.is_hankaku_kana	　＠ﾟ	6				false
+text_check.kind.is_hiragana	　＠ﾟ	1				false
+text_check.kind.is_alnum	　＠ﾟ	0				false
+text_check.kind.is_digits	　＠ﾟ	2				false
+text_check.kind.is_zenkaku_kana	ア・	0				false
+text_check.kind.is_hankaku_kana	ア・	0				false
+text_check.kind.is_hiragana	ア・	1				false
+text_check.kind.is_alnum	ア・	1				false
+text_check.kind.is_digits	ア・	0				false
+text_check.kind.is_zenkaku_kana	･ヾゝZ9	0				false
+text_check.kind.is_hankaku_kana	･ヾゝZ9	7				false
+text_check.kind.is_hiragana	･ヾゝZ9	2				false
+text_check.kind.is_alnum	･ヾゝZ9	1				false
+text_check.kind.is_digits	･ヾゝZ9	0				false
+text_check.kind.is_zenkaku_kana	ー1ａ１　	0				false
+text_check.kind.is_hankaku_kana	ー1ａ１　	1				false
+text_check.kind.is_hiragana	ー1ａ１　	1				false
+text_check.kind.is_alnum	ー1ａ１　	0				false
+text_check.kind.is_digits	ー1ａ１　	2				false
+text_check.kind.is_zenkaku_kana	A［Ｚーﾠ	2				false
+text_check.kind.is_hankaku_kana	A［Ｚーﾠ	5				false
+text_check.kind.is_hiragana	A［Ｚーﾠ	2				false
+text_check.kind.is_alnum	A［Ｚーﾠ	1				false
+text_check.kind.is_digits	A［Ｚーﾠ	2				false
+text_check.kind.is_zenkaku_kana	／	3				false
+text_check.kind.is_hankaku_kana	／	4				false
+text_check.kind.is_hiragana	／	3				false
+text_check.kind.is_zenkaku_kana	゠｀ー	1				false
+text_check.kind.is_hankaku_kana	゠｀ー	7				false
+text_check.kind.is_hiragana	゠｀ー	0				false
+text_check.kind.is_alnum	゠｀ー	1				false
+text_check.kind.is_digits	゠｀ー	2				false
+text_check.kind.is_zenkaku_kana	ｚＡｦｦ	1				false
+text_check.kind.is_hankaku_kana	ｚＡｦｦ	0				false
+text_check.kind.is_hiragana	ｚＡｦｦ	2				false
+text_check.kind.is_alnum	ｚＡｦｦ	0				false
+text_check.kind.is_digits	ｚＡｦｦ	1				false
+text_check.kind.is_zenkaku_kana	アA	3				false
+text_check.kind.is_hankaku_kana	アA	2				false
+text_check.kind.is_hiragana	アA	1				false
+text_check.kind.is_alnum	アA	0				false
+text_check.kind.is_digits	アA	2				false
+text_check.kind.is_zenkaku_kana	ｦー　぀	1				false
+text_check.kind.is_hankaku_kana	ｦー　぀	4				false
+text_check.kind.is_hiragana	ｦー　぀	3				false
+text_check.kind.is_alnum	ｦー　぀	1				false
+text_check.kind.is_digits	ｦー　぀	2				false
+text_check.kind.is_zenkaku_kana	ａ	1				false
+text_check.kind.is_hankaku_kana	ａ	1				false
+text_check.kind.is_zenkaku_kana	ﾠ	3				false
+text_check.kind.is_hiragana	ﾠ	3				false
+text_check.kind.is_alnum	ﾠ	1				false
+text_check.kind.is_digits	ﾠ	2				false
+text_check.kind.is_zenkaku_kana	ｚ:	0				false
+text_check.kind.is_hankaku_kana	ｚ:	3				false
+text_check.kind.is_hiragana	ｚ:	1				false
+text_check.kind.is_alnum	ｚ:	2				false
+text_check.kind.is_digits	ｚ:	2				false
+text_check.kind.is_zenkaku_kana	ヾ/	2				false
+text_check.kind.is_hankaku_kana	ヾ/	3				false
+text_check.kind.is_hiragana	ヾ/	1				false
+text_check.kind.is_alnum	ヾ/	0				false
+text_check.kind.is_digits	ヾ/	2				false
+text_check.kind.is_zenkaku_kana	Zｱﾟｱ	2				false
+text_check.kind.is_hankaku_kana	Zｱﾟｱ	3				false
+text_check.kind.is_hiragana	Zｱﾟｱ	2				false
+text_check.kind.is_alnum	Zｱﾟｱ	0				false
+text_check.kind.is_digits	Zｱﾟｱ	0				false
+text_check.kind.is_zenkaku_kana	/０	1				false
+text_check.kind.is_hankaku_kana	/０	4				false
+text_check.kind.is_hiragana	/０	1				false
+text_check.kind.is_alnum	/０	1				false
+text_check.kind.is_digits	/０	2				false
+text_check.kind.is_zenkaku_kana	AA	3				false
+text_check.kind.is_hankaku_kana	AA	1				false
+text_check.kind.is_hiragana	AA	1				false
+text_check.kind.is_alnum	AA	2				true
+text_check.kind.is_digits	AA	0				false
+text_check.kind.is_zenkaku_kana	＠ｚ:	3				false
+text_check.kind.is_hankaku_kana	＠ｚ:	7				false
+text_check.kind.is_hiragana	＠ｚ:	1				false
+text_check.kind.is_alnum	＠ｚ:	2				false
+text_check.kind.is_digits	＠ｚ:	2				false
+text_check.kind.is_zenkaku_kana	@ヾｚァ１	2				false
+text_check.kind.is_hankaku_kana	@ヾｚァ１	2				false
+text_check.kind.is_hiragana	@ヾｚァ１	2				false
+text_check.kind.is_alnum	@ヾｚァ１	1				false
+text_check.kind.is_digits	@ヾｚァ１	0				false
+text_check.kind.is_zenkaku_kana	・ァａ@ａ	3				false
+text_check.kind.is_hankaku_kana	・ァａ@ａ	1				false
+text_check.kind.is_hiragana	・ァａ@ａ	2				false
+text_check.kind.is_alnum	・ァａ@ａ	0				false
+text_check.kind.is_digits	・ァａ@ａ	0				false
+text_check.kind.is_zenkaku_kana	ａＡ9:１	0				false
+text_check.kind.is_hankaku_kana	ａＡ9:１	1				false
+text_check.kind.is_hiragana	ａＡ9:１	2				false
+text_check.kind.is_alnum	ａＡ9:１	1				false
+text_check.kind.is_digits	ａＡ9:１	2				false
+text_check.kind.is_zenkaku_kana	9	2				false
+text_check.kind.is_zenkaku_kana	1あ	0				false
+text_check.kind.is_hankaku_kana	1あ	2				false
+text_check.kind.is_hiragana	1あ	3				false
+text_check.kind.is_alnum	1あ	0				false
+text_check.kind.is_digits	1あ	0				false
+text_check.kind.is_zenkaku_kana	A	1				false
+text_check.kind.is_hankaku_kana	A	6				false
+text_check.kind.is_hiragana	A	0				false
+text_check.kind.is_zenkaku_kana	゠Z゠	1				false
+text_check.kind.is_hankaku_kana	゠Z゠	5				false
+text_check.kind.is_hiragana	゠Z゠	1				false
+text_check.kind.is_alnum	゠Z゠	0				false
+text_check.kind.is_digits	゠Z゠	2				false
+text_check.kind.is_zenkaku_kana	Ｚ：ゝﾟ/	3				false
+text_check.kind.is_hankaku_kana	Ｚ：ゝﾟ/	2				false
+text_check.kind.is_hiragana	Ｚ：ゝﾟ/	1				false
+text_check.kind.is_alnum	Ｚ：ゝﾟ/	2				false
+text_check.kind.is_digits	Ｚ：ゝﾟ/	1				false
+text_check.kind.is_zenkaku_kana	/［	0				false
+text_check.kind.is_hankaku_kana	/［	7				false
+text_check.kind.is_hiragana	/［	1				false
+text_check.kind.is_alnum	/［	2				false
+text_check.kind.is_digits	/［	1				false
+text_check.kind.is_zenkaku_kana	{ヺ	3				false
+text_check.kind.is_hankaku_kana	{ヺ	2				false
+text_check.kind.is_hiragana	{ヺ	3				false
+text_check.kind.is_alnum	{ヺ	1				false
+text_check.kind.is_digits	{ヺ	2				false
+text_check.kind.is_zenkaku_kana	ゞａＺｱａ	1				false
+text_check.kind.is_hankaku_kana	ゞａＺｱａ	5				false
+text_check.kind.is_hiragana	ゞａＺｱａ	2				false
+text_check.kind.is_alnum	ゞａＺｱａ	0				false
+text_check.kind.is_digits	ゞａＺｱａ	2				false
+text_check.kind.is_zenkaku_kana	９ﾟ	2				false
+text_check.kind.is_hankaku_kana	９ﾟ	6				false
+text_check.kind.is_hiragana	９ﾟ	0				false
+text_check.kind.is_alnum	９ﾟ	2				false
+text_check.kind.is_digits	９ﾟ	2				false
+text_check.kind.is_zenkaku_kana	ぁ･	2				false
+text_check.kind.is_hankaku_kana	ぁ･	2				false
+text_check.kind.is_hiragana	ぁ･	2				false
+text_check.kind.is_alnum	ぁ･	0				false
+text_check.kind.is_digits	ぁ･	2				false
+text_check.kind.is_zenkaku_kana	ヾＺ[	3				false
+text_check.kind.is_hankaku_kana	ヾＺ[	0				false
+text_check.kind.is_hiragana	ヾＺ[	2				false
+text_check.kind.is_alnum	ヾＺ[	2				false
+text_check.kind.is_digits	ヾＺ[	2				false
+text_check.kind.is_zenkaku_kana	ヺ［	1				false
+text_check.kind.is_hankaku_kana	ヺ［	6				false
+text_check.kind.is_hiragana	ヺ［	0				false
+text_check.kind.is_alnum	ヺ［	2				false
+text_check.kind.is_digits	ヺ［	1				false
+text_check.kind.is_zenkaku_kana	あ｛ア	3				false
+text_check.kind.is_hankaku_kana	あ｛ア	3				false
+text_check.kind.is_hiragana	あ｛ア	2				false
+text_check.kind.is_alnum	あ｛ア	1				false
+text_check.kind.is_digits	あ｛ア	1				false
+text_check.kind.is_zenkaku_kana	９／	1				false
+text_check.kind.is_hankaku_kana	９／	0				false
+text_check.kind.is_hiragana	９／	3				false
+text_check.kind.is_alnum	９／	2				false
+text_check.kind.is_digits	９／	2				false
+text_check.kind.is_zenkaku_kana	ゝａゞあ	0				false
+text_check.kind.is_hankaku_kana	ゝａゞあ	6				false
+text_check.kind.is_hiragana	ゝａゞあ	1				false
+text_check.kind.is_alnum	ゝａゞあ	0				false
+text_check.kind.is_digits	ゝａゞあ	2				false
+text_check.kind.is_zenkaku_kana	9ぁ	0				false
+text_check.kind.is_hankaku_kana	9ぁ	4				false
+text_check.kind.is_hiragana	9ぁ	0				false
+text_check.kind.is_alnum	9ぁ	1				false
+text_check.kind.is_digits	9ぁ	0				false
+text_check.kind.is_zenkaku_kana	Ａ	2				false
+text_check.kind.is_hankaku_kana	Ａ	3				false
+text_check.kind.is_hiragana	Ａ	2				false
+text_check.kind.is_zenkaku_kana	ヾヿー1＠	3				false
+text_check.kind.is_hankaku_kana	ヾヿー1＠	5				false
+text_check.kind.is_hiragana	ヾヿー1＠	1				false
+text_check.kind.is_alnum	ヾヿー1＠	2				false
+text_check.kind.is_digits	ヾヿー1＠	0				false
+text_check.kind.is_zenkaku_kana	９ヺ	3				false
+text_check.kind.is_hankaku_kana	９ヺ	5				false
+text_check.kind.is_hiragana	９ヺ	1				false
+text_check.kind.is_alnum	９ヺ	1				false
+text_check.kind.is_digits	９ヺ	2				false
+text_check.kind.is_zenkaku_kana	ＺＺ1	3				false
+text_check.kind.is_hankaku_kana	ＺＺ1	1				false
+text_check.kind.is_hiragana	ＺＺ1	0				false
+text_check.kind.is_alnum	ＺＺ1	2				true
+text_check.kind.is_digits	ＺＺ1	1				false
+text_check.kind.is_zenkaku_kana	ゟ1ﾟz	1				false
+text_check.kind.is_hankaku_kana	ゟ1ﾟz	3				false
+text_check.kind.is_hiragana	ゟ1ﾟz	0				false
+text_check.kind.is_alnum	ゟ1ﾟz	2				false
+text_check.kind.is_digits	ゟ1ﾟz	2				false
+text_check.kind.is_zenkaku_kana	：あA	2				false
+text_check.kind.is_hankaku_kana	：あA	0				false
+text_check.kind.is_hiragana	：あA	3				false
+text_check.kind.is_alnum	：あA	0				false
+text_check.kind.is_digits	：あA	1				false
+text_check.kind.is_zenkaku_kana	Ｚｦｚー	0				false
+text_check.kind.is_hankaku_kana	Ｚｦｚー	1				false
+text_check.kind.is_hiragana	Ｚｦｚー	2				false
+text_check.kind.is_alnum	Ｚｦｚー	2				false
+text_check.kind.is_digits	Ｚｦｚー	0				false
+text_check.kind.is_zenkaku_kana	ﾟ゠ゞ`	2				false
+text_check.kind.is_hankaku_kana	ﾟ゠ゞ`	0				false
+text_check.kind.is_hiragana	ﾟ゠ゞ`	2				false
+text_check.kind.is_alnum	ﾟ゠ゞ`	2				false
+text_check.kind.is_digits	ﾟ゠ゞ`	2				false
+text_check.kind.is_zenkaku_kana	`９ァゖ	3				false
+text_check.kind.is_hankaku_kana	`９ァゖ	4				false
+text_check.kind.is_hiragana	`９ァゖ	3				false
+text_check.kind.is_alnum	`９ァゖ	1				false
+text_check.kind.is_digits	`９ァゖ	2				false
+text_check.kind.is_zenkaku_kana	aAゝz｛	1				false
+text_check.kind.is_hankaku_kana	aAゝz｛	5				false
+text_check.kind.is_hiragana	aAゝz｛	1				false
+text_check.kind.is_alnum	aAゝz｛	1				false
+text_check.kind.is_digits	aAゝz｛	0				false
+text_check.kind.is_zenkaku_kana	ァヺゞ＠ｦ	1				false
+text_check.kind.is_hankaku_kana	ァヺゞ＠ｦ	1				false
+text_check.kind.is_hiragana	ァヺゞ＠ｦ	0				false
+text_check.kind.is_alnum	ァヺゞ＠ｦ	1				false
+text_check.kind.is_digits	ァヺゞ＠ｦ	2				false
+text_check.kind.is_zenkaku_kana	゗あ/	0				false
+text_check.kind.is_hankaku_kana	゗あ/	0				false
+text_check.kind.is_hiragana	゗あ/	2				false
+text_check.kind.is_alnum	゗あ/	1				false
+text_check.kind.is_digits	゗あ/	0				false
+text_check.kind.is_alnum	 	0				false
+text_check.kind.is_hankaku_kana	ア	7				false
+text_check.kind.is_hiragana	ア	3				false
+text_check.kind.is_alnum	ア	1				false
+text_check.kind.is_zenkaku_kana	：ア@1＠	3				false
+text_check.kind.is_hankaku_kana	：ア@1＠	4				false
+text_check.kind.is_hiragana	：ア@1＠	2				false
+text_check.kind.is_alnum	：ア@1＠	2				false
+text_check.kind.is_digits	：ア@1＠	2				false
+text_check.kind.is_zenkaku_kana	ゟ｀｀ｦ	0				false
+text_check.kind.is_hankaku_kana	ゟ｀｀ｦ	3				false
+text_check.kind.is_hiragana	ゟ｀｀ｦ	2				false
+text_check.kind.is_alnum	ゟ｀｀ｦ	2				false
+text_check.kind.is_digits	ゟ｀｀ｦ	0				false
+text_check.kind.is_zenkaku_kana	09ヾ	2				false
+text_check.kind.is_hankaku_kana	09ヾ	3				false
+text_check.kind.is_hiragana	09ヾ	3				false
+text_check.kind.is_alnum	09ヾ	0				false
+text_check.kind.is_digits	09ヾ	0				false
+text_check.kind.is_zenkaku_kana	アゟ1１［	2				false
+text_check.kind.is_hankaku_kana	アゟ1１［	5				false
+text_check.kind.is_hiragana	アゟ1１［	3				false
+text_check.kind.is_alnum	アゟ1１［	0				false
+text_check.kind.is_digits	アゟ1１［	1				false
+text_check.kind.is_zenkaku_kana	･ヾｦ@＠	1				false
+text_check.kind.is_hankaku_kana	･ヾｦ@＠	7				false
+text_check.kind.is_hiragana	･ヾｦ@＠	3				false
+text_check.kind.is_alnum	･ヾｦ@＠	0				false
+text_check.kind.is_digits	･ヾｦ@＠	1				false
+text_check.kind.is_zenkaku_kana	A０ ｱ	1				false
+text_check.kind.is_hankaku_kana	A０ ｱ	6				false
+text_check.kind.is_hiragana	A０ ｱ	3				false
+text_check.kind.is_alnum	A０ ｱ	0				false
+text_check.kind.is_digits	A０ ｱ	2				false
+text_check.kind.is_zenkaku_kana	１぀゗	3				false
+text_check.kind.is_hankaku_kana	１぀゗	2				false
+text_check.kind.is_hiragana	１぀゗	2				false
+text_check.kind.is_alnum	１぀゗	2				false
+text_check.kind.is_digits	１぀゗	1				false
+text_check.kind.is_zenkaku_kana	１ゝA9	1				false
+text_check.kind.is_hankaku_kana	１ゝA9	3				false
+text_check.kind.is_hiragana	１ゝA9	2				false
+text_check.kind.is_alnum	１ゝA9	0				false
+text_check.kind.is_digits	１ゝA9	2				false
+text_check.kind.is_zenkaku_kana	@ゟ	0				false
+text_check.kind.is_hankaku_kana	@ゟ	5				false
+text_check.kind.is_hiragana	@ゟ	3				false
+text_check.kind.is_alnum	@ゟ	0				false
+text_check.kind.is_digits	@ゟ	0				false
+text_check.kind.is_hankaku_kana	0	0				false
+text_check.kind.is_zenkaku_kana	ヺヿゞＡ゗	3				false
+text_check.kind.is_hankaku_kana	ヺヿゞＡ゗	0				false
+text_check.kind.is_hiragana	ヺヿゞＡ゗	1				false
+text_check.kind.is_alnum	ヺヿゞＡ゗	1				false
+text_check.kind.is_digits	ヺヿゞＡ゗	0				false
+text_check.kind.is_zenkaku_kana	０ぁ	1				false
+text_check.kind.is_hankaku_kana	０ぁ	7				false
+text_check.kind.is_hiragana	０ぁ	1				false
+text_check.kind.is_alnum	０ぁ	1				false
+text_check.kind.is_digits	０ぁ	1				false
+text_check.kind.is_zenkaku_kana	｛ヺゖヿa	0				false
+text_check.kind.is_hankaku_kana	｛ヺゖヿa	7				false
+text_check.kind.is_hiragana	｛ヺゖヿa	0				false
+text_check.kind.is_alnum	｛ヺゖヿa	1				false
+text_check.kind.is_digits	｛ヺゖヿa	1				false
+text_check.kind.is_zenkaku_kana	`ｱ	2				false
+text_check.kind.is_hankaku_kana	`ｱ	1				false
+text_check.kind.is_hiragana	`ｱ	0				false
+text_check.kind.is_alnum	`ｱ	2				false
+text_check.kind.is_digits	`ｱ	0				false
+text_check.kind.is_zenkaku_kana	ａ　Ａゟ 	0				false
+text_check.kind.is_hankaku_kana	ａ　Ａゟ 	0				false
+text_check.kind.is_hiragana	ａ　Ａゟ 	1				false
+text_check.kind.is_alnum	ａ　Ａゟ 	1				false
+text_check.kind.is_digits	ａ　Ａゟ 	1				false
+text_check.kind.is_zenkaku_kana	ﾠ０Aﾠ	3				false
+text_check.kind.is_hankaku_kana	ﾠ０Aﾠ	5				false
+text_check.kind.is_hiragana	ﾠ０Aﾠ	1				false
+text_check.kind.is_alnum	ﾠ０Aﾠ	0				false
+text_check.kind.is_digits	ﾠ０Aﾠ	0				false
+text_check.kind.is_zenkaku_kana	ﾠ	0				false
+text_check.kind.is_hankaku_kana	ﾠ	3				false
+text_check.kind.is_hiragana	ﾠ	1				false
+text_check.kind.is_zenkaku_kana	０＠０	2				false
+text_check.kind.is_hankaku_kana	０＠０	0				false
+text_check.kind.is_hiragana	０＠０	1				false
+text_check.kind.is_alnum	０＠０	1				false
+text_check.kind.is_digits	０＠０	2				false
+text_check.kind.is_zenkaku_kana	ァ｀ゝｦ	2				false
+text_check.kind.is_hankaku_kana	ァ｀ゝｦ	6				false
+text_check.kind.is_hiragana	ァ｀ゝｦ	2				false
+text_check.kind.is_alnum	ァ｀ゝｦ	0				false
+text_check.kind.is_digits	ァ｀ゝｦ	1				false
+text_check.kind.is_zenkaku_kana	[１｀゠a	0				false
+text_check.kind.is_hankaku_kana	[１｀゠a	2				false
+text_check.kind.is_hiragana	[１｀゠a	1				false
+text_check.kind.is_alnum	[１｀゠a	0				false
+text_check.kind.is_digits	[１｀゠a	1				false
+text_check.kind.is_zenkaku_kana	９ﾠ	3				false
+text_check.kind.is_hankaku_kana	９ﾠ	2				false
+text_check.kind.is_hiragana	９ﾠ	2				false
+text_check.kind.is_alnum	９ﾠ	2				false
+text_check.kind.is_digits	９ﾠ	2				false
+text_check.kind.is_zenkaku_kana	ｱ	0				false
+text_check.kind.is_hankaku_kana	ｱ	2				true
+text_check.kind.is_hiragana	ｱ	3				false
+text_check.kind.is_zenkaku_kana	ゞヺ	3				false
+text_check.kind.is_hankaku_kana	ゞヺ	1				false
+text_check.kind.is_hiragana	ゞヺ	3				false
+text_check.kind.is_alnum	ゞヺ	1				false
+text_check.kind.is_digits	ゞヺ	1				false
+text_check.kind.is_zenkaku_kana	Ｚゝ	3				false
+text_check.kind.is_hankaku_kana	Ｚゝ	4				false
+text_check.kind.is_hiragana	Ｚゝ	0				false
+text_check.kind.is_alnum	Ｚゝ	0				false
+text_check.kind.is_digits	Ｚゝ	0				false
+text_check.kind.is_zenkaku_kana	ヺｱﾠ	0				false
+text_check.kind.is_hankaku_kana	ヺｱﾠ	6				false
+text_check.kind.is_hiragana	ヺｱﾠ	2				false
+text_check.kind.is_alnum	ヺｱﾠ	0				false
+text_check.kind.is_digits	ヺｱﾠ	0				false
+text_check.kind.is_zenkaku_kana	@゠アア１	0				false
+text_check.kind.is_hankaku_kana	@゠アア１	7				false
+text_check.kind.is_hiragana	@゠アア１	0				false
+text_check.kind.is_alnum	@゠アア１	1				false
+text_check.kind.is_digits	@゠アア１	2				false
+text_check.kind.is_zenkaku_kana	ぁa＠ｦ	1				false
+text_check.kind.is_hankaku_kana	ぁa＠ｦ	6				false
+text_check.kind.is_hiragana	ぁa＠ｦ	1				false
+text_check.kind.is_alnum	ぁa＠ｦ	1				false
+text_check.kind.is_digits	ぁa＠ｦ	2				false
+text_check.kind.is_zenkaku_kana	［a	3				false
+text_check.kind.is_hankaku_kana	［a	1				false
+text_check.kind.is_hiragana	［a	3				false
+text_check.kind.is_alnum	［a	2				false
+text_check.kind.is_digits	［a	2				false
+text_check.kind.is_zenkaku_kana	a ａ	0				false
+text_check.kind.is_hankaku_kana	a ａ	6				false
+text_check.kind.is_hiragana	a ａ	3				false
+text_check.kind.is_alnum	a ａ	0				false
+text_check.kind.is_digits	a ａ	2				false
+text_check.kind.is_zenkaku_kana	9ａ　	3				false
+text_check.kind.is_hankaku_kana	9ａ　	2				false
+text_check.kind.is_hiragana	9ａ　	3				false
+text_check.kind.is_alnum	9ａ　	1				false
+text_check.kind.is_digits	9ａ　	2				false
+text_check.kind.is_zenkaku_kana	：19	3				false
+text_check.kind.is_hankaku_kana	：19	2				false
+text_check.kind.is_hiragana	：19	0				false
+text_check.kind.is_alnum	：19	2				false
+text_check.kind.is_digits	：19	0				false
+text_check.kind.is_zenkaku_kana	[[ａ	1				false
+text_check.kind.is_hankaku_kana	[[ａ	4				false
+text_check.kind.is_hiragana	[[ａ	1				false
+text_check.kind.is_alnum	[[ａ	2				false
+text_check.kind.is_digits	[[ａ	0				false
+text_check.kind.is_zenkaku_kana	ゞ	1				false
+text_check.kind.is_hankaku_kana	ゞ	1				false
+text_check.kind.is_alnum	ゞ	0				false
+text_check.kind.is_digits	ゞ	0				false
+text_check.kind.is_zenkaku_kana	ａ぀	1				false
+text_check.kind.is_hankaku_kana	ａ぀	5				false
+text_check.kind.is_hiragana	ａ぀	1				false
+text_check.kind.is_alnum	ａ぀	1				false
+text_check.kind.is_digits	ａ぀	0				false
+text_check.kind.is_zenkaku_kana	｀1｛ヾ	1				false
+text_check.kind.is_hankaku_kana	｀1｛ヾ	3				false
+text_check.kind.is_hiragana	｀1｛ヾ	0				false
+text_check.kind.is_alnum	｀1｛ヾ	0				false
+text_check.kind.is_digits	｀1｛ヾ	0				false
+text_check.kind.is_zenkaku_kana	Az１｛぀	2				false
+text_check.kind.is_hankaku_kana	Az１｛぀	0				false
+text_check.kind.is_hiragana	Az１｛぀	2				false
+text_check.kind.is_alnum	Az１｛぀	1				false
+text_check.kind.is_digits	Az１｛぀	2				false
+text_check.kind.is_zenkaku_kana	｛ｚｦ@１	3				false
+text_check.kind.is_hankaku_kana	｛ｚｦ@１	3				false
+text_check.kind.is_hiragana	｛ｚｦ@１	3				false
+text_check.kind.is_alnum	｛ｚｦ@１	1				false
+text_check.kind.is_digits	｛ｚｦ@１	0				false
+text_check.kind.is_zenkaku_kana	A0Ｚ	0				false
+text_check.kind.is_hankaku_kana	A0Ｚ	3				false
+text_check.kind.is_hiragana	A0Ｚ	2				false
+text_check.kind.is_alnum	A0Ｚ	0				false
+text_check.kind.is_digits	A0Ｚ	1				false
+text_check.kind.find_nonbmp	a\xb					-1
+text_check.kind.is_alnum	a\xb	0				false
+text_check.kind.find_nonbmp	\					-1
+text_check.kind.is_alnum	\	0				false
+text_check.kind.find_nonbmp	a\					-1
+text_check.kind.is_alnum	a\	0				false
+text_check.kind.find_nonbmp	\x					-1
+text_check.kind.is_alnum	\x	0				false
+text_check.kind.find_nonbmp	 \q 					-1
+text_check.kind.is_alnum	 \q 	0				false
+text_check.kind.find_nonbmp	\\\					-1
+text_check.kind.is_alnum	\\\	0				false
+text_check.kind.find_nonbmp	\0					-1
+text_check.kind.is_alnum	\0	0				false
+text_check.kind.find_nonbmp	\ 					-1
+text_check.kind.is_alnum	\ 	0				false
+text_check.kind.is_email	a@ex{ample.com	false				false
+text_check.kind.is_email	a@ex{ample.com	true				false
+text_check.kind.is_email	a@ex~ample.com	false				false
+text_check.kind.is_email	a@ex~ample.com	true				false
+text_check.kind.is_email	a@ex|ample.com	false				false
+text_check.kind.is_email	a@ex|ample.com	true				false
+text_check.kind.is_email	a@ex@ample.com	false				false
+text_check.kind.is_email	a@ex@ample.com	true				false
+text_check.kind.is_email	aaaa@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	false				false
+text_check.kind.is_email	aaaa@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	true				false
+text_check.kind.is_email	aaa@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	false				true
+text_check.kind.is_email	aaa@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	true				true
+text_check.kind.is_email	aaaaa@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	false				false
+text_check.kind.is_email	aaaaa@xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	true				false

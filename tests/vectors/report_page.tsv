@@ -1,0 +1,784 @@
+# 帳票・出力の正解表。改ページ。breaks は a=種類の一覧（D・S1〜S8・G の `|` 区切り）b=1 ページの行数 c=指定。結果は各ページの先頭の行番号（1 始まり）。numbers は各行のページ番号。
+# 指定: head=毎ページの見出しに使う行数（既定 0）;keep=1（小計・合計の行をページの先頭にしない。直前の明細行から次のページへ送る。既定 1）;newpage=N（S1〜SN の小計の次の行で必ず改ページ。既定 0＝しない）。
+# carry は a=金額の一覧（小計の行など金額の無い行は空）b=ページ番号の一覧。結果は ページ|前ページからの繰越|このページの合計|次ページへの繰越。
+# tools/gen_report_vectors.py で生成。手で編集しない。
+fn	a	b	c	d	e	expected
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	1	newpage=1			1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	1	newpage=2			1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	2	keep=0			1|3|5|7|9|11|13|15
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	2	newpage=1			1|2|4|6|7|8|10|12|13|15|16
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	2	newpage=1			1|2|2|3|3|4|5|6|6|7|7|8|9|9|10|11
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	2	keep=1;newpage=3			1|2|4|6|7|8|10|12|13|15|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	3				1|4|7|10|13|16
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	3				1|1|1|2|2|2|3|3|3|4|4|4|5|5|5|6
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	3	newpage=2			1|4|6|7|10|12|13|15|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	4	head=2;keep=1			1|2|4|6|8|10|12|13|15
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	4	head=2;keep=1			1|2|2|3|3|4|4|5|5|6|6|7|8|8|9|9
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	4	keep=1;newpage=3			1|4|6|7|10|12|13|15|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	keep=0			1|6|11|16
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	keep=0			1|1|1|1|1|2|2|2|2|2|3|3|3|3|3|4
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	head=1			1|4|8|10|13
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	head=2;keep=1			1|4|7|10|13|16
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	head=2;keep=1			1|1|1|2|2|2|3|3|3|4|4|4|5|5|5|6
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	newpage=2			1|4|6|7|10|12|13|15|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	head=1;newpage=2			1|4|6|7|10|12|13|15|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	6	newpage=1			1|7|13|16
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	6	newpage=1			1|1|1|1|1|1|2|2|2|2|2|2|3|3|3|4
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	7	keep=0			1|8|15
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	7	keep=0			1|1|1|1|1|1|1|2|2|2|2|2|2|2|3|3
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	7	newpage=1;keep=0			1|7|13|16
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	10				1|10
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	10	newpage=1			1|7|13|16
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	1	keep=0			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	1	head=1			!INVALID@head
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	1	head=2;keep=1			!INVALID@head
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	1	head=2;keep=1			!INVALID@head
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	1	newpage=1			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	1	newpage=1;keep=0			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	1	newpage=1;keep=0			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2	head=2;keep=1			!INVALID@head
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2	newpage=1;keep=0			1|3|4|6|7|9|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2	newpage=1;keep=0			1|1|2|3|3|4|5|5|6|6|7|8
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2	head=1;newpage=2			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2	head=1;newpage=2			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	3	newpage=1			1|4|7|9|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	3	newpage=1			1|1|1|2|2|2|3|3|4|4|4|5
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	3	newpage=2			1|3|4|6|7|9|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	3	newpage=2			1|1|2|3|3|4|5|5|6|6|7|8
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	3	head=1;newpage=2			1|3|4|6|7|9|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	4	head=1			1|4|7|9|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	4	head=2;keep=1			1|3|4|6|7|9|11
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	4	head=2;keep=1			1|1|2|3|3|4|5|5|6|6|7|7
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	4	newpage=1			1|4|7|9|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	4	head=1;newpage=2			1|3|4|6|7|9|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	4	keep=1;newpage=3			1|3|4|6|7|9|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	4	keep=1;newpage=3			1|1|2|3|3|4|5|5|6|6|7|8
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5	head=1			1|4|7|9
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5	head=1			1|1|1|2|2|2|3|3|4|4|4|4
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5	head=2;keep=1			1|4|7|9|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5	head=2;keep=1			1|1|1|2|2|2|3|3|4|4|4|5
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5	keep=1;newpage=3			1|3|4|6|7|9|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5	keep=1;newpage=3			1|1|2|3|3|4|5|5|6|6|7|8
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	6	head=1			1|4|9
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	6	head=1			1|1|1|2|2|2|2|2|3|3|3|3
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	6	newpage=1			1|4|7|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	6	newpage=1			1|1|1|2|2|2|3|3|3|3|3|4
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	6	newpage=2			1|3|4|6|7|9|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	6	keep=1;newpage=3			1|3|4|6|7|9|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	6	keep=1;newpage=3			1|1|2|3|3|4|5|5|6|6|7|8
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	7				1|7
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	7				1|1|1|1|1|1|2|2|2|2|2|2
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	7	head=1			1|7
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	7	head=2;keep=1			1|4|9
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	7	head=2;keep=1			1|1|1|2|2|2|2|2|3|3|3|3
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	7	head=1;newpage=2			1|3|4|6|7|9|11|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	7	head=1;newpage=2			1|1|2|3|3|4|5|5|6|6|7|8
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	10	head=1			1|9
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	10	head=2;keep=1			1|9
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	10	head=1;newpage=2			1|3|4|6|7|9|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	10	keep=1;newpage=3			1|3|4|6|7|9|11|12
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	50				1
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	50	keep=0			1
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	50	keep=0			1|1|1|1|1|1|1|1|1|1|1|1
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	50	newpage=1;keep=0			1|4|7|12
+report.page.breaks	D|S2|D|S2|S1|G	1				1|2|3|4|5|6
+report.page.numbers	D|S2|D|S2|S1|G	1				1|2|3|4|5|6
+report.page.breaks	D|S2|D|S2|S1|G	1	keep=0			1|2|3|4|5|6
+report.page.numbers	D|S2|D|S2|S1|G	1	keep=0			1|2|3|4|5|6
+report.page.breaks	D|S2|D|S2|S1|G	1	newpage=1			1|2|3|4|5|6
+report.page.breaks	D|S2|D|S2|S1|G	1	newpage=2			1|2|3|4|5|6
+report.page.breaks	D|S2|D|S2|S1|G	1	head=1;newpage=2			!INVALID@head
+report.page.breaks	D|S2|D|S2|S1|G	1	keep=1;newpage=3			1|2|3|4|5|6
+report.page.breaks	D|S2|D|S2|S1|G	2				1|3|5
+report.page.breaks	D|S2|D|S2|S1|G	2	keep=0			1|3|5
+report.page.numbers	D|S2|D|S2|S1|G	2	keep=0			1|1|2|2|3|3
+report.page.breaks	D|S2|D|S2|S1|G	2	keep=1;newpage=3			1|3|5|6
+report.page.numbers	D|S2|D|S2|S1|G	2	keep=1;newpage=3			1|1|2|2|3|4
+report.page.breaks	D|S2|D|S2|S1|G	3	newpage=1			1|3|6
+report.page.numbers	D|S2|D|S2|S1|G	3	newpage=1			1|1|2|2|2|3
+report.page.breaks	D|S2|D|S2|S1|G	3	newpage=2			1|3|5|6
+report.page.breaks	D|S2|D|S2|S1|G	4				1|3
+report.page.breaks	D|S2|D|S2|S1|G	4	keep=0			1|5
+report.page.breaks	D|S2|D|S2|S1|G	4	head=1			1|3|6
+report.page.numbers	D|S2|D|S2|S1|G	4	head=1			1|1|2|2|2|3
+report.page.breaks	D|S2|D|S2|S1|G	5	keep=0			1|6
+report.page.breaks	D|S2|D|S2|S1|G	5	head=1			1|3
+report.page.numbers	D|S2|D|S2|S1|G	5	head=1			1|1|2|2|2|2
+report.page.breaks	D|S2|D|S2|S1|G	5	newpage=2			1|3|5|6
+report.page.breaks	D|S2|D|S2|S1|G	5	head=1;newpage=2			1|3|5|6
+report.page.breaks	D|S2|D|S2|S1|G	6	keep=0			1
+report.page.numbers	D|S2|D|S2|S1|G	6	keep=0			1|1|1|1|1|1
+report.page.breaks	D|S2|D|S2|S1|G	6	head=1			1|3
+report.page.breaks	D|S2|D|S2|S1|G	6	newpage=1			1|6
+report.page.breaks	D|S2|D|S2|S1|G	6	keep=1;newpage=3			1|3|5|6
+report.page.numbers	D|S2|D|S2|S1|G	6	keep=1;newpage=3			1|1|2|2|3|4
+report.page.breaks	D|S2|D|S2|S1|G	7	head=1			1
+report.page.breaks	D|S2|D|S2|S1|G	7	head=1;newpage=2			1|3|5|6
+report.page.numbers	D|S2|D|S2|S1|G	7	head=1;newpage=2			1|1|2|2|3|4
+report.page.breaks	D|S2|D|S2|S1|G	10	head=2;keep=1			1
+report.page.breaks	D|S2|D|S2|S1|G	10	newpage=2			1|3|5|6
+report.page.numbers	D|S2|D|S2|S1|G	10	newpage=2			1|1|2|2|3|4
+report.page.breaks	D|S2|D|S2|S1|G	50				1
+report.page.numbers	D|S2|D|S2|S1|G	50				1|1|1|1|1|1
+report.page.breaks	D|S2|D|S2|S1|G	50	keep=0			1
+report.page.breaks	D|S2|D|S2|S1|G	50	head=2;keep=1			1
+report.page.breaks	D|S2|D|S2|S1|G	50	newpage=2			1|3|5|6
+report.page.numbers	D|S2|D|S2|S1|G	50	newpage=2			1|1|2|2|3|4
+report.page.breaks	D|S2|D|S2|S1|G	50	newpage=1;keep=0			1|6
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	1				1|2|3|4|5|6|7|8|9|10
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	2	newpage=1			1|2|4|6|7|9|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	2	newpage=1			1|2|2|3|3|4|5|5|6|7
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	2	keep=1;newpage=3			1|2|4|6|7|9|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	2	keep=1;newpage=3			1|2|2|3|3|4|5|5|6|7
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	3	keep=0			1|4|7|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	3	keep=0			1|1|1|2|2|2|3|3|3|4
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	3	head=1			1|2|4|6|7|9
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	3	head=1			1|2|2|3|3|4|5|5|6|6
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	3	newpage=1			1|4|7|10
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	3	newpage=1;keep=0			1|4|7|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	3	newpage=1;keep=0			1|1|1|2|2|2|3|3|3|4
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	3	keep=1;newpage=3			1|4|6|7|9|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	3	keep=1;newpage=3			1|1|1|2|2|3|4|4|5|6
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	4	keep=0			1|5|9
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	4	newpage=1;keep=0			1|5|7|10
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	4	head=1;newpage=2			1|4|6|7|9|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	4	head=1;newpage=2			1|1|1|2|2|3|4|4|5|6
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	5				1|4|7
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	5	newpage=1			1|4|7|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	5	newpage=1			1|1|1|2|2|2|3|3|3|4
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	6	head=1			1|4|7
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	6	head=2;keep=1			1|4|7
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	6	head=2;keep=1			1|1|1|2|2|2|3|3|3|3
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	6	newpage=1;keep=0			1|7|10
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	7	newpage=1;keep=0			1|7|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	7	newpage=1;keep=0			1|1|1|1|1|1|2|2|2|3
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	10				1
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	10	keep=0			1
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	10	head=1			1|7
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	10	head=1			1|1|1|1|1|1|2|2|2|2
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	10	newpage=1			1|7|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	10	newpage=1			1|1|1|1|1|1|2|2|2|3
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	10	keep=1;newpage=3			1|4|6|7|9|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	10	keep=1;newpage=3			1|1|1|2|2|3|4|4|5|6
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	50	head=1			1
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	50	head=1			1|1|1|1|1|1|1|1|1|1
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	50	newpage=2			1|4|6|7|9|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	50	newpage=2			1|1|1|2|2|3|4|4|5|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	1	head=1			!INVALID@head
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	2				1|3|5|6|8|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	2				1|1|2|2|3|4|4|5|6|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	2	head=1			1|2|3|4|5|6|7|8|9|10
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	2	head=2;keep=1			!INVALID@head
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	3	head=1			1|3|5|6|8|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	3	head=2;keep=1			1|2|3|4|5|6|7|8|9|10
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	3	head=1;newpage=2			1|3|5|6|8|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	3	head=1;newpage=2			1|1|2|2|3|4|4|5|6|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	3	keep=1;newpage=3			1|3|5|8|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	3	keep=1;newpage=3			1|1|2|2|3|3|3|4|5|5
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	4	keep=1;newpage=3			1|5|8|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	5	keep=0			1|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	5	newpage=1			1|6|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	5	newpage=2			1|5|8|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	5	newpage=2			1|1|1|1|2|2|2|3|4|4
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	5	head=1;newpage=2			1|5|8|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	6				1|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	6	keep=0			1|7
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	6	keep=0			1|1|1|1|1|1|2|2|2|2
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	6	head=2;keep=1			1|5|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	6	head=2;keep=1			1|1|1|1|2|2|2|2|3|3
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	6	newpage=1			1|6|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	6	newpage=1			1|1|1|1|1|2|2|2|3|3
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	6	head=1;newpage=2			1|5|8|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	7				1|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	7	head=1			1|6
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	7	head=1			1|1|1|1|1|2|2|2|2|2
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	7	head=2;keep=1			1|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	7	newpage=1			1|6|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	7	keep=1;newpage=3			1|5|8|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	7	keep=1;newpage=3			1|1|1|1|2|2|2|3|4|4
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	10				1
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	10	newpage=1			1|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	10	head=1;newpage=2			1|5|8|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	50	newpage=1			1|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	50	newpage=1;keep=0			1|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	50	newpage=1;keep=0			1|1|1|1|1|1|1|1|2|2
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	50	head=1;newpage=2			1|5|8|9
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	50	keep=1;newpage=3			1|5|8|9
+report.page.breaks	D	1	newpage=1;keep=0			1
+report.page.numbers	D	1	newpage=1;keep=0			1
+report.page.breaks	D	1	head=1;newpage=2			!INVALID@head
+report.page.numbers	D	1	head=1;newpage=2			!INVALID@head
+report.page.breaks	D	2	keep=0			1
+report.page.numbers	D	2	keep=0			1
+report.page.breaks	D	2	head=1;newpage=2			1
+report.page.breaks	D	3				1
+report.page.numbers	D	3				1
+report.page.breaks	D	3	keep=0			1
+report.page.numbers	D	3	keep=0			1
+report.page.breaks	D	3	head=2;keep=1			1
+report.page.numbers	D	3	head=2;keep=1			1
+report.page.breaks	D	4				1
+report.page.breaks	D	4	head=2;keep=1			1
+report.page.breaks	D	4	newpage=1;keep=0			1
+report.page.breaks	D	4	head=1;newpage=2			1
+report.page.numbers	D	4	head=1;newpage=2			1
+report.page.breaks	D	4	keep=1;newpage=3			1
+report.page.breaks	D	5	newpage=1			1
+report.page.numbers	D	5	newpage=1			1
+report.page.breaks	D	5	newpage=1;keep=0			1
+report.page.numbers	D	5	newpage=1;keep=0			1
+report.page.breaks	D	6	keep=0			1
+report.page.breaks	D	6	head=1			1
+report.page.numbers	D	6	head=1			1
+report.page.breaks	D	6	head=2;keep=1			1
+report.page.breaks	D	6	newpage=1;keep=0			1
+report.page.numbers	D	6	newpage=1;keep=0			1
+report.page.breaks	D	6	head=1;newpage=2			1
+report.page.numbers	D	6	head=1;newpage=2			1
+report.page.breaks	D	7				1
+report.page.breaks	D	7	head=1			1
+report.page.numbers	D	7	head=1			1
+report.page.breaks	D	7	head=1;newpage=2			1
+report.page.breaks	D	10				1
+report.page.numbers	D	10				1
+report.page.breaks	D	10	keep=0			1
+report.page.numbers	D	10	keep=0			1
+report.page.breaks	D	10	newpage=1;keep=0			1
+report.page.breaks	D	10	keep=1;newpage=3			1
+report.page.breaks	D	50				1
+report.page.numbers	D	50				1
+report.page.breaks	D	50	keep=0			1
+report.page.numbers	D	50	keep=0			1
+report.page.breaks	D	50	head=1;newpage=2			1
+report.page.breaks	G	1	keep=1;newpage=3			1
+report.page.numbers	G	1	keep=1;newpage=3			1
+report.page.breaks	G	2	keep=0			1
+report.page.breaks	G	2	keep=1;newpage=3			1
+report.page.numbers	G	2	keep=1;newpage=3			1
+report.page.breaks	G	3	head=1			1
+report.page.numbers	G	3	head=1			1
+report.page.breaks	G	3	keep=1;newpage=3			1
+report.page.breaks	G	4				1
+report.page.numbers	G	4				1
+report.page.breaks	G	4	head=2;keep=1			1
+report.page.numbers	G	4	head=2;keep=1			1
+report.page.breaks	G	4	newpage=1			1
+report.page.breaks	G	4	newpage=1;keep=0			1
+report.page.breaks	G	4	head=1;newpage=2			1
+report.page.breaks	G	4	keep=1;newpage=3			1
+report.page.numbers	G	4	keep=1;newpage=3			1
+report.page.breaks	G	5	head=1			1
+report.page.numbers	G	5	head=1			1
+report.page.breaks	G	6	head=2;keep=1			1
+report.page.numbers	G	6	head=2;keep=1			1
+report.page.breaks	G	6	newpage=1			1
+report.page.breaks	G	6	newpage=2			1
+report.page.breaks	G	7	keep=0			1
+report.page.breaks	G	7	head=1			1
+report.page.numbers	G	7	head=1			1
+report.page.breaks	G	7	newpage=1			1
+report.page.numbers	G	7	newpage=1			1
+report.page.breaks	G	7	newpage=2			1
+report.page.numbers	G	7	newpage=2			1
+report.page.breaks	G	7	newpage=1;keep=0			1
+report.page.breaks	G	7	head=1;newpage=2			1
+report.page.numbers	G	7	head=1;newpage=2			1
+report.page.breaks	G	10	keep=0			1
+report.page.numbers	G	10	keep=0			1
+report.page.breaks	G	10	head=1			1
+report.page.numbers	G	10	head=1			1
+report.page.breaks	G	10	head=2;keep=1			1
+report.page.breaks	G	50				1
+report.page.numbers	G	50				1
+report.page.breaks	G	50	head=1			1
+report.page.numbers	G	50	head=1			1
+report.page.breaks	G	50	head=2;keep=1			1
+report.page.breaks	G	50	newpage=1;keep=0			1
+report.page.numbers	G	50	newpage=1;keep=0			1
+report.page.breaks		1				
+report.page.numbers		1				
+report.page.breaks		1	head=2;keep=1			!INVALID@head
+report.page.numbers		1	head=2;keep=1			!INVALID@head
+report.page.breaks		1	newpage=1			
+report.page.numbers		1	newpage=1			
+report.page.breaks		1	newpage=2			
+report.page.breaks		1	newpage=1;keep=0			
+report.page.numbers		1	newpage=1;keep=0			
+report.page.breaks		1	head=1;newpage=2			!INVALID@head
+report.page.breaks		2	head=1			
+report.page.breaks		2	newpage=2			
+report.page.numbers		2	newpage=2			
+report.page.breaks		2	keep=1;newpage=3			
+report.page.breaks		3				
+report.page.breaks		3	newpage=1			
+report.page.numbers		3	newpage=1			
+report.page.breaks		3	newpage=2			
+report.page.numbers		3	newpage=2			
+report.page.breaks		3	head=1;newpage=2			
+report.page.breaks		3	keep=1;newpage=3			
+report.page.numbers		3	keep=1;newpage=3			
+report.page.breaks		4	head=1			
+report.page.numbers		4	head=1			
+report.page.breaks		4	newpage=1;keep=0			
+report.page.breaks		5				
+report.page.breaks		5	newpage=1			
+report.page.breaks		5	newpage=1;keep=0			
+report.page.numbers		5	newpage=1;keep=0			
+report.page.breaks		6	newpage=2			
+report.page.numbers		6	newpage=2			
+report.page.breaks		6	newpage=1;keep=0			
+report.page.numbers		6	newpage=1;keep=0			
+report.page.breaks		7				
+report.page.breaks		7	newpage=2			
+report.page.numbers		7	newpage=2			
+report.page.breaks		10	head=2;keep=1			
+report.page.numbers		10	head=2;keep=1			
+report.page.breaks		10	newpage=1			
+report.page.breaks		10	newpage=1;keep=0			
+report.page.numbers		10	newpage=1;keep=0			
+report.page.breaks		10	head=1;newpage=2			
+report.page.numbers		10	head=1;newpage=2			
+report.page.breaks		50				
+report.page.breaks		50	keep=0			
+report.page.numbers		50	keep=0			
+report.page.breaks		50	head=2;keep=1			
+report.page.numbers		50	head=2;keep=1			
+report.page.breaks		50	newpage=1			
+report.page.numbers		50	newpage=1			
+report.page.breaks		50	head=1;newpage=2			
+report.page.numbers		50	head=1;newpage=2			
+report.page.breaks		50	keep=1;newpage=3			
+report.page.breaks	D|D|D|D|D|D|D	1	keep=0			1|2|3|4|5|6|7
+report.page.breaks	D|D|D|D|D|D|D	1	head=2;keep=1			!INVALID@head
+report.page.numbers	D|D|D|D|D|D|D	1	head=2;keep=1			!INVALID@head
+report.page.breaks	D|D|D|D|D|D|D	1	newpage=1			1|2|3|4|5|6|7
+report.page.numbers	D|D|D|D|D|D|D	1	newpage=1			1|2|3|4|5|6|7
+report.page.breaks	D|D|D|D|D|D|D	1	newpage=2			1|2|3|4|5|6|7
+report.page.breaks	D|D|D|D|D|D|D	1	head=1;newpage=2			!INVALID@head
+report.page.breaks	D|D|D|D|D|D|D	2	head=1			1|2|3|4|5|6|7
+report.page.breaks	D|D|D|D|D|D|D	2	head=2;keep=1			!INVALID@head
+report.page.breaks	D|D|D|D|D|D|D	2	newpage=2			1|3|5|7
+report.page.numbers	D|D|D|D|D|D|D	2	newpage=2			1|1|2|2|3|3|4
+report.page.breaks	D|D|D|D|D|D|D	2	keep=1;newpage=3			1|3|5|7
+report.page.numbers	D|D|D|D|D|D|D	2	keep=1;newpage=3			1|1|2|2|3|3|4
+report.page.breaks	D|D|D|D|D|D|D	3	head=1;newpage=2			1|3|5|7
+report.page.breaks	D|D|D|D|D|D|D	4	keep=0			1|5
+report.page.breaks	D|D|D|D|D|D|D	4	head=1			1|4|7
+report.page.numbers	D|D|D|D|D|D|D	4	head=1			1|1|1|2|2|2|3
+report.page.breaks	D|D|D|D|D|D|D	4	newpage=2			1|5
+report.page.numbers	D|D|D|D|D|D|D	4	newpage=2			1|1|1|1|2|2|2
+report.page.breaks	D|D|D|D|D|D|D	5	head=2;keep=1			1|4|7
+report.page.numbers	D|D|D|D|D|D|D	5	head=2;keep=1			1|1|1|2|2|2|3
+report.page.breaks	D|D|D|D|D|D|D	5	newpage=2			1|6
+report.page.breaks	D|D|D|D|D|D|D	6	newpage=2			1|7
+report.page.numbers	D|D|D|D|D|D|D	6	newpage=2			1|1|1|1|1|1|2
+report.page.breaks	D|D|D|D|D|D|D	6	head=1;newpage=2			1|6
+report.page.breaks	D|D|D|D|D|D|D	7	head=1			1|7
+report.page.numbers	D|D|D|D|D|D|D	7	head=1			1|1|1|1|1|1|2
+report.page.breaks	D|D|D|D|D|D|D	10	newpage=2			1
+report.page.breaks	D|D|D|D|D|D|D	50	keep=0			1
+report.page.breaks	D|D|D|D|D|D|D	50	head=2;keep=1			1
+report.page.numbers	D|D|D|D|D|D|D	50	head=2;keep=1			1|1|1|1|1|1|1
+report.page.breaks	D|D|D|D|D|D|D	50	newpage=1			1
+report.page.breaks	D|S1|D|S1|G	1	newpage=1			1|2|3|4|5
+report.page.breaks	D|S1|D|S1|G	1	newpage=2			1|2|3|4|5
+report.page.numbers	D|S1|D|S1|G	1	newpage=2			1|2|3|4|5
+report.page.breaks	D|S1|D|S1|G	1	keep=1;newpage=3			1|2|3|4|5
+report.page.numbers	D|S1|D|S1|G	1	keep=1;newpage=3			1|2|3|4|5
+report.page.breaks	D|S1|D|S1|G	2	newpage=1			1|3|5
+report.page.numbers	D|S1|D|S1|G	2	newpage=1			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	2	newpage=2			1|3|5
+report.page.breaks	D|S1|D|S1|G	2	head=1;newpage=2			1|2|3|4|5
+report.page.breaks	D|S1|D|S1|G	3				1|3
+report.page.numbers	D|S1|D|S1|G	3				1|1|2|2|2
+report.page.breaks	D|S1|D|S1|G	3	head=1			1|3|5
+report.page.breaks	D|S1|D|S1|G	3	newpage=2			1|3|5
+report.page.breaks	D|S1|D|S1|G	3	head=1;newpage=2			1|3|5
+report.page.numbers	D|S1|D|S1|G	3	head=1;newpage=2			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	3	keep=1;newpage=3			1|3|5
+report.page.numbers	D|S1|D|S1|G	3	keep=1;newpage=3			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	4	head=2;keep=1			1|3|5
+report.page.numbers	D|S1|D|S1|G	4	head=2;keep=1			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	4	newpage=1;keep=0			1|3|5
+report.page.breaks	D|S1|D|S1|G	5	newpage=2			1|3|5
+report.page.numbers	D|S1|D|S1|G	5	newpage=2			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	5	head=1;newpage=2			1|3|5
+report.page.breaks	D|S1|D|S1|G	5	keep=1;newpage=3			1|3|5
+report.page.breaks	D|S1|D|S1|G	6	head=1			1
+report.page.numbers	D|S1|D|S1|G	6	head=1			1|1|1|1|1
+report.page.breaks	D|S1|D|S1|G	6	newpage=1			1|3|5
+report.page.breaks	D|S1|D|S1|G	6	keep=1;newpage=3			1|3|5
+report.page.numbers	D|S1|D|S1|G	6	keep=1;newpage=3			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	7				1
+report.page.numbers	D|S1|D|S1|G	7				1|1|1|1|1
+report.page.breaks	D|S1|D|S1|G	7	keep=0			1
+report.page.breaks	D|S1|D|S1|G	7	head=1			1
+report.page.numbers	D|S1|D|S1|G	7	head=1			1|1|1|1|1
+report.page.breaks	D|S1|D|S1|G	7	head=2;keep=1			1
+report.page.numbers	D|S1|D|S1|G	7	head=2;keep=1			1|1|1|1|1
+report.page.breaks	D|S1|D|S1|G	7	newpage=1			1|3|5
+report.page.breaks	D|S1|D|S1|G	10				1
+report.page.breaks	D|S1|D|S1|G	10	head=1			1
+report.page.breaks	D|S1|D|S1|G	10	newpage=1			1|3|5
+report.page.breaks	D|S1|D|S1|G	10	newpage=2			1|3|5
+report.page.numbers	D|S1|D|S1|G	10	newpage=2			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	50	keep=0			1
+report.page.breaks	D|S1|D|S1|G	50	head=2;keep=1			1
+report.page.numbers	D|S1|D|S1|G	50	head=2;keep=1			1|1|1|1|1
+report.page.breaks	D|S1|D|S1|G	50	newpage=2			1|3|5
+report.page.numbers	D|S1|D|S1|G	50	newpage=2			1|1|2|2|3
+report.page.breaks	D|S1|D|S1|G	50	head=1;newpage=2			1|3|5
+report.page.numbers	D|S1|D|S1|G	50	head=1;newpage=2			1|1|2|2|3
+report.page.breaks	D|D|S2|S2|S1|G	1	keep=0			1|2|3|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	1	head=2;keep=1			!INVALID@head
+report.page.breaks	D|D|S2|S2|S1|G	1	newpage=1;keep=0			1|2|3|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	1	keep=1;newpage=3			1|2|3|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	2	head=1			1|2|3|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	2	newpage=1			1|2|4|6
+report.page.breaks	D|D|S2|S2|S1|G	2	newpage=2			1|2|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	2	head=1;newpage=2			1|2|3|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	3	keep=0			1|4
+report.page.breaks	D|D|S2|S2|S1|G	3	head=2;keep=1			1|2|3|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	3	head=1;newpage=2			1|2|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	4	keep=0			1|5
+report.page.breaks	D|D|S2|S2|S1|G	4	head=2;keep=1			1|2|4|6
+report.page.numbers	D|D|S2|S2|S1|G	4	head=2;keep=1			1|2|2|3|3|4
+report.page.breaks	D|D|S2|S2|S1|G	4	head=1;newpage=2			1|4|5|6
+report.page.numbers	D|D|S2|S2|S1|G	4	head=1;newpage=2			1|1|1|2|3|4
+report.page.breaks	D|D|S2|S2|S1|G	5	keep=0			1|6
+report.page.breaks	D|D|S2|S2|S1|G	5	head=2;keep=1			1|2|5
+report.page.numbers	D|D|S2|S2|S1|G	5	head=2;keep=1			1|2|2|2|3|3
+report.page.breaks	D|D|S2|S2|S1|G	5	newpage=1			1|6
+report.page.breaks	D|D|S2|S2|S1|G	5	head=1;newpage=2			1|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	6	head=2;keep=1			1|2|6
+report.page.numbers	D|D|S2|S2|S1|G	6	head=2;keep=1			1|2|2|2|2|3
+report.page.breaks	D|D|S2|S2|S1|G	6	newpage=1			1|6
+report.page.breaks	D|D|S2|S2|S1|G	6	newpage=1;keep=0			1|6
+report.page.breaks	D|D|S2|S2|S1|G	6	head=1;newpage=2			1|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	7				1
+report.page.breaks	D|D|S2|S2|S1|G	7	keep=0			1
+report.page.numbers	D|D|S2|S2|S1|G	7	keep=0			1|1|1|1|1|1
+report.page.breaks	D|D|S2|S2|S1|G	7	newpage=1			1|6
+report.page.breaks	D|D|S2|S2|S1|G	10	keep=0			1
+report.page.breaks	D|D|S2|S2|S1|G	10	head=1			1
+report.page.numbers	D|D|S2|S2|S1|G	10	head=1			1|1|1|1|1|1
+report.page.breaks	D|D|S2|S2|S1|G	10	newpage=2			1|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	10	head=1;newpage=2			1|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	10	keep=1;newpage=3			1|4|5|6
+report.page.breaks	D|D|S2|S2|S1|G	50	newpage=1			1|6
+report.page.numbers	D|D|S2|S2|S1|G	50	newpage=1			1|1|1|1|1|2
+report.page.breaks	D|D|S2|S2|S1|G	50	head=1;newpage=2			1|4|5|6
+report.page.breaks	S1|S1|S1|S1	1	keep=0			1|2|3|4
+report.page.numbers	S1|S1|S1|S1	1	keep=0			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	1	head=1			!INVALID@head
+report.page.numbers	S1|S1|S1|S1	1	head=1			!INVALID@head
+report.page.breaks	S1|S1|S1|S1	1	newpage=1;keep=0			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	1	keep=1;newpage=3			1|2|3|4
+report.page.numbers	S1|S1|S1|S1	1	keep=1;newpage=3			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	2	head=1			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	2	newpage=1;keep=0			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	2	keep=1;newpage=3			1|2|3|4
+report.page.numbers	S1|S1|S1|S1	2	keep=1;newpage=3			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	3				1|4
+report.page.numbers	S1|S1|S1|S1	3				1|1|1|2
+report.page.breaks	S1|S1|S1|S1	4				1
+report.page.numbers	S1|S1|S1|S1	4				1|1|1|1
+report.page.breaks	S1|S1|S1|S1	4	keep=0			1
+report.page.numbers	S1|S1|S1|S1	4	keep=0			1|1|1|1
+report.page.breaks	S1|S1|S1|S1	4	newpage=1			1|2|3|4
+report.page.numbers	S1|S1|S1|S1	4	newpage=1			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	4	newpage=2			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	4	keep=1;newpage=3			1|2|3|4
+report.page.numbers	S1|S1|S1|S1	4	keep=1;newpage=3			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	5	keep=1;newpage=3			1|2|3|4
+report.page.numbers	S1|S1|S1|S1	5	keep=1;newpage=3			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	6	newpage=2			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	6	newpage=1;keep=0			1|2|3|4
+report.page.numbers	S1|S1|S1|S1	6	newpage=1;keep=0			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	6	keep=1;newpage=3			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	7	keep=0			1
+report.page.numbers	S1|S1|S1|S1	7	keep=0			1|1|1|1
+report.page.breaks	S1|S1|S1|S1	7	head=2;keep=1			1
+report.page.breaks	S1|S1|S1|S1	7	newpage=1			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	10	keep=0			1
+report.page.numbers	S1|S1|S1|S1	10	keep=0			1|1|1|1
+report.page.breaks	S1|S1|S1|S1	10	head=1			1
+report.page.numbers	S1|S1|S1|S1	10	head=1			1|1|1|1
+report.page.breaks	S1|S1|S1|S1	10	newpage=1;keep=0			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	10	head=1;newpage=2			1|2|3|4
+report.page.breaks	S1|S1|S1|S1	50				1
+report.page.breaks	S1|S1|S1|S1	50	newpage=1			1|2|3|4
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	1	head=1			!INVALID@head
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	1	head=1			!INVALID@head
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	1	head=2;keep=1			!INVALID@head
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	1	newpage=1			1|2|3|4|5|6|7|8|9|10|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	1	newpage=1			1|2|3|4|5|6|7|8|9|10|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	1	newpage=2			1|2|3|4|5|6|7|8|9|10|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	1	newpage=1;keep=0			1|2|3|4|5|6|7|8|9|10|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	1	newpage=1;keep=0			1|2|3|4|5|6|7|8|9|10|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	1	head=1;newpage=2			!INVALID@head
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	1	head=1;newpage=2			!INVALID@head
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	1	keep=1;newpage=3			1|2|3|4|5|6|7|8|9|10|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	2				1|3|4|6|8|9|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	2				1|1|2|3|3|4|4|5|6|6|7
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	2	head=1			1|2|3|4|5|6|7|8|9|10|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	2	newpage=1			1|3|4|6|8|9|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	2	newpage=1;keep=0			1|3|5|6|8|10|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	2	keep=1;newpage=3			1|3|4|6|8|9|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	3	keep=0			1|4|7|10
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	3	keep=0			1|1|1|2|2|2|3|3|3|4|4
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	3	head=1;newpage=2			1|3|4|6|8|9|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	3	head=1;newpage=2			1|1|2|3|3|4|4|5|6|6|7
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	4	head=1			1|4|7|9
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	5				1|6|9
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	6	head=1			1|6|9
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	6	head=2;keep=1			1|4|8
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	6	head=2;keep=1			1|1|1|2|2|2|2|3|3|3|3
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	6	newpage=1			1|6|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	6	newpage=1			1|1|1|1|1|2|2|2|2|2|3
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	6	newpage=1;keep=0			1|6|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	6	head=1;newpage=2			1|6|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	6	keep=1;newpage=3			1|6|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	6	keep=1;newpage=3			1|1|1|1|1|2|2|2|2|2|3
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	7				1|8
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	10	keep=0			1|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	10	keep=0			1|1|1|1|1|1|1|1|1|1|2
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	10	newpage=2			1|6|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	50				1
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	50				1|1|1|1|1|1|1|1|1|1|1
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	50	head=1			1
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	50	head=1			1|1|1|1|1|1|1|1|1|1|1
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	50	newpage=1			1|6|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	50	newpage=1			1|1|1|1|1|2|2|2|2|2|3
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	50	head=1;newpage=2			1|6|11
+report.page.breaks	D|D|D|D|S1|D|D|D|D|S1|G	50	keep=1;newpage=3			1|6|11
+report.page.numbers	D|D|D|D|S1|D|D|D|D|S1|G	50	keep=1;newpage=3			1|1|1|1|1|2|2|2|2|2|3
+report.page.breaks	D|D|D|S3|S2|S1|G	1				1|2|3|4|5|6|7
+report.page.numbers	D|D|D|S3|S2|S1|G	1				1|2|3|4|5|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	1	newpage=1			1|2|3|4|5|6|7
+report.page.numbers	D|D|D|S3|S2|S1|G	1	newpage=1			1|2|3|4|5|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	1	newpage=2			1|2|3|4|5|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	2	keep=0			1|3|5|7
+report.page.breaks	D|D|D|S3|S2|S1|G	2	head=2;keep=1			!INVALID@head
+report.page.numbers	D|D|D|S3|S2|S1|G	2	head=2;keep=1			!INVALID@head
+report.page.breaks	D|D|D|S3|S2|S1|G	2	keep=1;newpage=3			1|3|5|6|7
+report.page.numbers	D|D|D|S3|S2|S1|G	2	keep=1;newpage=3			1|1|2|2|3|4|5
+report.page.breaks	D|D|D|S3|S2|S1|G	3	newpage=1			1|3|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	3	head=1;newpage=2			1|3|5|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	4	head=1			1|3|6
+report.page.numbers	D|D|D|S3|S2|S1|G	4	head=1			1|1|2|2|2|3|3
+report.page.breaks	D|D|D|S3|S2|S1|G	4	newpage=2			1|3|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	5	newpage=2			1|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	5	keep=1;newpage=3			1|5|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	6	keep=1;newpage=3			1|5|6|7
+report.page.breaks	D|D|D|S3|S2|S1|G	7	keep=0			1
+report.page.breaks	D|D|D|S3|S2|S1|G	7	head=2;keep=1			1|3
+report.page.breaks	D|D|D|S3|S2|S1|G	7	newpage=1			1|7
+report.page.numbers	D|D|D|S3|S2|S1|G	7	newpage=1			1|1|1|1|1|1|2
+report.page.breaks	D|D|D|S3|S2|S1|G	7	newpage=2			1|6|7
+report.page.numbers	D|D|D|S3|S2|S1|G	7	newpage=2			1|1|1|1|1|2|3
+report.page.breaks	D|D|D|S3|S2|S1|G	7	head=1;newpage=2			1|6|7
+report.page.numbers	D|D|D|S3|S2|S1|G	7	head=1;newpage=2			1|1|1|1|1|2|3
+report.page.breaks	D|D|D|S3|S2|S1|G	10	keep=0			1
+report.page.numbers	D|D|D|S3|S2|S1|G	10	keep=0			1|1|1|1|1|1|1
+report.page.breaks	D|D|D|S3|S2|S1|G	10	head=2;keep=1			1
+report.page.breaks	D|D|D|S3|S2|S1|G	10	newpage=1;keep=0			1|7
+report.page.breaks	D|D|D|S3|S2|S1|G	10	head=1;newpage=2			1|6|7
+report.page.numbers	D|D|D|S3|S2|S1|G	10	head=1;newpage=2			1|1|1|1|1|2|3
+report.page.breaks	D|D|D|S3|S2|S1|G	50	head=1			1
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	1	keep=1;newpage=3			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	2	keep=0			1|3|5|7|9|11
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	2	keep=0			1|1|2|2|3|3|4|4|5|5|6|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	2	head=1			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	2	newpage=1			1|2|4|5|7|8|9|11|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	keep=0			1|4|7|10
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	newpage=1			1|4|5|8|9|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	newpage=2			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	newpage=2			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	newpage=1;keep=0			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	newpage=1;keep=0			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	keep=1;newpage=3			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	3	keep=1;newpage=3			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	4	keep=0			1|5|9
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	4	keep=0			1|1|1|1|2|2|2|2|3|3|3|3
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	4	newpage=2			1|4|7|8|11|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	4	newpage=1;keep=0			1|5|8|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	4	newpage=1;keep=0			1|1|1|1|2|2|2|3|3|3|3|4
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	4	keep=1;newpage=3			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	4	keep=1;newpage=3			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	5	head=1			1|5|9
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	5	head=1			1|1|1|1|2|2|2|2|3|3|3|3
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	5	newpage=1;keep=0			1|6|8|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	5	newpage=1;keep=0			1|1|1|1|1|2|2|3|3|3|3|4
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	5	head=1;newpage=2			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	5	head=1;newpage=2			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	6	newpage=2			1|4|7|8|11|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7				1|8
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7				1|1|1|1|1|1|1|2|2|2|2|2
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	head=1			1|5|9
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	head=1			1|1|1|1|2|2|2|2|3|3|3|3
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	head=2;keep=1			1|5|9
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	newpage=2			1|4|7|8|11|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	newpage=1;keep=0			1|8|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	head=1;newpage=2			1|4|7|8|11|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	keep=1;newpage=3			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	7	keep=1;newpage=3			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	10	head=2;keep=1			1|9
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	10	head=2;keep=1			1|1|1|1|1|1|1|1|2|2|2|2
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	10	newpage=1;keep=0			1|8|12
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	10	head=1;newpage=2			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	10	head=1;newpage=2			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	50				1
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	50				1|1|1|1|1|1|1|1|1|1|1|1
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	50	newpage=2			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	50	newpage=2			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	50	head=1;newpage=2			1|4|7|8|11|12
+report.page.numbers	D|D|S2|D|D|S2|S1|D|D|S2|S1|G	50	head=1;newpage=2			1|1|1|2|2|2|3|4|4|4|5|6
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	2				1|2|4|6|8|10|12|13|15
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	2				1|2|2|3|3|4|4|5|5|6|6|7|8|8|9|9
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	3	newpage=1			1|1|1|2|2|2|3|3|3|4|4|4|5|5|5|6
+report.page.breaks	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5				1|4|8|13
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5				1|1|1|2|2|2|2|3|3|3|3|3|4|4|4|4
+report.page.numbers	D|D|S2|D|S2|S1|D|D|S2|D|S2|S1|D|S2|S1|G	5	newpage=1			1|1|1|2|2|2|3|3|3|4|4|4|5|5|5|6
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2				1|3|4|6|7|9|11
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2				1|1|2|3|3|4|5|5|6|6|7|7
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	2	newpage=1			1|1|2|3|3|4|5|5|6|6|7|8
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	3				1|4|7|9|12
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	3				1|1|1|2|2|2|3|3|4|4|4|5
+report.page.breaks	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5				1|4|9
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5				1|1|1|2|2|2|2|2|3|3|3|3
+report.page.numbers	D|S2|S1|D|S2|S1|D|S2|D|S2|S1|G	5	newpage=1			1|1|1|2|2|2|3|3|3|3|3|4
+report.page.numbers	D|S2|D|S2|S1|G	2				1|1|2|2|3|3
+report.page.numbers	D|S2|D|S2|S1|G	2	newpage=1			1|1|2|2|3|4
+report.page.breaks	D|S2|D|S2|S1|G	3				1|3|6
+report.page.numbers	D|S2|D|S2|S1|G	3				1|1|2|2|2|3
+report.page.breaks	D|S2|D|S2|S1|G	5				1|3
+report.page.numbers	D|S2|D|S2|S1|G	5				1|1|2|2|2|2
+report.page.numbers	D|S2|D|S2|S1|G	5	newpage=1			1|1|1|1|1|2
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	2				1|2|4|6|7|9
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	2				1|2|2|3|3|4|5|5|6|6
+report.page.breaks	D|D|S2|D|S2|S1|D|S2|S1|G	3				1|4|7|10
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	3				1|1|1|2|2|2|3|3|3|4
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	3	newpage=1			1|1|1|2|2|2|3|3|3|4
+report.page.numbers	D|D|S2|D|S2|S1|D|S2|S1|G	5				1|1|1|2|2|2|3|3|3|3
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	2	newpage=1			1|1|2|2|3|4|4|5|6|6
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	3				1|3|6|9
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	3				1|1|2|2|2|3|3|3|4|4
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	3	newpage=1			1|1|2|2|2|3|3|3|4|4
+report.page.breaks	D|D|D|S2|D|D|S2|S1|D|G	5				1|6
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	5				1|1|1|1|1|2|2|2|2|2
+report.page.numbers	D|D|D|S2|D|D|S2|S1|D|G	5	newpage=1			1|1|1|1|1|2|2|2|3|3
+report.page.breaks	D	2				1
+report.page.numbers	D	2				1
+report.page.numbers	D	2	newpage=1			1
+report.page.numbers	D	3	newpage=1			1
+report.page.breaks	D	5				1
+report.page.numbers	D	5				1
+report.page.breaks	G	2				1
+report.page.numbers	G	2				1
+report.page.numbers	G	2	newpage=1			1
+report.page.breaks	G	3				1
+report.page.numbers	G	3				1
+report.page.numbers	G	3	newpage=1			1
+report.page.breaks	G	5				1
+report.page.numbers	G	5				1
+report.page.numbers	G	5	newpage=1			1
+report.page.breaks		2				
+report.page.numbers		2				
+report.page.numbers		2	newpage=1			
+report.page.numbers		3				
+report.page.numbers		5				
+report.page.numbers		5	newpage=1			
+report.page.breaks	D|D	0				!INVALID
+report.page.numbers	D|D	0				!INVALID
+report.page.breaks	D|D	-1				!INVALID
+report.page.numbers	D|D	-1				!INVALID
+report.page.breaks	D|D	a				!PROTOCOL
+report.page.numbers	D|D	a				!PROTOCOL
+report.page.breaks	D|D					!PROTOCOL
+report.page.numbers	D|D					!PROTOCOL
+report.page.breaks	D|D	1001				!RANGE
+report.page.numbers	D|D	1001				!RANGE
+report.page.breaks	D|D	1.5				!PROTOCOL
+report.page.numbers	D|D	1.5				!PROTOCOL
+report.page.breaks	X	3				!INVALID
+report.page.breaks	D|X	3				!INVALID
+report.page.breaks	d	3				!INVALID
+report.page.breaks	S0	3				!INVALID
+report.page.breaks	S9	3				!INVALID
+report.page.breaks	S	3				!INVALID
+report.page.breaks	S12	3				!INVALID
+report.page.breaks	D||D	3				!INVALID
+report.page.breaks	|	3				!INVALID
+report.page.breaks	D|S1|	3				!INVALID
+report.page.breaks	g	3				!INVALID
+report.page.breaks	 D	3				!INVALID
+report.page.breaks	D|D|D|D	3	head=3			!INVALID@head
+report.page.breaks	D|D|D|D	3	head=5			!INVALID@head
+report.page.breaks	D|D|D|D	3	head=-1			!INVALID@head
+report.page.breaks	D|D|D|D	3	head=a			!INVALID@head
+report.page.breaks	D|D|D|D	3	keep=2			!INVALID@keep
+report.page.breaks	D|D|D|D	3	newpage=9			!INVALID@newpage
+report.page.breaks	D|D|D|D	3	newpage=-1			!INVALID@newpage
+report.page.breaks	D|D|D|D	3	x=1			!INVALID@x
+report.page.breaks	D|D|D|D	3	head=1000			!INVALID@head
+report.page.breaks	D|D|D|D	3	head=999			!INVALID@head
+report.page.breaks	D|D|D|D	3	keep			!INVALID@spec
+report.page.breaks	D|D|D|D	3	head=1;head=1			!INVALID@head
+report.page.breaks	D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D	1000				1|1001
+report.page.breaks	D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D	1000				1|1001
+report.page.breaks	D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D|D	1000				1
+report.page.carry	100|200|300||400|500|600|700	1|1|1|1|2|2|2|2				1|0|600|600;2|600|2200|2800
+report.page.carry	100|200|300||400|500|600|700	1|1|2|2|3|3|4|4				1|0|300|300;2|300|300|600;3|600|900|1500;4|1500|1300|2800
+report.page.carry	100|200|300||400|500|600|700	1|1|1|1|1|1|1|1				1|0|2800|2800
+report.page.carry	100|200|300||400|500|600|700	1|2|3|4|5|6|7|8				1|0|100|100;2|100|200|300;3|300|300|600;4|600|0|600;5|600|400|1000;6|1000|500|1500;7|1500|600|2100;8|2100|700|2800
+report.page.carry	100|200|300||400|500|600|700	1|1|2|2|2|3|3|3				1|0|300|300;2|300|700|1000;3|1000|1800|2800
+report.page.carry						
+report.page.carry	5	1				1|0|5|5
+report.page.carry	1.5|2.25|-1	1|1|2				1|0.00|3.75|3.75;2|3.75|-1.00|2.75
+report.page.carry	||	1|1|2				1|0|0|0;2|0|0|0
+report.page.carry	0	1				1|0|0|0
+report.page.carry	-5|5	1|2				1|0|-5|-5;2|-5|5|0
+report.page.carry	999999999999999|999999999999999	1|2				1|0|999999999999999|999999999999999;2|999999999999999|999999999999999|1999999999999998
+report.page.carry	9007199254740993|1	1|1				!RANGE
+report.page.carry	1|1|1|1	1|1|3|3				!INVALID
+report.page.carry	1|1	2|2				!INVALID
+report.page.carry	1|1	1|1|1				!INVALID
+report.page.carry	1|2	1				!INVALID
+report.page.carry	a|1	1|1				!INVALID
+report.page.carry	1|2	1|x				!PROTOCOL
+report.page.carry	1|2	0|1				!INVALID
+report.page.carry	1|2	1|3				!INVALID
+report.page.carry	1|2	2|1				!INVALID
+report.page.carry	1|2	1|-1				!INVALID
+report.page.carry	1|2	01|01				1|0|3|3
+report.page.carry	99999999999999|0.1|1	1|1|2				1|0.0|99999999999999.1|99999999999999.1;2|99999999999999.1|1.0|100000000000000.1
+report.page.breaks	S1|D|S2|S1|D|D|D|D|D	1	newpage=2			1|2|3|4|5|6|7|8|9
+report.page.numbers	S1|D|S2|S1|D|D|D|D|D	7	keep=0			1|1|1|1|1|1|1|2|2
+report.page.breaks	D|D|D|D|D|D|S3|G|D|S3|D|D|D|D|D|D|S3|D|D|G	4	newpage=1;keep=0			1|5|9|13|17
+report.page.numbers	D|D|D|D|D|D|S3|G|D|S3|D|D|D|D|D|D|S3|D|D|G	3	keep=0			1|1|1|2|2|2|3|3|3|4|4|4|5|5|5|6|6|6|7|7
+report.page.breaks	D|D|S2|D|D|D|D|D|D|S2|G|S2|S2|S2|D|S1|D	1	newpage=2			1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17
+report.page.numbers	D|D|S2|D|D|D|D|D|D|S2|G|S2|S2|S2|D|S1|D	2	head=2;keep=1			!INVALID@head
+report.page.breaks	D|D|D|D|D|D|D|D|D|D|D|D	2	head=1			1|2|3|4|5|6|7|8|9|10|11|12
+report.page.numbers	D|D|D|D|D|D|D|D|D|D|D|D	8	keep=0			1|1|1|1|1|1|1|1|2|2|2|2
+report.page.breaks	D|D|S1|D|D|D|D|D|G|D|D|D|G|D|D	7	head=2;keep=1			1|6|11
+report.page.numbers	D|D|S1|D|D|D|D|D|G|D|D|D|G|D|D	2	newpage=1			1|2|2|3|3|4|4|5|5|6|6|7|7|8|8
+report.page.breaks	D|D|D|D|D	5	newpage=1			1
+report.page.numbers	D|D|D|D|D	7	head=1;newpage=2			1|1|1|1|1
+report.page.breaks	D|D|S2|D|D|D	8	head=1			1
+report.page.numbers	D|D|S2|D|D|D	4	head=1			1|1|1|2|2|2
+report.page.breaks	D|D|D|D|D|S1|D|D|D|D|D|S2|D|D|S2|D|S3|D|D|D|D|D	3	head=2;keep=1			1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22
+report.page.numbers	D|D|D|D|D|S1|D|D|D|D|D|S2|D|D|S2|D|S3|D|D|D|D|D	3	keep=1;newpage=3			1|1|1|2|2|2|3|3|3|4|4|4|5|5|5|6|6|7|7|7|8|8
+report.page.breaks	S3|S1|S2|D	5	newpage=1			1|3
+report.page.numbers	S3|S1|S2|D	5	keep=0			1|1|1|1
+report.page.breaks	D|D|G|D|D|D|D|D|D	2	newpage=2			1|2|4|6|8
+report.page.numbers	D|D|G|D|D|D|D|D|D	7	head=2;keep=1			1|1|1|1|1|2|2|2|2
+report.page.breaks	D|S3|D|S1|D|D|D|D|D|D|D|D|D|D|D|D|S3|D|S1|S2	4	keep=1;newpage=3			1|3|5|9|13|16|18|20
+report.page.numbers	D|S3|D|S1|D|D|D|D|D|D|D|D|D|D|D|D|S3|D|S1|S2	4				1|1|1|1|2|2|2|2|3|3|3|3|4|4|4|5|5|6|6|6
+report.page.breaks	D|D	1	head=1;newpage=2			!INVALID@head
+report.page.numbers	D|D	4	newpage=1;keep=0			1|1
+report.page.breaks	D|G|D|D|D|S3|D|S2|D|D|D|S1|D|D|D|D|S3|S3|D|D|S1|G|D|D|D	6				1|7|13|19|25
+report.page.numbers	D|G|D|D|D|S3|D|S2|D|D|D|S1|D|D|D|D|S3|S3|D|D|S1|G|D|D|D	3	newpage=1;keep=0			1|1|1|2|2|2|3|3|3|4|4|4|5|5|5|6|6|6|7|7|7|8|8|8|9
+report.page.breaks	G|D|D|D|D|S1|D|D|D|D|D|S2|D|D|D|D|D|D|D|S2|D|D|S1	5	head=2;keep=1			1|4|7|10|13|16|19|22
+report.page.numbers	G|D|D|D|D|S1|D|D|D|D|D|S2|D|D|D|D|D|D|D|S2|D|D|S1	6	head=1;newpage=2			1|1|1|1|2|2|3|3|3|3|4|4|5|5|5|5|5|6|6|6|7|7|7
+report.page.carry	999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999|-999999999999999	1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1				1|0|0|0

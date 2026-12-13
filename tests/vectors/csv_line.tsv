@@ -1,0 +1,1253 @@
+# CSV・TSV・Excel のセル番地（docs/csv-design.md）の正解表。項目の書き方（Excel と同じ引用の規則）と 1 件の読み書き。delim: 0 `,` 1 タブ 2 `;` 3 `|`。mode: 0 必要なときだけ（区切り・" ・CR・LF を含むとき）・1 常に囲む・2 数字だけと空の項目以外を囲む
+# 表の中のセルは `\n` `\r` `\t` `\;` `\|` `\\` と書く（実行役の取り決めの足し）。引用符の中以外の `"` は文字のまま。閉じ引用符のあとに文字が続く・閉じていない引用符は !PARSE
+# tools/gen_csv_vectors.py で生成（手本は tools/csv_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
+fn	a	b	c	d	e	expected
+csv.line.quote_field		0	0			
+csv.line.quote_field		0	1			""
+csv.line.quote_field		0	2			
+csv.line.quote_field		1	0			
+csv.line.quote_field		1	1			""
+csv.line.quote_field		1	2			
+csv.line.quote_field		2	0			
+csv.line.quote_field		2	1			""
+csv.line.quote_field		2	2			
+csv.line.quote_field		3	0			
+csv.line.quote_field		3	1			""
+csv.line.quote_field		3	2			
+csv.line.quote_field	a	0	0			a
+csv.line.quote_field	a	0	1			"a"
+csv.line.quote_field	a	0	2			"a"
+csv.line.quote_field	a	1	0			a
+csv.line.quote_field	a	1	1			"a"
+csv.line.quote_field	a	1	2			"a"
+csv.line.quote_field	a	2	0			a
+csv.line.quote_field	a	2	1			"a"
+csv.line.quote_field	a	2	2			"a"
+csv.line.quote_field	a	3	0			a
+csv.line.quote_field	a	3	1			"a"
+csv.line.quote_field	a	3	2			"a"
+csv.line.quote_field	abc	0	0			abc
+csv.line.quote_field	abc	0	1			"abc"
+csv.line.quote_field	abc	0	2			"abc"
+csv.line.quote_field	abc	1	0			abc
+csv.line.quote_field	abc	1	1			"abc"
+csv.line.quote_field	abc	1	2			"abc"
+csv.line.quote_field	abc	2	0			abc
+csv.line.quote_field	abc	2	1			"abc"
+csv.line.quote_field	abc	2	2			"abc"
+csv.line.quote_field	abc	3	0			abc
+csv.line.quote_field	abc	3	1			"abc"
+csv.line.quote_field	abc	3	2			"abc"
+csv.line.quote_field	a b	0	0			a b
+csv.line.quote_field	a b	0	1			"a b"
+csv.line.quote_field	a b	0	2			"a b"
+csv.line.quote_field	a b	1	0			a b
+csv.line.quote_field	a b	1	1			"a b"
+csv.line.quote_field	a b	1	2			"a b"
+csv.line.quote_field	a b	2	0			a b
+csv.line.quote_field	a b	2	1			"a b"
+csv.line.quote_field	a b	2	2			"a b"
+csv.line.quote_field	a b	3	0			a b
+csv.line.quote_field	a b	3	1			"a b"
+csv.line.quote_field	a b	3	2			"a b"
+csv.line.quote_field	 a	0	0			 a
+csv.line.quote_field	 a	0	1			" a"
+csv.line.quote_field	 a	0	2			" a"
+csv.line.quote_field	 a	1	0			 a
+csv.line.quote_field	 a	1	1			" a"
+csv.line.quote_field	 a	1	2			" a"
+csv.line.quote_field	 a	2	0			 a
+csv.line.quote_field	 a	2	1			" a"
+csv.line.quote_field	 a	2	2			" a"
+csv.line.quote_field	 a	3	0			 a
+csv.line.quote_field	 a	3	1			" a"
+csv.line.quote_field	 a	3	2			" a"
+csv.line.quote_field	a 	0	0			a 
+csv.line.quote_field	a 	0	1			"a "
+csv.line.quote_field	a 	0	2			"a "
+csv.line.quote_field	a 	1	0			a 
+csv.line.quote_field	a 	1	1			"a "
+csv.line.quote_field	a 	1	2			"a "
+csv.line.quote_field	a 	2	0			a 
+csv.line.quote_field	a 	2	1			"a "
+csv.line.quote_field	a 	2	2			"a "
+csv.line.quote_field	a 	3	0			a 
+csv.line.quote_field	a 	3	1			"a "
+csv.line.quote_field	a 	3	2			"a "
+csv.line.quote_field	a,b	0	0			"a,b"
+csv.line.quote_field	a,b	0	1			"a,b"
+csv.line.quote_field	a,b	0	2			"a,b"
+csv.line.quote_field	a,b	1	0			a,b
+csv.line.quote_field	a,b	1	1			"a,b"
+csv.line.quote_field	a,b	1	2			"a,b"
+csv.line.quote_field	a,b	2	0			a,b
+csv.line.quote_field	a,b	2	1			"a,b"
+csv.line.quote_field	a,b	2	2			"a,b"
+csv.line.quote_field	a,b	3	0			a,b
+csv.line.quote_field	a,b	3	1			"a,b"
+csv.line.quote_field	a,b	3	2			"a,b"
+csv.line.quote_field	a\tb	0	0			a\tb
+csv.line.quote_field	a\tb	0	1			"a\tb"
+csv.line.quote_field	a\tb	0	2			"a\tb"
+csv.line.quote_field	a\tb	1	0			"a\tb"
+csv.line.quote_field	a\tb	1	1			"a\tb"
+csv.line.quote_field	a\tb	1	2			"a\tb"
+csv.line.quote_field	a\tb	2	0			a\tb
+csv.line.quote_field	a\tb	2	1			"a\tb"
+csv.line.quote_field	a\tb	2	2			"a\tb"
+csv.line.quote_field	a\tb	3	0			a\tb
+csv.line.quote_field	a\tb	3	1			"a\tb"
+csv.line.quote_field	a\tb	3	2			"a\tb"
+csv.line.quote_field	a;b	0	0			a;b
+csv.line.quote_field	a;b	0	1			"a;b"
+csv.line.quote_field	a;b	0	2			"a;b"
+csv.line.quote_field	a;b	1	0			a;b
+csv.line.quote_field	a;b	1	1			"a;b"
+csv.line.quote_field	a;b	1	2			"a;b"
+csv.line.quote_field	a;b	2	0			"a;b"
+csv.line.quote_field	a;b	2	1			"a;b"
+csv.line.quote_field	a;b	2	2			"a;b"
+csv.line.quote_field	a;b	3	0			a;b
+csv.line.quote_field	a;b	3	1			"a;b"
+csv.line.quote_field	a;b	3	2			"a;b"
+csv.line.quote_field	a|b	0	0			a|b
+csv.line.quote_field	a|b	0	1			"a|b"
+csv.line.quote_field	a|b	0	2			"a|b"
+csv.line.quote_field	a|b	1	0			a|b
+csv.line.quote_field	a|b	1	1			"a|b"
+csv.line.quote_field	a|b	1	2			"a|b"
+csv.line.quote_field	a|b	2	0			a|b
+csv.line.quote_field	a|b	2	1			"a|b"
+csv.line.quote_field	a|b	2	2			"a|b"
+csv.line.quote_field	a|b	3	0			"a|b"
+csv.line.quote_field	a|b	3	1			"a|b"
+csv.line.quote_field	a|b	3	2			"a|b"
+csv.line.quote_field	a"b	0	0			"a""b"
+csv.line.quote_field	a"b	0	1			"a""b"
+csv.line.quote_field	a"b	0	2			"a""b"
+csv.line.quote_field	a"b	1	0			"a""b"
+csv.line.quote_field	a"b	1	1			"a""b"
+csv.line.quote_field	a"b	1	2			"a""b"
+csv.line.quote_field	a"b	2	0			"a""b"
+csv.line.quote_field	a"b	2	1			"a""b"
+csv.line.quote_field	a"b	2	2			"a""b"
+csv.line.quote_field	a"b	3	0			"a""b"
+csv.line.quote_field	a"b	3	1			"a""b"
+csv.line.quote_field	a"b	3	2			"a""b"
+csv.line.quote_field	"	0	0			""""
+csv.line.quote_field	"	0	1			""""
+csv.line.quote_field	"	0	2			""""
+csv.line.quote_field	"	1	0			""""
+csv.line.quote_field	"	1	1			""""
+csv.line.quote_field	"	1	2			""""
+csv.line.quote_field	"	2	0			""""
+csv.line.quote_field	"	2	1			""""
+csv.line.quote_field	"	2	2			""""
+csv.line.quote_field	"	3	0			""""
+csv.line.quote_field	"	3	1			""""
+csv.line.quote_field	"	3	2			""""
+csv.line.quote_field	""	0	0			""""""
+csv.line.quote_field	""	0	1			""""""
+csv.line.quote_field	""	0	2			""""""
+csv.line.quote_field	""	1	0			""""""
+csv.line.quote_field	""	1	1			""""""
+csv.line.quote_field	""	1	2			""""""
+csv.line.quote_field	""	2	0			""""""
+csv.line.quote_field	""	2	1			""""""
+csv.line.quote_field	""	2	2			""""""
+csv.line.quote_field	""	3	0			""""""
+csv.line.quote_field	""	3	1			""""""
+csv.line.quote_field	""	3	2			""""""
+csv.line.quote_field	a""b	0	0			"a""""b"
+csv.line.quote_field	a""b	0	1			"a""""b"
+csv.line.quote_field	a""b	0	2			"a""""b"
+csv.line.quote_field	a""b	1	0			"a""""b"
+csv.line.quote_field	a""b	1	1			"a""""b"
+csv.line.quote_field	a""b	1	2			"a""""b"
+csv.line.quote_field	a""b	2	0			"a""""b"
+csv.line.quote_field	a""b	2	1			"a""""b"
+csv.line.quote_field	a""b	2	2			"a""""b"
+csv.line.quote_field	a""b	3	0			"a""""b"
+csv.line.quote_field	a""b	3	1			"a""""b"
+csv.line.quote_field	a""b	3	2			"a""""b"
+csv.line.quote_field	a\nb	0	0			"a\nb"
+csv.line.quote_field	a\nb	0	1			"a\nb"
+csv.line.quote_field	a\nb	0	2			"a\nb"
+csv.line.quote_field	a\nb	1	0			"a\nb"
+csv.line.quote_field	a\nb	1	1			"a\nb"
+csv.line.quote_field	a\nb	1	2			"a\nb"
+csv.line.quote_field	a\nb	2	0			"a\nb"
+csv.line.quote_field	a\nb	2	1			"a\nb"
+csv.line.quote_field	a\nb	2	2			"a\nb"
+csv.line.quote_field	a\nb	3	0			"a\nb"
+csv.line.quote_field	a\nb	3	1			"a\nb"
+csv.line.quote_field	a\nb	3	2			"a\nb"
+csv.line.quote_field	a\rb	0	0			"a\rb"
+csv.line.quote_field	a\rb	0	1			"a\rb"
+csv.line.quote_field	a\rb	0	2			"a\rb"
+csv.line.quote_field	a\rb	1	0			"a\rb"
+csv.line.quote_field	a\rb	1	1			"a\rb"
+csv.line.quote_field	a\rb	1	2			"a\rb"
+csv.line.quote_field	a\rb	2	0			"a\rb"
+csv.line.quote_field	a\rb	2	1			"a\rb"
+csv.line.quote_field	a\rb	2	2			"a\rb"
+csv.line.quote_field	a\rb	3	0			"a\rb"
+csv.line.quote_field	a\rb	3	1			"a\rb"
+csv.line.quote_field	a\rb	3	2			"a\rb"
+csv.line.quote_field	a\r\nb	0	0			"a\r\nb"
+csv.line.quote_field	a\r\nb	0	1			"a\r\nb"
+csv.line.quote_field	a\r\nb	0	2			"a\r\nb"
+csv.line.quote_field	a\r\nb	1	0			"a\r\nb"
+csv.line.quote_field	a\r\nb	1	1			"a\r\nb"
+csv.line.quote_field	a\r\nb	1	2			"a\r\nb"
+csv.line.quote_field	a\r\nb	2	0			"a\r\nb"
+csv.line.quote_field	a\r\nb	2	1			"a\r\nb"
+csv.line.quote_field	a\r\nb	2	2			"a\r\nb"
+csv.line.quote_field	a\r\nb	3	0			"a\r\nb"
+csv.line.quote_field	a\r\nb	3	1			"a\r\nb"
+csv.line.quote_field	a\r\nb	3	2			"a\r\nb"
+csv.line.quote_field	\n	0	0			"\n"
+csv.line.quote_field	\n	0	1			"\n"
+csv.line.quote_field	\n	0	2			"\n"
+csv.line.quote_field	\n	1	0			"\n"
+csv.line.quote_field	\n	1	1			"\n"
+csv.line.quote_field	\n	1	2			"\n"
+csv.line.quote_field	\n	2	0			"\n"
+csv.line.quote_field	\n	2	1			"\n"
+csv.line.quote_field	\n	2	2			"\n"
+csv.line.quote_field	\n	3	0			"\n"
+csv.line.quote_field	\n	3	1			"\n"
+csv.line.quote_field	\n	3	2			"\n"
+csv.line.quote_field	\r	0	0			"\r"
+csv.line.quote_field	\r	0	1			"\r"
+csv.line.quote_field	\r	0	2			"\r"
+csv.line.quote_field	\r	1	0			"\r"
+csv.line.quote_field	\r	1	1			"\r"
+csv.line.quote_field	\r	1	2			"\r"
+csv.line.quote_field	\r	2	0			"\r"
+csv.line.quote_field	\r	2	1			"\r"
+csv.line.quote_field	\r	2	2			"\r"
+csv.line.quote_field	\r	3	0			"\r"
+csv.line.quote_field	\r	3	1			"\r"
+csv.line.quote_field	\r	3	2			"\r"
+csv.line.quote_field	,	0	0			","
+csv.line.quote_field	,	0	1			","
+csv.line.quote_field	,	0	2			","
+csv.line.quote_field	,	1	0			,
+csv.line.quote_field	,	1	1			","
+csv.line.quote_field	,	1	2			","
+csv.line.quote_field	,	2	0			,
+csv.line.quote_field	,	2	1			","
+csv.line.quote_field	,	2	2			","
+csv.line.quote_field	,	3	0			,
+csv.line.quote_field	,	3	1			","
+csv.line.quote_field	,	3	2			","
+csv.line.quote_field	'	0	0			'
+csv.line.quote_field	'	0	1			"'"
+csv.line.quote_field	'	0	2			"'"
+csv.line.quote_field	'	1	0			'
+csv.line.quote_field	'	1	1			"'"
+csv.line.quote_field	'	1	2			"'"
+csv.line.quote_field	'	2	0			'
+csv.line.quote_field	'	2	1			"'"
+csv.line.quote_field	'	2	2			"'"
+csv.line.quote_field	'	3	0			'
+csv.line.quote_field	'	3	1			"'"
+csv.line.quote_field	'	3	2			"'"
+csv.line.quote_field	あ	0	0			あ
+csv.line.quote_field	あ	0	1			"あ"
+csv.line.quote_field	あ	0	2			"あ"
+csv.line.quote_field	あ	1	0			あ
+csv.line.quote_field	あ	1	1			"あ"
+csv.line.quote_field	あ	1	2			"あ"
+csv.line.quote_field	あ	2	0			あ
+csv.line.quote_field	あ	2	1			"あ"
+csv.line.quote_field	あ	2	2			"あ"
+csv.line.quote_field	あ	3	0			あ
+csv.line.quote_field	あ	3	1			"あ"
+csv.line.quote_field	あ	3	2			"あ"
+csv.line.quote_field	日本語	0	0			日本語
+csv.line.quote_field	日本語	0	1			"日本語"
+csv.line.quote_field	日本語	0	2			"日本語"
+csv.line.quote_field	日本語	1	0			日本語
+csv.line.quote_field	日本語	1	1			"日本語"
+csv.line.quote_field	日本語	1	2			"日本語"
+csv.line.quote_field	日本語	2	0			日本語
+csv.line.quote_field	日本語	2	1			"日本語"
+csv.line.quote_field	日本語	2	2			"日本語"
+csv.line.quote_field	日本語	3	0			日本語
+csv.line.quote_field	日本語	3	1			"日本語"
+csv.line.quote_field	日本語	3	2			"日本語"
+csv.line.quote_field	ａｂｃ	0	0			ａｂｃ
+csv.line.quote_field	ａｂｃ	0	1			"ａｂｃ"
+csv.line.quote_field	ａｂｃ	0	2			"ａｂｃ"
+csv.line.quote_field	ａｂｃ	1	0			ａｂｃ
+csv.line.quote_field	ａｂｃ	1	1			"ａｂｃ"
+csv.line.quote_field	ａｂｃ	1	2			"ａｂｃ"
+csv.line.quote_field	ａｂｃ	2	0			ａｂｃ
+csv.line.quote_field	ａｂｃ	2	1			"ａｂｃ"
+csv.line.quote_field	ａｂｃ	2	2			"ａｂｃ"
+csv.line.quote_field	ａｂｃ	3	0			ａｂｃ
+csv.line.quote_field	ａｂｃ	3	1			"ａｂｃ"
+csv.line.quote_field	ａｂｃ	3	2			"ａｂｃ"
+csv.line.quote_field	0	0	0			0
+csv.line.quote_field	0	0	1			"0"
+csv.line.quote_field	0	0	2			0
+csv.line.quote_field	0	1	0			0
+csv.line.quote_field	0	1	1			"0"
+csv.line.quote_field	0	1	2			0
+csv.line.quote_field	0	2	0			0
+csv.line.quote_field	0	2	1			"0"
+csv.line.quote_field	0	2	2			0
+csv.line.quote_field	0	3	0			0
+csv.line.quote_field	0	3	1			"0"
+csv.line.quote_field	0	3	2			0
+csv.line.quote_field	00123	0	0			00123
+csv.line.quote_field	00123	0	1			"00123"
+csv.line.quote_field	00123	0	2			00123
+csv.line.quote_field	00123	1	0			00123
+csv.line.quote_field	00123	1	1			"00123"
+csv.line.quote_field	00123	1	2			00123
+csv.line.quote_field	00123	2	0			00123
+csv.line.quote_field	00123	2	1			"00123"
+csv.line.quote_field	00123	2	2			00123
+csv.line.quote_field	00123	3	0			00123
+csv.line.quote_field	00123	3	1			"00123"
+csv.line.quote_field	00123	3	2			00123
+csv.line.quote_field	-5	0	0			-5
+csv.line.quote_field	-5	0	1			"-5"
+csv.line.quote_field	-5	0	2			-5
+csv.line.quote_field	-5	1	0			-5
+csv.line.quote_field	-5	1	1			"-5"
+csv.line.quote_field	-5	1	2			-5
+csv.line.quote_field	-5	2	0			-5
+csv.line.quote_field	-5	2	1			"-5"
+csv.line.quote_field	-5	2	2			-5
+csv.line.quote_field	-5	3	0			-5
+csv.line.quote_field	-5	3	1			"-5"
+csv.line.quote_field	-5	3	2			-5
+csv.line.quote_field	1.5	0	0			1.5
+csv.line.quote_field	1.5	0	1			"1.5"
+csv.line.quote_field	1.5	0	2			1.5
+csv.line.quote_field	1.5	1	0			1.5
+csv.line.quote_field	1.5	1	1			"1.5"
+csv.line.quote_field	1.5	1	2			1.5
+csv.line.quote_field	1.5	2	0			1.5
+csv.line.quote_field	1.5	2	1			"1.5"
+csv.line.quote_field	1.5	2	2			1.5
+csv.line.quote_field	1.5	3	0			1.5
+csv.line.quote_field	1.5	3	1			"1.5"
+csv.line.quote_field	1.5	3	2			1.5
+csv.line.quote_field	1,5	0	0			"1,5"
+csv.line.quote_field	1,5	0	1			"1,5"
+csv.line.quote_field	1,5	0	2			"1,5"
+csv.line.quote_field	1,5	1	0			1,5
+csv.line.quote_field	1,5	1	1			"1,5"
+csv.line.quote_field	1,5	1	2			"1,5"
+csv.line.quote_field	1,5	2	0			1,5
+csv.line.quote_field	1,5	2	1			"1,5"
+csv.line.quote_field	1,5	2	2			"1,5"
+csv.line.quote_field	1,5	3	0			1,5
+csv.line.quote_field	1,5	3	1			"1,5"
+csv.line.quote_field	1,5	3	2			"1,5"
+csv.line.quote_field	1e5	0	0			1e5
+csv.line.quote_field	1e5	0	1			"1e5"
+csv.line.quote_field	1e5	0	2			"1e5"
+csv.line.quote_field	1e5	1	0			1e5
+csv.line.quote_field	1e5	1	1			"1e5"
+csv.line.quote_field	1e5	1	2			"1e5"
+csv.line.quote_field	1e5	2	0			1e5
+csv.line.quote_field	1e5	2	1			"1e5"
+csv.line.quote_field	1e5	2	2			"1e5"
+csv.line.quote_field	1e5	3	0			1e5
+csv.line.quote_field	1e5	3	1			"1e5"
+csv.line.quote_field	1e5	3	2			"1e5"
+csv.line.quote_field	+1	0	0			+1
+csv.line.quote_field	+1	0	1			"+1"
+csv.line.quote_field	+1	0	2			"+1"
+csv.line.quote_field	+1	1	0			+1
+csv.line.quote_field	+1	1	1			"+1"
+csv.line.quote_field	+1	1	2			"+1"
+csv.line.quote_field	+1	2	0			+1
+csv.line.quote_field	+1	2	1			"+1"
+csv.line.quote_field	+1	2	2			"+1"
+csv.line.quote_field	+1	3	0			+1
+csv.line.quote_field	+1	3	1			"+1"
+csv.line.quote_field	+1	3	2			"+1"
+csv.line.quote_field	=1+1	0	0			=1+1
+csv.line.quote_field	=1+1	0	1			"=1+1"
+csv.line.quote_field	=1+1	0	2			"=1+1"
+csv.line.quote_field	=1+1	1	0			=1+1
+csv.line.quote_field	=1+1	1	1			"=1+1"
+csv.line.quote_field	=1+1	1	2			"=1+1"
+csv.line.quote_field	=1+1	2	0			=1+1
+csv.line.quote_field	=1+1	2	1			"=1+1"
+csv.line.quote_field	=1+1	2	2			"=1+1"
+csv.line.quote_field	=1+1	3	0			=1+1
+csv.line.quote_field	=1+1	3	1			"=1+1"
+csv.line.quote_field	=1+1	3	2			"=1+1"
+csv.line.quote_field	@a	0	0			@a
+csv.line.quote_field	@a	0	1			"@a"
+csv.line.quote_field	@a	0	2			"@a"
+csv.line.quote_field	@a	1	0			@a
+csv.line.quote_field	@a	1	1			"@a"
+csv.line.quote_field	@a	1	2			"@a"
+csv.line.quote_field	@a	2	0			@a
+csv.line.quote_field	@a	2	1			"@a"
+csv.line.quote_field	@a	2	2			"@a"
+csv.line.quote_field	@a	3	0			@a
+csv.line.quote_field	@a	3	1			"@a"
+csv.line.quote_field	@a	3	2			"@a"
+csv.line.quote_field	　	0	0			　
+csv.line.quote_field	　	0	1			"　"
+csv.line.quote_field	　	0	2			"　"
+csv.line.quote_field	　	1	0			　
+csv.line.quote_field	　	1	1			"　"
+csv.line.quote_field	　	1	2			"　"
+csv.line.quote_field	　	2	0			　
+csv.line.quote_field	　	2	1			"　"
+csv.line.quote_field	　	2	2			"　"
+csv.line.quote_field	　	3	0			　
+csv.line.quote_field	　	3	1			"　"
+csv.line.quote_field	　	3	2			"　"
+csv.line.quote_field	a　b	0	0			a　b
+csv.line.quote_field	a　b	0	1			"a　b"
+csv.line.quote_field	a　b	0	2			"a　b"
+csv.line.quote_field	a　b	1	0			a　b
+csv.line.quote_field	a　b	1	1			"a　b"
+csv.line.quote_field	a　b	1	2			"a　b"
+csv.line.quote_field	a　b	2	0			a　b
+csv.line.quote_field	a　b	2	1			"a　b"
+csv.line.quote_field	a　b	2	2			"a　b"
+csv.line.quote_field	a　b	3	0			a　b
+csv.line.quote_field	a　b	3	1			"a　b"
+csv.line.quote_field	a　b	3	2			"a　b"
+csv.line.quote_field	﻿	0	0			﻿
+csv.line.quote_field	﻿	0	1			"﻿"
+csv.line.quote_field	﻿	0	2			"﻿"
+csv.line.quote_field	﻿	1	0			﻿
+csv.line.quote_field	﻿	1	1			"﻿"
+csv.line.quote_field	﻿	1	2			"﻿"
+csv.line.quote_field	﻿	2	0			﻿
+csv.line.quote_field	﻿	2	1			"﻿"
+csv.line.quote_field	﻿	2	2			"﻿"
+csv.line.quote_field	﻿	3	0			﻿
+csv.line.quote_field	﻿	3	1			"﻿"
+csv.line.quote_field	﻿	3	2			"﻿"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0	0			xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0	1			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0	2			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	1	0			xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	1	1			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	1	2			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2	0			xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2	1			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2	2			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	3	0			xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	3	1			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	3	2			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.quote_field	a	4	0			!INVALID
+csv.line.quote_field	a	0	3			!INVALID
+csv.line.quote_field	a	-1	0			!INVALID
+csv.line.neutralize_formula		false				
+csv.line.neutralize_formula		true				
+csv.line.neutralize_formula	a	false				a
+csv.line.neutralize_formula	a	true				a
+csv.line.neutralize_formula	=1+1	false				'=1+1
+csv.line.neutralize_formula	=1+1	true				'=1+1
+csv.line.neutralize_formula	+1	false				'+1
+csv.line.neutralize_formula	+1	true				'+1
+csv.line.neutralize_formula	-1	false				'-1
+csv.line.neutralize_formula	-1	true				-1
+csv.line.neutralize_formula	-1.5	false				'-1.5
+csv.line.neutralize_formula	-1.5	true				-1.5
+csv.line.neutralize_formula	-a	false				'-a
+csv.line.neutralize_formula	-a	true				'-a
+csv.line.neutralize_formula	@x	false				'@x
+csv.line.neutralize_formula	@x	true				'@x
+csv.line.neutralize_formula	\tx	false				'\tx
+csv.line.neutralize_formula	\tx	true				'\tx
+csv.line.neutralize_formula	\rx	false				'\rx
+csv.line.neutralize_formula	\rx	true				'\rx
+csv.line.neutralize_formula	1	false				1
+csv.line.neutralize_formula	1	true				1
+csv.line.neutralize_formula	1.5	false				1.5
+csv.line.neutralize_formula	1.5	true				1.5
+csv.line.neutralize_formula	.5	false				.5
+csv.line.neutralize_formula	.5	true				.5
+csv.line.neutralize_formula	5.	false				5.
+csv.line.neutralize_formula	5.	true				5.
+csv.line.neutralize_formula	-	false				'-
+csv.line.neutralize_formula	-	true				'-
+csv.line.neutralize_formula	--1	false				'--1
+csv.line.neutralize_formula	--1	true				'--1
+csv.line.neutralize_formula	1-	false				1-
+csv.line.neutralize_formula	1-	true				1-
+csv.line.neutralize_formula	-.5	false				'-.5
+csv.line.neutralize_formula	-.5	true				'-.5
+csv.line.neutralize_formula	=	false				'=
+csv.line.neutralize_formula	=	true				'=
+csv.line.neutralize_formula	'=1	false				'=1
+csv.line.neutralize_formula	'=1	true				'=1
+csv.line.neutralize_formula	 =1	false				 =1
+csv.line.neutralize_formula	 =1	true				 =1
+csv.line.neutralize_formula	あ	false				あ
+csv.line.neutralize_formula	あ	true				あ
+csv.line.neutralize_formula	-あ	false				'-あ
+csv.line.neutralize_formula	-あ	true				'-あ
+csv.line.neutralize_formula	+81-3-0000-0000	false				'+81-3-0000-0000
+csv.line.neutralize_formula	+81-3-0000-0000	true				'+81-3-0000-0000
+csv.line.neutralize_formula	-1e5	false				'-1e5
+csv.line.neutralize_formula	-1e5	true				'-1e5
+csv.line.neutralize_formula	1,5	false				1,5
+csv.line.neutralize_formula	1,5	true				1,5
+csv.line.neutralize_formula	－1	false				－1
+csv.line.neutralize_formula	－1	true				－1
+csv.line.neutralize_formula	-１	false				'-１
+csv.line.neutralize_formula	-１	true				'-１
+csv.line.parse_record		0				!PARSE
+csv.line.parse_record		1				!PARSE
+csv.line.parse_record		2				!PARSE
+csv.line.parse_record		3				!PARSE
+csv.line.parse_record	a	0				a
+csv.line.parse_record	a	1				a
+csv.line.parse_record	a	2				a
+csv.line.parse_record	a	3				a
+csv.line.parse_record	a,b	0				a|b
+csv.line.parse_record	a\tb	1				a|b
+csv.line.parse_record	a;b	2				a|b
+csv.line.parse_record	a|b	3				a|b
+csv.line.parse_record	a,b,c	0				a|b|c
+csv.line.parse_record	a\tb\tc	1				a|b|c
+csv.line.parse_record	a;b;c	2				a|b|c
+csv.line.parse_record	a|b|c	3				a|b|c
+csv.line.parse_record	,	0				|
+csv.line.parse_record	\t	1				|
+csv.line.parse_record	;	2				|
+csv.line.parse_record	|	3				|
+csv.line.parse_record	,,	0				||
+csv.line.parse_record	\t\t	1				||
+csv.line.parse_record	;;	2				||
+csv.line.parse_record	||	3				||
+csv.line.parse_record	a,	0				a|
+csv.line.parse_record	a\t	1				a|
+csv.line.parse_record	a;	2				a|
+csv.line.parse_record	a|	3				a|
+csv.line.parse_record	,a	0				|a
+csv.line.parse_record	\ta	1				|a
+csv.line.parse_record	;a	2				|a
+csv.line.parse_record	|a	3				|a
+csv.line.parse_record	a,,b	0				a||b
+csv.line.parse_record	a\t\tb	1				a||b
+csv.line.parse_record	a;;b	2				a||b
+csv.line.parse_record	a||b	3				a||b
+csv.line.parse_record	"a"	0				a
+csv.line.parse_record	"a"	1				a
+csv.line.parse_record	"a"	2				a
+csv.line.parse_record	"a"	3				a
+csv.line.parse_record	"a,b"	0				a,b
+csv.line.parse_record	"a\tb"	1				a\tb
+csv.line.parse_record	"a;b"	2				a\;b
+csv.line.parse_record	"a|b"	3				a\|b
+csv.line.parse_record	"a,b",c	0				a,b|c
+csv.line.parse_record	"a\tb"\tc	1				a\tb|c
+csv.line.parse_record	"a;b";c	2				a\;b|c
+csv.line.parse_record	"a|b"|c	3				a\|b|c
+csv.line.parse_record	a,"b,c"	0				a|b,c
+csv.line.parse_record	a\t"b\tc"	1				a|b\tc
+csv.line.parse_record	a;"b;c"	2				a|b\;c
+csv.line.parse_record	a|"b|c"	3				a|b\|c
+csv.line.parse_record	"a""b"	0				a"b
+csv.line.parse_record	"a""b"	1				a"b
+csv.line.parse_record	"a""b"	2				a"b
+csv.line.parse_record	"a""b"	3				a"b
+csv.line.parse_record	"a""b",c	0				a"b|c
+csv.line.parse_record	"a""b"\tc	1				a"b|c
+csv.line.parse_record	"a""b";c	2				a"b|c
+csv.line.parse_record	"a""b"|c	3				a"b|c
+csv.line.parse_record	"",""	0				|
+csv.line.parse_record	""\t""	1				|
+csv.line.parse_record	"";""	2				|
+csv.line.parse_record	""|""	3				|
+csv.line.parse_record	""	0				
+csv.line.parse_record	""	1				
+csv.line.parse_record	""	2				
+csv.line.parse_record	""	3				
+csv.line.parse_record	"a\nb"	0				a\nb
+csv.line.parse_record	"a\nb"	1				a\nb
+csv.line.parse_record	"a\nb"	2				a\nb
+csv.line.parse_record	"a\nb"	3				a\nb
+csv.line.parse_record	"a\r\nb",c	0				a\r\nb|c
+csv.line.parse_record	"a\r\nb"\tc	1				a\r\nb|c
+csv.line.parse_record	"a\r\nb";c	2				a\r\nb|c
+csv.line.parse_record	"a\r\nb"|c	3				a\r\nb|c
+csv.line.parse_record	"a\rb"	0				a\rb
+csv.line.parse_record	"a\rb"	1				a\rb
+csv.line.parse_record	"a\rb"	2				a\rb
+csv.line.parse_record	"a\rb"	3				a\rb
+csv.line.parse_record	a\n	0				a
+csv.line.parse_record	a\n	1				a
+csv.line.parse_record	a\n	2				a
+csv.line.parse_record	a\n	3				a
+csv.line.parse_record	a\r\n	0				a
+csv.line.parse_record	a\r\n	1				a
+csv.line.parse_record	a\r\n	2				a
+csv.line.parse_record	a\r\n	3				a
+csv.line.parse_record	a\r	0				a
+csv.line.parse_record	a\r	1				a
+csv.line.parse_record	a\r	2				a
+csv.line.parse_record	a\r	3				a
+csv.line.parse_record	a,b\n	0				a|b
+csv.line.parse_record	a\tb\n	1				a|b
+csv.line.parse_record	a;b\n	2				a|b
+csv.line.parse_record	a|b\n	3				a|b
+csv.line.parse_record	a"b	0				a"b
+csv.line.parse_record	a"b	1				a"b
+csv.line.parse_record	a"b	2				a"b
+csv.line.parse_record	a"b	3				a"b
+csv.line.parse_record	a"b,c	0				a"b|c
+csv.line.parse_record	a"b\tc	1				a"b|c
+csv.line.parse_record	a"b;c	2				a"b|c
+csv.line.parse_record	a"b|c	3				a"b|c
+csv.line.parse_record	"a" 	0				!PARSE
+csv.line.parse_record	"a" 	1				!PARSE
+csv.line.parse_record	"a" 	2				!PARSE
+csv.line.parse_record	"a" 	3				!PARSE
+csv.line.parse_record	"a"b	0				!PARSE
+csv.line.parse_record	"a"b	1				!PARSE
+csv.line.parse_record	"a"b	2				!PARSE
+csv.line.parse_record	"a"b	3				!PARSE
+csv.line.parse_record	"a	0				!PARSE
+csv.line.parse_record	"a	1				!PARSE
+csv.line.parse_record	"a	2				!PARSE
+csv.line.parse_record	"a	3				!PARSE
+csv.line.parse_record	"a""	0				!PARSE
+csv.line.parse_record	"a""	1				!PARSE
+csv.line.parse_record	"a""	2				!PARSE
+csv.line.parse_record	"a""	3				!PARSE
+csv.line.parse_record	"a",	0				a|
+csv.line.parse_record	"a"\t	1				a|
+csv.line.parse_record	"a";	2				a|
+csv.line.parse_record	"a"|	3				a|
+csv.line.parse_record	"a",,	0				a||
+csv.line.parse_record	"a"\t\t	1				a||
+csv.line.parse_record	"a";;	2				a||
+csv.line.parse_record	"a"||	3				a||
+csv.line.parse_record	"""	0				!PARSE
+csv.line.parse_record	"""	1				!PARSE
+csv.line.parse_record	"""	2				!PARSE
+csv.line.parse_record	"""	3				!PARSE
+csv.line.parse_record	""""	0				"
+csv.line.parse_record	""""	1				"
+csv.line.parse_record	""""	2				"
+csv.line.parse_record	""""	3				"
+csv.line.parse_record	"""a"""	0				"a"
+csv.line.parse_record	"""a"""	1				"a"
+csv.line.parse_record	"""a"""	2				"a"
+csv.line.parse_record	"""a"""	3				"a"
+csv.line.parse_record	a,b\nc,d	0				!PARSE
+csv.line.parse_record	a\tb\nc\td	1				!PARSE
+csv.line.parse_record	a;b\nc;d	2				!PARSE
+csv.line.parse_record	a|b\nc|d	3				!PARSE
+csv.line.parse_record	a\nb	0				!PARSE
+csv.line.parse_record	a\nb	1				!PARSE
+csv.line.parse_record	a\nb	2				!PARSE
+csv.line.parse_record	a\nb	3				!PARSE
+csv.line.parse_record	 a , b 	0				 a | b 
+csv.line.parse_record	 a \t b 	1				 a | b 
+csv.line.parse_record	 a ; b 	2				 a | b 
+csv.line.parse_record	 a | b 	3				 a | b 
+csv.line.parse_record	"a" ,b	0				!PARSE
+csv.line.parse_record	"a" \tb	1				!PARSE
+csv.line.parse_record	"a" ;b	2				!PARSE
+csv.line.parse_record	"a" |b	3				!PARSE
+csv.line.parse_record	"a",b"c"	0				a|b"c"
+csv.line.parse_record	"a"\tb"c"	1				a|b"c"
+csv.line.parse_record	"a";b"c"	2				a|b"c"
+csv.line.parse_record	"a"|b"c"	3				a|b"c"
+csv.line.parse_record	a,"b"c	0				!PARSE
+csv.line.parse_record	a\t"b"c	1				!PARSE
+csv.line.parse_record	a;"b"c	2				!PARSE
+csv.line.parse_record	a|"b"c	3				!PARSE
+csv.line.parse_record	\n	0				
+csv.line.parse_record	\n	1				
+csv.line.parse_record	\n	2				
+csv.line.parse_record	\n	3				
+csv.line.parse_record	\r\n	0				
+csv.line.parse_record	\r\n	1				
+csv.line.parse_record	\r\n	2				
+csv.line.parse_record	\r\n	3				
+csv.line.parse_record	a,\n	0				a|
+csv.line.parse_record	a\t\n	1				a|
+csv.line.parse_record	a;\n	2				a|
+csv.line.parse_record	a|\n	3				a|
+csv.line.parse_record	a,b,	0				a|b|
+csv.line.parse_record	a\tb\t	1				a|b|
+csv.line.parse_record	a;b;	2				a|b|
+csv.line.parse_record	a|b|	3				a|b|
+csv.line.parse_record	,\n	0				|
+csv.line.parse_record	\t\n	1				|
+csv.line.parse_record	;\n	2				|
+csv.line.parse_record	|\n	3				|
+csv.line.parse_record	a	4				!INVALID
+csv.line.format_record	a	0	0			a
+csv.line.format_record	a	0	1			"a"
+csv.line.format_record	a	0	2			"a"
+csv.line.format_record	a	1	0			a
+csv.line.format_record	a	1	1			"a"
+csv.line.format_record	a	1	2			"a"
+csv.line.format_record	a	2	0			a
+csv.line.format_record	a	2	1			"a"
+csv.line.format_record	a	2	2			"a"
+csv.line.format_record	a	3	0			a
+csv.line.format_record	a	3	1			"a"
+csv.line.format_record	a	3	2			"a"
+csv.line.format_record	a|b	0	0			a,b
+csv.line.format_record	a|b	0	1			"a","b"
+csv.line.format_record	a|b	0	2			"a","b"
+csv.line.format_record	a|b	1	0			a\tb
+csv.line.format_record	a|b	1	1			"a"\t"b"
+csv.line.format_record	a|b	1	2			"a"\t"b"
+csv.line.format_record	a|b	2	0			a;b
+csv.line.format_record	a|b	2	1			"a";"b"
+csv.line.format_record	a|b	2	2			"a";"b"
+csv.line.format_record	a|b	3	0			a|b
+csv.line.format_record	a|b	3	1			"a"|"b"
+csv.line.format_record	a|b	3	2			"a"|"b"
+csv.line.format_record	|	0	0			,
+csv.line.format_record	|	0	1			"",""
+csv.line.format_record	|	0	2			,
+csv.line.format_record	|	1	0			\t
+csv.line.format_record	|	1	1			""\t""
+csv.line.format_record	|	1	2			\t
+csv.line.format_record	|	2	0			;
+csv.line.format_record	|	2	1			"";""
+csv.line.format_record	|	2	2			;
+csv.line.format_record	|	3	0			|
+csv.line.format_record	|	3	1			""|""
+csv.line.format_record	|	3	2			|
+csv.line.format_record	a,b|c"d|e\nf|	0	0			"a,b","c""d","e\nf",
+csv.line.format_record	a,b|c"d|e\nf|	0	1			"a,b","c""d","e\nf",""
+csv.line.format_record	a,b|c"d|e\nf|	0	2			"a,b","c""d","e\nf",
+csv.line.format_record	a,b|c"d|e\nf|	1	0			a,b\t"c""d"\t"e\nf"\t
+csv.line.format_record	a,b|c"d|e\nf|	1	1			"a,b"\t"c""d"\t"e\nf"\t""
+csv.line.format_record	a,b|c"d|e\nf|	1	2			"a,b"\t"c""d"\t"e\nf"\t
+csv.line.format_record	a,b|c"d|e\nf|	2	0			a,b;"c""d";"e\nf";
+csv.line.format_record	a,b|c"d|e\nf|	2	1			"a,b";"c""d";"e\nf";""
+csv.line.format_record	a,b|c"d|e\nf|	2	2			"a,b";"c""d";"e\nf";
+csv.line.format_record	a,b|c"d|e\nf|	3	0			a,b|"c""d"|"e\nf"|
+csv.line.format_record	a,b|c"d|e\nf|	3	1			"a,b"|"c""d"|"e\nf"|""
+csv.line.format_record	a,b|c"d|e\nf|	3	2			"a,b"|"c""d"|"e\nf"|
+csv.line.format_record	あ|い|う	0	0			あ,い,う
+csv.line.format_record	あ|い|う	0	1			"あ","い","う"
+csv.line.format_record	あ|い|う	0	2			"あ","い","う"
+csv.line.format_record	あ|い|う	1	0			あ\tい\tう
+csv.line.format_record	あ|い|う	1	1			"あ"\t"い"\t"う"
+csv.line.format_record	あ|い|う	1	2			"あ"\t"い"\t"う"
+csv.line.format_record	あ|い|う	2	0			あ;い;う
+csv.line.format_record	あ|い|う	2	1			"あ";"い";"う"
+csv.line.format_record	あ|い|う	2	2			"あ";"い";"う"
+csv.line.format_record	あ|い|う	3	0			あ|い|う
+csv.line.format_record	あ|い|う	3	1			"あ"|"い"|"う"
+csv.line.format_record	あ|い|う	3	2			"あ"|"い"|"う"
+csv.line.format_record	1|2.5|-3|x	0	0			1,2.5,-3,x
+csv.line.format_record	1|2.5|-3|x	0	1			"1","2.5","-3","x"
+csv.line.format_record	1|2.5|-3|x	0	2			1,2.5,-3,"x"
+csv.line.format_record	1|2.5|-3|x	1	0			1\t2.5\t-3\tx
+csv.line.format_record	1|2.5|-3|x	1	1			"1"\t"2.5"\t"-3"\t"x"
+csv.line.format_record	1|2.5|-3|x	1	2			1\t2.5\t-3\t"x"
+csv.line.format_record	1|2.5|-3|x	2	0			1;2.5;-3;x
+csv.line.format_record	1|2.5|-3|x	2	1			"1";"2.5";"-3";"x"
+csv.line.format_record	1|2.5|-3|x	2	2			1;2.5;-3;"x"
+csv.line.format_record	1|2.5|-3|x	3	0			1|2.5|-3|x
+csv.line.format_record	1|2.5|-3|x	3	1			"1"|"2.5"|"-3"|"x"
+csv.line.format_record	1|2.5|-3|x	3	2			1|2.5|-3|"x"
+csv.line.format_record	 a|b 	0	0			 a,b 
+csv.line.format_record	 a|b 	0	1			" a","b "
+csv.line.format_record	 a|b 	0	2			" a","b "
+csv.line.format_record	 a|b 	1	0			 a\tb 
+csv.line.format_record	 a|b 	1	1			" a"\t"b "
+csv.line.format_record	 a|b 	1	2			" a"\t"b "
+csv.line.format_record	 a|b 	2	0			 a;b 
+csv.line.format_record	 a|b 	2	1			" a";"b "
+csv.line.format_record	 a|b 	2	2			" a";"b "
+csv.line.format_record	 a|b 	3	0			 a|b 
+csv.line.format_record	 a|b 	3	1			" a"|"b "
+csv.line.format_record	 a|b 	3	2			" a"|"b "
+csv.line.format_record	a\tb|c	0	0			a\tb,c
+csv.line.format_record	a\tb|c	0	1			"a\tb","c"
+csv.line.format_record	a\tb|c	0	2			"a\tb","c"
+csv.line.format_record	a\tb|c	1	0			"a\tb"\tc
+csv.line.format_record	a\tb|c	1	1			"a\tb"\t"c"
+csv.line.format_record	a\tb|c	1	2			"a\tb"\t"c"
+csv.line.format_record	a\tb|c	2	0			a\tb;c
+csv.line.format_record	a\tb|c	2	1			"a\tb";"c"
+csv.line.format_record	a\tb|c	2	2			"a\tb";"c"
+csv.line.format_record	a\tb|c	3	0			a\tb|c
+csv.line.format_record	a\tb|c	3	1			"a\tb"|"c"
+csv.line.format_record	a\tb|c	3	2			"a\tb"|"c"
+csv.line.format_record	a\;b|c\|d	0	0			a;b,c|d
+csv.line.format_record	a\;b|c\|d	0	1			"a;b","c|d"
+csv.line.format_record	a\;b|c\|d	0	2			"a;b","c|d"
+csv.line.format_record	a\;b|c\|d	1	0			a;b\tc|d
+csv.line.format_record	a\;b|c\|d	1	1			"a;b"\t"c|d"
+csv.line.format_record	a\;b|c\|d	1	2			"a;b"\t"c|d"
+csv.line.format_record	a\;b|c\|d	2	0			"a;b";c|d
+csv.line.format_record	a\;b|c\|d	2	1			"a;b";"c|d"
+csv.line.format_record	a\;b|c\|d	2	2			"a;b";"c|d"
+csv.line.format_record	a\;b|c\|d	3	0			a;b|"c|d"
+csv.line.format_record	a\;b|c\|d	3	1			"a;b"|"c|d"
+csv.line.format_record	a\;b|c\|d	3	2			"a;b"|"c|d"
+csv.line.format_record	a|b;c|d	0	0			!INVALID
+csv.line.format_record	a|b;c|d	0	1			!INVALID
+csv.line.format_record	a|b;c|d	0	2			!INVALID
+csv.line.format_record	a|b;c|d	1	0			!INVALID
+csv.line.format_record	a|b;c|d	1	1			!INVALID
+csv.line.format_record	a|b;c|d	1	2			!INVALID
+csv.line.format_record	a|b;c|d	2	0			!INVALID
+csv.line.format_record	a|b;c|d	2	1			!INVALID
+csv.line.format_record	a|b;c|d	2	2			!INVALID
+csv.line.format_record	a|b;c|d	3	0			!INVALID
+csv.line.format_record	a|b;c|d	3	1			!INVALID
+csv.line.format_record	a|b;c|d	3	2			!INVALID
+csv.line.format_record		0	0			!INVALID
+csv.line.format_record		0	1			!INVALID
+csv.line.format_record		0	2			!INVALID
+csv.line.format_record		1	0			!INVALID
+csv.line.format_record		1	1			!INVALID
+csv.line.format_record		1	2			!INVALID
+csv.line.format_record		2	0			!INVALID
+csv.line.format_record		2	1			!INVALID
+csv.line.format_record		2	2			!INVALID
+csv.line.format_record		3	0			!INVALID
+csv.line.format_record		3	1			!INVALID
+csv.line.format_record		3	2			!INVALID
+csv.line.format_record	a|b;	0	0			!INVALID
+csv.line.format_record	a|b;	0	1			!INVALID
+csv.line.format_record	a|b;	0	2			!INVALID
+csv.line.format_record	a|b;	1	0			!INVALID
+csv.line.format_record	a|b;	1	1			!INVALID
+csv.line.format_record	a|b;	1	2			!INVALID
+csv.line.format_record	a|b;	2	0			!INVALID
+csv.line.format_record	a|b;	2	1			!INVALID
+csv.line.format_record	a|b;	2	2			!INVALID
+csv.line.format_record	a|b;	3	0			!INVALID
+csv.line.format_record	a|b;	3	1			!INVALID
+csv.line.format_record	a|b;	3	2			!INVALID
+csv.line.format_record	a	4	0			!INVALID
+csv.line.format_record	a	0	3			!INVALID
+csv.line.format_record	,|+1|+1|a\rb|a\|b	3	1			","|"+1"|"+1"|"a\rb"|"a|b"
+csv.line.parse_record	","|"+1"|"+1"|"a\rb"|"a|b"	3				,|+1|+1|a\rb|a\|b
+csv.line.format_record	a,b|ａｂｃ|a　b	1	2			"a,b"\t"ａｂｃ"\t"a　b"
+csv.line.parse_record	"a,b"\t"ａｂｃ"\t"a　b"	1				a,b|ａｂｃ|a　b
+csv.line.format_record	1,5|a　b	0	2			"1,5","a　b"
+csv.line.parse_record	"1,5","a　b"	0				1,5|a　b
+csv.line.format_record	 a|a\rb|1e5|a,b|あ	3	1			" a"|"a\rb"|"1e5"|"a,b"|"あ"
+csv.line.parse_record	" a"|"a\rb"|"1e5"|"a,b"|"あ"	3				 a|a\rb|1e5|a,b|あ
+csv.line.format_record	0	3	1			"0"
+csv.line.parse_record	"0"	3				0
+csv.line.format_record	\n|-5|'|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	3	0			"\n"|-5|'|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.parse_record	"\n"|-5|'|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	3				\n|-5|'|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	0|a\nb|""	0	1			"0","a\nb",""""""
+csv.line.parse_record	"0","a\nb",""""""	0				0|a\nb|""
+csv.line.format_record	日本語|a,b|a\r\nb	1	1			"日本語"\t"a,b"\t"a\r\nb"
+csv.line.parse_record	"日本語"\t"a,b"\t"a\r\nb"	1				日本語|a,b|a\r\nb
+csv.line.format_record	00123	3	1			"00123"
+csv.line.parse_record	"00123"	3				00123
+csv.line.format_record	1e5|""|"|a	1	2			"1e5"\t""""""\t""""\t"a"
+csv.line.parse_record	"1e5"\t""""""\t""""\t"a"	1				1e5|""|"|a
+csv.line.format_record	=1+1|\n	0	1			"=1+1","\n"
+csv.line.parse_record	"=1+1","\n"	0				=1+1|\n
+csv.line.format_record	'	0	1			"'"
+csv.line.parse_record	"'"	0				'
+csv.line.format_record	@a	0	2			"@a"
+csv.line.parse_record	"@a"	0				@a
+csv.line.format_record	あ|﻿	1	2			"あ"\t"﻿"
+csv.line.parse_record	"あ"\t"﻿"	1				あ|﻿
+csv.line.format_record	a|a\rb|a\|b|a\nb	1	1			"a"\t"a\rb"\t"a|b"\t"a\nb"
+csv.line.parse_record	"a"\t"a\rb"\t"a|b"\t"a\nb"	1				a|a\rb|a\|b|a\nb
+csv.line.format_record	a\|b	3	2			"a|b"
+csv.line.format_record	|a\nb	2	1			"";"a\nb"
+csv.line.parse_record	"";"a\nb"	2				|a\nb
+csv.line.format_record	ａｂｃ|a	3	1			"ａｂｃ"|"a"
+csv.line.parse_record	"ａｂｃ"|"a"	3				ａｂｃ|a
+csv.line.format_record	﻿|'|,|a	2	2			"﻿";"'";",";"a"
+csv.line.parse_record	"﻿";"'";",";"a"	2				﻿|'|,|a
+csv.line.format_record	\r|a"b|a,b|a"b|=1+1	0	0			"\r","a""b","a,b","a""b",=1+1
+csv.line.parse_record	"\r","a""b","a,b","a""b",=1+1	0				\r|a"b|a,b|a"b|=1+1
+csv.line.format_record	00123	3	0			00123
+csv.line.parse_record	00123	3				00123
+csv.line.format_record	=1+1|@a|\r	3	1			"=1+1"|"@a"|"\r"
+csv.line.parse_record	"=1+1"|"@a"|"\r"	3				=1+1|@a|\r
+csv.line.format_record	a\r\nb| a|""	0	0			"a\r\nb", a,""""""
+csv.line.parse_record	"a\r\nb", a,""""""	0				a\r\nb| a|""
+csv.line.format_record	'|00123| a|\n|1,5	0	2			"'",00123," a","\n","1,5"
+csv.line.parse_record	"'",00123," a","\n","1,5"	0				'|00123| a|\n|1,5
+csv.line.format_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|00123|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|﻿	3	2			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|00123|"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|"﻿"
+csv.line.parse_record	"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|00123|"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|"﻿"	3				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|00123|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|﻿
+csv.line.format_record	+1	1	2			"+1"
+csv.line.parse_record	"+1"	1				+1
+csv.line.format_record	,|a,b|a\tb|a\|b|"	2	2			",";"a,b";"a\tb";"a|b";""""
+csv.line.parse_record	",";"a,b";"a\tb";"a|b";""""	2				,|a,b|a\tb|a\|b|"
+csv.line.format_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|1e5| a|	0	1			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","1e5"," a",""
+csv.line.parse_record	"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","1e5"," a",""	0				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|1e5| a|
+csv.line.format_record	=1+1|1.5|a,b|a| a	1	0			=1+1\t1.5\ta,b\ta\t a
+csv.line.parse_record	=1+1\t1.5\ta,b\ta\t a	1				=1+1|1.5|a,b|a| a
+csv.line.format_record	 a|abc|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\|b|\n	0	1			" a","abc","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","a|b","\n"
+csv.line.parse_record	" a","abc","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","a|b","\n"	0				 a|abc|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\|b|\n
+csv.line.format_record	ａｂｃ|,|=1+1|\n|\n	2	1			"ａｂｃ";",";"=1+1";"\n";"\n"
+csv.line.parse_record	"ａｂｃ";",";"=1+1";"\n";"\n"	2				ａｂｃ|,|=1+1|\n|\n
+csv.line.format_record	a　b|"|a\r\nb|+1	0	1			"a　b","""","a\r\nb","+1"
+csv.line.parse_record	"a　b","""","a\r\nb","+1"	0				a　b|"|a\r\nb|+1
+csv.line.format_record	a\|b	2	0			a|b
+csv.line.parse_record	a|b	2				a\|b
+csv.line.format_record	a\rb|1,5|,	1	2			"a\rb"\t"1,5"\t","
+csv.line.parse_record	"a\rb"\t"1,5"\t","	1				a\rb|1,5|,
+csv.line.format_record	|日本語||a\;b	2	0			;日本語;;"a;b"
+csv.line.parse_record	;日本語;;"a;b"	2				|日本語||a\;b
+csv.line.format_record	a,b	0	2			"a,b"
+csv.line.format_record	a\r\nb|a,b|=1+1	2	2			"a\r\nb";"a,b";"=1+1"
+csv.line.parse_record	"a\r\nb";"a,b";"=1+1"	2				a\r\nb|a,b|=1+1
+csv.line.format_record	0|00123|a |@a|1.5	0	1			"0","00123","a ","@a","1.5"
+csv.line.parse_record	"0","00123","a ","@a","1.5"	0				0|00123|a |@a|1.5
+csv.line.format_record	﻿	0	2			"﻿"
+csv.line.parse_record	"﻿"	0				﻿
+csv.line.format_record	abc|,	1	0			abc\t,
+csv.line.parse_record	abc\t,	1				abc|,
+csv.line.format_record	1,5|| a|a\nb	0	2			"1,5",," a","a\nb"
+csv.line.parse_record	"1,5",," a","a\nb"	0				1,5|| a|a\nb
+csv.line.format_record	"|a　b|\r|あ	2	2			"""";"a　b";"\r";"あ"
+csv.line.parse_record	"""";"a　b";"\r";"あ"	2				"|a　b|\r|あ
+csv.line.format_record	a""b|a,b|﻿|""|1e5	2	0			"a""""b";a,b;﻿;"""""";1e5
+csv.line.parse_record	"a""""b";a,b;﻿;"""""";1e5	2				a""b|a,b|﻿|""|1e5
+csv.line.format_record	""|,|,|	0	0			"""""",",",",",
+csv.line.parse_record	"""""",",",",",	0				""|,|,|
+csv.line.format_record	a\;b|abc|あ|a\tb	2	1			"a;b";"abc";"あ";"a\tb"
+csv.line.parse_record	"a;b";"abc";"あ";"a\tb"	2				a\;b|abc|あ|a\tb
+csv.line.format_record	a\r\nb|あ|a\|b|1,5	1	1			"a\r\nb"\t"あ"\t"a|b"\t"1,5"
+csv.line.parse_record	"a\r\nb"\t"あ"\t"a|b"\t"1,5"	1				a\r\nb|あ|a\|b|1,5
+csv.line.format_record	　|a\|b	0	0			　,a|b
+csv.line.parse_record	　,a|b	0				　|a\|b
+csv.line.format_record	"|""	0	0			"""",""""""
+csv.line.parse_record	"""",""""""	0				"|""
+csv.line.format_record	a""b	2	2			"a""""b"
+csv.line.parse_record	"a""""b"	2				a""b
+csv.line.format_record	'|a\rb|a\r\nb|1,5	1	2			"'"\t"a\rb"\t"a\r\nb"\t"1,5"
+csv.line.parse_record	"'"\t"a\rb"\t"a\r\nb"\t"1,5"	1				'|a\rb|a\r\nb|1,5
+csv.line.format_record	a\nb|abc|ａｂｃ|a	0	0			"a\nb",abc,ａｂｃ,a
+csv.line.parse_record	"a\nb",abc,ａｂｃ,a	0				a\nb|abc|ａｂｃ|a
+csv.line.format_record	|abc	3	1			""|"abc"
+csv.line.parse_record	""|"abc"	3				|abc
+csv.line.format_record	1e5|a|a\|b	0	2			"1e5","a","a|b"
+csv.line.parse_record	"1e5","a","a|b"	0				1e5|a|a\|b
+csv.line.format_record	a\tb|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\r\nb|ａｂｃ|a\rb	2	2			"a\tb";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";"a\r\nb";"ａｂｃ";"a\rb"
+csv.line.parse_record	"a\tb";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";"a\r\nb";"ａｂｃ";"a\rb"	2				a\tb|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\r\nb|ａｂｃ|a\rb
+csv.line.format_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2	0			xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.parse_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	'|1.5	1	2			"'"\t1.5
+csv.line.parse_record	"'"\t1.5	1				'|1.5
+csv.line.format_record	a\nb|a\r\nb|a"b|a b|,	2	1			"a\nb";"a\r\nb";"a""b";"a b";","
+csv.line.parse_record	"a\nb";"a\r\nb";"a""b";"a b";","	2				a\nb|a\r\nb|a"b|a b|,
+csv.line.format_record	a\|b|a\r\nb|a\tb|あ	0	2			"a|b","a\r\nb","a\tb","あ"
+csv.line.parse_record	"a|b","a\r\nb","a\tb","あ"	0				a\|b|a\r\nb|a\tb|あ
+csv.line.format_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\|b|1,5|ａｂｃ	2	1			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";"a|b";"1,5";"ａｂｃ"
+csv.line.parse_record	"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";"a|b";"1,5";"ａｂｃ"	2				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\|b|1,5|ａｂｃ
+csv.line.format_record	a\tb|a"b	3	1			"a\tb"|"a""b"
+csv.line.parse_record	"a\tb"|"a""b"	3				a\tb|a"b
+csv.line.format_record	あ|あ|=1+1|あ|日本語	3	0			あ|あ|=1+1|あ|日本語
+csv.line.parse_record	あ|あ|=1+1|あ|日本語	3				あ|あ|=1+1|あ|日本語
+csv.line.format_record	""|a b|a\tb|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx| a	2	2			"""""";"a b";"a\tb";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";" a"
+csv.line.parse_record	"""""";"a b";"a\tb";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";" a"	2				""|a b|a\tb|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx| a
+csv.line.format_record	a|1e5|　	3	2			"a"|"1e5"|"　"
+csv.line.parse_record	"a"|"1e5"|"　"	3				a|1e5|　
+csv.line.format_record	a""b|a\|b|a"b|日本語|あ	1	0			"a""""b"\ta|b\t"a""b"\t日本語\tあ
+csv.line.parse_record	"a""""b"\ta|b\t"a""b"\t日本語\tあ	1				a""b|a\|b|a"b|日本語|あ
+csv.line.format_record	| a|1,5|a"b	1	2			\t" a"\t"1,5"\t"a""b"
+csv.line.parse_record	\t" a"\t"1,5"\t"a""b"	1				| a|1,5|a"b
+csv.line.format_record	a b|a |ａｂｃ|1,5	2	0			a b;a ;ａｂｃ;1,5
+csv.line.parse_record	a b;a ;ａｂｃ;1,5	2				a b|a |ａｂｃ|1,5
+csv.line.format_record	a\r\nb	2	1			"a\r\nb"
+csv.line.parse_record	"a\r\nb"	2				a\r\nb
+csv.line.format_record	a\r\nb|a\tb|-5|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0	1			"a\r\nb","a\tb","-5","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.parse_record	"a\r\nb","a\tb","-5","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	0				a\r\nb|a\tb|-5|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	﻿|\r	3	2			"﻿"|"\r"
+csv.line.parse_record	"﻿"|"\r"	3				﻿|\r
+csv.line.format_record	'|a""b|1e5	1	2			"'"\t"a""""b"\t"1e5"
+csv.line.parse_record	"'"\t"a""""b"\t"1e5"	1				'|a""b|1e5
+csv.line.format_record	 a|a\|b	0	0			 a,a|b
+csv.line.parse_record	 a,a|b	0				 a|a\|b
+csv.line.format_record	日本語|\r	0	1			"日本語","\r"
+csv.line.parse_record	"日本語","\r"	0				日本語|\r
+csv.line.format_record	"|ａｂｃ|\n	2	1			"""";"ａｂｃ";"\n"
+csv.line.parse_record	"""";"ａｂｃ";"\n"	2				"|ａｂｃ|\n
+csv.line.format_record	a\|b|,|	3	2			"a|b"|","|
+csv.line.parse_record	"a|b"|","|	3				a\|b|,|
+csv.line.format_record	a""b|-5	2	1			"a""""b";"-5"
+csv.line.parse_record	"a""""b";"-5"	2				a""b|-5
+csv.line.format_record	"	2	1			""""
+csv.line.format_record	a\r\nb|a\rb|1e5|a\tb	1	2			"a\r\nb"\t"a\rb"\t"1e5"\t"a\tb"
+csv.line.parse_record	"a\r\nb"\t"a\rb"\t"1e5"\t"a\tb"	1				a\r\nb|a\rb|1e5|a\tb
+csv.line.format_record	=1+1|a\|b	0	1			"=1+1","a|b"
+csv.line.parse_record	"=1+1","a|b"	0				=1+1|a\|b
+csv.line.format_record	a\tb|日本語|あ	3	0			a\tb|日本語|あ
+csv.line.parse_record	a\tb|日本語|あ	3				a\tb|日本語|あ
+csv.line.format_record	日本語|a　b| a|日本語	2	2			"日本語";"a　b";" a";"日本語"
+csv.line.parse_record	"日本語";"a　b";" a";"日本語"	2				日本語|a　b| a|日本語
+csv.line.format_record	,|1,5|a""b|a""b|　	0	1			",","1,5","a""""b","a""""b","　"
+csv.line.parse_record	",","1,5","a""""b","a""""b","　"	0				,|1,5|a""b|a""b|　
+csv.line.format_record	=1+1|日本語|\n|　|日本語	3	1			"=1+1"|"日本語"|"\n"|"　"|"日本語"
+csv.line.parse_record	"=1+1"|"日本語"|"\n"|"　"|"日本語"	3				=1+1|日本語|\n|　|日本語
+csv.line.format_record	a\;b| a	0	0			a;b, a
+csv.line.parse_record	a;b, a	0				a\;b| a
+csv.line.format_record	a\|b|-5|a\nb|a　b	1	0			a|b\t-5\t"a\nb"\ta　b
+csv.line.parse_record	a|b\t-5\t"a\nb"\ta　b	1				a\|b|-5|a\nb|a　b
+csv.line.format_record	a\r\nb	1	1			"a\r\nb"
+csv.line.parse_record	"a\r\nb"	1				a\r\nb
+csv.line.format_record	1.5|\n	0	2			1.5,"\n"
+csv.line.parse_record	1.5,"\n"	0				1.5|\n
+csv.line.format_record	﻿|0|""|a |\n	2	0			﻿;0;"""""";a ;"\n"
+csv.line.parse_record	﻿;0;"""""";a ;"\n"	2				﻿|0|""|a |\n
+csv.line.format_record	""	0	2			""""""
+csv.line.parse_record	""""""	0				""
+csv.line.format_record	　	0	2			"　"
+csv.line.parse_record	"　"	0				　
+csv.line.format_record	　|あ|a"b|a\tb| a	2	0			　;あ;"a""b";a\tb; a
+csv.line.parse_record	　;あ;"a""b";a\tb; a	2				　|あ|a"b|a\tb| a
+csv.line.format_record	a |\r|a\tb|a,b|a\rb	3	0			a |"\r"|a\tb|a,b|"a\rb"
+csv.line.parse_record	a |"\r"|a\tb|a,b|"a\rb"	3				a |\r|a\tb|a,b|a\rb
+csv.line.format_record	=1+1|'|a\;b|	1	2			"=1+1"\t"'"\t"a;b"\t
+csv.line.parse_record	"=1+1"\t"'"\t"a;b"\t	1				=1+1|'|a\;b|
+csv.line.format_record	ａｂｃ|a,b|a\nb|あ|"	1	1			"ａｂｃ"\t"a,b"\t"a\nb"\t"あ"\t""""
+csv.line.parse_record	"ａｂｃ"\t"a,b"\t"a\nb"\t"あ"\t""""	1				ａｂｃ|a,b|a\nb|あ|"
+csv.line.format_record	1.5	3	2			1.5
+csv.line.parse_record	1.5	3				1.5
+csv.line.format_record	|a b|1,5|a\nb	0	2			,"a b","1,5","a\nb"
+csv.line.parse_record	,"a b","1,5","a\nb"	0				|a b|1,5|a\nb
+csv.line.format_record	a\tb|a\r\nb|a\tb|0	3	1			"a\tb"|"a\r\nb"|"a\tb"|"0"
+csv.line.parse_record	"a\tb"|"a\r\nb"|"a\tb"|"0"	3				a\tb|a\r\nb|a\tb|0
+csv.line.format_record	a\rb|\n|"|=1+1	3	2			"a\rb"|"\n"|""""|"=1+1"
+csv.line.parse_record	"a\rb"|"\n"|""""|"=1+1"	3				a\rb|\n|"|=1+1
+csv.line.format_record	a\|b|1e5|"|1.5|\r	1	2			"a|b"\t"1e5"\t""""\t1.5\t"\r"
+csv.line.parse_record	"a|b"\t"1e5"\t""""\t1.5\t"\r"	1				a\|b|1e5|"|1.5|\r
+csv.line.format_record	﻿|'|1e5|'	1	1			"﻿"\t"'"\t"1e5"\t"'"
+csv.line.parse_record	"﻿"\t"'"\t"1e5"\t"'"	1				﻿|'|1e5|'
+csv.line.format_record	a,b|"|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\|b|﻿	3	1			"a,b"|""""|"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|"a|b"|"﻿"
+csv.line.parse_record	"a,b"|""""|"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|"a|b"|"﻿"	3				a,b|"|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|a\|b|﻿
+csv.line.format_record	a|a"b|a\nb||a"b	0	0			a,"a""b","a\nb",,"a""b"
+csv.line.parse_record	a,"a""b","a\nb",,"a""b"	0				a|a"b|a\nb||a"b
+csv.line.format_record	a |a\nb|-5	1	0			a \t"a\nb"\t-5
+csv.line.parse_record	a \t"a\nb"\t-5	1				a |a\nb|-5
+csv.line.format_record	\r|a\tb|a\|b|-5	0	0			"\r",a\tb,a|b,-5
+csv.line.parse_record	"\r",a\tb,a|b,-5	0				\r|a\tb|a\|b|-5
+csv.line.format_record	@a	3	2			"@a"
+csv.line.parse_record	"@a"	3				@a
+csv.line.format_record	ａｂｃ| a|'|﻿|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2	1			"ａｂｃ";" a";"'";"﻿";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.parse_record	"ａｂｃ";" a";"'";"﻿";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	2				ａｂｃ| a|'|﻿|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	1e5	3	0			1e5
+csv.line.parse_record	1e5	3				1e5
+csv.line.format_record	a""b|日本語|a |a\r\nb	1	2			"a""""b"\t"日本語"\t"a "\t"a\r\nb"
+csv.line.parse_record	"a""""b"\t"日本語"\t"a "\t"a\r\nb"	1				a""b|日本語|a |a\r\nb
+csv.line.format_record	"|﻿|a b|a\;b|a\;b	2	1			"""";"﻿";"a b";"a;b";"a;b"
+csv.line.parse_record	"""";"﻿";"a b";"a;b";"a;b"	2				"|﻿|a b|a\;b|a\;b
+csv.line.format_record	a b|1e5|-5	2	0			a b;1e5;-5
+csv.line.parse_record	a b;1e5;-5	2				a b|1e5|-5
+csv.line.format_record	-5|+1|1.5|+1	2	2			-5;"+1";1.5;"+1"
+csv.line.parse_record	-5;"+1";1.5;"+1"	2				-5|+1|1.5|+1
+csv.line.format_record	a |日本語|a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2	2			"a ";"日本語";"a";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.parse_record	"a ";"日本語";"a";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	2				a |日本語|a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	a\rb|1,5|=1+1|""|a\rb	1	0			"a\rb"\t1,5\t=1+1\t""""""\t"a\rb"
+csv.line.parse_record	"a\rb"\t1,5\t=1+1\t""""""\t"a\rb"	1				a\rb|1,5|=1+1|""|a\rb
+csv.line.format_record	a|a\tb|abc|0	0	2			"a","a\tb","abc",0
+csv.line.parse_record	"a","a\tb","abc",0	0				a|a\tb|abc|0
+csv.line.format_record	1e5	2	1			"1e5"
+csv.line.parse_record	"1e5"	2				1e5
+csv.line.format_record	a\rb|　	3	1			"a\rb"|"　"
+csv.line.parse_record	"a\rb"|"　"	3				a\rb|　
+csv.line.format_record	@a|00123|a,b|'	3	1			"@a"|"00123"|"a,b"|"'"
+csv.line.parse_record	"@a"|"00123"|"a,b"|"'"	3				@a|00123|a,b|'
+csv.line.format_record	+1|abc	2	2			"+1";"abc"
+csv.line.parse_record	"+1";"abc"	2				+1|abc
+csv.line.format_record	a\;b|||a\;b|-5	2	1			"a;b";"";"";"a;b";"-5"
+csv.line.parse_record	"a;b";"";"";"a;b";"-5"	2				a\;b|||a\;b|-5
+csv.line.format_record	a |,|a\|b|=1+1	3	2			"a "|","|"a|b"|"=1+1"
+csv.line.parse_record	"a "|","|"a|b"|"=1+1"	3				a |,|a\|b|=1+1
+csv.line.format_record	\r|1.5	1	1			"\r"\t"1.5"
+csv.line.parse_record	"\r"\t"1.5"	1				\r|1.5
+csv.line.format_record	a |1e5|+1|-5|1.5	2	0			a ;1e5;+1;-5;1.5
+csv.line.parse_record	a ;1e5;+1;-5;1.5	2				a |1e5|+1|-5|1.5
+csv.line.format_record	a b|a b	0	1			"a b","a b"
+csv.line.parse_record	"a b","a b"	0				a b|a b
+csv.line.format_record	a | a|a　b|""|"	2	0			a ; a;a　b;"""""";""""
+csv.line.parse_record	a ; a;a　b;"""""";""""	2				a | a|a　b|""|"
+csv.line.format_record	|日本語	2	2			;"日本語"
+csv.line.parse_record	;"日本語"	2				|日本語
+csv.line.format_record	　|a\rb	1	2			"　"\t"a\rb"
+csv.line.parse_record	"　"\t"a\rb"	1				　|a\rb
+csv.line.format_record	00123|ａｂｃ|﻿|a\r\nb	1	0			00123\tａｂｃ\t﻿\t"a\r\nb"
+csv.line.parse_record	00123\tａｂｃ\t﻿\t"a\r\nb"	1				00123|ａｂｃ|﻿|a\r\nb
+csv.line.format_record	1.5|"|a\rb|a　b	3	1			"1.5"|""""|"a\rb"|"a　b"
+csv.line.parse_record	"1.5"|""""|"a\rb"|"a　b"	3				1.5|"|a\rb|a　b
+csv.line.format_record	1.5|1,5|a\|b	0	0			1.5,"1,5",a|b
+csv.line.parse_record	1.5,"1,5",a|b	0				1.5|1,5|a\|b
+csv.line.format_record	a\|b|+1|,|a\r\nb	0	2			"a|b","+1",",","a\r\nb"
+csv.line.parse_record	"a|b","+1",",","a\r\nb"	0				a\|b|+1|,|a\r\nb
+csv.line.format_record	a　b|=1+1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0	2			"a　b","=1+1","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.parse_record	"a　b","=1+1","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	0				a　b|=1+1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	a|1,5|a b	2	0			a;1,5;a b
+csv.line.parse_record	a;1,5;a b	2				a|1,5|a b
+csv.line.format_record	a\nb|a"b|a"b	3	1			"a\nb"|"a""b"|"a""b"
+csv.line.parse_record	"a\nb"|"a""b"|"a""b"	3				a\nb|a"b|a"b
+csv.line.format_record	a,b|+1	3	2			"a,b"|"+1"
+csv.line.parse_record	"a,b"|"+1"	3				a,b|+1
+csv.line.format_record	""|,	3	0			""""""|,
+csv.line.parse_record	""""""|,	3				""|,
+csv.line.format_record	1e5|﻿	2	1			"1e5";"﻿"
+csv.line.parse_record	"1e5";"﻿"	2				1e5|﻿
+csv.line.format_record	"|"	3	2			""""|""""
+csv.line.parse_record	""""|""""	3				"|"
+csv.line.format_record	a,b|a\tb|,|=1+1	0	2			"a,b","a\tb",",","=1+1"
+csv.line.parse_record	"a,b","a\tb",",","=1+1"	0				a,b|a\tb|,|=1+1
+csv.line.format_record	a,b	3	0			a,b
+csv.line.parse_record	a,b	3				a,b
+csv.line.format_record	|\r|あ|=1+1|abc	3	2			|"\r"|"あ"|"=1+1"|"abc"
+csv.line.parse_record	|"\r"|"あ"|"=1+1"|"abc"	3				|\r|あ|=1+1|abc
+csv.line.format_record	a|a 	3	0			a|a 
+csv.line.parse_record	a|a 	3				a|a 
+csv.line.format_record	1.5	2	2			1.5
+csv.line.parse_record	1.5	2				1.5
+csv.line.format_record	'|""|﻿|-5|\n	1	1			"'"\t""""""\t"﻿"\t"-5"\t"\n"
+csv.line.parse_record	"'"\t""""""\t"﻿"\t"-5"\t"\n"	1				'|""|﻿|-5|\n
+csv.line.format_record	a　b|a　b	2	1			"a　b";"a　b"
+csv.line.parse_record	"a　b";"a　b"	2				a　b|a　b
+csv.line.format_record	00123	0	1			"00123"
+csv.line.parse_record	"00123"	0				00123
+csv.line.format_record	a\tb|日本語	2	1			"a\tb";"日本語"
+csv.line.parse_record	"a\tb";"日本語"	2				a\tb|日本語
+csv.line.format_record	a|1e5	0	1			"a","1e5"
+csv.line.parse_record	"a","1e5"	0				a|1e5
+csv.line.format_record	""|a|+1|a　b	2	2			"""""";"a";"+1";"a　b"
+csv.line.parse_record	"""""";"a";"+1";"a　b"	2				""|a|+1|a　b
+csv.line.format_record	a\nb|a\rb	0	0			"a\nb","a\rb"
+csv.line.parse_record	"a\nb","a\rb"	0				a\nb|a\rb
+csv.line.format_record	a |a | a	1	2			"a "\t"a "\t" a"
+csv.line.parse_record	"a "\t"a "\t" a"	1				a |a | a
+csv.line.format_record	 a|a,b|a""b|1,5|""	1	0			 a\ta,b\t"a""""b"\t1,5\t""""""
+csv.line.parse_record	 a\ta,b\t"a""""b"\t1,5\t""""""	1				 a|a,b|a""b|1,5|""
+csv.line.format_record	あ|　|00123|ａｂｃ	2	2			"あ";"　";00123;"ａｂｃ"
+csv.line.parse_record	"あ";"　";00123;"ａｂｃ"	2				あ|　|00123|ａｂｃ
+csv.line.format_record	a""b|'|00123	0	0			"a""""b",',00123
+csv.line.parse_record	"a""""b",',00123	0				a""b|'|00123
+csv.line.format_record	 a	3	1			" a"
+csv.line.parse_record	" a"	3				 a
+csv.line.format_record	a|=1+1|\r	1	0			a\t=1+1\t"\r"
+csv.line.parse_record	a\t=1+1\t"\r"	1				a|=1+1|\r
+csv.line.format_record	\n|あ|a\tb|""|00123	1	0			"\n"\tあ\t"a\tb"\t""""""\t00123
+csv.line.parse_record	"\n"\tあ\t"a\tb"\t""""""\t00123	1				\n|あ|a\tb|""|00123
+csv.line.format_record	a"b|﻿|a\rb	0	0			"a""b",﻿,"a\rb"
+csv.line.parse_record	"a""b",﻿,"a\rb"	0				a"b|﻿|a\rb
+csv.line.format_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0	0			xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.parse_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	0				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	a\nb	2	1			"a\nb"
+csv.line.format_record	a\tb|\n|,|ａｂｃ|a\rb	3	0			a\tb|"\n"|,|ａｂｃ|"a\rb"
+csv.line.parse_record	a\tb|"\n"|,|ａｂｃ|"a\rb"	3				a\tb|\n|,|ａｂｃ|a\rb
+csv.line.format_record	a\;b|@a	2	2			"a;b";"@a"
+csv.line.parse_record	"a;b";"@a"	2				a\;b|@a
+csv.line.format_record	-5|-5|a"b	2	2			-5;-5;"a""b"
+csv.line.parse_record	-5;-5;"a""b"	2				-5|-5|a"b
+csv.line.format_record	""|1,5|00123|a\;b|日本語	2	2			"""""";"1,5";00123;"a;b";"日本語"
+csv.line.parse_record	"""""";"1,5";00123;"a;b";"日本語"	2				""|1,5|00123|a\;b|日本語
+csv.line.format_record	""|""|a\rb	3	2			""""""|""""""|"a\rb"
+csv.line.parse_record	""""""|""""""|"a\rb"	3				""|""|a\rb
+csv.line.format_record	a\tb|a\r\nb|a,b|　	3	2			"a\tb"|"a\r\nb"|"a,b"|"　"
+csv.line.parse_record	"a\tb"|"a\r\nb"|"a,b"|"　"	3				a\tb|a\r\nb|a,b|　
+csv.line.format_record	+1|日本語|\n|'	2	1			"+1";"日本語";"\n";"'"
+csv.line.parse_record	"+1";"日本語";"\n";"'"	2				+1|日本語|\n|'
+csv.line.format_record	1.5|あ|a""b|00123	0	2			1.5,"あ","a""""b",00123
+csv.line.parse_record	1.5,"あ","a""""b",00123	0				1.5|あ|a""b|00123
+csv.line.format_record	0|\r|1,5|,|00123	2	1			"0";"\r";"1,5";",";"00123"
+csv.line.parse_record	"0";"\r";"1,5";",";"00123"	2				0|\r|1,5|,|00123
+csv.line.format_record	1.5	0	2			1.5
+csv.line.parse_record	1.5	0				1.5
+csv.line.format_record	a,b|=1+1|a　b|	0	0			"a,b",=1+1,a　b,
+csv.line.parse_record	"a,b",=1+1,a　b,	0				a,b|=1+1|a　b|
+csv.line.format_record	abc|a　b|abc|ａｂｃ	2	0			abc;a　b;abc;ａｂｃ
+csv.line.parse_record	abc;a　b;abc;ａｂｃ	2				abc|a　b|abc|ａｂｃ
+csv.line.format_record	,|a""b|+1|0|﻿	3	1			","|"a""""b"|"+1"|"0"|"﻿"
+csv.line.parse_record	","|"a""""b"|"+1"|"0"|"﻿"	3				,|a""b|+1|0|﻿
+csv.line.format_record	abc|a　b	0	1			"abc","a　b"
+csv.line.parse_record	"abc","a　b"	0				abc|a　b
+csv.line.format_record	a|-5	0	0			a,-5
+csv.line.parse_record	a,-5	0				a|-5
+csv.line.format_record	""|a"b	2	1			"""""";"a""b"
+csv.line.parse_record	"""""";"a""b"	2				""|a"b
+csv.line.format_record	a"b|a　b	0	0			"a""b",a　b
+csv.line.parse_record	"a""b",a　b	0				a"b|a　b
+csv.line.format_record	日本語|a b|"|+1|a\|b	1	2			"日本語"\t"a b"\t""""\t"+1"\t"a|b"
+csv.line.parse_record	"日本語"\t"a b"\t""""\t"+1"\t"a|b"	1				日本語|a b|"|+1|a\|b
+csv.line.format_record	0	3	0			0
+csv.line.parse_record	0	3				0
+csv.line.format_record	a""b|a	3	0			"a""""b"|a
+csv.line.parse_record	"a""""b"|a	3				a""b|a
+csv.line.format_record	　	0	1			"　"
+csv.line.format_record	-5|a b|\r|a\rb|1.5	0	1			"-5","a b","\r","a\rb","1.5"
+csv.line.parse_record	"-5","a b","\r","a\rb","1.5"	0				-5|a b|\r|a\rb|1.5
+csv.line.format_record	a\;b	2	0			"a;b"
+csv.line.format_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|=1+1|a\r\nb|1,5|あ	2	0			xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;=1+1;"a\r\nb";1,5;あ
+csv.line.parse_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;=1+1;"a\r\nb";1,5;あ	2				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|=1+1|a\r\nb|1,5|あ
+csv.line.format_record	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx| a|00123|a\nb|a\r\nb	0	1			"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"," a","00123","a\nb","a\r\nb"
+csv.line.parse_record	"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"," a","00123","a\nb","a\r\nb"	0				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx| a|00123|a\nb|a\r\nb
+csv.line.format_record	　	1	0			　
+csv.line.parse_record	　	1				　
+csv.line.format_record	abc|1,5|1.5|a,b	3	2			"abc"|"1,5"|1.5|"a,b"
+csv.line.parse_record	"abc"|"1,5"|1.5|"a,b"	3				abc|1,5|1.5|a,b
+csv.line.format_record	1.5|﻿|日本語|a\rb|1e5	2	2			1.5;"﻿";"日本語";"a\rb";"1e5"
+csv.line.parse_record	1.5;"﻿";"日本語";"a\rb";"1e5"	2				1.5|﻿|日本語|a\rb|1e5
+csv.line.format_record	a b|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx	2	1			"a b";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+csv.line.parse_record	"a b";"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	2				a b|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+csv.line.format_record	,|　|+1|a\r\nb|a\;b	0	2			",","　","+1","a\r\nb","a;b"
+csv.line.parse_record	",","　","+1","a\r\nb","a;b"	0				,|　|+1|a\r\nb|a\;b
+csv.line.format_record	a\r\nb|	1	2			"a\r\nb"\t
+csv.line.parse_record	"a\r\nb"\t	1				a\r\nb|
+csv.line.format_record	+1|﻿|||a""b	3	1			"+1"|"﻿"|""|""|"a""""b"
+csv.line.parse_record	"+1"|"﻿"|""|""|"a""""b"	3				+1|﻿|||a""b
+csv.line.format_record	abc|a,b|=1+1|00123	2	2			"abc";"a,b";"=1+1";00123
+csv.line.parse_record	"abc";"a,b";"=1+1";00123	2				abc|a,b|=1+1|00123
+csv.line.format_record	abc	2	2			"abc"
+csv.line.parse_record	"abc"	2				abc
+csv.line.format_record	﻿|\r|1,5|abc| a	0	0			﻿,"\r","1,5",abc, a
+csv.line.parse_record	﻿,"\r","1,5",abc, a	0				﻿|\r|1,5|abc| a
+csv.line.format_record	a,b	2	0			a,b
+csv.line.parse_record	a,b	2				a,b
+csv.line.format_record	a""b|　|あ| a	1	2			"a""""b"\t"　"\t"あ"\t" a"
+csv.line.parse_record	"a""""b"\t"　"\t"あ"\t" a"	1				a""b|　|あ| a
+csv.line.format_record	a\rb	1	2			"a\rb"
+csv.line.format_record	a""b|1.5|a　b|ａｂｃ	2	0			"a""""b";1.5;a　b;ａｂｃ
+csv.line.parse_record	"a""""b";1.5;a　b;ａｂｃ	2				a""b|1.5|a　b|ａｂｃ
+csv.line.quote_field	a\xb	0	0			a\\xb
+csv.line.neutralize_formula	a\xb	false				a\\xb
+csv.line.quote_field	\	0	0			\\
+csv.line.neutralize_formula	\	false				\\
+csv.line.quote_field	a\	0	0			a\\
+csv.line.neutralize_formula	a\	false				a\\
+csv.line.quote_field	\x	0	0			\\x
+csv.line.neutralize_formula	\x	false				\\x
+csv.line.format_record	a\xb|c\	0	0			a\\xb,c\\
+csv.line.format_record	a|b\;c|d\	0	0			a,b;c,d\\
+csv.line.format_record	\x	0	0			\\x
+csv.line.format_record	a\	0	0			a\\
+csv.line.quote_field	1.	0	2			"1."
+csv.line.quote_field	1.	1	2			"1."
+csv.line.quote_field	1.a	0	2			"1.a"
+csv.line.quote_field	1.a	1	2			"1.a"
+csv.line.quote_field	-1.	0	2			"-1."
+csv.line.quote_field	-1.	1	2			"-1."
+csv.line.quote_field	-1.5a	0	2			"-1.5a"
+csv.line.quote_field	-1.5a	1	2			"-1.5a"
+csv.line.quote_field	1.5.2	0	2			"1.5.2"
+csv.line.quote_field	1.5.2	1	2			"1.5.2"
+csv.line.quote_field	.	0	2			"."
+csv.line.quote_field	.	1	2			"."
+csv.line.quote_field	-.	0	2			"-."
+csv.line.quote_field	-.	1	2			"-."
+csv.line.quote_field	a.5	0	2			"a.5"
+csv.line.quote_field	a.5	1	2			"a.5"

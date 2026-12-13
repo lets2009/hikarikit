@@ -1,0 +1,1441 @@
+# 文字の検査・整え（docs/text-check-design.md）の正解表。文字の整え。空白の scope 0: U+0020・U+3000・U+00A0・タブ、1: Unicode の White_Space 全部。改行は CRLF・LF・CR を認める
+# BOM は文字 U+FEFF。find_control/remove_control の flags: 1 制御文字（タブ・改行を除く）・2 タブと改行・4 ゼロ幅・向きの制御・BOM・8 私用領域
+# tools/gen_text_check_vectors.py で生成（手本は tools/text_check_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
+fn	a	b	c	d	e	expected
+text_check.clean.trim		0	0			
+text_check.clean.trim		0	1			
+text_check.clean.trim		0	2			
+text_check.clean.squeeze_spaces		0	0			
+text_check.clean.squeeze_spaces		0	1			
+text_check.clean.trim		1	0			
+text_check.clean.trim		1	1			
+text_check.clean.trim		1	2			
+text_check.clean.squeeze_spaces		1	0			
+text_check.clean.squeeze_spaces		1	1			
+text_check.clean.trim	abc	0	0			abc
+text_check.clean.trim	abc	0	1			abc
+text_check.clean.trim	abc	0	2			abc
+text_check.clean.squeeze_spaces	abc	0	0			abc
+text_check.clean.squeeze_spaces	abc	0	1			abc
+text_check.clean.trim	abc	1	0			abc
+text_check.clean.trim	abc	1	1			abc
+text_check.clean.trim	abc	1	2			abc
+text_check.clean.squeeze_spaces	abc	1	0			abc
+text_check.clean.squeeze_spaces	abc	1	1			abc
+text_check.clean.trim	 abc 	0	0			abc
+text_check.clean.trim	 abc 	0	1			abc 
+text_check.clean.trim	 abc 	0	2			 abc
+text_check.clean.squeeze_spaces	 abc 	0	0			 abc 
+text_check.clean.squeeze_spaces	 abc 	0	1			 abc 
+text_check.clean.trim	 abc 	1	0			abc
+text_check.clean.trim	 abc 	1	1			abc 
+text_check.clean.trim	 abc 	1	2			 abc
+text_check.clean.squeeze_spaces	 abc 	1	0			 abc 
+text_check.clean.squeeze_spaces	 abc 	1	1			 abc 
+text_check.clean.trim	　abc　	0	0			abc
+text_check.clean.trim	　abc　	0	1			abc　
+text_check.clean.trim	　abc　	0	2			　abc
+text_check.clean.squeeze_spaces	　abc　	0	0			 abc 
+text_check.clean.squeeze_spaces	　abc　	0	1			　abc　
+text_check.clean.trim	　abc　	1	0			abc
+text_check.clean.trim	　abc　	1	1			abc　
+text_check.clean.trim	　abc　	1	2			　abc
+text_check.clean.squeeze_spaces	　abc　	1	0			 abc 
+text_check.clean.squeeze_spaces	　abc　	1	1			　abc　
+text_check.clean.trim	　 abc 　	0	0			abc
+text_check.clean.trim	　 abc 　	0	1			abc 　
+text_check.clean.trim	　 abc 　	0	2			　 abc
+text_check.clean.squeeze_spaces	　 abc 　	0	0			 abc 
+text_check.clean.squeeze_spaces	　 abc 　	0	1			　abc 
+text_check.clean.trim	　 abc 　	1	0			abc
+text_check.clean.trim	　 abc 　	1	1			abc 　
+text_check.clean.trim	　 abc 　	1	2			　 abc
+text_check.clean.squeeze_spaces	　 abc 　	1	0			 abc 
+text_check.clean.squeeze_spaces	　 abc 　	1	1			　abc 
+text_check.clean.trim	abc  def	0	0			abc  def
+text_check.clean.trim	abc  def	0	1			abc  def
+text_check.clean.trim	abc  def	0	2			abc  def
+text_check.clean.squeeze_spaces	abc  def	0	0			abc def
+text_check.clean.squeeze_spaces	abc  def	0	1			abc def
+text_check.clean.trim	abc  def	1	0			abc  def
+text_check.clean.trim	abc  def	1	1			abc  def
+text_check.clean.trim	abc  def	1	2			abc  def
+text_check.clean.squeeze_spaces	abc  def	1	0			abc def
+text_check.clean.squeeze_spaces	abc  def	1	1			abc def
+text_check.clean.trim	abc　　def	0	0			abc　　def
+text_check.clean.trim	abc　　def	0	1			abc　　def
+text_check.clean.trim	abc　　def	0	2			abc　　def
+text_check.clean.squeeze_spaces	abc　　def	0	0			abc def
+text_check.clean.squeeze_spaces	abc　　def	0	1			abc　def
+text_check.clean.trim	abc　　def	1	0			abc　　def
+text_check.clean.trim	abc　　def	1	1			abc　　def
+text_check.clean.trim	abc　　def	1	2			abc　　def
+text_check.clean.squeeze_spaces	abc　　def	1	0			abc def
+text_check.clean.squeeze_spaces	abc　　def	1	1			abc　def
+text_check.clean.trim	abc 　 \t def	0	0			abc 　 \t def
+text_check.clean.trim	abc 　 \t def	0	1			abc 　 \t def
+text_check.clean.trim	abc 　 \t def	0	2			abc 　 \t def
+text_check.clean.squeeze_spaces	abc 　 \t def	0	0			abc def
+text_check.clean.squeeze_spaces	abc 　 \t def	0	1			abc def
+text_check.clean.trim	abc 　 \t def	1	0			abc 　 \t def
+text_check.clean.trim	abc 　 \t def	1	1			abc 　 \t def
+text_check.clean.trim	abc 　 \t def	1	2			abc 　 \t def
+text_check.clean.squeeze_spaces	abc 　 \t def	1	0			abc def
+text_check.clean.squeeze_spaces	abc 　 \t def	1	1			abc def
+text_check.clean.trim	  	0	0			
+text_check.clean.trim	  	0	1			
+text_check.clean.trim	  	0	2			
+text_check.clean.squeeze_spaces	  	0	0			 
+text_check.clean.squeeze_spaces	  	0	1			 
+text_check.clean.trim	  	1	0			
+text_check.clean.trim	  	1	1			
+text_check.clean.trim	  	1	2			
+text_check.clean.squeeze_spaces	  	1	0			 
+text_check.clean.squeeze_spaces	  	1	1			 
+text_check.clean.trim	　　	0	0			
+text_check.clean.trim	　　	0	1			
+text_check.clean.trim	　　	0	2			
+text_check.clean.squeeze_spaces	　　	0	0			 
+text_check.clean.squeeze_spaces	　　	0	1			　
+text_check.clean.trim	　　	1	0			
+text_check.clean.trim	　　	1	1			
+text_check.clean.trim	　　	1	2			
+text_check.clean.squeeze_spaces	　　	1	0			 
+text_check.clean.squeeze_spaces	　　	1	1			　
+text_check.clean.trim	\t\n 	0	0			\n
+text_check.clean.trim	\t\n 	0	1			\n 
+text_check.clean.trim	\t\n 	0	2			\t\n
+text_check.clean.squeeze_spaces	\t\n 	0	0			 \n 
+text_check.clean.squeeze_spaces	\t\n 	0	1			\t\n 
+text_check.clean.trim	\t\n 	1	0			
+text_check.clean.trim	\t\n 	1	1			
+text_check.clean.trim	\t\n 	1	2			
+text_check.clean.squeeze_spaces	\t\n 	1	0			 
+text_check.clean.squeeze_spaces	\t\n 	1	1			\t
+text_check.clean.trim	a\nb	0	0			a\nb
+text_check.clean.trim	a\nb	0	1			a\nb
+text_check.clean.trim	a\nb	0	2			a\nb
+text_check.clean.squeeze_spaces	a\nb	0	0			a\nb
+text_check.clean.squeeze_spaces	a\nb	0	1			a\nb
+text_check.clean.trim	a\nb	1	0			a\nb
+text_check.clean.trim	a\nb	1	1			a\nb
+text_check.clean.trim	a\nb	1	2			a\nb
+text_check.clean.squeeze_spaces	a\nb	1	0			a b
+text_check.clean.squeeze_spaces	a\nb	1	1			a\nb
+text_check.clean.trim	 a\n b 	0	0			a\n b
+text_check.clean.trim	 a\n b 	0	1			a\n b 
+text_check.clean.trim	 a\n b 	0	2			 a\n b
+text_check.clean.squeeze_spaces	 a\n b 	0	0			 a\n b 
+text_check.clean.squeeze_spaces	 a\n b 	0	1			 a\n b 
+text_check.clean.trim	 a\n b 	1	0			a\n b
+text_check.clean.trim	 a\n b 	1	1			a\n b 
+text_check.clean.trim	 a\n b 	1	2			 a\n b
+text_check.clean.squeeze_spaces	 a\n b 	1	0			 a b 
+text_check.clean.squeeze_spaces	 a\n b 	1	1			 a\nb 
+text_check.clean.trim	\r\nabc\r\n	0	0			\r\nabc\r\n
+text_check.clean.trim	\r\nabc\r\n	0	1			\r\nabc\r\n
+text_check.clean.trim	\r\nabc\r\n	0	2			\r\nabc\r\n
+text_check.clean.squeeze_spaces	\r\nabc\r\n	0	0			\r\nabc\r\n
+text_check.clean.squeeze_spaces	\r\nabc\r\n	0	1			\r\nabc\r\n
+text_check.clean.trim	\r\nabc\r\n	1	0			abc
+text_check.clean.trim	\r\nabc\r\n	1	1			abc\r\n
+text_check.clean.trim	\r\nabc\r\n	1	2			\r\nabc
+text_check.clean.squeeze_spaces	\r\nabc\r\n	1	0			 abc 
+text_check.clean.squeeze_spaces	\r\nabc\r\n	1	1			\rabc\r
+text_check.clean.trim	a b 	0	0			a b
+text_check.clean.trim	a b 	0	1			a b 
+text_check.clean.trim	a b 	0	2			a b
+text_check.clean.squeeze_spaces	a b 	0	0			a b 
+text_check.clean.squeeze_spaces	a b 	0	1			a b 
+text_check.clean.trim	a b 	1	0			a b
+text_check.clean.trim	a b 	1	1			a b 
+text_check.clean.trim	a b 	1	2			a b
+text_check.clean.squeeze_spaces	a b 	1	0			a b 
+text_check.clean.squeeze_spaces	a b 	1	1			a b 
+text_check.clean.trim	  a	0	0			a
+text_check.clean.trim	  a	0	1			a
+text_check.clean.trim	  a	0	2			  a
+text_check.clean.squeeze_spaces	  a	0	0			 a
+text_check.clean.squeeze_spaces	  a	0	1			 a
+text_check.clean.trim	  a	1	0			a
+text_check.clean.trim	  a	1	1			a
+text_check.clean.trim	  a	1	2			  a
+text_check.clean.squeeze_spaces	  a	1	0			 a
+text_check.clean.squeeze_spaces	  a	1	1			 a
+text_check.clean.trim	あ　い	0	0			あ　い
+text_check.clean.trim	あ　い	0	1			あ　い
+text_check.clean.trim	あ　い	0	2			あ　い
+text_check.clean.squeeze_spaces	あ　い	0	0			あ い
+text_check.clean.squeeze_spaces	あ　い	0	1			あ　い
+text_check.clean.trim	あ　い	1	0			あ　い
+text_check.clean.trim	あ　い	1	1			あ　い
+text_check.clean.trim	あ　い	1	2			あ　い
+text_check.clean.squeeze_spaces	あ　い	1	0			あ い
+text_check.clean.squeeze_spaces	あ　い	1	1			あ　い
+text_check.clean.trim	 abc 	0	0			 abc 
+text_check.clean.trim	 abc 	0	1			 abc 
+text_check.clean.trim	 abc 	0	2			 abc 
+text_check.clean.squeeze_spaces	 abc 	0	0			 abc 
+text_check.clean.squeeze_spaces	 abc 	0	1			 abc 
+text_check.clean.trim	 abc 	1	0			abc
+text_check.clean.trim	 abc 	1	1			abc 
+text_check.clean.trim	 abc 	1	2			 abc
+text_check.clean.squeeze_spaces	 abc 	1	0			 abc 
+text_check.clean.squeeze_spaces	 abc 	1	1			 abc 
+text_check.clean.trim	​abc​	0	0			​abc​
+text_check.clean.trim	​abc​	0	1			​abc​
+text_check.clean.trim	​abc​	0	2			​abc​
+text_check.clean.squeeze_spaces	​abc​	0	0			​abc​
+text_check.clean.squeeze_spaces	​abc​	0	1			​abc​
+text_check.clean.trim	​abc​	1	0			​abc​
+text_check.clean.trim	​abc​	1	1			​abc​
+text_check.clean.trim	​abc​	1	2			​abc​
+text_check.clean.squeeze_spaces	​abc​	1	0			​abc​
+text_check.clean.squeeze_spaces	​abc​	1	1			​abc​
+text_check.clean.trim	x	0	0			x
+text_check.clean.trim	x	0	1			x
+text_check.clean.trim	x	0	2			x
+text_check.clean.squeeze_spaces	x	0	0			x
+text_check.clean.squeeze_spaces	x	0	1			x
+text_check.clean.trim	x	1	0			x
+text_check.clean.trim	x	1	1			x
+text_check.clean.trim	x	1	2			x
+text_check.clean.squeeze_spaces	x	1	0			 x 
+text_check.clean.squeeze_spaces	x	1	1			x
+text_check.clean.trim	a b	0	0			a b
+text_check.clean.trim	a b	0	1			a b
+text_check.clean.trim	a b	0	2			a b
+text_check.clean.squeeze_spaces	a b	0	0			a b
+text_check.clean.squeeze_spaces	a b	0	1			a b
+text_check.clean.trim	a b	1	0			a b
+text_check.clean.trim	a b	1	1			a b
+text_check.clean.trim	a b	1	2			a b
+text_check.clean.squeeze_spaces	a b	1	0			a b
+text_check.clean.squeeze_spaces	a b	1	1			a b
+text_check.clean.trim	 a	0	0			 a
+text_check.clean.trim	 a	0	1			 a
+text_check.clean.trim	 a	0	2			 a
+text_check.clean.squeeze_spaces	 a	0	0			 a
+text_check.clean.squeeze_spaces	 a	0	1			 a
+text_check.clean.trim	 a	1	0			a
+text_check.clean.trim	 a	1	1			a
+text_check.clean.trim	 a	1	2			 a
+text_check.clean.squeeze_spaces	 a	1	0			 a
+text_check.clean.squeeze_spaces	 a	1	1			 a
+text_check.clean.trim	a  b	0	0			a  b
+text_check.clean.trim	a  b	0	1			a  b
+text_check.clean.trim	a  b	0	2			a  b
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a  b	0	1			a  b
+text_check.clean.trim	a  b	1	0			a  b
+text_check.clean.trim	a  b	1	1			a  b
+text_check.clean.trim	a  b	1	2			a  b
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a  b	1	1			a b
+text_check.clean.trim	a  \n  b	0	0			a  \n  b
+text_check.clean.trim	a  \n  b	0	1			a  \n  b
+text_check.clean.trim	a  \n  b	0	2			a  \n  b
+text_check.clean.squeeze_spaces	a  \n  b	0	0			a \n b
+text_check.clean.squeeze_spaces	a  \n  b	0	1			a \n b
+text_check.clean.trim	a  \n  b	1	0			a  \n  b
+text_check.clean.trim	a  \n  b	1	1			a  \n  b
+text_check.clean.trim	a  \n  b	1	2			a  \n  b
+text_check.clean.squeeze_spaces	a  \n  b	1	0			a b
+text_check.clean.squeeze_spaces	a  \n  b	1	1			a b
+text_check.clean.trim	a\n\n\nb	0	0			a\n\n\nb
+text_check.clean.trim	a\n\n\nb	0	1			a\n\n\nb
+text_check.clean.trim	a\n\n\nb	0	2			a\n\n\nb
+text_check.clean.squeeze_spaces	a\n\n\nb	0	0			a\n\n\nb
+text_check.clean.squeeze_spaces	a\n\n\nb	0	1			a\n\n\nb
+text_check.clean.trim	a\n\n\nb	1	0			a\n\n\nb
+text_check.clean.trim	a\n\n\nb	1	1			a\n\n\nb
+text_check.clean.trim	a\n\n\nb	1	2			a\n\n\nb
+text_check.clean.squeeze_spaces	a\n\n\nb	1	0			a b
+text_check.clean.squeeze_spaces	a\n\n\nb	1	1			a\nb
+text_check.clean.trim	a ​ b	0	0			a ​ b
+text_check.clean.trim	a ​ b	0	1			a ​ b
+text_check.clean.trim	a ​ b	0	2			a ​ b
+text_check.clean.squeeze_spaces	a ​ b	0	0			a ​ b
+text_check.clean.squeeze_spaces	a ​ b	0	1			a ​ b
+text_check.clean.trim	a ​ b	1	0			a ​ b
+text_check.clean.trim	a ​ b	1	1			a ​ b
+text_check.clean.trim	a ​ b	1	2			a ​ b
+text_check.clean.squeeze_spaces	a ​ b	1	0			a ​ b
+text_check.clean.squeeze_spaces	a ​ b	1	1			a ​ b
+text_check.clean.trim	﻿abc	0	0			﻿abc
+text_check.clean.trim	﻿abc	0	1			﻿abc
+text_check.clean.trim	﻿abc	0	2			﻿abc
+text_check.clean.squeeze_spaces	﻿abc	0	0			﻿abc
+text_check.clean.squeeze_spaces	﻿abc	0	1			﻿abc
+text_check.clean.trim	﻿abc	1	0			﻿abc
+text_check.clean.trim	﻿abc	1	1			﻿abc
+text_check.clean.trim	﻿abc	1	2			﻿abc
+text_check.clean.squeeze_spaces	﻿abc	1	0			﻿abc
+text_check.clean.squeeze_spaces	﻿abc	1	1			﻿abc
+text_check.clean.trim	ab᠎	0	0			ab᠎
+text_check.clean.trim	ab᠎	0	1			ab᠎
+text_check.clean.trim	ab᠎	0	2			ab᠎
+text_check.clean.squeeze_spaces	ab᠎	0	0			ab᠎
+text_check.clean.squeeze_spaces	ab᠎	0	1			ab᠎
+text_check.clean.trim	ab᠎	1	0			ab᠎
+text_check.clean.trim	ab᠎	1	1			ab᠎
+text_check.clean.trim	ab᠎	1	2			ab᠎
+text_check.clean.squeeze_spaces	ab᠎	1	0			ab᠎
+text_check.clean.squeeze_spaces	ab᠎	1	1			ab᠎
+text_check.clean.trim	xy	0	0			xy
+text_check.clean.trim	xy	0	1			xy
+text_check.clean.trim	xy	0	2			xy
+text_check.clean.squeeze_spaces	xy	0	0			xy
+text_check.clean.squeeze_spaces	xy	0	1			xy
+text_check.clean.trim	xy	1	0			xy
+text_check.clean.trim	xy	1	1			xy
+text_check.clean.trim	xy	1	2			xy
+text_check.clean.squeeze_spaces	xy	1	0			x y
+text_check.clean.squeeze_spaces	xy	1	1			xy
+text_check.clean.trim	 a 	0	0			a
+text_check.clean.squeeze_spaces	a  b	0	0			a b
+text_check.clean.squeeze_spaces	a   b	0	1			a b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	　a　	0	0			a
+text_check.clean.squeeze_spaces	a　　b	0	0			a b
+text_check.clean.squeeze_spaces	a　 　b	0	1			a　b
+text_check.clean.trim	　a　	1	0			a
+text_check.clean.squeeze_spaces	a　　b	1	0			a b
+text_check.clean.squeeze_spaces	a　 　b	1	1			a　b
+text_check.clean.trim	 a 	0	0			a
+text_check.clean.squeeze_spaces	a  b	0	0			a b
+text_check.clean.squeeze_spaces	a   b	0	1			a b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	\ta\t	0	0			a
+text_check.clean.squeeze_spaces	a\t\tb	0	0			a b
+text_check.clean.squeeze_spaces	a\t \tb	0	1			a\tb
+text_check.clean.trim	\ta\t	1	0			a
+text_check.clean.squeeze_spaces	a\t\tb	1	0			a b
+text_check.clean.squeeze_spaces	a\t \tb	1	1			a\tb
+text_check.clean.trim	\na\n	0	0			\na\n
+text_check.clean.squeeze_spaces	a\n\nb	0	0			a\n\nb
+text_check.clean.squeeze_spaces	a\n \nb	0	1			a\n \nb
+text_check.clean.trim	\na\n	1	0			a
+text_check.clean.squeeze_spaces	a\n\nb	1	0			a b
+text_check.clean.squeeze_spaces	a\n \nb	1	1			a\nb
+text_check.clean.trim	\ra\r	0	0			\ra\r
+text_check.clean.squeeze_spaces	a\r\rb	0	0			a\r\rb
+text_check.clean.squeeze_spaces	a\r \rb	0	1			a\r \rb
+text_check.clean.trim	\ra\r	1	0			a
+text_check.clean.squeeze_spaces	a\r\rb	1	0			a b
+text_check.clean.squeeze_spaces	a\r \rb	1	1			a\rb
+text_check.clean.trim	a	0	0			a
+text_check.clean.squeeze_spaces	ab	0	0			ab
+text_check.clean.squeeze_spaces	a b	0	1			a b
+text_check.clean.trim	a	1	0			a
+text_check.clean.squeeze_spaces	ab	1	0			a b
+text_check.clean.squeeze_spaces	a b	1	1			ab
+text_check.clean.trim	a	0	0			a
+text_check.clean.squeeze_spaces	ab	0	0			ab
+text_check.clean.squeeze_spaces	a b	0	1			a b
+text_check.clean.trim	a	1	0			a
+text_check.clean.squeeze_spaces	ab	1	0			a b
+text_check.clean.squeeze_spaces	a b	1	1			ab
+text_check.clean.trim	a	0	0			a
+text_check.clean.squeeze_spaces	ab	0	0			ab
+text_check.clean.squeeze_spaces	a b	0	1			a b
+text_check.clean.trim	a	1	0			a
+text_check.clean.squeeze_spaces	ab	1	0			a b
+text_check.clean.squeeze_spaces	a b	1	1			ab
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	​a​	0	0			​a​
+text_check.clean.squeeze_spaces	a​​b	0	0			a​​b
+text_check.clean.squeeze_spaces	a​ ​b	0	1			a​ ​b
+text_check.clean.trim	​a​	1	0			​a​
+text_check.clean.squeeze_spaces	a​​b	1	0			a​​b
+text_check.clean.squeeze_spaces	a​ ​b	1	1			a​ ​b
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	᠎a᠎	0	0			᠎a᠎
+text_check.clean.squeeze_spaces	a᠎᠎b	0	0			a᠎᠎b
+text_check.clean.squeeze_spaces	a᠎ ᠎b	0	1			a᠎ ᠎b
+text_check.clean.trim	᠎a᠎	1	0			᠎a᠎
+text_check.clean.squeeze_spaces	a᠎᠎b	1	0			a᠎᠎b
+text_check.clean.squeeze_spaces	a᠎ ᠎b	1	1			a᠎ ᠎b
+text_check.clean.trim	﻿a﻿	0	0			﻿a﻿
+text_check.clean.squeeze_spaces	a﻿﻿b	0	0			a﻿﻿b
+text_check.clean.squeeze_spaces	a﻿ ﻿b	0	1			a﻿ ﻿b
+text_check.clean.trim	﻿a﻿	1	0			﻿a﻿
+text_check.clean.squeeze_spaces	a﻿﻿b	1	0			a﻿﻿b
+text_check.clean.squeeze_spaces	a﻿ ﻿b	1	1			a﻿ ﻿b
+text_check.clean.trim	 a 	0	0			 a 
+text_check.clean.squeeze_spaces	a  b	0	0			a  b
+text_check.clean.squeeze_spaces	a   b	0	1			a   b
+text_check.clean.trim	 a 	1	0			a
+text_check.clean.squeeze_spaces	a  b	1	0			a b
+text_check.clean.squeeze_spaces	a   b	1	1			a b
+text_check.clean.trim	a	2	0			!INVALID
+text_check.clean.trim	a	0	3			!INVALID
+text_check.clean.trim	a	-1	0			!INVALID
+text_check.clean.squeeze_spaces	a	0	2			!INVALID
+text_check.clean.squeeze_spaces	a	5	0			!INVALID
+text_check.clean.normalize_newline		0				
+text_check.clean.normalize_newline		1				
+text_check.clean.normalize_newline		2				
+text_check.clean.normalize_newline	abc	0				abc
+text_check.clean.normalize_newline	abc	1				abc
+text_check.clean.normalize_newline	abc	2				abc
+text_check.clean.normalize_newline	a\nb	0				a\r\nb
+text_check.clean.normalize_newline	a\nb	1				a\nb
+text_check.clean.normalize_newline	a\nb	2				a\rb
+text_check.clean.normalize_newline	a\r\nb	0				a\r\nb
+text_check.clean.normalize_newline	a\r\nb	1				a\nb
+text_check.clean.normalize_newline	a\r\nb	2				a\rb
+text_check.clean.normalize_newline	a\rb	0				a\r\nb
+text_check.clean.normalize_newline	a\rb	1				a\nb
+text_check.clean.normalize_newline	a\rb	2				a\rb
+text_check.clean.normalize_newline	a\n\rb	0				a\r\n\r\nb
+text_check.clean.normalize_newline	a\n\rb	1				a\n\nb
+text_check.clean.normalize_newline	a\n\rb	2				a\r\rb
+text_check.clean.normalize_newline	a\r\r\nb	0				a\r\n\r\nb
+text_check.clean.normalize_newline	a\r\r\nb	1				a\n\nb
+text_check.clean.normalize_newline	a\r\r\nb	2				a\r\rb
+text_check.clean.normalize_newline	a\r\n\r\nb	0				a\r\n\r\nb
+text_check.clean.normalize_newline	a\r\n\r\nb	1				a\n\nb
+text_check.clean.normalize_newline	a\r\n\r\nb	2				a\r\rb
+text_check.clean.normalize_newline	\n	0				\r\n
+text_check.clean.normalize_newline	\n	1				\n
+text_check.clean.normalize_newline	\n	2				\r
+text_check.clean.normalize_newline	\r	0				\r\n
+text_check.clean.normalize_newline	\r	1				\n
+text_check.clean.normalize_newline	\r	2				\r
+text_check.clean.normalize_newline	\r\n	0				\r\n
+text_check.clean.normalize_newline	\r\n	1				\n
+text_check.clean.normalize_newline	\r\n	2				\r
+text_check.clean.normalize_newline	\n\n	0				\r\n\r\n
+text_check.clean.normalize_newline	\n\n	1				\n\n
+text_check.clean.normalize_newline	\n\n	2				\r\r
+text_check.clean.normalize_newline	\r\r	0				\r\n\r\n
+text_check.clean.normalize_newline	\r\r	1				\n\n
+text_check.clean.normalize_newline	\r\r	2				\r\r
+text_check.clean.normalize_newline	\r\n\r\n	0				\r\n\r\n
+text_check.clean.normalize_newline	\r\n\r\n	1				\n\n
+text_check.clean.normalize_newline	\r\n\r\n	2				\r\r
+text_check.clean.normalize_newline	\n\r\n	0				\r\n\r\n
+text_check.clean.normalize_newline	\n\r\n	1				\n\n
+text_check.clean.normalize_newline	\n\r\n	2				\r\r
+text_check.clean.normalize_newline	a\n	0				a\r\n
+text_check.clean.normalize_newline	a\n	1				a\n
+text_check.clean.normalize_newline	a\n	2				a\r
+text_check.clean.normalize_newline	a\r	0				a\r\n
+text_check.clean.normalize_newline	a\r	1				a\n
+text_check.clean.normalize_newline	a\r	2				a\r
+text_check.clean.normalize_newline	a\r\n	0				a\r\n
+text_check.clean.normalize_newline	a\r\n	1				a\n
+text_check.clean.normalize_newline	a\r\n	2				a\r
+text_check.clean.normalize_newline	\na	0				\r\na
+text_check.clean.normalize_newline	\na	1				\na
+text_check.clean.normalize_newline	\na	2				\ra
+text_check.clean.normalize_newline	\ra	0				\r\na
+text_check.clean.normalize_newline	\ra	1				\na
+text_check.clean.normalize_newline	\ra	2				\ra
+text_check.clean.normalize_newline	\r\na	0				\r\na
+text_check.clean.normalize_newline	\r\na	1				\na
+text_check.clean.normalize_newline	\r\na	2				\ra
+text_check.clean.normalize_newline	a b	0				a b
+text_check.clean.normalize_newline	a b	1				a b
+text_check.clean.normalize_newline	a b	2				a b
+text_check.clean.normalize_newline	ab	0				ab
+text_check.clean.normalize_newline	ab	1				ab
+text_check.clean.normalize_newline	ab	2				ab
+text_check.clean.normalize_newline	ab	0				ab
+text_check.clean.normalize_newline	ab	1				ab
+text_check.clean.normalize_newline	ab	2				ab
+text_check.clean.normalize_newline	ab	0				ab
+text_check.clean.normalize_newline	ab	1				ab
+text_check.clean.normalize_newline	ab	2				ab
+text_check.clean.normalize_newline	1\r2\n3\r\n4	0				1\r\n2\r\n3\r\n4
+text_check.clean.normalize_newline	1\r2\n3\r\n4	1				1\n2\n3\n4
+text_check.clean.normalize_newline	1\r2\n3\r\n4	2				1\r2\r3\r4
+text_check.clean.normalize_newline	あ\r\nい\nう\rえ	0				あ\r\nい\r\nう\r\nえ
+text_check.clean.normalize_newline	あ\r\nい\nう\rえ	1				あ\nい\nう\nえ
+text_check.clean.normalize_newline	あ\r\nい\nう\rえ	2				あ\rい\rう\rえ
+text_check.clean.normalize_newline	a\n\n\nb	0				a\r\n\r\n\r\nb
+text_check.clean.normalize_newline	a\n\n\nb	1				a\n\n\nb
+text_check.clean.normalize_newline	a\n\n\nb	2				a\r\r\rb
+text_check.clean.normalize_newline	a\r\n\n\r\rb	0				a\r\n\r\n\r\n\r\nb
+text_check.clean.normalize_newline	a\r\n\n\r\rb	1				a\n\n\n\nb
+text_check.clean.normalize_newline	a\r\n\n\r\rb	2				a\r\r\r\rb
+text_check.clean.normalize_newline	\r\n\r	0				\r\n\r\n
+text_check.clean.normalize_newline	\r\n\r	1				\n\n
+text_check.clean.normalize_newline	\r\n\r	2				\r\r
+text_check.clean.normalize_newline	\n\r\n\r	0				\r\n\r\n\r\n
+text_check.clean.normalize_newline	\n\r\n\r	1				\n\n\n
+text_check.clean.normalize_newline	\n\r\n\r	2				\r\r\r
+text_check.clean.normalize_newline	a	3				!INVALID
+text_check.clean.normalize_newline	a	-1				!INVALID
+text_check.clean.has_bom						false
+text_check.clean.strip_bom						
+text_check.clean.add_bom						﻿
+text_check.clean.has_bom	abc					false
+text_check.clean.strip_bom	abc					abc
+text_check.clean.add_bom	abc					﻿abc
+text_check.clean.has_bom	﻿					true
+text_check.clean.strip_bom	﻿					
+text_check.clean.add_bom	﻿					﻿
+text_check.clean.has_bom	﻿abc					true
+text_check.clean.strip_bom	﻿abc					abc
+text_check.clean.add_bom	﻿abc					﻿abc
+text_check.clean.has_bom	﻿﻿abc					true
+text_check.clean.strip_bom	﻿﻿abc					﻿abc
+text_check.clean.add_bom	﻿﻿abc					﻿﻿abc
+text_check.clean.has_bom	a﻿b					false
+text_check.clean.strip_bom	a﻿b					a﻿b
+text_check.clean.add_bom	a﻿b					﻿a﻿b
+text_check.clean.has_bom	abc﻿					false
+text_check.clean.strip_bom	abc﻿					abc﻿
+text_check.clean.add_bom	abc﻿					﻿abc﻿
+text_check.clean.has_bom	あ					false
+text_check.clean.strip_bom	あ					あ
+text_check.clean.add_bom	あ					﻿あ
+text_check.clean.has_bom	﻿あ					true
+text_check.clean.strip_bom	﻿あ					あ
+text_check.clean.add_bom	﻿あ					﻿あ
+text_check.clean.has_bom	￾					false
+text_check.clean.strip_bom	￾					￾
+text_check.clean.add_bom	￾					﻿￾
+text_check.clean.has_bom	​					false
+text_check.clean.strip_bom	​					​
+text_check.clean.add_bom	​					﻿​
+text_check.clean.has_bom	﻿﻿					true
+text_check.clean.strip_bom	﻿﻿					﻿
+text_check.clean.add_bom	﻿﻿					﻿﻿
+text_check.clean.has_bom	あéあ﻿					false
+text_check.clean.strip_bom	あéあ﻿					あéあ﻿
+text_check.clean.add_bom	あéあ﻿					﻿あéあ﻿
+text_check.clean.has_bom	aéa😀😀ｱ					false
+text_check.clean.strip_bom	aéa😀😀ｱ					aéa😀😀ｱ
+text_check.clean.add_bom	aéa😀😀ｱ					﻿aéa😀😀ｱ
+text_check.clean.has_bom	あé﻿﻿􏿿😀					false
+text_check.clean.strip_bom	あé﻿﻿􏿿😀					あé﻿﻿􏿿😀
+text_check.clean.add_bom	あé﻿﻿􏿿😀					﻿あé﻿﻿􏿿😀
+text_check.clean.has_bom	ｱ					false
+text_check.clean.strip_bom	ｱ					ｱ
+text_check.clean.add_bom	ｱ					﻿ｱ
+text_check.clean.has_bom	😀aあ					false
+text_check.clean.strip_bom	😀aあ					😀aあ
+text_check.clean.add_bom	😀aあ					﻿😀aあ
+text_check.clean.has_bom	ｱあ𠮷					false
+text_check.clean.strip_bom	ｱあ𠮷					ｱあ𠮷
+text_check.clean.add_bom	ｱあ𠮷					﻿ｱあ𠮷
+text_check.clean.has_bom	􏿿					false
+text_check.clean.strip_bom	􏿿					􏿿
+text_check.clean.add_bom	􏿿					﻿􏿿
+text_check.clean.has_bom	﻿a𠮷􏿿					true
+text_check.clean.strip_bom	﻿a𠮷􏿿					a𠮷􏿿
+text_check.clean.add_bom	﻿a𠮷􏿿					﻿a𠮷􏿿
+text_check.clean.has_bom	a😀𠮷éa					false
+text_check.clean.strip_bom	a😀𠮷éa					a😀𠮷éa
+text_check.clean.add_bom	a😀𠮷éa					﻿a😀𠮷éa
+text_check.clean.has_bom	é﻿aあ😀é					false
+text_check.clean.strip_bom	é﻿aあ😀é					é﻿aあ😀é
+text_check.clean.add_bom	é﻿aあ😀é					﻿é﻿aあ😀é
+text_check.clean.has_bom	é﻿􏿿					false
+text_check.clean.strip_bom	é﻿􏿿					é﻿􏿿
+text_check.clean.add_bom	é﻿􏿿					﻿é﻿􏿿
+text_check.clean.has_bom	ｱaé𠮷😀ｱ					false
+text_check.clean.strip_bom	ｱaé𠮷😀ｱ					ｱaé𠮷😀ｱ
+text_check.clean.add_bom	ｱaé𠮷😀ｱ					﻿ｱaé𠮷😀ｱ
+text_check.clean.has_bom	a					false
+text_check.clean.strip_bom	a					a
+text_check.clean.add_bom	a					﻿a
+text_check.clean.remove_control		0				
+text_check.clean.remove_control		1				
+text_check.clean.remove_control		2				
+text_check.clean.remove_control		3				
+text_check.clean.remove_control		4				
+text_check.clean.remove_control		5				
+text_check.clean.remove_control		8				
+text_check.clean.remove_control		12				
+text_check.clean.remove_control		15				
+text_check.clean.remove_control	abc	0				abc
+text_check.clean.remove_control	abc	1				abc
+text_check.clean.remove_control	abc	2				abc
+text_check.clean.remove_control	abc	3				abc
+text_check.clean.remove_control	abc	4				abc
+text_check.clean.remove_control	abc	5				abc
+text_check.clean.remove_control	abc	8				abc
+text_check.clean.remove_control	abc	12				abc
+text_check.clean.remove_control	abc	15				abc
+text_check.clean.remove_control	a\tb	0				a\tb
+text_check.clean.remove_control	a\tb	1				a\tb
+text_check.clean.remove_control	a\tb	2				ab
+text_check.clean.remove_control	a\tb	3				ab
+text_check.clean.remove_control	a\tb	4				a\tb
+text_check.clean.remove_control	a\tb	5				a\tb
+text_check.clean.remove_control	a\tb	8				a\tb
+text_check.clean.remove_control	a\tb	12				a\tb
+text_check.clean.remove_control	a\tb	15				ab
+text_check.clean.remove_control	a\nb\r\nc	0				a\nb\r\nc
+text_check.clean.remove_control	a\nb\r\nc	1				a\nb\r\nc
+text_check.clean.remove_control	a\nb\r\nc	2				abc
+text_check.clean.remove_control	a\nb\r\nc	3				abc
+text_check.clean.remove_control	a\nb\r\nc	4				a\nb\r\nc
+text_check.clean.remove_control	a\nb\r\nc	5				a\nb\r\nc
+text_check.clean.remove_control	a\nb\r\nc	8				a\nb\r\nc
+text_check.clean.remove_control	a\nb\r\nc	12				a\nb\r\nc
+text_check.clean.remove_control	a\nb\r\nc	15				abc
+text_check.clean.remove_control	abcdef	0				abcdef
+text_check.clean.remove_control	abcdef	1				abcdef
+text_check.clean.remove_control	abcdef	2				abcdef
+text_check.clean.remove_control	abcdef	3				abcdef
+text_check.clean.remove_control	abcdef	4				abcdef
+text_check.clean.remove_control	abcdef	5				abcdef
+text_check.clean.remove_control	abcdef	8				abcdef
+text_check.clean.remove_control	abcdef	12				abcdef
+text_check.clean.remove_control	abcdef	15				abcdef
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	0				a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	1				a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	2				a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	3				a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	4				abcdefghijklm
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	5				abcdefghijklm
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	8				a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	12				abcdefghijklm
+text_check.clean.remove_control	a​b‏c‪d‮e⁠f⁤g⁦h⁯i­j؜k᠎l﻿m	15				abcdefghijklm
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	0				abc󰀀d󿿽e􀀀f􏿽g
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	1				abc󰀀d󿿽e􀀀f􏿽g
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	2				abc󰀀d󿿽e􀀀f􏿽g
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	3				abc󰀀d󿿽e􀀀f􏿽g
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	4				abc󰀀d󿿽e􀀀f􏿽g
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	5				abc󰀀d󿿽e􀀀f􏿽g
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	8				abcdefg
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	12				abcdefg
+text_check.clean.remove_control	abc󰀀d󿿽e􀀀f􏿽g	15				abcdefg
+text_check.clean.remove_control		0				
+text_check.clean.remove_control		1				
+text_check.clean.remove_control		2				
+text_check.clean.remove_control		3				
+text_check.clean.remove_control		4				
+text_check.clean.remove_control		5				
+text_check.clean.remove_control		8				
+text_check.clean.remove_control		12				
+text_check.clean.remove_control		15				
+text_check.clean.remove_control	﻿	0				﻿
+text_check.clean.remove_control	﻿	1				﻿
+text_check.clean.remove_control	﻿	2				﻿
+text_check.clean.remove_control	﻿	3				﻿
+text_check.clean.remove_control	﻿	4				
+text_check.clean.remove_control	﻿	5				
+text_check.clean.remove_control	﻿	8				﻿
+text_check.clean.remove_control	﻿	12				
+text_check.clean.remove_control	﻿	15				
+text_check.clean.remove_control	あ​い	0				あ​い
+text_check.clean.remove_control	あ​い	1				あ​い
+text_check.clean.remove_control	あ​い	2				あ​い
+text_check.clean.remove_control	あ​い	3				あ​い
+text_check.clean.remove_control	あ​い	4				あい
+text_check.clean.remove_control	あ​い	5				あい
+text_check.clean.remove_control	あ​い	8				あ​い
+text_check.clean.remove_control	あ​い	12				あい
+text_check.clean.remove_control	あ​い	15				あい
+text_check.clean.remove_control		0				
+text_check.clean.remove_control		1				
+text_check.clean.remove_control		2				
+text_check.clean.remove_control		3				
+text_check.clean.remove_control		4				
+text_check.clean.remove_control		5				
+text_check.clean.remove_control		8				
+text_check.clean.remove_control		12				
+text_check.clean.remove_control		15				
+text_check.clean.remove_control	a b	0				a b
+text_check.clean.remove_control	a b	1				a b
+text_check.clean.remove_control	a b	2				a b
+text_check.clean.remove_control	a b	3				a b
+text_check.clean.remove_control	a b	4				a b
+text_check.clean.remove_control	a b	5				a b
+text_check.clean.remove_control	a b	8				a b
+text_check.clean.remove_control	a b	12				a b
+text_check.clean.remove_control	a b	15				a b
+text_check.clean.remove_control	a⁥b	0				a⁥b
+text_check.clean.remove_control	a⁥b	1				a⁥b
+text_check.clean.remove_control	a⁥b	2				a⁥b
+text_check.clean.remove_control	a⁥b	3				a⁥b
+text_check.clean.remove_control	a⁥b	4				a⁥b
+text_check.clean.remove_control	a⁥b	5				a⁥b
+text_check.clean.remove_control	a⁥b	8				a⁥b
+text_check.clean.remove_control	a⁥b	12				a⁥b
+text_check.clean.remove_control	a⁥b	15				a⁥b
+text_check.clean.remove_control	a⁰b	0				a⁰b
+text_check.clean.remove_control	a⁰b	1				a⁰b
+text_check.clean.remove_control	a⁰b	2				a⁰b
+text_check.clean.remove_control	a⁰b	3				a⁰b
+text_check.clean.remove_control	a⁰b	4				a⁰b
+text_check.clean.remove_control	a⁰b	5				a⁰b
+text_check.clean.remove_control	a⁰b	8				a⁰b
+text_check.clean.remove_control	a⁰b	12				a⁰b
+text_check.clean.remove_control	a⁰b	15				a⁰b
+text_check.clean.remove_control	𠮷​𠮷	0				𠮷​𠮷
+text_check.clean.remove_control	𠮷​𠮷	1				𠮷​𠮷
+text_check.clean.remove_control	𠮷​𠮷	2				𠮷​𠮷
+text_check.clean.remove_control	𠮷​𠮷	3				𠮷​𠮷
+text_check.clean.remove_control	𠮷​𠮷	4				𠮷𠮷
+text_check.clean.remove_control	𠮷​𠮷	5				𠮷𠮷
+text_check.clean.remove_control	𠮷​𠮷	8				𠮷​𠮷
+text_check.clean.remove_control	𠮷​𠮷	12				𠮷𠮷
+text_check.clean.remove_control	𠮷​𠮷	15				𠮷𠮷
+text_check.clean.remove_control	a	16				!INVALID
+text_check.clean.remove_control	a	-1				!INVALID
+text_check.clean.trim	 \t\n﻿ \t 	0	0			\n﻿ 
+text_check.clean.squeeze_spaces	 \t\n﻿ \t 	1	1			 ﻿ \t
+text_check.clean.normalize_newline	 \t\n﻿ \t 	1				 \t\n﻿ \t 
+text_check.clean.remove_control	 \t\n﻿ \t 	2				 ﻿  
+text_check.clean.trim	\nあ  	1	0			あ
+text_check.clean.squeeze_spaces	\nあ  	0	1			\nあ 
+text_check.clean.normalize_newline	\nあ  	0				\r\nあ  
+text_check.clean.remove_control	\nあ  	0				\nあ  
+text_check.clean.trim	﻿　 	0	1			﻿　 
+text_check.clean.squeeze_spaces	﻿　 	0	1			﻿　 
+text_check.clean.normalize_newline	﻿　 	1				﻿　 
+text_check.clean.remove_control	﻿　 	4				　 
+text_check.clean.trim	​﻿﻿	1	0			​﻿﻿
+text_check.clean.squeeze_spaces	​﻿﻿	1	1			​﻿﻿
+text_check.clean.normalize_newline	​﻿﻿	0				​﻿﻿
+text_check.clean.remove_control	​﻿﻿	11				​﻿﻿
+text_check.clean.trim	\r﻿	0	2			\r﻿
+text_check.clean.squeeze_spaces	\r﻿	0	0			\r﻿
+text_check.clean.normalize_newline	\r﻿	0				\r\n﻿
+text_check.clean.remove_control	\r﻿	2				﻿
+text_check.clean.trim	a	1	1			a
+text_check.clean.squeeze_spaces	a	0	1			a
+text_check.clean.normalize_newline	a	0				a
+text_check.clean.remove_control	a	9				a
+text_check.clean.trim	\n	1	2			
+text_check.clean.squeeze_spaces	\n	0	0			\n
+text_check.clean.remove_control	\n	8				\n
+text_check.clean.trim	 \n	0	0			\n
+text_check.clean.squeeze_spaces	 \n	0	0			 \n
+text_check.clean.normalize_newline	 \n	0				 \r\n
+text_check.clean.remove_control	 \n	10				 
+text_check.clean.trim	﻿	1	1			﻿
+text_check.clean.squeeze_spaces	﻿	0	0			﻿
+text_check.clean.normalize_newline	﻿	0				﻿
+text_check.clean.remove_control	﻿	7				
+text_check.clean.trim	　​あ​a\tあ	0	0			　​あ​a\tあ
+text_check.clean.squeeze_spaces	　​あ​a\tあ	0	0			 ​あ​a あ
+text_check.clean.normalize_newline	　​あ​a\tあ	1				　​あ​a\tあ
+text_check.clean.remove_control	　​あ​a\tあ	12				　あa\tあ
+text_check.clean.trim	 ｱ あ	0	0			ｱ あ
+text_check.clean.squeeze_spaces	 ｱ あ	0	1			 ｱ あ
+text_check.clean.normalize_newline	 ｱ あ	0				 ｱ あ
+text_check.clean.remove_control	 ｱ あ	15				 ｱ あ
+text_check.clean.trim	  \r　ｱa\n	0	2			  \r　ｱa\n
+text_check.clean.squeeze_spaces	  \r　ｱa\n	0	0			 \r ｱa\n
+text_check.clean.normalize_newline	  \r　ｱa\n	1				  \n　ｱa\n
+text_check.clean.remove_control	  \r　ｱa\n	7				  　ｱa
+text_check.clean.trim	a　ｱあa	1	2			a　ｱあa
+text_check.clean.squeeze_spaces	a　ｱあa	1	0			a ｱあa
+text_check.clean.normalize_newline	a　ｱあa	0				a　ｱあa
+text_check.clean.remove_control	a　ｱあa	6				a　ｱあa
+text_check.clean.trim	﻿​あ\n　 ​\r 	0	2			﻿​あ\n　 ​\r 
+text_check.clean.squeeze_spaces	﻿​あ\n　 ​\r 	1	0			﻿​あ ​ 
+text_check.clean.normalize_newline	﻿​あ\n　 ​\r 	2				﻿​あ\r　 ​\r 
+text_check.clean.remove_control	﻿​あ\n　 ​\r 	0				﻿​あ\n　 ​\r 
+text_check.clean.trim	 	0	2			
+text_check.clean.squeeze_spaces	 	0	0			 
+text_check.clean.normalize_newline	 	2				 
+text_check.clean.remove_control	 	9				 
+text_check.clean.trim	\nｱ\nあa	1	0			ｱ\nあa
+text_check.clean.squeeze_spaces	\nｱ\nあa	0	0			\nｱ\nあa
+text_check.clean.normalize_newline	\nｱ\nあa	0				\r\nｱ\r\nあa
+text_check.clean.remove_control	\nｱ\nあa	11				ｱあa
+text_check.clean.trim	 \n	1	0			
+text_check.clean.squeeze_spaces	 \n	1	0			 
+text_check.clean.normalize_newline	 \n	1				 \n
+text_check.clean.remove_control	 \n	11				 
+text_check.clean.remove_control		13				
+text_check.clean.trim	\r\r﻿　 あa 	1	1			﻿　 あa 
+text_check.clean.squeeze_spaces	\r\r﻿　 あa 	1	0			 ﻿ あa 
+text_check.clean.normalize_newline	\r\r﻿　 あa 	2				\r\r﻿　 あa 
+text_check.clean.remove_control	\r\r﻿　 あa 	9				\r\r﻿　 あa 
+text_check.clean.trim	​ \r	0	1			​ \r
+text_check.clean.squeeze_spaces	​ \r	1	0			​ 
+text_check.clean.normalize_newline	​ \r	1				​ \n
+text_check.clean.remove_control	​ \r	11				​ 
+text_check.clean.trim	 あ​﻿​	1	0			あ​﻿​
+text_check.clean.squeeze_spaces	 あ​﻿​	0	1			 あ​﻿​
+text_check.clean.normalize_newline	 あ​﻿​	0				 あ​﻿​
+text_check.clean.remove_control	 あ​﻿​	8				 あ​﻿​
+text_check.clean.trim	a a	0	2			a a
+text_check.clean.squeeze_spaces	a a	1	0			a a
+text_check.clean.normalize_newline	a a	2				a a
+text_check.clean.remove_control	a a	7				a a
+text_check.clean.trim	﻿あ	0	2			﻿あ
+text_check.clean.squeeze_spaces	﻿あ	1	0			﻿あ
+text_check.clean.normalize_newline	﻿あ	2				﻿あ
+text_check.clean.remove_control	﻿あ	1				﻿あ
+text_check.clean.trim	\t\rあ\n\nあ	0	2			\t\rあ\n\nあ
+text_check.clean.squeeze_spaces	\t\rあ\n\nあ	1	0			 あ あ
+text_check.clean.normalize_newline	\t\rあ\n\nあ	1				\t\nあ\n\nあ
+text_check.clean.remove_control	\t\rあ\n\nあ	13				\t\rあ\n\nあ
+text_check.clean.trim	ああ　\n	0	1			ああ　\n
+text_check.clean.squeeze_spaces	ああ　\n	1	0			ああ 
+text_check.clean.normalize_newline	ああ　\n	1				ああ　\n
+text_check.clean.remove_control	ああ　\n	1				ああ　\n
+text_check.clean.trim	\r\t\n  ﻿	1	1			\t\n  ﻿
+text_check.clean.squeeze_spaces	\r\t\n  ﻿	1	0			   ﻿
+text_check.clean.normalize_newline	\r\t\n  ﻿	2				\r\t\r  ﻿
+text_check.clean.remove_control	\r\t\n  ﻿	15				  
+text_check.clean.trim	 ｱｱ	0	2			 ｱｱ
+text_check.clean.squeeze_spaces	 ｱｱ	0	0			 ｱｱ
+text_check.clean.normalize_newline	 ｱｱ	2				 ｱｱ
+text_check.clean.remove_control	 ｱｱ	3				 ｱｱ
+text_check.clean.trim	あ 	1	1			あ 
+text_check.clean.squeeze_spaces	あ 	1	1			あ 
+text_check.clean.normalize_newline	あ 	1				あ 
+text_check.clean.remove_control	あ 	12				あ 
+text_check.clean.trim	ｱ	1	0			ｱ
+text_check.clean.squeeze_spaces	ｱ	0	1			ｱ
+text_check.clean.normalize_newline	ｱ	2				ｱ
+text_check.clean.remove_control	ｱ	0				ｱ
+text_check.clean.trim	​ \tあ﻿ｱｱ​\n	0	2			​ \tあ﻿ｱｱ​\n
+text_check.clean.squeeze_spaces	​ \tあ﻿ｱｱ​\n	1	1			​ あ﻿ｱｱ​\n
+text_check.clean.normalize_newline	​ \tあ﻿ｱｱ​\n	0				​ \tあ﻿ｱｱ​\r\n
+text_check.clean.remove_control	​ \tあ﻿ｱｱ​\n	1				​ \tあ﻿ｱｱ​\n
+text_check.clean.trim	\r	0	0			\r
+text_check.clean.squeeze_spaces	\r	1	1			\r
+text_check.clean.remove_control	\r	13				\r
+text_check.clean.remove_control		11				
+text_check.clean.trim	a	0	0			a
+text_check.clean.squeeze_spaces	a	0	0			a
+text_check.clean.normalize_newline	a	2				a
+text_check.clean.remove_control	a	8				a
+text_check.clean.trim	\n	1	0			
+text_check.clean.squeeze_spaces	\n	1	1			\n
+text_check.clean.remove_control	\n	10				
+text_check.clean.trim	\n﻿ｱa﻿﻿\r a	0	1			\n﻿ｱa﻿﻿\r a
+text_check.clean.squeeze_spaces	\n﻿ｱa﻿﻿\r a	0	1			\n﻿ｱa﻿﻿\r a
+text_check.clean.normalize_newline	\n﻿ｱa﻿﻿\r a	2				\r﻿ｱa﻿﻿\r a
+text_check.clean.remove_control	\n﻿ｱa﻿﻿\r a	13				\nｱa\r a
+text_check.clean.trim	 ﻿\r\tｱ	1	2			 ﻿\r\tｱ
+text_check.clean.squeeze_spaces	 ﻿\r\tｱ	1	0			 ﻿ ｱ
+text_check.clean.normalize_newline	 ﻿\r\tｱ	2				 ﻿\r\tｱ
+text_check.clean.remove_control	 ﻿\r\tｱ	4				 \r\tｱ
+text_check.clean.trim	 	1	0			
+text_check.clean.squeeze_spaces	 	1	1			 
+text_check.clean.normalize_newline	 	0				 
+text_check.clean.remove_control	 	13				 
+text_check.clean.trim	 ｱ　あｱ​	1	1			ｱ　あｱ​
+text_check.clean.squeeze_spaces	 ｱ　あｱ​	1	1			 ｱ　あｱ​
+text_check.clean.normalize_newline	 ｱ　あｱ​	0				 ｱ　あｱ​
+text_check.clean.remove_control	 ｱ　あｱ​	14				 ｱ　あｱ
+text_check.clean.trim	あ \t 　　ｱ　	0	0			あ \t 　　ｱ
+text_check.clean.squeeze_spaces	あ \t 　　ｱ　	0	0			あ    ｱ 
+text_check.clean.normalize_newline	あ \t 　　ｱ　	1				あ \t 　　ｱ　
+text_check.clean.remove_control	あ \t 　　ｱ　	0				あ \t 　　ｱ　
+text_check.clean.trim	　​ あ 	1	0			　​ あ
+text_check.clean.squeeze_spaces	　​ あ 	1	0			 ​ あ 
+text_check.clean.normalize_newline	　​ あ 	1				　​ あ 
+text_check.clean.remove_control	　​ あ 	5				　 あ 
+text_check.clean.trim	a	0	1			a
+text_check.clean.remove_control	a	10				a
+text_check.clean.trim	﻿　	1	1			﻿　
+text_check.clean.squeeze_spaces	﻿　	0	0			﻿ 
+text_check.clean.normalize_newline	﻿　	0				﻿　
+text_check.clean.remove_control	﻿　	4				　
+text_check.clean.trim	​	1	0			​
+text_check.clean.squeeze_spaces	​	1	1			​
+text_check.clean.normalize_newline	​	1				​
+text_check.clean.remove_control	​	7				
+text_check.clean.trim	 あ 　\nｱｱ﻿	0	2			 あ 　\nｱｱ﻿
+text_check.clean.squeeze_spaces	 あ 　\nｱｱ﻿	0	1			 あ \nｱｱ﻿
+text_check.clean.normalize_newline	 あ 　\nｱｱ﻿	0				 あ 　\r\nｱｱ﻿
+text_check.clean.remove_control	 あ 　\nｱｱ﻿	0				 あ 　\nｱｱ﻿
+text_check.clean.trim	 ﻿	0	0			 ﻿
+text_check.clean.squeeze_spaces	 ﻿	0	0			 ﻿
+text_check.clean.normalize_newline	 ﻿	0				 ﻿
+text_check.clean.remove_control	 ﻿	4				 
+text_check.clean.trim	　あ 　　ｱ\ra	1	2			　あ 　　ｱ\ra
+text_check.clean.squeeze_spaces	　あ 　　ｱ\ra	1	1			　あ ｱ\ra
+text_check.clean.normalize_newline	　あ 　　ｱ\ra	2				　あ 　　ｱ\ra
+text_check.clean.remove_control	　あ 　　ｱ\ra	1				　あ 　　ｱ\ra
+text_check.clean.trim	あ　 ﻿	1	1			あ　 ﻿
+text_check.clean.squeeze_spaces	あ　 ﻿	1	0			あ ﻿
+text_check.clean.normalize_newline	あ　 ﻿	1				あ　 ﻿
+text_check.clean.remove_control	あ　 ﻿	14				あ　 
+text_check.clean.trim	\nあ	0	0			\nあ
+text_check.clean.squeeze_spaces	\nあ	0	1			\nあ
+text_check.clean.normalize_newline	\nあ	1				\nあ
+text_check.clean.remove_control	\nあ	0				\nあ
+text_check.clean.remove_control		7				
+text_check.clean.trim	​﻿	0	2			​﻿
+text_check.clean.squeeze_spaces	​﻿	1	1			​﻿
+text_check.clean.normalize_newline	​﻿	1				​﻿
+text_check.clean.remove_control	​﻿	4				
+text_check.clean.trim	あ\t　　a\na	0	2			あ\t　　a\na
+text_check.clean.squeeze_spaces	あ\t　　a\na	0	0			あ a\na
+text_check.clean.normalize_newline	あ\t　　a\na	0				あ\t　　a\r\na
+text_check.clean.remove_control	あ\t　　a\na	10				あ　　aa
+text_check.clean.trim	ｱ\t	1	2			ｱ
+text_check.clean.squeeze_spaces	ｱ\t	0	1			ｱ\t
+text_check.clean.normalize_newline	ｱ\t	1				ｱ\t
+text_check.clean.remove_control	ｱ\t	0				ｱ\t
+text_check.clean.trim	　ｱ 　a  	0	1			ｱ 　a  
+text_check.clean.squeeze_spaces	　ｱ 　a  	0	0			 ｱ a  
+text_check.clean.normalize_newline	　ｱ 　a  	1				　ｱ 　a  
+text_check.clean.remove_control	　ｱ 　a  	0				　ｱ 　a  
+text_check.clean.trim	ｱ\t 	0	2			ｱ\t 
+text_check.clean.squeeze_spaces	ｱ\t 	0	1			ｱ\t 
+text_check.clean.normalize_newline	ｱ\t 	2				ｱ\t 
+text_check.clean.remove_control	ｱ\t 	12				ｱ\t 
+text_check.clean.trim	​\t\n \tあ	0	0			​\t\n \tあ
+text_check.clean.squeeze_spaces	​\t\n \tあ	1	1			​\tあ
+text_check.clean.normalize_newline	​\t\n \tあ	1				​\t\n \tあ
+text_check.clean.remove_control	​\t\n \tあ	13				\t\n \tあ
+text_check.clean.trim	\t 	1	0			
+text_check.clean.squeeze_spaces	\t 	0	0			 
+text_check.clean.normalize_newline	\t 	1				\t 
+text_check.clean.remove_control	\t 	12				\t 
+text_check.clean.trim	あ  	0	1			あ  
+text_check.clean.squeeze_spaces	あ  	1	0			あ 
+text_check.clean.normalize_newline	あ  	2				あ  
+text_check.clean.remove_control	あ  	1				あ  
+text_check.clean.trim	  ​\r\nｱ 	1	0			​\r\nｱ
+text_check.clean.squeeze_spaces	  ​\r\nｱ 	1	1			 ​\rｱ 
+text_check.clean.normalize_newline	  ​\r\nｱ 	1				  ​\nｱ 
+text_check.clean.remove_control	  ​\r\nｱ 	13				  \r\nｱ 
+text_check.clean.trim	 ﻿\r	1	1			﻿\r
+text_check.clean.squeeze_spaces	 ﻿\r	1	1			 ﻿\r
+text_check.clean.normalize_newline	 ﻿\r	1				 ﻿\n
+text_check.clean.remove_control	 ﻿\r	9				 ﻿\r
+text_check.clean.trim	\r　a​\n 	1	1			a​\n 
+text_check.clean.squeeze_spaces	\r　a​\n 	1	0			 a​ 
+text_check.clean.normalize_newline	\r　a​\n 	1				\n　a​\n 
+text_check.clean.remove_control	\r　a​\n 	4				\r　a\n 
+text_check.clean.trim	  あ​\n 	0	0			 あ​\n 
+text_check.clean.squeeze_spaces	  あ​\n 	1	1			 あ​\n
+text_check.clean.normalize_newline	  あ​\n 	0				  あ​\r\n 
+text_check.clean.remove_control	  あ​\n 	2				  あ​ 
+text_check.clean.trim	 	0	0			 
+text_check.clean.squeeze_spaces	 	0	0			 
+text_check.clean.normalize_newline	 	0				 
+text_check.clean.remove_control	 	13				 
+text_check.clean.trim	\taa﻿	0	2			\taa﻿
+text_check.clean.squeeze_spaces	\taa﻿	0	0			 aa﻿
+text_check.clean.normalize_newline	\taa﻿	0				\taa﻿
+text_check.clean.remove_control	\taa﻿	6				aa
+text_check.clean.trim	aa﻿\n﻿﻿ｱ	1	2			aa﻿\n﻿﻿ｱ
+text_check.clean.squeeze_spaces	aa﻿\n﻿﻿ｱ	0	1			aa﻿\n﻿﻿ｱ
+text_check.clean.normalize_newline	aa﻿\n﻿﻿ｱ	2				aa﻿\r﻿﻿ｱ
+text_check.clean.remove_control	aa﻿\n﻿﻿ｱ	15				aaｱ
+text_check.clean.trim	\t\n	1	2			\t\n
+text_check.clean.squeeze_spaces	\t\n	1	0			 
+text_check.clean.normalize_newline	\t\n	2				\t\r
+text_check.clean.remove_control	\t\n	10				
+text_check.clean.trim	a﻿  ​　	0	1			a﻿  ​　
+text_check.clean.squeeze_spaces	a﻿  ​　	0	1			a﻿ ​　
+text_check.clean.normalize_newline	a﻿  ​　	2				a﻿  ​　
+text_check.clean.remove_control	a﻿  ​　	15				a  　
+text_check.clean.trim	あ\n \n	1	0			あ\n
+text_check.clean.squeeze_spaces	あ\n \n	1	0			あ  
+text_check.clean.normalize_newline	あ\n \n	1				あ\n \n
+text_check.clean.remove_control	あ\n \n	1				あ\n \n
+text_check.clean.trim	ｱああｱ 	1	1			ｱああｱ 
+text_check.clean.squeeze_spaces	ｱああｱ 	0	0			ｱああｱ 
+text_check.clean.normalize_newline	ｱああｱ 	1				ｱああｱ 
+text_check.clean.remove_control	ｱああｱ 	2				ｱああｱ 
+text_check.clean.trim	﻿ｱ	0	1			﻿ｱ
+text_check.clean.squeeze_spaces	﻿ｱ	0	0			﻿ｱ
+text_check.clean.normalize_newline	﻿ｱ	2				﻿ｱ
+text_check.clean.remove_control	﻿ｱ	5				ｱ
+text_check.clean.trim	\rあ	0	0			\rあ
+text_check.clean.squeeze_spaces	\rあ	1	1			\rあ
+text_check.clean.normalize_newline	\rあ	0				\r\nあ
+text_check.clean.remove_control	\rあ	14				あ
+text_check.clean.trim	 \ta \t	1	1			a \t
+text_check.clean.squeeze_spaces	 \ta \t	1	1			 a 
+text_check.clean.normalize_newline	 \ta \t	2				 \ta \t
+text_check.clean.remove_control	 \ta \t	13				 \ta \t
+text_check.clean.trim	​\r\n﻿\n   　	0	1			​\r\n﻿\n   　
+text_check.clean.squeeze_spaces	​\r\n﻿\n   　	0	1			​\r\n﻿\n  　
+text_check.clean.normalize_newline	​\r\n﻿\n   　	0				​\r\n﻿\r\n   　
+text_check.clean.remove_control	​\r\n﻿\n   　	6				   　
+text_check.clean.trim	ｱｱa﻿\r\r ​a	1	1			ｱｱa﻿\r\r ​a
+text_check.clean.squeeze_spaces	ｱｱa﻿\r\r ​a	1	1			ｱｱa﻿\r​a
+text_check.clean.normalize_newline	ｱｱa﻿\r\r ​a	0				ｱｱa﻿\r\n\r\n ​a
+text_check.clean.remove_control	ｱｱa﻿\r\r ​a	8				ｱｱa﻿\r\r ​a
+text_check.clean.trim	\r\ta 	0	2			\r\ta 
+text_check.clean.squeeze_spaces	\r\ta 	1	1			\ra 
+text_check.clean.normalize_newline	\r\ta 	1				\n\ta 
+text_check.clean.remove_control	\r\ta 	3				a 
+text_check.clean.remove_control	\n	13				\n
+text_check.clean.trim	 　﻿\n 	1	2			 　﻿
+text_check.clean.squeeze_spaces	 　﻿\n 	1	0			 ﻿ 
+text_check.clean.normalize_newline	 　﻿\n 	2				 　﻿\r 
+text_check.clean.remove_control	 　﻿\n 	2				 　﻿ 
+text_check.clean.trim	 　　ｱ 	1	0			ｱ
+text_check.clean.squeeze_spaces	 　　ｱ 	1	1			 ｱ 
+text_check.clean.normalize_newline	 　　ｱ 	1				 　　ｱ 
+text_check.clean.remove_control	 　　ｱ 	5				 　　ｱ 
+text_check.clean.trim	 ﻿​	1	2			 ﻿​
+text_check.clean.squeeze_spaces	 ﻿​	0	0			 ﻿​
+text_check.clean.normalize_newline	 ﻿​	1				 ﻿​
+text_check.clean.remove_control	 ﻿​	14				 
+text_check.clean.trim	\t　\rｱ  \r	0	2			\t　\rｱ  \r
+text_check.clean.squeeze_spaces	\t　\rｱ  \r	0	1			\t\rｱ  \r
+text_check.clean.normalize_newline	\t　\rｱ  \r	0				\t　\r\nｱ  \r\n
+text_check.clean.remove_control	\t　\rｱ  \r	12				\t　\rｱ  \r
+text_check.clean.trim	a\t  	0	1			a\t  
+text_check.clean.squeeze_spaces	a\t  	0	0			a 
+text_check.clean.normalize_newline	a\t  	1				a\t  
+text_check.clean.remove_control	a\t  	12				a\t  
+text_check.clean.trim	﻿	0	0			﻿
+text_check.clean.normalize_newline	﻿	2				﻿
+text_check.clean.trim	 \n﻿\raa​ｱ\r	0	2			 \n﻿\raa​ｱ\r
+text_check.clean.squeeze_spaces	 \n﻿\raa​ｱ\r	1	0			 ﻿ aa​ｱ 
+text_check.clean.normalize_newline	 \n﻿\raa​ｱ\r	0				 \r\n﻿\r\naa​ｱ\r\n
+text_check.clean.remove_control	 \n﻿\raa​ｱ\r	3				 ﻿aa​ｱ
+text_check.clean.trim	​ｱa　\n\n　	0	1			​ｱa　\n\n　
+text_check.clean.squeeze_spaces	​ｱa　\n\n　	0	0			​ｱa \n\n 
+text_check.clean.normalize_newline	​ｱa　\n\n　	0				​ｱa　\r\n\r\n　
+text_check.clean.remove_control	​ｱa　\n\n　	12				ｱa　\n\n　
+text_check.clean.trim	 	0	1			
+text_check.clean.trim	\na	0	1			\na
+text_check.clean.squeeze_spaces	\na	0	1			\na
+text_check.clean.remove_control	\na	0				\na
+text_check.clean.trim	あa	1	2			あa
+text_check.clean.squeeze_spaces	あa	1	0			あa
+text_check.clean.normalize_newline	あa	2				あa
+text_check.clean.remove_control	あa	7				あa
+text_check.clean.trim	a　﻿あ\tｱ\t\t	0	2			a　﻿あ\tｱ
+text_check.clean.squeeze_spaces	a　﻿あ\tｱ\t\t	1	0			a ﻿あ ｱ 
+text_check.clean.normalize_newline	a　﻿あ\tｱ\t\t	1				a　﻿あ\tｱ\t\t
+text_check.clean.remove_control	a　﻿あ\tｱ\t\t	2				a　﻿あｱ
+text_check.clean.trim	\taｱ	1	1			aｱ
+text_check.clean.squeeze_spaces	\taｱ	0	0			 aｱ
+text_check.clean.normalize_newline	\taｱ	2				\taｱ
+text_check.clean.remove_control	\taｱ	3				aｱ
+text_check.clean.trim	 \n  ﻿	1	0			﻿
+text_check.clean.squeeze_spaces	 \n  ﻿	1	0			 ﻿
+text_check.clean.normalize_newline	 \n  ﻿	1				 \n  ﻿
+text_check.clean.remove_control	 \n  ﻿	11				   ﻿
+text_check.clean.trim	\t	1	2			
+text_check.clean.squeeze_spaces	\t	1	1			\t
+text_check.clean.normalize_newline	\t	2				\t
+text_check.clean.remove_control	\t	6				
+text_check.clean.trim	  a\r\tｱ​​	1	1			 a\r\tｱ​​
+text_check.clean.squeeze_spaces	  a\r\tｱ​​	0	0			  a\r ｱ​​
+text_check.clean.normalize_newline	  a\r\tｱ​​	1				  a\n\tｱ​​
+text_check.clean.remove_control	  a\r\tｱ​​	2				  aｱ​​
+text_check.clean.trim	 ｱ ​a　aa	0	2			 ｱ ​a　aa
+text_check.clean.squeeze_spaces	 ｱ ​a　aa	0	0			 ｱ ​a aa
+text_check.clean.normalize_newline	 ｱ ​a　aa	1				 ｱ ​a　aa
+text_check.clean.remove_control	 ｱ ​a　aa	7				 ｱ a　aa
+text_check.clean.trim	a \n﻿ ﻿  \r	1	1			a \n﻿ ﻿  \r
+text_check.clean.squeeze_spaces	a \n﻿ ﻿  \r	1	0			a ﻿ ﻿ 
+text_check.clean.normalize_newline	a \n﻿ ﻿  \r	1				a \n﻿ ﻿  \n
+text_check.clean.remove_control	a \n﻿ ﻿  \r	0				a \n﻿ ﻿  \r
+text_check.clean.trim	\rあ あ	1	2			\rあ あ
+text_check.clean.squeeze_spaces	\rあ あ	1	1			\rあ あ
+text_check.clean.normalize_newline	\rあ あ	2				\rあ あ
+text_check.clean.remove_control	\rあ あ	0				\rあ あ
+text_check.clean.trim	　  ﻿ 	0	2			　  ﻿ 
+text_check.clean.squeeze_spaces	　  ﻿ 	0	0			   ﻿ 
+text_check.clean.normalize_newline	　  ﻿ 	2				　  ﻿ 
+text_check.clean.remove_control	　  ﻿ 	5				　   
+text_check.clean.trim	﻿  　　\n 	1	1			﻿  　　\n 
+text_check.clean.squeeze_spaces	﻿  　　\n 	0	1			﻿ 　\n 
+text_check.clean.normalize_newline	﻿  　　\n 	2				﻿  　　\r 
+text_check.clean.remove_control	﻿  　　\n 	14				  　　 
+text_check.clean.trim	\n\tあ\t\r\r	0	0			\n\tあ\t\r\r
+text_check.clean.squeeze_spaces	\n\tあ\t\r\r	0	0			\n あ \r\r
+text_check.clean.normalize_newline	\n\tあ\t\r\r	2				\r\tあ\t\r\r
+text_check.clean.remove_control	\n\tあ\t\r\r	13				\n\tあ\t\r\r
+text_check.clean.squeeze_spaces	﻿	0	1			﻿
+text_check.clean.remove_control	﻿	10				﻿
+text_check.clean.trim	a \ra\ta​	0	1			a \ra\ta​
+text_check.clean.squeeze_spaces	a \ra\ta​	1	0			a a a​
+text_check.clean.normalize_newline	a \ra\ta​	0				a \r\na\ta​
+text_check.clean.remove_control	a \ra\ta​	3				a aa​
+text_check.clean.trim	\r​　ｱｱa	1	0			​　ｱｱa
+text_check.clean.squeeze_spaces	\r​　ｱｱa	1	1			\r​　ｱｱa
+text_check.clean.normalize_newline	\r​　ｱｱa	0				\r\n​　ｱｱa
+text_check.clean.remove_control	\r​　ｱｱa	2				​　ｱｱa
+text_check.clean.trim	 	0	0			
+text_check.clean.squeeze_spaces	 	1	0			 
+text_check.clean.normalize_newline	 	1				 
+text_check.clean.remove_control	 	0				 
+text_check.clean.trim	ｱ​   	1	0			ｱ​
+text_check.clean.squeeze_spaces	ｱ​   	1	0			ｱ​ 
+text_check.clean.normalize_newline	ｱ​   	2				ｱ​   
+text_check.clean.remove_control	ｱ​   	11				ｱ​   
+text_check.clean.trim	　 あ\ta\r\r	0	2			　 あ\ta\r\r
+text_check.clean.squeeze_spaces	　 あ\ta\r\r	1	1			　あ\ta\r
+text_check.clean.normalize_newline	　 あ\ta\r\r	1				　 あ\ta\n\n
+text_check.clean.remove_control	　 あ\ta\r\r	5				　 あ\ta\r\r
+text_check.clean.trim	ｱ\t	0	0			ｱ
+text_check.clean.squeeze_spaces	ｱ\t	1	1			ｱ\t
+text_check.clean.normalize_newline	ｱ\t	1				ｱ\t
+text_check.clean.remove_control	ｱ\t	7				ｱ
+text_check.clean.remove_control		10				
+text_check.clean.trim	a \nあ 	1	2			a \nあ
+text_check.clean.squeeze_spaces	a \nあ 	0	0			a \nあ 
+text_check.clean.normalize_newline	a \nあ 	2				a \rあ 
+text_check.clean.remove_control	a \nあ 	10				a あ 
+text_check.clean.trim	ｱ	1	0			ｱ
+text_check.clean.squeeze_spaces	ｱ	1	1			ｱ
+text_check.clean.normalize_newline	ｱ	2				ｱ
+text_check.clean.remove_control	ｱ	12				ｱ
+text_check.clean.trim	あ ｱ\t	0	1			あ ｱ\t
+text_check.clean.squeeze_spaces	あ ｱ\t	0	0			あ ｱ 
+text_check.clean.normalize_newline	あ ｱ\t	2				あ ｱ\t
+text_check.clean.remove_control	あ ｱ\t	7				あ ｱ
+text_check.clean.trim	\t	1	0			
+text_check.clean.squeeze_spaces	\t	0	0			 
+text_check.clean.normalize_newline	\t	1				\t
+text_check.clean.remove_control	\t	14				
+text_check.clean.trim	あaaa あ	0	1			あaaa あ
+text_check.clean.squeeze_spaces	あaaa あ	0	0			あaaa あ
+text_check.clean.normalize_newline	あaaa あ	2				あaaa あ
+text_check.clean.remove_control	あaaa あ	7				あaaa あ
+text_check.clean.trim	あ	1	2			あ
+text_check.clean.squeeze_spaces	あ	1	0			あ
+text_check.clean.normalize_newline	あ	0				あ
+text_check.clean.remove_control	あ	11				あ
+text_check.clean.trim	​a	0	1			​a
+text_check.clean.squeeze_spaces	​a	0	0			​a
+text_check.clean.normalize_newline	​a	1				​a
+text_check.clean.remove_control	​a	3				​a
+text_check.clean.trim	 ﻿ \n　 \t	0	1			﻿ \n　 \t
+text_check.clean.squeeze_spaces	 ﻿ \n　 \t	0	1			 ﻿ \n　 \t
+text_check.clean.normalize_newline	 ﻿ \n　 \t	0				 ﻿ \r\n　 \t
+text_check.clean.remove_control	 ﻿ \n　 \t	11				 ﻿ 　 
+text_check.clean.trim	​	1	2			​
+text_check.clean.squeeze_spaces	​	0	1			​
+text_check.clean.remove_control	​	9				​
+text_check.clean.trim	\ra﻿﻿\r﻿	1	1			\ra﻿﻿\r﻿
+text_check.clean.squeeze_spaces	\ra﻿﻿\r﻿	0	0			\ra﻿﻿\r﻿
+text_check.clean.normalize_newline	\ra﻿﻿\r﻿	0				\r\na﻿﻿\r\n﻿
+text_check.clean.remove_control	\ra﻿﻿\r﻿	9				\ra﻿﻿\r﻿
+text_check.clean.trim	  ​ \r	0	0			 ​ \r
+text_check.clean.squeeze_spaces	  ​ \r	0	0			  ​ \r
+text_check.clean.normalize_newline	  ​ \r	1				  ​ \n
+text_check.clean.remove_control	  ​ \r	1				  ​ \r
+text_check.clean.trim	aa a\n﻿	0	0			aa a\n﻿
+text_check.clean.squeeze_spaces	aa a\n﻿	0	1			aa a\n﻿
+text_check.clean.normalize_newline	aa a\n﻿	2				aa a\r﻿
+text_check.clean.remove_control	aa a\n﻿	11				aa a﻿
+text_check.clean.trim	\t  あｱ\r\r 	1	0			あｱ
+text_check.clean.squeeze_spaces	\t  あｱ\r\r 	0	0			 あｱ\r\r 
+text_check.clean.normalize_newline	\t  あｱ\r\r 	1				\t  あｱ\n\n 
+text_check.clean.remove_control	\t  あｱ\r\r 	1				\t  あｱ\r\r 
+text_check.clean.trim	ｱa﻿ 　ｱ	1	2			ｱa﻿ 　ｱ
+text_check.clean.squeeze_spaces	ｱa﻿ 　ｱ	1	0			ｱa﻿ ｱ
+text_check.clean.normalize_newline	ｱa﻿ 　ｱ	2				ｱa﻿ 　ｱ
+text_check.clean.remove_control	ｱa﻿ 　ｱ	14				ｱa 　ｱ
+text_check.clean.trim	あ\n ああ　​	0	0			あ\n ああ　​
+text_check.clean.squeeze_spaces	あ\n ああ　​	0	0			あ\n ああ ​
+text_check.clean.normalize_newline	あ\n ああ　​	2				あ\r ああ　​
+text_check.clean.remove_control	あ\n ああ　​	15				あ ああ　
+text_check.clean.trim		0	1			
+text_check.clean.squeeze_spaces		0	0			
+text_check.clean.normalize_newline		2				
+text_check.clean.remove_control		10				
+text_check.clean.trim	a\t\t　​﻿	0	2			a\t\t　​﻿
+text_check.clean.squeeze_spaces	a\t\t　​﻿	0	0			a ​﻿
+text_check.clean.normalize_newline	a\t\t　​﻿	0				a\t\t　​﻿
+text_check.clean.remove_control	a\t\t　​﻿	8				a\t\t　​﻿
+text_check.clean.trim	 ​\n　	0	1			​\n　
+text_check.clean.squeeze_spaces	 ​\n　	1	0			 ​ 
+text_check.clean.normalize_newline	 ​\n　	1				 ​\n　
+text_check.clean.remove_control	 ​\n　	9				 ​\n　
+text_check.clean.trim	　a\t\r 	1	2			　a
+text_check.clean.squeeze_spaces	　a\t\r 	1	0			 a 
+text_check.clean.normalize_newline	　a\t\r 	2				　a\t\r 
+text_check.clean.remove_control	　a\t\r 	2				　a 
+text_check.clean.trim	  \n	0	1			  \n
+text_check.clean.squeeze_spaces	  \n	1	1			 
+text_check.clean.normalize_newline	  \n	2				  \r
+text_check.clean.remove_control	  \n	6				  
+text_check.clean.trim	ｱ	1	2			ｱ
+text_check.clean.normalize_newline	ｱ	0				ｱ
+text_check.clean.remove_control	ｱ	7				ｱ
+text_check.clean.trim	﻿\t   ｱ​あa	0	2			﻿\t   ｱ​あa
+text_check.clean.squeeze_spaces	﻿\t   ｱ​あa	1	0			﻿ ｱ​あa
+text_check.clean.normalize_newline	﻿\t   ｱ​あa	2				﻿\t   ｱ​あa
+text_check.clean.remove_control	﻿\t   ｱ​あa	7				   ｱあa
+text_check.clean.trim	　​　﻿ｱｱ​a	1	0			​　﻿ｱｱ​a
+text_check.clean.squeeze_spaces	　​　﻿ｱｱ​a	0	0			 ​ ﻿ｱｱ​a
+text_check.clean.normalize_newline	　​　﻿ｱｱ​a	0				　​　﻿ｱｱ​a
+text_check.clean.remove_control	　​　﻿ｱｱ​a	2				　​　﻿ｱｱ​a
+text_check.clean.remove_control		14				
+text_check.clean.trim	　	0	1			
+text_check.clean.squeeze_spaces	　	0	0			 
+text_check.clean.normalize_newline	　	0				　
+text_check.clean.remove_control	　	12				　
+text_check.clean.trim	 　 \t  あ 	0	2			 　 \t  あ 
+text_check.clean.squeeze_spaces	 　 \t  あ 	1	0			 あ 
+text_check.clean.normalize_newline	 　 \t  あ 	1				 　 \t  あ 
+text_check.clean.remove_control	 　 \t  あ 	6				 　   あ 
+text_check.clean.trim	 ああ	1	1			ああ
+text_check.clean.squeeze_spaces	 ああ	1	1			 ああ
+text_check.clean.normalize_newline	 ああ	2				 ああ
+text_check.clean.remove_control	 ああ	7				 ああ
+text_check.clean.trim	あ​	1	1			あ​
+text_check.clean.squeeze_spaces	あ​	0	0			あ​
+text_check.clean.normalize_newline	あ​	2				あ​
+text_check.clean.remove_control	あ​	13				あ
+text_check.clean.trim	\r​\n﻿ 	1	0			​\n﻿
+text_check.clean.squeeze_spaces	\r​\n﻿ 	1	0			 ​ ﻿ 
+text_check.clean.normalize_newline	\r​\n﻿ 	2				\r​\r﻿ 
+text_check.clean.remove_control	\r​\n﻿ 	2				​﻿ 
+text_check.clean.trim	a\r　 \nｱ\n\tｱ	1	1			a\r　 \nｱ\n\tｱ
+text_check.clean.squeeze_spaces	a\r　 \nｱ\n\tｱ	0	1			a\r　\nｱ\n\tｱ
+text_check.clean.normalize_newline	a\r　 \nｱ\n\tｱ	0				a\r\n　 \r\nｱ\r\n\tｱ
+text_check.clean.remove_control	a\r　 \nｱ\n\tｱ	4				a\r　 \nｱ\n\tｱ
+text_check.clean.trim	a﻿​ \r\t あa	1	0			a﻿​ \r\t あa
+text_check.clean.squeeze_spaces	a﻿​ \r\t あa	0	0			a﻿​ \r あa
+text_check.clean.normalize_newline	a﻿​ \r\t あa	1				a﻿​ \n\t あa
+text_check.clean.remove_control	a﻿​ \r\t あa	4				a \r\t あa
+text_check.clean.trim	​\n  a	1	0			​\n  a
+text_check.clean.squeeze_spaces	​\n  a	1	0			​ a
+text_check.clean.normalize_newline	​\n  a	2				​\r  a
+text_check.clean.remove_control	​\n  a	6				  a
+text_check.clean.trim	\tあ\t﻿\n\n	0	0			あ\t﻿\n\n
+text_check.clean.squeeze_spaces	\tあ\t﻿\n\n	1	1			\tあ\t﻿\n
+text_check.clean.normalize_newline	\tあ\t﻿\n\n	1				\tあ\t﻿\n\n
+text_check.clean.remove_control	\tあ\t﻿\n\n	12				\tあ\t\n\n
+text_check.clean.trim	\n​	1	0			​
+text_check.clean.squeeze_spaces	\n​	1	0			 ​
+text_check.clean.normalize_newline	\n​	0				\r\n​
+text_check.clean.remove_control	\n​	10				​
+text_check.clean.trim	　\r	1	1			
+text_check.clean.squeeze_spaces	　\r	1	1			　
+text_check.clean.normalize_newline	　\r	1				　\n
+text_check.clean.remove_control	　\r	11				　
+text_check.clean.trim	\t\r\n	0	0			\r\n
+text_check.clean.squeeze_spaces	\t\r\n	1	1			\t
+text_check.clean.normalize_newline	\t\r\n	1				\t\n
+text_check.clean.remove_control	\t\r\n	3				
+text_check.clean.trim	﻿　 \n﻿\rｱ	0	0			﻿　 \n﻿\rｱ
+text_check.clean.squeeze_spaces	﻿　 \n﻿\rｱ	1	1			﻿　﻿\rｱ
+text_check.clean.normalize_newline	﻿　 \n﻿\rｱ	0				﻿　 \r\n﻿\r\nｱ
+text_check.clean.remove_control	﻿　 \n﻿\rｱ	4				　 \n\rｱ
+text_check.clean.trim	\r\r a\t	1	0			a
+text_check.clean.squeeze_spaces	\r\r a\t	0	0			\r\r a 
+text_check.clean.normalize_newline	\r\r a\t	1				\n\n a\t
+text_check.clean.remove_control	\r\r a\t	14				 a
+text_check.clean.trim	 　 	1	1			
+text_check.clean.squeeze_spaces	 　 	1	0			 
+text_check.clean.normalize_newline	 　 	1				 　 
+text_check.clean.remove_control	 　 	8				 　 
+text_check.clean.squeeze_spaces	​	0	0			​
+text_check.clean.normalize_newline	​	0				​
+text_check.clean.trim	 	0	0			
+text_check.clean.squeeze_spaces	 	1	1			 
+text_check.clean.normalize_newline	 	0				 
+text_check.clean.remove_control	 	13				 
+text_check.clean.trim	​ ｱ	0	1			​ ｱ
+text_check.clean.squeeze_spaces	​ ｱ	0	1			​ ｱ
+text_check.clean.normalize_newline	​ ｱ	2				​ ｱ
+text_check.clean.remove_control	​ ｱ	12				 ｱ
+text_check.clean.trim	 \t\n\r	1	1			
+text_check.clean.squeeze_spaces	 \t\n\r	1	1			 
+text_check.clean.normalize_newline	 \t\n\r	2				 \t\r\r
+text_check.clean.remove_control	 \t\n\r	7				 
+text_check.clean.trim	\n\naあ　\r	0	2			\n\naあ　\r
+text_check.clean.squeeze_spaces	\n\naあ　\r	1	0			 aあ 
+text_check.clean.normalize_newline	\n\naあ　\r	0				\r\n\r\naあ　\r\n
+text_check.clean.remove_control	\n\naあ　\r	1				\n\naあ　\r
+text_check.clean.trim	a\t ﻿ｱa​	1	2			a\t ﻿ｱa​
+text_check.clean.squeeze_spaces	a\t ﻿ｱa​	0	0			a  ﻿ｱa​
+text_check.clean.normalize_newline	a\t ﻿ｱa​	2				a\t ﻿ｱa​
+text_check.clean.remove_control	a\t ﻿ｱa​	1				a\t ﻿ｱa​
+text_check.clean.trim	ｱ\n﻿　\t \n	0	0			ｱ\n﻿　\t \n
+text_check.clean.squeeze_spaces	ｱ\n﻿　\t \n	0	1			ｱ\n﻿　 \n
+text_check.clean.normalize_newline	ｱ\n﻿　\t \n	0				ｱ\r\n﻿　\t \r\n
+text_check.clean.remove_control	ｱ\n﻿　\t \n	15				ｱ　 
+text_check.clean.trim	​	0	2			​
+text_check.clean.remove_control	​	0				​
+text_check.clean.trim	​﻿ ​   a\t	0	1			​﻿ ​   a\t
+text_check.clean.squeeze_spaces	​﻿ ​   a\t	1	0			​﻿ ​ a 
+text_check.clean.normalize_newline	​﻿ ​   a\t	2				​﻿ ​   a\t
+text_check.clean.remove_control	​﻿ ​   a\t	13				    a\t
+text_check.clean.trim	\n　\t﻿ 	1	1			\t﻿ 
+text_check.clean.squeeze_spaces	\n　\t﻿ 	0	1			\n　\t﻿ 
+text_check.clean.normalize_newline	\n　\t﻿ 	1				\n　\t﻿ 
+text_check.clean.remove_control	\n　\t﻿ 	15				　 
+text_check.clean.trim	 ﻿\t	0	1			﻿\t
+text_check.clean.squeeze_spaces	 ﻿\t	0	1			 ﻿\t
+text_check.clean.normalize_newline	 ﻿\t	2				 ﻿\t
+text_check.clean.remove_control	 ﻿\t	12				 \t
+text_check.clean.trim	 ﻿\tあ　	0	0			﻿\tあ
+text_check.clean.squeeze_spaces	 ﻿\tあ　	0	1			 ﻿\tあ　
+text_check.clean.normalize_newline	 ﻿\tあ　	1				 ﻿\tあ　
+text_check.clean.remove_control	 ﻿\tあ　	10				 ﻿あ　
+text_check.clean.trim	﻿​ あ　あ	0	1			﻿​ あ　あ
+text_check.clean.squeeze_spaces	﻿​ あ　あ	0	1			﻿​ あ　あ
+text_check.clean.normalize_newline	﻿​ あ　あ	2				﻿​ あ　あ
+text_check.clean.remove_control	﻿​ あ　あ	0				﻿​ あ　あ
+text_check.clean.trim	あ 　	0	0			あ
+text_check.clean.squeeze_spaces	あ 　	1	1			あ 
+text_check.clean.normalize_newline	あ 　	1				あ 　
+text_check.clean.remove_control	あ 　	10				あ 　
+text_check.clean.trim	　あa	1	1			あa
+text_check.clean.squeeze_spaces	　あa	1	0			 あa
+text_check.clean.normalize_newline	　あa	2				　あa
+text_check.clean.remove_control	　あa	5				　あa
+text_check.clean.trim	\ta﻿​　\n 	1	1			a﻿​　\n 
+text_check.clean.squeeze_spaces	\ta﻿​　\n 	1	1			\ta﻿​　
+text_check.clean.normalize_newline	\ta﻿​　\n 	1				\ta﻿​　\n 
+text_check.clean.remove_control	\ta﻿​　\n 	2				a﻿​　 
+text_check.clean.trim	　\r	0	2			　\r
+text_check.clean.squeeze_spaces	　\r	1	1			　\r
+text_check.clean.normalize_newline	　\r	0				　\r\n
+text_check.clean.remove_control	　\r	12				　\r
+text_check.clean.trim	あｱ​	0	2			あｱ​
+text_check.clean.squeeze_spaces	あｱ​	0	1			あｱ​
+text_check.clean.normalize_newline	あｱ​	2				あｱ​
+text_check.clean.remove_control	あｱ​	8				あｱ​
+text_check.clean.trim	\t　\n	1	1			
+text_check.clean.squeeze_spaces	\t　\n	1	1			\t
+text_check.clean.normalize_newline	\t　\n	2				\t　\r
+text_check.clean.remove_control	\t　\n	7				　
+text_check.clean.normalize_newline	​	2				​
+text_check.clean.remove_control	​	3				​
+text_check.clean.trim	a﻿a ｱ	1	2			a﻿a ｱ
+text_check.clean.squeeze_spaces	a﻿a ｱ	0	0			a﻿a ｱ
+text_check.clean.normalize_newline	a﻿a ｱ	1				a﻿a ｱ
+text_check.clean.remove_control	a﻿a ｱ	10				a﻿a ｱ
+text_check.clean.trim	\rあ﻿ 　　\n﻿	1	0			あ﻿ 　　\n﻿
+text_check.clean.squeeze_spaces	\rあ﻿ 　　\n﻿	0	0			\rあ﻿ \n﻿
+text_check.clean.normalize_newline	\rあ﻿ 　　\n﻿	2				\rあ﻿ 　　\r﻿
+text_check.clean.remove_control	\rあ﻿ 　　\n﻿	8				\rあ﻿ 　　\n﻿
+text_check.clean.trim	 a\r	1	0			a
+text_check.clean.squeeze_spaces	 a\r	1	1			 a\r
+text_check.clean.normalize_newline	 a\r	2				 a\r
+text_check.clean.remove_control	 a\r	2				 a
+text_check.clean.trim	 　​　あ	1	1			 　​　あ
+text_check.clean.squeeze_spaces	 　​　あ	1	1			 ​　あ
+text_check.clean.normalize_newline	 　​　あ	1				 　​　あ
+text_check.clean.remove_control	 　​　あ	12				 　　あ
+text_check.clean.trim	a\t \n	0	0			a\t \n
+text_check.clean.squeeze_spaces	a\t \n	1	1			a\t
+text_check.clean.normalize_newline	a\t \n	2				a\t \r
+text_check.clean.remove_control	a\t \n	8				a\t \n
+text_check.clean.trim	\r\r a	0	1			\r\r a
+text_check.clean.squeeze_spaces	\r\r a	1	0			 a
+text_check.clean.normalize_newline	\r\r a	1				\n\n a
+text_check.clean.remove_control	\r\r a	10				 a
+text_check.clean.trim	\rｱ	1	2			\rｱ
+text_check.clean.squeeze_spaces	\rｱ	0	1			\rｱ
+text_check.clean.normalize_newline	\rｱ	0				\r\nｱ
+text_check.clean.remove_control	\rｱ	4				\rｱ
+text_check.clean.trim	\t\r　 \t 	0	1			\r　 \t 
+text_check.clean.squeeze_spaces	\t\r　 \t 	1	1			\t　
+text_check.clean.normalize_newline	\t\r　 \t 	1				\t\n　 \t 
+text_check.clean.remove_control	\t\r　 \t 	14				　  
+text_check.clean.trim	​﻿\na\nあｱ​\t	0	1			​﻿\na\nあｱ​\t
+text_check.clean.squeeze_spaces	​﻿\na\nあｱ​\t	0	1			​﻿\na\nあｱ​\t
+text_check.clean.normalize_newline	​﻿\na\nあｱ​\t	1				​﻿\na\nあｱ​\t
+text_check.clean.remove_control	​﻿\na\nあｱ​\t	8				​﻿\na\nあｱ​\t
+text_check.clean.trim	  	0	0			 
+text_check.clean.squeeze_spaces	  	0	1			  
+text_check.clean.normalize_newline	  	0				  
+text_check.clean.remove_control	  	10				  
+text_check.clean.trim	あ	0	0			あ
+text_check.clean.squeeze_spaces	あ	0	1			あ
+text_check.clean.normalize_newline	あ	1				あ
+text_check.clean.remove_control	あ	13				あ
+text_check.clean.trim	  　 あ\t a	1	0			  　 あ\t a
+text_check.clean.squeeze_spaces	  　 あ\t a	0	1			  　あ\t a
+text_check.clean.normalize_newline	  　 あ\t a	2				  　 あ\t a
+text_check.clean.remove_control	  　 あ\t a	5				  　 あ\t a
+text_check.clean.trim	\t​\r あ	1	1			​\r あ
+text_check.clean.squeeze_spaces	\t​\r あ	0	1			\t​\r あ
+text_check.clean.normalize_newline	\t​\r あ	0				\t​\r\n あ
+text_check.clean.remove_control	\t​\r あ	3				​ あ
+text_check.clean.trim	 \n あ﻿﻿\t	1	2			 \n あ﻿﻿
+text_check.clean.squeeze_spaces	 \n あ﻿﻿\t	0	1			 \n あ﻿﻿\t
+text_check.clean.normalize_newline	 \n あ﻿﻿\t	1				 \n あ﻿﻿\t
+text_check.clean.remove_control	 \n あ﻿﻿\t	9				 \n あ﻿﻿\t
+text_check.clean.trim	​\r 　	1	1			​\r 　
+text_check.clean.squeeze_spaces	​\r 　	0	1			​\r 
+text_check.clean.normalize_newline	​\r 　	0				​\r\n 　
+text_check.clean.remove_control	​\r 　	10				​ 　
+text_check.clean.trim	aｱ\ra ﻿\n 	1	2			aｱ\ra ﻿
+text_check.clean.squeeze_spaces	aｱ\ra ﻿\n 	0	1			aｱ\ra ﻿\n 
+text_check.clean.normalize_newline	aｱ\ra ﻿\n 	2				aｱ\ra ﻿\r 
+text_check.clean.remove_control	aｱ\ra ﻿\n 	4				aｱ\ra \n 
+text_check.clean.trim	​ 　	1	0			​
+text_check.clean.squeeze_spaces	​ 　	0	0			​  
+text_check.clean.normalize_newline	​ 　	2				​ 　
+text_check.clean.remove_control	​ 　	5				 　
+text_check.clean.trim	\r \nあｱ	1	2			\r \nあｱ
+text_check.clean.squeeze_spaces	\r \nあｱ	0	1			\r \nあｱ
+text_check.clean.normalize_newline	\r \nあｱ	2				\r \rあｱ
+text_check.clean.remove_control	\r \nあｱ	6				 あｱ
+text_check.clean.trim	a\xb	1	0			a\\xb
+text_check.clean.normalize_newline	a\xb	1				a\\xb
+text_check.clean.squeeze_spaces	a\xb	0	0			a\\xb
+text_check.clean.trim	\	1	0			\\
+text_check.clean.normalize_newline	\	1				\\
+text_check.clean.squeeze_spaces	\	0	0			\\
+text_check.clean.trim	a\	1	0			a\\
+text_check.clean.normalize_newline	a\	1				a\\
+text_check.clean.squeeze_spaces	a\	0	0			a\\
+text_check.clean.trim	\x	1	0			\\x
+text_check.clean.normalize_newline	\x	1				\\x
+text_check.clean.squeeze_spaces	\x	0	0			\\x
+text_check.clean.trim	 \q 	1	0			\\q
+text_check.clean.normalize_newline	 \q 	1				 \\q 
+text_check.clean.squeeze_spaces	 \q 	0	0			 \\q 
+text_check.clean.trim	\\\	1	0			\\\\
+text_check.clean.normalize_newline	\\\	1				\\\\
+text_check.clean.squeeze_spaces	\\\	0	0			\\\\
+text_check.clean.trim	\0	1	0			\\0
+text_check.clean.normalize_newline	\0	1				\\0
+text_check.clean.squeeze_spaces	\0	0	0			\\0
+text_check.clean.trim	\ 	1	0			\\
+text_check.clean.normalize_newline	\ 	1				\\ 
+text_check.clean.squeeze_spaces	\ 	0	0			\\ 
+text_check.clean.remove_control	a􏿾b􏿿c	8				a􏿾b􏿿c
+text_check.clean.remove_control	a􏿾b􏿿c	15				a􏿾b􏿿c

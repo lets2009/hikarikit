@@ -1,0 +1,377 @@
+# migrate.convert.value（a=値 b=変換の種類 c=引数の一覧。`|` で区切る）。読み取りの種類（bool number scale decimal int date wareki date_format year_month wareki_format phone postal）は、
+# 空（空・NULL・- など）なら空文字列を返す。既存の関数（和暦・日付・カナ・名寄せ・電話・郵便番号）はそのまま呼ぶ。引数の誤り・知らない種類は !INVALID。
+# tools/gen_migrate_vectors.py で生成（手本は tools/migrate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置 !INVALID@行:規則、値なしは !NULL。
+fn	a	b	c	d	e	expected
+migrate.convert.value	abc	copy				abc
+migrate.convert.value	 a 	copy				 a 
+migrate.convert.value		copy				
+migrate.convert.value	あ	copy				あ
+migrate.convert.value	  a  	trim				a
+migrate.convert.value	　あ　	trim				あ
+migrate.convert.value	　a　 	trim				a
+migrate.convert.value	a b	trim				a b
+migrate.convert.value		trim				
+migrate.convert.value	abc	const	X			X
+migrate.convert.value		const	X			X
+migrate.convert.value	abc	const				!INVALID
+migrate.convert.value	abc	default	なし			abc
+migrate.convert.value		default	なし			なし
+migrate.convert.value	NULL	default	なし			なし
+migrate.convert.value	-	default	なし			なし
+migrate.convert.value	 	default	なし			なし
+migrate.convert.value	0	default	なし			0
+migrate.convert.value	abc	blank				abc
+migrate.convert.value		blank				
+migrate.convert.value	NULL	blank				
+migrate.convert.value	-	blank				
+migrate.convert.value	 - 	blank				
+migrate.convert.value	N/A	blank				
+migrate.convert.value	0	blank				0
+migrate.convert.value	なし	blank				なし
+migrate.convert.value	abc	upper				ABC
+migrate.convert.value	AbC	upper				ABC
+migrate.convert.value	あaい	upper				あAい
+migrate.convert.value	ａ	upper				ａ
+migrate.convert.value	z	upper				Z
+migrate.convert.value	123	upper				123
+migrate.convert.value	ABC	lower				abc
+migrate.convert.value	AbC	lower				abc
+migrate.convert.value	あAい	lower				あaい
+migrate.convert.value	Ａ	lower				Ａ
+migrate.convert.value	Z	lower				z
+migrate.convert.value	abcdef	substr	2|3			bcd
+migrate.convert.value	あいうえお	substr	2|3			いうえ
+migrate.convert.value	ab	substr	2|3			b
+migrate.convert.value		substr	2|3			
+migrate.convert.value	abc	substr	0|1			!INVALID
+migrate.convert.value	abc	substr	1			!INVALID
+migrate.convert.value	a,b,c	split	,|2			b
+migrate.convert.value	a	split	,|2			
+migrate.convert.value	a,	split	,|2			
+migrate.convert.value	a,b	split	|1			!INVALID
+migrate.convert.value	a,b	split	,			!INVALID
+migrate.convert.value	12	pad	5|0|L			00012
+migrate.convert.value	123456	pad	5|0|L			123456
+migrate.convert.value		pad	5|0|L			00000
+migrate.convert.value	12	pad	5|0|R			12000
+migrate.convert.value	12	pad	5			00012
+migrate.convert.value	12	pad	5|00|L			!INVALID
+migrate.convert.value	12	pad	5|0|X			!INVALID
+migrate.convert.value	12	pad	5|0|L|1			!INVALID
+migrate.convert.value	03-1234-5678	replace	-|			0312345678
+migrate.convert.value	---	replace	-|			
+migrate.convert.value		replace	-|			
+migrate.convert.value	aaa	replace	a|bb			bbbbbb
+migrate.convert.value	xyz	replace	a|bb			xyz
+migrate.convert.value	abc	replace	|x			!INVALID
+migrate.convert.value	abc	replace	a			!INVALID
+migrate.convert.value	03-1234-5678	digits				0312345678
+migrate.convert.value	０３（１２３）	digits				03123
+migrate.convert.value	abc	digits				
+migrate.convert.value	¥1,234	digits				1234
+migrate.convert.value		digits				
+migrate.convert.value	abcdef	fit	3|chars|cut			abc
+migrate.convert.value	ab	fit	3|chars|cut			ab
+migrate.convert.value	あいうえお	fit	3|chars|cut			あいう
+migrate.convert.value	abc	fit	3|chars|error			abc
+migrate.convert.value	abcd	fit	3|chars|error			!RANGE
+migrate.convert.value	あいう	fit	4|cp932|cut			あい
+migrate.convert.value	ｱｲｳｴｵ	fit	4|cp932|cut			ｱｲｳｴ
+migrate.convert.value	abあい	fit	4|cp932|cut			abあ
+migrate.convert.value	あい	fit	4|utf8|error			!RANGE
+migrate.convert.value	abcd	fit	4|utf8|error			abcd
+migrate.convert.value	abcde	fit	4|utf8|error			!RANGE
+migrate.convert.value	abcde	fit	3			abc
+migrate.convert.value	a	fit	0			!INVALID
+migrate.convert.value	a	fit	3|bytes			!INVALID
+migrate.convert.value	1	bool				true
+migrate.convert.value	Y	bool				true
+migrate.convert.value	有	bool				true
+migrate.convert.value	○	bool				true
+migrate.convert.value	0	bool				false
+migrate.convert.value	N	bool				false
+migrate.convert.value	無	bool				false
+migrate.convert.value	×	bool				false
+migrate.convert.value		bool				
+migrate.convert.value	NULL	bool				
+migrate.convert.value	-	bool				
+migrate.convert.value	maybe	bool				!INVALID
+migrate.convert.value	はい	bool				true
+migrate.convert.value	有	bool	1|0			1
+migrate.convert.value	無	bool	1|0			0
+migrate.convert.value		bool	1|0			
+migrate.convert.value	x	bool	1|0			!INVALID
+migrate.convert.value	true	bool	Y|N			Y
+migrate.convert.value	false	bool	Y|N			N
+migrate.convert.value	1	bool	Y|N|Z			!INVALID
+migrate.convert.value	1,234	number				1234
+migrate.convert.value	△1,234	number				-1234
+migrate.convert.value	12.50	number				12.50
+migrate.convert.value	(5)	number				-5
+migrate.convert.value	abc	number				!PARSE
+migrate.convert.value		number				
+migrate.convert.value	¥1,234円	number				1234
+migrate.convert.value	12.00	number	1			12
+migrate.convert.value	12.5	number	1			!INVALID
+migrate.convert.value	1,234	number	1			1234
+migrate.convert.value	12.500	number	2			12.5
+migrate.convert.value	12.00	number	2			12
+migrate.convert.value	1	number	3			!INVALID
+migrate.convert.value	12.345	scale	2|1			12.35
+migrate.convert.value	12.355	scale	2|1			12.36
+migrate.convert.value	-12.345	scale	2|1			-12.35
+migrate.convert.value	5	scale	2|1			5.00
+migrate.convert.value	abc	scale	2|1			!PARSE
+migrate.convert.value		scale	2|1			
+migrate.convert.value	1,234.5	scale	2|1			1234.50
+migrate.convert.value	2.5	scale	0|3			2
+migrate.convert.value	3.5	scale	0|3			4
+migrate.convert.value	-2.5	scale	0|3			-2
+migrate.convert.value	1.005	scale	2			1.01
+migrate.convert.value	1	scale	19|1			!INVALID
+migrate.convert.value	1	scale				!INVALID
+migrate.convert.value	999.99	decimal	5|2|1			999.99
+migrate.convert.value	1000	decimal	5|2|1			!RANGE
+migrate.convert.value	12.345	decimal	5|2|1			12.35
+migrate.convert.value	abc	decimal	5|2|1			!PARSE
+migrate.convert.value		decimal	5|2|1			
+migrate.convert.value	1	decimal	5|6			!INVALID
+migrate.convert.value	99.999	decimal	5|2|0			99.99
+migrate.convert.value	123	int				123
+migrate.convert.value	1,234	int				1234
+migrate.convert.value	1.5	int				!INVALID
+migrate.convert.value	1.0	int				1
+migrate.convert.value	abc	int				!PARSE
+migrate.convert.value		int				
+migrate.convert.value	127	int	8|1			127
+migrate.convert.value	128	int	8|1			!RANGE
+migrate.convert.value	-128	int	8|1			-128
+migrate.convert.value	-129	int	8|1			!RANGE
+migrate.convert.value	255	int	8|0			255
+migrate.convert.value	256	int	8|0			!RANGE
+migrate.convert.value	-1	int	8|0			!RANGE
+migrate.convert.value	1	int	7|1			!INVALID
+migrate.convert.value	2026-01-05	date				2026-01-05
+migrate.convert.value	令和8年1月5日	date				2026-01-05
+migrate.convert.value	2026/1/5	date				2026-01-05
+migrate.convert.value	20260105	date				2026-01-05
+migrate.convert.value	２０２６年１月５日	date				2026-01-05
+migrate.convert.value	令和 8年 1月 5日(月)	date				2026-01-05
+migrate.convert.value	2026-02-30	date				!INVALID
+migrate.convert.value	abc	date				!PARSE
+migrate.convert.value		date				
+migrate.convert.value	-	date				
+migrate.convert.value	0000-01-01	date				!RANGE
+migrate.convert.value	9999-12-31	date				9999-12-31
+migrate.convert.value	令和8年1月5日	wareki				2026-01-05
+migrate.convert.value	R8.1.5	wareki				2026-01-05
+migrate.convert.value	令和元年5月1日	wareki				2019-05-01
+migrate.convert.value	平成31年4月30日	wareki				2019-04-30
+migrate.convert.value	令和1年4月30日	wareki				!INVALID
+migrate.convert.value	昭和64年1月8日	wareki				!INVALID
+migrate.convert.value	2026-01-05	wareki				!PARSE
+migrate.convert.value	abc	wareki				!PARSE
+migrate.convert.value		wareki				
+migrate.convert.value	明治5年1月1日	wareki				!RANGE
+migrate.convert.value	令和82年1月1日	wareki				2100-01-01
+migrate.convert.value	2026-01-05	date_format	yyyy/mm/dd			2026/01/05
+migrate.convert.value	令和8年1月5日	date_format	yyyy/mm/dd			2026/01/05
+migrate.convert.value	abc	date_format	yyyy/mm/dd			!PARSE
+migrate.convert.value		date_format	yyyy/mm/dd			
+migrate.convert.value	2026-01-05	date_format	ggge年m月d日			令和8年1月5日
+migrate.convert.value	2019-05-01	date_format	ggge年m月d日			令和1年5月1日
+migrate.convert.value	2026-01-05	date_format				!INVALID
+migrate.convert.value	2026-01	year_month				2026-01
+migrate.convert.value	2026年1月	year_month				2026-01
+migrate.convert.value	令和8年1月	year_month				2026-01
+migrate.convert.value	202601	year_month				2026-01
+migrate.convert.value	2026-13	year_month				!INVALID
+migrate.convert.value	abc	year_month				!PARSE
+migrate.convert.value		year_month				
+migrate.convert.value	2026-01-05	wareki_format	0			令和8年1月5日
+migrate.convert.value	2019-05-01	wareki_format	0			令和元年5月1日
+migrate.convert.value	1873-01-01	wareki_format	0			明治6年1月1日
+migrate.convert.value	1872-12-31	wareki_format	0			!RANGE
+migrate.convert.value	abc	wareki_format	0			!PARSE
+migrate.convert.value		wareki_format	0			
+migrate.convert.value	2026-01-05	wareki_format	1			令和8年1月5日
+migrate.convert.value	2026-01-05	wareki_format	2			R8.1.5
+migrate.convert.value	2026-01-05	wareki_format	3			R08.01.05
+migrate.convert.value	2026-01-05	wareki_format	4			!INVALID
+migrate.convert.value	2026-01-05	wareki_format				令和8年1月5日
+migrate.convert.value	ＡＢＣ１２３	hankaku				ABC123
+migrate.convert.value	アイウ	hankaku				ｱｲｳ
+migrate.convert.value	ガギグ	hankaku				ｶﾞｷﾞｸﾞ
+migrate.convert.value	　	hankaku				 
+migrate.convert.value	漢字ＡＢ	hankaku				漢字AB
+migrate.convert.value	ＡＢＣ１２３アイウ	hankaku	1			ABC123アイウ
+migrate.convert.value	ＡＢＣ１２３アイウ	hankaku	8			ＡＢＣ１２３ｱｲｳ
+migrate.convert.value	x	hankaku	16			!INVALID
+migrate.convert.value	ABC123	zenkaku				ＡＢＣ１２３
+migrate.convert.value	ｱｲｳ	zenkaku				アイウ
+migrate.convert.value	ｶﾞｷﾞ	zenkaku				ガギ
+migrate.convert.value	 	zenkaku				　
+migrate.convert.value	ﾊﾟﾋﾟ	zenkaku				パピ
+migrate.convert.value	ABCｱｲｳ	zenkaku	8			ABCアイウ
+migrate.convert.value	あいう	hira2kata				アイウ
+migrate.convert.value	ひらがなカタカナ	hira2kata				ヒラガナカタカナ
+migrate.convert.value	abc	hira2kata				abc
+migrate.convert.value	ー	hira2kata				ー
+migrate.convert.value	アイウ	kata2hira				あいう
+migrate.convert.value	ガギグ	kata2hira				がぎぐ
+migrate.convert.value	カタカナ	kata2hira				かたかな
+migrate.convert.value	ヴ	kata2hira				ゔ
+migrate.convert.value	ＡＢＣ　１２３	nayose_text				ABC123
+migrate.convert.value	㈱テスト	nayose_text				(株)テスト
+migrate.convert.value	ａｂｃ	nayose_text				ABC
+migrate.convert.value	髙橋	nayose_text				高橋
+migrate.convert.value	ｱｲｳ	nayose_text	255			アイウ
+migrate.convert.value	a	nayose_text	256			!INVALID
+migrate.convert.value	株式会社テスト	nayose_company	63|1			テスト
+migrate.convert.value	（株）テスト	nayose_company	63|1			テスト
+migrate.convert.value	テスト株式会社	nayose_company	63|1			テスト
+migrate.convert.value	㈱テスト	nayose_company	63|2			株式会社テスト
+migrate.convert.value	株式会社テスト	nayose_company				株式会社テスト
+migrate.convert.value	a	nayose_company	63|3			!INVALID
+migrate.convert.value	山田　太郎	nayose_person				山田太郎
+migrate.convert.value	髙橋　花子	nayose_person				高橋花子
+migrate.convert.value	ﾔﾏﾀﾞ ﾀﾛｳ	nayose_person				ヤマダタロウ
+migrate.convert.value	やまだ　たろう	nayose_kana				ヤマダタロウ
+migrate.convert.value	ﾔﾏﾀﾞ ﾀﾛｳ	nayose_kana				ヤマダタロウ
+migrate.convert.value	東京都千代田区丸の内１丁目１番１号	nayose_address				東京都千代田区丸ノ内1-1-1
+migrate.convert.value	大阪市北区梅田一丁目	nayose_address				大阪市北区梅田1丁目
+migrate.convert.value	東京都千代田区ヶ丘	nayose_address				東京都千代田区ケ丘
+migrate.convert.value	髙橋　濱﨑	kanji				高橋　浜崎
+migrate.convert.value	渡邉	kanji				渡辺
+migrate.convert.value		kanji				
+migrate.convert.value	0312345678	phone				03-1234-5678
+migrate.convert.value	03-1234-5678	phone				03-1234-5678
+migrate.convert.value	０９０１２３４５６７８	phone				090-1234-5678
+migrate.convert.value	+81 3 1234 5678	phone				03-1234-5678
+migrate.convert.value	123	phone				!INVALID
+migrate.convert.value	abc	phone				!INVALID
+migrate.convert.value		phone				
+migrate.convert.value	-	phone				
+migrate.convert.value	 03-1234-5678 	phone				03-1234-5678
+migrate.convert.value	1000001	postal				100-0001
+migrate.convert.value	100-0001	postal				100-0001
+migrate.convert.value	〒１００－０００１	postal				100-0001
+migrate.convert.value	100000	postal				!INVALID
+migrate.convert.value	abc	postal				!INVALID
+migrate.convert.value		postal				
+migrate.convert.value	NULL	postal				
+migrate.convert.value	〜−	cp932_safe				～－
+migrate.convert.value	abc	cp932_safe				abc
+migrate.convert.value	～－	cp932_safe				～－
+migrate.convert.value	１２３－４５６	code_normalize				123456
+migrate.convert.value	ＡＢＣ ー 12	code_normalize				ABC12
+migrate.convert.value	abc	code_normalize				abc
+migrate.convert.value	a	concat				!INVALID
+migrate.convert.value	a	unknown_kind				!INVALID
+migrate.convert.value	a	TRIM				!INVALID
+migrate.convert.kinds						blank|bool|code_normalize|concat|const|copy|cp932_safe|date|date_format|decimal|default|digits|fit|hankaku|hira2kata|int|kanji|kata2hira|lower|nayose_address|nayose_company|nayose_kana|nayose_person|nayose_text|number|pad|phone|postal|replace|scale|split|substr|trim|upper|wareki|wareki_format|year_month|zenkaku
+migrate.convert.value	ｱｲｳ	bool				!INVALID
+migrate.convert.value	-1	date				!PARSE
+migrate.convert.value	令和8年1月5日	nayose_text				令和8年1月5日
+migrate.convert.value	無	kanji				無
+migrate.convert.value	😀	number				!PARSE
+migrate.convert.value	NULL	zenkaku				ＮＵＬＬ
+migrate.convert.value	△5	postal				!INVALID
+migrate.convert.value	△5	lower				△5
+migrate.convert.value	2026-01-05	nayose_text				2026-01-05
+migrate.convert.value	12.5	postal				!INVALID
+migrate.convert.value	😀	kanji				😀
+migrate.convert.value	1	date				!PARSE
+migrate.convert.value	abc	lower				abc
+migrate.convert.value	有	digits				
+migrate.convert.value	令和8年1月5日	trim				令和8年1月5日
+migrate.convert.value	有	date				!PARSE
+migrate.convert.value	1,234	nayose_text				1,234
+migrate.convert.value	12.5	number				12.5
+migrate.convert.value	😀	zenkaku				😀
+migrate.convert.value	1,234	date				!PARSE
+migrate.convert.value	ｱｲｳ	lower				ｱｲｳ
+migrate.convert.value	有	phone				!INVALID
+migrate.convert.value	無	lower				無
+migrate.convert.value	ｱｲｳ	number				!PARSE
+migrate.convert.value	無	wareki				!PARSE
+migrate.convert.value	😀	blank				😀
+migrate.convert.value	ＡＢＣ	date				!PARSE
+migrate.convert.value	(7)	postal				!INVALID
+migrate.convert.value	2026-01-05	upper				2026-01-05
+migrate.convert.value	△5	trim				△5
+migrate.convert.value	(7)	zenkaku				（７）
+migrate.convert.value	　x　	postal				!INVALID
+migrate.convert.value	令和8年1月5日	phone				!INVALID
+migrate.convert.value	2026-01-05	lower				2026-01-05
+migrate.convert.value	NULL	kanji				NULL
+migrate.convert.value	12.5	phone				!INVALID
+migrate.convert.value	100-0001	blank				100-0001
+migrate.convert.value	　x　	bool				!INVALID
+migrate.convert.value	-	nayose_text				-
+migrate.convert.value	(7)	digits				7
+migrate.convert.value	(7)	nayose_text				(7)
+migrate.convert.value	髙橋	upper				髙橋
+migrate.convert.value	0	kanji				0
+migrate.convert.value	ＡＢＣ	trim				ＡＢＣ
+migrate.convert.value	ＡＢＣ	phone				!INVALID
+migrate.convert.value	無	zenkaku				無
+migrate.convert.value	0312345678	number				312345678
+migrate.convert.value	△5	nayose_text				△5
+migrate.convert.value	2026-01-05	trim				2026-01-05
+migrate.convert.value	(7)	hankaku				(7)
+migrate.convert.value	(7)	lower				(7)
+migrate.convert.value	　x　	blank				　x　
+migrate.convert.value	有	postal				!INVALID
+migrate.convert.value	有	nayose_text				有
+migrate.convert.value	令和8年1月5日	kanji				令和8年1月5日
+migrate.convert.value	令和8年1月5日	blank				令和8年1月5日
+migrate.convert.value	髙橋	trim				髙橋
+migrate.convert.value	100-0001	phone				!INVALID
+migrate.convert.value	😀	lower				😀
+migrate.convert.value	髙橋	date				!PARSE
+migrate.convert.value	無	blank				無
+migrate.convert.value	　x　	kanji				　x　
+migrate.convert.value	0312345678	wareki				!PARSE
+migrate.convert.value	ｱｲｳ	blank				ｱｲｳ
+migrate.convert.value	(7)	trim				(7)
+migrate.convert.value	△5	blank				△5
+migrate.convert.value	0	trim				0
+migrate.convert.value	ＡＢＣ	nayose_text				ABC
+migrate.convert.value	　x　	number				!PARSE
+migrate.convert.value	ｱｲｳ	upper				ｱｲｳ
+migrate.convert.value	(7)	number				-7
+migrate.convert.value	12.5	nayose_text				12.5
+migrate.convert.value	2026-01-05	zenkaku				２０２６－０１－０５
+migrate.convert.value	-1	bool				!INVALID
+migrate.convert.value	100-0001	digits				1000001
+migrate.convert.value	　x　	nayose_text				X
+migrate.convert.value	100-0001	date				!PARSE
+migrate.convert.value	0312345678	kanji				0312345678
+migrate.convert.value	　x　	date				!PARSE
+migrate.convert.value	😀	digits				
+migrate.convert.value	12.5	kanji				12.5
+migrate.convert.value	12.5	hankaku				12.5
+migrate.convert.value	NULL	upper				NULL
+migrate.convert.value	ｱｲｳ	nayose_text				アイウ
+migrate.convert.value	-1	nayose_text				-1
+migrate.convert.value	100-0001	zenkaku				１００－０００１
+migrate.convert.value	\t abc \n	trim				abc
+migrate.convert.value	a\tb	replace	\t|-			a-b
+migrate.convert.value	a-b	replace	-|\n			a\nb
+migrate.convert.value	\t\n	default	x			x
+migrate.convert.value	1\t2	digits				12
+migrate.convert.value	a{~z`@Z	upper				A{~Z`@Z
+migrate.convert.value	{	upper				{
+migrate.convert.value	`	upper				`
+migrate.convert.value	az	upper				AZ
+migrate.convert.value	x\t	trim				x
+migrate.convert.value	x\r	trim				x
+migrate.convert.value	x\n	trim				x
+migrate.convert.value	x 	trim				x
+migrate.convert.value	x　	trim				x
+migrate.convert.value	x \t　\n	trim				x
+migrate.convert.value	\t x	trim				x
+migrate.convert.value	　x　	trim				x
+migrate.convert.value	　 	trim				
+migrate.convert.value	\t	trim				

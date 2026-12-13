@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit 期間・分類の集計モジュール。期間の名前・年齢階級・度数分布・クロス集計・キーごとの集計（C# 版）。
+    共通部品（端数処理・小数・エラー）に HikariKit.Bizcore を使う。浮動小数点を使わない。
+    netstandard2.0・C# 7.3 の範囲で書いている。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>HikariKit.Aggregate</AssemblyName>
+    <RootNamespace>MileageTechno.HikariKit.Aggregate</RootNamespace>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.csproj" />
+    <ProjectReference Include="../HikariKit.DatesCalc/HikariKit.DatesCalc.csproj" />
+    <ProjectReference Include="../HikariKit.DatesTerms/HikariKit.DatesTerms.csproj" />
+  </ItemGroup>
+</Project>

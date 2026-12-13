@@ -1,0 +1,33 @@
+Option Strict On
+Option Explicit On
+Option Infer On
+
+Imports System
+
+Namespace MileageTechno.HikariKit.Text
+
+    ''' <summary>
+    ''' JP Hikari Kit 文字モジュールの例外。
+    ''' <see cref="Index"/> で、変換できなかった文字の位置（入力のコードポイント位置、0 始まり）が分かる。
+    ''' </summary>
+    <Serializable>
+    Public Class HikariKitTextException
+        Inherits ArgumentException
+
+        Private ReadOnly _index As Integer
+
+        ''' <summary>変換できなかった文字の位置（コードポイント単位・0 始まり）</summary>
+        Public ReadOnly Property Index As Integer
+            Get
+                Return _index
+            End Get
+        End Property
+
+        ''' <summary>例外を作る</summary>
+        Public Sub New(index As Integer, message As String)
+            MyBase.New(message)
+            _index = index
+        End Sub
+    End Class
+
+End Namespace

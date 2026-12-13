@@ -1,0 +1,349 @@
+# 帳票・出力の正解表。表示の整え。blank_repeats は a=表 b=指定（cols=対象の列;mode=0 上位の列まで同じなら空にする・1 列ごとに前の行と同じなら空;starts=ページの先頭の行番号。そこでは空にしない）。
+# display_width は a=文字列。半角（U+0020〜007E・半角カナ）は 1・それ以外は 2・制御文字は !INVALID。fit は a=文字列 b=幅 c=寄せ（0 左・1 右・2 中央）d=はみ出し（0 !RANGE・1 切り捨て）。
+# amount は a=金額 b=幅（0 で詰めない）c=負の表し方（0 -・1 ▲・2 △・3 括弧・4 後ろに -）d=桁区切り e=全角にするか。幅を超えれば !RANGE。
+# tools/gen_report_vectors.py で生成。手で編集しない。
+fn	a	b	c	d	e	expected
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2				甲商事|りんご|10;||5;|みかん|3;乙商会|みかん|7;||1;|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1				甲商事|りんご|10;|りんご|5;|みかん|3;乙商会|みかん|7;|みかん|1;|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=2				甲商事|りんご|10;甲商事||5;甲商事|みかん|3;乙商会||7;乙商会||1;乙商会|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2;mode=1				甲商事|りんご|10;||5;|みかん|3;乙商会||7;||1;|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=2;mode=1				甲商事|りんご|10;甲商事||5;甲商事|みかん|3;乙商会||7;乙商会||1;乙商会|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2;starts=1,4				甲商事|りんご|10;||5;|みかん|3;乙商会|みかん|7;||1;|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2;starts=3				甲商事|りんご|10;||5;甲商事|みかん|3;乙商会|みかん|7;||1;|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2;starts=2,3,4,5,6;mode=1				甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=3				甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2,3				甲商事|りんご|10;||5;|みかん|3;乙商会|みかん|7;||1;|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=				甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2					甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=2,1				甲商事|りんご|10;||5;甲商事|みかん|3;乙商会||7;||1;乙商会|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=2,1;mode=1				甲商事|りんご|10;||5;|みかん|3;乙商会||7;||1;|なし|2
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2;starts=1				甲商事|りんご|10;||5;|みかん|3;乙商会|みかん|7;||1;|なし|2
+report.format.blank_repeats		cols=1				!INVALID
+report.format.blank_repeats	a|b	cols=1,2				a|b
+report.format.blank_repeats	|x;|x;a|	cols=1,2				|x;|;a|
+report.format.blank_repeats	a\;b|x\|y;a\;b|x\|y	cols=1,2				a\;b|x\|y;|
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=0				!INVALID@cols
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=4				!INVALID
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,1				!INVALID@cols
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=a				!INVALID@cols
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	mode=2				!INVALID@mode
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	x=1				!INVALID@x
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1;mode=a				!INVALID@mode
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	starts=0				!INVALID@starts
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	starts=a				!INVALID@starts
+report.format.blank_repeats	甲商事|りんご|10;甲商事|りんご|5;甲商事|みかん|3;乙商会|みかん|7;乙商会|みかん|1;乙商会|なし|2	cols=1,2,3,4				!INVALID
+report.format.blank_repeats	a|b;c	cols=1				!INVALID
+report.format.display_width						0
+report.format.display_width	abc					3
+report.format.display_width	ABC xyz 123					11
+report.format.display_width	ｱｲｳｴｵ					5
+report.format.display_width	ｶﾞｷﾞ					4
+report.format.display_width	あいう					6
+report.format.display_width	全角ＡＢＣ					10
+report.format.display_width	¥1,000					7
+report.format.display_width	▲1,000					7
+report.format.display_width	△5					3
+report.format.display_width	（株）サンプル					14
+report.format.display_width	株式会社ｻﾝﾌﾟﾙ					13
+report.format.display_width	~					1
+report.format.display_width						!INVALID
+report.format.display_width						!INVALID
+report.format.display_width	é					2
+report.format.display_width	😀					2
+report.format.display_width	ｱ日本					5
+report.format.display_width	ー					2
+report.format.display_width	～					2
+report.format.display_width	　					2
+report.format.display_width	a b					3
+report.format.display_width	-					1
+report.format.display_width	０１２					6
+report.format.display_width	半角ｱと全角あ					13
+report.format.fit	abc	0	0	1		
+report.format.fit	abc	2	1	1		ab
+report.format.fit	abc	3	1	1		abc
+report.format.fit	abc	4	2	0		abc 
+report.format.fit	abc	5	0	0		abc  
+report.format.fit	abc	5	1	1		  abc
+report.format.fit	abc	6	1	1		   abc
+report.format.fit	abc	10	2	0		   abc    
+report.format.fit	あいう	0	2	1		
+report.format.fit	あいう	3	0	1		あ 
+report.format.fit	あいう	3	2	1		あ 
+report.format.fit	あいう	4	2	0		!RANGE
+report.format.fit	あいう	5	0	1		あい 
+report.format.fit	あいう	5	1	1		 あい
+report.format.fit	あいう	5	2	1		あい 
+report.format.fit	あいう	12	1	0		      あいう
+report.format.fit	ｱｲｳ	0	0	0		!RANGE
+report.format.fit	ｱｲｳ	0	1	1		
+report.format.fit	ｱｲｳ	0	2	0		!RANGE
+report.format.fit	ｱｲｳ	0	2	1		
+report.format.fit	ｱｲｳ	1	2	1		ｱ
+report.format.fit	ｱｲｳ	2	0	0		!RANGE
+report.format.fit	ｱｲｳ	2	0	1		ｱｲ
+report.format.fit	ｱｲｳ	2	2	0		!RANGE
+report.format.fit	ｱｲｳ	5	0	0		ｱｲｳ  
+report.format.fit	ｱｲｳ	5	1	1		  ｱｲｳ
+report.format.fit	ｱｲｳ	5	2	1		 ｱｲｳ 
+report.format.fit	ｱｲｳ	6	0	1		ｱｲｳ   
+report.format.fit	ｱｲｳ	6	1	0		   ｱｲｳ
+report.format.fit	日本語ABC	0	0	0		!RANGE
+report.format.fit	日本語ABC	3	0	1		日 
+report.format.fit	日本語ABC	4	1	0		!RANGE
+report.format.fit	日本語ABC	4	2	1		日本
+report.format.fit	日本語ABC	5	1	1		 日本
+report.format.fit	日本語ABC	5	2	1		日本 
+report.format.fit	日本語ABC	6	1	1		日本語
+report.format.fit	日本語ABC	7	2	0		!RANGE
+report.format.fit	日本語ABC	12	0	0		日本語ABC   
+report.format.fit	日本語ABC	12	0	1		日本語ABC   
+report.format.fit		3	0	0		   
+report.format.fit		5	2	1		     
+report.format.fit		6	0	0		      
+report.format.fit		6	0	1		      
+report.format.fit		6	1	0		      
+report.format.fit		6	2	1		      
+report.format.fit		10	1	1		          
+report.format.fit	a	3	1	1		  a
+report.format.fit	a	4	1	0		   a
+report.format.fit	a	4	1	1		   a
+report.format.fit	a	4	2	0		 a  
+report.format.fit	a	5	2	1		  a  
+report.format.fit	a	10	1	0		         a
+report.format.fit	a	10	1	1		         a
+report.format.fit	a	12	2	1		     a      
+report.format.fit	あ	1	0	0		!RANGE
+report.format.fit	あ	1	0	1		 
+report.format.fit	あ	1	1	1		 
+report.format.fit	あ	2	0	1		あ
+report.format.fit	あ	2	2	0		あ
+report.format.fit	あ	3	0	0		あ 
+report.format.fit	あ	3	2	1		あ 
+report.format.fit	あ	5	0	0		あ   
+report.format.fit	あ	5	1	1		   あ
+report.format.fit	あ	5	2	1		 あ  
+report.format.fit	あ	6	1	0		    あ
+report.format.fit	あ	6	2	0		  あ  
+report.format.fit	株式会社サンプル商事	0	1	1		
+report.format.fit	株式会社サンプル商事	1	1	1		 
+report.format.fit	株式会社サンプル商事	2	1	0		!RANGE
+report.format.fit	株式会社サンプル商事	3	0	0		!RANGE
+report.format.fit	株式会社サンプル商事	3	0	1		株 
+report.format.fit	株式会社サンプル商事	5	1	1		 株式
+report.format.fit	株式会社サンプル商事	5	2	1		株式 
+report.format.fit	株式会社サンプル商事	7	0	1		株式会 
+report.format.fit	株式会社サンプル商事	7	2	1		株式会 
+report.format.fit	株式会社サンプル商事	10	1	1		株式会社サ
+report.format.fit	¥	0	2	0		!RANGE
+report.format.fit	¥	2	2	0		¥
+report.format.fit	¥	3	0	1		¥ 
+report.format.fit	¥	3	1	1		 ¥
+report.format.fit	¥	3	2	1		¥ 
+report.format.fit	¥	4	0	0		¥  
+report.format.fit	¥	4	1	1		  ¥
+report.format.fit	¥	6	0	0		¥    
+report.format.fit	¥	7	1	0		     ¥
+report.format.fit	¥	7	2	1		  ¥   
+report.format.fit	¥	10	1	0		        ¥
+report.format.fit	¥	12	2	0		     ¥     
+report.format.fit	▲5	0	2	1		
+report.format.fit	▲5	1	0	0		!RANGE
+report.format.fit	▲5	2	1	0		!RANGE
+report.format.fit	▲5	2	1	1		▲
+report.format.fit	▲5	3	1	1		▲5
+report.format.fit	▲5	4	0	0		▲5 
+report.format.fit	▲5	7	1	0		    ▲5
+report.format.fit	abc	x	0	0		!PROTOCOL
+report.format.fit	abc	-1	0	0		!INVALID
+report.format.fit	abc	1001	0	0		!INVALID
+report.format.fit	abc	5	3	0		!INVALID
+report.format.fit	abc	5	0	2		!INVALID
+report.format.fit	abc	5	-1	0		!INVALID
+report.format.fit	abc		0	0		!PROTOCOL
+report.format.fit	a	5	0	0		!INVALID
+report.format.amount	0	16	1	false	true	　　　　　　　０
+report.format.amount	0	16	2	true	false	               0
+report.format.amount	0	16	3	false	false	               0
+report.format.amount	1	16	4	true	true	　　　　　　　１
+report.format.amount	-1	16	0	false	false	              -1
+report.format.amount	-1	0	1	true	false	▲1
+report.format.amount	-1	16	3	true	false	             (1)
+report.format.amount	-1	8	4	false	true	　　１－
+report.format.amount	12	16	4	false	true	　　　　　　１２
+report.format.amount	123	8	1	true	false	     123
+report.format.amount	123	0	2	false	true	１２３
+report.format.amount	1234	8	0	true	false	   1,234
+report.format.amount	1234	0	4	true	true	１，２３４
+report.format.amount	-1234	0	2	false	true	△１２３４
+report.format.amount	-1234	16	3	false	false	          (1234)
+report.format.amount	-1234	8	3	false	true	!RANGE
+report.format.amount	1234567	0	1	false	false	1234567
+report.format.amount	1234567	0	1	false	true	１２３４５６７
+report.format.amount	1234567	8	2	true	false	!RANGE
+report.format.amount	-1234567	8	1	true	true	!RANGE
+report.format.amount	-1234567	0	4	false	false	1234567-
+report.format.amount	1234567.89	0	3	false	true	１２３４５６７．８９
+report.format.amount	1234567.89	16	4	true	true	!RANGE
+report.format.amount	-1234567.89	16	2	true	false	  △1,234,567.89
+report.format.amount	-1234567.89	0	2	true	true	△１，２３４，５６７．８９
+report.format.amount	0.5	8	0	false	false	     0.5
+report.format.amount	0.5	12	3	true	false	         0.5
+report.format.amount	-0.5	0	1	false	false	▲0.5
+report.format.amount	-0.5	12	3	false	false	       (0.5)
+report.format.amount	-0	16	1	false	false	               0
+report.format.amount	-0	16	3	true	false	               0
+report.format.amount	-0.00	12	2	true	true	　　０．００
+report.format.amount	-0.00	0	3	false	false	0.00
+report.format.amount	-0.00	0	4	true	true	０．００
+report.format.amount	999	0	0	false	false	999
+report.format.amount	999	0	4	true	false	999
+report.format.amount	-999	0	0	true	true	－９９９
+report.format.amount	-1000	0	1	true	true	▲１，０００
+report.format.amount	123456789012345	16	0	true	false	!RANGE
+report.format.amount	123456789012345	16	3	true	false	!RANGE
+report.format.amount	123456789012345	0	4	true	false	123,456,789,012,345
+report.format.amount	-123456789012345	8	0	true	false	!RANGE
+report.format.amount	-123456789012345	0	2	true	false	△123,456,789,012,345
+report.format.amount	-123456789012345	12	3	false	true	!RANGE
+report.format.amount	1000000.000000001	12	1	true	false	!RANGE
+report.format.amount	00012	16	2	true	true	　　　　　　１２
+report.format.amount	00012	8	4	true	false	      12
+report.format.amount	1234567	8	0	true	false	!RANGE
+report.format.amount	1234567	12	0	true	true	!RANGE
+report.format.amount	1234567	9	1	true	false	1,234,567
+report.format.amount	1234567	9	1	true	true	!RANGE
+report.format.amount	1234567	10	1	true	false	 1,234,567
+report.format.amount	1234567	11	1	true	false	  1,234,567
+report.format.amount	1234567	11	1	true	true	!RANGE
+report.format.amount	1234567	12	1	true	false	   1,234,567
+report.format.amount	1234567	20	1	true	false	           1,234,567
+report.format.amount	1234567	0	2	true	false	1,234,567
+report.format.amount	1234567	6	2	true	true	!RANGE
+report.format.amount	1234567	9	2	true	false	1,234,567
+report.format.amount	1234567	12	2	true	false	   1,234,567
+report.format.amount	1234567	14	2	true	false	     1,234,567
+report.format.amount	1234567	6	3	true	true	!RANGE
+report.format.amount	1234567	8	3	true	false	!RANGE
+report.format.amount	1234567	8	3	true	true	!RANGE
+report.format.amount	1234567	11	3	true	false	  1,234,567
+report.format.amount	1234567	12	3	true	true	!RANGE
+report.format.amount	1234567	14	3	true	false	     1,234,567
+report.format.amount	1234567	0	4	true	false	1,234,567
+report.format.amount	1234567	6	4	true	false	!RANGE
+report.format.amount	1234567	6	4	true	true	!RANGE
+report.format.amount	1234567	9	4	true	false	1,234,567
+report.format.amount	1234567	12	4	true	false	   1,234,567
+report.format.amount	1234567	14	4	true	false	     1,234,567
+report.format.amount	1234567	20	4	true	true	　１，２３４，５６７
+report.format.amount	-1234567	0	0	true	true	－１，２３４，５６７
+report.format.amount	-1234567	6	0	true	true	!RANGE
+report.format.amount	-1234567	12	0	true	false	  -1,234,567
+report.format.amount	-1234567	8	1	true	false	!RANGE
+report.format.amount	-1234567	14	1	true	true	!RANGE
+report.format.amount	-1234567	0	2	true	false	△1,234,567
+report.format.amount	-1234567	8	2	true	false	!RANGE
+report.format.amount	-1234567	8	2	true	true	!RANGE
+report.format.amount	-1234567	12	2	true	true	!RANGE
+report.format.amount	-1234567	14	2	true	false	   △1,234,567
+report.format.amount	-1234567	14	2	true	true	!RANGE
+report.format.amount	-1234567	6	3	true	true	!RANGE
+report.format.amount	-1234567	9	3	true	true	!RANGE
+report.format.amount	-1234567	10	3	true	false	!RANGE
+report.format.amount	-1234567	12	3	true	true	!RANGE
+report.format.amount	-1234567	14	3	true	true	!RANGE
+report.format.amount	-1234567	20	3	true	false	         (1,234,567)
+report.format.amount	-1234567	0	4	true	true	１，２３４，５６７－
+report.format.amount	-1234567	6	4	true	true	!RANGE
+report.format.amount	-1234567	8	4	true	false	!RANGE
+report.format.amount	-1234567	8	4	true	true	!RANGE
+report.format.amount	-1234567	9	4	true	false	!RANGE
+report.format.amount	-1234567	10	4	true	true	!RANGE
+report.format.amount	-1234567	11	4	true	false	 1,234,567-
+report.format.amount	-1234567	12	4	true	false	  1,234,567-
+report.format.amount	-1234567	12	4	true	true	!RANGE
+report.format.amount	-1234567	14	4	true	true	!RANGE
+report.format.amount	-1234567	20	4	true	true	１，２３４，５６７－
+report.format.amount	0	0	0	true	true	０
+report.format.amount	0	6	0	true	false	     0
+report.format.amount	0	9	0	true	false	        0
+report.format.amount	0	11	0	true	false	          0
+report.format.amount	0	0	1	true	true	０
+report.format.amount	0	9	1	true	true	 　　　０
+report.format.amount	0	10	1	true	false	         0
+report.format.amount	0	10	1	true	true	　　　　０
+report.format.amount	0	11	1	true	false	          0
+report.format.amount	0	11	1	true	true	 　　　　０
+report.format.amount	0	20	1	true	true	　　　　　　　　　０
+report.format.amount	0	6	2	true	true	　　０
+report.format.amount	0	11	2	true	true	 　　　　０
+report.format.amount	0	14	2	true	true	　　　　　　０
+report.format.amount	0	20	2	true	true	　　　　　　　　　０
+report.format.amount	0	0	3	true	true	０
+report.format.amount	0	6	3	true	true	　　０
+report.format.amount	0	9	3	true	false	        0
+report.format.amount	0	10	3	true	true	　　　　０
+report.format.amount	0	6	4	true	false	     0
+report.format.amount	0	6	4	true	true	　　０
+report.format.amount	0	9	4	true	false	        0
+report.format.amount	0	10	4	true	false	         0
+report.format.amount	0	20	4	true	false	                   0
+report.format.amount	-5	6	0	true	true	　－５
+report.format.amount	-5	8	0	true	true	　　－５
+report.format.amount	-5	10	0	true	false	        -5
+report.format.amount	-5	14	0	true	true	　　　　　－５
+report.format.amount	-5	0	1	true	true	▲５
+report.format.amount	-5	8	1	true	false	     ▲5
+report.format.amount	-5	8	1	true	true	　　▲５
+report.format.amount	-5	10	1	true	false	       ▲5
+report.format.amount	-5	10	1	true	true	　　　▲５
+report.format.amount	-5	11	1	true	true	 　　　▲５
+report.format.amount	-5	12	1	true	true	　　　　▲５
+report.format.amount	-5	20	1	true	true	　　　　　　　　▲５
+report.format.amount	-5	6	2	true	false	   △5
+report.format.amount	-5	8	2	true	true	　　△５
+report.format.amount	-5	9	2	true	true	 　　△５
+report.format.amount	-5	11	2	true	false	        △5
+report.format.amount	-5	12	2	true	false	         △5
+report.format.amount	-5	14	2	true	false	           △5
+report.format.amount	-5	14	2	true	true	　　　　　△５
+report.format.amount	-5	6	3	true	true	（５）
+report.format.amount	-5	9	3	true	false	      (5)
+report.format.amount	-5	9	3	true	true	 　（５）
+report.format.amount	-5	11	3	true	false	        (5)
+report.format.amount	-5	11	3	true	true	 　　（５）
+report.format.amount	-5	14	3	true	false	           (5)
+report.format.amount	-5	0	4	true	false	5-
+report.format.amount	-5	0	4	true	true	５－
+report.format.amount	-5	6	4	true	true	　５－
+report.format.amount	-5	12	4	true	false	          5-
+report.format.amount	-5	20	4	true	false	                  5-
+report.format.amount	-5	20	4	true	true	　　　　　　　　５－
+report.format.amount	1	0	5	true	false	!INVALID
+report.format.amount	1	0	-1	true	false	!INVALID
+report.format.amount	1	-1	0	true	false	!INVALID
+report.format.amount	1	1001	0	true	false	!INVALID
+report.format.amount	1	0	0	yes	false	!PROTOCOL
+report.format.amount	1	0	0	true	no	!PROTOCOL
+report.format.amount	x	0	0	true	false	!INVALID
+report.format.amount		0	0	true	false	!INVALID
+report.format.amount	1e3	0	0	true	false	!INVALID
+report.format.amount	1.	0	0	true	false	!INVALID
+report.format.amount	１	0	0	true	false	!INVALID
+report.format.amount	1234567	5	0	true	false	!RANGE
+report.format.amount	1234567	9	0	true	false	1,234,567
+report.format.amount	1234567	10	0	true	false	 1,234,567
+report.format.amount	-1234	6	3	true	false	!RANGE
+report.format.amount	-1234	7	3	true	false	(1,234)
+report.format.amount	-1234	8	3	true	true	!RANGE
+report.format.amount	12	5	0	true	true	 １２
+report.format.amount	12	4	0	true	true	１２
+report.format.amount	1234	8	0	true	true	!RANGE
+report.format.amount	1234	9	0	true	true	!RANGE
+report.format.display_width	￥					2
+report.format.display_width	￠					2
+report.format.display_width	ｦ					1
+report.format.display_width	ﾟ					1
+report.format.display_width	｡					1
+report.format.display_width	｠					2
+report.format.display_width	ﾠ					2
+report.format.display_width	ａ					2

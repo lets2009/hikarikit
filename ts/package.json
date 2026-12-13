@@ -1,0 +1,156 @@
+{
+  "name": "hikarikit",
+  "version": "0.1.0",
+  "description": "日本の業務でよく使う定番処理（日付・文字・番号・金額・ファイル形式・税金・法律・医療・金融）の TypeScript 版。実行時の依存なし。",
+  "license": "SEE LICENSE IN ../LICENSE.md",
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/esm/index.d.ts", "default": "./dist/esm/index.js" },
+      "require": { "types": "./dist/cjs/index.d.ts", "default": "./dist/cjs/index.js" }
+    },
+    "./dates": {
+      "import": { "types": "./dist/esm/dates/index.d.ts", "default": "./dist/esm/dates/index.js" },
+      "require": { "types": "./dist/cjs/dates/index.d.ts", "default": "./dist/cjs/dates/index.js" }
+    },
+    "./text": {
+      "import": { "types": "./dist/esm/text/index.d.ts", "default": "./dist/esm/text/index.js" },
+      "require": { "types": "./dist/cjs/text/index.d.ts", "default": "./dist/cjs/text/index.js" }
+    },
+    "./number": {
+      "import": { "types": "./dist/esm/number/index.d.ts", "default": "./dist/esm/number/index.js" },
+      "require": { "types": "./dist/cjs/number/index.d.ts", "default": "./dist/cjs/number/index.js" }
+    },
+    "./money": {
+      "import": { "types": "./dist/esm/money/index.d.ts", "default": "./dist/esm/money/index.js" },
+      "require": { "types": "./dist/cjs/money/index.d.ts", "default": "./dist/cjs/money/index.js" }
+    },
+    "./nayose": {
+      "import": { "types": "./dist/esm/nayose/index.d.ts", "default": "./dist/esm/nayose/index.js" },
+      "require": { "types": "./dist/cjs/nayose/index.d.ts", "default": "./dist/cjs/nayose/index.js" }
+    },
+    "./tsugo": {
+      "import": { "types": "./dist/esm/tsugo/index.d.ts", "default": "./dist/esm/tsugo/index.js" },
+      "require": { "types": "./dist/cjs/tsugo/index.d.ts", "default": "./dist/cjs/tsugo/index.js" }
+    },
+    "./doitsu": {
+      "import": { "types": "./dist/esm/doitsu/index.d.ts", "default": "./dist/esm/doitsu/index.js" },
+      "require": { "types": "./dist/cjs/doitsu/index.d.ts", "default": "./dist/cjs/doitsu/index.js" }
+    },
+    "./dates_calc": {
+      "import": { "types": "./dist/esm/dates_calc/index.d.ts", "default": "./dist/esm/dates_calc/index.js" },
+      "require": { "types": "./dist/cjs/dates_calc/index.d.ts", "default": "./dist/cjs/dates_calc/index.js" }
+    },
+    "./dates_text": {
+      "import": { "types": "./dist/esm/dates_text/index.d.ts", "default": "./dist/esm/dates_text/index.js" },
+      "require": { "types": "./dist/cjs/dates_text/index.d.ts", "default": "./dist/cjs/dates_text/index.js" }
+    },
+    "./dates_calendar": {
+      "import": { "types": "./dist/esm/dates_calendar/index.d.ts", "default": "./dist/esm/dates_calendar/index.js" },
+      "require": { "types": "./dist/cjs/dates_calendar/index.d.ts", "default": "./dist/cjs/dates_calendar/index.js" }
+    },
+    "./bizcore": {
+      "import": { "types": "./dist/esm/bizcore/index.d.ts", "default": "./dist/esm/bizcore/index.js" },
+      "require": { "types": "./dist/cjs/bizcore/index.d.ts", "default": "./dist/cjs/bizcore/index.js" }
+    },
+    "./time": {
+      "import": { "types": "./dist/esm/time/index.d.ts", "default": "./dist/esm/time/index.js" },
+      "require": { "types": "./dist/cjs/time/index.d.ts", "default": "./dist/cjs/time/index.js" }
+    },
+    "./dates_terms": {
+      "import": { "types": "./dist/esm/dates_terms/index.d.ts", "default": "./dist/esm/dates_terms/index.js" },
+      "require": { "types": "./dist/cjs/dates_terms/index.d.ts", "default": "./dist/cjs/dates_terms/index.js" }
+    },
+    "./encoding": {
+      "import": { "types": "./dist/esm/encoding/index.d.ts", "default": "./dist/esm/encoding/index.js" },
+      "require": { "types": "./dist/cjs/encoding/index.d.ts", "default": "./dist/cjs/encoding/index.js" }
+    },
+    "./text_check": {
+      "import": { "types": "./dist/esm/text_check/index.d.ts", "default": "./dist/esm/text_check/index.js" },
+      "require": { "types": "./dist/cjs/text_check/index.d.ts", "default": "./dist/cjs/text_check/index.js" }
+    },
+    "./fixed": {
+      "import": { "types": "./dist/esm/fixed/index.d.ts", "default": "./dist/esm/fixed/index.js" },
+      "require": { "types": "./dist/cjs/fixed/index.d.ts", "default": "./dist/cjs/fixed/index.js" }
+    },
+    "./csv": {
+      "import": { "types": "./dist/esm/csv/index.d.ts", "default": "./dist/esm/csv/index.js" },
+      "require": { "types": "./dist/cjs/csv/index.d.ts", "default": "./dist/cjs/csv/index.js" }
+    },
+    "./numtext": {
+      "import": { "types": "./dist/esm/numtext/index.d.ts", "default": "./dist/esm/numtext/index.js" },
+      "require": { "types": "./dist/cjs/numtext/index.d.ts", "default": "./dist/cjs/numtext/index.js" }
+    },
+    "./allocate": {
+      "import": { "types": "./dist/esm/allocate/index.d.ts", "default": "./dist/esm/allocate/index.js" },
+      "require": { "types": "./dist/cjs/allocate/index.d.ts", "default": "./dist/cjs/allocate/index.js" }
+    },
+    "./decimal_format": {
+      "import": { "types": "./dist/esm/decimal_format/index.d.ts", "default": "./dist/esm/decimal_format/index.js" },
+      "require": { "types": "./dist/cjs/decimal_format/index.d.ts", "default": "./dist/cjs/decimal_format/index.js" }
+    },
+    "./migrate": {
+      "import": { "types": "./dist/esm/migrate/index.d.ts", "default": "./dist/esm/migrate/index.js" },
+      "require": { "types": "./dist/cjs/migrate/index.d.ts", "default": "./dist/cjs/migrate/index.js" }
+    },
+    "./codemap": {
+      "import": { "types": "./dist/esm/codemap/index.d.ts", "default": "./dist/esm/codemap/index.js" },
+      "require": { "types": "./dist/cjs/codemap/index.d.ts", "default": "./dist/cjs/codemap/index.js" }
+    },
+    "./reconcile_totals": {
+      "import": { "types": "./dist/esm/reconcile_totals/index.d.ts", "default": "./dist/esm/reconcile_totals/index.js" },
+      "require": { "types": "./dist/cjs/reconcile_totals/index.d.ts", "default": "./dist/cjs/reconcile_totals/index.js" }
+    },
+    "./delta": {
+      "import": { "types": "./dist/esm/delta/index.d.ts", "default": "./dist/esm/delta/index.js" },
+      "require": { "types": "./dist/cjs/delta/index.d.ts", "default": "./dist/cjs/delta/index.js" }
+    },
+    "./validate": {
+      "import": { "types": "./dist/esm/validate/index.d.ts", "default": "./dist/esm/validate/index.js" },
+      "require": { "types": "./dist/cjs/validate/index.d.ts", "default": "./dist/cjs/validate/index.js" }
+    },
+    "./stats": {
+      "import": { "types": "./dist/esm/stats/index.d.ts", "default": "./dist/esm/stats/index.js" },
+      "require": { "types": "./dist/cjs/stats/index.d.ts", "default": "./dist/cjs/stats/index.js" }
+    },
+    "./ranking": {
+      "import": { "types": "./dist/esm/ranking/index.d.ts", "default": "./dist/esm/ranking/index.js" },
+      "require": { "types": "./dist/cjs/ranking/index.d.ts", "default": "./dist/cjs/ranking/index.js" }
+    },
+    "./aggregate": {
+      "import": { "types": "./dist/esm/aggregate/index.d.ts", "default": "./dist/esm/aggregate/index.js" },
+      "require": { "types": "./dist/cjs/aggregate/index.d.ts", "default": "./dist/cjs/aggregate/index.js" }
+    },
+    "./ratio": {
+      "import": { "types": "./dist/esm/ratio/index.d.ts", "default": "./dist/esm/ratio/index.js" },
+      "require": { "types": "./dist/cjs/ratio/index.d.ts", "default": "./dist/cjs/ratio/index.js" }
+    },
+    "./tree": {
+      "import": { "types": "./dist/esm/tree/index.d.ts", "default": "./dist/esm/tree/index.js" },
+      "require": { "types": "./dist/cjs/tree/index.d.ts", "default": "./dist/cjs/tree/index.js" }
+    },
+    "./hiercode": {
+      "import": { "types": "./dist/esm/hiercode/index.d.ts", "default": "./dist/esm/hiercode/index.js" },
+      "require": { "types": "./dist/cjs/hiercode/index.d.ts", "default": "./dist/cjs/hiercode/index.js" }
+    },
+    "./report": {
+      "import": { "types": "./dist/esm/report/index.d.ts", "default": "./dist/esm/report/index.js" },
+      "require": { "types": "./dist/cjs/report/index.d.ts", "default": "./dist/cjs/report/index.js" }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "sideEffects": false,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node tools/mark-formats.mjs",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "./build.sh"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

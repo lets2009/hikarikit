@@ -1,0 +1,569 @@
+# 日付の拡充（docs/dates-ext-design.md）の正解表。営業時間。営業時間の定義は HH:MM-HH:MM を , でつなぐ（時間帯は重ならず昇順・日をまたがない。00:00-24:00 は可。空白は入れない）。日時は YYYY-MM-DD HH:MM
+# add_business_minutes は a=日時 b=分 c=営業時間 d=カレンダー。business_minutes_between は a=from b=to c=営業時間 d=カレンダー
+# 営業時間外から数えるときは次の営業時間の始まりから。ちょうど時間帯の終わりで尽きたらその終わりの時刻（24:00 なら翌日の 00:00）。分が 0 で営業時間外なら次の始まり
+# tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+dates.calendar.add_business_minutes	2026-12-09 09:00	480	09:00-12:00,13:00-18:00	base=std		2026-12-09 18:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	0	00:00-03:00,09:00-12:00,13:00-24:00	weekly=sat,sun		2026-12-09 09:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	960	00:00-03:00,09:00-12:00,13:00-24:00			2026-12-10 02:00
+dates.calendar.add_business_minutes	2026-12-09 08:59	61	00:00-24:00			2026-12-09 10:00
+dates.calendar.add_business_minutes	2026-12-09 08:59	2400	22:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		2027-01-15 00:00
+dates.calendar.add_business_minutes	2026-12-09 08:59	480	00:00-24:00			2026-12-09 16:59
+dates.calendar.add_business_minutes	2026-12-09 10:30	181	09:00-18:00	nth=2sat,4sat;weekly=sun,wed		2026-12-10 12:01
+dates.calendar.add_business_minutes	2026-12-09 10:30	540	09:00-18:00	base=bank		2026-12-10 10:30
+dates.calendar.add_business_minutes	2026-12-09 10:30	30	08:30-17:30	weekly=sat,sun		2026-12-09 11:00
+dates.calendar.add_business_minutes	2026-12-09 11:59	481	08:30-17:30			2026-12-10 11:00
+dates.calendar.add_business_minutes	2026-12-09 11:59	61	22:00-24:00	weekly=sat,sun		2026-12-09 23:01
+dates.calendar.add_business_minutes	2026-12-09 11:59	960	22:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		2026-12-19 00:00
+dates.calendar.add_business_minutes	2026-12-09 12:00	59	09:00-12:00,13:00-18:00	base=std		2026-12-09 13:59
+dates.calendar.add_business_minutes	2026-12-09 12:00	30	09:00-12:00,12:00-13:00	base=gov		2026-12-09 12:30
+dates.calendar.add_business_minutes	2026-12-09 12:00	540	08:30-17:30			2026-12-10 12:00
+dates.calendar.add_business_minutes	2026-12-09 12:30	181	09:00-12:00,13:00-18:00	base=bank		2026-12-09 16:01
+dates.calendar.add_business_minutes	2026-12-09 12:30	60	00:00-24:00	base=std		2026-12-09 13:30
+dates.calendar.add_business_minutes	2026-12-09 12:30	2400	09:00-12:00,13:00-18:00	nth=2sat,4sat;weekly=sun,wed		2026-12-17 18:00
+dates.calendar.add_business_minutes	2026-12-09 13:00	181	00:00-03:00,09:00-12:00,13:00-24:00	base=bank		2026-12-09 16:01
+dates.calendar.add_business_minutes	2026-12-09 13:00	60	00:00-03:00,09:00-12:00,13:00-24:00	weekly=sat,sun		2026-12-09 14:00
+dates.calendar.add_business_minutes	2026-12-09 13:00	180	09:00-18:00	base=std		2026-12-09 16:00
+dates.calendar.add_business_minutes	2026-12-09 17:59	180	09:00-12:00,13:00-18:00	nth=2sat,4sat;weekly=sun,wed		2026-12-10 12:00
+dates.calendar.add_business_minutes	2026-12-09 17:59	5000	09:00-12:00,13:00-18:00			2026-12-20 13:19
+dates.calendar.add_business_minutes	2026-12-09 17:59	61	00:00-24:00	nth=2sat,4sat;weekly=sun,wed		2026-12-10 01:01
+dates.calendar.add_business_minutes	2026-12-09 18:00	60	22:00-24:00	nth=2sat,4sat;weekly=sun,wed		2026-12-10 23:00
+dates.calendar.add_business_minutes	2026-12-09 18:00	59	00:00-24:00	base=std		2026-12-09 18:59
+dates.calendar.add_business_minutes	2026-12-09 18:00	240	09:00-18:00	weekly=sat,sun		2026-12-10 13:00
+dates.calendar.add_business_minutes	2026-12-09 23:59	180	09:00-12:00,13:00-18:00	base=std		2026-12-10 12:00
+dates.calendar.add_business_minutes	2026-12-09 23:59	5000	00:00-24:00	weekly=sat,sun		2026-12-15 11:19
+dates.calendar.add_business_minutes	2026-12-09 23:59	181	09:00-12:00,13:00-18:00	weekly=sat,sun		2026-12-10 13:01
+dates.calendar.add_business_minutes	2026-12-09 00:00	120	08:30-17:30	nth=2sat,4sat;weekly=sun,wed		2026-12-10 10:30
+dates.calendar.add_business_minutes	2026-12-09 00:00	1	00:00-03:00,09:00-12:00,13:00-24:00	base=bank		2026-12-09 00:01
+dates.calendar.add_business_minutes	2026-12-09 00:00	1000	08:30-17:30	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		2026-12-10 16:10
+dates.calendar.add_business_minutes	2026-12-11 17:00	30	09:00-12:00,13:00-18:00	base=gov		2026-12-11 17:30
+dates.calendar.add_business_minutes	2026-12-11 17:00	61	09:00-12:00,13:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		2026-12-12 09:01
+dates.calendar.add_business_minutes	2026-12-11 17:00	59	00:00-03:00,09:00-12:00,13:00-24:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		2026-12-11 17:59
+dates.calendar.add_business_minutes	2026-12-11 18:00	2400	09:00-18:00	base=std		2026-12-18 13:00
+dates.calendar.add_business_minutes	2026-12-11 18:00	5000	00:00-24:00			2026-12-15 05:20
+dates.calendar.add_business_minutes	2026-12-11 18:00	120	00:00-03:00,09:00-12:00,13:00-24:00	base=std		2026-12-11 20:00
+dates.calendar.add_business_minutes	2026-12-12 10:00	0	09:00-18:00	base=bank		2026-12-14 09:00
+dates.calendar.add_business_minutes	2026-12-12 10:00	480	09:00-12:00,13:00-18:00			2026-12-13 10:00
+dates.calendar.add_business_minutes	2026-12-12 10:00	960	22:00-24:00	weekly=sat,sun		2026-12-24 00:00
+dates.calendar.add_business_minutes	2026-12-13 23:59	0	00:00-24:00	weekly=sat,sun		2026-12-14 00:00
+dates.calendar.add_business_minutes	2026-12-13 23:59	480	09:00-12:00,13:00-18:00			2026-12-14 18:00
+dates.calendar.add_business_minutes	2026-12-13 23:59	181	22:00-24:00	weekly=sat,sun		2026-12-15 23:01
+dates.calendar.add_business_minutes	2026-12-14 08:00	481	09:00-12:00,12:00-13:00	nth=2sat,4sat;weekly=sun,wed		2026-12-17 09:01
+dates.calendar.add_business_minutes	2026-12-14 08:00	120	22:00-24:00	weekly=sat,sun		2026-12-15 00:00
+dates.calendar.add_business_minutes	2026-12-14 08:00	5000	22:00-24:00	base=gov		2027-02-17 23:20
+dates.calendar.add_business_minutes	2026-12-28 17:30	180	09:00-18:00	base=std		2026-12-29 11:30
+dates.calendar.add_business_minutes	2026-12-28 17:30	0	09:00-12:00,12:00-13:00	base=std		2026-12-29 09:00
+dates.calendar.add_business_minutes	2026-12-28 17:30	1	09:00-18:00	base=gov		2026-12-28 17:31
+dates.calendar.add_business_minutes	2026-12-24 16:00	480	00:00-24:00	weekly=sat,sun		2026-12-25 00:00
+dates.calendar.add_business_minutes	2026-12-24 16:00	481	09:00-12:00,13:00-18:00	base=gov		2026-12-25 16:01
+dates.calendar.add_business_minutes	2026-12-24 16:00	5000	09:00-12:00,13:00-18:00	weekly=sat,sun		2027-01-08 10:20
+dates.calendar.add_business_minutes	2026-11-20 10:00	120	09:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		2026-11-20 12:00
+dates.calendar.add_business_minutes	2026-11-20 10:00	60	00:00-24:00	nth=2sat,4sat;weekly=sun,wed		2026-11-20 11:00
+dates.calendar.add_business_minutes	2026-11-20 10:00	61	09:00-18:00	base=gov		2026-11-20 11:01
+dates.calendar.add_business_minutes	2026-11-06 17:00	60	00:00-24:00	base=std		2026-11-06 18:00
+dates.calendar.add_business_minutes	2026-11-06 17:00	480	09:00-12:00,13:00-18:00	base=gov		2026-11-09 17:00
+dates.calendar.add_business_minutes	2026-11-06 17:00	1000	08:30-17:30	base=std		2026-11-10 15:40
+dates.calendar.add_business_minutes	2026-11-07 10:00	540	22:00-24:00	nth=2sat,4sat;weekly=sun,wed		2026-11-13 23:00
+dates.calendar.add_business_minutes	2026-11-07 10:00	960	08:30-17:30			2026-11-08 17:00
+dates.calendar.add_business_minutes	2026-11-07 10:00	5000	22:00-24:00	weekly=sat,sun		2027-01-05 23:20
+dates.calendar.add_business_minutes	2026-05-01 17:00	1	08:30-17:30	weekly=sat,sun		2026-05-01 17:01
+dates.calendar.add_business_minutes	2026-05-01 17:00	480	22:00-24:00	base=gov		2026-05-12 00:00
+dates.calendar.add_business_minutes	2026-05-01 17:00	60	09:00-18:00	nth=2sat,4sat;weekly=sun,wed		2026-05-01 18:00
+dates.calendar.add_business_minutes	2026-04-28 16:00	1	09:00-12:00,13:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		2026-04-28 16:01
+dates.calendar.add_business_minutes	2026-04-28 16:00	1000	00:00-24:00	base=std		2026-04-30 08:40
+dates.calendar.add_business_minutes	2026-04-28 16:00	61	22:00-24:00	base=gov		2026-04-28 23:01
+dates.calendar.add_business_minutes	2026-12-30 10:00	61	00:00-03:00,09:00-12:00,13:00-24:00	base=gov		2027-01-04 01:01
+dates.calendar.add_business_minutes	2026-12-30 10:00	60	08:30-17:30	weekly=sat,sun		2026-12-30 11:00
+dates.calendar.add_business_minutes	2026-12-30 10:00	481	00:00-03:00,09:00-12:00,13:00-24:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		2026-12-30 19:01
+dates.calendar.add_business_minutes	2027-01-04 09:00	60	09:00-12:00,12:00-13:00	base=bank		2027-01-04 10:00
+dates.calendar.add_business_minutes	2027-01-04 09:00	30	09:00-18:00	weekly=sat,sun		2027-01-04 09:30
+dates.calendar.add_business_minutes	2027-01-04 09:00	181	00:00-24:00			2027-01-04 12:01
+dates.calendar.add_business_minutes	2026-02-27 17:00	181	08:30-17:30	base=std		2026-03-02 11:01
+dates.calendar.add_business_minutes	2026-02-27 17:00	120	09:00-12:00,13:00-18:00	base=bank		2026-03-02 10:00
+dates.calendar.add_business_minutes	2026-02-27 17:00	0	09:00-12:00,13:00-18:00			2026-02-27 17:00
+dates.calendar.add_business_minutes	2024-02-29 17:00	60	09:00-12:00,12:00-13:00	base=bank		2024-03-01 10:00
+dates.calendar.add_business_minutes	2024-02-29 17:00	30	09:00-12:00,13:00-18:00	base=std		2024-02-29 17:30
+dates.calendar.add_business_minutes	2024-02-29 17:00	59	09:00-12:00,12:00-13:00	base=gov		2024-03-01 09:59
+dates.calendar.add_business_minutes	2026-12-31 23:00	960	00:00-24:00	base=bank		2027-01-04 16:00
+dates.calendar.add_business_minutes	2026-12-31 23:00	30	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		2027-01-04 09:30
+dates.calendar.add_business_minutes	2026-12-31 23:00	5000	22:00-24:00	base=bank		2027-03-05 23:20
+dates.calendar.add_business_minutes	2026-12-09 09:00	0	09:00-12:00,13:00-18:00	base=std		2026-12-09 09:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	0	09:00-18:00	base=std		2026-12-09 09:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-12:00,13:00-18:00	base=std		2026-12-09 10:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18:00	base=std		2026-12-09 10:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	61	09:00-12:00,13:00-18:00	base=std		2026-12-09 10:01
+dates.calendar.add_business_minutes	2026-12-09 09:00	61	09:00-18:00	base=std		2026-12-09 10:01
+dates.calendar.add_business_minutes	2026-12-09 09:00	480	09:00-18:00	base=std		2026-12-09 17:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	481	09:00-12:00,13:00-18:00	base=std		2026-12-10 09:01
+dates.calendar.add_business_minutes	2026-12-09 09:00	481	09:00-18:00	base=std		2026-12-09 17:01
+dates.calendar.add_business_minutes	2026-12-09 17:00	0	09:00-12:00,13:00-18:00	base=std		2026-12-09 17:00
+dates.calendar.add_business_minutes	2026-12-09 17:00	0	09:00-18:00	base=std		2026-12-09 17:00
+dates.calendar.add_business_minutes	2026-12-09 17:00	60	09:00-12:00,13:00-18:00	base=std		2026-12-09 18:00
+dates.calendar.add_business_minutes	2026-12-09 17:00	60	09:00-18:00	base=std		2026-12-09 18:00
+dates.calendar.add_business_minutes	2026-12-09 17:00	61	09:00-12:00,13:00-18:00	base=std		2026-12-10 09:01
+dates.calendar.add_business_minutes	2026-12-09 17:00	61	09:00-18:00	base=std		2026-12-10 09:01
+dates.calendar.add_business_minutes	2026-12-09 17:00	480	09:00-12:00,13:00-18:00	base=std		2026-12-10 17:00
+dates.calendar.add_business_minutes	2026-12-09 17:00	480	09:00-18:00	base=std		2026-12-10 16:00
+dates.calendar.add_business_minutes	2026-12-09 17:00	481	09:00-12:00,13:00-18:00	base=std		2026-12-10 17:01
+dates.calendar.add_business_minutes	2026-12-09 17:00	481	09:00-18:00	base=std		2026-12-10 16:01
+dates.calendar.add_business_minutes	2026-12-11 17:00	0	09:00-12:00,13:00-18:00	base=std		2026-12-11 17:00
+dates.calendar.add_business_minutes	2026-12-11 17:00	0	09:00-18:00	base=std		2026-12-11 17:00
+dates.calendar.add_business_minutes	2026-12-11 17:00	60	09:00-12:00,13:00-18:00	base=std		2026-12-11 18:00
+dates.calendar.add_business_minutes	2026-12-11 17:00	60	09:00-18:00	base=std		2026-12-11 18:00
+dates.calendar.add_business_minutes	2026-12-11 17:00	61	09:00-12:00,13:00-18:00	base=std		2026-12-14 09:01
+dates.calendar.add_business_minutes	2026-12-11 17:00	61	09:00-18:00	base=std		2026-12-14 09:01
+dates.calendar.add_business_minutes	2026-12-11 17:00	480	09:00-12:00,13:00-18:00	base=std		2026-12-14 17:00
+dates.calendar.add_business_minutes	2026-12-11 17:00	480	09:00-18:00	base=std		2026-12-14 16:00
+dates.calendar.add_business_minutes	2026-12-11 17:00	481	09:00-12:00,13:00-18:00	base=std		2026-12-14 17:01
+dates.calendar.add_business_minutes	2026-12-11 17:00	481	09:00-18:00	base=std		2026-12-14 16:01
+dates.calendar.add_business_minutes	2026-12-09 12:00	0	09:00-12:00,13:00-18:00	base=std		2026-12-09 13:00
+dates.calendar.add_business_minutes	2026-12-09 12:00	0	09:00-18:00	base=std		2026-12-09 12:00
+dates.calendar.add_business_minutes	2026-12-09 12:00	60	09:00-12:00,13:00-18:00	base=std		2026-12-09 14:00
+dates.calendar.add_business_minutes	2026-12-09 12:00	60	09:00-18:00	base=std		2026-12-09 13:00
+dates.calendar.add_business_minutes	2026-12-09 12:00	61	09:00-12:00,13:00-18:00	base=std		2026-12-09 14:01
+dates.calendar.add_business_minutes	2026-12-09 12:00	61	09:00-18:00	base=std		2026-12-09 13:01
+dates.calendar.add_business_minutes	2026-12-09 12:00	480	09:00-12:00,13:00-18:00	base=std		2026-12-10 12:00
+dates.calendar.add_business_minutes	2026-12-09 12:00	480	09:00-18:00	base=std		2026-12-10 11:00
+dates.calendar.add_business_minutes	2026-12-09 12:00	481	09:00-12:00,13:00-18:00	base=std		2026-12-10 13:01
+dates.calendar.add_business_minutes	2026-12-09 12:00	481	09:00-18:00	base=std		2026-12-10 11:01
+dates.calendar.add_business_minutes	2026-12-09 11:00	0	09:00-12:00,13:00-18:00	base=std		2026-12-09 11:00
+dates.calendar.add_business_minutes	2026-12-09 11:00	0	09:00-18:00	base=std		2026-12-09 11:00
+dates.calendar.add_business_minutes	2026-12-09 11:00	60	09:00-12:00,13:00-18:00	base=std		2026-12-09 12:00
+dates.calendar.add_business_minutes	2026-12-09 11:00	60	09:00-18:00	base=std		2026-12-09 12:00
+dates.calendar.add_business_minutes	2026-12-09 11:00	61	09:00-12:00,13:00-18:00	base=std		2026-12-09 13:01
+dates.calendar.add_business_minutes	2026-12-09 11:00	61	09:00-18:00	base=std		2026-12-09 12:01
+dates.calendar.add_business_minutes	2026-12-09 11:00	480	09:00-12:00,13:00-18:00	base=std		2026-12-10 11:00
+dates.calendar.add_business_minutes	2026-12-09 11:00	480	09:00-18:00	base=std		2026-12-10 10:00
+dates.calendar.add_business_minutes	2026-12-09 11:00	481	09:00-12:00,13:00-18:00	base=std		2026-12-10 11:01
+dates.calendar.add_business_minutes	2026-12-09 11:00	481	09:00-18:00	base=std		2026-12-10 10:01
+dates.calendar.add_business_minutes	2026-12-09 18:00	0	09:00-12:00,13:00-18:00	base=std		2026-12-10 09:00
+dates.calendar.add_business_minutes	2026-12-09 18:00	0	09:00-18:00	base=std		2026-12-10 09:00
+dates.calendar.add_business_minutes	2026-12-09 18:00	60	09:00-12:00,13:00-18:00	base=std		2026-12-10 10:00
+dates.calendar.add_business_minutes	2026-12-09 18:00	60	09:00-18:00	base=std		2026-12-10 10:00
+dates.calendar.add_business_minutes	2026-12-09 18:00	61	09:00-12:00,13:00-18:00	base=std		2026-12-10 10:01
+dates.calendar.add_business_minutes	2026-12-09 18:00	61	09:00-18:00	base=std		2026-12-10 10:01
+dates.calendar.add_business_minutes	2026-12-09 18:00	480	09:00-12:00,13:00-18:00	base=std		2026-12-10 18:00
+dates.calendar.add_business_minutes	2026-12-09 18:00	480	09:00-18:00	base=std		2026-12-10 17:00
+dates.calendar.add_business_minutes	2026-12-09 18:00	481	09:00-12:00,13:00-18:00	base=std		2026-12-11 09:01
+dates.calendar.add_business_minutes	2026-12-09 18:00	481	09:00-18:00	base=std		2026-12-10 17:01
+dates.calendar.add_business_minutes	2026-12-09 23:00	0	00:00-24:00			2026-12-09 23:00
+dates.calendar.add_business_minutes	2026-12-11 23:00	0	00:00-24:00	base=std		2026-12-11 23:00
+dates.calendar.add_business_minutes	2026-12-09 22:00	0	22:00-24:00			2026-12-09 22:00
+dates.calendar.add_business_minutes	2026-12-09 23:00	1	00:00-24:00			2026-12-09 23:01
+dates.calendar.add_business_minutes	2026-12-11 23:00	1	00:00-24:00	base=std		2026-12-11 23:01
+dates.calendar.add_business_minutes	2026-12-09 22:00	1	22:00-24:00			2026-12-09 22:01
+dates.calendar.add_business_minutes	2026-12-09 23:00	60	00:00-24:00			2026-12-10 00:00
+dates.calendar.add_business_minutes	2026-12-11 23:00	60	00:00-24:00	base=std		2026-12-12 00:00
+dates.calendar.add_business_minutes	2026-12-09 22:00	60	22:00-24:00			2026-12-09 23:00
+dates.calendar.add_business_minutes	2026-12-09 23:00	120	00:00-24:00			2026-12-10 01:00
+dates.calendar.add_business_minutes	2026-12-11 23:00	120	00:00-24:00	base=std		2026-12-14 01:00
+dates.calendar.add_business_minutes	2026-12-09 22:00	120	22:00-24:00			2026-12-10 00:00
+dates.calendar.add_business_minutes	2026-12-09 23:00	1440	00:00-24:00			2026-12-10 23:00
+dates.calendar.add_business_minutes	2026-12-11 23:00	1440	00:00-24:00	base=std		2026-12-14 23:00
+dates.calendar.add_business_minutes	2026-12-09 22:00	1440	22:00-24:00			2026-12-21 00:00
+dates.calendar.add_business_minutes	2026-12-09 23:00	1441	00:00-24:00			2026-12-10 23:01
+dates.calendar.add_business_minutes	2026-12-11 23:00	1441	00:00-24:00	base=std		2026-12-14 23:01
+dates.calendar.add_business_minutes	2026-12-09 22:00	1441	22:00-24:00			2026-12-21 22:01
+dates.calendar.add_business_minutes	2026-12-09 23:00	2880	00:00-24:00			2026-12-11 23:00
+dates.calendar.add_business_minutes	2026-12-11 23:00	2880	00:00-24:00	base=std		2026-12-15 23:00
+dates.calendar.add_business_minutes	2026-12-09 22:00	2880	22:00-24:00			2027-01-02 00:00
+dates.calendar.add_business_minutes	2026-12-09 23:00	4000	00:00-24:00			2026-12-12 17:40
+dates.calendar.add_business_minutes	2026-12-11 23:00	4000	00:00-24:00	base=std		2026-12-16 17:40
+dates.calendar.add_business_minutes	2026-12-09 22:00	4000	22:00-24:00			2027-01-11 22:40
+dates.calendar.add_business_minutes	9999-12-31 17:00	60	09:00-18:00			9999-12-31 18:00
+dates.calendar.add_business_minutes	9999-12-31 17:00	61	09:00-18:00			!RANGE
+dates.calendar.add_business_minutes	9999-12-31 23:59	0	00:00-24:00			9999-12-31 23:59
+dates.calendar.add_business_minutes	9999-12-31 23:59	1	00:00-24:00			!RANGE
+dates.calendar.add_business_minutes	9999-12-31 23:00	60	00:00-24:00			!RANGE
+dates.calendar.add_business_minutes	9999-12-31 23:00	59	00:00-24:00			9999-12-31 23:59
+dates.calendar.add_business_minutes	9999-12-31 19:00	0	09:00-18:00			!RANGE
+dates.calendar.add_business_minutes	9999-12-30 19:00	1	09:00-18:00			9999-12-31 09:01
+dates.calendar.add_business_minutes	9999-12-31 08:00	0	09:00-18:00			9999-12-31 09:00
+dates.calendar.add_business_minutes	0001-01-01 00:00	0	09:00-18:00			0001-01-01 09:00
+dates.calendar.add_business_minutes	0001-01-01 00:00	1	00:00-24:00			0001-01-01 00:01
+dates.calendar.add_business_minutes	2099-12-31 17:00	60	09:00-18:00	base=std		2099-12-31 18:00
+dates.calendar.add_business_minutes	2099-12-30 17:00	60	09:00-18:00	base=std		2099-12-30 18:00
+dates.calendar.add_business_minutes	2099-12-30 17:00	61	09:00-18:00	base=std		2099-12-31 09:01
+dates.calendar.add_business_minutes	2099-12-31 17:00	60	09:00-18:00	weekly=sat,sun		2099-12-31 18:00
+dates.calendar.add_business_minutes	2026-12-09 10:00	100	09:00-18:00	weekly=mon,tue,wed,thu,fri,sat,sun		!RANGE
+dates.calendar.add_business_minutes	2026-01-01 10:00	100	09:00-18:00	dates=2026-01-02..2040-01-01		2026-01-01 11:40
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:00	dates=2026-01-02..2036-02-18		2036-02-19 10:00
+dates.calendar.add_business_minutes	2026-12-09T10:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09T10:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 24:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 24:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:60	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:60	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 9:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 9:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-13-09 10:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-13-09 10:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-02-29 10:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-02-29 10:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09  10:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09  10:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes		60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between		2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	0000-01-01 10:00	60	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	0000-01-01 10:00	2026-12-10 10:00	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	-1	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00	base=std		540
+dates.calendar.add_business_minutes	2026-12-09 10:00	-60	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60		base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00		base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	9:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	9:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	0a:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	0a:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-1x:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-1x:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-09:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-09:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	18:00-09:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	18:00-09:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-12:00,11:00-13:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-12:00,11:00-13:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	13:00-18:00,09:00-12:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	13:00-18:00,09:00-12:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	24:00-24:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	24:00-24:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-25:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-25:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:60	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:60	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:00,	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00,	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00 - 18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00 - 18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	 09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	 09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:00;13:00-14:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00;13:00-14:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09-18	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09-18	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00–18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00–18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	24:00-24:00,	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	24:00-24:00,	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:00	yearly=02-30		!INVALID@yearly:1
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00	yearly=02-30		!INVALID@yearly:1
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:00	foo=1		!INVALID@foo
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00	foo=1		!INVALID@foo
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:00	dates=2026-12-24,2026-13-01		!INVALID@dates:2
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00	dates=2026-12-24,2026-13-01		!INVALID@dates:2
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	00:00-00:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	00:00-00:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	00:00-24:01	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	00:00-24:01	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 10:00	60	09:00-18:00,18:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-10 10:00	09:00-18:00,18:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 09:00	09:00-12:00,12:00-13:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		0
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 11:59	09:00-12:00,12:00-13:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		179
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 00:00	00:00-03:00,09:00-12:00,13:00-24:00	base=bank		-180
+dates.calendar.business_minutes_between	2026-12-09 08:59	2026-11-07 10:00	09:00-18:00	base=gov		-11340
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-12-09 09:00	09:00-18:00	base=bank		-90
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-12-09 08:59	09:00-12:00,12:00-13:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-90
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-12-09 11:59	00:00-24:00	base=std		89
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-12-09 17:59	00:00-24:00	weekly=sat,sun		449
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-12-09 18:00	09:00-12:00,12:00-13:00	base=bank		150
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-12-14 08:00	09:00-12:00,12:00-13:00	weekly=sat,sun		630
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-12-24 16:00	00:00-03:00,09:00-12:00,13:00-24:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		12510
+dates.calendar.business_minutes_between	2026-12-09 10:30	2026-05-01 17:00	00:00-24:00	base=gov		-211290
+dates.calendar.business_minutes_between	2026-12-09 11:59	2026-12-09 12:00	08:30-17:30	nth=2sat,4sat;weekly=sun,wed		0
+dates.calendar.business_minutes_between	2026-12-09 11:59	2026-12-09 13:00	09:00-12:00,13:00-18:00	nth=2sat,4sat;weekly=sun,wed		0
+dates.calendar.business_minutes_between	2026-12-09 11:59	2026-12-30 10:00	09:00-12:00,12:00-13:00	base=gov		3181
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-09 08:59	00:00-24:00	base=std		-181
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-09 18:00	09:00-12:00,12:00-13:00			60
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-11 17:00	09:00-18:00	base=gov		1380
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-28 17:30	08:30-17:30	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		7890
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-11-20 10:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-11580
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-12-09 09:00	09:00-12:00,12:00-13:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-210
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-12-09 11:59	08:30-17:30	base=std		-31
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-12-09 12:00	09:00-18:00	weekly=sat,sun		-30
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-12-11 18:00	22:00-24:00	weekly=sat,sun		240
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-12-12 10:00	00:00-24:00	base=std		3570
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-05-01 17:00	08:30-17:30	base=std		-79110
+dates.calendar.business_minutes_between	2026-12-09 13:00	2026-12-09 08:59	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-180
+dates.calendar.business_minutes_between	2026-12-09 13:00	2026-12-09 11:59	09:00-12:00,13:00-18:00	base=bank		-1
+dates.calendar.business_minutes_between	2026-12-09 13:00	2026-12-09 17:59	09:00-12:00,12:00-13:00	weekly=sat,sun		0
+dates.calendar.business_minutes_between	2026-12-09 13:00	2026-12-11 17:00	09:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		1320
+dates.calendar.business_minutes_between	2026-12-09 13:00	2026-05-01 17:00	00:00-24:00	base=bank		-211440
+dates.calendar.business_minutes_between	2026-12-09 13:00	2026-04-28 16:00	09:00-12:00,12:00-13:00	base=gov		-35760
+dates.calendar.business_minutes_between	2026-12-09 17:59	2026-12-09 11:59	08:30-17:30	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-331
+dates.calendar.business_minutes_between	2026-12-09 17:59	2026-12-09 18:00	09:00-12:00,13:00-18:00	nth=2sat,4sat;weekly=sun,wed		0
+dates.calendar.business_minutes_between	2026-12-09 17:59	2026-12-09 00:00	08:30-17:30	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		-540
+dates.calendar.business_minutes_between	2026-12-09 17:59	2026-12-30 10:00	09:00-18:00	weekly=sat,sun		7621
+dates.calendar.business_minutes_between	2026-12-09 17:59	2026-12-31 23:00	22:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		1440
+dates.calendar.business_minutes_between	2026-12-09 18:00	2026-12-09 11:59	00:00-24:00	base=std		-361
+dates.calendar.business_minutes_between	2026-12-09 18:00	2026-12-13 23:59	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		960
+dates.calendar.business_minutes_between	2026-12-09 18:00	2027-01-04 09:00	09:00-12:00,13:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		8640
+dates.calendar.business_minutes_between	2026-12-09 23:59	2026-12-28 17:30	22:00-24:00	weekly=sat,sun		1441
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-12-09 12:00	09:00-12:00,12:00-13:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		180
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-12-09 00:00	09:00-12:00,12:00-13:00	nth=2sat,4sat;weekly=sun,wed		0
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-12-11 17:00	08:30-17:30	base=std		1590
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-11-20 10:00	09:00-12:00,12:00-13:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-2640
+dates.calendar.business_minutes_between	2026-12-11 17:00	2026-12-09 10:30	09:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		-1470
+dates.calendar.business_minutes_between	2026-12-11 17:00	2026-12-09 13:00	09:00-12:00,12:00-13:00	base=bank		-480
+dates.calendar.business_minutes_between	2026-12-11 17:00	2026-12-12 10:00	09:00-12:00,13:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		120
+dates.calendar.business_minutes_between	2026-12-11 17:00	2026-12-24 16:00	09:00-12:00,13:00-18:00	nth=2sat,4sat;weekly=sun,wed		3780
+dates.calendar.business_minutes_between	2026-12-11 17:00	2024-02-29 17:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		-697680
+dates.calendar.business_minutes_between	2026-12-11 18:00	2026-12-09 12:00	00:00-03:00,09:00-12:00,13:00-24:00	base=bank		-2340
+dates.calendar.business_minutes_between	2026-12-11 18:00	2026-12-09 18:00	00:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-2880
+dates.calendar.business_minutes_between	2026-12-11 18:00	2027-01-04 09:00	00:00-03:00,09:00-12:00,13:00-24:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		16860
+dates.calendar.business_minutes_between	2026-12-12 10:00	2026-12-13 23:59	09:00-12:00,13:00-18:00	base=bank		0
+dates.calendar.business_minutes_between	2026-12-12 10:00	2026-12-24 16:00	08:30-17:30	weekly=sat,sun		4770
+dates.calendar.business_minutes_between	2026-12-12 10:00	2026-12-30 10:00	09:00-12:00,13:00-18:00			8640
+dates.calendar.business_minutes_between	2026-12-12 10:00	2024-02-29 17:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		-698100
+dates.calendar.business_minutes_between	2026-12-13 23:59	2026-12-09 09:00	09:00-18:00			-2700
+dates.calendar.business_minutes_between	2026-12-13 23:59	2026-12-09 10:30	09:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		-2610
+dates.calendar.business_minutes_between	2026-12-13 23:59	2026-12-09 12:00	09:00-12:00,13:00-18:00			-2220
+dates.calendar.business_minutes_between	2026-12-13 23:59	2026-12-09 00:00	00:00-24:00	base=std		-4320
+dates.calendar.business_minutes_between	2026-12-13 23:59	2026-12-13 23:59	09:00-12:00,12:00-13:00			0
+dates.calendar.business_minutes_between	2026-12-14 08:00	2026-12-09 08:59	22:00-24:00	base=bank		-360
+dates.calendar.business_minutes_between	2026-12-14 08:00	2026-12-09 17:59	22:00-24:00	nth=2sat,4sat;weekly=sun,wed		-240
+dates.calendar.business_minutes_between	2026-12-14 08:00	2026-12-09 18:00	09:00-12:00,13:00-18:00	base=gov		-960
+dates.calendar.business_minutes_between	2026-12-14 08:00	2026-12-11 18:00	00:00-24:00			-3720
+dates.calendar.business_minutes_between	2026-12-14 08:00	2026-11-06 17:00	09:00-12:00,12:00-13:00	weekly=sat,sun		-6000
+dates.calendar.business_minutes_between	2026-12-14 08:00	2026-12-31 23:00	09:00-12:00,12:00-13:00	weekly=sat,sun		3360
+dates.calendar.business_minutes_between	2026-12-28 17:30	2027-01-04 09:00	09:00-12:00,13:00-18:00	weekly=sat,sun		1950
+dates.calendar.business_minutes_between	2026-12-24 16:00	2026-12-09 12:00	22:00-24:00	base=gov		-1320
+dates.calendar.business_minutes_between	2026-12-24 16:00	2026-12-13 23:59	22:00-24:00	base=bank		-960
+dates.calendar.business_minutes_between	2026-12-24 16:00	2026-11-20 10:00	09:00-18:00	base=bank		-12780
+dates.calendar.business_minutes_between	2026-12-24 16:00	2026-04-28 16:00	09:00-18:00	weekly=sat,sun		-92880
+dates.calendar.business_minutes_between	2026-12-24 16:00	2027-01-04 09:00	00:00-24:00	base=bank		6780
+dates.calendar.business_minutes_between	2026-12-24 16:00	2026-12-31 23:00	09:00-12:00,13:00-18:00	base=bank		2040
+dates.calendar.business_minutes_between	2026-11-20 10:00	2026-12-09 17:59	00:00-24:00	base=bank		17759
+dates.calendar.business_minutes_between	2026-11-20 10:00	2026-12-09 00:00	09:00-18:00	base=std		6420
+dates.calendar.business_minutes_between	2026-11-20 10:00	2026-12-13 23:59	00:00-24:00	nth=2sat,4sat;weekly=sun,wed		21000
+dates.calendar.business_minutes_between	2026-11-20 10:00	2026-12-31 23:00	22:00-24:00	base=gov		3120
+dates.calendar.business_minutes_between	2026-11-06 17:00	2026-12-09 18:00	22:00-24:00	nth=2sat,4sat;weekly=sun,wed		2640
+dates.calendar.business_minutes_between	2026-11-06 17:00	2026-12-09 00:00	22:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		2640
+dates.calendar.business_minutes_between	2026-11-06 17:00	2026-12-11 18:00	22:00-24:00	weekly=sat,sun		3000
+dates.calendar.business_minutes_between	2026-11-06 17:00	2026-12-13 23:59	22:00-24:00			4559
+dates.calendar.business_minutes_between	2026-11-06 17:00	2026-12-28 17:30	22:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		3960
+dates.calendar.business_minutes_between	2026-11-07 10:00	2026-12-09 12:00	00:00-24:00	weekly=sat,sun		32400
+dates.calendar.business_minutes_between	2026-11-07 10:00	2026-12-09 23:59	00:00-24:00	base=bank		31679
+dates.calendar.business_minutes_between	2026-11-07 10:00	2026-05-01 17:00	00:00-24:00			-273180
+dates.calendar.business_minutes_between	2026-05-01 17:00	2026-12-11 18:00	09:00-12:00,13:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		76860
+dates.calendar.business_minutes_between	2026-05-01 17:00	2026-12-13 23:59	09:00-12:00,12:00-13:00	base=std		35760
+dates.calendar.business_minutes_between	2026-05-01 17:00	2026-11-06 17:00	09:00-12:00,12:00-13:00	nth=2sat,4sat;weekly=sun,wed		29520
+dates.calendar.business_minutes_between	2026-05-01 17:00	2026-11-07 10:00	09:00-18:00			102180
+dates.calendar.business_minutes_between	2026-05-01 17:00	2026-12-30 10:00	09:00-12:00,13:00-18:00	weekly=sat,sun		82680
+dates.calendar.business_minutes_between	2026-05-01 17:00	2024-02-29 17:00	09:00-12:00,13:00-18:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		-271680
+dates.calendar.business_minutes_between	2026-04-28 16:00	2026-02-27 17:00	08:30-17:30			-32340
+dates.calendar.business_minutes_between	2026-12-30 10:00	2026-12-13 23:59	09:00-12:00,12:00-13:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-2160
+dates.calendar.business_minutes_between	2026-12-30 10:00	2026-12-14 08:00	09:00-12:00,12:00-13:00	base=gov		-2640
+dates.calendar.business_minutes_between	2026-12-30 10:00	2026-11-20 10:00	22:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-2760
+dates.calendar.business_minutes_between	2026-12-30 10:00	2026-05-01 17:00	09:00-18:00	weekly=sat,sun		-93000
+dates.calendar.business_minutes_between	2026-12-30 10:00	2024-02-29 17:00	09:00-12:00,13:00-18:00			-496440
+dates.calendar.business_minutes_between	2027-01-04 09:00	2026-12-09 17:59	00:00-03:00,09:00-12:00,13:00-24:00	base=bank		-15841
+dates.calendar.business_minutes_between	2027-01-04 09:00	2026-12-13 23:59	09:00-12:00,13:00-18:00			-10080
+dates.calendar.business_minutes_between	2027-01-04 09:00	2026-12-24 16:00	09:00-12:00,12:00-13:00			-2400
+dates.calendar.business_minutes_between	2027-01-04 09:00	2026-11-06 17:00	09:00-12:00,12:00-13:00			-13920
+dates.calendar.business_minutes_between	2026-02-27 17:00	2026-12-09 00:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		193200
+dates.calendar.business_minutes_between	2026-02-27 17:00	2024-02-29 17:00	08:30-17:30	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		-257580
+dates.calendar.business_minutes_between	2024-02-29 17:00	2026-12-09 08:59	09:00-12:00,13:00-18:00	weekly=sat,sun		347100
+dates.calendar.business_minutes_between	2024-02-29 17:00	2026-12-09 12:30	09:00-12:00,13:00-18:00	weekly=sat,sun		347280
+dates.calendar.business_minutes_between	2024-02-29 17:00	2026-11-06 17:00	09:00-12:00,13:00-18:00	base=gov		312960
+dates.calendar.business_minutes_between	2024-02-29 17:00	2026-04-28 16:00	22:00-24:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		62160
+dates.calendar.business_minutes_between	2026-12-31 23:00	2026-12-09 09:00	00:00-24:00	weekly=sat,sun		-23880
+dates.calendar.business_minutes_between	2026-12-31 23:00	2026-12-09 13:00	08:30-17:30	weekly=sat,sun		-8910
+dates.calendar.business_minutes_between	2026-12-31 23:00	2026-12-09 17:59	09:00-18:00			-11881
+dates.calendar.business_minutes_between	2026-12-31 23:00	2026-12-09 18:00	00:00-03:00,09:00-12:00,13:00-24:00	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14		-17640
+dates.calendar.business_minutes_between	2026-12-31 23:00	2026-12-13 23:59	09:00-18:00			-9720
+dates.calendar.business_minutes_between	2026-12-31 23:00	2026-12-30 10:00	09:00-12:00,13:00-18:00	nth=2sat,4sat;weekly=sun,wed		-480
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 18:00	09:00-12:00,13:00-18:00	base=std		480
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 18:00	00:00-24:00			540
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 18:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		480
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 12:00	09:00-12:00,13:00-18:00	base=std		180
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 12:00	00:00-24:00			180
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 12:00	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		180
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 12:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		180
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-09 13:00	09:00-12:00,13:00-18:00	base=std		0
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-09 13:00	09:00-18:00	weekly=sat,sun		60
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-09 13:00	00:00-24:00			60
+dates.calendar.business_minutes_between	2026-12-09 12:00	2026-12-09 13:00	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		0
+dates.calendar.business_minutes_between	2026-12-09 08:00	2026-12-09 19:00	09:00-12:00,13:00-18:00	base=std		480
+dates.calendar.business_minutes_between	2026-12-09 08:00	2026-12-09 19:00	00:00-24:00			660
+dates.calendar.business_minutes_between	2026-12-09 08:00	2026-12-09 19:00	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		480
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-09 10:00	09:00-12:00,13:00-18:00	base=std		0
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-09 10:00	00:00-24:00			0
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-09 10:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		0
+dates.calendar.business_minutes_between	2026-12-09 18:00	2026-12-09 09:00	09:00-12:00,13:00-18:00	base=std		-480
+dates.calendar.business_minutes_between	2026-12-09 18:00	2026-12-09 09:00	09:00-18:00	weekly=sat,sun		-540
+dates.calendar.business_minutes_between	2026-12-09 18:00	2026-12-09 09:00	00:00-24:00			-540
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-12:00,13:00-18:00	base=std		480
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18:00	weekly=sat,sun		540
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	00:00-24:00			1440
+dates.calendar.business_minutes_between	2026-12-11 17:00	2026-12-14 10:00	09:00-12:00,13:00-18:00	base=std		120
+dates.calendar.business_minutes_between	2026-12-11 17:00	2026-12-14 10:00	00:00-24:00			3900
+dates.calendar.business_minutes_between	2026-12-11 17:00	2026-12-14 10:00	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		120
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-12-10 00:00	09:00-12:00,13:00-18:00	base=std		480
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-12-10 00:00	00:00-24:00			1440
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-12-10 00:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		1020
+dates.calendar.business_minutes_between	2026-12-01 00:00	2027-01-01 00:00	09:00-12:00,13:00-18:00	base=std		11040
+dates.calendar.business_minutes_between	2026-12-01 00:00	2027-01-01 00:00	00:00-24:00			44640
+dates.calendar.business_minutes_between	2026-12-01 00:00	2027-01-01 00:00	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		8640
+dates.calendar.business_minutes_between	2026-12-01 00:00	2027-01-01 00:00	00:00-03:00,09:00-12:00,13:00-24:00	base=std		23460
+dates.calendar.business_minutes_between	2026-12-28 09:00	2027-01-05 18:00	09:00-12:00,13:00-18:00	base=std		2880
+dates.calendar.business_minutes_between	2026-12-28 09:00	2027-01-05 18:00	00:00-24:00			12060
+dates.calendar.business_minutes_between	2026-12-28 09:00	2027-01-05 18:00	09:00-12:00,13:00-18:00	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07		1440
+dates.calendar.business_minutes_between	2026-11-06 12:00	2026-11-09 10:00	09:00-12:00,13:00-18:00	base=std		360
+dates.calendar.business_minutes_between	2026-11-06 12:00	2026-11-09 10:00	00:00-24:00			4200
+dates.calendar.business_minutes_between	2026-12-09 23:59	2026-12-10 00:00	09:00-12:00,13:00-18:00	base=std		0
+dates.calendar.business_minutes_between	2026-12-09 23:59	2026-12-10 00:00	00:00-24:00			1
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-12-09 12:45	09:00-12:00,13:00-18:00	base=std		0
+dates.calendar.business_minutes_between	2026-12-09 12:30	2026-12-09 12:45	00:00-24:00			15
+dates.calendar.business_minutes_between	0001-01-01 00:00	0001-01-08 00:00	09:00-18:00	weekly=sat,sun		2700
+dates.calendar.business_minutes_between	9999-12-24 00:00	9999-12-31 23:59	09:00-18:00			4320
+dates.calendar.business_minutes_between	1954-12-30 00:00	1955-01-04 00:00	09:00-18:00	base=std		!RANGE
+dates.calendar.business_minutes_between	2099-12-29 00:00	2100-01-02 00:00	09:00-18:00	base=std		!RANGE
+dates.calendar.business_minutes_between	2099-12-29 00:00	2100-01-02 00:00	09:00-18:00	weekly=sat,sun		2160
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-09 11:00	09:00-18:00	foo=1		!INVALID@foo
+dates.calendar.business_minutes_between	2026-12-09 10:00	2026-12-09 11:00	bad	base=std		!INVALID
+dates.calendar.business_minutes_between	2026-12-09 10:00	x	09:00-18:00	base=std		!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09-00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09-00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18-00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18-00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	0a:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	0a:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:0a-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:0a-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-1a:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-1a:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18:0a			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18:0a			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09x00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09x00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00x18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00x18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:60-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:60-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18:60			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18:60			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	25:00-26:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	25:00-26:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	24:00-24:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	24:00-24:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-24:00			2026-12-09 10:00
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-24:00			900
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-24:01			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-24:01			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-25:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-25:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	9:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	9:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18:00,			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18:00,			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18:00,13:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18:00,13:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18:00;13:00-14:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18:00;13:00-14:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-18:00,13:00-14:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-18:00,13:00-14:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-12:00,12:00-18:00			2026-12-09 10:00
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-12:00,12:00-18:00			540
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-12:00,11:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-12:00,11:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	18:00-09:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	18:00-09:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-09:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-09:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60				!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00				!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-12:00,13:00-18:00,			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-12:00,13:00-18:00,			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-12:00,13:00-18:00,19:00-20:00			2026-12-09 10:00
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-12:00,13:00-18:00,19:00-20:00			540
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	00:00-24:00			2026-12-09 10:00
+dates.calendar.add_business_minutes	2026-12-09 09:00	60	09:00-12:00x13:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-10 09:00	09:00-12:00x13:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:0	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:0	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 09:0	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09  09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09  09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09  09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09T09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09T09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09T09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 9:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 9:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 9:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:0a	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:0a	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 09:0a	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 0a:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 0a:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 0a:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09-00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09-00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 09-00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 24:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 24:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 24:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:60	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:60	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 09:60	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-32 09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-32 09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-32 09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-02-30 09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-02-30 09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-02-30 09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-1-09 09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-1-09 09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-1-09 09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09 09:00 	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00 	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 09:00 	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	 2026-12-09 09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	 2026-12-09 09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	 2026-12-09 09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026/12/09 09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026/12/09 09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026/12/09 09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes		60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between		2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00		09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2026-12-09	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	0000-01-01 09:00	60	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	0000-01-01 09:00	2026-12-10 09:00	09:00-18:00			!INVALID
+dates.calendar.business_minutes_between	2026-12-09 09:00	0000-01-01 09:00	09:00-18:00			!INVALID
+dates.calendar.add_business_minutes	2100-01-05 09:00	60	09:00-18:00			2100-01-05 10:00
+dates.calendar.business_minutes_between	2100-01-05 09:00	2026-12-10 09:00	09:00-18:00			-14412060
+dates.calendar.business_minutes_between	2026-12-09 09:00	2100-01-05 09:00	09:00-18:00			14412600
+dates.calendar.add_business_minutes	1954-12-31 09:00	60	09:00-18:00			1954-12-31 10:00
+dates.calendar.business_minutes_between	1954-12-31 09:00	2026-12-10 09:00	09:00-18:00			14189580
+dates.calendar.business_minutes_between	2026-12-09 09:00	1954-12-31 09:00	09:00-18:00			-14189040
+dates.calendar.add_business_minutes	2026-12-09 23:59	60	09:00-18:00			2026-12-10 10:00
+dates.calendar.business_minutes_between	2026-12-09 23:59	2026-12-10 09:00	09:00-18:00			0
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 23:59	09:00-18:00			540
+dates.calendar.add_business_minutes	2026-12-09 00:00	60	09:00-18:00			2026-12-09 10:00
+dates.calendar.business_minutes_between	2026-12-09 00:00	2026-12-10 09:00	09:00-18:00			540
+dates.calendar.business_minutes_between	2026-12-09 09:00	2026-12-09 00:00	09:00-18:00			0
+dates.calendar.add_business_minutes	2100-01-05 09:00	60	09:00-18:00	base=std		!RANGE
+dates.calendar.add_business_minutes	2099-12-31 17:00	600	09:00-18:00	base=std		!RANGE
+dates.calendar.add_business_minutes	2026-12-09 09:00	-1	09:00-18:00	base=std		!INVALID
+dates.calendar.business_minutes_between	2100-01-05 09:00	2100-01-06 09:00	09:00-18:00	base=std		!RANGE
+dates.calendar.business_minutes_between	2026-12-10 09:00	2026-12-09 09:00	09:00-18:00	base=std		-540
+dates.calendar.business_minutes_between	2099-12-30 09:00	2100-01-02 09:00	09:00-18:00	base=std		!RANGE
+dates.calendar.add_business_minutes	2100-01-05 09:00	60	09:00-18:00	x=1		!INVALID@x
+dates.calendar.add_business_minutes	2099-12-31 17:00	600	09:00-18:00	x=1		!INVALID@x
+dates.calendar.add_business_minutes	2026-12-09 09:00	-1	09:00-18:00	x=1		!INVALID
+dates.calendar.business_minutes_between	2100-01-05 09:00	2100-01-06 09:00	09:00-18:00	x=1		!INVALID@x
+dates.calendar.business_minutes_between	2026-12-10 09:00	2026-12-09 09:00	09:00-18:00	x=1		!INVALID@x
+dates.calendar.business_minutes_between	2099-12-30 09:00	2100-01-02 09:00	09:00-18:00	x=1		!INVALID@x
+dates.calendar.add_business_minutes	2100-01-05 09:00	60	09:00-18:00	holiday=jp		!RANGE
+dates.calendar.add_business_minutes	2099-12-31 17:00	600	09:00-18:00	holiday=jp		!RANGE
+dates.calendar.add_business_minutes	2026-12-09 09:00	-1	09:00-18:00	holiday=jp		!INVALID
+dates.calendar.business_minutes_between	2100-01-05 09:00	2100-01-06 09:00	09:00-18:00	holiday=jp		!RANGE
+dates.calendar.business_minutes_between	2026-12-10 09:00	2026-12-09 09:00	09:00-18:00	holiday=jp		-540
+dates.calendar.business_minutes_between	2099-12-30 09:00	2100-01-02 09:00	09:00-18:00	holiday=jp		!RANGE

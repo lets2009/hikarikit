@@ -1,0 +1,1416 @@
+# 10 進数の形式（decimal_format） の正解表（docs/decimal_format-design.md）。ゾーン 10 進。encode は a=値 b=桁数(1〜18) c=符号つきか d=流儀(0 EBCDIC: F0〜F9・符号は最後の桁のゾーン C/D/F・1 EBCDIC 拡張: 書くときは 0 と同じ・2 ASCII(GnuCOBOL 既定): 0x30〜0x39・負は最後の桁が 0x70〜0x79・3 ASCII の文字の符号: 正は { A〜I・負は } J〜R) e=正の符号(0 C・1 F。EBCDIC だけ) f=あふれ(0 エラー・1 切り捨て)
+# decode・is_valid は a=16 進 b=流儀(0〜3。1 は EBCDIC の最後の桁のゾーンに A〜F を許す) c=符号つきか。出典: IBM Enterprise COBOL（NUMCLS）・GnuCOBOL libcob/common.c（docs/research/moji-code-zaiko-tsuhan.md の 2）
+# tools/gen_decimal_format_vectors.py で生成（手本は tools/decimal_format_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
+fn	a	b	c	d	e	f	expected
+decimal_format.zoned.encode	0	3	true	0	0	0	f0f0c0
+decimal_format.zoned.encode	0	3	false	0	0	0	f0f0f0
+decimal_format.zoned.encode	0	3	true	1	0	0	f0f0c0
+decimal_format.zoned.encode	0	3	false	1	0	0	f0f0f0
+decimal_format.zoned.encode	0	3	true	2	0	0	303030
+decimal_format.zoned.encode	0	3	false	2	0	0	303030
+decimal_format.zoned.encode	0	3	true	3	0	0	30307b
+decimal_format.zoned.encode	0	3	false	3	0	0	303030
+decimal_format.zoned.encode	123	3	true	0	0	0	f1f2c3
+decimal_format.zoned.encode	123	3	false	0	0	0	f1f2f3
+decimal_format.zoned.encode	123	3	true	1	0	0	f1f2c3
+decimal_format.zoned.encode	123	3	false	1	0	0	f1f2f3
+decimal_format.zoned.encode	123	3	true	2	0	0	313233
+decimal_format.zoned.encode	123	3	false	2	0	0	313233
+decimal_format.zoned.encode	123	3	true	3	0	0	313243
+decimal_format.zoned.encode	123	3	false	3	0	0	313233
+decimal_format.zoned.encode	-123	3	true	0	0	0	f1f2d3
+decimal_format.zoned.encode	-123	3	false	0	0	0	!RANGE
+decimal_format.zoned.encode	-123	3	true	1	0	0	f1f2d3
+decimal_format.zoned.encode	-123	3	false	1	0	0	!RANGE
+decimal_format.zoned.encode	-123	3	true	2	0	0	313273
+decimal_format.zoned.encode	-123	3	false	2	0	0	!RANGE
+decimal_format.zoned.encode	-123	3	true	3	0	0	31324c
+decimal_format.zoned.encode	-123	3	false	3	0	0	!RANGE
+decimal_format.zoned.encode	999	3	true	0	0	0	f9f9c9
+decimal_format.zoned.encode	999	3	false	0	0	0	f9f9f9
+decimal_format.zoned.encode	999	3	true	1	0	0	f9f9c9
+decimal_format.zoned.encode	999	3	false	1	0	0	f9f9f9
+decimal_format.zoned.encode	999	3	true	2	0	0	393939
+decimal_format.zoned.encode	999	3	false	2	0	0	393939
+decimal_format.zoned.encode	999	3	true	3	0	0	393949
+decimal_format.zoned.encode	999	3	false	3	0	0	393939
+decimal_format.zoned.encode	-999	3	true	0	0	0	f9f9d9
+decimal_format.zoned.encode	-999	3	false	0	0	0	!RANGE
+decimal_format.zoned.encode	-999	3	true	1	0	0	f9f9d9
+decimal_format.zoned.encode	-999	3	false	1	0	0	!RANGE
+decimal_format.zoned.encode	-999	3	true	2	0	0	393979
+decimal_format.zoned.encode	-999	3	false	2	0	0	!RANGE
+decimal_format.zoned.encode	-999	3	true	3	0	0	393952
+decimal_format.zoned.encode	-999	3	false	3	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	true	0	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	false	0	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	true	1	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	false	1	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	true	2	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	false	2	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	true	3	0	0	!RANGE
+decimal_format.zoned.encode	1000	3	false	3	0	0	!RANGE
+decimal_format.zoned.encode	0	17	false	0	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0
+decimal_format.zoned.encode	12345	5	false	3	0	0	3132333435
+decimal_format.zoned.encode	1	4	true	3	0	0	30303041
+decimal_format.zoned.encode	-123	17	false	0	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f2f3
+decimal_format.zoned.encode	-123	17	true	1	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f2d3
+decimal_format.zoned.encode	-1	5	false	3	0	0	!RANGE
+decimal_format.zoned.encode	10	1	true	1	1	0	!RANGE
+decimal_format.zoned.encode	999999999	9	true	0	1	0	f9f9f9f9f9f9f9f9f9
+decimal_format.zoned.encode	-1	1	false	1	0	1	f1
+decimal_format.zoned.encode	9	1	true	2	1	0	39
+decimal_format.zoned.encode	12345	3	true	2	0	0	!RANGE
+decimal_format.zoned.encode	1	2	true	3	1	0	3041
+decimal_format.zoned.encode	123451	1	false	2	0	1	31
+decimal_format.zoned.encode	123451	3	true	3	0	1	343541
+decimal_format.zoned.encode	10	1	true	2	0	1	30
+decimal_format.zoned.encode	1	18	false	0	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1
+decimal_format.zoned.encode	123	4	true	3	0	0	30313243
+decimal_format.zoned.encode	9	5	false	2	0	0	3030303039
+decimal_format.zoned.encode	-123	17	true	0	1	0	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f2d3
+decimal_format.zoned.encode	9	18	true	1	1	0	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f9
+decimal_format.zoned.encode	-123	17	false	3	0	1	3030303030303030303030303030313233
+decimal_format.zoned.encode	-123	9	false	3	0	0	!RANGE
+decimal_format.zoned.encode	12345	9	true	1	1	0	f0f0f0f0f1f2f3f4f5
+decimal_format.zoned.encode	-123	3	false	1	0	1	f1f2f3
+decimal_format.zoned.encode	-9	2	true	2	0	0	3079
+decimal_format.zoned.encode	-9	1	true	0	0	0	d9
+decimal_format.zoned.encode	0	9	false	3	0	0	303030303030303030
+decimal_format.zoned.encode	1	2	false	0	0	0	f0f1
+decimal_format.zoned.encode	0	9	false	2	0	0	303030303030303030
+decimal_format.zoned.encode	12345	3	true	3	1	0	!RANGE
+decimal_format.zoned.encode	123451	18	true	0	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f1f2f3f4f5c1
+decimal_format.zoned.encode	-9	2	true	1	1	0	f0d9
+decimal_format.zoned.encode	-99999999999999999	17	false	2	0	1	3939393939393939393939393939393939
+decimal_format.zoned.encode	1	2	true	1	0	0	f0c1
+decimal_format.zoned.encode	0	1	true	0	0	0	c0
+decimal_format.zoned.encode	99999	5	true	0	0	0	f9f9f9f9c9
+decimal_format.zoned.encode	100000000000000000	17	false	2	0	0	!RANGE
+decimal_format.zoned.encode	12345	3	false	3	0	1	333435
+decimal_format.zoned.encode	123	1	true	1	0	0	!RANGE
+decimal_format.zoned.encode	1	4	false	2	0	0	30303031
+decimal_format.zoned.encode	-123	4	false	1	0	1	f0f1f2f3
+decimal_format.zoned.encode	123	5	true	2	1	0	3030313233
+decimal_format.zoned.encode	123451	9	false	2	0	0	303030313233343531
+decimal_format.zoned.encode	-1	17	true	1	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0d1
+decimal_format.zoned.encode	99999	5	false	2	0	0	3939393939
+decimal_format.zoned.encode	1	18	true	3	0	1	303030303030303030303030303030303041
+decimal_format.zoned.encode	12345	4	true	0	0	1	f2f3f4c5
+decimal_format.zoned.encode	123	17	true	0	1	0	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f2f3
+decimal_format.zoned.encode	-99999	5	false	0	0	1	f9f9f9f9f9
+decimal_format.zoned.encode	1	1	false	0	0	0	f1
+decimal_format.zoned.encode	-9	1	false	0	0	0	!RANGE
+decimal_format.zoned.encode	9	1	false	2	0	1	39
+decimal_format.zoned.encode	99	2	false	3	0	0	3939
+decimal_format.zoned.encode	1	3	false	2	0	1	303031
+decimal_format.zoned.encode	-99999	5	true	2	0	0	3939393979
+decimal_format.zoned.encode	9	5	true	2	0	1	3030303039
+decimal_format.zoned.encode	-1	5	true	1	0	1	f0f0f0f0d1
+decimal_format.zoned.encode	123	2	false	1	0	1	f2f3
+decimal_format.zoned.encode	999999999	9	true	1	0	1	f9f9f9f9f9f9f9f9c9
+decimal_format.zoned.encode	123451	18	true	2	0	0	303030303030303030303030313233343531
+decimal_format.zoned.encode	999999999999999999	18	true	0	0	0	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9c9
+decimal_format.zoned.encode	9	9	true	1	0	1	f0f0f0f0f0f0f0f0c9
+decimal_format.zoned.encode	123451	17	false	1	0	0	f0f0f0f0f0f0f0f0f0f0f0f1f2f3f4f5f1
+decimal_format.zoned.encode	1	4	true	3	1	0	30303041
+decimal_format.zoned.encode	123	5	false	2	0	1	3030313233
+decimal_format.zoned.encode	9	9	true	2	0	0	303030303030303039
+decimal_format.zoned.encode	0	18	false	0	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0
+decimal_format.zoned.encode	9	5	false	1	0	1	f0f0f0f0f9
+decimal_format.zoned.encode	123451	18	false	2	0	1	303030303030303030303030313233343531
+decimal_format.zoned.encode	12345	2	false	0	0	1	f4f5
+decimal_format.zoned.encode	-9	3	true	3	0	0	303052
+decimal_format.zoned.encode	123451	2	true	1	0	1	f5c1
+decimal_format.zoned.encode	12345	3	false	2	0	0	!RANGE
+decimal_format.zoned.encode	1	18	true	1	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c1
+decimal_format.zoned.encode	0	17	false	3	0	0	3030303030303030303030303030303030
+decimal_format.zoned.encode	1	5	true	3	0	0	3030303041
+decimal_format.zoned.encode	12345	18	true	1	0	0	f0f0f0f0f0f0f0f0f0f0f0f0f0f1f2f3f4c5
+decimal_format.zoned.encode	100000000000000000	17	true	0	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0
+decimal_format.zoned.encode	-9	1	true	0	0	1	d9
+decimal_format.zoned.encode	9	18	true	2	0	1	303030303030303030303030303030303039
+decimal_format.zoned.encode	123	9	true	2	0	1	303030303030313233
+decimal_format.zoned.encode	-99999999999999999	17	true	1	0	0	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9
+decimal_format.zoned.encode	99999999999999999	17	true	3	0	0	3939393939393939393939393939393949
+decimal_format.zoned.encode	123	17	true	0	0	1	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f2c3
+decimal_format.zoned.encode	12345	9	true	3	1	0	303030303132333445
+decimal_format.zoned.encode	1000000000	9	false	3	0	1	303030303030303030
+decimal_format.zoned.encode	9	1	true	2	0	1	39
+# 公表された例: GnuCOBOL の符号の流儀（既定は負が 0x70〜0x79、-fsign=EBCDIC 相当は正が { A〜I・負が } J〜R）
+decimal_format.zoned.encode	1	3	true	4	0	0	!INVALID
+decimal_format.zoned.encode	1	3	true	-1	0	0	!INVALID
+decimal_format.zoned.encode	1	0	true	0	0	0	!INVALID
+decimal_format.zoned.encode	1	19	true	0	0	0	!INVALID
+decimal_format.zoned.encode	1	3	true	0	2	0	!INVALID
+decimal_format.zoned.encode	1	3	true	0	0	2	!INVALID
+decimal_format.zoned.decode	f1f2c3	0	true				123
+decimal_format.zoned.decode	f1f2c3	0	false				!PARSE
+decimal_format.zoned.decode	f1f2c3	1	true				123
+decimal_format.zoned.decode	f1f2c3	1	false				!PARSE
+decimal_format.zoned.decode	f1f2c3	2	true				!PARSE
+decimal_format.zoned.decode	f1f2c3	2	false				!PARSE
+decimal_format.zoned.decode	f1f2c3	3	true				!PARSE
+decimal_format.zoned.decode	f1f2c3	3	false				!PARSE
+decimal_format.zoned.decode	f1f2d3	0	true				-123
+decimal_format.zoned.decode	f1f2d3	0	false				!PARSE
+decimal_format.zoned.decode	f1f2d3	1	true				-123
+decimal_format.zoned.decode	f1f2d3	1	false				!PARSE
+decimal_format.zoned.decode	f1f2d3	2	true				!PARSE
+decimal_format.zoned.decode	f1f2d3	2	false				!PARSE
+decimal_format.zoned.decode	f1f2d3	3	true				!PARSE
+decimal_format.zoned.decode	f1f2d3	3	false				!PARSE
+decimal_format.zoned.decode	f1f2f3	0	true				123
+decimal_format.zoned.decode	f1f2f3	0	false				123
+decimal_format.zoned.decode	f1f2f3	1	true				123
+decimal_format.zoned.decode	f1f2f3	1	false				123
+decimal_format.zoned.decode	f1f2f3	2	true				!PARSE
+decimal_format.zoned.decode	f1f2f3	2	false				!PARSE
+decimal_format.zoned.decode	f1f2f3	3	true				!PARSE
+decimal_format.zoned.decode	f1f2f3	3	false				!PARSE
+decimal_format.zoned.decode	f1f2a3	0	true				!PARSE
+decimal_format.zoned.decode	f1f2a3	0	false				!PARSE
+decimal_format.zoned.decode	f1f2a3	1	true				123
+decimal_format.zoned.decode	f1f2a3	1	false				!PARSE
+decimal_format.zoned.decode	f1f2a3	2	true				!PARSE
+decimal_format.zoned.decode	f1f2a3	2	false				!PARSE
+decimal_format.zoned.decode	f1f2a3	3	true				!PARSE
+decimal_format.zoned.decode	f1f2a3	3	false				!PARSE
+decimal_format.zoned.decode	f1f2b3	0	true				!PARSE
+decimal_format.zoned.decode	f1f2b3	0	false				!PARSE
+decimal_format.zoned.decode	f1f2b3	1	true				-123
+decimal_format.zoned.decode	f1f2b3	1	false				!PARSE
+decimal_format.zoned.decode	f1f2b3	2	true				!PARSE
+decimal_format.zoned.decode	f1f2b3	2	false				!PARSE
+decimal_format.zoned.decode	f1f2b3	3	true				!PARSE
+decimal_format.zoned.decode	f1f2b3	3	false				!PARSE
+decimal_format.zoned.decode	f1f2e3	0	true				!PARSE
+decimal_format.zoned.decode	f1f2e3	0	false				!PARSE
+decimal_format.zoned.decode	f1f2e3	1	true				123
+decimal_format.zoned.decode	f1f2e3	1	false				!PARSE
+decimal_format.zoned.decode	f1f2e3	2	true				!PARSE
+decimal_format.zoned.decode	f1f2e3	2	false				!PARSE
+decimal_format.zoned.decode	f1f2e3	3	true				!PARSE
+decimal_format.zoned.decode	f1f2e3	3	false				!PARSE
+decimal_format.zoned.decode	f1f2c0	0	true				120
+decimal_format.zoned.decode	f1f2c0	0	false				!PARSE
+decimal_format.zoned.decode	f1f2c0	1	true				120
+decimal_format.zoned.decode	f1f2c0	1	false				!PARSE
+decimal_format.zoned.decode	f1f2c0	2	true				!PARSE
+decimal_format.zoned.decode	f1f2c0	2	false				!PARSE
+decimal_format.zoned.decode	f1f2c0	3	true				!PARSE
+decimal_format.zoned.decode	f1f2c0	3	false				!PARSE
+decimal_format.zoned.decode	f1f2d0	0	true				-120
+decimal_format.zoned.decode	f1f2d0	0	false				!PARSE
+decimal_format.zoned.decode	f1f2d0	1	true				-120
+decimal_format.zoned.decode	f1f2d0	1	false				!PARSE
+decimal_format.zoned.decode	f1f2d0	2	true				!PARSE
+decimal_format.zoned.decode	f1f2d0	2	false				!PARSE
+decimal_format.zoned.decode	f1f2d0	3	true				!PARSE
+decimal_format.zoned.decode	f1f2d0	3	false				!PARSE
+decimal_format.zoned.decode	f1f2f0	0	true				120
+decimal_format.zoned.decode	f1f2f0	0	false				120
+decimal_format.zoned.decode	f1f2f0	1	true				120
+decimal_format.zoned.decode	f1f2f0	1	false				120
+decimal_format.zoned.decode	f1f2f0	2	true				!PARSE
+decimal_format.zoned.decode	f1f2f0	2	false				!PARSE
+decimal_format.zoned.decode	f1f2f0	3	true				!PARSE
+decimal_format.zoned.decode	f1f2f0	3	false				!PARSE
+decimal_format.zoned.decode	f1f2c9	0	true				129
+decimal_format.zoned.decode	f1f2c9	0	false				!PARSE
+decimal_format.zoned.decode	f1f2c9	1	true				129
+decimal_format.zoned.decode	f1f2c9	1	false				!PARSE
+decimal_format.zoned.decode	f1f2c9	2	true				!PARSE
+decimal_format.zoned.decode	f1f2c9	2	false				!PARSE
+decimal_format.zoned.decode	f1f2c9	3	true				!PARSE
+decimal_format.zoned.decode	f1f2c9	3	false				!PARSE
+decimal_format.zoned.decode	f1f2dc	0	true				!PARSE
+decimal_format.zoned.decode	f1f2dc	0	false				!PARSE
+decimal_format.zoned.decode	f1f2dc	1	true				!PARSE
+decimal_format.zoned.decode	f1f2dc	1	false				!PARSE
+decimal_format.zoned.decode	f1f2dc	2	true				!PARSE
+decimal_format.zoned.decode	f1f2dc	2	false				!PARSE
+decimal_format.zoned.decode	f1f2dc	3	true				!PARSE
+decimal_format.zoned.decode	f1f2dc	3	false				!PARSE
+decimal_format.zoned.decode	f1f2cf	0	true				!PARSE
+decimal_format.zoned.decode	f1f2cf	0	false				!PARSE
+decimal_format.zoned.decode	f1f2cf	1	true				!PARSE
+decimal_format.zoned.decode	f1f2cf	1	false				!PARSE
+decimal_format.zoned.decode	f1f2cf	2	true				!PARSE
+decimal_format.zoned.decode	f1f2cf	2	false				!PARSE
+decimal_format.zoned.decode	f1f2cf	3	true				!PARSE
+decimal_format.zoned.decode	f1f2cf	3	false				!PARSE
+decimal_format.zoned.decode	f1f2ca	0	true				!PARSE
+decimal_format.zoned.decode	f1f2ca	0	false				!PARSE
+decimal_format.zoned.decode	f1f2ca	1	true				!PARSE
+decimal_format.zoned.decode	f1f2ca	1	false				!PARSE
+decimal_format.zoned.decode	f1f2ca	2	true				!PARSE
+decimal_format.zoned.decode	f1f2ca	2	false				!PARSE
+decimal_format.zoned.decode	f1f2ca	3	true				!PARSE
+decimal_format.zoned.decode	f1f2ca	3	false				!PARSE
+decimal_format.zoned.decode	c1f2c3	0	true				!PARSE
+decimal_format.zoned.decode	c1f2c3	0	false				!PARSE
+decimal_format.zoned.decode	c1f2c3	1	true				!PARSE
+decimal_format.zoned.decode	c1f2c3	1	false				!PARSE
+decimal_format.zoned.decode	c1f2c3	2	true				!PARSE
+decimal_format.zoned.decode	c1f2c3	2	false				!PARSE
+decimal_format.zoned.decode	c1f2c3	3	true				!PARSE
+decimal_format.zoned.decode	c1f2c3	3	false				!PARSE
+decimal_format.zoned.decode	f1d2c3	0	true				!PARSE
+decimal_format.zoned.decode	f1d2c3	0	false				!PARSE
+decimal_format.zoned.decode	f1d2c3	1	true				!PARSE
+decimal_format.zoned.decode	f1d2c3	1	false				!PARSE
+decimal_format.zoned.decode	f1d2c3	2	true				!PARSE
+decimal_format.zoned.decode	f1d2c3	2	false				!PARSE
+decimal_format.zoned.decode	f1d2c3	3	true				!PARSE
+decimal_format.zoned.decode	f1d2c3	3	false				!PARSE
+decimal_format.zoned.decode	f1f2	0	true				12
+decimal_format.zoned.decode	f1f2	0	false				12
+decimal_format.zoned.decode	f1f2	1	true				12
+decimal_format.zoned.decode	f1f2	1	false				12
+decimal_format.zoned.decode	f1f2	2	true				!PARSE
+decimal_format.zoned.decode	f1f2	2	false				!PARSE
+decimal_format.zoned.decode	f1f2	3	true				!PARSE
+decimal_format.zoned.decode	f1f2	3	false				!PARSE
+decimal_format.zoned.decode	f0	0	true				0
+decimal_format.zoned.decode	f0	0	false				0
+decimal_format.zoned.decode	f0	1	true				0
+decimal_format.zoned.decode	f0	1	false				0
+decimal_format.zoned.decode	f0	2	true				!PARSE
+decimal_format.zoned.decode	f0	2	false				!PARSE
+decimal_format.zoned.decode	f0	3	true				!PARSE
+decimal_format.zoned.decode	f0	3	false				!PARSE
+decimal_format.zoned.decode	c0	0	true				0
+decimal_format.zoned.decode	c0	0	false				!PARSE
+decimal_format.zoned.decode	c0	1	true				0
+decimal_format.zoned.decode	c0	1	false				!PARSE
+decimal_format.zoned.decode	c0	2	true				!PARSE
+decimal_format.zoned.decode	c0	2	false				!PARSE
+decimal_format.zoned.decode	c0	3	true				!PARSE
+decimal_format.zoned.decode	c0	3	false				!PARSE
+decimal_format.zoned.decode	d0	0	true				0
+decimal_format.zoned.decode	d0	0	false				!PARSE
+decimal_format.zoned.decode	d0	1	true				0
+decimal_format.zoned.decode	d0	1	false				!PARSE
+decimal_format.zoned.decode	d0	2	true				!PARSE
+decimal_format.zoned.decode	d0	2	false				!PARSE
+decimal_format.zoned.decode	d0	3	true				!PARSE
+decimal_format.zoned.decode	d0	3	false				!PARSE
+decimal_format.zoned.decode	d9	0	true				-9
+decimal_format.zoned.decode	d9	0	false				!PARSE
+decimal_format.zoned.decode	d9	1	true				-9
+decimal_format.zoned.decode	d9	1	false				!PARSE
+decimal_format.zoned.decode	d9	2	true				!PARSE
+decimal_format.zoned.decode	d9	2	false				!PARSE
+decimal_format.zoned.decode	d9	3	true				!PARSE
+decimal_format.zoned.decode	d9	3	false				!PARSE
+decimal_format.zoned.decode	f9	0	true				9
+decimal_format.zoned.decode	f9	0	false				9
+decimal_format.zoned.decode	f9	1	true				9
+decimal_format.zoned.decode	f9	1	false				9
+decimal_format.zoned.decode	f9	2	true				!PARSE
+decimal_format.zoned.decode	f9	2	false				!PARSE
+decimal_format.zoned.decode	f9	3	true				!PARSE
+decimal_format.zoned.decode	f9	3	false				!PARSE
+decimal_format.zoned.decode	00	0	true				!PARSE
+decimal_format.zoned.decode	00	0	false				!PARSE
+decimal_format.zoned.decode	00	1	true				!PARSE
+decimal_format.zoned.decode	00	1	false				!PARSE
+decimal_format.zoned.decode	00	2	true				!PARSE
+decimal_format.zoned.decode	00	2	false				!PARSE
+decimal_format.zoned.decode	00	3	true				!PARSE
+decimal_format.zoned.decode	00	3	false				!PARSE
+decimal_format.zoned.decode	313233	0	true				!PARSE
+decimal_format.zoned.decode	313233	0	false				!PARSE
+decimal_format.zoned.decode	313233	1	true				!PARSE
+decimal_format.zoned.decode	313233	1	false				!PARSE
+decimal_format.zoned.decode	313233	2	true				123
+decimal_format.zoned.decode	313233	2	false				123
+decimal_format.zoned.decode	313233	3	true				!PARSE
+decimal_format.zoned.decode	313233	3	false				123
+decimal_format.zoned.decode	313273	0	true				!PARSE
+decimal_format.zoned.decode	313273	0	false				!PARSE
+decimal_format.zoned.decode	313273	1	true				!PARSE
+decimal_format.zoned.decode	313273	1	false				!PARSE
+decimal_format.zoned.decode	313273	2	true				-123
+decimal_format.zoned.decode	313273	2	false				!PARSE
+decimal_format.zoned.decode	313273	3	true				!PARSE
+decimal_format.zoned.decode	313273	3	false				!PARSE
+decimal_format.zoned.decode	313279	0	true				!PARSE
+decimal_format.zoned.decode	313279	0	false				!PARSE
+decimal_format.zoned.decode	313279	1	true				!PARSE
+decimal_format.zoned.decode	313279	1	false				!PARSE
+decimal_format.zoned.decode	313279	2	true				-129
+decimal_format.zoned.decode	313279	2	false				!PARSE
+decimal_format.zoned.decode	313279	3	true				!PARSE
+decimal_format.zoned.decode	313279	3	false				!PARSE
+decimal_format.zoned.decode	313243	0	true				!PARSE
+decimal_format.zoned.decode	313243	0	false				!PARSE
+decimal_format.zoned.decode	313243	1	true				!PARSE
+decimal_format.zoned.decode	313243	1	false				!PARSE
+decimal_format.zoned.decode	313243	2	true				!PARSE
+decimal_format.zoned.decode	313243	2	false				!PARSE
+decimal_format.zoned.decode	313243	3	true				123
+decimal_format.zoned.decode	313243	3	false				!PARSE
+decimal_format.zoned.decode	31324c	0	true				!PARSE
+decimal_format.zoned.decode	31324c	0	false				!PARSE
+decimal_format.zoned.decode	31324c	1	true				!PARSE
+decimal_format.zoned.decode	31324c	1	false				!PARSE
+decimal_format.zoned.decode	31324c	2	true				!PARSE
+decimal_format.zoned.decode	31324c	2	false				!PARSE
+decimal_format.zoned.decode	31324c	3	true				-123
+decimal_format.zoned.decode	31324c	3	false				!PARSE
+decimal_format.zoned.decode	31327b	0	true				!PARSE
+decimal_format.zoned.decode	31327b	0	false				!PARSE
+decimal_format.zoned.decode	31327b	1	true				!PARSE
+decimal_format.zoned.decode	31327b	1	false				!PARSE
+decimal_format.zoned.decode	31327b	2	true				!PARSE
+decimal_format.zoned.decode	31327b	2	false				!PARSE
+decimal_format.zoned.decode	31327b	3	true				120
+decimal_format.zoned.decode	31327b	3	false				!PARSE
+decimal_format.zoned.decode	31327d	0	true				!PARSE
+decimal_format.zoned.decode	31327d	0	false				!PARSE
+decimal_format.zoned.decode	31327d	1	true				!PARSE
+decimal_format.zoned.decode	31327d	1	false				!PARSE
+decimal_format.zoned.decode	31327d	2	true				!PARSE
+decimal_format.zoned.decode	31327d	2	false				!PARSE
+decimal_format.zoned.decode	31327d	3	true				-120
+decimal_format.zoned.decode	31327d	3	false				!PARSE
+decimal_format.zoned.decode	31324a	0	true				!PARSE
+decimal_format.zoned.decode	31324a	0	false				!PARSE
+decimal_format.zoned.decode	31324a	1	true				!PARSE
+decimal_format.zoned.decode	31324a	1	false				!PARSE
+decimal_format.zoned.decode	31324a	2	true				!PARSE
+decimal_format.zoned.decode	31324a	2	false				!PARSE
+decimal_format.zoned.decode	31324a	3	true				-121
+decimal_format.zoned.decode	31324a	3	false				!PARSE
+decimal_format.zoned.decode	313252	0	true				!PARSE
+decimal_format.zoned.decode	313252	0	false				!PARSE
+decimal_format.zoned.decode	313252	1	true				!PARSE
+decimal_format.zoned.decode	313252	1	false				!PARSE
+decimal_format.zoned.decode	313252	2	true				!PARSE
+decimal_format.zoned.decode	313252	2	false				!PARSE
+decimal_format.zoned.decode	313252	3	true				-129
+decimal_format.zoned.decode	313252	3	false				!PARSE
+decimal_format.zoned.decode	313253	0	true				!PARSE
+decimal_format.zoned.decode	313253	0	false				!PARSE
+decimal_format.zoned.decode	313253	1	true				!PARSE
+decimal_format.zoned.decode	313253	1	false				!PARSE
+decimal_format.zoned.decode	313253	2	true				!PARSE
+decimal_format.zoned.decode	313253	2	false				!PARSE
+decimal_format.zoned.decode	313253	3	true				!PARSE
+decimal_format.zoned.decode	313253	3	false				!PARSE
+decimal_format.zoned.decode	31327a	0	true				!PARSE
+decimal_format.zoned.decode	31327a	0	false				!PARSE
+decimal_format.zoned.decode	31327a	1	true				!PARSE
+decimal_format.zoned.decode	31327a	1	false				!PARSE
+decimal_format.zoned.decode	31327a	2	true				!PARSE
+decimal_format.zoned.decode	31327a	2	false				!PARSE
+decimal_format.zoned.decode	31327a	3	true				!PARSE
+decimal_format.zoned.decode	31327a	3	false				!PARSE
+decimal_format.zoned.decode	31322d	0	true				!PARSE
+decimal_format.zoned.decode	31322d	0	false				!PARSE
+decimal_format.zoned.decode	31322d	1	true				!PARSE
+decimal_format.zoned.decode	31322d	1	false				!PARSE
+decimal_format.zoned.decode	31322d	2	true				!PARSE
+decimal_format.zoned.decode	31322d	2	false				!PARSE
+decimal_format.zoned.decode	31322d	3	true				!PARSE
+decimal_format.zoned.decode	31322d	3	false				!PARSE
+decimal_format.zoned.decode	30	0	true				!PARSE
+decimal_format.zoned.decode	30	0	false				!PARSE
+decimal_format.zoned.decode	30	1	true				!PARSE
+decimal_format.zoned.decode	30	1	false				!PARSE
+decimal_format.zoned.decode	30	2	true				0
+decimal_format.zoned.decode	30	2	false				0
+decimal_format.zoned.decode	30	3	true				!PARSE
+decimal_format.zoned.decode	30	3	false				0
+decimal_format.zoned.decode	39	0	true				!PARSE
+decimal_format.zoned.decode	39	0	false				!PARSE
+decimal_format.zoned.decode	39	1	true				!PARSE
+decimal_format.zoned.decode	39	1	false				!PARSE
+decimal_format.zoned.decode	39	2	true				9
+decimal_format.zoned.decode	39	2	false				9
+decimal_format.zoned.decode	39	3	true				!PARSE
+decimal_format.zoned.decode	39	3	false				9
+decimal_format.zoned.decode	70	0	true				!PARSE
+decimal_format.zoned.decode	70	0	false				!PARSE
+decimal_format.zoned.decode	70	1	true				!PARSE
+decimal_format.zoned.decode	70	1	false				!PARSE
+decimal_format.zoned.decode	70	2	true				0
+decimal_format.zoned.decode	70	2	false				!PARSE
+decimal_format.zoned.decode	70	3	true				!PARSE
+decimal_format.zoned.decode	70	3	false				!PARSE
+decimal_format.zoned.decode	79	0	true				!PARSE
+decimal_format.zoned.decode	79	0	false				!PARSE
+decimal_format.zoned.decode	79	1	true				!PARSE
+decimal_format.zoned.decode	79	1	false				!PARSE
+decimal_format.zoned.decode	79	2	true				-9
+decimal_format.zoned.decode	79	2	false				!PARSE
+decimal_format.zoned.decode	79	3	true				!PARSE
+decimal_format.zoned.decode	79	3	false				!PARSE
+decimal_format.zoned.decode	7b	0	true				!PARSE
+decimal_format.zoned.decode	7b	0	false				!PARSE
+decimal_format.zoned.decode	7b	1	true				!PARSE
+decimal_format.zoned.decode	7b	1	false				!PARSE
+decimal_format.zoned.decode	7b	2	true				!PARSE
+decimal_format.zoned.decode	7b	2	false				!PARSE
+decimal_format.zoned.decode	7b	3	true				0
+decimal_format.zoned.decode	7b	3	false				!PARSE
+decimal_format.zoned.decode	7d	0	true				!PARSE
+decimal_format.zoned.decode	7d	0	false				!PARSE
+decimal_format.zoned.decode	7d	1	true				!PARSE
+decimal_format.zoned.decode	7d	1	false				!PARSE
+decimal_format.zoned.decode	7d	2	true				!PARSE
+decimal_format.zoned.decode	7d	2	false				!PARSE
+decimal_format.zoned.decode	7d	3	true				0
+decimal_format.zoned.decode	7d	3	false				!PARSE
+decimal_format.zoned.decode	41	0	true				!PARSE
+decimal_format.zoned.decode	41	0	false				!PARSE
+decimal_format.zoned.decode	41	1	true				!PARSE
+decimal_format.zoned.decode	41	1	false				!PARSE
+decimal_format.zoned.decode	41	2	true				!PARSE
+decimal_format.zoned.decode	41	2	false				!PARSE
+decimal_format.zoned.decode	41	3	true				1
+decimal_format.zoned.decode	41	3	false				!PARSE
+decimal_format.zoned.decode	49	0	true				!PARSE
+decimal_format.zoned.decode	49	0	false				!PARSE
+decimal_format.zoned.decode	49	1	true				!PARSE
+decimal_format.zoned.decode	49	1	false				!PARSE
+decimal_format.zoned.decode	49	2	true				!PARSE
+decimal_format.zoned.decode	49	2	false				!PARSE
+decimal_format.zoned.decode	49	3	true				9
+decimal_format.zoned.decode	49	3	false				!PARSE
+decimal_format.zoned.decode	4a	0	true				!PARSE
+decimal_format.zoned.decode	4a	0	false				!PARSE
+decimal_format.zoned.decode	4a	1	true				!PARSE
+decimal_format.zoned.decode	4a	1	false				!PARSE
+decimal_format.zoned.decode	4a	2	true				!PARSE
+decimal_format.zoned.decode	4a	2	false				!PARSE
+decimal_format.zoned.decode	4a	3	true				-1
+decimal_format.zoned.decode	4a	3	false				!PARSE
+decimal_format.zoned.decode	52	0	true				!PARSE
+decimal_format.zoned.decode	52	0	false				!PARSE
+decimal_format.zoned.decode	52	1	true				!PARSE
+decimal_format.zoned.decode	52	1	false				!PARSE
+decimal_format.zoned.decode	52	2	true				!PARSE
+decimal_format.zoned.decode	52	2	false				!PARSE
+decimal_format.zoned.decode	52	3	true				-9
+decimal_format.zoned.decode	52	3	false				!PARSE
+decimal_format.zoned.decode	ff	0	true				!PARSE
+decimal_format.zoned.decode	ff	0	false				!PARSE
+decimal_format.zoned.decode	ff	1	true				!PARSE
+decimal_format.zoned.decode	ff	1	false				!PARSE
+decimal_format.zoned.decode	ff	2	true				!PARSE
+decimal_format.zoned.decode	ff	2	false				!PARSE
+decimal_format.zoned.decode	ff	3	true				!PARSE
+decimal_format.zoned.decode	ff	3	false				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	0	true				123456789012345678
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	0	false				123456789012345678
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	1	true				123456789012345678
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	1	false				123456789012345678
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	2	true				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	2	false				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	3	true				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8	3	false				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	0	true				!RANGE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	0	false				!RANGE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	1	true				!RANGE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	1	false				!RANGE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	2	true				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	2	false				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	3	true				!PARSE
+decimal_format.zoned.decode	f1f2f3f4f5f6f7f8f9f0f1f2f3f4f5f6f7f8f9	3	false				!PARSE
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	0	true				0
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	0	false				!PARSE
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	1	true				0
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	1	false				!PARSE
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	2	true				!PARSE
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	2	false				!PARSE
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	3	true				!PARSE
+decimal_format.zoned.decode	f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0c0	3	false				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	0	true				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	0	false				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	1	true				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	1	false				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	2	true				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	2	false				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	3	true				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	3	false				!PARSE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	0	true				!RANGE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	0	false				!PARSE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	1	true				!RANGE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	1	false				!PARSE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	2	true				!PARSE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	2	false				!PARSE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	3	true				!PARSE
+decimal_format.zoned.decode	f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9d9	3	false				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	0	true				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	0	false				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	1	true				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	1	false				!RANGE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	2	true				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	2	false				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	3	true				!PARSE
+decimal_format.zoned.decode	f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0	3	false				!PARSE
+decimal_format.zoned.decode	31323333333333333333333333333333	0	true				!PARSE
+decimal_format.zoned.decode	31323333333333333333333333333333	0	false				!PARSE
+decimal_format.zoned.decode	31323333333333333333333333333333	1	true				!PARSE
+decimal_format.zoned.decode	31323333333333333333333333333333	1	false				!PARSE
+decimal_format.zoned.decode	31323333333333333333333333333333	2	true				1233333333333333
+decimal_format.zoned.decode	31323333333333333333333333333333	2	false				1233333333333333
+decimal_format.zoned.decode	31323333333333333333333333333333	3	true				!PARSE
+decimal_format.zoned.decode	31323333333333333333333333333333	3	false				1233333333333333
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	0	true				!PARSE
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	0	false				!PARSE
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	1	true				!PARSE
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	1	false				!PARSE
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	2	true				0
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	2	false				0
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	3	true				!PARSE
+decimal_format.zoned.decode	30303030303030303030303030303030303030303030303030303030303030	3	false				0
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	0	true				!PARSE
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	0	false				!PARSE
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	1	true				!PARSE
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	1	false				!PARSE
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	2	true				!RANGE
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	2	false				!RANGE
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	3	true				!PARSE
+decimal_format.zoned.decode	3030303030303030303030303030303030303030303030303030303030303030	3	false				!RANGE
+decimal_format.zoned.decode		0	true				!PARSE
+decimal_format.zoned.decode		0	false				!PARSE
+decimal_format.zoned.decode		1	true				!PARSE
+decimal_format.zoned.decode		1	false				!PARSE
+decimal_format.zoned.decode		2	true				!PARSE
+decimal_format.zoned.decode		2	false				!PARSE
+decimal_format.zoned.decode		3	true				!PARSE
+decimal_format.zoned.decode		3	false				!PARSE
+decimal_format.zoned.decode	20	0	true				!PARSE
+decimal_format.zoned.decode	20	0	false				!PARSE
+decimal_format.zoned.decode	20	1	true				!PARSE
+decimal_format.zoned.decode	20	1	false				!PARSE
+decimal_format.zoned.decode	20	2	true				!PARSE
+decimal_format.zoned.decode	20	2	false				!PARSE
+decimal_format.zoned.decode	20	3	true				!PARSE
+decimal_format.zoned.decode	20	3	false				!PARSE
+decimal_format.zoned.decode	5b	0	true				!PARSE
+decimal_format.zoned.decode	5b	0	false				!PARSE
+decimal_format.zoned.decode	5b	1	true				!PARSE
+decimal_format.zoned.decode	5b	1	false				!PARSE
+decimal_format.zoned.decode	5b	2	true				!PARSE
+decimal_format.zoned.decode	5b	2	false				!PARSE
+decimal_format.zoned.decode	5b	3	true				!PARSE
+decimal_format.zoned.decode	5b	3	false				!PARSE
+decimal_format.zoned.decode	7a	0	true				!PARSE
+decimal_format.zoned.decode	7a	0	false				!PARSE
+decimal_format.zoned.decode	7a	1	true				!PARSE
+decimal_format.zoned.decode	7a	1	false				!PARSE
+decimal_format.zoned.decode	7a	2	true				!PARSE
+decimal_format.zoned.decode	7a	2	false				!PARSE
+decimal_format.zoned.decode	7a	3	true				!PARSE
+decimal_format.zoned.decode	7a	3	false				!PARSE
+decimal_format.zoned.decode	80	0	true				!PARSE
+decimal_format.zoned.decode	80	0	false				!PARSE
+decimal_format.zoned.decode	80	1	true				!PARSE
+decimal_format.zoned.decode	80	1	false				!PARSE
+decimal_format.zoned.decode	80	2	true				!PARSE
+decimal_format.zoned.decode	80	2	false				!PARSE
+decimal_format.zoned.decode	80	3	true				!PARSE
+decimal_format.zoned.decode	80	3	false				!PARSE
+decimal_format.zoned.decode	f1f2c3	4	true				!INVALID
+decimal_format.zoned.decode	f1f2c3	-1	true				!INVALID
+decimal_format.zoned.is_valid	3100	0	true				false
+decimal_format.zoned.is_valid	3100	2	true				false
+decimal_format.zoned.is_valid	3101	0	true				false
+decimal_format.zoned.is_valid	3101	2	true				false
+decimal_format.zoned.is_valid	3102	0	true				false
+decimal_format.zoned.is_valid	3102	2	true				false
+decimal_format.zoned.is_valid	3103	0	true				false
+decimal_format.zoned.is_valid	3103	2	true				false
+decimal_format.zoned.is_valid	3104	0	true				false
+decimal_format.zoned.is_valid	3104	2	true				false
+decimal_format.zoned.is_valid	3105	0	true				false
+decimal_format.zoned.is_valid	3105	2	true				false
+decimal_format.zoned.is_valid	3106	0	true				false
+decimal_format.zoned.is_valid	3106	2	true				false
+decimal_format.zoned.is_valid	3107	0	true				false
+decimal_format.zoned.is_valid	3107	2	true				false
+decimal_format.zoned.is_valid	3108	0	true				false
+decimal_format.zoned.is_valid	3108	2	true				false
+decimal_format.zoned.is_valid	3109	0	true				false
+decimal_format.zoned.is_valid	3109	2	true				false
+decimal_format.zoned.is_valid	310a	0	true				false
+decimal_format.zoned.is_valid	310a	2	true				false
+decimal_format.zoned.is_valid	310b	0	true				false
+decimal_format.zoned.is_valid	310b	2	true				false
+decimal_format.zoned.is_valid	310c	0	true				false
+decimal_format.zoned.is_valid	310c	2	true				false
+decimal_format.zoned.is_valid	310d	0	true				false
+decimal_format.zoned.is_valid	310d	2	true				false
+decimal_format.zoned.is_valid	310e	0	true				false
+decimal_format.zoned.is_valid	310e	2	true				false
+decimal_format.zoned.is_valid	310f	0	true				false
+decimal_format.zoned.is_valid	310f	2	true				false
+decimal_format.zoned.is_valid	3110	0	true				false
+decimal_format.zoned.is_valid	3110	2	true				false
+decimal_format.zoned.is_valid	3111	0	true				false
+decimal_format.zoned.is_valid	3111	2	true				false
+decimal_format.zoned.is_valid	3112	0	true				false
+decimal_format.zoned.is_valid	3112	2	true				false
+decimal_format.zoned.is_valid	3113	0	true				false
+decimal_format.zoned.is_valid	3113	2	true				false
+decimal_format.zoned.is_valid	3114	0	true				false
+decimal_format.zoned.is_valid	3114	2	true				false
+decimal_format.zoned.is_valid	3115	0	true				false
+decimal_format.zoned.is_valid	3115	2	true				false
+decimal_format.zoned.is_valid	3116	0	true				false
+decimal_format.zoned.is_valid	3116	2	true				false
+decimal_format.zoned.is_valid	3117	0	true				false
+decimal_format.zoned.is_valid	3117	2	true				false
+decimal_format.zoned.is_valid	3118	0	true				false
+decimal_format.zoned.is_valid	3118	2	true				false
+decimal_format.zoned.is_valid	3119	0	true				false
+decimal_format.zoned.is_valid	3119	2	true				false
+decimal_format.zoned.is_valid	311a	0	true				false
+decimal_format.zoned.is_valid	311a	2	true				false
+decimal_format.zoned.is_valid	311b	0	true				false
+decimal_format.zoned.is_valid	311b	2	true				false
+decimal_format.zoned.is_valid	311c	0	true				false
+decimal_format.zoned.is_valid	311c	2	true				false
+decimal_format.zoned.is_valid	311d	0	true				false
+decimal_format.zoned.is_valid	311d	2	true				false
+decimal_format.zoned.is_valid	311e	0	true				false
+decimal_format.zoned.is_valid	311e	2	true				false
+decimal_format.zoned.is_valid	311f	0	true				false
+decimal_format.zoned.is_valid	311f	2	true				false
+decimal_format.zoned.is_valid	3120	0	true				false
+decimal_format.zoned.is_valid	3120	2	true				false
+decimal_format.zoned.is_valid	3121	0	true				false
+decimal_format.zoned.is_valid	3121	2	true				false
+decimal_format.zoned.is_valid	3122	0	true				false
+decimal_format.zoned.is_valid	3122	2	true				false
+decimal_format.zoned.is_valid	3123	0	true				false
+decimal_format.zoned.is_valid	3123	2	true				false
+decimal_format.zoned.is_valid	3124	0	true				false
+decimal_format.zoned.is_valid	3124	2	true				false
+decimal_format.zoned.is_valid	3125	0	true				false
+decimal_format.zoned.is_valid	3125	2	true				false
+decimal_format.zoned.is_valid	3126	0	true				false
+decimal_format.zoned.is_valid	3126	2	true				false
+decimal_format.zoned.is_valid	3127	0	true				false
+decimal_format.zoned.is_valid	3127	2	true				false
+decimal_format.zoned.is_valid	3128	0	true				false
+decimal_format.zoned.is_valid	3128	2	true				false
+decimal_format.zoned.is_valid	3129	0	true				false
+decimal_format.zoned.is_valid	3129	2	true				false
+decimal_format.zoned.is_valid	312a	0	true				false
+decimal_format.zoned.is_valid	312a	2	true				false
+decimal_format.zoned.is_valid	312b	0	true				false
+decimal_format.zoned.is_valid	312b	0	false				false
+decimal_format.zoned.is_valid	312b	1	true				false
+decimal_format.zoned.is_valid	312b	1	false				false
+decimal_format.zoned.is_valid	312b	2	true				false
+decimal_format.zoned.is_valid	312b	2	false				false
+decimal_format.zoned.is_valid	312b	3	true				false
+decimal_format.zoned.is_valid	312b	3	false				false
+decimal_format.zoned.is_valid	312c	0	true				false
+decimal_format.zoned.is_valid	312c	2	true				false
+decimal_format.zoned.is_valid	312d	0	true				false
+decimal_format.zoned.is_valid	312d	0	false				false
+decimal_format.zoned.is_valid	312d	1	true				false
+decimal_format.zoned.is_valid	312d	1	false				false
+decimal_format.zoned.is_valid	312d	2	true				false
+decimal_format.zoned.is_valid	312d	2	false				false
+decimal_format.zoned.is_valid	312d	3	true				false
+decimal_format.zoned.is_valid	312d	3	false				false
+decimal_format.zoned.is_valid	312e	0	true				false
+decimal_format.zoned.is_valid	312e	2	true				false
+decimal_format.zoned.is_valid	312f	0	true				false
+decimal_format.zoned.is_valid	312f	2	true				false
+decimal_format.zoned.is_valid	3130	0	true				false
+decimal_format.zoned.is_valid	3130	0	false				false
+decimal_format.zoned.is_valid	3130	1	true				false
+decimal_format.zoned.is_valid	3130	1	false				false
+decimal_format.zoned.is_valid	3130	2	true				true
+decimal_format.zoned.is_valid	3130	2	false				true
+decimal_format.zoned.is_valid	3130	3	true				false
+decimal_format.zoned.is_valid	3130	3	false				true
+decimal_format.zoned.is_valid	3131	0	true				false
+decimal_format.zoned.is_valid	3131	2	true				true
+decimal_format.zoned.is_valid	3132	0	true				false
+decimal_format.zoned.is_valid	3132	2	true				true
+decimal_format.zoned.is_valid	3133	0	true				false
+decimal_format.zoned.is_valid	3133	2	true				true
+decimal_format.zoned.is_valid	3134	0	true				false
+decimal_format.zoned.is_valid	3134	2	true				true
+decimal_format.zoned.is_valid	3135	0	true				false
+decimal_format.zoned.is_valid	3135	0	false				false
+decimal_format.zoned.is_valid	3135	1	true				false
+decimal_format.zoned.is_valid	3135	1	false				false
+decimal_format.zoned.is_valid	3135	2	true				true
+decimal_format.zoned.is_valid	3135	2	false				true
+decimal_format.zoned.is_valid	3135	3	true				false
+decimal_format.zoned.is_valid	3135	3	false				true
+decimal_format.zoned.is_valid	3136	0	true				false
+decimal_format.zoned.is_valid	3136	2	true				true
+decimal_format.zoned.is_valid	3137	0	true				false
+decimal_format.zoned.is_valid	3137	2	true				true
+decimal_format.zoned.is_valid	3138	0	true				false
+decimal_format.zoned.is_valid	3138	2	true				true
+decimal_format.zoned.is_valid	3139	0	true				false
+decimal_format.zoned.is_valid	3139	0	false				false
+decimal_format.zoned.is_valid	3139	1	true				false
+decimal_format.zoned.is_valid	3139	1	false				false
+decimal_format.zoned.is_valid	3139	2	true				true
+decimal_format.zoned.is_valid	3139	2	false				true
+decimal_format.zoned.is_valid	3139	3	true				false
+decimal_format.zoned.is_valid	3139	3	false				true
+decimal_format.zoned.is_valid	313a	0	true				false
+decimal_format.zoned.is_valid	313a	0	false				false
+decimal_format.zoned.is_valid	313a	1	true				false
+decimal_format.zoned.is_valid	313a	1	false				false
+decimal_format.zoned.is_valid	313a	2	true				false
+decimal_format.zoned.is_valid	313a	2	false				false
+decimal_format.zoned.is_valid	313a	3	true				false
+decimal_format.zoned.is_valid	313a	3	false				false
+decimal_format.zoned.is_valid	313b	0	true				false
+decimal_format.zoned.is_valid	313b	2	true				false
+decimal_format.zoned.is_valid	313c	0	true				false
+decimal_format.zoned.is_valid	313c	2	true				false
+decimal_format.zoned.is_valid	313d	0	true				false
+decimal_format.zoned.is_valid	313d	2	true				false
+decimal_format.zoned.is_valid	313e	0	true				false
+decimal_format.zoned.is_valid	313e	2	true				false
+decimal_format.zoned.is_valid	313f	0	true				false
+decimal_format.zoned.is_valid	313f	2	true				false
+decimal_format.zoned.is_valid	3140	0	true				false
+decimal_format.zoned.is_valid	3140	2	true				false
+decimal_format.zoned.is_valid	3141	0	true				false
+decimal_format.zoned.is_valid	3141	0	false				false
+decimal_format.zoned.is_valid	3141	1	true				false
+decimal_format.zoned.is_valid	3141	1	false				false
+decimal_format.zoned.is_valid	3141	2	true				false
+decimal_format.zoned.is_valid	3141	2	false				false
+decimal_format.zoned.is_valid	3141	3	true				true
+decimal_format.zoned.is_valid	3141	3	false				false
+decimal_format.zoned.is_valid	3142	0	true				false
+decimal_format.zoned.is_valid	3142	2	true				false
+decimal_format.zoned.is_valid	3143	0	true				false
+decimal_format.zoned.is_valid	3143	2	true				false
+decimal_format.zoned.is_valid	3144	0	true				false
+decimal_format.zoned.is_valid	3144	2	true				false
+decimal_format.zoned.is_valid	3145	0	true				false
+decimal_format.zoned.is_valid	3145	2	true				false
+decimal_format.zoned.is_valid	3146	0	true				false
+decimal_format.zoned.is_valid	3146	2	true				false
+decimal_format.zoned.is_valid	3147	0	true				false
+decimal_format.zoned.is_valid	3147	2	true				false
+decimal_format.zoned.is_valid	3148	0	true				false
+decimal_format.zoned.is_valid	3148	2	true				false
+decimal_format.zoned.is_valid	3149	0	true				false
+decimal_format.zoned.is_valid	3149	0	false				false
+decimal_format.zoned.is_valid	3149	1	true				false
+decimal_format.zoned.is_valid	3149	1	false				false
+decimal_format.zoned.is_valid	3149	2	true				false
+decimal_format.zoned.is_valid	3149	2	false				false
+decimal_format.zoned.is_valid	3149	3	true				true
+decimal_format.zoned.is_valid	3149	3	false				false
+decimal_format.zoned.is_valid	314a	0	true				false
+decimal_format.zoned.is_valid	314a	0	false				false
+decimal_format.zoned.is_valid	314a	1	true				false
+decimal_format.zoned.is_valid	314a	1	false				false
+decimal_format.zoned.is_valid	314a	2	true				false
+decimal_format.zoned.is_valid	314a	2	false				false
+decimal_format.zoned.is_valid	314a	3	true				true
+decimal_format.zoned.is_valid	314a	3	false				false
+decimal_format.zoned.is_valid	314b	0	true				false
+decimal_format.zoned.is_valid	314b	2	true				false
+decimal_format.zoned.is_valid	314c	0	true				false
+decimal_format.zoned.is_valid	314c	2	true				false
+decimal_format.zoned.is_valid	314d	0	true				false
+decimal_format.zoned.is_valid	314d	2	true				false
+decimal_format.zoned.is_valid	314e	0	true				false
+decimal_format.zoned.is_valid	314e	2	true				false
+decimal_format.zoned.is_valid	314f	0	true				false
+decimal_format.zoned.is_valid	314f	2	true				false
+decimal_format.zoned.is_valid	3150	0	true				false
+decimal_format.zoned.is_valid	3150	2	true				false
+decimal_format.zoned.is_valid	3151	0	true				false
+decimal_format.zoned.is_valid	3151	2	true				false
+decimal_format.zoned.is_valid	3152	0	true				false
+decimal_format.zoned.is_valid	3152	0	false				false
+decimal_format.zoned.is_valid	3152	1	true				false
+decimal_format.zoned.is_valid	3152	1	false				false
+decimal_format.zoned.is_valid	3152	2	true				false
+decimal_format.zoned.is_valid	3152	2	false				false
+decimal_format.zoned.is_valid	3152	3	true				true
+decimal_format.zoned.is_valid	3152	3	false				false
+decimal_format.zoned.is_valid	3153	0	true				false
+decimal_format.zoned.is_valid	3153	2	true				false
+decimal_format.zoned.is_valid	3154	0	true				false
+decimal_format.zoned.is_valid	3154	2	true				false
+decimal_format.zoned.is_valid	3155	0	true				false
+decimal_format.zoned.is_valid	3155	2	true				false
+decimal_format.zoned.is_valid	3156	0	true				false
+decimal_format.zoned.is_valid	3156	2	true				false
+decimal_format.zoned.is_valid	3157	0	true				false
+decimal_format.zoned.is_valid	3157	2	true				false
+decimal_format.zoned.is_valid	3158	0	true				false
+decimal_format.zoned.is_valid	3158	2	true				false
+decimal_format.zoned.is_valid	3159	0	true				false
+decimal_format.zoned.is_valid	3159	2	true				false
+decimal_format.zoned.is_valid	315a	0	true				false
+decimal_format.zoned.is_valid	315a	2	true				false
+decimal_format.zoned.is_valid	315b	0	true				false
+decimal_format.zoned.is_valid	315b	2	true				false
+decimal_format.zoned.is_valid	315c	0	true				false
+decimal_format.zoned.is_valid	315c	2	true				false
+decimal_format.zoned.is_valid	315d	0	true				false
+decimal_format.zoned.is_valid	315d	2	true				false
+decimal_format.zoned.is_valid	315e	0	true				false
+decimal_format.zoned.is_valid	315e	2	true				false
+decimal_format.zoned.is_valid	315f	0	true				false
+decimal_format.zoned.is_valid	315f	2	true				false
+decimal_format.zoned.is_valid	3160	0	true				false
+decimal_format.zoned.is_valid	3160	2	true				false
+decimal_format.zoned.is_valid	3161	0	true				false
+decimal_format.zoned.is_valid	3161	2	true				false
+decimal_format.zoned.is_valid	3162	0	true				false
+decimal_format.zoned.is_valid	3162	2	true				false
+decimal_format.zoned.is_valid	3163	0	true				false
+decimal_format.zoned.is_valid	3163	2	true				false
+decimal_format.zoned.is_valid	3164	0	true				false
+decimal_format.zoned.is_valid	3164	2	true				false
+decimal_format.zoned.is_valid	3165	0	true				false
+decimal_format.zoned.is_valid	3165	2	true				false
+decimal_format.zoned.is_valid	3166	0	true				false
+decimal_format.zoned.is_valid	3166	2	true				false
+decimal_format.zoned.is_valid	3167	0	true				false
+decimal_format.zoned.is_valid	3167	2	true				false
+decimal_format.zoned.is_valid	3168	0	true				false
+decimal_format.zoned.is_valid	3168	2	true				false
+decimal_format.zoned.is_valid	3169	0	true				false
+decimal_format.zoned.is_valid	3169	2	true				false
+decimal_format.zoned.is_valid	316a	0	true				false
+decimal_format.zoned.is_valid	316a	2	true				false
+decimal_format.zoned.is_valid	316b	0	true				false
+decimal_format.zoned.is_valid	316b	2	true				false
+decimal_format.zoned.is_valid	316c	0	true				false
+decimal_format.zoned.is_valid	316c	2	true				false
+decimal_format.zoned.is_valid	316d	0	true				false
+decimal_format.zoned.is_valid	316d	2	true				false
+decimal_format.zoned.is_valid	316e	0	true				false
+decimal_format.zoned.is_valid	316e	2	true				false
+decimal_format.zoned.is_valid	316f	0	true				false
+decimal_format.zoned.is_valid	316f	2	true				false
+decimal_format.zoned.is_valid	3170	0	true				false
+decimal_format.zoned.is_valid	3170	0	false				false
+decimal_format.zoned.is_valid	3170	1	true				false
+decimal_format.zoned.is_valid	3170	1	false				false
+decimal_format.zoned.is_valid	3170	2	true				true
+decimal_format.zoned.is_valid	3170	2	false				false
+decimal_format.zoned.is_valid	3170	3	true				false
+decimal_format.zoned.is_valid	3170	3	false				false
+decimal_format.zoned.is_valid	3171	0	true				false
+decimal_format.zoned.is_valid	3171	2	true				true
+decimal_format.zoned.is_valid	3172	0	true				false
+decimal_format.zoned.is_valid	3172	2	true				true
+decimal_format.zoned.is_valid	3173	0	true				false
+decimal_format.zoned.is_valid	3173	2	true				true
+decimal_format.zoned.is_valid	3174	0	true				false
+decimal_format.zoned.is_valid	3174	2	true				true
+decimal_format.zoned.is_valid	3175	0	true				false
+decimal_format.zoned.is_valid	3175	2	true				true
+decimal_format.zoned.is_valid	3176	0	true				false
+decimal_format.zoned.is_valid	3176	2	true				true
+decimal_format.zoned.is_valid	3177	0	true				false
+decimal_format.zoned.is_valid	3177	2	true				true
+decimal_format.zoned.is_valid	3178	0	true				false
+decimal_format.zoned.is_valid	3178	2	true				true
+decimal_format.zoned.is_valid	3179	0	true				false
+decimal_format.zoned.is_valid	3179	0	false				false
+decimal_format.zoned.is_valid	3179	1	true				false
+decimal_format.zoned.is_valid	3179	1	false				false
+decimal_format.zoned.is_valid	3179	2	true				true
+decimal_format.zoned.is_valid	3179	2	false				false
+decimal_format.zoned.is_valid	3179	3	true				false
+decimal_format.zoned.is_valid	3179	3	false				false
+decimal_format.zoned.is_valid	317a	0	true				false
+decimal_format.zoned.is_valid	317a	2	true				false
+decimal_format.zoned.is_valid	317b	0	true				false
+decimal_format.zoned.is_valid	317b	0	false				false
+decimal_format.zoned.is_valid	317b	1	true				false
+decimal_format.zoned.is_valid	317b	1	false				false
+decimal_format.zoned.is_valid	317b	2	true				false
+decimal_format.zoned.is_valid	317b	2	false				false
+decimal_format.zoned.is_valid	317b	3	true				true
+decimal_format.zoned.is_valid	317b	3	false				false
+decimal_format.zoned.is_valid	317c	0	true				false
+decimal_format.zoned.is_valid	317c	2	true				false
+decimal_format.zoned.is_valid	317d	0	true				false
+decimal_format.zoned.is_valid	317d	0	false				false
+decimal_format.zoned.is_valid	317d	1	true				false
+decimal_format.zoned.is_valid	317d	1	false				false
+decimal_format.zoned.is_valid	317d	2	true				false
+decimal_format.zoned.is_valid	317d	2	false				false
+decimal_format.zoned.is_valid	317d	3	true				true
+decimal_format.zoned.is_valid	317d	3	false				false
+decimal_format.zoned.is_valid	317e	0	true				false
+decimal_format.zoned.is_valid	317e	2	true				false
+decimal_format.zoned.is_valid	317f	0	true				false
+decimal_format.zoned.is_valid	317f	2	true				false
+decimal_format.zoned.is_valid	3180	0	true				false
+decimal_format.zoned.is_valid	3180	2	true				false
+decimal_format.zoned.is_valid	3181	0	true				false
+decimal_format.zoned.is_valid	3181	2	true				false
+decimal_format.zoned.is_valid	3182	0	true				false
+decimal_format.zoned.is_valid	3182	2	true				false
+decimal_format.zoned.is_valid	3183	0	true				false
+decimal_format.zoned.is_valid	3183	2	true				false
+decimal_format.zoned.is_valid	3184	0	true				false
+decimal_format.zoned.is_valid	3184	2	true				false
+decimal_format.zoned.is_valid	3185	0	true				false
+decimal_format.zoned.is_valid	3185	2	true				false
+decimal_format.zoned.is_valid	3186	0	true				false
+decimal_format.zoned.is_valid	3186	2	true				false
+decimal_format.zoned.is_valid	3187	0	true				false
+decimal_format.zoned.is_valid	3187	2	true				false
+decimal_format.zoned.is_valid	3188	0	true				false
+decimal_format.zoned.is_valid	3188	2	true				false
+decimal_format.zoned.is_valid	3189	0	true				false
+decimal_format.zoned.is_valid	3189	2	true				false
+decimal_format.zoned.is_valid	318a	0	true				false
+decimal_format.zoned.is_valid	318a	2	true				false
+decimal_format.zoned.is_valid	318b	0	true				false
+decimal_format.zoned.is_valid	318b	2	true				false
+decimal_format.zoned.is_valid	318c	0	true				false
+decimal_format.zoned.is_valid	318c	2	true				false
+decimal_format.zoned.is_valid	318d	0	true				false
+decimal_format.zoned.is_valid	318d	2	true				false
+decimal_format.zoned.is_valid	318e	0	true				false
+decimal_format.zoned.is_valid	318e	2	true				false
+decimal_format.zoned.is_valid	318f	0	true				false
+decimal_format.zoned.is_valid	318f	2	true				false
+decimal_format.zoned.is_valid	3190	0	true				false
+decimal_format.zoned.is_valid	3190	2	true				false
+decimal_format.zoned.is_valid	3191	0	true				false
+decimal_format.zoned.is_valid	3191	2	true				false
+decimal_format.zoned.is_valid	3192	0	true				false
+decimal_format.zoned.is_valid	3192	2	true				false
+decimal_format.zoned.is_valid	3193	0	true				false
+decimal_format.zoned.is_valid	3193	2	true				false
+decimal_format.zoned.is_valid	3194	0	true				false
+decimal_format.zoned.is_valid	3194	2	true				false
+decimal_format.zoned.is_valid	3195	0	true				false
+decimal_format.zoned.is_valid	3195	2	true				false
+decimal_format.zoned.is_valid	3196	0	true				false
+decimal_format.zoned.is_valid	3196	2	true				false
+decimal_format.zoned.is_valid	3197	0	true				false
+decimal_format.zoned.is_valid	3197	2	true				false
+decimal_format.zoned.is_valid	3198	0	true				false
+decimal_format.zoned.is_valid	3198	2	true				false
+decimal_format.zoned.is_valid	3199	0	true				false
+decimal_format.zoned.is_valid	3199	2	true				false
+decimal_format.zoned.is_valid	319a	0	true				false
+decimal_format.zoned.is_valid	319a	2	true				false
+decimal_format.zoned.is_valid	319b	0	true				false
+decimal_format.zoned.is_valid	319b	2	true				false
+decimal_format.zoned.is_valid	319c	0	true				false
+decimal_format.zoned.is_valid	319c	2	true				false
+decimal_format.zoned.is_valid	319d	0	true				false
+decimal_format.zoned.is_valid	319d	2	true				false
+decimal_format.zoned.is_valid	319e	0	true				false
+decimal_format.zoned.is_valid	319e	2	true				false
+decimal_format.zoned.is_valid	319f	0	true				false
+decimal_format.zoned.is_valid	319f	2	true				false
+decimal_format.zoned.is_valid	31a0	0	true				false
+decimal_format.zoned.is_valid	31a0	2	true				false
+decimal_format.zoned.is_valid	31a1	0	true				false
+decimal_format.zoned.is_valid	31a1	2	true				false
+decimal_format.zoned.is_valid	31a2	0	true				false
+decimal_format.zoned.is_valid	31a2	2	true				false
+decimal_format.zoned.is_valid	31a3	0	true				false
+decimal_format.zoned.is_valid	31a3	2	true				false
+decimal_format.zoned.is_valid	31a4	0	true				false
+decimal_format.zoned.is_valid	31a4	2	true				false
+decimal_format.zoned.is_valid	31a5	0	true				false
+decimal_format.zoned.is_valid	31a5	0	false				false
+decimal_format.zoned.is_valid	31a5	1	true				false
+decimal_format.zoned.is_valid	31a5	1	false				false
+decimal_format.zoned.is_valid	31a5	2	true				false
+decimal_format.zoned.is_valid	31a5	2	false				false
+decimal_format.zoned.is_valid	31a5	3	true				false
+decimal_format.zoned.is_valid	31a5	3	false				false
+decimal_format.zoned.is_valid	31a6	0	true				false
+decimal_format.zoned.is_valid	31a6	2	true				false
+decimal_format.zoned.is_valid	31a7	0	true				false
+decimal_format.zoned.is_valid	31a7	2	true				false
+decimal_format.zoned.is_valid	31a8	0	true				false
+decimal_format.zoned.is_valid	31a8	2	true				false
+decimal_format.zoned.is_valid	31a9	0	true				false
+decimal_format.zoned.is_valid	31a9	2	true				false
+decimal_format.zoned.is_valid	31aa	0	true				false
+decimal_format.zoned.is_valid	31aa	2	true				false
+decimal_format.zoned.is_valid	31ab	0	true				false
+decimal_format.zoned.is_valid	31ab	2	true				false
+decimal_format.zoned.is_valid	31ac	0	true				false
+decimal_format.zoned.is_valid	31ac	2	true				false
+decimal_format.zoned.is_valid	31ad	0	true				false
+decimal_format.zoned.is_valid	31ad	2	true				false
+decimal_format.zoned.is_valid	31ae	0	true				false
+decimal_format.zoned.is_valid	31ae	2	true				false
+decimal_format.zoned.is_valid	31af	0	true				false
+decimal_format.zoned.is_valid	31af	2	true				false
+decimal_format.zoned.is_valid	31b0	0	true				false
+decimal_format.zoned.is_valid	31b0	2	true				false
+decimal_format.zoned.is_valid	31b1	0	true				false
+decimal_format.zoned.is_valid	31b1	2	true				false
+decimal_format.zoned.is_valid	31b2	0	true				false
+decimal_format.zoned.is_valid	31b2	2	true				false
+decimal_format.zoned.is_valid	31b3	0	true				false
+decimal_format.zoned.is_valid	31b3	2	true				false
+decimal_format.zoned.is_valid	31b4	0	true				false
+decimal_format.zoned.is_valid	31b4	2	true				false
+decimal_format.zoned.is_valid	31b5	0	true				false
+decimal_format.zoned.is_valid	31b5	0	false				false
+decimal_format.zoned.is_valid	31b5	1	true				false
+decimal_format.zoned.is_valid	31b5	1	false				false
+decimal_format.zoned.is_valid	31b5	2	true				false
+decimal_format.zoned.is_valid	31b5	2	false				false
+decimal_format.zoned.is_valid	31b5	3	true				false
+decimal_format.zoned.is_valid	31b5	3	false				false
+decimal_format.zoned.is_valid	31b6	0	true				false
+decimal_format.zoned.is_valid	31b6	2	true				false
+decimal_format.zoned.is_valid	31b7	0	true				false
+decimal_format.zoned.is_valid	31b7	2	true				false
+decimal_format.zoned.is_valid	31b8	0	true				false
+decimal_format.zoned.is_valid	31b8	2	true				false
+decimal_format.zoned.is_valid	31b9	0	true				false
+decimal_format.zoned.is_valid	31b9	2	true				false
+decimal_format.zoned.is_valid	31ba	0	true				false
+decimal_format.zoned.is_valid	31ba	2	true				false
+decimal_format.zoned.is_valid	31bb	0	true				false
+decimal_format.zoned.is_valid	31bb	2	true				false
+decimal_format.zoned.is_valid	31bc	0	true				false
+decimal_format.zoned.is_valid	31bc	2	true				false
+decimal_format.zoned.is_valid	31bd	0	true				false
+decimal_format.zoned.is_valid	31bd	2	true				false
+decimal_format.zoned.is_valid	31be	0	true				false
+decimal_format.zoned.is_valid	31be	2	true				false
+decimal_format.zoned.is_valid	31bf	0	true				false
+decimal_format.zoned.is_valid	31bf	2	true				false
+decimal_format.zoned.is_valid	31c0	0	true				false
+decimal_format.zoned.is_valid	31c0	0	false				false
+decimal_format.zoned.is_valid	31c0	1	true				false
+decimal_format.zoned.is_valid	31c0	1	false				false
+decimal_format.zoned.is_valid	31c0	2	true				false
+decimal_format.zoned.is_valid	31c0	2	false				false
+decimal_format.zoned.is_valid	31c0	3	true				false
+decimal_format.zoned.is_valid	31c0	3	false				false
+decimal_format.zoned.is_valid	31c1	0	true				false
+decimal_format.zoned.is_valid	31c1	2	true				false
+decimal_format.zoned.is_valid	31c2	0	true				false
+decimal_format.zoned.is_valid	31c2	2	true				false
+decimal_format.zoned.is_valid	31c3	0	true				false
+decimal_format.zoned.is_valid	31c3	2	true				false
+decimal_format.zoned.is_valid	31c4	0	true				false
+decimal_format.zoned.is_valid	31c4	2	true				false
+decimal_format.zoned.is_valid	31c5	0	true				false
+decimal_format.zoned.is_valid	31c5	2	true				false
+decimal_format.zoned.is_valid	31c6	0	true				false
+decimal_format.zoned.is_valid	31c6	2	true				false
+decimal_format.zoned.is_valid	31c7	0	true				false
+decimal_format.zoned.is_valid	31c7	2	true				false
+decimal_format.zoned.is_valid	31c8	0	true				false
+decimal_format.zoned.is_valid	31c8	2	true				false
+decimal_format.zoned.is_valid	31c9	0	true				false
+decimal_format.zoned.is_valid	31c9	0	false				false
+decimal_format.zoned.is_valid	31c9	1	true				false
+decimal_format.zoned.is_valid	31c9	1	false				false
+decimal_format.zoned.is_valid	31c9	2	true				false
+decimal_format.zoned.is_valid	31c9	2	false				false
+decimal_format.zoned.is_valid	31c9	3	true				false
+decimal_format.zoned.is_valid	31c9	3	false				false
+decimal_format.zoned.is_valid	31ca	0	true				false
+decimal_format.zoned.is_valid	31ca	0	false				false
+decimal_format.zoned.is_valid	31ca	1	true				false
+decimal_format.zoned.is_valid	31ca	1	false				false
+decimal_format.zoned.is_valid	31ca	2	true				false
+decimal_format.zoned.is_valid	31ca	2	false				false
+decimal_format.zoned.is_valid	31ca	3	true				false
+decimal_format.zoned.is_valid	31ca	3	false				false
+decimal_format.zoned.is_valid	31cb	0	true				false
+decimal_format.zoned.is_valid	31cb	2	true				false
+decimal_format.zoned.is_valid	31cc	0	true				false
+decimal_format.zoned.is_valid	31cc	2	true				false
+decimal_format.zoned.is_valid	31cd	0	true				false
+decimal_format.zoned.is_valid	31cd	2	true				false
+decimal_format.zoned.is_valid	31ce	0	true				false
+decimal_format.zoned.is_valid	31ce	2	true				false
+decimal_format.zoned.is_valid	31cf	0	true				false
+decimal_format.zoned.is_valid	31cf	2	true				false
+decimal_format.zoned.is_valid	31d0	0	true				false
+decimal_format.zoned.is_valid	31d0	0	false				false
+decimal_format.zoned.is_valid	31d0	1	true				false
+decimal_format.zoned.is_valid	31d0	1	false				false
+decimal_format.zoned.is_valid	31d0	2	true				false
+decimal_format.zoned.is_valid	31d0	2	false				false
+decimal_format.zoned.is_valid	31d0	3	true				false
+decimal_format.zoned.is_valid	31d0	3	false				false
+decimal_format.zoned.is_valid	31d1	0	true				false
+decimal_format.zoned.is_valid	31d1	2	true				false
+decimal_format.zoned.is_valid	31d2	0	true				false
+decimal_format.zoned.is_valid	31d2	2	true				false
+decimal_format.zoned.is_valid	31d3	0	true				false
+decimal_format.zoned.is_valid	31d3	2	true				false
+decimal_format.zoned.is_valid	31d4	0	true				false
+decimal_format.zoned.is_valid	31d4	2	true				false
+decimal_format.zoned.is_valid	31d5	0	true				false
+decimal_format.zoned.is_valid	31d5	2	true				false
+decimal_format.zoned.is_valid	31d6	0	true				false
+decimal_format.zoned.is_valid	31d6	2	true				false
+decimal_format.zoned.is_valid	31d7	0	true				false
+decimal_format.zoned.is_valid	31d7	2	true				false
+decimal_format.zoned.is_valid	31d8	0	true				false
+decimal_format.zoned.is_valid	31d8	2	true				false
+decimal_format.zoned.is_valid	31d9	0	true				false
+decimal_format.zoned.is_valid	31d9	0	false				false
+decimal_format.zoned.is_valid	31d9	1	true				false
+decimal_format.zoned.is_valid	31d9	1	false				false
+decimal_format.zoned.is_valid	31d9	2	true				false
+decimal_format.zoned.is_valid	31d9	2	false				false
+decimal_format.zoned.is_valid	31d9	3	true				false
+decimal_format.zoned.is_valid	31d9	3	false				false
+decimal_format.zoned.is_valid	31da	0	true				false
+decimal_format.zoned.is_valid	31da	2	true				false
+decimal_format.zoned.is_valid	31db	0	true				false
+decimal_format.zoned.is_valid	31db	2	true				false
+decimal_format.zoned.is_valid	31dc	0	true				false
+decimal_format.zoned.is_valid	31dc	2	true				false
+decimal_format.zoned.is_valid	31dd	0	true				false
+decimal_format.zoned.is_valid	31dd	2	true				false
+decimal_format.zoned.is_valid	31de	0	true				false
+decimal_format.zoned.is_valid	31de	2	true				false
+decimal_format.zoned.is_valid	31df	0	true				false
+decimal_format.zoned.is_valid	31df	2	true				false
+decimal_format.zoned.is_valid	31e0	0	true				false
+decimal_format.zoned.is_valid	31e0	2	true				false
+decimal_format.zoned.is_valid	31e1	0	true				false
+decimal_format.zoned.is_valid	31e1	2	true				false
+decimal_format.zoned.is_valid	31e2	0	true				false
+decimal_format.zoned.is_valid	31e2	2	true				false
+decimal_format.zoned.is_valid	31e3	0	true				false
+decimal_format.zoned.is_valid	31e3	2	true				false
+decimal_format.zoned.is_valid	31e4	0	true				false
+decimal_format.zoned.is_valid	31e4	2	true				false
+decimal_format.zoned.is_valid	31e5	0	true				false
+decimal_format.zoned.is_valid	31e5	0	false				false
+decimal_format.zoned.is_valid	31e5	1	true				false
+decimal_format.zoned.is_valid	31e5	1	false				false
+decimal_format.zoned.is_valid	31e5	2	true				false
+decimal_format.zoned.is_valid	31e5	2	false				false
+decimal_format.zoned.is_valid	31e5	3	true				false
+decimal_format.zoned.is_valid	31e5	3	false				false
+decimal_format.zoned.is_valid	31e6	0	true				false
+decimal_format.zoned.is_valid	31e6	2	true				false
+decimal_format.zoned.is_valid	31e7	0	true				false
+decimal_format.zoned.is_valid	31e7	2	true				false
+decimal_format.zoned.is_valid	31e8	0	true				false
+decimal_format.zoned.is_valid	31e8	2	true				false
+decimal_format.zoned.is_valid	31e9	0	true				false
+decimal_format.zoned.is_valid	31e9	2	true				false
+decimal_format.zoned.is_valid	31ea	0	true				false
+decimal_format.zoned.is_valid	31ea	2	true				false
+decimal_format.zoned.is_valid	31eb	0	true				false
+decimal_format.zoned.is_valid	31eb	2	true				false
+decimal_format.zoned.is_valid	31ec	0	true				false
+decimal_format.zoned.is_valid	31ec	2	true				false
+decimal_format.zoned.is_valid	31ed	0	true				false
+decimal_format.zoned.is_valid	31ed	2	true				false
+decimal_format.zoned.is_valid	31ee	0	true				false
+decimal_format.zoned.is_valid	31ee	2	true				false
+decimal_format.zoned.is_valid	31ef	0	true				false
+decimal_format.zoned.is_valid	31ef	2	true				false
+decimal_format.zoned.is_valid	31f0	0	true				false
+decimal_format.zoned.is_valid	31f0	0	false				false
+decimal_format.zoned.is_valid	31f0	1	true				false
+decimal_format.zoned.is_valid	31f0	1	false				false
+decimal_format.zoned.is_valid	31f0	2	true				false
+decimal_format.zoned.is_valid	31f0	2	false				false
+decimal_format.zoned.is_valid	31f0	3	true				false
+decimal_format.zoned.is_valid	31f0	3	false				false
+decimal_format.zoned.is_valid	31f1	0	true				false
+decimal_format.zoned.is_valid	31f1	2	true				false
+decimal_format.zoned.is_valid	31f2	0	true				false
+decimal_format.zoned.is_valid	31f2	2	true				false
+decimal_format.zoned.is_valid	31f3	0	true				false
+decimal_format.zoned.is_valid	31f3	2	true				false
+decimal_format.zoned.is_valid	31f4	0	true				false
+decimal_format.zoned.is_valid	31f4	2	true				false
+decimal_format.zoned.is_valid	31f5	0	true				false
+decimal_format.zoned.is_valid	31f5	2	true				false
+decimal_format.zoned.is_valid	31f6	0	true				false
+decimal_format.zoned.is_valid	31f6	2	true				false
+decimal_format.zoned.is_valid	31f7	0	true				false
+decimal_format.zoned.is_valid	31f7	2	true				false
+decimal_format.zoned.is_valid	31f8	0	true				false
+decimal_format.zoned.is_valid	31f8	2	true				false
+decimal_format.zoned.is_valid	31f9	0	true				false
+decimal_format.zoned.is_valid	31f9	0	false				false
+decimal_format.zoned.is_valid	31f9	1	true				false
+decimal_format.zoned.is_valid	31f9	1	false				false
+decimal_format.zoned.is_valid	31f9	2	true				false
+decimal_format.zoned.is_valid	31f9	2	false				false
+decimal_format.zoned.is_valid	31f9	3	true				false
+decimal_format.zoned.is_valid	31f9	3	false				false
+decimal_format.zoned.is_valid	31fa	0	true				false
+decimal_format.zoned.is_valid	31fa	2	true				false
+decimal_format.zoned.is_valid	31fb	0	true				false
+decimal_format.zoned.is_valid	31fb	2	true				false
+decimal_format.zoned.is_valid	31fc	0	true				false
+decimal_format.zoned.is_valid	31fc	2	true				false
+decimal_format.zoned.is_valid	31fd	0	true				false
+decimal_format.zoned.is_valid	31fd	2	true				false
+decimal_format.zoned.is_valid	31fe	0	true				false
+decimal_format.zoned.is_valid	31fe	2	true				false
+decimal_format.zoned.is_valid	31ff	0	true				false
+decimal_format.zoned.is_valid	31ff	2	true				false
+decimal_format.zoned.decode	f5f2f8f5f1f2f8f4f3f4f7f7f5f6f9d8	0	true				-5285128434775698
+decimal_format.zoned.decode	f5f2f8f5f1f2f8f4f3f4f7f7f5f6f9d8	1	true				-5285128434775698
+decimal_format.zoned.decode	f5f2f8f5f1f2f8f4f3f4f7f7f5f6f9d8	1	false				!PARSE
+decimal_format.zoned.decode	3531363432333037373635383939393750	1	true				!PARSE
+decimal_format.zoned.decode	3531363432333037373635383939393750	3	true				-51642307765899977
+decimal_format.zoned.decode	3531363432333037373635383939393750	3	false				!PARSE
+decimal_format.zoned.decode	32303030383435	1	true				!PARSE
+decimal_format.zoned.decode	32303030383435	2	true				2000845
+decimal_format.zoned.decode	32303030383435	2	false				2000845
+decimal_format.zoned.decode	303236313133323438383733393044	2	true				!PARSE
+decimal_format.zoned.decode	303236313133323438383733393044	3	true				26113248873904
+decimal_format.zoned.decode	303236313133323438383733393044	3	false				!PARSE
+decimal_format.zoned.decode	34317d	0	true				!PARSE
+decimal_format.zoned.decode	34317d	3	true				-410
+decimal_format.zoned.decode	34317d	3	false				!PARSE
+decimal_format.zoned.decode	f5f3d2	0	true				-532
+decimal_format.zoned.decode	f5f3d2	0	false				!PARSE
+decimal_format.zoned.decode	d5	2	true				!PARSE
+decimal_format.zoned.decode	d5	0	true				-5
+decimal_format.zoned.decode	d5	0	false				!PARSE
+decimal_format.zoned.decode	393830313535353832343734323072	1	true				!PARSE
+decimal_format.zoned.decode	393830313535353832343734323072	2	true				-980155582474202
+decimal_format.zoned.decode	393830313535353832343734323072	2	false				!PARSE
+decimal_format.zoned.decode	313934383438313436	1	true				!PARSE
+decimal_format.zoned.decode	313934383438313436	2	true				194848146
+decimal_format.zoned.decode	313934383438313436	2	false				194848146
+decimal_format.zoned.decode	36343641	0	true				!PARSE
+decimal_format.zoned.decode	36343641	3	true				6461
+decimal_format.zoned.decode	36343641	3	false				!PARSE
+decimal_format.zoned.decode	32313730363136373539333538304b	0	true				!PARSE
+decimal_format.zoned.decode	32313730363136373539333538304b	3	true				-217061675935802
+decimal_format.zoned.decode	32313730363136373539333538304b	3	false				!PARSE
+decimal_format.zoned.decode	f6f5d0	3	true				!PARSE
+decimal_format.zoned.decode	f6f5d0	1	true				-650
+decimal_format.zoned.decode	f6f5d0	1	false				!PARSE
+decimal_format.zoned.decode	f3f2f2f1f3d3	3	true				!PARSE
+decimal_format.zoned.decode	f3f2f2f1f3d3	0	true				-322133
+decimal_format.zoned.decode	f3f2f2f1f3d3	0	false				!PARSE
+decimal_format.zoned.decode	f0f8f2f7f7f9f9f1f9d7	3	true				!PARSE
+decimal_format.zoned.decode	f0f8f2f7f7f9f9f1f9d7	1	true				-827799197
+decimal_format.zoned.decode	f0f8f2f7f7f9f9f1f9d7	1	false				!PARSE
+decimal_format.zoned.decode	f2f6f8f0f1f8f3f2	0	true				26801832
+decimal_format.zoned.decode	f2f6f8f0f1f8f3f2	0	false				26801832
+decimal_format.zoned.decode	f1f0f3f3f3f1f4f5f7f9f7f4f0f6	2	true				!PARSE
+decimal_format.zoned.decode	f1f0f3f3f3f1f4f5f7f9f7f4f0f6	1	true				10333145797406
+decimal_format.zoned.decode	f1f0f3f3f3f1f4f5f7f9f7f4f0f6	1	false				10333145797406
+decimal_format.zoned.decode	f8f3f6f5f2f6f2f3f3f9f7f2f3d5	1	true				-83652623397235
+decimal_format.zoned.decode	f8f3f6f5f2f6f2f3f3f9f7f2f3d5	1	false				!PARSE
+decimal_format.zoned.decode	f1f4f5f9f5f0f8f8f0	2	true				!PARSE
+decimal_format.zoned.decode	f1f4f5f9f5f0f8f8f0	0	true				145950880
+decimal_format.zoned.decode	f1f4f5f9f5f0f8f8f0	0	false				145950880
+decimal_format.zoned.decode	f5f8f5f1f0f1	2	true				!PARSE
+decimal_format.zoned.decode	f5f8f5f1f0f1	1	true				585101
+decimal_format.zoned.decode	f5f8f5f1f0f1	1	false				585101
+decimal_format.zoned.decode	393830343734303830343232373677	3	true				!PARSE
+decimal_format.zoned.decode	393830343734303830343232373677	2	true				-980474080422767
+decimal_format.zoned.decode	393830343734303830343232373677	2	false				!PARSE
+decimal_format.zoned.decode	353633333032333931343637353435333932	0	true				!PARSE
+decimal_format.zoned.decode	353633333032333931343637353435333932	2	true				563302391467545392
+decimal_format.zoned.decode	353633333032333931343637353435333932	2	false				563302391467545392
+decimal_format.zoned.decode	3230353335383230393536	0	true				!PARSE
+decimal_format.zoned.decode	3230353335383230393536	2	true				20535820956
+decimal_format.zoned.decode	3230353335383230393536	2	false				20535820956
+decimal_format.zoned.decode	f3f5f8f6f0f4f3f5f6f4f0	2	true				!PARSE
+decimal_format.zoned.decode	f3f5f8f6f0f4f3f5f6f4f0	0	true				35860435640
+decimal_format.zoned.decode	f3f5f8f6f0f4f3f5f6f4f0	0	false				35860435640
+decimal_format.zoned.decode	39343633363139323435383430323131337b	0	true				!PARSE
+decimal_format.zoned.decode	39343633363139323435383430323131337b	3	true				946361924584021130
+decimal_format.zoned.decode	39343633363139323435383430323131337b	3	false				!PARSE
+decimal_format.zoned.decode	383937303536	3	true				!PARSE
+decimal_format.zoned.decode	383937303536	2	true				897056
+decimal_format.zoned.decode	383937303536	2	false				897056
+decimal_format.zoned.decode	f3f4f1f5f5c7	0	true				341557
+decimal_format.zoned.decode	f3f4f1f5f5c7	0	false				!PARSE
+decimal_format.zoned.decode	f1f8f3f8f8f1f0f7d4	0	true				-183881074
+decimal_format.zoned.decode	f1f8f3f8f8f1f0f7d4	1	true				-183881074
+decimal_format.zoned.decode	f1f8f3f8f8f1f0f7d4	1	false				!PARSE
+decimal_format.zoned.decode	f1f0f9f8f4f4f5f4f0f4f3f0f4f9d8	0	true				-109844540430498
+decimal_format.zoned.decode	f1f0f9f8f4f4f5f4f0f4f3f0f4f9d8	0	false				!PARSE
+decimal_format.zoned.decode	f1c9	2	true				!PARSE
+decimal_format.zoned.decode	f1c9	0	true				19
+decimal_format.zoned.decode	f1c9	0	false				!PARSE
+decimal_format.zoned.decode	f7f9f0f1f7f3d5	0	true				-7901735
+decimal_format.zoned.decode	f7f9f0f1f7f3d5	1	true				-7901735
+decimal_format.zoned.decode	f7f9f0f1f7f3d5	1	false				!PARSE
+decimal_format.zoned.decode	3531333234383432313131333937373143	1	true				!PARSE
+decimal_format.zoned.decode	3531333234383432313131333937373143	3	true				51324842111397713
+decimal_format.zoned.decode	3531333234383432313131333937373143	3	false				!PARSE
+decimal_format.zoned.decode	f6f2f2f9f0f7f2f7f8f1f9d3	2	true				!PARSE
+decimal_format.zoned.decode	f6f2f2f9f0f7f2f7f8f1f9d3	0	true				-622907278193
+decimal_format.zoned.decode	f6f2f2f9f0f7f2f7f8f1f9d3	0	false				!PARSE
+decimal_format.zoned.decode	37353276	1	true				!PARSE
+decimal_format.zoned.decode	37353276	2	true				-7526
+decimal_format.zoned.decode	37353276	2	false				!PARSE
+decimal_format.zoned.decode	f1f8f7f0f5f8f0f2f5f3f6f5f8f4d5	1	true				-187058025365845
+decimal_format.zoned.decode	f1f8f7f0f5f8f0f2f5f3f6f5f8f4d5	1	false				!PARSE
+decimal_format.zoned.decode	f6f0f8f7f6f8f6f3f5f6f8f9	0	true				608768635689
+decimal_format.zoned.decode	f6f0f8f7f6f8f6f3f5f6f8f9	1	true				608768635689
+decimal_format.zoned.decode	f6f0f8f7f6f8f6f3f5f6f8f9	1	false				608768635689
+decimal_format.zoned.decode	323037323130313835323832	3	true				!PARSE
+decimal_format.zoned.decode	323037323130313835323832	2	true				207210185282
+decimal_format.zoned.decode	323037323130313835323832	2	false				207210185282
+decimal_format.zoned.decode	313939393234393333	3	true				!PARSE
+decimal_format.zoned.decode	313939393234393333	2	true				199924933
+decimal_format.zoned.decode	313939393234393333	2	false				199924933
+decimal_format.zoned.decode	f3c8	2	true				!PARSE
+decimal_format.zoned.decode	f3c8	1	true				38
+decimal_format.zoned.decode	f3c8	1	false				!PARSE
+decimal_format.zoned.decode	f8f6f0f2f1f7f1f5f4f7f9f2f3	0	true				8602171547923
+decimal_format.zoned.decode	f8f6f0f2f1f7f1f5f4f7f9f2f3	1	true				8602171547923
+decimal_format.zoned.decode	f8f6f0f2f1f7f1f5f4f7f9f2f3	1	false				8602171547923
+decimal_format.zoned.decode	f7f8f1f2f0f6d1	0	true				-7812061
+decimal_format.zoned.decode	f7f8f1f2f0f6d1	0	false				!PARSE
+decimal_format.zoned.decode	f5f1f5f6f9f7f2f3f9f1f6f5f7d6	0	true				-51569723916576
+decimal_format.zoned.decode	f5f1f5f6f9f7f2f3f9f1f6f5f7d6	0	false				!PARSE
+decimal_format.zoned.decode	f8f2f2f2f3f3f6	2	true				!PARSE
+decimal_format.zoned.decode	f8f2f2f2f3f3f6	1	true				8222336
+decimal_format.zoned.decode	f8f2f2f2f3f3f6	1	false				8222336
+decimal_format.zoned.decode	f3f2f8f5f7f4f8f3f0f0f0f1f6f7f9f6c0	3	true				!PARSE
+decimal_format.zoned.decode	f3f2f8f5f7f4f8f3f0f0f0f1f6f7f9f6c0	1	true				32857483000167960
+decimal_format.zoned.decode	f3f2f8f5f7f4f8f3f0f0f0f1f6f7f9f6c0	1	false				!PARSE
+decimal_format.zoned.decode	f3f7f7f9f3f5f6f1f6f6f0f4f5c7	1	true				37793561660457
+decimal_format.zoned.decode	f3f7f7f9f3f5f6f1f6f6f0f4f5c7	1	false				!PARSE
+decimal_format.zoned.decode	f4f0f7f0f5f9f9f2f6f4c9	1	true				40705992649
+decimal_format.zoned.decode	f4f0f7f0f5f9f9f2f6f4c9	0	true				40705992649
+decimal_format.zoned.decode	f4f0f7f0f5f9f9f2f6f4c9	0	false				!PARSE
+decimal_format.zoned.decode	f5f3f8c5	3	true				!PARSE
+decimal_format.zoned.decode	f5f3f8c5	0	true				5385
+decimal_format.zoned.decode	f5f3f8c5	0	false				!PARSE
+decimal_format.zoned.decode	f9f5f5f3f0f4f2f5f0f6f0f3f6d9	3	true				!PARSE
+decimal_format.zoned.decode	f9f5f5f3f0f4f2f5f0f6f0f3f6d9	1	true				-95530425060369
+decimal_format.zoned.decode	f9f5f5f3f0f4f2f5f0f6f0f3f6d9	1	false				!PARSE
+decimal_format.zoned.decode	f2f2f2f3f6f6f0f0f8f4f3f4f1f4f3f0f7d4	0	true				-222366008434143074
+decimal_format.zoned.decode	f2f2f2f3f6f6f0f0f8f4f3f4f1f4f3f0f7d4	0	false				!PARSE
+decimal_format.zoned.decode	f7f1f0f9f3f3f2f9f0f5f7f7f5f5f1f4f0	2	true				!PARSE
+decimal_format.zoned.decode	f7f1f0f9f3f3f2f9f0f5f7f7f5f5f1f4f0	0	true				71093329057755140
+decimal_format.zoned.decode	f7f1f0f9f3f3f2f9f0f5f7f7f5f5f1f4f0	0	false				71093329057755140
+decimal_format.zoned.decode	F1F2D3	0	true				!PROTOCOL
+decimal_format.zoned.decode	f1 f2 d3	0	true				!PROTOCOL
+decimal_format.zoned.decode	31 32 33	0	true				!PROTOCOL

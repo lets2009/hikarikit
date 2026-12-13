@@ -1,0 +1,161 @@
+# 階層・ツリー（docs/hierarchy-design.md）の正解表。親子の表の診断。表は `子|親|…`（親が空なら根。3 列目以降は関数による）。
+# check の結果は 種類|id|詳細（DUPLICATE=同じ id が複数行・ORPHAN=親が表に無い・CYCLE=循環に含まれる）。同じ id が複数行ある表は最初の行を採る。
+# has_cycle・cycle_members・check は重複や循環があっても答える。ほかの関数は重複・循環があれば !INVALID。
+# tools/gen_hierarchy_vectors.py で生成（手本は tools/hierarchy_ref.py）。手で編集しない。
+fn	a	b	c	d	e	expected
+tree.tree.check	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社					
+tree.tree.has_cycle	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社					false
+tree.tree.cycle_members	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社					
+tree.tree.roots	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社					本社
+tree.tree.orphans	本社|;営業本部|本社;開発本部|本社;東京支店|営業本部;大阪支店|営業本部;第一開発部|開発本部;第二開発部|開発本部;総務部|本社					
+tree.tree.check	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部					
+tree.tree.has_cycle	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部					false
+tree.tree.cycle_members	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部					
+tree.tree.roots	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部					H
+tree.tree.orphans	H||本社;S|H|営業本部;D|H|開発本部;S1|S|東京支店;S2|S|大阪支店;D1|D|第一開発部					
+tree.tree.check	e|b;b|a;a|;d|b;c|a;f|c;g|					
+tree.tree.has_cycle	e|b;b|a;a|;d|b;c|a;f|c;g|					false
+tree.tree.cycle_members	e|b;b|a;a|;d|b;c|a;f|c;g|					
+tree.tree.roots	e|b;b|a;a|;d|b;c|a;f|c;g|					a|g
+tree.tree.orphans	e|b;b|a;a|;d|b;c|a;f|c;g|					
+tree.tree.check	a|;b|a;x|;y|x;z|y;c|a					
+tree.tree.has_cycle	a|;b|a;x|;y|x;z|y;c|a					false
+tree.tree.cycle_members	a|;b|a;x|;y|x;z|y;c|a					
+tree.tree.roots	a|;b|a;x|;y|x;z|y;c|a					a|x
+tree.tree.orphans	a|;b|a;x|;y|x;z|y;c|a					
+tree.tree.check	a|					
+tree.tree.has_cycle	a|					false
+tree.tree.cycle_members	a|					
+tree.tree.roots	a|					a
+tree.tree.orphans	a|					
+tree.tree.check	a|;b|a;c|b;d|c					
+tree.tree.has_cycle	a|;b|a;c|b;d|c					false
+tree.tree.cycle_members	a|;b|a;c|b;d|c					
+tree.tree.roots	a|;b|a;c|b;d|c					a
+tree.tree.orphans	a|;b|a;c|b;d|c					
+tree.tree.check	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r					
+tree.tree.has_cycle	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r					false
+tree.tree.cycle_members	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r					
+tree.tree.roots	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r					r
+tree.tree.orphans	r|;k1|r;k2|r;k3|r;k4|r;k5|r;k6|r;k7|r					
+tree.tree.check	a|;b|a;c|zzz;d|c					ORPHAN|c|zzz
+tree.tree.has_cycle	a|;b|a;c|zzz;d|c					false
+tree.tree.cycle_members	a|;b|a;c|zzz;d|c					
+tree.tree.roots	a|;b|a;c|zzz;d|c					a|c
+tree.tree.orphans	a|;b|a;c|zzz;d|c					c
+tree.tree.check	a|;b|a;b|a;c|b					DUPLICATE|b|2
+tree.tree.has_cycle	a|;b|a;b|a;c|b					false
+tree.tree.cycle_members	a|;b|a;b|a;c|b					
+tree.tree.roots	a|;b|a;b|a;c|b					!INVALID
+tree.tree.orphans	a|;b|a;b|a;c|b					!INVALID
+tree.tree.check	a|;b|a;b|;c|b					DUPLICATE|b|2
+tree.tree.has_cycle	a|;b|a;b|;c|b					false
+tree.tree.cycle_members	a|;b|a;b|;c|b					
+tree.tree.roots	a|;b|a;b|;c|b					!INVALID
+tree.tree.orphans	a|;b|a;b|;c|b					!INVALID
+tree.tree.check	a|b;b|a;c|					CYCLE|a|;CYCLE|b|
+tree.tree.has_cycle	a|b;b|a;c|					true
+tree.tree.cycle_members	a|b;b|a;c|					a|b
+tree.tree.roots	a|b;b|a;c|					!INVALID
+tree.tree.orphans	a|b;b|a;c|					!INVALID
+tree.tree.check	r|;a|c;b|a;c|b;d|c					CYCLE|a|;CYCLE|b|;CYCLE|c|
+tree.tree.has_cycle	r|;a|c;b|a;c|b;d|c					true
+tree.tree.cycle_members	r|;a|c;b|a;c|b;d|c					a|b|c
+tree.tree.roots	r|;a|c;b|a;c|b;d|c					!INVALID
+tree.tree.orphans	r|;a|c;b|a;c|b;d|c					!INVALID
+tree.tree.check	a|a;b|					CYCLE|a|
+tree.tree.has_cycle	a|a;b|					true
+tree.tree.cycle_members	a|a;b|					a
+tree.tree.roots	a|a;b|					!INVALID
+tree.tree.orphans	a|a;b|					!INVALID
+tree.tree.check	r|;a|b;b|a;x|r					CYCLE|a|;CYCLE|b|
+tree.tree.has_cycle	r|;a|b;b|a;x|r					true
+tree.tree.cycle_members	r|;a|b;b|a;x|r					a|b
+tree.tree.roots	r|;a|b;b|a;x|r					!INVALID
+tree.tree.orphans	r|;a|b;b|a;x|r					!INVALID
+tree.tree.check						
+tree.tree.has_cycle						false
+tree.tree.cycle_members						
+tree.tree.roots						
+tree.tree.orphans						
+tree.tree.check	a\;b|;c d|a\;b;e,f|c d					
+tree.tree.has_cycle	a\;b|;c d|a\;b;e,f|c d					false
+tree.tree.cycle_members	a\;b|;c d|a\;b;e,f|c d					
+tree.tree.roots	a\;b|;c d|a\;b;e,f|c d					a;b
+tree.tree.orphans	a\;b|;c d|a\;b;e,f|c d					
+tree.tree.check	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社					
+tree.tree.has_cycle	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社					false
+tree.tree.cycle_members	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社					
+tree.tree.roots	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社					全社
+tree.tree.orphans	全社|;管理|全社;経理課|管理;人事課|管理;営業|全社					
+tree.tree.check	a					!INVALID
+tree.tree.has_cycle	a					!INVALID
+tree.tree.roots	a					!INVALID
+tree.tree.check	|a					!INVALID
+tree.tree.has_cycle	|a					!INVALID
+tree.tree.roots	|a					!INVALID
+tree.tree.check	;					!INVALID
+tree.tree.has_cycle	;					!INVALID
+tree.tree.roots	;					!INVALID
+tree.tree.check	a|b;c					!INVALID
+tree.tree.has_cycle	a|b;c					!INVALID
+tree.tree.roots	a|b;c					!INVALID
+tree.tree.check	a|b\x					ORPHAN|a|b\\x
+tree.tree.has_cycle	a|b\x					false
+tree.tree.roots	a|b\x					a
+tree.tree.check	a|b\					ORPHAN|a|b\\
+tree.tree.has_cycle	a|b\					false
+tree.tree.roots	a|b\					a
+tree.tree.check	a|b;;c|d					!INVALID
+tree.tree.has_cycle	a|b;;c|d					!INVALID
+tree.tree.roots	a|b;;c|d					!INVALID
+tree.tree.check	a|;|					!INVALID
+tree.tree.has_cycle	a|;|					!INVALID
+tree.tree.roots	a|;|					!INVALID
+tree.tree.check	\;|					
+tree.tree.has_cycle	\;|					false
+tree.tree.roots	\;|					;
+tree.tree.check	a|b|c|d;b||					
+tree.tree.has_cycle	a|b|c|d;b||					false
+tree.tree.roots	a|b|c|d;b||					b
+tree.tree.check	r|;a|c;b|a;c|b;d|c;p|q;q|p;r|r					DUPLICATE|r|2;CYCLE|a|;CYCLE|b|;CYCLE|c|;CYCLE|p|;CYCLE|q|
+tree.tree.check	a|;b|a;b|a;c|b;c|nothing;c|x					DUPLICATE|b|2;DUPLICATE|c|3
+tree.tree.cycle_members	n0|n1;n1|n2;n2|n3;n3|n4;n4|n5;n5|n6;n6|n7;n7|n8;n8|n9;n9|n10;n10|n11;n11|n12;n12|n13;n13|n14;n14|n15;n15|n16;n16|n17;n17|n18;n18|n19;n19|n20;n20|n21;n21|n22;n22|n23;n23|n24;n24|n25;n25|n26;n26|n27;n27|n28;n28|n29;n29|n30;n30|n31;n31|n32;n32|n33;n33|n34;n34|n35;n35|n36;n36|n37;n37|n38;n38|n39;n39|n40;n40|n41;n41|n42;n42|n43;n43|n44;n44|n45;n45|n46;n46|n47;n47|n48;n48|n49;n49|n0					n0|n1|n2|n3|n4|n5|n6|n7|n8|n9|n10|n11|n12|n13|n14|n15|n16|n17|n18|n19|n20|n21|n22|n23|n24|n25|n26|n27|n28|n29|n30|n31|n32|n33|n34|n35|n36|n37|n38|n39|n40|n41|n42|n43|n44|n45|n46|n47|n48|n49
+tree.tree.has_cycle	n0|;n1|n0;n2|n1;n3|n2;n4|n3;n5|n4;n6|n5;n7|n6;n8|n7;n9|n8;n10|n9;n11|n10;n12|n11;n13|n12;n14|n13;n15|n14;n16|n15;n17|n16;n18|n17;n19|n18;n20|n19;n21|n20;n22|n21;n23|n22;n24|n23;n25|n24;n26|n25;n27|n26;n28|n27;n29|n28;n30|n29;n31|n30;n32|n31;n33|n32;n34|n33;n35|n34;n36|n35;n37|n36;n38|n37;n39|n38;n40|n39;n41|n40;n42|n41;n43|n42;n44|n43;n45|n44;n46|n45;n47|n46;n48|n47;n49|n48;n50|n49;n51|n50;n52|n51;n53|n52;n54|n53;n55|n54;n56|n55;n57|n56;n58|n57;n59|n58;n60|n59;n61|n60;n62|n61;n63|n62;n64|n63;n65|n64;n66|n65;n67|n66;n68|n67;n69|n68;n70|n69;n71|n70;n72|n71;n73|n72;n74|n73;n75|n74;n76|n75;n77|n76;n78|n77;n79|n78;n80|n79;n81|n80;n82|n81;n83|n82;n84|n83;n85|n84;n86|n85;n87|n86;n88|n87;n89|n88;n90|n89;n91|n90;n92|n91;n93|n92;n94|n93;n95|n94;n96|n95;n97|n96;n98|n97;n99|n98;n100|n99;n101|n100;n102|n101;n103|n102;n104|n103;n105|n104;n106|n105;n107|n106;n108|n107;n109|n108;n110|n109;n111|n110;n112|n111;n113|n112;n114|n113;n115|n114;n116|n115;n117|n116;n118|n117;n119|n118;n120|n119;n121|n120;n122|n121;n123|n122;n124|n123;n125|n124;n126|n125;n127|n126;n128|n127;n129|n128;n130|n129;n131|n130;n132|n131;n133|n132;n134|n133;n135|n134;n136|n135;n137|n136;n138|n137;n139|n138;n140|n139;n141|n140;n142|n141;n143|n142;n144|n143;n145|n144;n146|n145;n147|n146;n148|n147;n149|n148;n150|n149;n151|n150;n152|n151;n153|n152;n154|n153;n155|n154;n156|n155;n157|n156;n158|n157;n159|n158;n160|n159;n161|n160;n162|n161;n163|n162;n164|n163;n165|n164;n166|n165;n167|n166;n168|n167;n169|n168;n170|n169;n171|n170;n172|n171;n173|n172;n174|n173;n175|n174;n176|n175;n177|n176;n178|n177;n179|n178;n180|n179;n181|n180;n182|n181;n183|n182;n184|n183;n185|n184;n186|n185;n187|n186;n188|n187;n189|n188;n190|n189;n191|n190;n192|n191;n193|n192;n194|n193;n195|n194;n196|n195;n197|n196;n198|n197;n199|n198;n200|n199;n201|n200;n202|n201;n203|n202;n204|n203;n205|n204;n206|n205;n207|n206;n208|n207;n209|n208;n210|n209;n211|n210;n212|n211;n213|n212;n214|n213;n215|n214;n216|n215;n217|n216;n218|n217;n219|n218;n220|n219;n221|n220;n222|n221;n223|n222;n224|n223;n225|n224;n226|n225;n227|n226;n228|n227;n229|n228;n230|n229;n231|n230;n232|n231;n233|n232;n234|n233;n235|n234;n236|n235;n237|n236;n238|n237;n239|n238;n240|n239;n241|n240;n242|n241;n243|n242;n244|n243;n245|n244;n246|n245;n247|n246;n248|n247;n249|n248;n250|n249;n251|n250;n252|n251;n253|n252;n254|n253;n255|n254;n256|n255;n257|n256;n258|n257;n259|n258;n260|n259;n261|n260;n262|n261;n263|n262;n264|n263;n265|n264;n266|n265;n267|n266;n268|n267;n269|n268;n270|n269;n271|n270;n272|n271;n273|n272;n274|n273;n275|n274;n276|n275;n277|n276;n278|n277;n279|n278;n280|n279;n281|n280;n282|n281;n283|n282;n284|n283;n285|n284;n286|n285;n287|n286;n288|n287;n289|n288;n290|n289;n291|n290;n292|n291;n293|n292;n294|n293;n295|n294;n296|n295;n297|n296;n298|n297;n299|n298;n300|n299;n301|n300;n302|n301;n303|n302;n304|n303;n305|n304;n306|n305;n307|n306;n308|n307;n309|n308;n310|n309;n311|n310;n312|n311;n313|n312;n314|n313;n315|n314;n316|n315;n317|n316;n318|n317;n319|n318;n320|n319;n321|n320;n322|n321;n323|n322;n324|n323;n325|n324;n326|n325;n327|n326;n328|n327;n329|n328;n330|n329;n331|n330;n332|n331;n333|n332;n334|n333;n335|n334;n336|n335;n337|n336;n338|n337;n339|n338;n340|n339;n341|n340;n342|n341;n343|n342;n344|n343;n345|n344;n346|n345;n347|n346;n348|n347;n349|n348;n350|n349;n351|n350;n352|n351;n353|n352;n354|n353;n355|n354;n356|n355;n357|n356;n358|n357;n359|n358;n360|n359;n361|n360;n362|n361;n363|n362;n364|n363;n365|n364;n366|n365;n367|n366;n368|n367;n369|n368;n370|n369;n371|n370;n372|n371;n373|n372;n374|n373;n375|n374;n376|n375;n377|n376;n378|n377;n379|n378;n380|n379;n381|n380;n382|n381;n383|n382;n384|n383;n385|n384;n386|n385;n387|n386;n388|n387;n389|n388;n390|n389;n391|n390;n392|n391;n393|n392;n394|n393;n395|n394;n396|n395;n397|n396;n398|n397;n399|n398;n400|n399;n401|n400;n402|n401;n403|n402;n404|n403;n405|n404;n406|n405;n407|n406;n408|n407;n409|n408;n410|n409;n411|n410;n412|n411;n413|n412;n414|n413;n415|n414;n416|n415;n417|n416;n418|n417;n419|n418;n420|n419;n421|n420;n422|n421;n423|n422;n424|n423;n425|n424;n426|n425;n427|n426;n428|n427;n429|n428;n430|n429;n431|n430;n432|n431;n433|n432;n434|n433;n435|n434;n436|n435;n437|n436;n438|n437;n439|n438;n440|n439;n441|n440;n442|n441;n443|n442;n444|n443;n445|n444;n446|n445;n447|n446;n448|n447;n449|n448;n450|n449;n451|n450;n452|n451;n453|n452;n454|n453;n455|n454;n456|n455;n457|n456;n458|n457;n459|n458;n460|n459;n461|n460;n462|n461;n463|n462;n464|n463;n465|n464;n466|n465;n467|n466;n468|n467;n469|n468;n470|n469;n471|n470;n472|n471;n473|n472;n474|n473;n475|n474;n476|n475;n477|n476;n478|n477;n479|n478;n480|n479;n481|n480;n482|n481;n483|n482;n484|n483;n485|n484;n486|n485;n487|n486;n488|n487;n489|n488;n490|n489;n491|n490;n492|n491;n493|n492;n494|n493;n495|n494;n496|n495;n497|n496;n498|n497;n499|n498;n500|n499;n501|n500;n502|n501;n503|n502;n504|n503;n505|n504;n506|n505;n507|n506;n508|n507;n509|n508;n510|n509;n511|n510;n512|n511;n513|n512;n514|n513;n515|n514;n516|n515;n517|n516;n518|n517;n519|n518;n520|n519;n521|n520;n522|n521;n523|n522;n524|n523;n525|n524;n526|n525;n527|n526;n528|n527;n529|n528;n530|n529;n531|n530;n532|n531;n533|n532;n534|n533;n535|n534;n536|n535;n537|n536;n538|n537;n539|n538;n540|n539;n541|n540;n542|n541;n543|n542;n544|n543;n545|n544;n546|n545;n547|n546;n548|n547;n549|n548;n550|n549;n551|n550;n552|n551;n553|n552;n554|n553;n555|n554;n556|n555;n557|n556;n558|n557;n559|n558;n560|n559;n561|n560;n562|n561;n563|n562;n564|n563;n565|n564;n566|n565;n567|n566;n568|n567;n569|n568;n570|n569;n571|n570;n572|n571;n573|n572;n574|n573;n575|n574;n576|n575;n577|n576;n578|n577;n579|n578;n580|n579;n581|n580;n582|n581;n583|n582;n584|n583;n585|n584;n586|n585;n587|n586;n588|n587;n589|n588;n590|n589;n591|n590;n592|n591;n593|n592;n594|n593;n595|n594;n596|n595;n597|n596;n598|n597;n599|n598;n600|n599;n601|n600;n602|n601;n603|n602;n604|n603;n605|n604;n606|n605;n607|n606;n608|n607;n609|n608;n610|n609;n611|n610;n612|n611;n613|n612;n614|n613;n615|n614;n616|n615;n617|n616;n618|n617;n619|n618;n620|n619;n621|n620;n622|n621;n623|n622;n624|n623;n625|n624;n626|n625;n627|n626;n628|n627;n629|n628;n630|n629;n631|n630;n632|n631;n633|n632;n634|n633;n635|n634;n636|n635;n637|n636;n638|n637;n639|n638;n640|n639;n641|n640;n642|n641;n643|n642;n644|n643;n645|n644;n646|n645;n647|n646;n648|n647;n649|n648;n650|n649;n651|n650;n652|n651;n653|n652;n654|n653;n655|n654;n656|n655;n657|n656;n658|n657;n659|n658;n660|n659;n661|n660;n662|n661;n663|n662;n664|n663;n665|n664;n666|n665;n667|n666;n668|n667;n669|n668;n670|n669;n671|n670;n672|n671;n673|n672;n674|n673;n675|n674;n676|n675;n677|n676;n678|n677;n679|n678;n680|n679;n681|n680;n682|n681;n683|n682;n684|n683;n685|n684;n686|n685;n687|n686;n688|n687;n689|n688;n690|n689;n691|n690;n692|n691;n693|n692;n694|n693;n695|n694;n696|n695;n697|n696;n698|n697;n699|n698;n700|n699;n701|n700;n702|n701;n703|n702;n704|n703;n705|n704;n706|n705;n707|n706;n708|n707;n709|n708;n710|n709;n711|n710;n712|n711;n713|n712;n714|n713;n715|n714;n716|n715;n717|n716;n718|n717;n719|n718;n720|n719;n721|n720;n722|n721;n723|n722;n724|n723;n725|n724;n726|n725;n727|n726;n728|n727;n729|n728;n730|n729;n731|n730;n732|n731;n733|n732;n734|n733;n735|n734;n736|n735;n737|n736;n738|n737;n739|n738;n740|n739;n741|n740;n742|n741;n743|n742;n744|n743;n745|n744;n746|n745;n747|n746;n748|n747;n749|n748;n750|n749;n751|n750;n752|n751;n753|n752;n754|n753;n755|n754;n756|n755;n757|n756;n758|n757;n759|n758;n760|n759;n761|n760;n762|n761;n763|n762;n764|n763;n765|n764;n766|n765;n767|n766;n768|n767;n769|n768;n770|n769;n771|n770;n772|n771;n773|n772;n774|n773;n775|n774;n776|n775;n777|n776;n778|n777;n779|n778;n780|n779;n781|n780;n782|n781;n783|n782;n784|n783;n785|n784;n786|n785;n787|n786;n788|n787;n789|n788;n790|n789;n791|n790;n792|n791;n793|n792;n794|n793;n795|n794;n796|n795;n797|n796;n798|n797;n799|n798;n800|n799;n801|n800;n802|n801;n803|n802;n804|n803;n805|n804;n806|n805;n807|n806;n808|n807;n809|n808;n810|n809;n811|n810;n812|n811;n813|n812;n814|n813;n815|n814;n816|n815;n817|n816;n818|n817;n819|n818;n820|n819;n821|n820;n822|n821;n823|n822;n824|n823;n825|n824;n826|n825;n827|n826;n828|n827;n829|n828;n830|n829;n831|n830;n832|n831;n833|n832;n834|n833;n835|n834;n836|n835;n837|n836;n838|n837;n839|n838;n840|n839;n841|n840;n842|n841;n843|n842;n844|n843;n845|n844;n846|n845;n847|n846;n848|n847;n849|n848;n850|n849;n851|n850;n852|n851;n853|n852;n854|n853;n855|n854;n856|n855;n857|n856;n858|n857;n859|n858;n860|n859;n861|n860;n862|n861;n863|n862;n864|n863;n865|n864;n866|n865;n867|n866;n868|n867;n869|n868;n870|n869;n871|n870;n872|n871;n873|n872;n874|n873;n875|n874;n876|n875;n877|n876;n878|n877;n879|n878;n880|n879;n881|n880;n882|n881;n883|n882;n884|n883;n885|n884;n886|n885;n887|n886;n888|n887;n889|n888;n890|n889;n891|n890;n892|n891;n893|n892;n894|n893;n895|n894;n896|n895;n897|n896;n898|n897;n899|n898;n900|n899;n901|n900;n902|n901;n903|n902;n904|n903;n905|n904;n906|n905;n907|n906;n908|n907;n909|n908;n910|n909;n911|n910;n912|n911;n913|n912;n914|n913;n915|n914;n916|n915;n917|n916;n918|n917;n919|n918;n920|n919;n921|n920;n922|n921;n923|n922;n924|n923;n925|n924;n926|n925;n927|n926;n928|n927;n929|n928;n930|n929;n931|n930;n932|n931;n933|n932;n934|n933;n935|n934;n936|n935;n937|n936;n938|n937;n939|n938;n940|n939;n941|n940;n942|n941;n943|n942;n944|n943;n945|n944;n946|n945;n947|n946;n948|n947;n949|n948;n950|n949;n951|n950;n952|n951;n953|n952;n954|n953;n955|n954;n956|n955;n957|n956;n958|n957;n959|n958;n960|n959;n961|n960;n962|n961;n963|n962;n964|n963;n965|n964;n966|n965;n967|n966;n968|n967;n969|n968;n970|n969;n971|n970;n972|n971;n973|n972;n974|n973;n975|n974;n976|n975;n977|n976;n978|n977;n979|n978;n980|n979;n981|n980;n982|n981;n983|n982;n984|n983;n985|n984;n986|n985;n987|n986;n988|n987;n989|n988;n990|n989;n991|n990;n992|n991;n993|n992;n994|n993;n995|n994;n996|n995;n997|n996;n998|n997;n999|n998					false
+tree.tree.has_cycle	n0|n999;n1|n0;n2|n1;n3|n2;n4|n3;n5|n4;n6|n5;n7|n6;n8|n7;n9|n8;n10|n9;n11|n10;n12|n11;n13|n12;n14|n13;n15|n14;n16|n15;n17|n16;n18|n17;n19|n18;n20|n19;n21|n20;n22|n21;n23|n22;n24|n23;n25|n24;n26|n25;n27|n26;n28|n27;n29|n28;n30|n29;n31|n30;n32|n31;n33|n32;n34|n33;n35|n34;n36|n35;n37|n36;n38|n37;n39|n38;n40|n39;n41|n40;n42|n41;n43|n42;n44|n43;n45|n44;n46|n45;n47|n46;n48|n47;n49|n48;n50|n49;n51|n50;n52|n51;n53|n52;n54|n53;n55|n54;n56|n55;n57|n56;n58|n57;n59|n58;n60|n59;n61|n60;n62|n61;n63|n62;n64|n63;n65|n64;n66|n65;n67|n66;n68|n67;n69|n68;n70|n69;n71|n70;n72|n71;n73|n72;n74|n73;n75|n74;n76|n75;n77|n76;n78|n77;n79|n78;n80|n79;n81|n80;n82|n81;n83|n82;n84|n83;n85|n84;n86|n85;n87|n86;n88|n87;n89|n88;n90|n89;n91|n90;n92|n91;n93|n92;n94|n93;n95|n94;n96|n95;n97|n96;n98|n97;n99|n98;n100|n99;n101|n100;n102|n101;n103|n102;n104|n103;n105|n104;n106|n105;n107|n106;n108|n107;n109|n108;n110|n109;n111|n110;n112|n111;n113|n112;n114|n113;n115|n114;n116|n115;n117|n116;n118|n117;n119|n118;n120|n119;n121|n120;n122|n121;n123|n122;n124|n123;n125|n124;n126|n125;n127|n126;n128|n127;n129|n128;n130|n129;n131|n130;n132|n131;n133|n132;n134|n133;n135|n134;n136|n135;n137|n136;n138|n137;n139|n138;n140|n139;n141|n140;n142|n141;n143|n142;n144|n143;n145|n144;n146|n145;n147|n146;n148|n147;n149|n148;n150|n149;n151|n150;n152|n151;n153|n152;n154|n153;n155|n154;n156|n155;n157|n156;n158|n157;n159|n158;n160|n159;n161|n160;n162|n161;n163|n162;n164|n163;n165|n164;n166|n165;n167|n166;n168|n167;n169|n168;n170|n169;n171|n170;n172|n171;n173|n172;n174|n173;n175|n174;n176|n175;n177|n176;n178|n177;n179|n178;n180|n179;n181|n180;n182|n181;n183|n182;n184|n183;n185|n184;n186|n185;n187|n186;n188|n187;n189|n188;n190|n189;n191|n190;n192|n191;n193|n192;n194|n193;n195|n194;n196|n195;n197|n196;n198|n197;n199|n198;n200|n199;n201|n200;n202|n201;n203|n202;n204|n203;n205|n204;n206|n205;n207|n206;n208|n207;n209|n208;n210|n209;n211|n210;n212|n211;n213|n212;n214|n213;n215|n214;n216|n215;n217|n216;n218|n217;n219|n218;n220|n219;n221|n220;n222|n221;n223|n222;n224|n223;n225|n224;n226|n225;n227|n226;n228|n227;n229|n228;n230|n229;n231|n230;n232|n231;n233|n232;n234|n233;n235|n234;n236|n235;n237|n236;n238|n237;n239|n238;n240|n239;n241|n240;n242|n241;n243|n242;n244|n243;n245|n244;n246|n245;n247|n246;n248|n247;n249|n248;n250|n249;n251|n250;n252|n251;n253|n252;n254|n253;n255|n254;n256|n255;n257|n256;n258|n257;n259|n258;n260|n259;n261|n260;n262|n261;n263|n262;n264|n263;n265|n264;n266|n265;n267|n266;n268|n267;n269|n268;n270|n269;n271|n270;n272|n271;n273|n272;n274|n273;n275|n274;n276|n275;n277|n276;n278|n277;n279|n278;n280|n279;n281|n280;n282|n281;n283|n282;n284|n283;n285|n284;n286|n285;n287|n286;n288|n287;n289|n288;n290|n289;n291|n290;n292|n291;n293|n292;n294|n293;n295|n294;n296|n295;n297|n296;n298|n297;n299|n298;n300|n299;n301|n300;n302|n301;n303|n302;n304|n303;n305|n304;n306|n305;n307|n306;n308|n307;n309|n308;n310|n309;n311|n310;n312|n311;n313|n312;n314|n313;n315|n314;n316|n315;n317|n316;n318|n317;n319|n318;n320|n319;n321|n320;n322|n321;n323|n322;n324|n323;n325|n324;n326|n325;n327|n326;n328|n327;n329|n328;n330|n329;n331|n330;n332|n331;n333|n332;n334|n333;n335|n334;n336|n335;n337|n336;n338|n337;n339|n338;n340|n339;n341|n340;n342|n341;n343|n342;n344|n343;n345|n344;n346|n345;n347|n346;n348|n347;n349|n348;n350|n349;n351|n350;n352|n351;n353|n352;n354|n353;n355|n354;n356|n355;n357|n356;n358|n357;n359|n358;n360|n359;n361|n360;n362|n361;n363|n362;n364|n363;n365|n364;n366|n365;n367|n366;n368|n367;n369|n368;n370|n369;n371|n370;n372|n371;n373|n372;n374|n373;n375|n374;n376|n375;n377|n376;n378|n377;n379|n378;n380|n379;n381|n380;n382|n381;n383|n382;n384|n383;n385|n384;n386|n385;n387|n386;n388|n387;n389|n388;n390|n389;n391|n390;n392|n391;n393|n392;n394|n393;n395|n394;n396|n395;n397|n396;n398|n397;n399|n398;n400|n399;n401|n400;n402|n401;n403|n402;n404|n403;n405|n404;n406|n405;n407|n406;n408|n407;n409|n408;n410|n409;n411|n410;n412|n411;n413|n412;n414|n413;n415|n414;n416|n415;n417|n416;n418|n417;n419|n418;n420|n419;n421|n420;n422|n421;n423|n422;n424|n423;n425|n424;n426|n425;n427|n426;n428|n427;n429|n428;n430|n429;n431|n430;n432|n431;n433|n432;n434|n433;n435|n434;n436|n435;n437|n436;n438|n437;n439|n438;n440|n439;n441|n440;n442|n441;n443|n442;n444|n443;n445|n444;n446|n445;n447|n446;n448|n447;n449|n448;n450|n449;n451|n450;n452|n451;n453|n452;n454|n453;n455|n454;n456|n455;n457|n456;n458|n457;n459|n458;n460|n459;n461|n460;n462|n461;n463|n462;n464|n463;n465|n464;n466|n465;n467|n466;n468|n467;n469|n468;n470|n469;n471|n470;n472|n471;n473|n472;n474|n473;n475|n474;n476|n475;n477|n476;n478|n477;n479|n478;n480|n479;n481|n480;n482|n481;n483|n482;n484|n483;n485|n484;n486|n485;n487|n486;n488|n487;n489|n488;n490|n489;n491|n490;n492|n491;n493|n492;n494|n493;n495|n494;n496|n495;n497|n496;n498|n497;n499|n498;n500|n499;n501|n500;n502|n501;n503|n502;n504|n503;n505|n504;n506|n505;n507|n506;n508|n507;n509|n508;n510|n509;n511|n510;n512|n511;n513|n512;n514|n513;n515|n514;n516|n515;n517|n516;n518|n517;n519|n518;n520|n519;n521|n520;n522|n521;n523|n522;n524|n523;n525|n524;n526|n525;n527|n526;n528|n527;n529|n528;n530|n529;n531|n530;n532|n531;n533|n532;n534|n533;n535|n534;n536|n535;n537|n536;n538|n537;n539|n538;n540|n539;n541|n540;n542|n541;n543|n542;n544|n543;n545|n544;n546|n545;n547|n546;n548|n547;n549|n548;n550|n549;n551|n550;n552|n551;n553|n552;n554|n553;n555|n554;n556|n555;n557|n556;n558|n557;n559|n558;n560|n559;n561|n560;n562|n561;n563|n562;n564|n563;n565|n564;n566|n565;n567|n566;n568|n567;n569|n568;n570|n569;n571|n570;n572|n571;n573|n572;n574|n573;n575|n574;n576|n575;n577|n576;n578|n577;n579|n578;n580|n579;n581|n580;n582|n581;n583|n582;n584|n583;n585|n584;n586|n585;n587|n586;n588|n587;n589|n588;n590|n589;n591|n590;n592|n591;n593|n592;n594|n593;n595|n594;n596|n595;n597|n596;n598|n597;n599|n598;n600|n599;n601|n600;n602|n601;n603|n602;n604|n603;n605|n604;n606|n605;n607|n606;n608|n607;n609|n608;n610|n609;n611|n610;n612|n611;n613|n612;n614|n613;n615|n614;n616|n615;n617|n616;n618|n617;n619|n618;n620|n619;n621|n620;n622|n621;n623|n622;n624|n623;n625|n624;n626|n625;n627|n626;n628|n627;n629|n628;n630|n629;n631|n630;n632|n631;n633|n632;n634|n633;n635|n634;n636|n635;n637|n636;n638|n637;n639|n638;n640|n639;n641|n640;n642|n641;n643|n642;n644|n643;n645|n644;n646|n645;n647|n646;n648|n647;n649|n648;n650|n649;n651|n650;n652|n651;n653|n652;n654|n653;n655|n654;n656|n655;n657|n656;n658|n657;n659|n658;n660|n659;n661|n660;n662|n661;n663|n662;n664|n663;n665|n664;n666|n665;n667|n666;n668|n667;n669|n668;n670|n669;n671|n670;n672|n671;n673|n672;n674|n673;n675|n674;n676|n675;n677|n676;n678|n677;n679|n678;n680|n679;n681|n680;n682|n681;n683|n682;n684|n683;n685|n684;n686|n685;n687|n686;n688|n687;n689|n688;n690|n689;n691|n690;n692|n691;n693|n692;n694|n693;n695|n694;n696|n695;n697|n696;n698|n697;n699|n698;n700|n699;n701|n700;n702|n701;n703|n702;n704|n703;n705|n704;n706|n705;n707|n706;n708|n707;n709|n708;n710|n709;n711|n710;n712|n711;n713|n712;n714|n713;n715|n714;n716|n715;n717|n716;n718|n717;n719|n718;n720|n719;n721|n720;n722|n721;n723|n722;n724|n723;n725|n724;n726|n725;n727|n726;n728|n727;n729|n728;n730|n729;n731|n730;n732|n731;n733|n732;n734|n733;n735|n734;n736|n735;n737|n736;n738|n737;n739|n738;n740|n739;n741|n740;n742|n741;n743|n742;n744|n743;n745|n744;n746|n745;n747|n746;n748|n747;n749|n748;n750|n749;n751|n750;n752|n751;n753|n752;n754|n753;n755|n754;n756|n755;n757|n756;n758|n757;n759|n758;n760|n759;n761|n760;n762|n761;n763|n762;n764|n763;n765|n764;n766|n765;n767|n766;n768|n767;n769|n768;n770|n769;n771|n770;n772|n771;n773|n772;n774|n773;n775|n774;n776|n775;n777|n776;n778|n777;n779|n778;n780|n779;n781|n780;n782|n781;n783|n782;n784|n783;n785|n784;n786|n785;n787|n786;n788|n787;n789|n788;n790|n789;n791|n790;n792|n791;n793|n792;n794|n793;n795|n794;n796|n795;n797|n796;n798|n797;n799|n798;n800|n799;n801|n800;n802|n801;n803|n802;n804|n803;n805|n804;n806|n805;n807|n806;n808|n807;n809|n808;n810|n809;n811|n810;n812|n811;n813|n812;n814|n813;n815|n814;n816|n815;n817|n816;n818|n817;n819|n818;n820|n819;n821|n820;n822|n821;n823|n822;n824|n823;n825|n824;n826|n825;n827|n826;n828|n827;n829|n828;n830|n829;n831|n830;n832|n831;n833|n832;n834|n833;n835|n834;n836|n835;n837|n836;n838|n837;n839|n838;n840|n839;n841|n840;n842|n841;n843|n842;n844|n843;n845|n844;n846|n845;n847|n846;n848|n847;n849|n848;n850|n849;n851|n850;n852|n851;n853|n852;n854|n853;n855|n854;n856|n855;n857|n856;n858|n857;n859|n858;n860|n859;n861|n860;n862|n861;n863|n862;n864|n863;n865|n864;n866|n865;n867|n866;n868|n867;n869|n868;n870|n869;n871|n870;n872|n871;n873|n872;n874|n873;n875|n874;n876|n875;n877|n876;n878|n877;n879|n878;n880|n879;n881|n880;n882|n881;n883|n882;n884|n883;n885|n884;n886|n885;n887|n886;n888|n887;n889|n888;n890|n889;n891|n890;n892|n891;n893|n892;n894|n893;n895|n894;n896|n895;n897|n896;n898|n897;n899|n898;n900|n899;n901|n900;n902|n901;n903|n902;n904|n903;n905|n904;n906|n905;n907|n906;n908|n907;n909|n908;n910|n909;n911|n910;n912|n911;n913|n912;n914|n913;n915|n914;n916|n915;n917|n916;n918|n917;n919|n918;n920|n919;n921|n920;n922|n921;n923|n922;n924|n923;n925|n924;n926|n925;n927|n926;n928|n927;n929|n928;n930|n929;n931|n930;n932|n931;n933|n932;n934|n933;n935|n934;n936|n935;n937|n936;n938|n937;n939|n938;n940|n939;n941|n940;n942|n941;n943|n942;n944|n943;n945|n944;n946|n945;n947|n946;n948|n947;n949|n948;n950|n949;n951|n950;n952|n951;n953|n952;n954|n953;n955|n954;n956|n955;n957|n956;n958|n957;n959|n958;n960|n959;n961|n960;n962|n961;n963|n962;n964|n963;n965|n964;n966|n965;n967|n966;n968|n967;n969|n968;n970|n969;n971|n970;n972|n971;n973|n972;n974|n973;n975|n974;n976|n975;n977|n976;n978|n977;n979|n978;n980|n979;n981|n980;n982|n981;n983|n982;n984|n983;n985|n984;n986|n985;n987|n986;n988|n987;n989|n988;n990|n989;n991|n990;n992|n991;n993|n992;n994|n993;n995|n994;n996|n995;n997|n996;n998|n997;n999|n998					true
+tree.tree.check	n6|n5;n5|n1;n4|n1;n0|;n1|n6;n7|n5;n3|n0;n2|n1					CYCLE|n6|;CYCLE|n5|;CYCLE|n1|
+tree.tree.cycle_members	n6|n5;n5|n1;n4|n1;n0|;n1|n6;n7|n5;n3|n0;n2|n1					n6|n5|n1
+tree.tree.has_cycle	n6|n5;n5|n1;n4|n1;n0|;n1|n6;n7|n5;n3|n0;n2|n1					true
+tree.tree.check	n2|n0;n1|n0;n0|;n4|n3;n5|n2;n3|n2					
+tree.tree.cycle_members	n2|n0;n1|n0;n0|;n4|n3;n5|n2;n3|n2					
+tree.tree.has_cycle	n2|n0;n1|n0;n0|;n4|n3;n5|n2;n3|n2					false
+tree.tree.check	n5|n0;n4|;n2|n0;n0|;n8|n5;n1|n0;n7|n6;n3|n1;n6|n4;n4|;o2|ghost					DUPLICATE|n4|2;ORPHAN|o2|ghost
+tree.tree.cycle_members	n5|n0;n4|;n2|n0;n0|;n8|n5;n1|n0;n7|n6;n3|n1;n6|n4;n4|;o2|ghost					
+tree.tree.has_cycle	n5|n0;n4|;n2|n0;n0|;n8|n5;n1|n0;n7|n6;n3|n1;n6|n4;n4|;o2|ghost					false
+tree.tree.check	n2|n1;n1|n0;n3|n2;n0|;n4|n0;n0|;o1|ghost					DUPLICATE|n0|2;ORPHAN|o1|ghost
+tree.tree.cycle_members	n2|n1;n1|n0;n3|n2;n0|;n4|n0;n0|;o1|ghost					
+tree.tree.has_cycle	n2|n1;n1|n0;n3|n2;n0|;n4|n0;n0|;o1|ghost					false
+tree.tree.check	n3|n2;n2|n1;n1|n0;n0|					
+tree.tree.cycle_members	n3|n2;n2|n1;n1|n0;n0|					
+tree.tree.has_cycle	n3|n2;n2|n1;n1|n0;n0|					false
+tree.tree.check	n11|;n4|n2;n6|n3;n10|n3;n7|n5;n8|n5;n2|n0;n5|n0;n9|n3;n0|n5;n1|n0;n3|n2					CYCLE|n5|;CYCLE|n0|
+tree.tree.cycle_members	n11|;n4|n2;n6|n3;n10|n3;n7|n5;n8|n5;n2|n0;n5|n0;n9|n3;n0|n5;n1|n0;n3|n2					n5|n0
+tree.tree.has_cycle	n11|;n4|n2;n6|n3;n10|n3;n7|n5;n8|n5;n2|n0;n5|n0;n9|n3;n0|n5;n1|n0;n3|n2					true
+tree.tree.check	n0|;n3|n0;n2|n0;n1|n0					
+tree.tree.cycle_members	n0|;n3|n0;n2|n0;n1|n0					
+tree.tree.has_cycle	n0|;n3|n0;n2|n0;n1|n0					false
+tree.tree.check	n0|					
+tree.tree.cycle_members	n0|					
+tree.tree.has_cycle	n0|					false
+tree.tree.check	n8|n5;n3|n1;n9|n2;n0|;n6|n3;n7|n5;n5|n1;n4|n1;n1|n0;n2|n1					
+tree.tree.cycle_members	n8|n5;n3|n1;n9|n2;n0|;n6|n3;n7|n5;n5|n1;n4|n1;n1|n0;n2|n1					
+tree.tree.has_cycle	n8|n5;n3|n1;n9|n2;n0|;n6|n3;n7|n5;n5|n1;n4|n1;n1|n0;n2|n1					false
+tree.tree.check	n3|n1;n9|n4;n5|;n6|n5;n7|n4;n1|n0;n4|n1;n2|n0;n8|n1;n10|n6;n0|					
+tree.tree.cycle_members	n3|n1;n9|n4;n5|;n6|n5;n7|n4;n1|n0;n4|n1;n2|n0;n8|n1;n10|n6;n0|					
+tree.tree.has_cycle	n3|n1;n9|n4;n5|;n6|n5;n7|n4;n1|n0;n4|n1;n2|n0;n8|n1;n10|n6;n0|					false
+tree.tree.check	n2|n1;n6|n0;n3|n1;n8|n6;n1|n0;n4|n0;n5|n1;n7|n6;n0|					
+tree.tree.cycle_members	n2|n1;n6|n0;n3|n1;n8|n6;n1|n0;n4|n0;n5|n1;n7|n6;n0|					
+tree.tree.has_cycle	n2|n1;n6|n0;n3|n1;n8|n6;n1|n0;n4|n0;n5|n1;n7|n6;n0|					false
+tree.tree.check	n0|;n3|n1;n4|n0;n5|n3;n1|n0;n2|n0;n1|n0;o1|ghost					DUPLICATE|n1|2;ORPHAN|o1|ghost
+tree.tree.cycle_members	n0|;n3|n1;n4|n0;n5|n3;n1|n0;n2|n0;n1|n0;o1|ghost					
+tree.tree.has_cycle	n0|;n3|n1;n4|n0;n5|n3;n1|n0;n2|n0;n1|n0;o1|ghost					false

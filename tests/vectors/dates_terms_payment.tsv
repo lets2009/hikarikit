@@ -1,0 +1,542 @@
+# 締め・支払い・契約（docs/dates-terms-design.md） の正解表。支払日・手形の期日。調整（adjust）は dates.calendar.adjust と同じ 0〜4（0 寄せない・1 翌営業日・2 前営業日・3 翌営業日（月をまたぐなら前）・4 前営業日（月をまたぐなら翌））。
+# payment_date は a=取引日 b=締めと支払いの書き方 c=会社のカレンダーの定義 d=調整。payment_dates は a=開始年月 b=終了年月 c=書き方 d=カレンダー e=調整（月ごとの締め日に対する支払日の一覧）。
+# bill_due_date は a=起算の日付 b=サイト（90日・3か月・90d・3m）c=カレンダー d=調整。日数は起算日の翌日から数える。月は応当日（なければその月の末日）。
+# 根拠: 手形法 36 条（応当日がなければ月の末日）・72 条（満期が休日なら次の取引日）、民法 140 条（初日不算入）・143 条（e-Gov 法令検索で原文を読んだ）。既存の dates.business_calendar.payment_date と同じ答えになる（tests/vectors/payment.csv）。
+# tools/gen_dates_terms_vectors.py で生成（手本は tools/dates_terms_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+dates.terms.payment_date	2026-02-21	月末締め翌月末払い	weekly=sat,sun	3		2026-03-31
+dates.terms.payment_date	2024-02-29	月末締め翌月末払い	nth=2sat,4sat;weekly=sun,wed	0		2024-03-31
+dates.terms.payment_date	2024-01-31	月末締め翌月末払い	nth=2sat,4sat;weekly=sun,wed	2		2024-02-29
+dates.terms.payment_date	2026-03-31	月末締め翌月末払い	nth=2sat,4sat;weekly=sun,wed	0		2026-04-30
+dates.terms.payment_date	2026-04-30	月末締め翌月末払い	weekly=sat,sun	2		2026-05-29
+dates.terms.payment_date	0001-01-01	月末締め翌月末払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	4		!RANGE
+dates.terms.payment_date	9999-12-15	月末締め翌月末払い	weekly=sat,sun	3		!RANGE
+dates.terms.payment_date	2026-12-08	20日締め翌々月10日払い	base=bank	1		2027-02-10
+dates.terms.payment_date	2026-12-10	20日締め翌々月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-02-10
+dates.terms.payment_date	2026-12-25	20日締め翌々月10日払い	base=bank	4		2027-03-10
+dates.terms.payment_date	2027-01-01	20日締め翌々月10日払い	base=std	4		2027-03-10
+dates.terms.payment_date	2026-01-31	20日締め翌々月10日払い		2		2026-04-10
+dates.terms.payment_date	2026-02-28	20日締め翌々月10日払い		0		2026-05-10
+dates.terms.payment_date	2026-02-20	20日締め翌々月10日払い	weekly=sat,sun	4		2026-04-10
+dates.terms.payment_date	2024-02-29	20日締め翌々月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2024-05-10
+dates.terms.payment_date	2024-01-31	20日締め翌々月10日払い		3		2024-04-10
+dates.terms.payment_date	0001-01-01	20日締め翌々月10日払い	base=std	0		0001-03-10
+dates.terms.payment_date	9999-12-31	20日締め翌々月10日払い	base=std	3		!RANGE
+dates.terms.payment_date	9999-12-01	20日締め翌々月10日払い	nth=2sat,4sat;weekly=sun,wed	4		!RANGE
+dates.terms.payment_date	9999-12-15	20日締め翌々月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		!RANGE
+dates.terms.payment_date	2026-12-10	20日締め翌月10日払い	nth=2sat,4sat;weekly=sun,wed	4		2027-01-08
+dates.terms.payment_date	2026-12-21	20日締め翌月10日払い		3		2027-02-10
+dates.terms.payment_date	2026-12-25	20日締め翌月10日払い		0		2027-02-10
+dates.terms.payment_date	2026-12-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-02-10
+dates.terms.payment_date	2026-02-20	20日締め翌月10日払い	nth=2sat,4sat;weekly=sun,wed	1		2026-03-10
+dates.terms.payment_date	2026-02-21	20日締め翌月10日払い	nth=2sat,4sat;weekly=sun,wed	0		2026-04-10
+dates.terms.payment_date	2024-02-29	20日締め翌月10日払い	base=bank	3		2024-04-10
+dates.terms.payment_date	2024-01-31	20日締め翌月10日払い	weekly=sat,sun	1		2024-03-11
+dates.terms.payment_date	2026-04-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	4		2026-06-10
+dates.terms.payment_date	9999-11-30	20日締め翌月10日払い		0		!RANGE
+dates.terms.payment_date	9999-12-01	20日締め翌月10日払い	weekly=sat,sun	1		!RANGE
+dates.terms.payment_date	9999-12-15	20日締め翌月10日払い	nth=2sat,4sat;weekly=sun,wed	3		!RANGE
+dates.terms.payment_date	2026-12-08	15日締め翌月15日払い	weekly=sat,sun	3		2027-01-15
+dates.terms.payment_date	2026-12-20	15日締め翌月15日払い	base=bank	2		2027-02-15
+dates.terms.payment_date	2026-12-26	15日締め翌月15日払い	weekly=sat,sun	2		2027-02-15
+dates.terms.payment_date	2027-01-01	15日締め翌月15日払い	base=bank	3		2027-02-15
+dates.terms.payment_date	2026-02-21	15日締め翌月15日払い		4		2026-04-15
+dates.terms.payment_date	2026-04-30	15日締め翌月15日払い	nth=2sat,4sat;weekly=sun,wed	4		2026-06-15
+dates.terms.payment_date	9999-11-30	15日締め翌月15日払い	base=std	0		!RANGE
+dates.terms.payment_date	2026-08-31	15日締め翌月15日払い		0		2026-10-15
+dates.terms.payment_date	2026-12-08	25日締め当月末払い		4		2026-12-31
+dates.terms.payment_date	2026-12-25	25日締め当月末払い	weekly=sat,sun	4		2026-12-31
+dates.terms.payment_date	2026-12-31	25日締め当月末払い	weekly=sat,sun	1		2027-02-01
+dates.terms.payment_date	2026-01-31	25日締め当月末払い		1		2026-02-28
+dates.terms.payment_date	2026-02-20	25日締め当月末払い		3		2026-02-28
+dates.terms.payment_date	2026-04-30	25日締め当月末払い	weekly=sat,sun	0		2026-05-31
+dates.terms.payment_date	0001-01-01	25日締め当月末払い	weekly=sat,sun	0		0001-01-31
+dates.terms.payment_date	9999-11-30	25日締め当月末払い	base=bank	2		!RANGE
+dates.terms.payment_date	2026-08-31	25日締め当月末払い	weekly=sat,sun	0		2026-09-30
+dates.terms.payment_date	2026-12-10	25日締め翌月末払い	weekly=sat,sun	3		2027-01-29
+dates.terms.payment_date	2026-12-20	25日締め翌月末払い	weekly=sat,sun	4		2027-01-29
+dates.terms.payment_date	2026-12-21	25日締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-26	25日締め翌月末払い	weekly=sat,sun	0		2027-02-28
+dates.terms.payment_date	2026-02-20	25日締め翌月末払い	nth=2sat,4sat;weekly=sun,wed	3		2026-03-31
+dates.terms.payment_date	2026-03-31	25日締め翌月末払い	base=std	0		2026-05-31
+dates.terms.payment_date	2026-04-30	25日締め翌月末払い	base=bank	1		2026-06-30
+dates.terms.payment_date	9999-11-30	25日締め翌月末払い		4		!RANGE
+dates.terms.payment_date	2026-11-30	25日締め翌月末払い	nth=2sat,4sat;weekly=sun,wed	3		2027-01-30
+dates.terms.payment_date	2026-08-31	25日締め翌月末払い	weekly=sat,sun	2		2026-10-30
+dates.terms.payment_date	2026-12-08	月末締め60日後払い		2		2027-03-01
+dates.terms.payment_date	2026-12-10	月末締め60日後払い		0		2027-03-01
+dates.terms.payment_date	2026-12-26	月末締め60日後払い	nth=2sat,4sat;weekly=sun,wed	2		2027-03-01
+dates.terms.payment_date	2026-12-31	月末締め60日後払い	nth=2sat,4sat;weekly=sun,wed	2		2027-03-01
+dates.terms.payment_date	2027-01-01	月末締め60日後払い	weekly=sat,sun	1		2027-04-01
+dates.terms.payment_date	2026-01-31	月末締め60日後払い	base=bank	1		2026-04-01
+dates.terms.payment_date	2026-02-21	月末締め60日後払い		4		2026-04-29
+dates.terms.payment_date	2024-02-29	月末締め60日後払い	weekly=sat,sun	0		2024-04-29
+dates.terms.payment_date	2024-01-31	月末締め60日後払い	weekly=sat,sun	2		2024-03-29
+dates.terms.payment_date	2026-03-31	月末締め60日後払い	base=bank	0		2026-05-30
+dates.terms.payment_date	0001-01-01	月末締め60日後払い	weekly=sat,sun	4		0001-04-02
+dates.terms.payment_date	9999-12-31	月末締め60日後払い	base=std	2		!RANGE
+dates.terms.payment_date	2026-08-31	月末締め60日後払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	4		2026-10-30
+dates.terms.payment_date	2026-12-08	20日締め45日後払い	weekly=sat,sun	2		2027-02-03
+dates.terms.payment_date	2026-12-21	20日締め45日後払い	nth=2sat,4sat;weekly=sun,wed	4		2027-03-06
+dates.terms.payment_date	2026-12-25	20日締め45日後払い	base=std	2		2027-03-05
+dates.terms.payment_date	2026-12-26	20日締め45日後払い	base=std	4		2027-03-05
+dates.terms.payment_date	2026-12-31	20日締め45日後払い	base=bank	0		2027-03-06
+dates.terms.payment_date	2026-01-31	20日締め45日後払い	base=bank	1		2026-04-06
+dates.terms.payment_date	2026-02-28	20日締め45日後払い		4		2026-05-04
+dates.terms.payment_date	2026-02-20	20日締め45日後払い	nth=2sat,4sat;weekly=sun,wed	0		2026-04-06
+dates.terms.payment_date	2026-02-21	20日締め45日後払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	3		2026-05-07
+dates.terms.payment_date	2024-01-31	20日締め45日後払い		0		2024-04-05
+dates.terms.payment_date	9999-12-31	20日締め45日後払い		0		!RANGE
+dates.terms.payment_date	9999-12-01	20日締め45日後払い	nth=2sat,4sat;weekly=sun,wed	2		!RANGE
+dates.terms.payment_date	2026-08-31	20日締め45日後払い	nth=2sat,4sat;weekly=sun,wed	1		2026-11-05
+dates.terms.payment_date	2026-12-08	月末締め当月25日払い	nth=2sat,4sat;weekly=sun,wed	3		2026-12-25
+dates.terms.payment_date	2026-12-10	月末締め当月25日払い	nth=2sat,4sat;weekly=sun,wed	0		2026-12-25
+dates.terms.payment_date	2026-12-21	月末締め当月25日払い		3		2026-12-25
+dates.terms.payment_date	2026-12-26	月末締め当月25日払い	weekly=sat,sun	4		2026-12-25
+dates.terms.payment_date	2026-01-31	月末締め当月25日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	3		2026-01-26
+dates.terms.payment_date	2026-02-21	月末締め当月25日払い	base=std	2		2026-02-25
+dates.terms.payment_date	0001-01-01	月末締め当月25日払い	weekly=sat,sun	3		0001-01-25
+dates.terms.payment_date	9999-12-31	月末締め当月25日払い		1		9999-12-25
+dates.terms.payment_date	9999-12-01	月末締め当月25日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		!RANGE
+dates.terms.payment_date	2026-11-30	月末締め当月25日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-11-25
+dates.terms.payment_date	2026-12-20	25日締め3か月後の5日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	4		2027-03-05
+dates.terms.payment_date	2026-12-25	25日締め3か月後の5日払い	nth=2sat,4sat;weekly=sun,wed	3		2027-03-05
+dates.terms.payment_date	2026-12-31	25日締め3か月後の5日払い	weekly=sat,sun	2		2027-04-05
+dates.terms.payment_date	2026-02-28	25日締め3か月後の5日払い	base=std	2		2026-06-05
+dates.terms.payment_date	2026-02-20	25日締め3か月後の5日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-05-07
+dates.terms.payment_date	2024-02-29	25日締め3か月後の5日払い		2		2024-06-05
+dates.terms.payment_date	2026-04-30	25日締め3か月後の5日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-08-05
+dates.terms.payment_date	0001-01-01	25日締め3か月後の5日払い		1		0001-04-05
+dates.terms.payment_date	2026-08-31	25日締め3か月後の5日払い	weekly=sat,sun	1		2026-12-07
+dates.terms.payment_date	2026-12-08	close=0;after=1;pay=0	nth=2sat,4sat;weekly=sun,wed	3		2027-01-30
+dates.terms.payment_date	2026-12-20	close=0;after=1;pay=0	weekly=sat,sun	1		2027-02-01
+dates.terms.payment_date	2026-12-25	close=0;after=1;pay=0	nth=2sat,4sat;weekly=sun,wed	4		2027-01-30
+dates.terms.payment_date	2026-01-31	close=0;after=1;pay=0		4		2026-02-28
+dates.terms.payment_date	9999-12-31	close=0;after=1;pay=0	nth=2sat,4sat;weekly=sun,wed	3		!RANGE
+dates.terms.payment_date	9999-11-30	close=0;after=1;pay=0		1		9999-12-31
+dates.terms.payment_date	2026-11-30	close=0;after=1;pay=0	base=bank	4		2026-12-30
+dates.terms.payment_date	2026-08-31	close=0;after=1;pay=0	base=bank	4		2026-09-30
+dates.terms.payment_date	2026-12-10	close=30;after=1;pay=30		1		2027-01-30
+dates.terms.payment_date	2026-12-20	close=30;after=1;pay=30	base=bank	2		2027-01-29
+dates.terms.payment_date	2026-12-25	close=30;after=1;pay=30	weekly=sat,sun	3		2027-01-29
+dates.terms.payment_date	2026-12-26	close=30;after=1;pay=30	base=bank	4		2027-01-29
+dates.terms.payment_date	2026-01-31	close=30;after=1;pay=30	nth=2sat,4sat;weekly=sun,wed	0		2026-03-30
+dates.terms.payment_date	2026-02-20	close=30;after=1;pay=30	base=bank	0		2026-03-30
+dates.terms.payment_date	2026-02-21	close=30;after=1;pay=30	nth=2sat,4sat;weekly=sun,wed	2		2026-03-30
+dates.terms.payment_date	9999-11-30	close=30;after=1;pay=30		1		9999-12-30
+dates.terms.payment_date	9999-12-01	close=30;after=1;pay=30	weekly=sat,sun	3		!RANGE
+dates.terms.payment_date	2026-12-08	1日締め翌月1日払い		4		2027-02-01
+dates.terms.payment_date	2026-12-10	1日締め翌月1日払い	weekly=sat,sun	1		2027-02-01
+dates.terms.payment_date	2026-12-25	1日締め翌月1日払い	base=std	3		2027-02-01
+dates.terms.payment_date	2026-02-28	1日締め翌月1日払い	weekly=sat,sun	3		2026-04-01
+dates.terms.payment_date	2024-02-29	1日締め翌月1日払い		4		2024-04-01
+dates.terms.payment_date	2024-01-31	1日締め翌月1日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2024-03-01
+dates.terms.payment_date	2026-04-30	1日締め翌月1日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-06-01
+dates.terms.payment_date	9999-12-31	1日締め翌月1日払い		0		!RANGE
+dates.terms.payment_date	9999-12-01	1日締め翌月1日払い	nth=2sat,4sat;weekly=sun,wed	1		!RANGE
+dates.terms.payment_date	2026-11-30	1日締め翌月1日払い	base=bank	2		2026-12-30
+dates.terms.payment_date	2026-12-08	10日締め当月5日払い	base=bank	0		2026-12-05
+dates.terms.payment_date	2026-12-10	10日締め当月5日払い	base=std	4		2026-12-04
+dates.terms.payment_date	2026-12-26	10日締め当月5日払い	nth=2sat,4sat;weekly=sun,wed	2		2027-01-05
+dates.terms.payment_date	2026-12-31	10日締め当月5日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	3		2027-01-05
+dates.terms.payment_date	2027-01-01	10日締め当月5日払い		1		2027-01-05
+dates.terms.payment_date	2026-03-31	10日締め当月5日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-04-03
+dates.terms.payment_date	0001-01-01	10日締め当月5日払い	base=bank	2		!RANGE
+dates.terms.payment_date	9999-11-30	10日締め当月5日払い	nth=2sat,4sat;weekly=sun,wed	3		9999-12-06
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	base=std	0		2027-01-31
+dates.terms.payment_date	2026-12-08	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-01-10
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	base=std	1		2027-02-01
+dates.terms.payment_date	2026-12-08	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-01-12
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-08	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-01-08
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	base=std	3		2027-01-29
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	base=std	4		2027-01-29
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	base=std	0		2027-01-31
+dates.terms.payment_date	2026-12-10	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-01-10
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	base=std	1		2027-02-01
+dates.terms.payment_date	2026-12-10	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-01-12
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-10	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-01-08
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	base=std	3		2027-01-29
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	base=std	4		2027-01-29
+dates.terms.payment_date	2026-12-20	月末締め翌月末払い	base=std	0		2027-01-31
+dates.terms.payment_date	2026-12-20	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-01-10
+dates.terms.payment_date	2026-12-20	月末締め翌月末払い	base=std	1		2027-02-01
+dates.terms.payment_date	2026-12-20	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-01-12
+dates.terms.payment_date	2026-12-20	月末締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-20	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-01-08
+dates.terms.payment_date	2026-12-20	月末締め翌月末払い	base=std	3		2027-01-29
+dates.terms.payment_date	2026-12-20	月末締め翌月末払い	base=std	4		2027-01-29
+dates.terms.payment_date	2026-12-21	月末締め翌月末払い	base=std	0		2027-01-31
+dates.terms.payment_date	2026-12-21	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-02-10
+dates.terms.payment_date	2026-12-21	月末締め翌月末払い	base=std	1		2027-02-01
+dates.terms.payment_date	2026-12-21	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-02-10
+dates.terms.payment_date	2026-12-21	月末締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-21	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-02-10
+dates.terms.payment_date	2026-12-21	月末締め翌月末払い	base=std	3		2027-01-29
+dates.terms.payment_date	2026-12-21	月末締め翌月末払い	base=std	4		2027-01-29
+dates.terms.payment_date	2026-12-25	月末締め翌月末払い	base=std	0		2027-01-31
+dates.terms.payment_date	2026-12-25	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-02-10
+dates.terms.payment_date	2026-12-25	月末締め翌月末払い	base=std	1		2027-02-01
+dates.terms.payment_date	2026-12-25	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-02-10
+dates.terms.payment_date	2026-12-25	月末締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-25	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-02-10
+dates.terms.payment_date	2026-12-25	月末締め翌月末払い	base=std	3		2027-01-29
+dates.terms.payment_date	2026-12-25	月末締め翌月末払い	base=std	4		2027-01-29
+dates.terms.payment_date	2026-12-26	月末締め翌月末払い	base=std	0		2027-01-31
+dates.terms.payment_date	2026-12-26	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-02-10
+dates.terms.payment_date	2026-12-26	月末締め翌月末払い	base=std	1		2027-02-01
+dates.terms.payment_date	2026-12-26	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-02-10
+dates.terms.payment_date	2026-12-26	月末締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-26	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-02-10
+dates.terms.payment_date	2026-12-26	月末締め翌月末払い	base=std	3		2027-01-29
+dates.terms.payment_date	2026-12-26	月末締め翌月末払い	base=std	4		2027-01-29
+dates.terms.payment_date	2026-12-31	月末締め翌月末払い	base=std	0		2027-01-31
+dates.terms.payment_date	2026-12-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-02-10
+dates.terms.payment_date	2026-12-31	月末締め翌月末払い	base=std	1		2027-02-01
+dates.terms.payment_date	2026-12-31	月末締め翌月末払い	base=std	2		2027-01-29
+dates.terms.payment_date	2026-12-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-02-10
+dates.terms.payment_date	2026-12-31	月末締め翌月末払い	base=std	3		2027-01-29
+dates.terms.payment_date	2026-12-31	月末締め翌月末払い	base=std	4		2027-01-29
+dates.terms.payment_date	2027-01-01	月末締め翌月末払い	base=std	0		2027-02-28
+dates.terms.payment_date	2027-01-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-02-10
+dates.terms.payment_date	2027-01-01	月末締め翌月末払い	base=std	1		2027-03-01
+dates.terms.payment_date	2027-01-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-02-10
+dates.terms.payment_date	2027-01-01	月末締め翌月末払い	base=std	2		2027-02-26
+dates.terms.payment_date	2027-01-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-02-10
+dates.terms.payment_date	2027-01-01	月末締め翌月末払い	base=std	3		2027-02-26
+dates.terms.payment_date	2027-01-01	月末締め翌月末払い	base=std	4		2027-02-26
+dates.terms.payment_date	2026-01-31	月末締め翌月末払い	base=std	0		2026-02-28
+dates.terms.payment_date	2026-01-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-03-10
+dates.terms.payment_date	2026-01-31	月末締め翌月末払い	base=std	1		2026-03-02
+dates.terms.payment_date	2026-01-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-03-10
+dates.terms.payment_date	2026-01-31	月末締め翌月末払い	base=std	2		2026-02-27
+dates.terms.payment_date	2026-01-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-03-10
+dates.terms.payment_date	2026-01-31	月末締め翌月末払い	base=std	3		2026-02-27
+dates.terms.payment_date	2026-01-31	月末締め翌月末払い	base=std	4		2026-02-27
+dates.terms.payment_date	2026-02-28	月末締め翌月末払い	base=std	0		2026-03-31
+dates.terms.payment_date	2026-02-28	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-04-10
+dates.terms.payment_date	2026-02-28	月末締め翌月末払い	base=std	1		2026-03-31
+dates.terms.payment_date	2026-02-28	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-04-10
+dates.terms.payment_date	2026-02-28	月末締め翌月末払い	base=std	2		2026-03-31
+dates.terms.payment_date	2026-02-28	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-04-10
+dates.terms.payment_date	2026-02-28	月末締め翌月末払い	base=std	3		2026-03-31
+dates.terms.payment_date	2026-02-28	月末締め翌月末払い	base=std	4		2026-03-31
+dates.terms.payment_date	2026-02-20	月末締め翌月末払い	base=std	0		2026-03-31
+dates.terms.payment_date	2026-02-20	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-03-10
+dates.terms.payment_date	2026-02-20	月末締め翌月末払い	base=std	1		2026-03-31
+dates.terms.payment_date	2026-02-20	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-03-10
+dates.terms.payment_date	2026-02-20	月末締め翌月末払い	base=std	2		2026-03-31
+dates.terms.payment_date	2026-02-20	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-03-10
+dates.terms.payment_date	2026-02-20	月末締め翌月末払い	base=std	3		2026-03-31
+dates.terms.payment_date	2026-02-20	月末締め翌月末払い	base=std	4		2026-03-31
+dates.terms.payment_date	2026-02-21	月末締め翌月末払い	base=std	0		2026-03-31
+dates.terms.payment_date	2026-02-21	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-04-10
+dates.terms.payment_date	2026-02-21	月末締め翌月末払い	base=std	1		2026-03-31
+dates.terms.payment_date	2026-02-21	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-04-10
+dates.terms.payment_date	2026-02-21	月末締め翌月末払い	base=std	2		2026-03-31
+dates.terms.payment_date	2026-02-21	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-04-10
+dates.terms.payment_date	2026-02-21	月末締め翌月末払い	base=std	3		2026-03-31
+dates.terms.payment_date	2026-02-21	月末締め翌月末払い	base=std	4		2026-03-31
+dates.terms.payment_date	2024-02-29	月末締め翌月末払い	base=std	0		2024-03-31
+dates.terms.payment_date	2024-02-29	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2024-04-10
+dates.terms.payment_date	2024-02-29	月末締め翌月末払い	base=std	1		2024-04-01
+dates.terms.payment_date	2024-02-29	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2024-04-10
+dates.terms.payment_date	2024-02-29	月末締め翌月末払い	base=std	2		2024-03-29
+dates.terms.payment_date	2024-02-29	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2024-04-10
+dates.terms.payment_date	2024-02-29	月末締め翌月末払い	base=std	3		2024-03-29
+dates.terms.payment_date	2024-02-29	月末締め翌月末払い	base=std	4		2024-03-29
+dates.terms.payment_date	2024-01-31	月末締め翌月末払い	base=std	0		2024-02-29
+dates.terms.payment_date	2024-01-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2024-03-10
+dates.terms.payment_date	2024-01-31	月末締め翌月末払い	base=std	1		2024-02-29
+dates.terms.payment_date	2024-01-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2024-03-11
+dates.terms.payment_date	2024-01-31	月末締め翌月末払い	base=std	2		2024-02-29
+dates.terms.payment_date	2024-01-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2024-03-08
+dates.terms.payment_date	2024-01-31	月末締め翌月末払い	base=std	3		2024-02-29
+dates.terms.payment_date	2024-01-31	月末締め翌月末払い	base=std	4		2024-02-29
+dates.terms.payment_date	2026-03-31	月末締め翌月末払い	base=std	0		2026-04-30
+dates.terms.payment_date	2026-03-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-05-10
+dates.terms.payment_date	2026-03-31	月末締め翌月末払い	base=std	1		2026-04-30
+dates.terms.payment_date	2026-03-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-05-11
+dates.terms.payment_date	2026-03-31	月末締め翌月末払い	base=std	2		2026-04-30
+dates.terms.payment_date	2026-03-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-05-08
+dates.terms.payment_date	2026-03-31	月末締め翌月末払い	base=std	3		2026-04-30
+dates.terms.payment_date	2026-03-31	月末締め翌月末払い	base=std	4		2026-04-30
+dates.terms.payment_date	2026-04-30	月末締め翌月末払い	base=std	0		2026-05-31
+dates.terms.payment_date	2026-04-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-06-10
+dates.terms.payment_date	2026-04-30	月末締め翌月末払い	base=std	1		2026-06-01
+dates.terms.payment_date	2026-04-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-06-10
+dates.terms.payment_date	2026-04-30	月末締め翌月末払い	base=std	2		2026-05-29
+dates.terms.payment_date	2026-04-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-06-10
+dates.terms.payment_date	2026-04-30	月末締め翌月末払い	base=std	3		2026-05-29
+dates.terms.payment_date	2026-04-30	月末締め翌月末払い	base=std	4		2026-05-29
+dates.terms.payment_date	0001-01-01	月末締め翌月末払い	base=std	0		0001-02-28
+dates.terms.payment_date	0001-01-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		0001-02-10
+dates.terms.payment_date	0001-01-01	月末締め翌月末払い	base=std	1		!RANGE
+dates.terms.payment_date	0001-01-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		!RANGE
+dates.terms.payment_date	0001-01-01	月末締め翌月末払い	base=std	2		!RANGE
+dates.terms.payment_date	0001-01-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		!RANGE
+dates.terms.payment_date	0001-01-01	月末締め翌月末払い	base=std	3		!RANGE
+dates.terms.payment_date	0001-01-01	月末締め翌月末払い	base=std	4		!RANGE
+dates.terms.payment_date	9999-12-31	月末締め翌月末払い	base=std	0		!RANGE
+dates.terms.payment_date	9999-12-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		!RANGE
+dates.terms.payment_date	9999-12-31	月末締め翌月末払い	base=std	1		!RANGE
+dates.terms.payment_date	9999-12-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		!RANGE
+dates.terms.payment_date	9999-12-31	月末締め翌月末払い	base=std	2		!RANGE
+dates.terms.payment_date	9999-12-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		!RANGE
+dates.terms.payment_date	9999-12-31	月末締め翌月末払い	base=std	3		!RANGE
+dates.terms.payment_date	9999-12-31	月末締め翌月末払い	base=std	4		!RANGE
+dates.terms.payment_date	9999-11-30	月末締め翌月末払い	base=std	0		9999-12-31
+dates.terms.payment_date	9999-11-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		!RANGE
+dates.terms.payment_date	9999-11-30	月末締め翌月末払い	base=std	1		!RANGE
+dates.terms.payment_date	9999-11-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		!RANGE
+dates.terms.payment_date	9999-11-30	月末締め翌月末払い	base=std	2		!RANGE
+dates.terms.payment_date	9999-11-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		!RANGE
+dates.terms.payment_date	9999-11-30	月末締め翌月末払い	base=std	3		!RANGE
+dates.terms.payment_date	9999-11-30	月末締め翌月末払い	base=std	4		!RANGE
+dates.terms.payment_date	9999-12-01	月末締め翌月末払い	base=std	0		!RANGE
+dates.terms.payment_date	9999-12-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		!RANGE
+dates.terms.payment_date	9999-12-01	月末締め翌月末払い	base=std	1		!RANGE
+dates.terms.payment_date	9999-12-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		!RANGE
+dates.terms.payment_date	9999-12-01	月末締め翌月末払い	base=std	2		!RANGE
+dates.terms.payment_date	9999-12-01	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		!RANGE
+dates.terms.payment_date	9999-12-01	月末締め翌月末払い	base=std	3		!RANGE
+dates.terms.payment_date	9999-12-01	月末締め翌月末払い	base=std	4		!RANGE
+dates.terms.payment_date	9999-12-15	月末締め翌月末払い	base=std	0		!RANGE
+dates.terms.payment_date	9999-12-15	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		!RANGE
+dates.terms.payment_date	9999-12-15	月末締め翌月末払い	base=std	1		!RANGE
+dates.terms.payment_date	9999-12-15	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		!RANGE
+dates.terms.payment_date	9999-12-15	月末締め翌月末払い	base=std	2		!RANGE
+dates.terms.payment_date	9999-12-15	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		!RANGE
+dates.terms.payment_date	9999-12-15	月末締め翌月末払い	base=std	3		!RANGE
+dates.terms.payment_date	9999-12-15	月末締め翌月末払い	base=std	4		!RANGE
+dates.terms.payment_date	2026-11-30	月末締め翌月末払い	base=std	0		2026-12-31
+dates.terms.payment_date	2026-11-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2027-01-10
+dates.terms.payment_date	2026-11-30	月末締め翌月末払い	base=std	1		2026-12-31
+dates.terms.payment_date	2026-11-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2027-01-12
+dates.terms.payment_date	2026-11-30	月末締め翌月末払い	base=std	2		2026-12-31
+dates.terms.payment_date	2026-11-30	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2027-01-08
+dates.terms.payment_date	2026-11-30	月末締め翌月末払い	base=std	3		2026-12-31
+dates.terms.payment_date	2026-11-30	月末締め翌月末払い	base=std	4		2026-12-31
+dates.terms.payment_date	2026-08-31	月末締め翌月末払い	base=std	0		2026-09-30
+dates.terms.payment_date	2026-08-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2026-10-10
+dates.terms.payment_date	2026-08-31	月末締め翌月末払い	base=std	1		2026-09-30
+dates.terms.payment_date	2026-08-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2026-10-13
+dates.terms.payment_date	2026-08-31	月末締め翌月末払い	base=std	2		2026-09-30
+dates.terms.payment_date	2026-08-31	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2026-10-09
+dates.terms.payment_date	2026-08-31	月末締め翌月末払い	base=std	3		2026-09-30
+dates.terms.payment_date	2026-08-31	月末締め翌月末払い	base=std	4		2026-09-30
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い		5		!INVALID
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い		-1		!INVALID
+dates.terms.payment_date	2026-12-08	bad	base=std	1		!PARSE
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	foo=1	1		!INVALID@foo
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	weekly=xx	1		!INVALID@weekly:1
+dates.terms.payment_date	2099-12-30	月末締め翌月末払い	base=std	1		!RANGE
+dates.terms.payment_date	2099-12-30	月末締め当月末払い	base=std	1		2099-12-31
+dates.terms.payment_date	2100-01-05	月末締め当月末払い	base=std	0		2100-01-31
+dates.terms.payment_date	2100-01-05	月末締め当月末払い	base=std	1		!RANGE
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	weekly=mon,tue,wed,thu,fri,sat,sun	1		!RANGE
+dates.terms.payment_date	2026-12-08	月末締め翌月末払い	weekly=mon,tue,wed,thu,fri,sat,sun	0		2027-01-31
+dates.terms.payment_date	2026-12-08	月末締め3650日後払い		0		2036-12-28
+dates.terms.payment_date	9999-12-31	月末締め1日後払い		0		!RANGE
+dates.terms.payment_date	9999-12-30	月末締め1日後払い		0		!RANGE
+dates.terms.payment_date	9999-12-31	月末締め当月末払い		0		9999-12-31
+dates.terms.payment_date	9999-12-31	月末締め翌月末払い		0		!RANGE
+dates.terms.payment_date	9999-12-31	31日締め当月末払い	base=std	2		!RANGE
+dates.terms.payment_dates	2026-01	2026-12	月末締め翌月末払い	base=std	1	2026-03-02|2026-03-31|2026-04-30|2026-06-01|2026-06-30|2026-07-31|2026-08-31|2026-09-30|2026-11-02|2026-11-30|2026-12-31|2027-02-01
+dates.terms.payment_dates	2026-01	2026-12	20日締め翌々月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1	2026-03-10|2026-04-10|2026-05-11|2026-06-10|2026-07-10|2026-08-10|2026-09-10|2026-10-13|2026-11-10|2026-12-10|2027-01-12|2027-02-10
+dates.terms.payment_dates	2026-01	2026-12	25日締め当月末払い	base=std	2	2026-01-30|2026-02-27|2026-03-31|2026-04-30|2026-05-29|2026-06-30|2026-07-31|2026-08-31|2026-09-30|2026-10-30|2026-11-30|2026-12-31
+dates.terms.payment_dates	2026-01	2026-12	月末締め60日後払い	base=std	1	2026-04-01|2026-04-30|2026-06-01|2026-06-29|2026-07-30|2026-08-31|2026-09-29|2026-10-30|2026-11-30|2026-12-30|2027-01-29|2027-03-01
+dates.terms.payment_dates	2026-12	2026-01	月末締め翌月末払い	base=std	1	
+dates.terms.payment_dates	2026-12	2026-12	月末締め翌月末払い	base=std	0	2027-01-31
+dates.terms.payment_dates	0001-01	0001-12	月末締め翌月末払い		0	0001-02-28|0001-03-31|0001-04-30|0001-05-31|0001-06-30|0001-07-31|0001-08-31|0001-09-30|0001-10-31|0001-11-30|0001-12-31|0002-01-31
+dates.terms.payment_dates	9999-01	9999-12	月末締め当月末払い		0	9999-01-31|9999-02-28|9999-03-31|9999-04-30|9999-05-31|9999-06-30|9999-07-31|9999-08-31|9999-09-30|9999-10-31|9999-11-30|9999-12-31
+dates.terms.payment_dates	9999-11	9999-12	月末締め翌月末払い		0	!RANGE
+dates.terms.payment_dates	2024-01	2024-04	30日締め翌月30日払い		0	2024-02-29|2024-03-30|2024-04-30|2024-05-30
+dates.terms.payment_dates	2026-01	2126-12	月末締め翌月末払い		0	!RANGE
+dates.terms.payment_dates	2026-01	2126-01	月末締め翌月末払い		0	!RANGE
+dates.terms.payment_dates	2026-01	2026-12	bad		0	!PARSE
+dates.terms.payment_dates	2026-01	2026-12	月末締め翌月末払い		9	!INVALID
+dates.terms.payment_dates	2026-13	2026-12	月末締め翌月末払い		0	!INVALID
+dates.terms.bill_due_date	2026-11-30	90日		0		2027-02-28
+dates.terms.bill_due_date	2026-11-30	3か月	base=std	2		2027-02-26
+dates.terms.bill_due_date	2026-11-30	4ヶ月	base=std	1		2027-03-30
+dates.terms.bill_due_date	2026-11-30	6か月	base=bank	2		2027-05-28
+dates.terms.bill_due_date	2026-11-30	1日		0		2026-12-01
+dates.terms.bill_due_date	2026-11-30	3651日	base=bank	1		!RANGE
+dates.terms.bill_due_date	2026-12-10	3か月	base=bank	0		2027-03-10
+dates.terms.bill_due_date	2026-12-10	3650日	base=bank	1		2036-12-08
+dates.terms.bill_due_date	2026-12-10	120か月	base=std	2		2036-12-10
+dates.terms.bill_due_date	2026-12-31	90日		1		2027-03-31
+dates.terms.bill_due_date	2026-12-31	120日	base=bank	1		2027-04-30
+dates.terms.bill_due_date	2026-12-31	3か月	base=bank	1		2027-03-31
+dates.terms.bill_due_date	2026-12-31	3m		1		2027-03-31
+dates.terms.bill_due_date	2026-12-31	4ヶ月	base=bank	1		2027-04-30
+dates.terms.bill_due_date	2026-12-31	6か月	base=std	2		2027-06-30
+dates.terms.bill_due_date	2026-12-31	1か月		2		2027-01-31
+dates.terms.bill_due_date	2026-12-31	12か月		1		2027-12-31
+dates.terms.bill_due_date	2026-12-31	1日	base=std	1		2027-01-04
+dates.terms.bill_due_date	2026-08-31	120日	base=std	2		2026-12-29
+dates.terms.bill_due_date	2026-08-31	3m		1		2026-11-30
+dates.terms.bill_due_date	2026-08-31	1か月		1		2026-09-30
+dates.terms.bill_due_date	2026-08-31	3651日	base=bank	2		!RANGE
+dates.terms.bill_due_date	2026-08-31	120か月	base=bank	0		2036-08-31
+dates.terms.bill_due_date	2026-02-28	90日	base=bank	0		2026-05-29
+dates.terms.bill_due_date	2026-02-28	120日		1		2026-06-28
+dates.terms.bill_due_date	2026-02-28	120か月	base=bank	1		2036-02-28
+dates.terms.bill_due_date	2024-02-29	90日	base=std	2		2024-05-29
+dates.terms.bill_due_date	2024-02-29	90d	base=std	0		2024-05-29
+dates.terms.bill_due_date	2024-02-29	3m	base=bank	1		2024-05-29
+dates.terms.bill_due_date	2024-02-29	3650日	base=std	1		2034-02-27
+dates.terms.bill_due_date	2024-02-29	120か月		0		2034-02-28
+dates.terms.bill_due_date	2026-01-31	120日	base=std	1		2026-06-01
+dates.terms.bill_due_date	2026-01-31	3m	base=bank	2		2026-04-30
+dates.terms.bill_due_date	2026-01-31	6か月	base=bank	1		2026-07-31
+dates.terms.bill_due_date	2026-01-31	1か月		2		2026-02-28
+dates.terms.bill_due_date	2026-01-31	12か月	base=std	2		2027-01-29
+dates.terms.bill_due_date	2026-01-31	3650日		2		2036-01-29
+dates.terms.bill_due_date	2026-03-31	150日		2		2026-08-28
+dates.terms.bill_due_date	2026-03-31	3m	base=std	1		2026-06-30
+dates.terms.bill_due_date	2026-03-31	1か月	base=std	1		2026-04-30
+dates.terms.bill_due_date	2026-03-31	1日		2		2026-04-01
+dates.terms.bill_due_date	2026-03-31	3650日	base=bank	1		2036-03-28
+dates.terms.bill_due_date	0001-01-01	90日	base=bank	2		!RANGE
+dates.terms.bill_due_date	0001-01-01	90d	base=bank	2		!RANGE
+dates.terms.bill_due_date	0001-01-01	3か月	base=bank	0		0001-04-01
+dates.terms.bill_due_date	0001-01-01	4ヶ月	base=bank	0		0001-05-01
+dates.terms.bill_due_date	0001-01-01	1か月	base=bank	1		!RANGE
+dates.terms.bill_due_date	9999-12-31	3か月	base=bank	1		!RANGE
+dates.terms.bill_due_date	9999-12-31	4ヶ月		2		!RANGE
+dates.terms.bill_due_date	9999-12-31	6か月	base=std	2		!RANGE
+dates.terms.bill_due_date	9999-12-31	12か月	base=std	0		!RANGE
+dates.terms.bill_due_date	9999-12-31	1日	base=bank	0		!RANGE
+dates.terms.bill_due_date	9999-06-30	150日		2		9999-11-27
+dates.terms.bill_due_date	9999-06-30	3か月	base=bank	0		9999-09-30
+dates.terms.bill_due_date	9999-06-30	4ヶ月		0		9999-10-30
+dates.terms.bill_due_date	9999-06-30	1か月		2		9999-07-30
+dates.terms.bill_due_date	9999-06-30	12か月		1		!RANGE
+dates.terms.bill_due_date	9999-06-30	3650日	base=bank	0		!RANGE
+dates.terms.bill_due_date	9999-06-30	3651日		1		!RANGE
+dates.terms.bill_due_date	2026-10-31	3m	base=std	2		2027-01-29
+dates.terms.bill_due_date	2026-10-31	1日		0		2026-11-01
+dates.terms.bill_due_date	2026-10-31	3650日	base=bank	1		2036-10-28
+dates.terms.bill_due_date	2026-11-30	0日	base=std	1		!INVALID
+dates.terms.bill_due_date	2026-11-30	0か月	base=std	1		!INVALID
+dates.terms.bill_due_date	2026-11-30	3週間	base=std	1		!PARSE
+dates.terms.bill_due_date	2026-11-30		base=std	1		!PARSE
+dates.terms.bill_due_date	2026-11-30	日	base=std	1		!PARSE
+dates.terms.bill_due_date	2026-11-30	３か月	base=std	1		2027-03-01
+dates.terms.bill_due_date	2026-11-30	 90 日 	base=std	1		2027-03-01
+dates.terms.bill_due_date	2026-11-30	90日間	base=std	1		2027-03-01
+dates.terms.bill_due_date	2026-11-30	90	base=std	1		!PARSE
+dates.terms.bill_due_date	2026-11-30	3か月	base=std	5		!INVALID
+dates.terms.bill_due_date	2026-11-30	3か月	x=1	1		!INVALID@x
+dates.terms.bill_due_date	2026-11-30	3年	base=std	1		!PARSE
+dates.terms.bill_due_date	2026-11-30	3か月	base=std	0		2027-02-28
+dates.terms.bill_due_date	2026-11-30	5月	base=std	1		2027-04-30
+dates.terms.bill_due_date	2026-05-31	9m	base=std	2		2027-02-26
+dates.terms.payment_date	2055-07-06	25日締め翌月末払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2055-08-31
+dates.terms.bill_due_date	2054-10-11	90日	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2055-01-09
+dates.terms.payment_date	2033-09-08	月末締め翌月末払い	weekly=sat,sun	3		2033-10-31
+dates.terms.bill_due_date	2084-05-13	90日	base=bank	2		2084-08-10
+dates.terms.payment_date	1994-05-21	close=0;after=1;pay=0		1		1994-06-30
+dates.terms.bill_due_date	2051-11-26	3か月	base=bank	1		2052-02-26
+dates.terms.payment_date	1999-03-05	月末締め60日後払い	base=std	0		1999-05-30
+dates.terms.bill_due_date	2050-02-01	6か月		1		2050-08-01
+dates.terms.payment_date	2000-09-19	20日締め翌月10日払い	base=bank	2		2000-10-10
+dates.terms.bill_due_date	1999-07-20	3か月		2		1999-10-20
+dates.terms.payment_date	2091-07-13	20日締め45日後払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	3		2091-09-03
+dates.terms.bill_due_date	2096-08-27	3か月		0		2096-11-27
+dates.terms.payment_date	2093-01-21	月末締め翌月末払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	4		2093-02-27
+dates.terms.bill_due_date	2043-04-11	120日	base=bank	1		2043-08-10
+dates.terms.payment_date	2022-03-06	25日締め当月末払い	weekly=sat,sun	4		2022-03-31
+dates.terms.bill_due_date	1990-12-19	3か月	nth=2sat,4sat;weekly=sun,wed	0		1991-03-19
+dates.terms.payment_date	2009-05-02	10日締め当月5日払い	nth=2sat,4sat;weekly=sun,wed	0		2009-05-05
+dates.terms.bill_due_date	2057-05-14	4か月	weekly=sat,sun	4		2057-09-14
+dates.terms.payment_date	1995-05-09	月末締め当月25日払い	weekly=sat,sun	2		1995-05-25
+dates.terms.bill_due_date	2037-08-31	90日	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2037-11-30
+dates.terms.payment_date	2092-12-19	20日締め45日後払い	base=bank	3		2093-02-03
+dates.terms.bill_due_date	1998-02-14	90日	weekly=sat,sun	0		1998-05-15
+dates.terms.payment_date	2032-12-24	1日締め翌月1日払い		0		2033-02-01
+dates.terms.bill_due_date	2010-03-04	4か月	nth=2sat,4sat;weekly=sun,wed	3		2010-07-05
+dates.terms.payment_date	1992-06-03	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		1992-07-10
+dates.terms.bill_due_date	2027-12-11	90日	base=std	0		2028-03-10
+dates.terms.payment_date	2000-11-07	月末締め60日後払い	base=bank	1		2001-01-29
+dates.terms.bill_due_date	2005-10-14	120日	nth=2sat,4sat;weekly=sun,wed	4		2006-02-10
+dates.terms.payment_date	2032-06-10	close=0;after=1;pay=0	nth=2sat,4sat;weekly=sun,wed	4		2032-07-31
+dates.terms.bill_due_date	2038-06-21	4か月		3		2038-10-21
+dates.terms.payment_date	2012-12-03	20日締め翌々月10日払い	base=std	1		2013-02-12
+dates.terms.bill_due_date	2056-02-06	120日	base=std	0		2056-06-05
+dates.terms.payment_date	2039-06-18	月末締め当月25日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	3		2039-06-27
+dates.terms.bill_due_date	2075-01-07	4か月	base=std	1		2075-05-07
+dates.terms.payment_date	2015-03-01	20日締め翌々月10日払い	base=std	4		2015-05-08
+dates.terms.bill_due_date	2015-10-30	120日	weekly=sat,sun	1		2016-02-29
+dates.terms.payment_date	2002-10-07	10日締め当月5日払い	base=bank	0		2002-10-05
+dates.terms.bill_due_date	2068-12-10	90日	weekly=sat,sun	2		2069-03-08
+dates.terms.payment_date	2066-07-09	月末締め当月25日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2066-07-23
+dates.terms.bill_due_date	2020-09-22	120日	base=bank	1		2021-01-20
+dates.terms.payment_date	2030-08-05	close=0;after=1;pay=0	nth=2sat,4sat;weekly=sun,wed	2		2030-09-30
+dates.terms.bill_due_date	2094-11-25	120日	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2095-03-25
+dates.terms.payment_date	2087-11-12	20日締め翌々月10日払い		3		2088-01-10
+dates.terms.bill_due_date	2018-02-22	6か月	nth=2sat,4sat;weekly=sun,wed	2		2018-08-21
+dates.terms.payment_date	2055-05-27	25日締め翌月末払い	base=bank	3		2055-07-30
+dates.terms.bill_due_date	2002-11-26	90日	base=bank	1		2003-02-24
+dates.terms.payment_date	2075-09-20	1日締め翌月1日払い	base=bank	1		2075-11-01
+dates.terms.bill_due_date	2017-12-27	90日	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2018-03-27
+dates.terms.payment_date	2046-05-29	20日締め翌々月10日払い	weekly=sat,sun	4		2046-08-10
+dates.terms.bill_due_date	2065-09-12	90日	base=std	3		2065-12-11
+dates.terms.payment_date	2094-04-26	20日締め翌月10日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	4		2094-06-10
+dates.terms.bill_due_date	2095-02-21	3か月	weekly=sat,sun	2		2095-05-20
+dates.terms.payment_date	2081-03-11	20日締め45日後払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2081-05-07
+dates.terms.bill_due_date	2057-05-30	6か月	base=std	4		2057-11-30
+dates.terms.payment_date	2095-08-04	月末締め当月25日払い		1		2095-08-25
+dates.terms.bill_due_date	2049-10-27	3か月		0		2050-01-27
+dates.terms.payment_date	2059-10-17	月末締め60日後払い	weekly=sat,sun	0		2059-12-30
+dates.terms.bill_due_date	2090-10-13	3か月	base=std	1		2091-01-15
+dates.terms.payment_date	2048-07-27	close=30;after=1;pay=30	weekly=sat,sun	2		2048-08-28
+dates.terms.bill_due_date	2037-09-28	4か月	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1		2038-01-28
+dates.terms.payment_date	2060-11-11	10日締め当月5日払い	base=std	4		2060-12-03
+dates.terms.bill_due_date	2016-02-17	4か月	nth=2sat,4sat;weekly=sun,wed	2		2016-06-17
+dates.terms.payment_date	2075-09-21	25日締め当月末払い	base=bank	0		2075-09-30
+dates.terms.bill_due_date	1990-03-10	90日	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		1990-06-08
+dates.terms.payment_date	2075-04-28	close=30;after=1;pay=30	base=std	0		2075-05-30
+dates.terms.bill_due_date	2043-12-07	90日	weekly=sat,sun	3		2044-03-07
+dates.terms.payment_date	2000-02-09	10日締め当月5日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2000-02-04
+dates.terms.bill_due_date	2003-12-17	4か月		3		2004-04-17
+dates.terms.payment_date	2096-09-05	25日締め3か月後の5日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	4		2096-12-05
+dates.terms.bill_due_date	2041-06-11	6か月	weekly=sat,sun	4		2041-12-11
+dates.terms.payment_date	2057-08-14	1日締め翌月1日払い	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2		2057-10-01
+dates.terms.bill_due_date	2060-10-18	6か月	base=bank	1		2061-04-18
+dates.terms.payment_date	2038-09-16	月末締め60日後払い	nth=2sat,4sat;weekly=sun,wed	2		2038-11-29
+dates.terms.bill_due_date	2088-06-23	6か月		1		2088-12-23
+dates.terms.payment_date	2033-10-03	20日締め45日後払い	nth=2sat,4sat;weekly=sun,wed	3		2033-12-05
+dates.terms.bill_due_date	2042-07-12	3か月	base=std	1		2042-10-14
+dates.terms.payment_date	2028-06-27	月末締め翌月末払い	base=bank	3		2028-07-31
+dates.terms.bill_due_date	2007-02-05	90日	base=std	1		2007-05-07
+dates.terms.payment_date	2030-05-25	25日締め当月末払い	nth=2sat,4sat;weekly=sun,wed	0		2030-05-31
+dates.terms.bill_due_date	2046-07-29	6か月	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0		2047-01-29
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	weekly=sat,sun	9		!INVALID
+dates.terms.payment_date	2026-12-10	x	weekly=sat,sun	9		!INVALID
+dates.terms.payment_date	2026-12-10	x	weekly=sat,sun	0		!PARSE
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	x	9		!INVALID
+dates.terms.payment_date	2026-12-10	月末締め翌月末払い	x	0		!INVALID@x
+dates.terms.payment_date	2026-12-10	close=0;after=1;pay=0 		0		!INVALID@pay
+dates.terms.payment_date	2026-12-10	 close=0;after=1;pay=0		0		!INVALID@ close
+dates.terms.payment_date	2026-12-10	close=0;after=1		0		!INVALID@pay
+dates.terms.payment_dates	x	2026-12	月末締め翌月末払い		9	!INVALID
+dates.terms.payment_dates	2026-12	x	月末締め翌月末払い		9	!INVALID
+dates.terms.payment_dates	2026-12	2026-12	x		9	!INVALID
+dates.terms.payment_dates	2026-12	2026-12	x		0	!PARSE
+dates.terms.bill_due_date	2026-12-10	90日		9		!INVALID
+dates.terms.bill_due_date	2026-12-10	x		9		!INVALID
+dates.terms.bill_due_date	2026-12-10	x		0		!PARSE
+dates.terms.bill_due_date	2026-12-10	0日	x	9		!INVALID
+dates.terms.bill_due_date	2026-12-10	3651日	x	0		!INVALID@x
+dates.terms.bill_due_date	2026-12-10	121か月		0		!RANGE
+dates.terms.bill_due_date	2026-12-10	120か月		0		2036-12-10
+dates.terms.bill_due_date	2026-12-10	121m		0		!RANGE
+dates.terms.bill_due_date	2026-12-10	3651d		0		!RANGE
+dates.terms.bill_due_date	2026-12-10	4ケ月		0		2027-04-10
+dates.terms.bill_due_date	2026-12-10	4カ月		0		2027-04-10
+dates.terms.bill_due_date	2026-12-10	4ヵ月		0		2027-04-10
+dates.terms.bill_due_date	2026-12-10	4箇月		0		2027-04-10

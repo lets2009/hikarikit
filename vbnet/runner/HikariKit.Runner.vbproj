@@ -1,0 +1,460 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit VB.NET 版の実行役（docs/runner-protocol.md）。標準入出力で 1 行ずつやり取りする小さなコンソール。
+    ../src/ にあるモジュールだけを参照・コンパイルする（組み立てで一部だけ書き出したときも動く）。
+    ビルド: dotnet build runner -c Release   起動: dotnet runner/bin/Release/net8.0/HikariKit.Runner.dll
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>HikariKit.Runner</AssemblyName>
+    <RootNamespace></RootNamespace>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <OptionCompare>Binary</OptionCompare>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup>
+    <SrcDir>$(MSBuildThisFileDirectory)../src/</SrcDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.vb;Dispatch.vb;ListArgs.vb;Values.vb" />
+  </ItemGroup>
+
+  <!-- モジュールごと: ../src/HikariKit.<名前>/ があるものだけ参照し、HAS_<名前> を定義してコンパイルする -->
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Dates/HikariKit.Dates.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DATES=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Dates/HikariKit.Dates.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Dates/HikariKit.Dates.vbproj" />
+    <Compile Include="RunnerDates.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Text/HikariKit.Text.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TEXT=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Text/HikariKit.Text.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Text/HikariKit.Text.vbproj" />
+    <Compile Include="RunnerText.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Number/HikariKit.Number.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_NUMBER=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Number/HikariKit.Number.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Number/HikariKit.Number.vbproj" />
+    <Compile Include="RunnerNumber.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Money/HikariKit.Money.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_MONEY=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Money/HikariKit.Money.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Money/HikariKit.Money.vbproj" />
+    <Compile Include="RunnerMoney.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.File/HikariKit.File.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_FILE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.File/HikariKit.File.vbproj')">
+    <ProjectReference Include="../src/HikariKit.File/HikariKit.File.vbproj" />
+    <Compile Include="RunnerFile.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Tax/HikariKit.Tax.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TAX=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Tax/HikariKit.Tax.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Tax/HikariKit.Tax.vbproj" />
+    <Compile Include="RunnerTax.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Law/HikariKit.Law.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_LAW=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Law/HikariKit.Law.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Law/HikariKit.Law.vbproj" />
+    <Compile Include="RunnerLaw.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Medical/HikariKit.Medical.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_MEDICAL=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Medical/HikariKit.Medical.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Medical/HikariKit.Medical.vbproj" />
+    <Compile Include="RunnerMedical.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Finance/HikariKit.Finance.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_FINANCE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Finance/HikariKit.Finance.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Finance/HikariKit.Finance.vbproj" />
+    <Compile Include="RunnerFinance.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Nayose/HikariKit.Nayose.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_NAYOSE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Nayose/HikariKit.Nayose.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Nayose/HikariKit.Nayose.vbproj" />
+    <Compile Include="RunnerNayose.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Tsugo/HikariKit.Tsugo.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TSUGO=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Tsugo/HikariKit.Tsugo.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Tsugo/HikariKit.Tsugo.vbproj" />
+    <Compile Include="RunnerTsugo.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Doitsu/HikariKit.Doitsu.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DOITSU=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Doitsu/HikariKit.Doitsu.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Doitsu/HikariKit.Doitsu.vbproj" />
+    <Compile Include="RunnerDoitsu.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Shokomi/HikariKit.Shokomi.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_SHOKOMI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Shokomi/HikariKit.Shokomi.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Shokomi/HikariKit.Shokomi.vbproj" />
+    <Compile Include="RunnerShokomi.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.DatesCalc/HikariKit.DatesCalc.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DATESCALC=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.DatesCalc/HikariKit.DatesCalc.vbproj')">
+    <ProjectReference Include="../src/HikariKit.DatesCalc/HikariKit.DatesCalc.vbproj" />
+    <Compile Include="RunnerDatesCalc.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.DatesText/HikariKit.DatesText.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DATESTEXT=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.DatesText/HikariKit.DatesText.vbproj')">
+    <ProjectReference Include="../src/HikariKit.DatesText/HikariKit.DatesText.vbproj" />
+    <Compile Include="RunnerDatesText.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.DatesCalendar/HikariKit.DatesCalendar.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DATESCALENDAR=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.DatesCalendar/HikariKit.DatesCalendar.vbproj')">
+    <ProjectReference Include="../src/HikariKit.DatesCalendar/HikariKit.DatesCalendar.vbproj" />
+    <Compile Include="RunnerDatesCalendar.vb" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Koyomi/HikariKit.Koyomi.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KOYOMI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Koyomi/HikariKit.Koyomi.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Koyomi/HikariKit.Koyomi.vbproj" />
+    <Compile Include="RunnerKoyomi.vb" />
+  </ItemGroup>
+  <!-- 第 4 期の拡充（docs/porting-guide-4.md）。Runner<名前>.vb と ../src/HikariKit.<名前>/ の名前を合わせる -->
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Time/HikariKit.Time.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TIME=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Time/HikariKit.Time.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Time/HikariKit.Time.vbproj" />
+    <Compile Include="RunnerTime.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Kintai/HikariKit.Kintai.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KINTAI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Kintai/HikariKit.Kintai.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Kintai/HikariKit.Kintai.vbproj" />
+    <Compile Include="RunnerKintai.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.DatesTerms/HikariKit.DatesTerms.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DATESTERMS=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.DatesTerms/HikariKit.DatesTerms.vbproj')">
+    <ProjectReference Include="../src/HikariKit.DatesTerms/HikariKit.DatesTerms.vbproj" />
+    <Compile Include="RunnerDatesTerms.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Encoding/HikariKit.Encoding.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_ENCODING=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Encoding/HikariKit.Encoding.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Encoding/HikariKit.Encoding.vbproj" />
+    <Compile Include="RunnerEncoding.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.TextCheck/HikariKit.TextCheck.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TEXTCHECK=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.TextCheck/HikariKit.TextCheck.vbproj')">
+    <ProjectReference Include="../src/HikariKit.TextCheck/HikariKit.TextCheck.vbproj" />
+    <Compile Include="RunnerTextCheck.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Fixed/HikariKit.Fixed.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_FIXED=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Fixed/HikariKit.Fixed.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Fixed/HikariKit.Fixed.vbproj" />
+    <Compile Include="RunnerFixed.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Csv/HikariKit.Csv.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_CSV=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Csv/HikariKit.Csv.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Csv/HikariKit.Csv.vbproj" />
+    <Compile Include="RunnerCsv.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Numtext/HikariKit.Numtext.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_NUMTEXT=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Numtext/HikariKit.Numtext.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Numtext/HikariKit.Numtext.vbproj" />
+    <Compile Include="RunnerNumtext.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Allocate/HikariKit.Allocate.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_ALLOCATE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Allocate/HikariKit.Allocate.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Allocate/HikariKit.Allocate.vbproj" />
+    <Compile Include="RunnerAllocate.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Kinshu/HikariKit.Kinshu.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KINSHU=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Kinshu/HikariKit.Kinshu.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Kinshu/HikariKit.Kinshu.vbproj" />
+    <Compile Include="RunnerKinshu.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.DecimalFormat/HikariKit.DecimalFormat.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DECIMALFORMAT=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.DecimalFormat/HikariKit.DecimalFormat.vbproj')">
+    <ProjectReference Include="../src/HikariKit.DecimalFormat/HikariKit.DecimalFormat.vbproj" />
+    <Compile Include="RunnerDecimalFormat.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Units/HikariKit.Units.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_UNITS=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Units/HikariKit.Units.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Units/HikariKit.Units.vbproj" />
+    <Compile Include="RunnerUnits.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Migrate/HikariKit.Migrate.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_MIGRATE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Migrate/HikariKit.Migrate.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Migrate/HikariKit.Migrate.vbproj" />
+    <Compile Include="RunnerMigrate.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Codemap/HikariKit.Codemap.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_CODEMAP=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Codemap/HikariKit.Codemap.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Codemap/HikariKit.Codemap.vbproj" />
+    <Compile Include="RunnerCodemap.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.ReconcileTotals/HikariKit.ReconcileTotals.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_RECONCILETOTALS=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.ReconcileTotals/HikariKit.ReconcileTotals.vbproj')">
+    <ProjectReference Include="../src/HikariKit.ReconcileTotals/HikariKit.ReconcileTotals.vbproj" />
+    <Compile Include="RunnerReconcileTotals.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Delta/HikariKit.Delta.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_DELTA=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Delta/HikariKit.Delta.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Delta/HikariKit.Delta.vbproj" />
+    <Compile Include="RunnerDelta.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Validate/HikariKit.Validate.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_VALIDATE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Validate/HikariKit.Validate.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Validate/HikariKit.Validate.vbproj" />
+    <Compile Include="RunnerValidate.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Chihouzei/HikariKit.Chihouzei.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_CHIHOUZEI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Chihouzei/HikariKit.Chihouzei.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Chihouzei/HikariKit.Chihouzei.vbproj" />
+    <Compile Include="RunnerChihouzei.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Kokuho/HikariKit.Kokuho.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KOKUHO=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Kokuho/HikariKit.Kokuho.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Kokuho/HikariKit.Kokuho.vbproj" />
+    <Compile Include="RunnerKokuho.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Fukushi/HikariKit.Fukushi.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_FUKUSHI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Fukushi/HikariKit.Fukushi.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Fukushi/HikariKit.Fukushi.vbproj" />
+    <Compile Include="RunnerFukushi.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Gyousei/HikariKit.Gyousei.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_GYOUSEI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Gyousei/HikariKit.Gyousei.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Gyousei/HikariKit.Gyousei.vbproj" />
+    <Compile Include="RunnerGyousei.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Shuunou/HikariKit.Shuunou.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_SHUUNOU=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Shuunou/HikariKit.Shuunou.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Shuunou/HikariKit.Shuunou.vbproj" />
+    <Compile Include="RunnerShuunou.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Stats/HikariKit.Stats.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_STATS=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Stats/HikariKit.Stats.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Stats/HikariKit.Stats.vbproj" />
+    <Compile Include="RunnerStats.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Ranking/HikariKit.Ranking.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_RANKING=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Ranking/HikariKit.Ranking.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Ranking/HikariKit.Ranking.vbproj" />
+    <Compile Include="RunnerRanking.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Aggregate/HikariKit.Aggregate.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_AGGREGATE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Aggregate/HikariKit.Aggregate.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Aggregate/HikariKit.Aggregate.vbproj" />
+    <Compile Include="RunnerAggregate.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Ratio/HikariKit.Ratio.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_RATIO=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Ratio/HikariKit.Ratio.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Ratio/HikariKit.Ratio.vbproj" />
+    <Compile Include="RunnerRatio.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Tree/HikariKit.Tree.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TREE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Tree/HikariKit.Tree.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Tree/HikariKit.Tree.vbproj" />
+    <Compile Include="RunnerTree.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Bom/HikariKit.Bom.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_BOM=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Bom/HikariKit.Bom.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Bom/HikariKit.Bom.vbproj" />
+    <Compile Include="RunnerBom.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Hiercode/HikariKit.Hiercode.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_HIERCODE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Hiercode/HikariKit.Hiercode.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Hiercode/HikariKit.Hiercode.vbproj" />
+    <Compile Include="RunnerHiercode.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Report/HikariKit.Report.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_REPORT=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Report/HikariKit.Report.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Report/HikariKit.Report.vbproj" />
+    <Compile Include="RunnerReport.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.KoumuinKyuyo/HikariKit.KoumuinKyuyo.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KOUMUINKYUYO=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.KoumuinKyuyo/HikariKit.KoumuinKyuyo.vbproj')">
+    <ProjectReference Include="../src/HikariKit.KoumuinKyuyo/HikariKit.KoumuinKyuyo.vbproj" />
+    <Compile Include="RunnerKoumuinKyuyo.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.KoumuinTeate/HikariKit.KoumuinTeate.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KOUMUINTEATE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.KoumuinTeate/HikariKit.KoumuinTeate.vbproj')">
+    <ProjectReference Include="../src/HikariKit.KoumuinTeate/HikariKit.KoumuinTeate.vbproj" />
+    <Compile Include="RunnerKoumuinTeate.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.KimatsuKinben/HikariKit.KimatsuKinben.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KIMATSUKINBEN=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.KimatsuKinben/HikariKit.KimatsuKinben.vbproj')">
+    <ProjectReference Include="../src/HikariKit.KimatsuKinben/HikariKit.KimatsuKinben.vbproj" />
+    <Compile Include="RunnerKimatsuKinben.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Kyousai/HikariKit.Kyousai.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KYOUSAI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Kyousai/HikariKit.Kyousai.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Kyousai/HikariKit.Kyousai.vbproj" />
+    <Compile Include="RunnerKyousai.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.TaishokuTeate/HikariKit.TaishokuTeate.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TAISHOKUTEATE=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.TaishokuTeate/HikariKit.TaishokuTeate.vbproj')">
+    <ProjectReference Include="../src/HikariKit.TaishokuTeate/HikariKit.TaishokuTeate.vbproj" />
+    <Compile Include="RunnerTaishokuTeate.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Tokubetsushoku/HikariKit.Tokubetsushoku.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TOKUBETSUSHOKU=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Tokubetsushoku/HikariKit.Tokubetsushoku.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Tokubetsushoku/HikariKit.Tokubetsushoku.vbproj" />
+    <Compile Include="RunnerTokubetsushoku.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Shaho/HikariKit.Shaho.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_SHAHO=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Shaho/HikariKit.Shaho.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Shaho/HikariKit.Shaho.vbproj" />
+    <Compile Include="RunnerShaho.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Zaiko/HikariKit.Zaiko.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_ZAIKO=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Zaiko/HikariKit.Zaiko.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Zaiko/HikariKit.Zaiko.vbproj" />
+    <Compile Include="RunnerZaiko.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Kessai/HikariKit.Kessai.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_KESSAI=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Kessai/HikariKit.Kessai.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Kessai/HikariKit.Kessai.vbproj" />
+    <Compile Include="RunnerKessai.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Tsuhan/HikariKit.Tsuhan.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_TSUHAN=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Tsuhan/HikariKit.Tsuhan.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Tsuhan/HikariKit.Tsuhan.vbproj" />
+    <Compile Include="RunnerTsuhan.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Yoyaku/HikariKit.Yoyaku.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_YOYAKU=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Yoyaku/HikariKit.Yoyaku.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Yoyaku/HikariKit.Yoyaku.vbproj" />
+    <Compile Include="RunnerYoyaku.vb" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(SrcDir)HikariKit.Compound/HikariKit.Compound.vbproj')">
+    <DefineConstants>$(DefineConstants),HAS_COMPOUND=True</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(SrcDir)HikariKit.Compound/HikariKit.Compound.vbproj')">
+    <ProjectReference Include="../src/HikariKit.Compound/HikariKit.Compound.vbproj" />
+    <Compile Include="RunnerCompound.vb" />
+  </ItemGroup>
+</Project>

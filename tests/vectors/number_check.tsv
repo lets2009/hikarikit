@@ -1,0 +1,29 @@
+# 検査用数字の計算。body は検査用数字を除いた部分（法人番号は基礎番号 12 桁）。不正なら !INVALID
+# tools/gen_number_vectors.py で生成。手で編集しない。
+kind	body	expected
+mynumber	12345678901	8
+mynumber	00000000000	0
+mynumber	98765432109	3
+mynumber	1234567890	!INVALID
+mynumber	1234567890a	!INVALID
+mynumber		!INVALID
+corporate	000012050002	7
+corporate	123456789012	7
+corporate	999999999999	9
+corporate	00001205000	!INVALID
+corporate	０００012050002	!INVALID
+gtin	490123456789	4
+gtin	4912345	6
+gtin	01234567890	5
+gtin	1490123456789	1
+gtin	49012345678	3
+gtin	49012345678x	!INVALID
+gtin	123456	!INVALID
+gtin	12345678	!INVALID
+gtin	1234567890123	1
+gtin	49012345678901	!INVALID
+luhn	411111111111111	1
+luhn	7992739871	3
+luhn	0	0
+luhn		!INVALID
+luhn	12a	!INVALID

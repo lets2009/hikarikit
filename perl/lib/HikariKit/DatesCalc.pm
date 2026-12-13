@@ -1,0 +1,470 @@
+package HikariKit::DatesCalc;
+# 日付の計算モジュール：曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
+# 日付モジュール（HikariKit::Dates）に依存する（エラーの型・祝日）。仕様は docs/dates-ext.md。
+use strict;
+use warnings;
+use utf8;
+
+use HikariKit::Error;
+use HikariKit::Dates;
+use HikariKit::DatesCalc::Core qw(
+    LIST_LIMIT MIN_ORD MAX_ORD JDN_OFFSET WAREKI_MIN_YEAR WAREKI_MAX_YEAR @ERAS $WD_KANJI @WD_EN3 @WD_EN
+    range_error invalid is_leap dim to_ord from_ord iso_wd ord_of date_of fmt_date parse_iso parse_ym fmt_ym ym_add
+    need_year need_month fdiv idiv era_of_ord era_parts
+);
+
+our $VERSION = '0.1.0';
+
+=head1 NAME
+
+HikariKit::DatesCalc - 日付の計算（曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺）
+
+=head1 SYNOPSIS
+
+    use HikariKit::DatesCalc;
+    print HikariKit::DatesCalc::add_months('2026-01-31', 1);       # 2026-02-28
+    print HikariKit::DatesCalc::fiscal_year('2027-03-31');         # 2026
+    my $ymd = HikariKit::DatesCalc::diff_ymd('2020-02-29', '2026-12-10');   # [6, 9, 11]
+
+=head1 日付の渡し方・返し方
+
+日付は C<'YYYY-MM-DD'> 文字列か C<[年, 月, 日]> の配列リファレンスで受け、戻り値の日付は C<'YYYY-MM-DD'> 文字列。
+範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。
+一覧は配列リファレンス、表は配列リファレンスの配列リファレンス。真偽は 1 / 0。例外は C<HikariKit::Error>。
+
+=head1 関数
+
+関数 id と同じ名前（C<dates.calc.add_months> → C<add_months>）。曜日の番号 C<WEEKDAY_ISO>（1=月…7=日）・C<WEEKDAY_SUN0>（0=日…6=土）、
+月末の扱い C<END_CLAMP>（丸める）・C<END_OVERFLOW>（あふれる）・C<END_KEEP>（月末を保つ）、2/29 の扱い C<LEAP_FEB28>・C<LEAP_MAR1>、
+週の始まり C<WEEK_MON>・C<WEEK_SUN> の定数がある。
+
+=cut
+
+use constant {
+    WEEKDAY_ISO => 0, WEEKDAY_SUN0 => 1,
+    NAME_SHORT => 0, NAME_LONG => 1, NAME_EN3 => 2, NAME_EN => 3,
+    END_CLAMP => 0, END_OVERFLOW => 1, END_KEEP => 2,
+    LEAP_FEB28 => 0, LEAP_MAR1 => 1,
+    WEEK_MON => 0, WEEK_SUN => 1,
+};
+
+my $STEMS = '甲乙丙丁戊己庚辛壬癸';
+my $BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+
+sub _def { return defined $_[0] ? $_[0] : $_[1] }
+
+# 0 の方へ切り捨てる整数の割り算
+sub _tdiv {
+    my ($x, $y) = @_;
+    my $q = idiv(abs($x), abs($y));
+    return (($x >= 0) == ($y > 0)) ? $q : -$q;
+}
+
+sub _add_months_ord {
+    my ($n, $k, $mode) = @_;
+    invalid('月末の扱いは 0・1・2 です') unless $mode == 0 || $mode == 1 || $mode == 2;
+    my ($y, $m, $d) = from_ord($n);
+    my ($y2, $m2) = ym_add($y, $m, $k);
+    my $dm = dim($y2, $m2);
+    return to_ord($y2, $m2, $dm) + ($d - $dm) if $mode == 1 && $d > $dm;    # あふれた日数を翌月へ
+    return to_ord($y2, $m2, $dm) if $mode == 2 && $d == dim($y, $m);
+    return to_ord($y2, $m2, $d < $dm ? $d : $dm);
+}
+
+sub _diff_months {
+    my ($a, $b) = @_;
+    return -_diff_months($b, $a) if $b < $a;
+    my ($fy, $fm) = from_ord($a);
+    my ($ty, $tm) = from_ord($b);
+    my $m0 = ($ty * 12 + $tm) - ($fy * 12 + $fm);
+    return _add_months_ord($a, $m0, 0) <= $b ? $m0 : $m0 - 1;
+}
+
+# 週の始まりから何日たっているか（start 0=月曜始まり、1=日曜始まり）
+sub _week_offset {
+    my ($n, $start) = @_;
+    return iso_wd($n) - 1 if $start == 0;
+    return iso_wd($n) % 7 if $start == 1;
+    invalid('週の始まりは 0（月曜）か 1（日曜）です');
+}
+
+sub _need_start {
+    invalid('年度の始まりの月は 1〜12 です') if $_[0] < 1 || $_[0] > 12;
+}
+
+# (年, 月, 年度の最初の月から何か月目か（0〜11）)
+sub _fiscal_k {
+    my ($n, $sm) = @_;
+    my ($y, $m) = from_ord($n);
+    return ($y, $m, ($m - $sm) % 12);
+}
+
+sub _era_by_name {
+    my ($tok) = @_;
+    return undef unless defined $tok && !ref $tok;
+    for my $e (@ERAS) {
+        return $e if $tok eq $e->[0] || $tok eq $e->[2];
+        return $e if length($tok) == 1 && $tok =~ /\A[A-Za-z]\z/ && uc($tok) eq $e->[1];
+    }
+    return undef;
+}
+
+# ---------------------------------------------------------------- 曜日
+
+# 曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。
+sub weekday {
+    my ($date, $style) = @_;
+    $style = _def($style, 0);
+    my $w = iso_wd(ord_of($date));
+    return $w if $style == 0;
+    return $w % 7 if $style == 1;
+    invalid('style は 0 か 1 です');
+}
+
+# 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。
+sub weekday_name {
+    my ($date, $style) = @_;
+    $style = _def($style, 0);
+    my $w = iso_wd(ord_of($date)) - 1;
+    return substr($WD_KANJI, $w, 1) if $style == 0;
+    return substr($WD_KANJI, $w, 1) . '曜日' if $style == 1;
+    return $WD_EN3[$w] if $style == 2;
+    return $WD_EN[$w] if $style == 3;
+    invalid('style は 0〜3 です');
+}
+
+sub is_weekend { return iso_wd(ord_of($_[0])) >= 6 ? 1 : 0 }
+
+# その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include が真なら当日も含める。
+sub next_weekday {
+    my ($date, $weekday, $include) = @_;
+    my $n = ord_of($date);
+    invalid('曜日は 1〜7 です') if $weekday < 1 || $weekday > 7;
+    my $delta = ($weekday - iso_wd($n)) % 7;
+    $delta = 7 if $delta == 0 && !$include;
+    return date_of($n + $delta);
+}
+
+sub prev_weekday {
+    my ($date, $weekday, $include) = @_;
+    my $n = ord_of($date);
+    invalid('曜日は 1〜7 です') if $weekday < 1 || $weekday > 7;
+    my $delta = (iso_wd($n) - $weekday) % 7;
+    $delta = 7 if $delta == 0 && !$include;
+    return date_of($n - $delta);
+}
+
+# 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。
+sub nth_weekday {
+    my ($year, $month, $n, $weekday) = @_;
+    need_month($month);
+    invalid('n か曜日が範囲外です') if $weekday < 1 || $weekday > 7 || $n == 0 || $n > 5 || $n < -5;
+    need_year($year);
+    my $first = to_ord($year, $month, 1);
+    my $dm = dim($year, $month);
+    my $day;
+    if ($n > 0) {
+        $day = 1 + ($weekday - iso_wd($first)) % 7 + 7 * ($n - 1);
+    } else {
+        $day = $dm - (iso_wd($first + $dm - 1) - $weekday) % 7 - 7 * (-$n - 1);
+    }
+    invalid('その月に該当の日がありません') if $day < 1 || $day > $dm;
+    return date_of($first + $day - 1);
+}
+
+# ---------------------------------------------------------------- 足し引き
+
+sub add_days { return date_of(ord_of($_[0]) + $_[1]) }
+
+sub add_weeks { return date_of(ord_of($_[0]) + 7 * $_[1]) }
+
+# 月を足す。end_mode 0 丸める・1 あふれる・2 月末を保つ
+sub add_months {
+    my ($date, $n, $end_mode) = @_;
+    return date_of(_add_months_ord(ord_of($date), $n, _def($end_mode, 0)));
+}
+
+# 年を足す。2/29 だけ leap_mode（0: 2/28、1: 3/1）で扱う。
+sub add_years {
+    my ($date, $n, $leap_mode) = @_;
+    $leap_mode = _def($leap_mode, 0);
+    invalid('leap_mode は 0 か 1 です') unless $leap_mode == 0 || $leap_mode == 1;
+    my ($y, $m, $d) = from_ord(ord_of($date));
+    my $y2 = $y + $n;
+    need_year($y2);
+    if ($m == 2 && $d == 29 && !is_leap($y2)) {
+        return date_of($leap_mode == 0 ? to_ord($y2, 2, 28) : to_ord($y2, 3, 1));
+    }
+    return date_of(to_ord($y2, $m, $d));
+}
+
+sub add_ymd {
+    my ($date, $years, $months, $days, $end_mode) = @_;
+    my $r = _add_months_ord(ord_of($date), $years * 12 + $months, _def($end_mode, 0));
+    return date_of($r + $days);
+}
+
+# ---------------------------------------------------------------- 差
+
+sub diff_days { return ord_of($_[1]) - ord_of($_[0]) }
+
+sub diff_weeks { return _tdiv(ord_of($_[1]) - ord_of($_[0]), 7) }
+
+# 満の月数（add_months(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。
+sub diff_months { return _diff_months(ord_of($_[0]), ord_of($_[1])) }
+
+sub diff_years { return _tdiv(_diff_months(ord_of($_[0]), ord_of($_[1])), 12) }
+
+# [年, 月, 日]（整数 3 つ）。to が from より前なら INVALID。
+sub diff_ymd {
+    my ($a, $b) = (ord_of($_[0]), ord_of($_[1]));
+    invalid('終了日が開始日より前です') if $b < $a;
+    my $m = _diff_months($a, $b);
+    my $base = _add_months_ord($a, $m, 0);
+    return [idiv($m, 12), $m % 12, $b - $base];
+}
+
+# ---------------------------------------------------------------- 月・年
+
+sub first_of_month {
+    my ($y, $m) = from_ord(ord_of($_[0]));
+    return date_of(to_ord($y, $m, 1));
+}
+
+sub end_of_month {
+    my ($y, $m) = from_ord(ord_of($_[0]));
+    return date_of(to_ord($y, $m, dim($y, $m)));
+}
+
+sub days_in_month {
+    my ($year, $month) = @_;
+    need_month($month);
+    need_year($year);
+    return dim($year, $month);
+}
+
+sub is_leap_year {
+    need_year($_[0]);
+    return is_leap($_[0]);
+}
+
+sub day_of_year {
+    my $n = ord_of($_[0]);
+    my ($y) = from_ord($n);
+    return $n - to_ord($y, 1, 1) + 1;
+}
+
+sub add_year_month {
+    my ($ym, $n) = @_;
+    my ($y, $m) = parse_ym($ym);
+    my ($y2, $m2) = ym_add($y, $m, $n);
+    return fmt_ym($y2, $m2);
+}
+
+sub diff_year_month {
+    my ($fy, $fm) = parse_ym($_[0]);
+    my ($ty, $tm) = parse_ym($_[1]);
+    return ($ty * 12 + $tm) - ($fy * 12 + $fm);
+}
+
+# 両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。
+sub list_year_months {
+    my ($fy, $fm) = parse_ym($_[0]);
+    my ($ty, $tm) = parse_ym($_[1]);
+    my $cnt = ($ty * 12 + $tm) - ($fy * 12 + $fm) + 1;
+    return [] if $cnt <= 0;
+    range_error('一覧が 3,700 個を超えます') if $cnt > LIST_LIMIT;
+    return [ map { fmt_ym(ym_add($fy, $fm, $_)) } 0 .. $cnt - 1 ];
+}
+
+# ---------------------------------------------------------------- 週
+
+sub week_start {
+    my ($date, $start) = @_;
+    my $n = ord_of($date);
+    return date_of($n - _week_offset($n, _def($start, 0)));
+}
+
+sub week_end {
+    my ($date, $start) = @_;
+    my $n = ord_of($date);
+    return date_of($n - _week_offset($n, _def($start, 0)) + 6);
+}
+
+sub iso_week {
+    my $n = ord_of($_[0]);
+    my $th = $n - iso_wd($n) + 4;    # その週の木曜日
+    my ($y) = from_ord($th);
+    return idiv($th - to_ord($y, 1, 1), 7) + 1;
+}
+
+sub iso_week_year {
+    my $n = ord_of($_[0]);
+    my ($y) = from_ord($n - iso_wd($n) + 4);
+    return $y;
+}
+
+# 1 日を含む週を第 1 週として、何週目か。
+sub week_of_month {
+    my ($date, $start) = @_;
+    my ($y, $m, $d) = from_ord(ord_of($date));
+    my $off = _week_offset(to_ord($y, $m, 1), _def($start, 0));
+    return idiv($off + $d - 1, 7) + 1;
+}
+
+# ---------------------------------------------------------------- 年度・期
+
+# 年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）。
+sub fiscal_year {
+    my ($date, $sm) = @_;
+    $sm = _def($sm, 4);
+    _need_start($sm);
+    my ($y, $m) = from_ord(ord_of($date));
+    return $m >= $sm ? $y : $y - 1;
+}
+
+sub fiscal_year_start {
+    my ($fy, $sm) = @_;
+    $sm = _def($sm, 4);
+    _need_start($sm);
+    need_year($fy);
+    return date_of(to_ord($fy, $sm, 1));
+}
+
+sub fiscal_year_end {
+    my ($fy, $sm) = @_;
+    $sm = _def($sm, 4);
+    _need_start($sm);
+    need_year($fy);
+    return date_of(to_ord($fy, 12, 31)) if $sm == 1;
+    need_year($fy + 1);
+    return date_of(to_ord($fy + 1, $sm, 1) - 1);
+}
+
+sub fiscal_quarter {
+    my ($date, $sm) = @_;
+    $sm = _def($sm, 4);
+    _need_start($sm);
+    return idiv((_fiscal_k(ord_of($date), $sm))[2], 3) + 1;
+}
+
+sub quarter_start {
+    my ($date, $sm) = @_;
+    $sm = _def($sm, 4);
+    _need_start($sm);
+    my ($y, $m, $k) = _fiscal_k(ord_of($date), $sm);
+    my ($y2, $m2) = ym_add($y, $m, -($k % 3));
+    return date_of(to_ord($y2, $m2, 1));
+}
+
+sub quarter_end {
+    my ($date, $sm) = @_;
+    $sm = _def($sm, 4);
+    _need_start($sm);
+    my ($y, $m, $k) = _fiscal_k(ord_of($date), $sm);
+    my ($y2, $m2) = ym_add($y, $m, 3 - ($k % 3));    # 次の四半期の最初の月
+    return date_of(to_ord($y2, $m2, 1) - 1);
+}
+
+# 1 上期・2 下期。
+sub fiscal_half {
+    my ($date, $sm) = @_;
+    $sm = _def($sm, 4);
+    _need_start($sm);
+    return (_fiscal_k(ord_of($date), $sm))[2] < 6 ? 1 : 2;
+}
+
+# ---------------------------------------------------------------- 期間
+
+sub _max { return $_[0] > $_[1] ? $_[0] : $_[1] }
+sub _min { return $_[0] < $_[1] ? $_[0] : $_[1] }
+
+sub overlaps {
+    my ($af, $at, $bf, $bt) = map { ord_of($_) } @_[0 .. 3];
+    invalid('期間の始めが終わりより後です') if $af > $at || $bf > $bt;
+    return _max($af, $bf) <= _min($at, $bt) ? 1 : 0;
+}
+
+sub overlap_days {
+    my ($af, $at, $bf, $bt) = map { ord_of($_) } @_[0 .. 3];
+    invalid('期間の始めが終わりより後です') if $af > $at || $bf > $bt;
+    return _max(0, _min($at, $bt) - _max($af, $bf) + 1);
+}
+
+# 期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。
+sub list_days {
+    my ($from, $to, $weekdays) = @_;
+    $weekdays = _def($weekdays, 127);
+    my ($f, $t) = (ord_of($from), ord_of($to));
+    invalid('weekdays は 1〜127 です') if $weekdays < 1 || $weekdays > 127;
+    my @out;
+    for (my $n = $f; $n <= $t; $n++) {
+        next unless $weekdays & (1 << (iso_wd($n) - 1));
+        push @out, date_of($n);
+        range_error('一覧が 3,700 個を超えます') if @out > LIST_LIMIT;
+    }
+    return \@out;
+}
+
+# YYYY-MM-DD（ゼロ埋め必須）で、0001-01-01〜9999-12-31 の実在する日なら 1。
+sub is_valid_date {
+    my ($text) = @_;
+    return 1 if eval { parse_iso($text); 1 };
+    die $@ unless ref $@ && $@->isa('HikariKit::Error');
+    return 0;
+}
+
+# ---------------------------------------------------------------- 暦の周辺
+
+# 元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。
+sub era_of { return era_of_ord(ord_of($_[0]))->[0] }
+
+# 元号の年（元年は 1）。
+sub era_year { return (era_parts(ord_of($_[0])))[1] }
+
+# 元号の表 [[元号, 略記, 初日, 末日], ...]（末日の無い令和は空文字）。
+sub eras {
+    return [ map { [ $_->[0], $_->[1], fmt_date($_->[3]), defined $_->[4] ? fmt_date($_->[4]) : '' ] } @ERAS ];
+}
+
+# 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。
+sub to_seireki {
+    my ($era, $year) = @_;
+    my $e = _era_by_name($era);
+    invalid('元号か年が不正です') if !defined $e || $year < 1;
+    my $gy = (from_ord($e->[3]))[0] + $year - 1;
+    invalid('その元号にない年です') if defined $e->[4] && $gy > (from_ord($e->[4]))[0];
+    range_error('和暦は 1873〜2099 年だけです') if $gy < WAREKI_MIN_YEAR || $gy > WAREKI_MAX_YEAR;
+    return $gy;
+}
+
+# 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。
+sub eto_of_year {
+    my ($year) = @_;
+    need_year($year);
+    my $i = ($year - 4) % 60;    # 4 年が甲子
+    return substr($STEMS, $i % 10, 1) . substr($BRANCHES, $i % 12, 1);
+}
+
+# 日の干支（60 日の周期。2000-01-01 は戊午）。
+sub eto_of_day {
+    my $n = ord_of($_[0]);
+    my $i = ($n + JDN_OFFSET + 49) % 60;    # 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
+    return substr($STEMS, $i % 10, 1) . substr($BRANCHES, $i % 12, 1);
+}
+
+# 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。
+sub school_grade {
+    my ($birth, $on) = @_;
+    my ($b, $o) = (ord_of($birth), ord_of($on));
+    invalid('基準日が生年月日より前です') if $o < $b;
+    my ($by, $bm, $bd) = from_ord($b);
+    my ($oy, $om) = from_ord($o);
+    my $school_year = $om >= 4 ? $oy : $oy - 1;
+    my $entry = ($bm < 4 || ($bm == 4 && $bd <= 1)) ? $by + 6 : $by + 7;
+    my $g = $school_year - $entry + 1;
+    return 0 if $g < 1;
+    return $g > 12 ? 13 : $g;
+}
+
+1;

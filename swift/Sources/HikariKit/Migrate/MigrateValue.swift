@@ -1,0 +1,104 @@
+// 値の変換（migrate.value.*）。
+
+public enum MigrateValue {
+    private typealias M = Mg
+
+    private static func needMode4(_ m: Int) throws -> Int {
+        if m < 0 || m > 3 { throw BizError.invalid("不正な値です") }
+        return m
+    }
+
+    public static func isBlank(_ t: String) throws -> Bool { M.isBlank(t) }
+
+    public static func parseBool(_ t: String) throws -> Bool? { try M.parseBool(t) }
+
+    public static func parseNumber(_ t: String, _ mode: Int) throws -> String {
+        if mode < 0 || mode > 2 { throw BizError.invalid("不正な値です") }
+        let d = try M.readNumber(t, mode)
+        return M.fmtDec(d.v, d.s)
+    }
+
+    public static func setScale(_ t: String, _ scale: Int, _ mode: Int) throws -> String { try setScaleInner(t, scale, mode) }
+
+    static func setScaleInner(_ t: String, _ scale: Int, _ mode: Int) throws -> String {
+        if scale < 0 || scale > 18 { throw BizError.invalid("不正な値です") }
+        let m = try needMode4(mode)
+        let d = try M.readNumber(t, 0)
+        let r = try M.rescale(d.v, d.s, scale, m)
+        if M.nDigits(r) > M.maxDigits { throw BizError.range() }
+        return M.fmtDec(r, scale)
+    }
+
+    public static func fitDecimal(_ t: String, _ prec: Int, _ scale: Int, _ mode: Int) throws -> String {
+        if prec < 1 || prec > M.maxDigits || scale < 0 || scale > prec { throw BizError.invalid("不正な値です") }
+        let m = try needMode4(mode)
+        let d = try M.readNumber(t, 0)
+        let r = try M.rescale(d.v, d.s, scale, m)
+        let (ip, _) = r.abs.quoRem(Big.pow10(scale))
+        let n = ip.isZero ? 0 : ip.description.utf8.count
+        if n > prec - scale { throw BizError.range() }
+        return M.fmtDec(r, scale)
+    }
+
+    public static func fitInt(_ t: String, _ bits: Int, _ signed: Bool) throws -> String {
+        if bits != 8 && bits != 16 && bits != 32 && bits != 64 { throw BizError.invalid("不正な値です") }
+        let d = try M.readNumber(t, 1)
+        let one = Big.one
+        let (lo, hi) = signed ? (one.shl(bits - 1).negated, one.shl(bits - 1) - one) : (Big.zero, one.shl(bits) - one)
+        if d.v < lo || d.v > hi { throw BizError.range() }
+        return d.v.description
+    }
+
+    public static func length(_ t: String, _ unit: Int) throws -> Int {
+        if unit < 0 || unit > 2 { throw BizError.invalid("不正な値です") }
+        return try M.textLength(t, unit)
+    }
+
+    public static func fitText(_ t: String, _ mx: Int, _ unit: Int, _ mode: Int) throws -> String {
+        if mx < 1 { throw BizError.invalid("不正な値です") }
+        if mx > M.maxLen { throw BizError.range() }
+        if unit < 0 || unit > 2 || (mode != 0 && mode != 1) { throw BizError.invalid("不正な値です") }
+        let rs = cps(t)
+        let lens = try rs.map { try M.charLen($0, unit) }
+        var total = 0
+        var k = 0
+        while k < rs.count && total + lens[k] <= mx {
+            total += lens[k]
+            k += 1
+        }
+        if k < rs.count && mode == 1 { throw BizError.range("範囲の外です") }
+        return str(rs[..<k])
+    }
+
+    public static func pad(_ t: String, _ w: Int, _ fill: String, _ side: Int) throws -> String { try padInner(t, w, fill, side) }
+
+    static func padInner(_ t: String, _ w: Int, _ fill: String, _ side: Int) throws -> String {
+        if w < 0 { throw BizError.invalid("不正な値です") }
+        if w > M.maxLen { throw BizError.range() }
+        if M.runeLen(fill) != 1 || (side != 0 && side != 1) { throw BizError.invalid("不正な値です") }
+        let n = M.runeLen(t)
+        if n >= w { return t }
+        let padding = String(repeating: fill, count: w - n)
+        return side == 0 ? padding + t : t + padding
+    }
+
+    public static func substr(_ t: String, _ start: Int, _ ln: Int) throws -> String { try substrInner(t, start, ln) }
+
+    static func substrInner(_ t: String, _ start: Int, _ ln: Int) throws -> String {
+        if start < 1 || ln < 0 { throw BizError.invalid("不正な値です") }
+        if start > M.maxLen || ln > M.maxLen { throw BizError.range() }
+        let rs = cps(t)
+        let a = min(start - 1, rs.count)
+        let b = min(a + ln, rs.count)
+        return str(rs[a..<b])
+    }
+
+    public static func splitPart(_ t: String, _ delim: String, _ idx: Int) throws -> String { try splitPartInner(t, delim, idx) }
+
+    static func splitPartInner(_ t: String, _ delim: String, _ idx: Int) throws -> String {
+        if delim.isEmpty || idx < 1 { throw BizError.invalid("不正な値です") }
+        if idx > M.maxLen { throw BizError.range() }
+        let parts = cps(t).splitBy(cps(delim))
+        return idx - 1 < parts.count ? str(parts[idx - 1]) : ""
+    }
+}

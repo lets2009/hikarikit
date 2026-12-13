@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit 階層コードモジュール（C# 版）。段ごとの桁数で決まるコードの検査・分解・親・祖先・並べ替え・親子の表との変換・次の兄弟。
+    小数は文字列（12.345 の形）で受け渡し、浮動小数点を使わない。共通部品（端数処理・小数・エラー）に HikariKit.Bizcore を使う。
+    netstandard2.0・C# 7.3 の範囲で書いている。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>HikariKit.Hiercode</AssemblyName>
+    <RootNamespace>MileageTechno.HikariKit.Hiercode</RootNamespace>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.csproj" />
+    <ProjectReference Include="../HikariKit.Tree/HikariKit.Tree.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,602 @@
+# CSV・TSV・Excel のセル番地（docs/csv-design.md）の正解表。Excel の列名⇔番号（A=1・Z=26・AA=27・XFD=16384）とセル番地。列は最大 XFD（16384）、行は最大 1048576。英字は大文字・小文字とも受ける。`$` は番地の絶対指定
+# parse_ref は `列|行` の整数 2 つ、parse_range は `左の列|上の行|右の列|下の行`（向きが逆でも小さい順にそろえる）
+# tools/gen_csv_vectors.py で生成（手本は tools/csv_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
+fn	a	b	c	d	e	expected
+csv.cell.column_to_number	A					1
+csv.cell.column_to_number	B					2
+csv.cell.column_to_number	Z					26
+csv.cell.column_to_number	AA					27
+csv.cell.column_to_number	AB					28
+csv.cell.column_to_number	AZ					52
+csv.cell.column_to_number	BA					53
+csv.cell.column_to_number	ZZ					702
+csv.cell.column_to_number	AAA					703
+csv.cell.column_to_number	XFD					16384
+csv.cell.column_to_number	XFE					!RANGE
+csv.cell.column_to_number	XFC					16383
+csv.cell.column_to_number	ZZZ					!RANGE
+csv.cell.column_to_number	AAAA					!RANGE
+csv.cell.column_to_number	a					1
+csv.cell.column_to_number	aa					27
+csv.cell.column_to_number	xfd					16384
+csv.cell.column_to_number	xFd					16384
+csv.cell.column_to_number						!INVALID
+csv.cell.column_to_number	1					!INVALID
+csv.cell.column_to_number	A1					!INVALID
+csv.cell.column_to_number	$A					!INVALID
+csv.cell.column_to_number	A$					!INVALID
+csv.cell.column_to_number	Ａ					!INVALID
+csv.cell.column_to_number	あ					!INVALID
+csv.cell.column_to_number	 A					!INVALID
+csv.cell.column_to_number	A 					!INVALID
+csv.cell.column_to_number	AB1					!INVALID
+csv.cell.column_to_number	a-b					!INVALID
+csv.cell.column_to_number	XFDA					!RANGE
+csv.cell.column_to_number	AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA					!RANGE
+csv.cell.number_to_column	1					A
+csv.cell.number_to_column	2					B
+csv.cell.number_to_column	25					Y
+csv.cell.number_to_column	26					Z
+csv.cell.number_to_column	27					AA
+csv.cell.number_to_column	28					AB
+csv.cell.number_to_column	52					AZ
+csv.cell.number_to_column	53					BA
+csv.cell.number_to_column	702					ZZ
+csv.cell.number_to_column	703					AAA
+csv.cell.number_to_column	704					AAB
+csv.cell.number_to_column	16383					XFC
+csv.cell.number_to_column	16384					XFD
+csv.cell.number_to_column	16385					!RANGE
+csv.cell.number_to_column	17000					!RANGE
+csv.cell.number_to_column	0					!INVALID
+csv.cell.number_to_column	-1					!INVALID
+csv.cell.number_to_column	100000					!RANGE
+csv.cell.number_to_column	9223372036854775807					!RANGE
+csv.cell.number_to_column	-9223372036854775808					!INVALID
+csv.cell.number_to_column	18278					!RANGE
+csv.cell.number_to_column	676					YZ
+csv.cell.number_to_column	677					ZA
+csv.cell.number_to_column	7454					JZR
+csv.cell.column_to_number	JZR					7454
+csv.cell.number_to_column	11661					QFM
+csv.cell.column_to_number	QFM					11661
+csv.cell.number_to_column	15318					VQD
+csv.cell.column_to_number	VQD					15318
+csv.cell.number_to_column	4199					FEM
+csv.cell.column_to_number	FEM					4199
+csv.cell.number_to_column	2773					DBQ
+csv.cell.column_to_number	DBQ					2773
+csv.cell.number_to_column	2709					CZE
+csv.cell.column_to_number	CZE					2709
+csv.cell.number_to_column	13328					SRP
+csv.cell.column_to_number	SRP					13328
+csv.cell.number_to_column	1747					BOE
+csv.cell.column_to_number	BOE					1747
+csv.cell.number_to_column	7613					KFU
+csv.cell.column_to_number	KFU					7613
+csv.cell.number_to_column	6274					IGH
+csv.cell.column_to_number	IGH					6274
+csv.cell.number_to_column	8957					MFM
+csv.cell.column_to_number	MFM					8957
+csv.cell.number_to_column	6245					IFE
+csv.cell.column_to_number	IFE					6245
+csv.cell.number_to_column	6794					JAH
+csv.cell.column_to_number	JAH					6794
+csv.cell.number_to_column	7931					KSA
+csv.cell.column_to_number	KSA					7931
+csv.cell.number_to_column	3013					DKW
+csv.cell.column_to_number	DKW					3013
+csv.cell.number_to_column	14786					UVR
+csv.cell.column_to_number	UVR					14786
+csv.cell.number_to_column	4169					FDI
+csv.cell.column_to_number	FDI					4169
+csv.cell.number_to_column	15143					VJK
+csv.cell.column_to_number	VJK					15143
+csv.cell.number_to_column	3406					DZZ
+csv.cell.column_to_number	DZZ					3406
+csv.cell.number_to_column	14278					UCD
+csv.cell.column_to_number	UCD					14278
+csv.cell.number_to_column	14557					UMW
+csv.cell.column_to_number	UMW					14557
+csv.cell.number_to_column	11557					QBM
+csv.cell.column_to_number	QBM					11557
+csv.cell.number_to_column	15066					VGL
+csv.cell.column_to_number	VGL					15066
+csv.cell.number_to_column	6326					IIH
+csv.cell.column_to_number	IIH					6326
+csv.cell.number_to_column	7619					KGA
+csv.cell.column_to_number	KGA					7619
+csv.cell.number_to_column	1655					BKQ
+csv.cell.column_to_number	BKQ					1655
+csv.cell.number_to_column	8960					MFP
+csv.cell.column_to_number	MFP					8960
+csv.cell.number_to_column	4563					FSM
+csv.cell.column_to_number	FSM					4563
+csv.cell.number_to_column	12970					SDV
+csv.cell.column_to_number	SDV					12970
+csv.cell.number_to_column	2092					CBL
+csv.cell.column_to_number	CBL					2092
+csv.cell.number_to_column	12978					SED
+csv.cell.column_to_number	SED					12978
+csv.cell.number_to_column	5988					HVH
+csv.cell.column_to_number	HVH					5988
+csv.cell.number_to_column	14188					TYR
+csv.cell.column_to_number	TYR					14188
+csv.cell.number_to_column	8896					MDD
+csv.cell.column_to_number	MDD					8896
+csv.cell.number_to_column	12013					QTA
+csv.cell.column_to_number	QTA					12013
+csv.cell.number_to_column	6527					IQA
+csv.cell.column_to_number	IQA					6527
+csv.cell.number_to_column	4322					FJF
+csv.cell.column_to_number	FJF					4322
+csv.cell.number_to_column	9421					MXI
+csv.cell.column_to_number	MXI					9421
+csv.cell.number_to_column	9689					NHQ
+csv.cell.column_to_number	NHQ					9689
+csv.cell.number_to_column	10803					OYM
+csv.cell.column_to_number	OYM					10803
+csv.cell.number_to_column	6246					IFF
+csv.cell.column_to_number	IFF					6246
+csv.cell.number_to_column	5064					GLT
+csv.cell.column_to_number	GLT					5064
+csv.cell.number_to_column	13034					SGH
+csv.cell.column_to_number	SGH					13034
+csv.cell.number_to_column	13966					TQD
+csv.cell.column_to_number	TQD					13966
+csv.cell.number_to_column	2229					CGS
+csv.cell.column_to_number	CGS					2229
+csv.cell.number_to_column	981					AKS
+csv.cell.column_to_number	AKS					981
+csv.cell.number_to_column	4041					EYK
+csv.cell.column_to_number	EYK					4041
+csv.cell.number_to_column	1231					AUI
+csv.cell.column_to_number	AUI					1231
+csv.cell.number_to_column	13022					SFV
+csv.cell.column_to_number	SFV					13022
+csv.cell.number_to_column	4580					FTD
+csv.cell.column_to_number	FTD					4580
+csv.cell.number_to_column	4477					FPE
+csv.cell.column_to_number	FPE					4477
+csv.cell.number_to_column	4960					GHT
+csv.cell.column_to_number	GHT					4960
+csv.cell.number_to_column	4848					GDL
+csv.cell.column_to_number	GDL					4848
+csv.cell.number_to_column	5					E
+csv.cell.column_to_number	E					5
+csv.cell.number_to_column	7401					JXQ
+csv.cell.column_to_number	JXQ					7401
+csv.cell.number_to_column	7525					KCK
+csv.cell.column_to_number	KCK					7525
+csv.cell.number_to_column	623					WY
+csv.cell.column_to_number	WY					623
+csv.cell.number_to_column	4401					FMG
+csv.cell.column_to_number	FMG					4401
+csv.cell.number_to_column	2845					DEK
+csv.cell.column_to_number	DEK					2845
+csv.cell.number_to_column	13502					SYH
+csv.cell.column_to_number	SYH					13502
+csv.cell.parse_ref	A1					1|1
+csv.cell.parse_ref	B2					2|2
+csv.cell.parse_ref	Z26					26|26
+csv.cell.parse_ref	AA27					27|27
+csv.cell.parse_ref	XFD1048576					16384|1048576
+csv.cell.parse_ref	XFD1048577					!RANGE
+csv.cell.parse_ref	XFE1					!RANGE
+csv.cell.parse_ref	A0					!INVALID
+csv.cell.parse_ref	A01					!INVALID
+csv.cell.parse_ref	a1					1|1
+csv.cell.parse_ref	$A$1					1|1
+csv.cell.parse_ref	$A1					1|1
+csv.cell.parse_ref	A$1					1|1
+csv.cell.parse_ref	$a$1					1|1
+csv.cell.parse_ref	A$					!INVALID
+csv.cell.parse_ref	$A					!INVALID
+csv.cell.parse_ref	$					!INVALID
+csv.cell.parse_ref	1					!INVALID
+csv.cell.parse_ref	1A					!INVALID
+csv.cell.parse_ref	A1A					!INVALID
+csv.cell.parse_ref	A 1					!INVALID
+csv.cell.parse_ref	 A1					!INVALID
+csv.cell.parse_ref	A1 					!INVALID
+csv.cell.parse_ref	A-1					!INVALID
+csv.cell.parse_ref	AA					!INVALID
+csv.cell.parse_ref	A1048576					1|1048576
+csv.cell.parse_ref	A1048577					!RANGE
+csv.cell.parse_ref	A9999999					!RANGE
+csv.cell.parse_ref	A99999999					!RANGE
+csv.cell.parse_ref	A100000000					!RANGE
+csv.cell.parse_ref						!INVALID
+csv.cell.parse_ref	Ａ１					!INVALID
+csv.cell.parse_ref	A１					!INVALID
+csv.cell.parse_ref	A1:B2					!INVALID
+csv.cell.parse_ref	$$A1					!INVALID
+csv.cell.parse_ref	A$$1					!INVALID
+csv.cell.parse_ref	$A$$1					!INVALID
+csv.cell.parse_ref	$A$1$					!INVALID
+csv.cell.parse_ref	AAAA1					!RANGE
+csv.cell.parse_ref	ZZZ1					!RANGE
+csv.cell.parse_ref	XFD0					!INVALID
+csv.cell.parse_ref	B1048576					2|1048576
+csv.cell.parse_ref	BZ99					78|99
+csv.cell.format_ref	1	1	0			A1
+csv.cell.format_ref	1	1	1			$A$1
+csv.cell.format_ref	1	1	2			$A1
+csv.cell.format_ref	1	1	3			A$1
+csv.cell.format_ref	27	100	0			AA100
+csv.cell.format_ref	27	100	1			$AA$100
+csv.cell.format_ref	27	100	2			$AA100
+csv.cell.format_ref	27	100	3			AA$100
+csv.cell.format_ref	16384	1048576	1			$XFD$1048576
+csv.cell.format_ref	16384	1048576	0			XFD1048576
+csv.cell.format_ref	16385	1	0			!RANGE
+csv.cell.format_ref	1	1048577	0			!RANGE
+csv.cell.format_ref	0	1	0			!INVALID
+csv.cell.format_ref	1	0	0			!INVALID
+csv.cell.format_ref	-1	1	0			!INVALID
+csv.cell.format_ref	1	-1	0			!INVALID
+csv.cell.format_ref	1	1	4			!INVALID
+csv.cell.format_ref	1	1	-1			!INVALID
+csv.cell.format_ref	26	26	0			Z26
+csv.cell.format_ref	702	5	2			$ZZ5
+csv.cell.parse_range	A1:B2					1|1|2|2
+csv.cell.parse_range	B2:A1					1|1|2|2
+csv.cell.parse_range	A1:A1					1|1|1|1
+csv.cell.parse_range	A1					1|1|1|1
+csv.cell.parse_range	$A$1:$C$3					1|1|3|3
+csv.cell.parse_range	C3:A1					1|1|3|3
+csv.cell.parse_range	A3:C1					1|1|3|3
+csv.cell.parse_range	C1:A3					1|1|3|3
+csv.cell.parse_range	A1:B2:C3					!INVALID
+csv.cell.parse_range	A1:					!INVALID
+csv.cell.parse_range	:B2					!INVALID
+csv.cell.parse_range	:					!INVALID
+csv.cell.parse_range	A:B					!INVALID
+csv.cell.parse_range	1:2					!INVALID
+csv.cell.parse_range	A1:XFD1048576					1|1|16384|1048576
+csv.cell.parse_range	XFD1048576:A1					1|1|16384|1048576
+csv.cell.parse_range	A1:XFE1					!RANGE
+csv.cell.parse_range	A1:A0					!INVALID
+csv.cell.parse_range	AA10:B2					2|2|27|10
+csv.cell.parse_range	a1:b2					1|1|2|2
+csv.cell.parse_range	A1-B2					!INVALID
+csv.cell.parse_range	A1;B2					!INVALID
+csv.cell.parse_range	A1:B2 					!INVALID
+csv.cell.parse_range	$B$2:$A$1					1|1|2|2
+csv.cell.parse_range	A1:$B$2					1|1|2|2
+csv.cell.format_ref	2468	621799	1			$CPX$621799
+csv.cell.parse_ref	$CPX$621799					2468|621799
+csv.cell.parse_range	CPX621799:$OQE$278676					2468|278676|10587|621799
+csv.cell.format_ref	3620	780112	2			$EIF780112
+csv.cell.parse_ref	$EIF780112					3620|780112
+csv.cell.parse_range	EIF780112:APQ631078					1109|631078|3620|780112
+csv.cell.format_ref	16162	93824	2			$WWP93824
+csv.cell.parse_ref	$WWP93824					16162|93824
+csv.cell.parse_range	WWP93824:$HKW$95072					5717|93824|16162|95072
+csv.cell.format_ref	8842	48263	1			$MBB$48263
+csv.cell.parse_ref	$MBB$48263					8842|48263
+csv.cell.parse_range	MBB48263:$CHJ360925					2246|48263|8842|360925
+csv.cell.format_ref	9530	44861	0			NBN44861
+csv.cell.parse_ref	NBN44861					9530|44861
+csv.cell.parse_range	NBN44861:$CUW618093					2597|44861|9530|618093
+csv.cell.format_ref	5008	627267	3			GJP$627267
+csv.cell.parse_ref	GJP$627267					5008|627267
+csv.cell.parse_range	GJP627267:KFX$498451					5008|498451|7616|627267
+csv.cell.format_ref	13856	677955	1			$TLX$677955
+csv.cell.parse_ref	$TLX$677955					13856|677955
+csv.cell.parse_range	TLX677955:$NLN605813					9790|605813|13856|677955
+csv.cell.format_ref	942	810360	1			$AJF$810360
+csv.cell.parse_ref	$AJF$810360					942|810360
+csv.cell.parse_range	AJF810360:$FH$413884					164|413884|942|810360
+csv.cell.format_ref	7945	221516	0			KSO221516
+csv.cell.parse_ref	KSO221516					7945|221516
+csv.cell.parse_range	KSO221516:$WYO$882407					7945|221516|16213|882407
+csv.cell.format_ref	4241	340197	2			$FGC340197
+csv.cell.parse_ref	$FGC340197					4241|340197
+csv.cell.parse_range	FGC340197:JIX$365577					4241|340197|7018|365577
+csv.cell.format_ref	14329	708770	1			$UEC$708770
+csv.cell.parse_ref	$UEC$708770					14329|708770
+csv.cell.parse_range	UEC708770:$SML577434					13194|577434|14329|708770
+csv.cell.format_ref	2719	736825	0			CZO736825
+csv.cell.parse_ref	CZO736825					2719|736825
+csv.cell.parse_range	CZO736825:$BBT$641885					1424|641885|2719|736825
+csv.cell.format_ref	2748	517653	0			DAR517653
+csv.cell.parse_ref	DAR517653					2748|517653
+csv.cell.parse_range	DAR517653:HYP334222					2748|334222|6074|517653
+csv.cell.format_ref	6286	405285	2			$IGT405285
+csv.cell.parse_ref	$IGT405285					6286|405285
+csv.cell.parse_range	IGT405285:MYE$697765					6286|405285|9443|697765
+csv.cell.format_ref	7212	137664	2			$JQJ137664
+csv.cell.parse_ref	$JQJ137664					7212|137664
+csv.cell.parse_range	JQJ137664:$MCB$972818					7212|137664|8868|972818
+csv.cell.format_ref	11412	849338	2			$PVX849338
+csv.cell.parse_ref	$PVX849338					11412|849338
+csv.cell.parse_range	PVX849338:$VLD$625471					11412|625471|15188|849338
+csv.cell.format_ref	9764	623030	3			NKN$623030
+csv.cell.parse_ref	NKN$623030					9764|623030
+csv.cell.parse_range	NKN623030:$RNX$922396					9764|623030|12556|922396
+csv.cell.format_ref	5047	175940	3			GLC$175940
+csv.cell.parse_ref	GLC$175940					5047|175940
+csv.cell.parse_range	GLC175940:$DGN649647					2900|175940|5047|649647
+csv.cell.format_ref	14934	387466	0			VBJ387466
+csv.cell.parse_ref	VBJ387466					14934|387466
+csv.cell.parse_range	VBJ387466:LZD$472352					8792|387466|14934|472352
+csv.cell.format_ref	3704	174947	1			$ELL$174947
+csv.cell.parse_ref	$ELL$174947					3704|174947
+csv.cell.parse_range	ELL174947:RKY461750					3704|174947|12479|461750
+csv.cell.format_ref	5034	455968	2			$GKP455968
+csv.cell.parse_ref	$GKP455968					5034|455968
+csv.cell.parse_range	GKP455968:$ASG$64173					1177|64173|5034|455968
+csv.cell.format_ref	13724	361795	3			TGV$361795
+csv.cell.parse_ref	TGV$361795					13724|361795
+csv.cell.parse_range	TGV361795:$MPC102704					9207|102704|13724|361795
+csv.cell.format_ref	7235	598861	3			JRG$598861
+csv.cell.parse_ref	JRG$598861					7235|598861
+csv.cell.parse_range	JRG598861:OHR$955612					7235|598861|10366|955612
+csv.cell.format_ref	15030	865702	2			$VFB865702
+csv.cell.parse_ref	$VFB865702					15030|865702
+csv.cell.parse_range	VFB865702:IOK$959762					6485|865702|15030|959762
+csv.cell.format_ref	11010	628898	1			$PGL$628898
+csv.cell.parse_ref	$PGL$628898					11010|628898
+csv.cell.parse_range	PGL628898:$MUN$409438					9348|409438|11010|628898
+csv.cell.format_ref	4764	41204	0			GAF41204
+csv.cell.parse_ref	GAF41204					4764|41204
+csv.cell.parse_range	GAF41204:$KUP$928468					4764|41204|7998|928468
+csv.cell.format_ref	13889	789726	0			TNE789726
+csv.cell.parse_ref	TNE789726					13889|789726
+csv.cell.parse_range	TNE789726:DPG$627975					3127|627975|13889|789726
+csv.cell.format_ref	8415	867142	3			LKQ$867142
+csv.cell.parse_ref	LKQ$867142					8415|867142
+csv.cell.parse_range	LKQ867142:TMI$737471					8415|737471|13867|867142
+csv.cell.format_ref	2968	700038	0			DJD700038
+csv.cell.parse_ref	DJD700038					2968|700038
+csv.cell.parse_range	DJD700038:MGQ$157576					2968|157576|8987|700038
+csv.cell.format_ref	4426	502111	3			FNF$502111
+csv.cell.parse_ref	FNF$502111					4426|502111
+csv.cell.parse_range	FNF502111:NTJ200153					4426|200153|9994|502111
+csv.cell.format_ref	13286	157821	3			SPZ$157821
+csv.cell.parse_ref	SPZ$157821					13286|157821
+csv.cell.parse_range	SPZ157821:$ATY$728774					1221|157821|13286|728774
+csv.cell.format_ref	6	586916	3			F$586916
+csv.cell.parse_ref	F$586916					6|586916
+csv.cell.parse_range	F586916:$RDF$588378					6|586916|12278|588378
+csv.cell.format_ref	79	490363	1			$CA$490363
+csv.cell.parse_ref	$CA$490363					79|490363
+csv.cell.parse_range	CA490363:$OWY89914					79|89914|10763|490363
+csv.cell.format_ref	13139	682554	0			SKI682554
+csv.cell.parse_ref	SKI682554					13139|682554
+csv.cell.parse_range	SKI682554:$ILB$300323					6398|300323|13139|682554
+csv.cell.format_ref	3366	237782	0			DYL237782
+csv.cell.parse_ref	DYL237782					3366|237782
+csv.cell.parse_range	DYL237782:$CKY$778446					2339|237782|3366|778446
+csv.cell.format_ref	755	801177	3			ACA$801177
+csv.cell.parse_ref	ACA$801177					755|801177
+csv.cell.parse_range	ACA801177:$IEX911881					755|801177|6238|911881
+csv.cell.format_ref	3432	436458	2			$EAZ436458
+csv.cell.parse_ref	$EAZ436458					3432|436458
+csv.cell.parse_range	EAZ436458:LTX897191					3432|436458|8656|897191
+csv.cell.format_ref	3066	155832	3			DMX$155832
+csv.cell.parse_ref	DMX$155832					3066|155832
+csv.cell.parse_range	DMX155832:FXV$524785					3066|155832|4702|524785
+csv.cell.format_ref	4980	2695	0			GIN2695
+csv.cell.parse_ref	GIN2695					4980|2695
+csv.cell.parse_range	GIN2695:DWX505835					3326|2695|4980|505835
+csv.cell.format_ref	9079	1014037	2			$MKE1014037
+csv.cell.parse_ref	$MKE1014037					9079|1014037
+csv.cell.parse_range	MKE1014037:$UWC$21781					9079|21781|14797|1014037
+csv.cell.format_ref	408	139470	3			OR$139470
+csv.cell.parse_ref	OR$139470					408|139470
+csv.cell.parse_range	OR139470:$TDW$127970					408|127970|13647|139470
+csv.cell.format_ref	6816	610909	2			$JBD610909
+csv.cell.parse_ref	$JBD610909					6816|610909
+csv.cell.parse_range	JBD610909:KJD$498168					6816|498168|7700|610909
+csv.cell.format_ref	437	916844	0			PU916844
+csv.cell.parse_ref	PU916844					437|916844
+csv.cell.parse_range	PU916844:DVV$674624					437|674624|3298|916844
+csv.cell.format_ref	10459	24650	3			OLG$24650
+csv.cell.parse_ref	OLG$24650					10459|24650
+csv.cell.parse_range	OLG24650:$QGC$861016					10459|24650|11677|861016
+csv.cell.format_ref	8992	982255	2			$MGV982255
+csv.cell.parse_ref	$MGV982255					8992|982255
+csv.cell.parse_range	MGV982255:$NVA$450569					8992|450569|10037|982255
+csv.cell.format_ref	1323	846794	1			$AXW$846794
+csv.cell.parse_ref	$AXW$846794					1323|846794
+csv.cell.parse_range	AXW846794:MLS$541812					1323|541812|9119|846794
+csv.cell.format_ref	12978	94511	2			$SED94511
+csv.cell.parse_ref	$SED94511					12978|94511
+csv.cell.parse_range	SED94511:$GSV$567677					5248|94511|12978|567677
+csv.cell.format_ref	10560	642599	3			OPD$642599
+csv.cell.parse_ref	OPD$642599					10560|642599
+csv.cell.parse_range	OPD642599:HBU$523795					5481|523795|10560|642599
+csv.cell.format_ref	10895	91467	0			PCA91467
+csv.cell.parse_ref	PCA91467					10895|91467
+csv.cell.parse_range	PCA91467:TVC928564					10895|91467|14095|928564
+csv.cell.format_ref	14193	353825	3			TYW$353825
+csv.cell.parse_ref	TYW$353825					14193|353825
+csv.cell.parse_range	TYW353825:$BOJ132735					1752|132735|14193|353825
+csv.cell.format_ref	8515	437594	3			LOM$437594
+csv.cell.parse_ref	LOM$437594					8515|437594
+csv.cell.parse_range	LOM437594:$PJV299477					8515|299477|11098|437594
+csv.cell.format_ref	6353	480848	1			$IJI$480848
+csv.cell.parse_ref	$IJI$480848					6353|480848
+csv.cell.parse_range	IJI480848:RXJ$871029					6353|480848|12802|871029
+csv.cell.format_ref	9506	782851	0			NAP782851
+csv.cell.parse_ref	NAP782851					9506|782851
+csv.cell.parse_range	NAP782851:ACD$500965					758|500965|9506|782851
+csv.cell.format_ref	13337	376035	3			SRY$376035
+csv.cell.parse_ref	SRY$376035					13337|376035
+csv.cell.parse_range	SRY376035:MTD$932185					9312|376035|13337|932185
+csv.cell.format_ref	15546	666747	1			$VYX$666747
+csv.cell.parse_ref	$VYX$666747					15546|666747
+csv.cell.parse_range	VYX666747:$MJC$482646					9051|482646|15546|666747
+csv.cell.format_ref	11873	813659	0			QNQ813659
+csv.cell.parse_ref	QNQ813659					11873|813659
+csv.cell.parse_range	QNQ813659:$PQI$1039038					11267|813659|11873|1039038
+csv.cell.format_ref	744	334188	1			$ABP$334188
+csv.cell.parse_ref	$ABP$334188					744|334188
+csv.cell.parse_range	ABP334188:$AS225222					45|225222|744|334188
+csv.cell.format_ref	14677	742220	2			$URM742220
+csv.cell.parse_ref	$URM742220					14677|742220
+csv.cell.parse_range	URM742220:OKG$391970					10433|391970|14677|742220
+csv.cell.format_ref	7671	19915	3			KIA$19915
+csv.cell.parse_ref	KIA$19915					7671|19915
+csv.cell.parse_range	KIA19915:HOT174360					5818|19915|7671|174360
+csv.cell.format_ref	12527	869378	1			$RMU$869378
+csv.cell.parse_ref	$RMU$869378					12527|869378
+csv.cell.parse_range	RMU869378:IIT$1022836					6338|869378|12527|1022836
+csv.cell.format_ref	15427	644138	2			$VUI644138
+csv.cell.parse_ref	$VUI644138					15427|644138
+csv.cell.parse_range	VUI644138:NUE391212					10015|391212|15427|644138
+csv.cell.format_ref	13585	422063	1			$TBM$422063
+csv.cell.parse_ref	$TBM$422063					13585|422063
+csv.cell.parse_range	TBM422063:$ASF$422372					1176|422063|13585|422372
+csv.cell.format_ref	3278	153141	0			DVB153141
+csv.cell.parse_ref	DVB153141					3278|153141
+csv.cell.parse_range	DVB153141:$DKF147751					2996|147751|3278|153141
+csv.cell.format_ref	14935	288840	1			$VBK$288840
+csv.cell.parse_ref	$VBK$288840					14935|288840
+csv.cell.parse_range	VBK288840:NDC$149497					9571|149497|14935|288840
+csv.cell.format_ref	13564	888253	3			TAR$888253
+csv.cell.parse_ref	TAR$888253					13564|888253
+csv.cell.parse_range	TAR888253:$BPX635687					1792|635687|13564|888253
+csv.cell.format_ref	12561	869457	0			ROC869457
+csv.cell.parse_ref	ROC869457					12561|869457
+csv.cell.parse_range	ROC869457:$AMK965001					1025|869457|12561|965001
+csv.cell.format_ref	1302	594288	1			$AXB$594288
+csv.cell.parse_ref	$AXB$594288					1302|594288
+csv.cell.parse_range	AXB594288:$RUB$81765					1302|81765|12716|594288
+csv.cell.format_ref	12448	253059	3			RJT$253059
+csv.cell.parse_ref	RJT$253059					12448|253059
+csv.cell.parse_range	RJT253059:LTW859113					8655|253059|12448|859113
+csv.cell.format_ref	747	162564	2			$ABS162564
+csv.cell.parse_ref	$ABS162564					747|162564
+csv.cell.parse_range	ABS162564:AY913137					51|162564|747|913137
+csv.cell.format_ref	5985	924477	1			$HVE$924477
+csv.cell.parse_ref	$HVE$924477					5985|924477
+csv.cell.parse_range	HVE924477:AWQ$665530					1291|665530|5985|924477
+csv.cell.format_ref	14330	213389	2			$UED213389
+csv.cell.parse_ref	$UED213389					14330|213389
+csv.cell.parse_range	UED213389:VCT708245					14330|213389|14970|708245
+csv.cell.format_ref	10764	659227	3			OWZ$659227
+csv.cell.parse_ref	OWZ$659227					10764|659227
+csv.cell.parse_range	OWZ659227:$GY$235899					207|235899|10764|659227
+csv.cell.format_ref	4149	720314	3			FCO$720314
+csv.cell.parse_ref	FCO$720314					4149|720314
+csv.cell.parse_range	FCO720314:POD1023757					4149|720314|11210|1023757
+csv.cell.format_ref	11170	750553	2			$PMP750553
+csv.cell.parse_ref	$PMP750553					11170|750553
+csv.cell.parse_range	PMP750553:$LSU$594396					8627|594396|11170|750553
+csv.cell.format_ref	16318	638851	1			$XCP$638851
+csv.cell.parse_ref	$XCP$638851					16318|638851
+csv.cell.parse_range	XCP638851:KMW612468					7797|612468|16318|638851
+csv.cell.format_ref	16009	883249	1			$WQS$883249
+csv.cell.parse_ref	$WQS$883249					16009|883249
+csv.cell.parse_range	WQS883249:QRK913303					11971|883249|16009|913303
+csv.cell.format_ref	6325	671171	1			$IIG$671171
+csv.cell.parse_ref	$IIG$671171					6325|671171
+csv.cell.parse_range	IIG671171:TJY$879977					6325|671171|13805|879977
+csv.cell.format_ref	14821	256831	0			UXA256831
+csv.cell.parse_ref	UXA256831					14821|256831
+csv.cell.parse_range	UXA256831:$AXN$488900					1314|256831|14821|488900
+csv.cell.format_ref	5953	100141	2			$HTY100141
+csv.cell.parse_ref	$HTY100141					5953|100141
+csv.cell.parse_range	HTY100141:$FKU$207614					4363|100141|5953|207614
+csv.cell.format_ref	5095	30686	2			$GMY30686
+csv.cell.parse_ref	$GMY30686					5095|30686
+csv.cell.parse_range	GMY30686:$RSU$272309					5095|30686|12683|272309
+csv.cell.format_ref	4917	1011139	1			$GGC$1011139
+csv.cell.parse_ref	$GGC$1011139					4917|1011139
+csv.cell.parse_range	GGC1011139:SPK$1022629					4917|1011139|13271|1022629
+csv.cell.format_ref	13007	694776	2			$SFG694776
+csv.cell.parse_ref	$SFG694776					13007|694776
+csv.cell.parse_range	SFG694776:$JDV$910101					6886|694776|13007|910101
+csv.cell.format_ref	9805	433122	1			$NMC$433122
+csv.cell.parse_ref	$NMC$433122					9805|433122
+csv.cell.parse_range	NMC433122:LOJ809729					8512|433122|9805|809729
+csv.cell.format_ref	3480	651071	2			$ECV651071
+csv.cell.parse_ref	$ECV651071					3480|651071
+csv.cell.parse_range	ECV651071:BFV962253					1530|651071|3480|962253
+csv.cell.format_ref	6731	921582	1			$IXW$921582
+csv.cell.parse_ref	$IXW$921582					6731|921582
+csv.cell.parse_range	IXW921582:$NSU$1033267					6731|921582|9979|1033267
+csv.cell.format_ref	12939	428546	2			$SCQ428546
+csv.cell.parse_ref	$SCQ428546					12939|428546
+csv.cell.parse_range	SCQ428546:$KWU955336					8055|428546|12939|955336
+csv.cell.format_ref	13877	595390	0			TMS595390
+csv.cell.parse_ref	TMS595390					13877|595390
+csv.cell.parse_range	TMS595390:$ASO$236905					1185|236905|13877|595390
+csv.cell.format_ref	8291	998775	0			LFW998775
+csv.cell.parse_ref	LFW998775					8291|998775
+csv.cell.parse_range	LFW998775:FSA$1011800					4551|998775|8291|1011800
+csv.cell.format_ref	15031	974787	1			$VFC$974787
+csv.cell.parse_ref	$VFC$974787					15031|974787
+csv.cell.parse_range	VFC974787:ADS$909458					799|909458|15031|974787
+csv.cell.format_ref	6555	180684	1			$IRC$180684
+csv.cell.parse_ref	$IRC$180684					6555|180684
+csv.cell.parse_range	IRC180684:OZR$406850					6555|180684|10834|406850
+csv.cell.format_ref	10065	761815	0			NWC761815
+csv.cell.parse_ref	NWC761815					10065|761815
+csv.cell.parse_range	NWC761815:$SMU$739564					10065|739564|13203|761815
+csv.cell.format_ref	4439	436940	1			$FNS$436940
+csv.cell.parse_ref	$FNS$436940					4439|436940
+csv.cell.parse_range	FNS436940:$IGE276553					4439|276553|6271|436940
+csv.cell.format_ref	1222	323945	3			ATZ$323945
+csv.cell.parse_ref	ATZ$323945					1222|323945
+csv.cell.parse_range	ATZ323945:$FBB506346					1222|323945|4110|506346
+csv.cell.format_ref	3576	1028927	2			$EGN1028927
+csv.cell.parse_ref	$EGN1028927					3576|1028927
+csv.cell.parse_range	EGN1028927:$ROZ$133762					3576|133762|12584|1028927
+csv.cell.format_ref	6348	805154	0			IJD805154
+csv.cell.parse_ref	IJD805154					6348|805154
+csv.cell.parse_range	IJD805154:$OXL255166					6348|255166|10776|805154
+csv.cell.format_ref	4954	2999	0			GHN2999
+csv.cell.parse_ref	GHN2999					4954|2999
+csv.cell.parse_range	GHN2999:$JFU$351053					4954|2999|6937|351053
+csv.cell.format_ref	353	374886	0			MO374886
+csv.cell.parse_ref	MO374886					353|374886
+csv.cell.parse_range	MO374886:YH563568					353|374886|658|563568
+csv.cell.format_ref	5698	1033085	1			$HKD$1033085
+csv.cell.parse_ref	$HKD$1033085					5698|1033085
+csv.cell.parse_range	HKD1033085:$IRR1037328					5698|1033085|6570|1037328
+csv.cell.format_ref	2043	741347	0			BZO741347
+csv.cell.parse_ref	BZO741347					2043|741347
+csv.cell.parse_range	BZO741347:SRZ229991					2043|229991|13338|741347
+csv.cell.format_ref	1139	109927	3			AQU$109927
+csv.cell.parse_ref	AQU$109927					1139|109927
+csv.cell.parse_range	AQU109927:DRK901325					1139|109927|3183|901325
+csv.cell.column_to_number	a\xb					!INVALID
+csv.cell.column_to_number	\					!INVALID
+csv.cell.column_to_number	a\					!INVALID
+csv.cell.column_to_number	\x					!INVALID
+csv.cell.column_to_number	A@					!INVALID
+csv.cell.parse_ref	A@1					!INVALID
+csv.cell.parse_ref	$A@$1					!INVALID
+csv.cell.column_to_number	A[					!INVALID
+csv.cell.parse_ref	A[1					!INVALID
+csv.cell.parse_ref	$A[$1					!INVALID
+csv.cell.column_to_number	A`					!INVALID
+csv.cell.parse_ref	A`1					!INVALID
+csv.cell.parse_ref	$A`$1					!INVALID
+csv.cell.column_to_number	A{					!INVALID
+csv.cell.parse_ref	A{1					!INVALID
+csv.cell.parse_ref	$A{$1					!INVALID
+csv.cell.column_to_number	@					!INVALID
+csv.cell.parse_ref	@1					!INVALID
+csv.cell.parse_ref	$@$1					!INVALID
+csv.cell.column_to_number	[					!INVALID
+csv.cell.parse_ref	[1					!INVALID
+csv.cell.parse_ref	$[$1					!INVALID
+csv.cell.column_to_number	`					!INVALID
+csv.cell.parse_ref	`1					!INVALID
+csv.cell.parse_ref	$`$1					!INVALID
+csv.cell.column_to_number	{					!INVALID
+csv.cell.parse_ref	{1					!INVALID
+csv.cell.parse_ref	${$1					!INVALID
+csv.cell.column_to_number	a{					!INVALID
+csv.cell.parse_ref	a{1					!INVALID
+csv.cell.parse_ref	$a{$1					!INVALID
+csv.cell.parse_ref	A11					1|11
+csv.cell.parse_ref	$A1$1					!INVALID
+csv.cell.column_to_number	A~					!INVALID
+csv.cell.parse_ref	A~1					!INVALID
+csv.cell.parse_ref	$A~$1					!INVALID

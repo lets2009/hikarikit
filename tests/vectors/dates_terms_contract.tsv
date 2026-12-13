@@ -1,0 +1,791 @@
+# 締め・支払い・契約（docs/dates-terms-design.md） の正解表。契約・保証の期間の満了、更新、解約の申し出の期限。期間の書き方は 1年・6か月・1年6か月・90日・2週間・1週間3日（1y6m・90d も可。月の仲間と日の仲間は混ぜない）。
+# contract_end は a=開始日 b=期間 c=初日の扱い（0 開始日から数える・1 開始日の翌日から数える）。答えは満了日（その日の終わりまで）。月・年は応当日の前日、応当日がなければその月の末日（民法 143 条）。
+# warranty_end は a=引渡日 b=期間（引渡日の翌日から数える）。renewal_end は a=開始日 b=期間 c=n（0 は最初の期間）d=初日の扱い。答えは n 回目の期間の満了日（次の期間は前の満了日の翌日から数え直す）。
+# current_term は a=開始日 b=期間 c=調べる日 d=初日の扱い。答えは 開始日|満了日（更新は 10,000 回まで）。notice_deadline は a=満了日 b=通知の期間 c=月の戻し方（0 丸める・1 あふれる・2 月末を保つ）d=カレンダー e=調整。
+# 根拠: 民法 140 条・141 条・143 条（e-Gov 法令検索で原文を読んだ）。『満了日の n 日前まで』は満了日から n 日さかのぼった日（契約の定めが違えば基準の日を変えて呼ぶ）。
+# tools/gen_dates_terms_vectors.py で生成（手本は tools/dates_terms_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+dates.terms.contract_end	2026-04-01	1年6か月	1			2027-10-01
+dates.terms.contract_end	2026-04-01	2年	0			2028-03-31
+dates.terms.contract_end	2026-04-01	1日	0			2026-04-01
+dates.terms.contract_end	2026-04-01	1週間3日	1			2026-04-11
+dates.terms.contract_end	2026-04-01	1y	0			2027-03-31
+dates.terms.contract_end	2026-04-01	1y6m	0			2027-09-30
+dates.terms.contract_end	2026-04-01	90d	0			2026-06-29
+dates.terms.contract_end	2026-04-01	2w	0			2026-04-14
+dates.terms.contract_end	2026-04-01	30日間	0			2026-04-30
+dates.terms.contract_end	2026-04-01	６か月	1			2026-10-01
+dates.terms.contract_end	2026-04-01	半年	0			!PARSE
+dates.terms.contract_end	2026-04-15	1か月	0			2026-05-14
+dates.terms.contract_end	2026-04-15	3か月	0			2026-07-14
+dates.terms.contract_end	2026-04-15	0年	0			!INVALID
+dates.terms.contract_end	2026-04-15	1日1週間	0			!PARSE
+dates.terms.contract_end	2026-04-15	か月	0			!PARSE
+dates.terms.contract_end	2026-04-15	abc	1			!PARSE
+dates.terms.contract_end	2026-04-15	12001か月	1			!RANGE
+dates.terms.contract_end	2026-04-15	1001年	0			!RANGE
+dates.terms.contract_end	2026-04-15	3660000日	1			!RANGE
+dates.terms.contract_end	2026-04-15	1 年	1			2027-04-15
+dates.terms.contract_end	2026-01-31	1年	0			2027-01-30
+dates.terms.contract_end	2026-01-31	1か月	1			2026-02-28
+dates.terms.contract_end	2026-01-31	3か月	1			2026-04-30
+dates.terms.contract_end	2026-01-31	1週間3日	0			2026-02-09
+dates.terms.contract_end	2026-01-31	6m	0			2026-07-30
+dates.terms.contract_end	2026-01-31	1w3d	1			2026-02-10
+dates.terms.contract_end	2026-01-31	1年間	0			2027-01-30
+dates.terms.contract_end	2026-01-31	６か月	0			2026-07-30
+dates.terms.contract_end	2026-01-31	0か月	1			!INVALID
+dates.terms.contract_end	2026-01-31	1年1週間	0			!PARSE
+dates.terms.contract_end	2026-01-31	abc	0			!PARSE
+dates.terms.contract_end	2026-01-31	12000か月	1			3026-01-31
+dates.terms.contract_end	2026-01-31	1.5年	0			!PARSE
+dates.terms.contract_end	2026-01-31	5w	1			2026-03-07
+dates.terms.contract_end	2026-01-30	12か月	0			2027-01-29
+dates.terms.contract_end	2026-01-30	1週間3日	0			2026-02-08
+dates.terms.contract_end	2026-01-30	2w	0			2026-02-12
+dates.terms.contract_end	2026-01-30	3か月間	1			2026-04-30
+dates.terms.contract_end	2026-01-30	６か月	1			2026-07-30
+dates.terms.contract_end	2026-01-30	1日1週間	0			!PARSE
+dates.terms.contract_end	2026-01-30		1			!PARSE
+dates.terms.contract_end	2026-01-30	12000か月	1			3026-01-30
+dates.terms.contract_end	2026-01-30	12001か月	1			!RANGE
+dates.terms.contract_end	2026-01-30	1000年	0			3026-01-29
+dates.terms.contract_end	2026-01-30	3660000日	0			!RANGE
+dates.terms.contract_end	2026-01-30	1 年	0			2027-01-29
+dates.terms.contract_end	2026-01-30	100y	0			2126-01-29
+dates.terms.contract_end	2026-01-29	30日	0			2026-02-27
+dates.terms.contract_end	2026-01-29	1日	1			2026-01-30
+dates.terms.contract_end	2026-01-29	365日	0			2027-01-28
+dates.terms.contract_end	2026-01-29	90d	1			2026-04-29
+dates.terms.contract_end	2026-01-29	1か月1年	1			!PARSE
+dates.terms.contract_end	2026-01-29	3	1			!PARSE
+dates.terms.contract_end	2026-01-29	1.5年	1			!PARSE
+dates.terms.contract_end	2026-01-29	半年	0			!PARSE
+dates.terms.contract_end	2026-01-29	-1年	0			!PARSE
+dates.terms.contract_end	2026-01-29	1週	1			2026-02-05
+dates.terms.contract_end	2024-01-29	30日間	1			2024-02-28
+dates.terms.contract_end	2024-01-29	６か月	1			2024-07-29
+dates.terms.contract_end	2024-01-29	1年0か月	1			2025-01-29
+dates.terms.contract_end	2024-01-29	1日1週間	0			!PARSE
+dates.terms.contract_end	2024-01-29	-1年	1			!PARSE
+dates.terms.contract_end	2024-02-29	1週間3日	1			2024-03-10
+dates.terms.contract_end	2024-02-29	1年1年	1			!PARSE
+dates.terms.contract_end	2024-02-29	3	1			!PARSE
+dates.terms.contract_end	2024-02-29	か月	1			!PARSE
+dates.terms.contract_end	2024-02-29		1			!PARSE
+dates.terms.contract_end	2024-02-29	1000年	0			3024-02-28
+dates.terms.contract_end	2024-02-29	3660001日	0			!RANGE
+dates.terms.contract_end	2024-02-29	1.5年	1			!PARSE
+dates.terms.contract_end	2026-02-28	1年	1			2027-02-28
+dates.terms.contract_end	2026-02-28	6か月	0			2026-08-27
+dates.terms.contract_end	2026-02-28	1か月	0			2026-03-27
+dates.terms.contract_end	2026-02-28	1年6か月	1			2027-08-31
+dates.terms.contract_end	2026-02-28	6m	0			2026-08-27
+dates.terms.contract_end	2026-02-28	3か月間	0			2026-05-27
+dates.terms.contract_end	2026-02-28	0年	0			!INVALID
+dates.terms.contract_end	2026-02-28	1年1年	1			!PARSE
+dates.terms.contract_end	2026-02-28	か月	0			!PARSE
+dates.terms.contract_end	2026-02-28	-1年	0			!PARSE
+dates.terms.contract_end	2026-02-28	100y	0			2126-02-27
+dates.terms.contract_end	2026-03-31	2週間	1			2026-04-14
+dates.terms.contract_end	2026-03-31	1y6m	1			2027-09-30
+dates.terms.contract_end	2026-03-31	90d	1			2026-06-29
+dates.terms.contract_end	2026-03-31	1w3d	1			2026-04-10
+dates.terms.contract_end	2026-03-31	1年間	1			2027-03-31
+dates.terms.contract_end	2026-03-31	30日間	0			2026-04-29
+dates.terms.contract_end	2026-03-31	1年1年	0			!PARSE
+dates.terms.contract_end	2026-03-31	1000年	0			3026-03-30
+dates.terms.contract_end	2026-03-31	1 年	0			2027-03-30
+dates.terms.contract_end	2026-03-31	1週	0			2026-04-06
+dates.terms.contract_end	2026-08-31	3か月	0			2026-11-30
+dates.terms.contract_end	2026-08-31	12か月	1			2027-08-31
+dates.terms.contract_end	2026-08-31	1日	0			2026-08-31
+dates.terms.contract_end	2026-08-31	1週間3日	0			2026-09-09
+dates.terms.contract_end	2026-08-31	1y6m	0			2028-02-29
+dates.terms.contract_end	2026-08-31	1年間	0			2027-08-30
+dates.terms.contract_end	2026-08-31	3か月間	1			2026-11-30
+dates.terms.contract_end	2026-08-31	0か月	0			!INVALID
+dates.terms.contract_end	2026-08-31	1年1年	1			!PARSE
+dates.terms.contract_end	2026-08-31	abc	0			!PARSE
+dates.terms.contract_end	2026-08-31	1.5年	1			!PARSE
+dates.terms.contract_end	2026-08-31	1 年	1			2027-08-31
+dates.terms.contract_end	2026-12-31	3か月	1			2027-03-31
+dates.terms.contract_end	2026-12-31	3か月間	0			2027-03-30
+dates.terms.contract_end	2026-12-31	30日間	0			2027-01-29
+dates.terms.contract_end	2026-12-31	6ヶ月	1			2027-06-30
+dates.terms.contract_end	2026-12-31	0年	0			!INVALID
+dates.terms.contract_end	2026-12-31	3	1			!PARSE
+dates.terms.contract_end	2026-12-31	か月	1			!PARSE
+dates.terms.contract_end	2026-12-31	1001年	1			!RANGE
+dates.terms.contract_end	2026-12-31	半年	0			!PARSE
+dates.terms.contract_end	2026-12-31	5w	1			2027-02-04
+dates.terms.contract_end	2026-12-01	12か月	1			2027-12-01
+dates.terms.contract_end	2026-12-01	1y	0			2027-11-30
+dates.terms.contract_end	2026-12-01	1y6m	1			2028-06-01
+dates.terms.contract_end	2026-12-01	2w	1			2026-12-15
+dates.terms.contract_end	2026-12-01	abc	1			!PARSE
+dates.terms.contract_end	2026-12-01		0			!PARSE
+dates.terms.contract_end	2026-12-01	3660000日	0			!RANGE
+dates.terms.contract_end	2026-12-01	半年	0			!PARSE
+dates.terms.contract_end	2026-12-01	1 年	0			2027-11-30
+dates.terms.contract_end	0001-01-01	90日	0			0001-03-31
+dates.terms.contract_end	0001-01-01	1y	0			0001-12-31
+dates.terms.contract_end	0001-01-01	2w	1			0001-01-15
+dates.terms.contract_end	0001-01-01	3か月間	1			0001-04-01
+dates.terms.contract_end	0001-01-01	0日	1			!INVALID
+dates.terms.contract_end	0001-01-01	3	0			!PARSE
+dates.terms.contract_end	0001-01-01	abc	1			!PARSE
+dates.terms.contract_end	0001-01-01	12000か月	0			1000-12-31
+dates.terms.contract_end	0001-01-01	3660001日	0			!RANGE
+dates.terms.contract_end	0001-01-01	-1年	0			!PARSE
+dates.terms.contract_end	0001-01-01	5w	0			0001-02-04
+dates.terms.contract_end	9999-12-31	1か月	0			!RANGE
+dates.terms.contract_end	9999-12-31	90d	1			!RANGE
+dates.terms.contract_end	9999-12-31	６か月	1			!RANGE
+dates.terms.contract_end	9999-12-31	12000か月	1			!RANGE
+dates.terms.contract_end	9999-12-31	1001年	0			!RANGE
+dates.terms.contract_end	9999-12-31	1 年	0			!RANGE
+dates.terms.contract_end	9999-12-31	100y	1			!RANGE
+dates.terms.contract_end	9999-12-01	1か月	0			!RANGE
+dates.terms.contract_end	9999-12-01	3か月	1			!RANGE
+dates.terms.contract_end	9999-12-01	30日	1			9999-12-31
+dates.terms.contract_end	9999-12-01	2週間	0			9999-12-14
+dates.terms.contract_end	9999-12-01	3か月間	1			!RANGE
+dates.terms.contract_end	9999-12-01	1年0か月	0			!RANGE
+dates.terms.contract_end	9999-12-01	1年1週間	0			!PARSE
+dates.terms.contract_end	9999-12-01	1日1週間	0			!PARSE
+dates.terms.contract_end	9999-12-01	か月	0			!PARSE
+dates.terms.contract_end	9999-12-01		0			!PARSE
+dates.terms.contract_end	9999-12-01	1001年	1			!RANGE
+dates.terms.contract_end	9999-12-01	3660001日	0			!RANGE
+dates.terms.contract_end	9998-12-31	1年	0			9999-12-30
+dates.terms.contract_end	9998-12-31	90日	0			9999-03-30
+dates.terms.contract_end	9998-12-31	365日	0			9999-12-30
+dates.terms.contract_end	9998-12-31	1y	0			9999-12-30
+dates.terms.contract_end	9998-12-31	1y6m	0			!RANGE
+dates.terms.contract_end	9998-12-31	６か月	0			9999-06-30
+dates.terms.contract_end	9998-12-31	0日	1			!INVALID
+dates.terms.contract_end	9998-12-31	0年	0			!INVALID
+dates.terms.contract_end	9998-12-31	1年1年	0			!PARSE
+dates.terms.contract_end	9998-12-31	3	1			!PARSE
+dates.terms.contract_end	9998-12-31	3660001日	1			!RANGE
+dates.terms.contract_end	9998-12-31	-1年	1			!PARSE
+dates.terms.contract_end	9998-12-31	1週	0			9999-01-06
+dates.terms.contract_end	2000-02-29	1か月	0			2000-03-28
+dates.terms.contract_end	2000-02-29	2年	0			2002-02-28
+dates.terms.contract_end	2000-02-29	1日	0			2000-02-29
+dates.terms.contract_end	2000-02-29	1y	0			2001-02-28
+dates.terms.contract_end	2000-02-29	半年	1			!PARSE
+dates.terms.contract_end	2000-02-29	1 年	1			2001-02-28
+dates.terms.contract_end	2000-02-29	100y	0			2100-02-28
+dates.terms.contract_end	2026-10-31	1年	0			2027-10-30
+dates.terms.contract_end	2026-10-31	1年6か月	0			2028-04-30
+dates.terms.contract_end	2026-10-31	2年	1			2028-10-31
+dates.terms.contract_end	2026-10-31	3か月間	0			2027-01-30
+dates.terms.contract_end	2026-10-31	0年	0			!INVALID
+dates.terms.contract_end	2026-10-31	か月	0			!PARSE
+dates.terms.contract_end	2026-10-31	12000か月	0			3026-10-30
+dates.terms.contract_end	2026-10-31	1000年	1			3026-10-31
+dates.terms.contract_end	2026-10-31	3660001日	0			!RANGE
+dates.terms.contract_end	2026-10-31	1 年	0			2027-10-30
+dates.terms.contract_end	2026-05-31	1年6か月	0			2027-11-30
+dates.terms.contract_end	2026-05-31	2年	1			2028-05-31
+dates.terms.contract_end	2026-05-31	1日	1			2026-06-01
+dates.terms.contract_end	2026-05-31	1y6m	0			2027-11-30
+dates.terms.contract_end	2026-05-31	90d	1			2026-08-29
+dates.terms.contract_end	2026-05-31	1w3d	1			2026-06-10
+dates.terms.contract_end	2026-05-31	0日	0			!INVALID
+dates.terms.contract_end	2026-05-31	0年	1			!INVALID
+dates.terms.contract_end	2026-05-31	1年1週間	1			!PARSE
+dates.terms.contract_end	2026-05-31	1日1週間	1			!PARSE
+dates.terms.contract_end	2026-05-31	abc	0			!PARSE
+dates.terms.contract_end	2026-05-31	12000か月	0			3026-05-30
+dates.terms.contract_end	2026-05-31	12001か月	1			!RANGE
+dates.terms.contract_end	2026-05-31	3660000日	1			!RANGE
+dates.terms.contract_end	2026-05-31	1週	1			2026-06-07
+dates.terms.contract_end	2026-04-01	1年	0			2027-03-31
+dates.terms.contract_end	2026-04-01	1年	1			2027-04-01
+dates.terms.contract_end	2026-04-15	1年	0			2027-04-14
+dates.terms.contract_end	2026-04-15	1年	1			2027-04-15
+dates.terms.contract_end	2026-01-31	1年	1			2027-01-31
+dates.terms.contract_end	2026-01-30	1年	0			2027-01-29
+dates.terms.contract_end	2026-01-30	1年	1			2027-01-30
+dates.terms.contract_end	2026-01-29	1年	0			2027-01-28
+dates.terms.contract_end	2026-01-29	1年	1			2027-01-29
+dates.terms.contract_end	2024-01-29	1年	0			2025-01-28
+dates.terms.contract_end	2024-01-29	1年	1			2025-01-29
+dates.terms.contract_end	2024-02-29	1年	0			2025-02-28
+dates.terms.contract_end	2024-02-29	1年	1			2025-02-28
+dates.terms.contract_end	2026-02-28	1年	0			2027-02-27
+dates.terms.contract_end	2026-03-31	1年	0			2027-03-30
+dates.terms.contract_end	2026-03-31	1年	1			2027-03-31
+dates.terms.contract_end	2026-08-31	1年	0			2027-08-30
+dates.terms.contract_end	2026-08-31	1年	1			2027-08-31
+dates.terms.contract_end	2026-12-31	1年	0			2027-12-30
+dates.terms.contract_end	2026-12-31	1年	1			2027-12-31
+dates.terms.contract_end	2026-12-01	1年	0			2027-11-30
+dates.terms.contract_end	2026-12-01	1年	1			2027-12-01
+dates.terms.contract_end	0001-01-01	1年	0			0001-12-31
+dates.terms.contract_end	0001-01-01	1年	1			0002-01-01
+dates.terms.contract_end	9999-12-31	1年	0			!RANGE
+dates.terms.contract_end	9999-12-31	1年	1			!RANGE
+dates.terms.contract_end	9999-12-01	1年	0			!RANGE
+dates.terms.contract_end	9999-12-01	1年	1			!RANGE
+dates.terms.contract_end	9998-12-31	1年	1			!RANGE
+dates.terms.contract_end	2000-02-29	1年	0			2001-02-28
+dates.terms.contract_end	2000-02-29	1年	1			2001-02-28
+dates.terms.contract_end	2026-10-31	1年	1			2027-10-31
+dates.terms.contract_end	2026-05-31	1年	0			2027-05-30
+dates.terms.contract_end	2026-05-31	1年	1			2027-05-31
+dates.terms.contract_end	2026-04-01	1か月	0			2026-04-30
+dates.terms.contract_end	2026-04-01	1か月	1			2026-05-01
+dates.terms.contract_end	2026-04-15	1か月	1			2026-05-15
+dates.terms.contract_end	2026-01-31	1か月	0			2026-02-28
+dates.terms.contract_end	2026-01-30	1か月	0			2026-02-28
+dates.terms.contract_end	2026-01-30	1か月	1			2026-02-28
+dates.terms.contract_end	2026-01-29	1か月	0			2026-02-28
+dates.terms.contract_end	2026-01-29	1か月	1			2026-02-28
+dates.terms.contract_end	2024-01-29	1か月	0			2024-02-28
+dates.terms.contract_end	2024-01-29	1か月	1			2024-02-29
+dates.terms.contract_end	2024-02-29	1か月	0			2024-03-28
+dates.terms.contract_end	2024-02-29	1か月	1			2024-03-31
+dates.terms.contract_end	2026-02-28	1か月	1			2026-03-31
+dates.terms.contract_end	2026-03-31	1か月	0			2026-04-30
+dates.terms.contract_end	2026-03-31	1か月	1			2026-04-30
+dates.terms.contract_end	2026-08-31	1か月	0			2026-09-30
+dates.terms.contract_end	2026-08-31	1か月	1			2026-09-30
+dates.terms.contract_end	2026-12-31	1か月	0			2027-01-30
+dates.terms.contract_end	2026-12-31	1か月	1			2027-01-31
+dates.terms.contract_end	2026-12-01	1か月	0			2026-12-31
+dates.terms.contract_end	2026-12-01	1か月	1			2027-01-01
+dates.terms.contract_end	0001-01-01	1か月	0			0001-01-31
+dates.terms.contract_end	0001-01-01	1か月	1			0001-02-01
+dates.terms.contract_end	9999-12-31	1か月	1			!RANGE
+dates.terms.contract_end	9999-12-01	1か月	1			!RANGE
+dates.terms.contract_end	9998-12-31	1か月	0			9999-01-30
+dates.terms.contract_end	9998-12-31	1か月	1			9999-01-31
+dates.terms.contract_end	2000-02-29	1か月	1			2000-03-31
+dates.terms.contract_end	2026-10-31	1か月	0			2026-11-30
+dates.terms.contract_end	2026-10-31	1か月	1			2026-11-30
+dates.terms.contract_end	2026-05-31	1か月	0			2026-06-30
+dates.terms.contract_end	2026-05-31	1か月	1			2026-06-30
+dates.terms.contract_end	2026-04-01	90日	0			2026-06-29
+dates.terms.contract_end	2026-04-01	90日	1			2026-06-30
+dates.terms.contract_end	2026-04-15	90日	0			2026-07-13
+dates.terms.contract_end	2026-04-15	90日	1			2026-07-14
+dates.terms.contract_end	2026-01-31	90日	0			2026-04-30
+dates.terms.contract_end	2026-01-31	90日	1			2026-05-01
+dates.terms.contract_end	2026-01-30	90日	0			2026-04-29
+dates.terms.contract_end	2026-01-30	90日	1			2026-04-30
+dates.terms.contract_end	2026-01-29	90日	0			2026-04-28
+dates.terms.contract_end	2026-01-29	90日	1			2026-04-29
+dates.terms.contract_end	2024-01-29	90日	0			2024-04-27
+dates.terms.contract_end	2024-01-29	90日	1			2024-04-28
+dates.terms.contract_end	2024-02-29	90日	0			2024-05-28
+dates.terms.contract_end	2024-02-29	90日	1			2024-05-29
+dates.terms.contract_end	2026-02-28	90日	0			2026-05-28
+dates.terms.contract_end	2026-02-28	90日	1			2026-05-29
+dates.terms.contract_end	2026-03-31	90日	0			2026-06-28
+dates.terms.contract_end	2026-03-31	90日	1			2026-06-29
+dates.terms.contract_end	2026-08-31	90日	0			2026-11-28
+dates.terms.contract_end	2026-08-31	90日	1			2026-11-29
+dates.terms.contract_end	2026-12-31	90日	0			2027-03-30
+dates.terms.contract_end	2026-12-31	90日	1			2027-03-31
+dates.terms.contract_end	2026-12-01	90日	0			2027-02-28
+dates.terms.contract_end	2026-12-01	90日	1			2027-03-01
+dates.terms.contract_end	0001-01-01	90日	1			0001-04-01
+dates.terms.contract_end	9999-12-31	90日	0			!RANGE
+dates.terms.contract_end	9999-12-31	90日	1			!RANGE
+dates.terms.contract_end	9999-12-01	90日	0			!RANGE
+dates.terms.contract_end	9999-12-01	90日	1			!RANGE
+dates.terms.contract_end	9998-12-31	90日	1			9999-03-31
+dates.terms.contract_end	2000-02-29	90日	0			2000-05-28
+dates.terms.contract_end	2000-02-29	90日	1			2000-05-29
+dates.terms.contract_end	2026-10-31	90日	0			2027-01-28
+dates.terms.contract_end	2026-10-31	90日	1			2027-01-29
+dates.terms.contract_end	2026-05-31	90日	0			2026-08-28
+dates.terms.contract_end	2026-05-31	90日	1			2026-08-29
+dates.terms.contract_end	2026-04-01	1y6m	1			2027-10-01
+dates.terms.contract_end	2026-04-15	1y6m	0			2027-10-14
+dates.terms.contract_end	2026-04-15	1y6m	1			2027-10-15
+dates.terms.contract_end	2026-01-31	1y6m	0			2027-07-30
+dates.terms.contract_end	2026-01-31	1y6m	1			2027-07-31
+dates.terms.contract_end	2026-01-30	1y6m	0			2027-07-29
+dates.terms.contract_end	2026-01-30	1y6m	1			2027-07-30
+dates.terms.contract_end	2026-01-29	1y6m	0			2027-07-28
+dates.terms.contract_end	2026-01-29	1y6m	1			2027-07-29
+dates.terms.contract_end	2024-01-29	1y6m	0			2025-07-28
+dates.terms.contract_end	2024-01-29	1y6m	1			2025-07-29
+dates.terms.contract_end	2024-02-29	1y6m	0			2025-08-28
+dates.terms.contract_end	2024-02-29	1y6m	1			2025-08-31
+dates.terms.contract_end	2026-02-28	1y6m	0			2027-08-27
+dates.terms.contract_end	2026-02-28	1y6m	1			2027-08-31
+dates.terms.contract_end	2026-03-31	1y6m	0			2027-09-30
+dates.terms.contract_end	2026-08-31	1y6m	1			2028-02-29
+dates.terms.contract_end	2026-12-31	1y6m	0			2028-06-30
+dates.terms.contract_end	2026-12-31	1y6m	1			2028-06-30
+dates.terms.contract_end	2026-12-01	1y6m	0			2028-05-31
+dates.terms.contract_end	0001-01-01	1y6m	0			0002-06-30
+dates.terms.contract_end	0001-01-01	1y6m	1			0002-07-01
+dates.terms.contract_end	9999-12-31	1y6m	0			!RANGE
+dates.terms.contract_end	9999-12-31	1y6m	1			!RANGE
+dates.terms.contract_end	9999-12-01	1y6m	0			!RANGE
+dates.terms.contract_end	9999-12-01	1y6m	1			!RANGE
+dates.terms.contract_end	9998-12-31	1y6m	1			!RANGE
+dates.terms.contract_end	2000-02-29	1y6m	0			2001-08-28
+dates.terms.contract_end	2000-02-29	1y6m	1			2001-08-31
+dates.terms.contract_end	2026-10-31	1y6m	0			2028-04-30
+dates.terms.contract_end	2026-10-31	1y6m	1			2028-04-30
+dates.terms.contract_end	2026-05-31	1y6m	1			2027-11-30
+dates.terms.contract_end	2026-04-01	1w	0			2026-04-07
+dates.terms.contract_end	2026-04-01	1w	1			2026-04-08
+dates.terms.contract_end	2026-04-15	1w	0			2026-04-21
+dates.terms.contract_end	2026-04-15	1w	1			2026-04-22
+dates.terms.contract_end	2026-01-31	1w	0			2026-02-06
+dates.terms.contract_end	2026-01-31	1w	1			2026-02-07
+dates.terms.contract_end	2026-01-30	1w	0			2026-02-05
+dates.terms.contract_end	2026-01-30	1w	1			2026-02-06
+dates.terms.contract_end	2026-01-29	1w	0			2026-02-04
+dates.terms.contract_end	2026-01-29	1w	1			2026-02-05
+dates.terms.contract_end	2024-01-29	1w	0			2024-02-04
+dates.terms.contract_end	2024-01-29	1w	1			2024-02-05
+dates.terms.contract_end	2024-02-29	1w	0			2024-03-06
+dates.terms.contract_end	2024-02-29	1w	1			2024-03-07
+dates.terms.contract_end	2026-02-28	1w	0			2026-03-06
+dates.terms.contract_end	2026-02-28	1w	1			2026-03-07
+dates.terms.contract_end	2026-03-31	1w	0			2026-04-06
+dates.terms.contract_end	2026-03-31	1w	1			2026-04-07
+dates.terms.contract_end	2026-08-31	1w	0			2026-09-06
+dates.terms.contract_end	2026-08-31	1w	1			2026-09-07
+dates.terms.contract_end	2026-12-31	1w	0			2027-01-06
+dates.terms.contract_end	2026-12-31	1w	1			2027-01-07
+dates.terms.contract_end	2026-12-01	1w	0			2026-12-07
+dates.terms.contract_end	2026-12-01	1w	1			2026-12-08
+dates.terms.contract_end	0001-01-01	1w	0			0001-01-07
+dates.terms.contract_end	0001-01-01	1w	1			0001-01-08
+dates.terms.contract_end	9999-12-31	1w	0			!RANGE
+dates.terms.contract_end	9999-12-31	1w	1			!RANGE
+dates.terms.contract_end	9999-12-01	1w	0			9999-12-07
+dates.terms.contract_end	9999-12-01	1w	1			9999-12-08
+dates.terms.contract_end	9998-12-31	1w	0			9999-01-06
+dates.terms.contract_end	9998-12-31	1w	1			9999-01-07
+dates.terms.contract_end	2000-02-29	1w	0			2000-03-06
+dates.terms.contract_end	2000-02-29	1w	1			2000-03-07
+dates.terms.contract_end	2026-10-31	1w	0			2026-11-06
+dates.terms.contract_end	2026-10-31	1w	1			2026-11-07
+dates.terms.contract_end	2026-05-31	1w	0			2026-06-06
+dates.terms.contract_end	2026-05-31	1w	1			2026-06-07
+dates.terms.contract_end	2026-04-01	1ヶ月	0			2026-04-30
+dates.terms.contract_end	2026-04-01	1ヶ月	1			2026-05-01
+dates.terms.contract_end	2026-04-15	1ヶ月	0			2026-05-14
+dates.terms.contract_end	2026-04-15	1ヶ月	1			2026-05-15
+dates.terms.contract_end	2026-01-31	1ヶ月	0			2026-02-28
+dates.terms.contract_end	2026-01-31	1ヶ月	1			2026-02-28
+dates.terms.contract_end	2026-01-30	1ヶ月	0			2026-02-28
+dates.terms.contract_end	2026-01-30	1ヶ月	1			2026-02-28
+dates.terms.contract_end	2026-01-29	1ヶ月	0			2026-02-28
+dates.terms.contract_end	2026-01-29	1ヶ月	1			2026-02-28
+dates.terms.contract_end	2024-01-29	1ヶ月	0			2024-02-28
+dates.terms.contract_end	2024-01-29	1ヶ月	1			2024-02-29
+dates.terms.contract_end	2024-02-29	1ヶ月	0			2024-03-28
+dates.terms.contract_end	2024-02-29	1ヶ月	1			2024-03-31
+dates.terms.contract_end	2026-02-28	1ヶ月	0			2026-03-27
+dates.terms.contract_end	2026-02-28	1ヶ月	1			2026-03-31
+dates.terms.contract_end	2026-03-31	1ヶ月	0			2026-04-30
+dates.terms.contract_end	2026-03-31	1ヶ月	1			2026-04-30
+dates.terms.contract_end	2026-08-31	1ヶ月	0			2026-09-30
+dates.terms.contract_end	2026-08-31	1ヶ月	1			2026-09-30
+dates.terms.contract_end	2026-12-31	1ヶ月	0			2027-01-30
+dates.terms.contract_end	2026-12-31	1ヶ月	1			2027-01-31
+dates.terms.contract_end	2026-12-01	1ヶ月	0			2026-12-31
+dates.terms.contract_end	2026-12-01	1ヶ月	1			2027-01-01
+dates.terms.contract_end	0001-01-01	1ヶ月	0			0001-01-31
+dates.terms.contract_end	0001-01-01	1ヶ月	1			0001-02-01
+dates.terms.contract_end	9999-12-31	1ヶ月	0			!RANGE
+dates.terms.contract_end	9999-12-31	1ヶ月	1			!RANGE
+dates.terms.contract_end	9999-12-01	1ヶ月	0			!RANGE
+dates.terms.contract_end	9999-12-01	1ヶ月	1			!RANGE
+dates.terms.contract_end	9998-12-31	1ヶ月	0			9999-01-30
+dates.terms.contract_end	9998-12-31	1ヶ月	1			9999-01-31
+dates.terms.contract_end	2000-02-29	1ヶ月	0			2000-03-28
+dates.terms.contract_end	2000-02-29	1ヶ月	1			2000-03-31
+dates.terms.contract_end	2026-10-31	1ヶ月	0			2026-11-30
+dates.terms.contract_end	2026-10-31	1ヶ月	1			2026-11-30
+dates.terms.contract_end	2026-05-31	1ヶ月	0			2026-06-30
+dates.terms.contract_end	2026-05-31	1ヶ月	1			2026-06-30
+dates.terms.contract_end	2026-04-01	1年	2			!INVALID
+dates.terms.contract_end	2026-04-01	1年	-1			!INVALID
+dates.terms.warranty_end	2026-04-01	1年				2027-04-01
+dates.terms.warranty_end	2026-04-01	1か月				2026-05-01
+dates.terms.warranty_end	2026-04-01	90日				2026-06-30
+dates.terms.warranty_end	2026-04-01	bad				!PARSE
+dates.terms.warranty_end	2026-04-15	1年				2027-04-15
+dates.terms.warranty_end	2026-04-15	6か月				2026-10-15
+dates.terms.warranty_end	2026-04-15	90日				2026-07-14
+dates.terms.warranty_end	2026-04-15	2週間				2026-04-29
+dates.terms.warranty_end	2026-04-15	bad				!PARSE
+dates.terms.warranty_end	2026-01-31	6か月				2026-07-31
+dates.terms.warranty_end	2026-01-31	90日				2026-05-01
+dates.terms.warranty_end	2026-01-31	2週間				2026-02-14
+dates.terms.warranty_end	2026-01-31	1y6m				2027-07-31
+dates.terms.warranty_end	2026-01-31	bad				!PARSE
+dates.terms.warranty_end	2026-01-30	6か月				2026-07-30
+dates.terms.warranty_end	2026-01-30	90日				2026-04-30
+dates.terms.warranty_end	2026-01-30	2週間				2026-02-13
+dates.terms.warranty_end	2026-01-30	1y6m				2027-07-30
+dates.terms.warranty_end	2026-01-29	1年				2027-01-29
+dates.terms.warranty_end	2026-01-29	1か月				2026-02-28
+dates.terms.warranty_end	2026-01-29	90日				2026-04-29
+dates.terms.warranty_end	2026-01-29	bad				!PARSE
+dates.terms.warranty_end	2024-01-29	1年				2025-01-29
+dates.terms.warranty_end	2024-01-29	2週間				2024-02-12
+dates.terms.warranty_end	2024-01-29	1y6m				2025-07-29
+dates.terms.warranty_end	2024-02-29	1年				2025-02-28
+dates.terms.warranty_end	2024-02-29	6か月				2024-08-31
+dates.terms.warranty_end	2024-02-29	2週間				2024-03-14
+dates.terms.warranty_end	2024-02-29	1y6m				2025-08-31
+dates.terms.warranty_end	2024-02-29	bad				!PARSE
+dates.terms.warranty_end	2026-02-28	6か月				2026-08-31
+dates.terms.warranty_end	2026-02-28	1か月				2026-03-31
+dates.terms.warranty_end	2026-02-28	2週間				2026-03-14
+dates.terms.warranty_end	2026-02-28	1y6m				2027-08-31
+dates.terms.warranty_end	2026-02-28	bad				!PARSE
+dates.terms.warranty_end	2026-03-31	6か月				2026-09-30
+dates.terms.warranty_end	2026-03-31	1か月				2026-04-30
+dates.terms.warranty_end	2026-03-31	90日				2026-06-29
+dates.terms.warranty_end	2026-03-31	2週間				2026-04-14
+dates.terms.warranty_end	2026-03-31	bad				!PARSE
+dates.terms.warranty_end	2026-08-31	1年				2027-08-31
+dates.terms.warranty_end	2026-08-31	6か月				2027-02-28
+dates.terms.warranty_end	2026-08-31	1か月				2026-09-30
+dates.terms.warranty_end	2026-08-31	90日				2026-11-29
+dates.terms.warranty_end	2026-08-31	2週間				2026-09-14
+dates.terms.warranty_end	2026-08-31	bad				!PARSE
+dates.terms.warranty_end	2026-12-31	1年				2027-12-31
+dates.terms.warranty_end	2026-12-31	1y6m				2028-06-30
+dates.terms.warranty_end	2026-12-31	bad				!PARSE
+dates.terms.warranty_end	2026-12-01	1年				2027-12-01
+dates.terms.warranty_end	0001-01-01	1年				0002-01-01
+dates.terms.warranty_end	0001-01-01	1y6m				0002-07-01
+dates.terms.warranty_end	0001-01-01	bad				!PARSE
+dates.terms.warranty_end	9999-12-31	2週間				!RANGE
+dates.terms.warranty_end	9999-12-01	1年				!RANGE
+dates.terms.warranty_end	9999-12-01	1か月				!RANGE
+dates.terms.warranty_end	9999-12-01	90日				!RANGE
+dates.terms.warranty_end	9999-12-01	1y6m				!RANGE
+dates.terms.warranty_end	9999-12-01	bad				!PARSE
+dates.terms.warranty_end	9998-12-31	1年				!RANGE
+dates.terms.warranty_end	9998-12-31	1か月				9999-01-31
+dates.terms.warranty_end	9998-12-31	90日				9999-03-31
+dates.terms.warranty_end	9998-12-31	1y6m				!RANGE
+dates.terms.warranty_end	9998-12-31	bad				!PARSE
+dates.terms.warranty_end	2000-02-29	1年				2001-02-28
+dates.terms.warranty_end	2000-02-29	1か月				2000-03-31
+dates.terms.warranty_end	2000-02-29	2週間				2000-03-14
+dates.terms.warranty_end	2000-02-29	1y6m				2001-08-31
+dates.terms.warranty_end	2000-02-29	bad				!PARSE
+dates.terms.warranty_end	2026-10-31	6か月				2027-04-30
+dates.terms.warranty_end	2026-10-31	2週間				2026-11-14
+dates.terms.warranty_end	2026-05-31	1年				2027-05-31
+dates.terms.warranty_end	2026-05-31	1か月				2026-06-30
+dates.terms.warranty_end	2026-05-31	2週間				2026-06-14
+dates.terms.warranty_end	2026-05-31	1y6m				2027-11-30
+dates.terms.warranty_end	2026-05-31	bad				!PARSE
+dates.terms.renewal_end	2026-01-31	1か月	0	1		2026-02-28
+dates.terms.renewal_end	2026-01-31	1か月	1	1		2026-03-31
+dates.terms.renewal_end	2026-01-31	1か月	5	0		2026-07-31
+dates.terms.renewal_end	2026-01-31	1か月	13	0		2027-03-31
+dates.terms.renewal_end	2026-01-31	3か月	0	0		2026-04-30
+dates.terms.renewal_end	2026-01-31	3か月	1	0		2026-07-31
+dates.terms.renewal_end	2026-01-31	3か月	12	0		2029-04-30
+dates.terms.renewal_end	2026-01-31	3か月	13	0		2029-07-31
+dates.terms.renewal_end	2026-01-31	1年	0	0		2027-01-30
+dates.terms.renewal_end	2026-01-31	1年	1	0		2028-01-30
+dates.terms.renewal_end	2026-01-31	1年	100	0		2127-01-30
+dates.terms.renewal_end	2026-01-31	30日	0	0		2026-03-01
+dates.terms.renewal_end	2026-01-31	30日	1	0		2026-03-31
+dates.terms.renewal_end	2026-01-31	30日	2	1		2026-05-01
+dates.terms.renewal_end	2026-01-31	30日	12	1		2027-02-25
+dates.terms.renewal_end	2026-01-31	30日	13	0		2027-03-26
+dates.terms.renewal_end	2026-01-31	30日	100	0		2034-05-18
+dates.terms.renewal_end	2026-01-31	1週間	0	0		2026-02-06
+dates.terms.renewal_end	2026-01-31	1週間	1	0		2026-02-13
+dates.terms.renewal_end	2026-01-31	1週間	5	1		2026-03-14
+dates.terms.renewal_end	2026-04-01	1か月	0	0		2026-04-30
+dates.terms.renewal_end	2026-04-01	1か月	1	1		2026-06-01
+dates.terms.renewal_end	2026-04-01	1か月	2	0		2026-06-30
+dates.terms.renewal_end	2026-04-01	1か月	12	0		2027-04-30
+dates.terms.renewal_end	2026-04-01	3か月	0	0		2026-06-30
+dates.terms.renewal_end	2026-04-01	3か月	1	0		2026-09-30
+dates.terms.renewal_end	2026-04-01	3か月	13	1		2029-10-01
+dates.terms.renewal_end	2026-04-01	1年	0	1		2027-04-01
+dates.terms.renewal_end	2026-04-01	1年	1	1		2028-04-01
+dates.terms.renewal_end	2026-04-01	1年	5	0		2032-03-31
+dates.terms.renewal_end	2026-04-01	1年	13	0		2040-03-31
+dates.terms.renewal_end	2026-04-01	1年	100	0		2127-03-31
+dates.terms.renewal_end	2026-04-01	30日	0	1		2026-05-01
+dates.terms.renewal_end	2026-04-01	30日	1	1		2026-05-31
+dates.terms.renewal_end	2026-04-01	30日	5	1		2026-09-28
+dates.terms.renewal_end	2026-04-01	1週間	0	1		2026-04-08
+dates.terms.renewal_end	2026-04-01	1週間	1	0		2026-04-14
+dates.terms.renewal_end	2026-04-01	1週間	13	1		2026-07-08
+dates.terms.renewal_end	2024-02-29	1か月	0	1		2024-03-31
+dates.terms.renewal_end	2024-02-29	1か月	1	1		2024-04-30
+dates.terms.renewal_end	2024-02-29	1か月	2	0		2024-05-28
+dates.terms.renewal_end	2024-02-29	1か月	100	1		2032-07-31
+dates.terms.renewal_end	2024-02-29	3か月	0	1		2024-05-31
+dates.terms.renewal_end	2024-02-29	3か月	1	0		2024-08-28
+dates.terms.renewal_end	2024-02-29	3か月	12	1		2027-05-31
+dates.terms.renewal_end	2024-02-29	3か月	13	1		2027-08-31
+dates.terms.renewal_end	2024-02-29	1年	0	1		2025-02-28
+dates.terms.renewal_end	2024-02-29	1年	1	1		2026-02-28
+dates.terms.renewal_end	2024-02-29	1年	5	0		2030-02-28
+dates.terms.renewal_end	2024-02-29	1年	13	1		2038-02-28
+dates.terms.renewal_end	2024-02-29	30日	0	1		2024-03-30
+dates.terms.renewal_end	2024-02-29	30日	1	1		2024-04-29
+dates.terms.renewal_end	2024-02-29	30日	13	0		2025-04-23
+dates.terms.renewal_end	2024-02-29	1週間	0	1		2024-03-07
+dates.terms.renewal_end	2024-02-29	1週間	1	1		2024-03-14
+dates.terms.renewal_end	2024-02-29	1週間	5	1		2024-04-11
+dates.terms.renewal_end	2026-12-31	1か月	0	1		2027-01-31
+dates.terms.renewal_end	2026-12-31	1か月	1	1		2027-02-28
+dates.terms.renewal_end	2026-12-31	3か月	0	0		2027-03-30
+dates.terms.renewal_end	2026-12-31	3か月	1	1		2027-06-30
+dates.terms.renewal_end	2026-12-31	3か月	12	0		2030-03-31
+dates.terms.renewal_end	2026-12-31	3か月	100	0		2052-03-31
+dates.terms.renewal_end	2026-12-31	1年	0	0		2027-12-30
+dates.terms.renewal_end	2026-12-31	1年	1	1		2028-12-31
+dates.terms.renewal_end	2026-12-31	1年	2	0		2029-12-30
+dates.terms.renewal_end	2026-12-31	30日	0	1		2027-01-30
+dates.terms.renewal_end	2026-12-31	30日	1	1		2027-03-01
+dates.terms.renewal_end	2026-12-31	30日	100	0		2035-04-17
+dates.terms.renewal_end	2026-12-31	1週間	0	1		2027-01-07
+dates.terms.renewal_end	2026-12-31	1週間	1	0		2027-01-13
+dates.terms.renewal_end	2026-12-31	1週間	5	0		2027-02-10
+dates.terms.renewal_end	9999-06-01	1か月	0	1		9999-07-01
+dates.terms.renewal_end	9999-06-01	1か月	1	1		9999-08-01
+dates.terms.renewal_end	9999-06-01	3か月	0	0		9999-08-31
+dates.terms.renewal_end	9999-06-01	3か月	1	1		9999-12-01
+dates.terms.renewal_end	9999-06-01	3か月	2	0		!RANGE
+dates.terms.renewal_end	9999-06-01	3か月	12	0		!RANGE
+dates.terms.renewal_end	9999-06-01	3か月	100	0		!RANGE
+dates.terms.renewal_end	9999-06-01	1年	0	1		!RANGE
+dates.terms.renewal_end	9999-06-01	1年	1	1		!RANGE
+dates.terms.renewal_end	9999-06-01	1年	100	0		!RANGE
+dates.terms.renewal_end	9999-06-01	30日	0	0		9999-06-30
+dates.terms.renewal_end	9999-06-01	30日	1	1		9999-07-31
+dates.terms.renewal_end	9999-06-01	30日	5	1		9999-11-28
+dates.terms.renewal_end	9999-06-01	30日	12	0		!RANGE
+dates.terms.renewal_end	9999-06-01	30日	100	1		!RANGE
+dates.terms.renewal_end	9999-06-01	1週間	0	0		9999-06-07
+dates.terms.renewal_end	9999-06-01	1週間	1	0		9999-06-14
+dates.terms.renewal_end	9999-06-01	1週間	12	1		9999-08-31
+dates.terms.renewal_end	2026-03-31	1か月	0	1		2026-04-30
+dates.terms.renewal_end	2026-03-31	1か月	1	1		2026-05-31
+dates.terms.renewal_end	2026-03-31	1か月	5	1		2026-09-30
+dates.terms.renewal_end	2026-03-31	3か月	0	0		2026-06-30
+dates.terms.renewal_end	2026-03-31	3か月	1	1		2026-09-30
+dates.terms.renewal_end	2026-03-31	3か月	13	0		2029-09-30
+dates.terms.renewal_end	2026-03-31	1年	0	1		2027-03-31
+dates.terms.renewal_end	2026-03-31	1年	1	0		2028-03-30
+dates.terms.renewal_end	2026-03-31	1年	2	1		2029-03-31
+dates.terms.renewal_end	2026-03-31	1年	5	0		2032-03-30
+dates.terms.renewal_end	2026-03-31	30日	0	1		2026-04-30
+dates.terms.renewal_end	2026-03-31	30日	1	0		2026-05-29
+dates.terms.renewal_end	2026-03-31	30日	5	0		2026-09-26
+dates.terms.renewal_end	2026-03-31	30日	12	1		2027-04-25
+dates.terms.renewal_end	2026-03-31	30日	13	1		2027-05-25
+dates.terms.renewal_end	2026-03-31	1週間	0	0		2026-04-06
+dates.terms.renewal_end	2026-03-31	1週間	1	0		2026-04-13
+dates.terms.renewal_end	2026-04-01	1年	-1	0		!INVALID
+dates.terms.renewal_end	2026-04-01	1年	10000	0		!RANGE
+dates.terms.renewal_end	2026-04-01	1日	10001	0		!RANGE
+dates.terms.renewal_end	2026-04-01	1年	10001	0		!RANGE
+dates.terms.renewal_end	9999-01-01	1年	1	0		!RANGE
+dates.terms.renewal_end	2026-04-01	bad	1	0		!PARSE
+dates.terms.renewal_end	2026-04-01	1年	1	2		!INVALID
+dates.terms.renewal_end	2026-04-01	1日	10000	0		2053-08-17
+dates.terms.renewal_end	0001-01-01	1か月	10000	0		0834-05-31
+dates.terms.renewal_end	0001-01-01	1か月	1200	0		0101-01-31
+dates.terms.current_term	2026-04-01	1年	2026-04-01	0		2026-04-01|2027-03-31
+dates.terms.current_term	2026-04-01	1年	2027-03-31	0		2026-04-01|2027-03-31
+dates.terms.current_term	2026-04-01	1年	2027-04-01	0		2027-04-01|2028-03-31
+dates.terms.current_term	2026-04-01	1年	2028-06-01	0		2028-04-01|2029-03-31
+dates.terms.current_term	2026-04-01	1年	2026-03-31	0		!INVALID
+dates.terms.current_term	2026-01-31	1か月	2026-02-28	0		2026-01-31|2026-02-28
+dates.terms.current_term	2026-01-31	1か月	2026-03-01	0		2026-03-01|2026-03-31
+dates.terms.current_term	2026-01-31	1か月	2026-03-31	0		2026-03-01|2026-03-31
+dates.terms.current_term	2026-01-31	1か月	2026-04-01	0		2026-04-01|2026-04-30
+dates.terms.current_term	2026-04-01	30日	2026-05-01	0		2026-05-01|2026-05-30
+dates.terms.current_term	2026-04-01	30日	2026-05-02	0		2026-05-01|2026-05-30
+dates.terms.current_term	2026-04-01	30日	2026-05-01	1		2026-04-01|2026-05-01
+dates.terms.current_term	2026-04-01	1年	2027-04-01	1		2026-04-01|2027-04-01
+dates.terms.current_term	2026-04-01	1年	2027-04-02	1		2027-04-02|2028-04-01
+dates.terms.current_term	2026-04-01	1日	2026-04-02	1		2026-04-01|2026-04-02
+dates.terms.current_term	2026-04-01	1日	2036-04-01	0		2036-04-01|2036-04-01
+dates.terms.current_term	2026-04-01	1日	2053-08-16	0		2053-08-16|2053-08-16
+dates.terms.current_term	2026-04-01	1日	2053-08-17	0		2053-08-17|2053-08-17
+dates.terms.current_term	2026-04-01	1か月	9999-12-31	0		!RANGE
+dates.terms.current_term	0001-01-01	1年	9999-12-31	0		!RANGE
+dates.terms.current_term	2026-04-01	1年	x	0		!PROTOCOL
+dates.terms.current_term	2026-04-01	bad	2026-04-02	0		!PARSE
+dates.terms.current_term	2026-04-01	1年	2026-04-02	3		!INVALID
+dates.terms.current_term	9999-12-31	1年	9999-12-31	0		!RANGE
+dates.terms.current_term	9999-12-01	1か月	9999-12-31	0		!RANGE
+dates.terms.current_term	2046-03-16	2週間	2047-01-30	1		2047-01-19|2047-02-01
+dates.terms.current_term	2034-08-11	2週間	2039-04-02	0		2039-04-01|2039-04-14
+dates.terms.current_term	2047-03-22	1年	2049-12-11	0		2049-03-22|2050-03-21
+dates.terms.current_term	1991-04-18	1か月	1996-03-07	1		1996-02-19|1996-03-18
+dates.terms.current_term	1990-12-23	2週間	1997-03-17	1		1997-03-10|1997-03-23
+dates.terms.current_term	2044-04-27	2週間	2044-10-04	1		2044-09-29|2044-10-12
+dates.terms.current_term	2021-05-21	1か月	2029-07-27	1		2029-07-22|2029-08-21
+dates.terms.current_term	1991-04-26	1か月	1993-03-20	0		1993-02-26|1993-03-25
+dates.terms.current_term	2013-05-03	6か月	2018-01-10	0		2017-11-03|2018-05-02
+dates.terms.current_term	2040-11-30	1年	2046-06-02	1		2045-12-01|2046-11-30
+dates.terms.current_term	2019-01-18	90日	2025-10-20	1		2025-09-14|2025-12-12
+dates.terms.current_term	2010-03-12	3か月	2012-01-04	0		2011-12-12|2012-03-11
+dates.terms.current_term	2022-08-26	90日	2031-08-08	1		2031-07-11|2031-10-08
+dates.terms.current_term	2032-12-30	6か月	2040-06-13	1		2040-01-01|2040-06-30
+dates.terms.current_term	2027-09-18	1か月	2029-04-10	1		2029-03-19|2029-04-18
+dates.terms.current_term	1996-10-11	6か月	1999-10-26	0		1999-10-11|2000-04-10
+dates.terms.current_term	2027-03-06	3か月	2033-05-02	1		2033-03-07|2033-06-06
+dates.terms.current_term	1997-11-02	6か月	1999-12-19	1		1999-11-03|2000-05-02
+dates.terms.current_term	2022-01-25	3か月	2029-09-23	0		2029-07-25|2029-10-24
+dates.terms.current_term	2024-07-24	90日	2026-11-14	0		2026-10-12|2027-01-09
+dates.terms.current_term	2050-07-06	3か月	2059-06-25	1		2059-04-07|2059-07-06
+dates.terms.current_term	2001-11-03	1か月	2007-01-31	1		2007-01-04|2007-02-03
+dates.terms.current_term	2016-12-20	90日	2020-11-08	0		2020-08-31|2020-11-28
+dates.terms.current_term	2033-08-07	3か月	2038-07-05	0		2038-05-07|2038-08-06
+dates.terms.current_term	2016-01-14	3か月	2022-12-15	1		2022-10-15|2023-01-14
+dates.terms.current_term	2003-03-06	90日	2006-04-29	1		2006-02-19|2006-05-19
+dates.terms.current_term	1992-12-30	1年	1995-11-24	1		1994-12-31|1995-12-30
+dates.terms.current_term	1991-01-26	1か月	1998-05-25	0		1998-04-26|1998-05-25
+dates.terms.current_term	2048-05-18	2週間	2056-08-22	0		2056-08-14|2056-08-27
+dates.terms.current_term	2023-02-16	1年	2032-06-13	0		2032-02-16|2033-02-15
+dates.terms.current_term	2014-11-06	6か月	2015-04-13	1		2014-11-06|2015-05-06
+dates.terms.current_term	2027-04-29	1か月	2032-08-08	1		2032-08-01|2032-08-31
+dates.terms.current_term	2025-05-07	3か月	2036-04-11	0		2036-02-07|2036-05-06
+dates.terms.current_term	2019-07-27	6か月	2024-11-14	0		2024-07-27|2025-01-26
+dates.terms.current_term	1992-07-28	2週間	1995-08-07	1		1995-07-26|1995-08-08
+dates.terms.current_term	1993-02-16	6か月	1993-03-16	1		1993-02-16|1993-08-16
+dates.terms.current_term	2020-01-02	1年	2026-03-03	1		2026-01-03|2027-01-02
+dates.terms.current_term	2035-12-29	1か月	2042-06-26	1		2042-06-01|2042-06-30
+dates.terms.current_term	2007-01-21	90日	2008-02-09	0		2008-01-16|2008-04-14
+dates.terms.current_term	2042-01-29	90日	2043-09-30	1		2043-07-24|2043-10-21
+dates.terms.notice_deadline	2027-03-31	1か月	1	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0	2027-03-03
+dates.terms.notice_deadline	2027-03-31	6か月	0		0	2026-09-30
+dates.terms.notice_deadline	2026-12-31	30日	1	base=std	2	2026-12-01
+dates.terms.notice_deadline	2026-12-31	60日	1		0	2026-11-01
+dates.terms.notice_deadline	2026-12-31	1か月	1	nth=2sat,4sat;weekly=sun,wed	1	2026-12-01
+dates.terms.notice_deadline	2026-12-31	2週間	1	weekly=sat,sun	1	2026-12-17
+dates.terms.notice_deadline	2026-12-31	90d	0	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2	2026-10-02
+dates.terms.notice_deadline	2026-12-31	3m	0	weekly=sat,sun	2	2026-09-30
+dates.terms.notice_deadline	2027-02-28	60日	1	base=std	2	2026-12-30
+dates.terms.notice_deadline	2027-02-28	1か月	1		2	2027-01-28
+dates.terms.notice_deadline	2027-02-28	6か月	1		2	2026-08-28
+dates.terms.notice_deadline	2027-02-28	1日	0	nth=2sat,4sat;weekly=sun,wed	0	2027-02-27
+dates.terms.notice_deadline	2027-01-31	30日	1	base=std	2	2026-12-31
+dates.terms.notice_deadline	2027-01-31	3か月	0	nth=2sat,4sat;weekly=sun,wed	2	2026-10-31
+dates.terms.notice_deadline	2027-01-31	1か月	1	weekly=sat,sun	2	2026-12-31
+dates.terms.notice_deadline	2027-01-31	6か月	2	weekly=sat,sun	2	2026-07-31
+dates.terms.notice_deadline	2027-01-31	2週間	1	nth=2sat,4sat;weekly=sun,wed	2	2027-01-16
+dates.terms.notice_deadline	2026-03-31	60日	1	base=bank	0	2026-01-30
+dates.terms.notice_deadline	2026-03-31	3か月	0	nth=2sat,4sat;weekly=sun,wed	0	2025-12-31
+dates.terms.notice_deadline	2026-03-31	1か月	2	weekly=sat,sun	1	2026-03-02
+dates.terms.notice_deadline	2026-03-31	6か月	0	weekly=sat,sun	2	2025-09-30
+dates.terms.notice_deadline	2026-03-31	1年	2	base=bank	0	2025-03-31
+dates.terms.notice_deadline	2026-03-31	3m	0	base=bank	2	2025-12-30
+dates.terms.notice_deadline	2024-03-31	6か月	2	weekly=sat,sun	2	2023-09-29
+dates.terms.notice_deadline	2024-03-31	2週間	2	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	1	2024-03-18
+dates.terms.notice_deadline	2024-03-31	3m	0	base=std	1	2024-01-02
+dates.terms.notice_deadline	2024-03-31	1日	1	weekly=sat,sun	2	2024-03-29
+dates.terms.notice_deadline	2027-04-30	60日	1	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2	2027-03-01
+dates.terms.notice_deadline	2027-04-30	1年	1	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0	2026-04-30
+dates.terms.notice_deadline	2027-04-30	90d	0	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2	2027-01-29
+dates.terms.notice_deadline	2027-04-30	1日	0	base=std	0	2027-04-29
+dates.terms.notice_deadline	0001-02-15	60日	1	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	0	!RANGE
+dates.terms.notice_deadline	0001-02-15	6か月	0	base=bank	2	!RANGE
+dates.terms.notice_deadline	0001-02-15	90d	0	weekly=sat,sun	0	!RANGE
+dates.terms.notice_deadline	0001-01-01	60日	0	base=std	1	!RANGE
+dates.terms.notice_deadline	0001-01-01	3か月	1		2	!RANGE
+dates.terms.notice_deadline	0001-01-01	2週間	2	base=bank	1	!RANGE
+dates.terms.notice_deadline	0001-01-01	1年	2		1	!RANGE
+dates.terms.notice_deadline	9999-12-31	30日	2	weekly=sat,sun	0	9999-12-01
+dates.terms.notice_deadline	9999-12-31	3か月	1	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2	!RANGE
+dates.terms.notice_deadline	9999-12-31	1か月	2	base=bank	1	!RANGE
+dates.terms.notice_deadline	9999-12-31	2週間	2	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07	2	!RANGE
+dates.terms.notice_deadline	9999-12-31	1年	1	base=bank	1	!RANGE
+dates.terms.notice_deadline	9999-12-31	90d	2	base=bank	2	!RANGE
+dates.terms.notice_deadline	9999-12-31	1日	1	base=std	0	9999-12-30
+dates.terms.notice_deadline	2099-12-31	30日	1	nth=2sat,4sat;weekly=sun,wed	1	2099-12-01
+dates.terms.notice_deadline	2099-12-31	60日	1	nth=2sat,4sat;weekly=sun,wed	1	2099-11-02
+dates.terms.notice_deadline	2099-12-31	6か月	2	base=std	2	2099-06-30
+dates.terms.notice_deadline	2099-12-31	2週間	2	weekly=sat,sun	1	2099-12-17
+dates.terms.notice_deadline	2027-03-31	1か月	0		0	2027-02-28
+dates.terms.notice_deadline	2027-03-31	3か月	0	base=std	2	2026-12-31
+dates.terms.notice_deadline	2027-03-31	1か月	1		0	2027-03-03
+dates.terms.notice_deadline	2027-03-31	3か月	1	base=std	2	2026-12-31
+dates.terms.notice_deadline	2027-03-31	1か月	2		0	2027-02-28
+dates.terms.notice_deadline	2027-03-31	3か月	2	base=std	2	2026-12-31
+dates.terms.notice_deadline	2027-02-28	1か月	0		0	2027-01-28
+dates.terms.notice_deadline	2027-02-28	3か月	0	base=std	2	2026-11-27
+dates.terms.notice_deadline	2027-02-28	1か月	1		0	2027-01-28
+dates.terms.notice_deadline	2027-02-28	3か月	1	base=std	2	2026-11-27
+dates.terms.notice_deadline	2027-02-28	1か月	2		0	2027-01-31
+dates.terms.notice_deadline	2027-02-28	3か月	2	base=std	2	2026-11-30
+dates.terms.notice_deadline	2026-12-31	1か月	0		0	2026-11-30
+dates.terms.notice_deadline	2026-12-31	3か月	0	base=std	2	2026-09-30
+dates.terms.notice_deadline	2026-12-31	1か月	1		0	2026-12-01
+dates.terms.notice_deadline	2026-12-31	3か月	1	base=std	2	2026-10-01
+dates.terms.notice_deadline	2026-12-31	1か月	2		0	2026-11-30
+dates.terms.notice_deadline	2026-12-31	3か月	2	base=std	2	2026-09-30
+dates.terms.notice_deadline	2024-02-29	1か月	0		0	2024-01-29
+dates.terms.notice_deadline	2024-02-29	3か月	0	base=std	2	2023-11-29
+dates.terms.notice_deadline	2024-02-29	1か月	1		0	2024-01-29
+dates.terms.notice_deadline	2024-02-29	3か月	1	base=std	2	2023-11-29
+dates.terms.notice_deadline	2024-02-29	1か月	2		0	2024-01-31
+dates.terms.notice_deadline	2024-02-29	3か月	2	base=std	2	2023-11-30
+dates.terms.notice_deadline	2027-03-31	3か月	3		0	!INVALID
+dates.terms.notice_deadline	2027-03-31	3か月	-1		0	!INVALID
+dates.terms.notice_deadline	2027-03-31	0日	0		0	!INVALID
+dates.terms.notice_deadline	2027-03-31	3か月	0	x=1	0	!INVALID@x
+dates.terms.notice_deadline	2027-03-31	3か月	0		5	!INVALID
+dates.terms.notice_deadline	0001-01-10	10日	0		0	!RANGE
+dates.terms.notice_deadline	0001-01-10	9日	0		0	0001-01-01
+dates.terms.notice_deadline	0001-03-10	3か月	0		0	!RANGE
+dates.terms.notice_deadline	0001-03-10	2か月	0		0	0001-01-10
+dates.terms.notice_deadline	0001-02-10	2か月	0		0	!RANGE
+dates.terms.notice_deadline	2027-03-31	bad	0		0	!PARSE
+dates.terms.notice_deadline	2027-03-31	1年1日	0		0	!PARSE
+dates.terms.contract_end	2026-04-01	x	2			!INVALID
+dates.terms.contract_end	2026-04-01	x	0			!PARSE
+dates.terms.contract_end	2026-04-01	0日	2			!INVALID
+dates.terms.renewal_end	2026-04-01	x	0	2		!INVALID
+dates.terms.renewal_end	2026-04-01	1年	-1	2		!INVALID
+dates.terms.renewal_end	2026-04-01	x	-1	2		!INVALID
+dates.terms.renewal_end	2026-04-01	1年	10001	2		!INVALID
+dates.terms.renewal_end	2026-04-01	1年	5000000000	0		!PROTOCOL
+dates.terms.current_term	2026-04-01	x	2026-05-01	2		!INVALID
+dates.terms.current_term	2026-04-01	1年	2026-03-01	2		!INVALID
+dates.terms.current_term	2026-04-01	1年	2026-03-01	0		!INVALID
+dates.terms.current_term	2026-04-01	x	2026-03-01	0		!PARSE
+dates.terms.notice_deadline	2026-12-31	60日	9		0	!INVALID
+dates.terms.notice_deadline	2026-12-31	60日	0		9	!INVALID
+dates.terms.notice_deadline	2026-12-31	x	9		0	!INVALID
+dates.terms.notice_deadline	2026-12-31	x	0	x	9	!INVALID
+dates.terms.notice_deadline	2026-12-31	x	0	x	0	!PARSE
+dates.terms.notice_deadline	2026-12-31	60日	0	x	0	!INVALID@x
+dates.terms.notice_deadline	2026-12-31	3か月	-1		0	!INVALID
+dates.terms.notice_deadline	2026-12-31	3か月	3		0	!INVALID
+dates.terms.notice_deadline	2026-12-15	1か月	2		0	2026-11-15
+dates.terms.notice_deadline	2026-03-30	1か月	2		0	2026-02-28
+dates.terms.contract_end	2026-04-01	6月	1			2026-10-01
+dates.terms.contract_end	2026-04-01	1年6月	1			2027-10-01
+dates.terms.contract_end	2026-04-01	1年6月間	1			2027-10-01
+dates.terms.contract_end	2026-04-01	1か	1			!PARSE
+dates.terms.contract_end	2026-04-01	1か日	1			!PARSE
+dates.terms.contract_end	2026-04-01	2w間	1			!PARSE
+dates.terms.contract_end	2026-04-01	2週間	1			2026-04-15
+dates.terms.contract_end	2026-04-01	2週	1			2026-04-15
+dates.terms.contract_end	2026-04-01	1年間	1			2027-04-01
+dates.terms.contract_end	2026-04-01	1か月間	1			2026-05-01

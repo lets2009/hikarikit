@@ -1,0 +1,934 @@
+# 時刻（docs/time-design.md） の正解表。時間（分の整数・99999 時間 59 分まで）の読み書き。
+# parse は a=文字列。format は a=分 b=書式（0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く）。to_decimal は a=分 b=小数の桁数 c=端数処理（0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型）。
+# from_decimal は a=文字列 b=端数処理。hms_to_seconds は a=H:MM:SS。seconds_to_hms は a=秒。round_minutes は a=分 b=単位（分）c=端数処理。
+# tools/gen_time_vectors.py で生成（手本は tools/time_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+time.duration.parse	7:30					450
+time.duration.parse	07:30					450
+time.duration.parse	0:00					0
+time.duration.parse	0:59					59
+time.duration.parse	0:60					!INVALID
+time.duration.parse	100:00					6000
+time.duration.parse	99999:59					5999999
+time.duration.parse	100000:00					!PARSE
+time.duration.parse	1000000:00					!PARSE
+time.duration.parse	7:5					!PARSE
+time.duration.parse	7:					!PARSE
+time.duration.parse	:30					!PARSE
+time.duration.parse	7:30:00					!PARSE
+time.duration.parse	1:2:3					!PARSE
+time.duration.parse	7時間30分					450
+time.duration.parse	7時間					420
+time.duration.parse	7時間半					450
+time.duration.parse	7時間0分					420
+time.duration.parse	7時間5分					425
+time.duration.parse	7時間60分					!INVALID
+time.duration.parse	30分					30
+time.duration.parse	0分					0
+time.duration.parse	90分					90
+time.duration.parse	450分					450
+time.duration.parse	6000000分					!RANGE
+time.duration.parse	6000001分					!RANGE
+time.duration.parse	99999999分					!PARSE
+time.duration.parse	7.5時間					450
+time.duration.parse	7.75時間					465
+time.duration.parse	7.25時間					435
+time.duration.parse	7.3時間					438
+time.duration.parse	7.33時間					!INVALID
+time.duration.parse	7.333時間					!INVALID
+time.duration.parse	0.5時間					30
+time.duration.parse	0.0166時間					!INVALID
+time.duration.parse	7.12345時間					!INVALID
+time.duration.parse	.5時間					!PARSE
+time.duration.parse	7.時間					!PARSE
+time.duration.parse	7.5時間30分					!PARSE
+time.duration.parse	100000時間					!PARSE
+time.duration.parse	99999時間59分					5999999
+time.duration.parse	100000時間1分					!PARSE
+time.duration.parse	７：３０					450
+time.duration.parse	７時間３０分					450
+time.duration.parse	７.５時間					450
+time.duration.parse	　7:30　					450
+time.duration.parse	7 :30					!PARSE
+time.duration.parse						!PARSE
+time.duration.parse	abc					!PARSE
+time.duration.parse	-7:30					!PARSE
+time.duration.parse	7h30m					!PARSE
+time.duration.parse	7時					!PARSE
+time.duration.parse	7時間半分					!PARSE
+time.duration.parse	半時間					!PARSE
+time.duration.parse	00:30					30
+time.duration.parse	0時間30分					30
+time.duration.parse	1時間90分					!INVALID
+time.duration.parse	12345時間					740700
+time.duration.parse	123456時間					!PARSE
+time.duration.parse	30時間38分					1838
+time.duration.parse	43:07					2587
+time.duration.parse	1015分					1015
+time.duration.parse	12:29					749
+time.duration.parse	30:37					1837
+time.duration.parse	7:35					455
+time.duration.parse	42時間4分					2524
+time.duration.parse	337分					337
+time.duration.parse	6時間51分					411
+time.duration.parse	17時間44分					1064
+time.duration.parse	8:50					530
+time.duration.parse	35時間27分					2127
+time.duration.parse	23時間31分					1411
+time.duration.parse	2812分					2812
+time.duration.parse	1616分					1616
+time.duration.parse	41:03					2463
+time.duration.parse	21時間52分					1312
+time.duration.parse	22:50					1370
+time.duration.parse	1950分					1950
+time.duration.parse	2時間57分					177
+time.duration.parse	2575分					2575
+time.duration.parse	8:37					517
+time.duration.parse	0:08					8
+time.duration.parse	27時間55分					1675
+time.duration.parse	24時間10分					1450
+time.duration.parse	6時間5分					365
+time.duration.parse	579分					579
+time.duration.parse	33時間51分					2031
+time.duration.parse	38:44					2324
+time.duration.parse	19時間18分					1158
+time.duration.parse	14時間17分					857
+time.duration.parse	34:37					2077
+time.duration.parse	31時間26分					1886
+time.duration.parse	28時間42分					1722
+time.duration.parse	23:27					1407
+time.duration.parse	14:26					866
+time.duration.parse	203分					203
+time.duration.parse	5時間58分					358
+time.duration.parse	2917分					2917
+time.duration.parse	5:40					340
+time.duration.format	0	0				0:00
+time.duration.format	0	1				00:00
+time.duration.format	0	2				0時間0分
+time.duration.format	0	3				0分
+time.duration.format	1	0				0:01
+time.duration.format	1	1				00:01
+time.duration.format	1	2				0時間1分
+time.duration.format	1	3				1分
+time.duration.format	5	0				0:05
+time.duration.format	5	1				00:05
+time.duration.format	5	2				0時間5分
+time.duration.format	5	3				5分
+time.duration.format	59	0				0:59
+time.duration.format	59	1				00:59
+time.duration.format	59	2				0時間59分
+time.duration.format	59	3				59分
+time.duration.format	60	0				1:00
+time.duration.format	60	1				01:00
+time.duration.format	60	2				1時間0分
+time.duration.format	60	3				1時間
+time.duration.format	61	0				1:01
+time.duration.format	61	1				01:01
+time.duration.format	61	2				1時間1分
+time.duration.format	61	3				1時間1分
+time.duration.format	450	0				7:30
+time.duration.format	450	1				07:30
+time.duration.format	450	2				7時間30分
+time.duration.format	450	3				7時間30分
+time.duration.format	465	0				7:45
+time.duration.format	465	1				07:45
+time.duration.format	465	2				7時間45分
+time.duration.format	465	3				7時間45分
+time.duration.format	599	0				9:59
+time.duration.format	599	1				09:59
+time.duration.format	599	2				9時間59分
+time.duration.format	599	3				9時間59分
+time.duration.format	600	0				10:00
+time.duration.format	600	1				10:00
+time.duration.format	600	2				10時間0分
+time.duration.format	600	3				10時間
+time.duration.format	6000	0				100:00
+time.duration.format	6000	1				100:00
+time.duration.format	6000	2				100時間0分
+time.duration.format	6000	3				100時間
+time.duration.format	59999	0				999:59
+time.duration.format	59999	1				999:59
+time.duration.format	59999	2				999時間59分
+time.duration.format	59999	3				999時間59分
+time.duration.format	60000	0				1000:00
+time.duration.format	60000	1				1000:00
+time.duration.format	60000	2				1000時間0分
+time.duration.format	60000	3				1000時間
+time.duration.format	5999999	0				99999:59
+time.duration.format	5999999	1				99999:59
+time.duration.format	5999999	2				99999時間59分
+time.duration.format	5999999	3				99999時間59分
+time.duration.format	6000000	0				!RANGE
+time.duration.format	6000000	1				!RANGE
+time.duration.format	6000000	2				!RANGE
+time.duration.format	6000000	3				!RANGE
+time.duration.format	6000001	0				!RANGE
+time.duration.format	6000001	1				!RANGE
+time.duration.format	6000001	2				!RANGE
+time.duration.format	6000001	3				!RANGE
+time.duration.format	-1	0				!RANGE
+time.duration.format	-1	1				!RANGE
+time.duration.format	-1	2				!RANGE
+time.duration.format	-1	3				!RANGE
+time.duration.format	9223372036854775807	0				!RANGE
+time.duration.format	9223372036854775807	1				!RANGE
+time.duration.format	9223372036854775807	2				!RANGE
+time.duration.format	9223372036854775807	3				!RANGE
+time.duration.format	60	-1				!INVALID
+time.duration.format	60	4				!INVALID
+time.duration.to_decimal	0	0	1			0
+time.duration.to_decimal	0	0	2			0
+time.duration.to_decimal	0	0	3			0
+time.duration.to_decimal	0	1	1			0.0
+time.duration.to_decimal	0	1	2			0.0
+time.duration.to_decimal	0	2	0			0.00
+time.duration.to_decimal	0	2	1			0.00
+time.duration.to_decimal	0	2	2			0.00
+time.duration.to_decimal	0	2	3			0.00
+time.duration.to_decimal	0	3	2			0.000
+time.duration.to_decimal	0	4	0			0.0000
+time.duration.to_decimal	1	0	1			0
+time.duration.to_decimal	1	0	2			1
+time.duration.to_decimal	1	1	1			0.0
+time.duration.to_decimal	1	1	3			0.0
+time.duration.to_decimal	1	2	0			0.01
+time.duration.to_decimal	1	2	1			0.02
+time.duration.to_decimal	1	3	3			0.017
+time.duration.to_decimal	1	4	0			0.0166
+time.duration.to_decimal	1	4	2			0.0167
+time.duration.to_decimal	10	0	1			0
+time.duration.to_decimal	10	1	0			0.1
+time.duration.to_decimal	10	1	1			0.2
+time.duration.to_decimal	10	1	2			0.2
+time.duration.to_decimal	10	2	0			0.16
+time.duration.to_decimal	10	2	1			0.17
+time.duration.to_decimal	10	2	3			0.17
+time.duration.to_decimal	10	3	0			0.166
+time.duration.to_decimal	10	3	2			0.167
+time.duration.to_decimal	10	4	2			0.1667
+time.duration.to_decimal	10	4	3			0.1667
+time.duration.to_decimal	20	0	1			0
+time.duration.to_decimal	20	1	0			0.3
+time.duration.to_decimal	20	1	1			0.3
+time.duration.to_decimal	20	2	0			0.33
+time.duration.to_decimal	20	2	1			0.33
+time.duration.to_decimal	20	3	1			0.333
+time.duration.to_decimal	20	3	2			0.334
+time.duration.to_decimal	20	4	3			0.3333
+time.duration.to_decimal	30	0	1			1
+time.duration.to_decimal	30	0	2			1
+time.duration.to_decimal	30	1	1			0.5
+time.duration.to_decimal	30	1	2			0.5
+time.duration.to_decimal	30	1	3			0.5
+time.duration.to_decimal	30	2	0			0.50
+time.duration.to_decimal	30	2	1			0.50
+time.duration.to_decimal	30	4	1			0.5000
+time.duration.to_decimal	30	4	2			0.5000
+time.duration.to_decimal	40	0	1			1
+time.duration.to_decimal	40	1	1			0.7
+time.duration.to_decimal	40	1	2			0.7
+time.duration.to_decimal	40	1	3			0.7
+time.duration.to_decimal	40	2	0			0.66
+time.duration.to_decimal	40	2	1			0.67
+time.duration.to_decimal	40	2	2			0.67
+time.duration.to_decimal	40	3	1			0.667
+time.duration.to_decimal	40	4	1			0.6667
+time.duration.to_decimal	40	4	3			0.6667
+time.duration.to_decimal	45	0	0			0
+time.duration.to_decimal	45	0	1			1
+time.duration.to_decimal	45	0	2			1
+time.duration.to_decimal	45	1	0			0.7
+time.duration.to_decimal	45	1	1			0.8
+time.duration.to_decimal	45	1	2			0.8
+time.duration.to_decimal	45	2	0			0.75
+time.duration.to_decimal	45	2	1			0.75
+time.duration.to_decimal	45	2	3			0.75
+time.duration.to_decimal	59	0	1			1
+time.duration.to_decimal	59	0	2			1
+time.duration.to_decimal	59	0	3			1
+time.duration.to_decimal	59	1	0			0.9
+time.duration.to_decimal	59	1	1			1.0
+time.duration.to_decimal	59	2	0			0.98
+time.duration.to_decimal	59	2	1			0.98
+time.duration.to_decimal	59	2	2			0.99
+time.duration.to_decimal	59	2	3			0.98
+time.duration.to_decimal	59	3	1			0.983
+time.duration.to_decimal	59	4	0			0.9833
+time.duration.to_decimal	59	4	1			0.9833
+time.duration.to_decimal	59	4	3			0.9833
+time.duration.to_decimal	60	0	1			1
+time.duration.to_decimal	60	0	3			1
+time.duration.to_decimal	60	1	1			1.0
+time.duration.to_decimal	60	2	0			1.00
+time.duration.to_decimal	60	2	1			1.00
+time.duration.to_decimal	60	2	3			1.00
+time.duration.to_decimal	60	3	3			1.000
+time.duration.to_decimal	90	0	0			1
+time.duration.to_decimal	90	0	1			2
+time.duration.to_decimal	90	0	2			2
+time.duration.to_decimal	90	1	0			1.5
+time.duration.to_decimal	90	1	1			1.5
+time.duration.to_decimal	90	1	3			1.5
+time.duration.to_decimal	90	2	0			1.50
+time.duration.to_decimal	90	2	1			1.50
+time.duration.to_decimal	90	4	2			1.5000
+time.duration.to_decimal	90	4	3			1.5000
+time.duration.to_decimal	450	0	1			8
+time.duration.to_decimal	450	1	1			7.5
+time.duration.to_decimal	450	1	3			7.5
+time.duration.to_decimal	450	2	0			7.50
+time.duration.to_decimal	450	2	1			7.50
+time.duration.to_decimal	450	3	3			7.500
+time.duration.to_decimal	450	4	3			7.5000
+time.duration.to_decimal	465	0	1			8
+time.duration.to_decimal	465	1	1			7.8
+time.duration.to_decimal	465	1	2			7.8
+time.duration.to_decimal	465	2	0			7.75
+time.duration.to_decimal	465	2	1			7.75
+time.duration.to_decimal	465	3	0			7.750
+time.duration.to_decimal	465	3	1			7.750
+time.duration.to_decimal	465	4	1			7.7500
+time.duration.to_decimal	465	4	3			7.7500
+time.duration.to_decimal	470	0	0			7
+time.duration.to_decimal	470	0	1			8
+time.duration.to_decimal	470	1	1			7.8
+time.duration.to_decimal	470	1	2			7.9
+time.duration.to_decimal	470	2	0			7.83
+time.duration.to_decimal	470	2	1			7.83
+time.duration.to_decimal	470	4	0			7.8333
+time.duration.to_decimal	470	4	3			7.8333
+time.duration.to_decimal	6000000	0	0			!RANGE
+time.duration.to_decimal	6000000	0	1			!RANGE
+time.duration.to_decimal	6000000	0	3			!RANGE
+time.duration.to_decimal	6000000	1	1			!RANGE
+time.duration.to_decimal	6000000	1	3			!RANGE
+time.duration.to_decimal	6000000	2	0			!RANGE
+time.duration.to_decimal	6000000	2	1			!RANGE
+time.duration.to_decimal	6000000	4	0			!RANGE
+time.duration.to_decimal	6000000	4	1			!RANGE
+time.duration.to_decimal	6000000	4	2			!RANGE
+time.duration.to_decimal	-1	2	0			!RANGE
+time.duration.to_decimal	6000001	2	0			!RANGE
+time.duration.to_decimal	60	5	0			!INVALID
+time.duration.to_decimal	60	-1	0			!INVALID
+time.duration.to_decimal	60	2	4			!INVALID
+time.duration.to_decimal	60	2	-1			!INVALID
+time.duration.to_decimal	465	2	4			!INVALID
+time.duration.to_decimal	465	2	-1			!INVALID
+time.duration.from_decimal	7.75	0				465
+time.duration.from_decimal	7.75	1				465
+time.duration.from_decimal	7.75	3				465
+time.duration.from_decimal	7.5	1				450
+time.duration.from_decimal	7.5	3				450
+time.duration.from_decimal	7	1				420
+time.duration.from_decimal	7	3				420
+time.duration.from_decimal	0	1				0
+time.duration.from_decimal	0.01	1				1
+time.duration.from_decimal	0.01	2				1
+time.duration.from_decimal	0.01	3				1
+time.duration.from_decimal	0.99	0				59
+time.duration.from_decimal	0.99	1				59
+time.duration.from_decimal	0.99	2				60
+time.duration.from_decimal	0.0083	1				0
+time.duration.from_decimal	0.0083	2				1
+time.duration.from_decimal	0.0084	0				0
+time.duration.from_decimal	0.0084	1				1
+time.duration.from_decimal	0.0084	2				1
+time.duration.from_decimal	0.0166	1				1
+time.duration.from_decimal	0.0166	2				1
+time.duration.from_decimal	0.0166	3				1
+time.duration.from_decimal	0.0167	1				1
+time.duration.from_decimal	0.5	0				30
+time.duration.from_decimal	0.5	1				30
+time.duration.from_decimal	1.00	1				60
+time.duration.from_decimal	99999.9999	0				5999999
+time.duration.from_decimal	99999.9999	1				6000000
+time.duration.from_decimal	100000	0				!RANGE
+time.duration.from_decimal	100000	1				!RANGE
+time.duration.from_decimal	100000	3				!RANGE
+time.duration.from_decimal	100000.5	0				!RANGE
+time.duration.from_decimal	100000.5	1				!RANGE
+time.duration.from_decimal	100000.5	3				!RANGE
+time.duration.from_decimal	100000.0000	0				!RANGE
+time.duration.from_decimal	100000.0000	1				!RANGE
+time.duration.from_decimal	7.12345	1				!INVALID
+time.duration.from_decimal	7.	0				!PARSE
+time.duration.from_decimal	7.	1				!PARSE
+time.duration.from_decimal	7.	2				!PARSE
+time.duration.from_decimal	.5	1				!PARSE
+time.duration.from_decimal	.5	3				!PARSE
+time.duration.from_decimal	-1	0				!PARSE
+time.duration.from_decimal	-1	1				!PARSE
+time.duration.from_decimal	abc	0				!PARSE
+time.duration.from_decimal	abc	1				!PARSE
+time.duration.from_decimal	abc	3				!PARSE
+time.duration.from_decimal		1				!PARSE
+time.duration.from_decimal		2				!PARSE
+time.duration.from_decimal	7,5	0				!PARSE
+time.duration.from_decimal	7,5	1				!PARSE
+time.duration.from_decimal	7,5	3				!PARSE
+time.duration.from_decimal	７．７５	1				465
+time.duration.from_decimal	７.５	1				450
+time.duration.from_decimal	 7.5 	1				450
+time.duration.from_decimal	7.25	0				435
+time.duration.from_decimal	7.25	1				435
+time.duration.from_decimal	7.25	2				435
+time.duration.from_decimal	7.125	0				427
+time.duration.from_decimal	7.125	1				428
+time.duration.from_decimal	0.125	1				8
+time.duration.from_decimal	0.125	2				8
+time.duration.from_decimal	0.125	3				8
+time.duration.from_decimal	0.375	0				22
+time.duration.from_decimal	0.375	1				23
+time.duration.from_decimal	7.5	4				!INVALID
+time.duration.from_decimal	7.5	-1				!INVALID
+time.duration.hms_to_seconds	0:00:00					0
+time.duration.hms_to_seconds	1:00:00					3600
+time.duration.hms_to_seconds	1:02:03					3723
+time.duration.hms_to_seconds	0:59:59					3599
+time.duration.hms_to_seconds	0:60:00					!INVALID
+time.duration.hms_to_seconds	0:00:60					!INVALID
+time.duration.hms_to_seconds	99999:59:59					359999999
+time.duration.hms_to_seconds	100000:00:00					!PARSE
+time.duration.hms_to_seconds	10:5:00					!PARSE
+time.duration.hms_to_seconds	10:05					!PARSE
+time.duration.hms_to_seconds	1:2					!PARSE
+time.duration.hms_to_seconds	a:bb:cc					!PARSE
+time.duration.hms_to_seconds						!PARSE
+time.duration.hms_to_seconds	１：０２：０３					3723
+time.duration.hms_to_seconds	7:30:00:00					!PARSE
+time.duration.hms_to_seconds	12:34:56					45296
+time.duration.seconds_to_hms	0					0:00:00
+time.duration.seconds_to_hms	1					0:00:01
+time.duration.seconds_to_hms	59					0:00:59
+time.duration.seconds_to_hms	60					0:01:00
+time.duration.seconds_to_hms	61					0:01:01
+time.duration.seconds_to_hms	3599					0:59:59
+time.duration.seconds_to_hms	3600					1:00:00
+time.duration.seconds_to_hms	3661					1:01:01
+time.duration.seconds_to_hms	86399					23:59:59
+time.duration.seconds_to_hms	86400					24:00:00
+time.duration.seconds_to_hms	359999999					99999:59:59
+time.duration.seconds_to_hms	360000000					!RANGE
+time.duration.seconds_to_hms	-1					!RANGE
+time.duration.seconds_to_hms	9223372036854775807					!RANGE
+time.duration.seconds_to_hms	351110					97:31:50
+time.duration.hms_to_seconds	97:31:50					351110
+time.duration.seconds_to_hms	133043					36:57:23
+time.duration.hms_to_seconds	36:57:23					133043
+time.duration.seconds_to_hms	222650					61:50:50
+time.duration.hms_to_seconds	61:50:50					222650
+time.duration.seconds_to_hms	290277					80:37:57
+time.duration.hms_to_seconds	80:37:57					290277
+time.duration.seconds_to_hms	139901					38:51:41
+time.duration.hms_to_seconds	38:51:41					139901
+time.duration.seconds_to_hms	257285					71:28:05
+time.duration.hms_to_seconds	71:28:05					257285
+time.duration.seconds_to_hms	355990					98:53:10
+time.duration.hms_to_seconds	98:53:10					355990
+time.duration.seconds_to_hms	61705					17:08:25
+time.duration.hms_to_seconds	17:08:25					61705
+time.duration.seconds_to_hms	250426					69:33:46
+time.duration.hms_to_seconds	69:33:46					250426
+time.duration.seconds_to_hms	68866					19:07:46
+time.duration.hms_to_seconds	19:07:46					68866
+time.duration.seconds_to_hms	162062					45:01:02
+time.duration.hms_to_seconds	45:01:02					162062
+time.duration.seconds_to_hms	339407					94:16:47
+time.duration.hms_to_seconds	94:16:47					339407
+time.duration.seconds_to_hms	266153					73:55:53
+time.duration.hms_to_seconds	73:55:53					266153
+time.duration.seconds_to_hms	63047					17:30:47
+time.duration.hms_to_seconds	17:30:47					63047
+time.duration.seconds_to_hms	300982					83:36:22
+time.duration.hms_to_seconds	83:36:22					300982
+time.duration.seconds_to_hms	298395					82:53:15
+time.duration.hms_to_seconds	82:53:15					298395
+time.duration.seconds_to_hms	248948					69:09:08
+time.duration.hms_to_seconds	69:09:08					248948
+time.duration.seconds_to_hms	61920					17:12:00
+time.duration.hms_to_seconds	17:12:00					61920
+time.duration.seconds_to_hms	349511					97:05:11
+time.duration.hms_to_seconds	97:05:11					349511
+time.duration.seconds_to_hms	76569					21:16:09
+time.duration.hms_to_seconds	21:16:09					76569
+time.duration.seconds_to_hms	191525					53:12:05
+time.duration.hms_to_seconds	53:12:05					191525
+time.duration.seconds_to_hms	191399					53:09:59
+time.duration.hms_to_seconds	53:09:59					191399
+time.duration.seconds_to_hms	171941					47:45:41
+time.duration.hms_to_seconds	47:45:41					171941
+time.duration.seconds_to_hms	209303					58:08:23
+time.duration.hms_to_seconds	58:08:23					209303
+time.duration.seconds_to_hms	236520					65:42:00
+time.duration.hms_to_seconds	65:42:00					236520
+time.duration.seconds_to_hms	223192					61:59:52
+time.duration.hms_to_seconds	61:59:52					223192
+time.duration.seconds_to_hms	234155					65:02:35
+time.duration.hms_to_seconds	65:02:35					234155
+time.duration.seconds_to_hms	43512					12:05:12
+time.duration.hms_to_seconds	12:05:12					43512
+time.duration.seconds_to_hms	290267					80:37:47
+time.duration.hms_to_seconds	80:37:47					290267
+time.duration.seconds_to_hms	103292					28:41:32
+time.duration.hms_to_seconds	28:41:32					103292
+time.duration.round_minutes	1	1	1			1
+time.duration.round_minutes	4	1	0			4
+time.duration.round_minutes	11	1	2			11
+time.duration.round_minutes	12	1	2			12
+time.duration.round_minutes	13	1	1			13
+time.duration.round_minutes	14	1	1			14
+time.duration.round_minutes	14	1	3			14
+time.duration.round_minutes	23	1	0			23
+time.duration.round_minutes	26	1	3			26
+time.duration.round_minutes	35	1	1			35
+time.duration.round_minutes	42	1	2			42
+time.duration.round_minutes	44	1	1			44
+time.duration.round_minutes	48	1	3			48
+time.duration.round_minutes	52	1	1			52
+time.duration.round_minutes	53	1	1			53
+time.duration.round_minutes	55	1	3			55
+time.duration.round_minutes	61	1	2			61
+time.duration.round_minutes	75	1	2			75
+time.duration.round_minutes	90	1	2			90
+time.duration.round_minutes	1	5	1			0
+time.duration.round_minutes	11	5	0			10
+time.duration.round_minutes	16	5	0			15
+time.duration.round_minutes	16	5	2			20
+time.duration.round_minutes	23	5	2			25
+time.duration.round_minutes	37	5	0			35
+time.duration.round_minutes	39	5	0			35
+time.duration.round_minutes	40	5	0			40
+time.duration.round_minutes	41	5	1			40
+time.duration.round_minutes	44	5	2			45
+time.duration.round_minutes	49	5	1			50
+time.duration.round_minutes	51	5	0			50
+time.duration.round_minutes	54	5	2			55
+time.duration.round_minutes	55	5	1			55
+time.duration.round_minutes	2	10	2			10
+time.duration.round_minutes	3	10	2			10
+time.duration.round_minutes	6	10	0			0
+time.duration.round_minutes	10	10	3			10
+time.duration.round_minutes	21	10	2			30
+time.duration.round_minutes	26	10	0			20
+time.duration.round_minutes	27	10	2			30
+time.duration.round_minutes	29	10	2			30
+time.duration.round_minutes	30	10	0			30
+time.duration.round_minutes	48	10	3			50
+time.duration.round_minutes	52	10	3			50
+time.duration.round_minutes	53	10	3			50
+time.duration.round_minutes	60	10	3			60
+time.duration.round_minutes	75	10	0			70
+time.duration.round_minutes	89	10	0			80
+time.duration.round_minutes	1440	10	3			1440
+time.duration.round_minutes	6000000	10	3			!RANGE
+time.duration.round_minutes	0	15	3			0
+time.duration.round_minutes	2	15	0			0
+time.duration.round_minutes	2	15	1			0
+time.duration.round_minutes	2	15	2			15
+time.duration.round_minutes	2	15	3			0
+time.duration.round_minutes	4	15	0			0
+time.duration.round_minutes	4	15	3			0
+time.duration.round_minutes	5	15	0			0
+time.duration.round_minutes	6	15	0			0
+time.duration.round_minutes	6	15	1			0
+time.duration.round_minutes	6	15	3			0
+time.duration.round_minutes	7	15	3			0
+time.duration.round_minutes	8	15	0			0
+time.duration.round_minutes	8	15	1			15
+time.duration.round_minutes	8	15	2			15
+time.duration.round_minutes	9	15	0			0
+time.duration.round_minutes	9	15	1			15
+time.duration.round_minutes	10	15	2			15
+time.duration.round_minutes	10	15	3			15
+time.duration.round_minutes	11	15	0			0
+time.duration.round_minutes	11	15	3			15
+time.duration.round_minutes	12	15	1			15
+time.duration.round_minutes	12	15	2			15
+time.duration.round_minutes	12	15	3			15
+time.duration.round_minutes	13	15	0			0
+time.duration.round_minutes	15	15	0			15
+time.duration.round_minutes	15	15	1			15
+time.duration.round_minutes	15	15	2			15
+time.duration.round_minutes	15	15	3			15
+time.duration.round_minutes	16	15	0			15
+time.duration.round_minutes	16	15	1			15
+time.duration.round_minutes	16	15	3			15
+time.duration.round_minutes	17	15	0			15
+time.duration.round_minutes	17	15	1			15
+time.duration.round_minutes	17	15	2			30
+time.duration.round_minutes	18	15	1			15
+time.duration.round_minutes	18	15	2			30
+time.duration.round_minutes	18	15	3			15
+time.duration.round_minutes	20	15	2			30
+time.duration.round_minutes	20	15	3			15
+time.duration.round_minutes	21	15	0			15
+time.duration.round_minutes	21	15	1			15
+time.duration.round_minutes	21	15	2			30
+time.duration.round_minutes	21	15	3			15
+time.duration.round_minutes	23	15	0			15
+time.duration.round_minutes	23	15	1			30
+time.duration.round_minutes	23	15	2			30
+time.duration.round_minutes	23	15	3			30
+time.duration.round_minutes	24	15	1			30
+time.duration.round_minutes	25	15	1			30
+time.duration.round_minutes	26	15	2			30
+time.duration.round_minutes	26	15	3			30
+time.duration.round_minutes	27	15	1			30
+time.duration.round_minutes	27	15	2			30
+time.duration.round_minutes	27	15	3			30
+time.duration.round_minutes	28	15	2			30
+time.duration.round_minutes	28	15	3			30
+time.duration.round_minutes	29	15	0			15
+time.duration.round_minutes	29	15	1			30
+time.duration.round_minutes	29	15	2			30
+time.duration.round_minutes	30	15	0			30
+time.duration.round_minutes	30	15	1			30
+time.duration.round_minutes	31	15	0			30
+time.duration.round_minutes	31	15	1			30
+time.duration.round_minutes	32	15	0			30
+time.duration.round_minutes	32	15	1			30
+time.duration.round_minutes	32	15	3			30
+time.duration.round_minutes	33	15	2			45
+time.duration.round_minutes	34	15	3			30
+time.duration.round_minutes	35	15	1			30
+time.duration.round_minutes	35	15	2			45
+time.duration.round_minutes	35	15	3			30
+time.duration.round_minutes	36	15	0			30
+time.duration.round_minutes	36	15	3			30
+time.duration.round_minutes	37	15	0			30
+time.duration.round_minutes	37	15	2			45
+time.duration.round_minutes	38	15	3			45
+time.duration.round_minutes	39	15	0			30
+time.duration.round_minutes	40	15	0			30
+time.duration.round_minutes	40	15	3			45
+time.duration.round_minutes	41	15	0			30
+time.duration.round_minutes	42	15	1			45
+time.duration.round_minutes	43	15	2			45
+time.duration.round_minutes	44	15	0			30
+time.duration.round_minutes	44	15	2			45
+time.duration.round_minutes	45	15	2			45
+time.duration.round_minutes	46	15	0			45
+time.duration.round_minutes	46	15	2			60
+time.duration.round_minutes	46	15	3			45
+time.duration.round_minutes	47	15	0			45
+time.duration.round_minutes	47	15	2			60
+time.duration.round_minutes	47	15	3			45
+time.duration.round_minutes	48	15	0			45
+time.duration.round_minutes	48	15	1			45
+time.duration.round_minutes	48	15	2			60
+time.duration.round_minutes	48	15	3			45
+time.duration.round_minutes	49	15	0			45
+time.duration.round_minutes	49	15	2			60
+time.duration.round_minutes	50	15	1			45
+time.duration.round_minutes	51	15	0			45
+time.duration.round_minutes	51	15	1			45
+time.duration.round_minutes	52	15	1			45
+time.duration.round_minutes	52	15	2			60
+time.duration.round_minutes	53	15	0			45
+time.duration.round_minutes	53	15	3			60
+time.duration.round_minutes	54	15	3			60
+time.duration.round_minutes	55	15	0			45
+time.duration.round_minutes	55	15	1			60
+time.duration.round_minutes	56	15	0			45
+time.duration.round_minutes	56	15	2			60
+time.duration.round_minutes	57	15	1			60
+time.duration.round_minutes	58	15	0			45
+time.duration.round_minutes	58	15	1			60
+time.duration.round_minutes	58	15	2			60
+time.duration.round_minutes	59	15	3			60
+time.duration.round_minutes	60	15	1			60
+time.duration.round_minutes	61	15	0			60
+time.duration.round_minutes	61	15	1			60
+time.duration.round_minutes	61	15	2			75
+time.duration.round_minutes	61	15	3			60
+time.duration.round_minutes	74	15	0			60
+time.duration.round_minutes	75	15	0			75
+time.duration.round_minutes	76	15	0			75
+time.duration.round_minutes	76	15	1			75
+time.duration.round_minutes	76	15	3			75
+time.duration.round_minutes	89	15	0			75
+time.duration.round_minutes	90	15	0			90
+time.duration.round_minutes	91	15	1			90
+time.duration.round_minutes	91	15	2			105
+time.duration.round_minutes	1439	15	0			1425
+time.duration.round_minutes	1439	15	1			1440
+time.duration.round_minutes	1439	15	2			1440
+time.duration.round_minutes	1439	15	3			1440
+time.duration.round_minutes	1440	15	0			1440
+time.duration.round_minutes	1440	15	2			1440
+time.duration.round_minutes	1440	15	3			1440
+time.duration.round_minutes	1441	15	0			1440
+time.duration.round_minutes	1441	15	2			1455
+time.duration.round_minutes	6000000	15	0			!RANGE
+time.duration.round_minutes	6000000	15	1			!RANGE
+time.duration.round_minutes	6000000	15	3			!RANGE
+time.duration.round_minutes	0	30	3			0
+time.duration.round_minutes	1	30	2			30
+time.duration.round_minutes	1	30	3			0
+time.duration.round_minutes	2	30	0			0
+time.duration.round_minutes	2	30	1			0
+time.duration.round_minutes	2	30	2			30
+time.duration.round_minutes	2	30	3			0
+time.duration.round_minutes	3	30	1			0
+time.duration.round_minutes	3	30	2			30
+time.duration.round_minutes	3	30	3			0
+time.duration.round_minutes	7	30	0			0
+time.duration.round_minutes	7	30	1			0
+time.duration.round_minutes	8	30	3			0
+time.duration.round_minutes	9	30	1			0
+time.duration.round_minutes	9	30	2			30
+time.duration.round_minutes	9	30	3			0
+time.duration.round_minutes	10	30	2			30
+time.duration.round_minutes	11	30	1			0
+time.duration.round_minutes	11	30	2			30
+time.duration.round_minutes	12	30	1			0
+time.duration.round_minutes	13	30	1			0
+time.duration.round_minutes	13	30	2			30
+time.duration.round_minutes	13	30	3			0
+time.duration.round_minutes	14	30	0			0
+time.duration.round_minutes	14	30	1			0
+time.duration.round_minutes	15	30	0			0
+time.duration.round_minutes	15	30	1			30
+time.duration.round_minutes	15	30	2			30
+time.duration.round_minutes	15	30	3			0
+time.duration.round_minutes	16	30	1			30
+time.duration.round_minutes	16	30	3			30
+time.duration.round_minutes	17	30	0			0
+time.duration.round_minutes	17	30	2			30
+time.duration.round_minutes	18	30	0			0
+time.duration.round_minutes	18	30	1			30
+time.duration.round_minutes	18	30	3			30
+time.duration.round_minutes	19	30	0			0
+time.duration.round_minutes	19	30	2			30
+time.duration.round_minutes	19	30	3			30
+time.duration.round_minutes	20	30	0			0
+time.duration.round_minutes	21	30	1			30
+time.duration.round_minutes	21	30	3			30
+time.duration.round_minutes	22	30	2			30
+time.duration.round_minutes	22	30	3			30
+time.duration.round_minutes	23	30	1			30
+time.duration.round_minutes	23	30	2			30
+time.duration.round_minutes	23	30	3			30
+time.duration.round_minutes	24	30	1			30
+time.duration.round_minutes	24	30	2			30
+time.duration.round_minutes	24	30	3			30
+time.duration.round_minutes	25	30	0			0
+time.duration.round_minutes	26	30	0			0
+time.duration.round_minutes	26	30	1			30
+time.duration.round_minutes	27	30	0			0
+time.duration.round_minutes	27	30	3			30
+time.duration.round_minutes	28	30	2			30
+time.duration.round_minutes	29	30	0			0
+time.duration.round_minutes	29	30	2			30
+time.duration.round_minutes	30	30	3			30
+time.duration.round_minutes	32	30	2			60
+time.duration.round_minutes	33	30	0			30
+time.duration.round_minutes	33	30	3			30
+time.duration.round_minutes	34	30	3			30
+time.duration.round_minutes	35	30	1			30
+time.duration.round_minutes	35	30	2			60
+time.duration.round_minutes	35	30	3			30
+time.duration.round_minutes	36	30	2			60
+time.duration.round_minutes	36	30	3			30
+time.duration.round_minutes	37	30	1			30
+time.duration.round_minutes	38	30	2			60
+time.duration.round_minutes	39	30	1			30
+time.duration.round_minutes	39	30	2			60
+time.duration.round_minutes	40	30	0			30
+time.duration.round_minutes	40	30	3			30
+time.duration.round_minutes	41	30	2			60
+time.duration.round_minutes	42	30	1			30
+time.duration.round_minutes	42	30	2			60
+time.duration.round_minutes	44	30	0			30
+time.duration.round_minutes	44	30	3			30
+time.duration.round_minutes	45	30	1			60
+time.duration.round_minutes	45	30	2			60
+time.duration.round_minutes	45	30	3			60
+time.duration.round_minutes	46	30	0			30
+time.duration.round_minutes	46	30	2			60
+time.duration.round_minutes	46	30	3			60
+time.duration.round_minutes	47	30	0			30
+time.duration.round_minutes	48	30	3			60
+time.duration.round_minutes	49	30	0			30
+time.duration.round_minutes	49	30	3			60
+time.duration.round_minutes	50	30	0			30
+time.duration.round_minutes	50	30	1			60
+time.duration.round_minutes	50	30	2			60
+time.duration.round_minutes	51	30	0			30
+time.duration.round_minutes	51	30	2			60
+time.duration.round_minutes	51	30	3			60
+time.duration.round_minutes	52	30	1			60
+time.duration.round_minutes	53	30	1			60
+time.duration.round_minutes	53	30	3			60
+time.duration.round_minutes	54	30	1			60
+time.duration.round_minutes	54	30	2			60
+time.duration.round_minutes	54	30	3			60
+time.duration.round_minutes	55	30	1			60
+time.duration.round_minutes	55	30	2			60
+time.duration.round_minutes	56	30	0			30
+time.duration.round_minutes	56	30	1			60
+time.duration.round_minutes	56	30	2			60
+time.duration.round_minutes	57	30	0			30
+time.duration.round_minutes	57	30	3			60
+time.duration.round_minutes	58	30	0			30
+time.duration.round_minutes	58	30	3			60
+time.duration.round_minutes	59	30	2			60
+time.duration.round_minutes	60	30	0			60
+time.duration.round_minutes	60	30	2			60
+time.duration.round_minutes	61	30	0			60
+time.duration.round_minutes	61	30	1			60
+time.duration.round_minutes	61	30	2			90
+time.duration.round_minutes	61	30	3			60
+time.duration.round_minutes	74	30	1			60
+time.duration.round_minutes	74	30	2			90
+time.duration.round_minutes	75	30	2			90
+time.duration.round_minutes	76	30	1			90
+time.duration.round_minutes	89	30	2			90
+time.duration.round_minutes	89	30	3			90
+time.duration.round_minutes	90	30	2			90
+time.duration.round_minutes	1439	30	1			1440
+time.duration.round_minutes	1439	30	3			1440
+time.duration.round_minutes	1440	30	0			1440
+time.duration.round_minutes	1440	30	1			1440
+time.duration.round_minutes	1441	30	0			1440
+time.duration.round_minutes	1441	30	2			1470
+time.duration.round_minutes	1441	30	3			1440
+time.duration.round_minutes	6000000	30	0			!RANGE
+time.duration.round_minutes	0	60	2			0
+time.duration.round_minutes	1	60	1			0
+time.duration.round_minutes	4	60	0			0
+time.duration.round_minutes	14	60	3			0
+time.duration.round_minutes	16	60	3			0
+time.duration.round_minutes	18	60	3			0
+time.duration.round_minutes	21	60	1			0
+time.duration.round_minutes	25	60	1			0
+time.duration.round_minutes	28	60	2			60
+time.duration.round_minutes	31	60	2			60
+time.duration.round_minutes	32	60	2			60
+time.duration.round_minutes	32	60	3			60
+time.duration.round_minutes	33	60	2			60
+time.duration.round_minutes	34	60	1			60
+time.duration.round_minutes	38	60	0			0
+time.duration.round_minutes	43	60	2			60
+time.duration.round_minutes	45	60	0			0
+time.duration.round_minutes	46	60	2			60
+time.duration.round_minutes	48	60	3			60
+time.duration.round_minutes	52	60	1			60
+time.duration.round_minutes	52	60	3			60
+time.duration.round_minutes	74	60	3			60
+time.duration.round_minutes	75	60	2			120
+time.duration.round_minutes	76	60	1			60
+time.duration.round_minutes	76	60	3			60
+time.duration.round_minutes	90	60	1			120
+time.duration.round_minutes	1439	60	0			1380
+time.duration.round_minutes	1439	60	2			1440
+time.duration.round_minutes	6	7	2			7
+time.duration.round_minutes	7	7	1			7
+time.duration.round_minutes	15	7	2			21
+time.duration.round_minutes	16	7	3			14
+time.duration.round_minutes	19	7	3			21
+time.duration.round_minutes	27	7	2			28
+time.duration.round_minutes	33	7	2			35
+time.duration.round_minutes	33	7	3			35
+time.duration.round_minutes	36	7	3			35
+time.duration.round_minutes	38	7	1			35
+time.duration.round_minutes	40	7	0			35
+time.duration.round_minutes	41	7	0			35
+time.duration.round_minutes	43	7	2			49
+time.duration.round_minutes	47	7	3			49
+time.duration.round_minutes	48	7	3			49
+time.duration.round_minutes	49	7	1			49
+time.duration.round_minutes	52	7	0			49
+time.duration.round_minutes	55	7	0			49
+time.duration.round_minutes	59	7	1			56
+time.duration.round_minutes	60	7	3			63
+time.duration.round_minutes	74	7	3			77
+time.duration.round_minutes	75	7	0			70
+time.duration.round_minutes	90	7	3			91
+time.duration.round_minutes	1439	7	3			1442
+time.duration.round_minutes	4	1440	3			0
+time.duration.round_minutes	6	1440	3			0
+time.duration.round_minutes	7	1440	0			0
+time.duration.round_minutes	9	1440	3			0
+time.duration.round_minutes	10	1440	3			0
+time.duration.round_minutes	12	1440	0			0
+time.duration.round_minutes	14	1440	3			0
+time.duration.round_minutes	18	1440	0			0
+time.duration.round_minutes	21	1440	2			1440
+time.duration.round_minutes	24	1440	1			0
+time.duration.round_minutes	27	1440	0			0
+time.duration.round_minutes	28	1440	2			1440
+time.duration.round_minutes	29	1440	0			0
+time.duration.round_minutes	29	1440	1			0
+time.duration.round_minutes	30	1440	3			0
+time.duration.round_minutes	34	1440	1			0
+time.duration.round_minutes	36	1440	3			0
+time.duration.round_minutes	37	1440	0			0
+time.duration.round_minutes	43	1440	1			0
+time.duration.round_minutes	50	1440	1			0
+time.duration.round_minutes	54	1440	0			0
+time.duration.round_minutes	57	1440	1			0
+time.duration.round_minutes	91	1440	2			1440
+time.duration.round_minutes	1439	1440	2			1440
+time.duration.round_minutes	1440	1440	2			1440
+time.duration.round_minutes	-1	15	0			!RANGE
+time.duration.round_minutes	6000001	15	0			!RANGE
+time.duration.round_minutes	10	0	0			!INVALID
+time.duration.round_minutes	10	1441	0			!INVALID
+time.duration.round_minutes	10	-5	0			!INVALID
+time.duration.round_minutes	10	15	4			!INVALID
+time.duration.round_minutes	10	15	-1			!INVALID
+time.duration.round_minutes	7	15	1			0
+time.duration.round_minutes	22	15	1			15
+time.duration.seconds_to_hms	-9223372036854775808					!INVALID
+time.duration.seconds_to_hms	9223372036854775808					!PROTOCOL
+time.duration.seconds_to_hms	-9223372036854775807					!RANGE
+time.duration.seconds_to_hms	1.5					!PROTOCOL
+time.duration.seconds_to_hms	+5					!PROTOCOL
+time.duration.seconds_to_hms	 5					!PROTOCOL
+time.duration.seconds_to_hms	0x10					!PROTOCOL
+time.duration.seconds_to_hms	００					!PROTOCOL
+time.duration.parse	9:05\t					545
+time.duration.parse	\t9:05\n					545
+time.duration.parse	9:05\r\n					545
+time.duration.parse	9\x05					!PARSE
+time.duration.parse	9:05\\					!PARSE
+time.duration.parse	\9:05					!PARSE
+time.duration.parse	９：０５\t					545
+time.duration.parse	午後３時３０分　					!PARSE
+time.duration.parse	7:30\t					450
+time.duration.parse	\n7:30					450
+time.duration.parse	７：３０　					450
+time.duration.parse	9999999分					!RANGE
+time.duration.parse	7時間あ					!PARSE
+time.duration.parse	7時間5					!PARSE
+time.duration.round_minutes	60	x	0			!PROTOCOL
+time.duration.to_decimal	60	x	0			!PROTOCOL
+time.duration.round_minutes	60	09:00	0			!PROTOCOL
+time.duration.to_decimal	60	09:00	0			!PROTOCOL
+time.duration.round_minutes	60	-5	0			!INVALID
+time.duration.to_decimal	60	-5	0			!INVALID
+time.duration.round_minutes	60	2147483648	0			!PROTOCOL
+time.duration.to_decimal	60	2147483648	0			!PROTOCOL
+time.duration.parse	1:0a					!PARSE
+time.duration.parse	ab:0a					!PARSE
+time.duration.parse	123456:00					!PARSE
+time.duration.parse	123456.5時間					!PARSE
+time.duration.parse	1.5a時間					!PARSE
+time.duration.parse	ab.5時間					!PARSE
+time.duration.parse	1時間分					!PARSE
+time.duration.parse	1時間ab分					!PARSE
+time.duration.parse	1時間123分					!PARSE
+time.duration.parse	分					!PARSE
+time.duration.parse	ab分					!PARSE
+time.duration.parse	12345678分					!PARSE
+time.duration.parse	5999999分					5999999
+time.duration.hms_to_seconds	1:2:00					!PARSE
+time.duration.hms_to_seconds	1:0a:00					!PARSE
+time.duration.hms_to_seconds	1:00:5					!PARSE
+time.duration.hms_to_seconds	1:00:0a					!PARSE
+time.duration.hms_to_seconds	ab:00:00					!PARSE
+time.duration.hms_to_seconds	123456:00:00					!PARSE
+time.duration.hms_to_seconds	1:00:00:00					!PARSE
+time.duration.hms_to_seconds	1:00					!PARSE

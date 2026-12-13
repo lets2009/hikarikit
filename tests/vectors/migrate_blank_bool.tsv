@@ -1,0 +1,147 @@
+# migrate.value.is_blank / parse_bool。空のゆれ（空・NULL・nil・n/a・-・--・\N・全角）と真偽のゆれ（1・Y・有・○ など）。
+# 空は !NULL（parse_bool）。知らない値は !INVALID。前後の空白（半角・全角・タブ）と全角英数・英字の大小は区別しない。
+# tools/gen_migrate_vectors.py で生成（手本は tools/migrate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置 !INVALID@行:規則、値なしは !NULL。
+fn	a	b	c	d	e	expected
+migrate.value.is_blank						true
+migrate.value.is_blank	 					true
+migrate.value.is_blank	　					true
+migrate.value.is_blank	NULL					true
+migrate.value.is_blank	null					true
+migrate.value.is_blank	Null					true
+migrate.value.is_blank	ＮＵＬＬ					true
+migrate.value.is_blank	nil					true
+migrate.value.is_blank	NIL					true
+migrate.value.is_blank	N/A					true
+migrate.value.is_blank	n/a					true
+migrate.value.is_blank	ｎ／ａ					true
+migrate.value.is_blank	-					true
+migrate.value.is_blank	－					true
+migrate.value.is_blank	--					true
+migrate.value.is_blank	\N					true
+migrate.value.is_blank	 - 					true
+migrate.value.is_blank	　NULL　					true
+migrate.value.is_blank	なし					false
+migrate.value.is_blank	0					false
+migrate.value.is_blank	NA					false
+migrate.value.is_blank	none					false
+migrate.value.is_blank	ー					false
+migrate.value.is_blank	―					false
+migrate.value.is_blank	−					false
+migrate.value.is_blank	x					false
+migrate.value.is_blank	not null					false
+migrate.value.is_blank	NULLX					false
+migrate.value.is_blank	N/					false
+migrate.value.is_blank	---					false
+migrate.value.parse_bool	1					true
+migrate.value.parse_bool	Y					true
+migrate.value.parse_bool	y					true
+migrate.value.parse_bool	yes					true
+migrate.value.parse_bool	YES					true
+migrate.value.parse_bool	Yes					true
+migrate.value.parse_bool	true					true
+migrate.value.parse_bool	TRUE					true
+migrate.value.parse_bool	True					true
+migrate.value.parse_bool	t					true
+migrate.value.parse_bool	T					true
+migrate.value.parse_bool	on					true
+migrate.value.parse_bool	ON					true
+migrate.value.parse_bool	有					true
+migrate.value.parse_bool	有り					true
+migrate.value.parse_bool	あり					true
+migrate.value.parse_bool	○					true
+migrate.value.parse_bool	〇					true
+migrate.value.parse_bool	◯					true
+migrate.value.parse_bool	◎					true
+migrate.value.parse_bool	はい					true
+migrate.value.parse_bool	要					true
+migrate.value.parse_bool	真					true
+migrate.value.parse_bool	１					true
+migrate.value.parse_bool	Ｙ					true
+migrate.value.parse_bool	ＹＥＳ					true
+migrate.value.parse_bool	 1 					true
+migrate.value.parse_bool	　有　					true
+migrate.value.parse_bool	ｔｒｕｅ					true
+migrate.value.parse_bool	0					false
+migrate.value.parse_bool	N					false
+migrate.value.parse_bool	n					false
+migrate.value.parse_bool	no					false
+migrate.value.parse_bool	NO					false
+migrate.value.parse_bool	No					false
+migrate.value.parse_bool	false					false
+migrate.value.parse_bool	FALSE					false
+migrate.value.parse_bool	False					false
+migrate.value.parse_bool	f					false
+migrate.value.parse_bool	F					false
+migrate.value.parse_bool	off					false
+migrate.value.parse_bool	OFF					false
+migrate.value.parse_bool	無					false
+migrate.value.parse_bool	無し					false
+migrate.value.parse_bool	なし					false
+migrate.value.parse_bool	×					false
+migrate.value.parse_bool	✕					false
+migrate.value.parse_bool	いいえ					false
+migrate.value.parse_bool	不要					false
+migrate.value.parse_bool	偽					false
+migrate.value.parse_bool	０					false
+migrate.value.parse_bool	Ｎ					false
+migrate.value.parse_bool	ＮＯ					false
+migrate.value.parse_bool	 0 					false
+migrate.value.parse_bool	　無　					false
+migrate.value.parse_bool	ｆａｌｓｅ					false
+migrate.value.parse_bool	2					!INVALID
+migrate.value.parse_bool	-1					!INVALID
+migrate.value.parse_bool	maybe					!INVALID
+migrate.value.parse_bool	△					!INVALID
+migrate.value.parse_bool	可					!INVALID
+migrate.value.parse_bool	不可					!INVALID
+migrate.value.parse_bool	ok					!INVALID
+migrate.value.parse_bool	OK					!INVALID
+migrate.value.parse_bool	y e s					!INVALID
+migrate.value.parse_bool	yess					!INVALID
+migrate.value.parse_bool	truee					!INVALID
+migrate.value.parse_bool	有無					!INVALID
+migrate.value.parse_bool	○×					!INVALID
+migrate.value.parse_bool	10					!INVALID
+migrate.value.parse_bool	00					!INVALID
+migrate.value.parse_bool	01					!INVALID
+migrate.value.parse_bool	ー1					!INVALID
+migrate.value.parse_bool						!NULL
+migrate.value.parse_bool	 					!NULL
+migrate.value.parse_bool	　					!NULL
+migrate.value.parse_bool	NULL					!NULL
+migrate.value.parse_bool	null					!NULL
+migrate.value.parse_bool	Null					!NULL
+migrate.value.parse_bool	ＮＵＬＬ					!NULL
+migrate.value.parse_bool	nil					!NULL
+migrate.value.parse_bool	NIL					!NULL
+migrate.value.parse_bool	N/A					!NULL
+migrate.value.parse_bool	n/a					!NULL
+migrate.value.parse_bool	ｎ／ａ					!NULL
+migrate.value.parse_bool	-					!NULL
+migrate.value.parse_bool	－					!NULL
+migrate.value.parse_bool	--					!NULL
+migrate.value.parse_bool	\N					!NULL
+migrate.value.parse_bool	 - 					!NULL
+migrate.value.parse_bool	　NULL　					!NULL
+migrate.value.parse_bool	NA					!INVALID
+migrate.value.parse_bool	none					!INVALID
+migrate.value.parse_bool	ー					!INVALID
+migrate.value.parse_bool	―					!INVALID
+migrate.value.parse_bool	−					!INVALID
+migrate.value.parse_bool	x					!INVALID
+migrate.value.parse_bool	not null					!INVALID
+migrate.value.parse_bool	NULLX					!INVALID
+migrate.value.parse_bool	N/					!INVALID
+migrate.value.parse_bool	---					!INVALID
+migrate.value.is_blank	\t					true
+migrate.value.is_blank	\n					true
+migrate.value.is_blank	\r					true
+migrate.value.is_blank	 \t\r\n 					true
+migrate.value.is_blank	\tNULL\n					true
+migrate.value.is_blank	\tn/a					true
+migrate.value.is_blank	a\tb					false
+migrate.value.parse_bool	\ty\n					true
+migrate.value.parse_bool	\t有\r					true
+migrate.value.parse_bool	\t0\n					false
+migrate.value.parse_bool	\t\n					!NULL
+migrate.value.parse_bool	y\tn					!INVALID

@@ -1,0 +1,98 @@
+-- tools/sql/gen_oracle.py で生成。手で編集しない。
+set define off
+set sqlblanklines on
+whenever sqlerror exit failure rollback
+create table res (
+    id       number generated always as identity primary key,
+    suite    varchar2(60) not null,
+    n        number default 1 not null,
+    ok       number(1) not null,
+    descr    varchar2(4000),
+    expected varchar2(4000),
+    got      varchar2(4000)
+);
+create table holiday_expect (day date primary key, name varchar2(100) not null);
+
+create or replace package t as
+    procedure put(p_suite varchar2, p_ok boolean, p_desc varchar2, p_expected varchar2, p_got varchar2);
+    procedure chk(p_suite varchar2, p_expected varchar2, p_got varchar2, p_desc varchar2);
+    procedure err(p_suite varchar2, p_expected varchar2, p_code number, p_msg varchar2, p_desc varchar2);
+    function agg(p_sql varchar2, p_sep varchar2) return varchar2;
+end t;
+/
+create or replace package body t as
+    procedure put(p_suite varchar2, p_ok boolean, p_desc varchar2, p_expected varchar2, p_got varchar2) is
+        v number := 0;
+    begin
+        if p_ok then
+            v := 1;
+        end if;
+        insert into res (suite, ok, descr, expected, got)
+        values (p_suite, v, substrb(p_desc, 1, 4000), substr(p_expected, 1, 4000), substr(p_got, 1, 4000));   -- 説明が長い行（全角の大量の数字など）でも止まらない
+    end;
+
+    -- 空文字は NULL なので、NULL どうしは一致とみなす
+    procedure chk(p_suite varchar2, p_expected varchar2, p_got varchar2, p_desc varchar2) is
+    begin
+        put(p_suite, (p_got = p_expected) or (p_got is null and p_expected is null), p_desc, p_expected, p_got);
+    end;
+
+    -- ORA-20001〜20003 は '!RANGE' '!INVALID' '!PARSE'（位置つきは '!INVALID@3'）にして比べる
+    procedure err(p_suite varchar2, p_expected varchar2, p_code number, p_msg varchar2, p_desc varchar2) is
+        g  varchar2(4000);
+        m  varchar2(4000);
+    begin
+        if p_code between -20003 and -20001 then
+            m := regexp_substr(p_msg, 'ORA-2000[1-3]: ([^' || chr(10) || ']*)', 1, 1, null, 1);
+            -- ': '（コロンと空白）より前。場所つき（INVALID@yearly:2: …）の場所のコロンは取らない
+            g := '!' || case when instr(m, ': ') > 0 then substr(m, 1, instr(m, ': ') - 1) else m end;
+        elsif p_code between -1899 and -1800 then
+            g := '!INVALID';        -- 存在しない日付・0000 年の日付の変換エラーは、日付型の入口が弾く（INVALID と同じ扱い）
+        else
+            g := '!ERROR[' || p_code || '] ' || substr(p_msg, 1, 300);
+        end if;
+        put(p_suite, g = p_expected, p_desc, p_expected, g);
+    end;
+
+    -- 問い合わせの 1 列の結果を p_sep でつなぐ。長い（1000 文字超）ときは 'LONG:長さ:md5'（1000 文字ごとの md5 をつないだものの md5）。行が無ければ NULL
+    function agg(p_sql varchar2, p_sep varchar2) return varchar2 is
+        c     sys_refcursor;
+        v     varchar2(4000);
+        l     clob;
+        first boolean := true;
+        n     number;
+        pos   number := 1;
+        h     varchar2(32767);
+        x     varchar2(100);
+    begin
+        dbms_lob.createtemporary(l, true);
+        open c for p_sql;
+        loop
+            fetch c into v;
+            exit when c%notfound;
+            if not first then
+                dbms_lob.writeappend(l, length(p_sep), p_sep);
+            end if;
+            first := false;
+            if v is not null then
+                dbms_lob.writeappend(l, length(v), v);
+            end if;
+        end loop;
+        close c;
+        n := nvl(dbms_lob.getlength(l), 0);
+        if n = 0 then
+            return null;
+        end if;
+        if n <= 1000 then
+            return dbms_lob.substr(l, n, 1);
+        end if;
+        while pos <= n loop
+            select lower(rawtohex(standard_hash(dbms_lob.substr(l, 1000, pos), 'MD5'))) into x from dual;
+            h := h || x;
+            pos := pos + 1000;
+        end loop;
+        select lower(rawtohex(standard_hash(h, 'MD5'))) into x from dual;
+        return 'LONG:' || n || ':' || x;
+    end;
+end t;
+/

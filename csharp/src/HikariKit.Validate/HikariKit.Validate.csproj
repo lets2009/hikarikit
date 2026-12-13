@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit 値の検査モジュール（C# 版）。値の形・検査の定義による表の検査・重複・参照・列の間・合計の照合。
+    移行・変換モジュール（HikariKit.Migrate）の部品 MigrateCore を使う。
+    netstandard2.0 なので .NET Framework 4.6.1 以上・.NET Core・.NET 5〜8 以降のどれからも使える。
+    ソースを直接取り込む場合も Visual Studio 2017 で通るよう C# 7.3 の範囲で書いている。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>HikariKit.Validate</AssemblyName>
+    <RootNamespace>MileageTechno.HikariKit.Validate</RootNamespace>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.csproj" />
+    <ProjectReference Include="../HikariKit.Dates/HikariKit.Dates.csproj" />
+    <ProjectReference Include="../HikariKit.DatesCalc/HikariKit.DatesCalc.csproj" />
+    <ProjectReference Include="../HikariKit.DatesText/HikariKit.DatesText.csproj" />
+    <ProjectReference Include="../HikariKit.Migrate/HikariKit.Migrate.csproj" />
+    <ProjectReference Include="../HikariKit.Number/HikariKit.Number.csproj" />
+  </ItemGroup>
+</Project>

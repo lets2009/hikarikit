@@ -1,0 +1,808 @@
+# 文字コードの変換（docs/encoding-design.md）の正解表。UTF-8・UTF-16・BOM。bytes は 16 進の小文字。エラーの位置は不正な並びの先頭のバイト位置
+# 出典: UTF-8 の最短形・サロゲート・U+10FFFF の規則は Unicode 標準の Table 3-7（整形式の UTF-8 のバイト列）。BOM は Unicode 標準 第 23.8 節
+# 例: 𠮷 は UTF-8 で f0a0aeb7、UTF-16BE で d842dfb7（U+20BB7）
+# tools/gen_encoding_vectors.py で生成（手本は tools/encoding_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
+fn	a	b	c	d	e	expected
+encoding.utf8.encode						
+encoding.utf8.decode						
+encoding.utf8.is_valid						true
+encoding.utf16.encode		0	false			
+encoding.utf16.encode		0	true			feff
+encoding.utf16.encode		1	false			
+encoding.utf16.encode		1	true			fffe
+encoding.utf16.decode		0				
+encoding.utf16.decode		1				
+encoding.utf16.decode	feff	2				
+encoding.utf16.decode	fffe	2				
+encoding.utf16.decode	feff	0				﻿
+encoding.utf16.decode	fffe	1				﻿
+encoding.utf8.encode	A					41
+encoding.utf8.decode	41					A
+encoding.utf8.is_valid	41					true
+encoding.utf16.encode	A	0	false			0041
+encoding.utf16.encode	A	0	true			feff0041
+encoding.utf16.encode	A	1	false			4100
+encoding.utf16.encode	A	1	true			fffe4100
+encoding.utf16.decode	0041	0				A
+encoding.utf16.decode	4100	1				A
+encoding.utf16.decode	feff0041	2				A
+encoding.utf16.decode	fffe4100	2				A
+encoding.utf16.decode	feff0041	0				﻿A
+encoding.utf16.decode	fffe4100	1				﻿A
+encoding.utf8.encode	abc					616263
+encoding.utf8.decode	616263					abc
+encoding.utf8.is_valid	616263					true
+encoding.utf16.encode	abc	0	false			006100620063
+encoding.utf16.encode	abc	0	true			feff006100620063
+encoding.utf16.encode	abc	1	false			610062006300
+encoding.utf16.encode	abc	1	true			fffe610062006300
+encoding.utf16.decode	006100620063	0				abc
+encoding.utf16.decode	610062006300	1				abc
+encoding.utf16.decode	feff006100620063	2				abc
+encoding.utf16.decode	fffe610062006300	2				abc
+encoding.utf16.decode	feff006100620063	0				﻿abc
+encoding.utf16.decode	fffe610062006300	1				﻿abc
+encoding.utf8.encode	あ					e38182
+encoding.utf8.decode	e38182					あ
+encoding.utf8.is_valid	e38182					true
+encoding.utf16.encode	あ	0	false			3042
+encoding.utf16.encode	あ	0	true			feff3042
+encoding.utf16.encode	あ	1	false			4230
+encoding.utf16.encode	あ	1	true			fffe4230
+encoding.utf16.decode	3042	0				あ
+encoding.utf16.decode	4230	1				あ
+encoding.utf16.decode	feff3042	2				あ
+encoding.utf16.decode	fffe4230	2				あ
+encoding.utf16.decode	feff3042	0				﻿あ
+encoding.utf16.decode	fffe4230	1				﻿あ
+encoding.utf8.encode	日本語					e697a5e69cace8aa9e
+encoding.utf8.decode	e697a5e69cace8aa9e					日本語
+encoding.utf8.is_valid	e697a5e69cace8aa9e					true
+encoding.utf16.encode	日本語	0	false			65e5672c8a9e
+encoding.utf16.encode	日本語	0	true			feff65e5672c8a9e
+encoding.utf16.encode	日本語	1	false			e5652c679e8a
+encoding.utf16.encode	日本語	1	true			fffee5652c679e8a
+encoding.utf16.decode	65e5672c8a9e	0				日本語
+encoding.utf16.decode	e5652c679e8a	1				日本語
+encoding.utf16.decode	feff65e5672c8a9e	2				日本語
+encoding.utf16.decode	fffee5652c679e8a	2				日本語
+encoding.utf16.decode	feff65e5672c8a9e	0				﻿日本語
+encoding.utf16.decode	fffee5652c679e8a	1				﻿日本語
+encoding.utf8.encode	ｱｲｳ					efbdb1efbdb2efbdb3
+encoding.utf8.decode	efbdb1efbdb2efbdb3					ｱｲｳ
+encoding.utf8.is_valid	efbdb1efbdb2efbdb3					true
+encoding.utf16.encode	ｱｲｳ	0	false			ff71ff72ff73
+encoding.utf16.encode	ｱｲｳ	0	true			feffff71ff72ff73
+encoding.utf16.encode	ｱｲｳ	1	false			71ff72ff73ff
+encoding.utf16.encode	ｱｲｳ	1	true			fffe71ff72ff73ff
+encoding.utf16.decode	ff71ff72ff73	0				ｱｲｳ
+encoding.utf16.decode	71ff72ff73ff	1				ｱｲｳ
+encoding.utf16.decode	feffff71ff72ff73	2				ｱｲｳ
+encoding.utf16.decode	fffe71ff72ff73ff	2				ｱｲｳ
+encoding.utf16.decode	feffff71ff72ff73	0				﻿ｱｲｳ
+encoding.utf16.decode	fffe71ff72ff73ff	1				﻿ｱｲｳ
+encoding.utf8.encode	①㈱髙					e291a0e388b1e9ab99
+encoding.utf8.decode	e291a0e388b1e9ab99					①㈱髙
+encoding.utf8.is_valid	e291a0e388b1e9ab99					true
+encoding.utf16.encode	①㈱髙	0	false			246032319ad9
+encoding.utf16.encode	①㈱髙	0	true			feff246032319ad9
+encoding.utf16.encode	①㈱髙	1	false			60243132d99a
+encoding.utf16.encode	①㈱髙	1	true			fffe60243132d99a
+encoding.utf16.decode	246032319ad9	0				①㈱髙
+encoding.utf16.decode	60243132d99a	1				①㈱髙
+encoding.utf16.decode	feff246032319ad9	2				①㈱髙
+encoding.utf16.decode	fffe60243132d99a	2				①㈱髙
+encoding.utf16.decode	feff246032319ad9	0				﻿①㈱髙
+encoding.utf16.decode	fffe60243132d99a	1				﻿①㈱髙
+encoding.utf8.encode	𠮷野家					f0a0aeb7e9878ee5aeb6
+encoding.utf8.decode	f0a0aeb7e9878ee5aeb6					𠮷野家
+encoding.utf8.is_valid	f0a0aeb7e9878ee5aeb6					true
+encoding.utf16.encode	𠮷野家	0	false			d842dfb791ce5bb6
+encoding.utf16.encode	𠮷野家	0	true			feffd842dfb791ce5bb6
+encoding.utf16.encode	𠮷野家	1	false			42d8b7dfce91b65b
+encoding.utf16.encode	𠮷野家	1	true			fffe42d8b7dfce91b65b
+encoding.utf16.decode	d842dfb791ce5bb6	0				𠮷野家
+encoding.utf16.decode	42d8b7dfce91b65b	1				𠮷野家
+encoding.utf16.decode	feffd842dfb791ce5bb6	2				𠮷野家
+encoding.utf16.decode	fffe42d8b7dfce91b65b	2				𠮷野家
+encoding.utf16.decode	feffd842dfb791ce5bb6	0				﻿𠮷野家
+encoding.utf16.decode	fffe42d8b7dfce91b65b	1				﻿𠮷野家
+encoding.utf8.encode	😀					f09f9880
+encoding.utf8.decode	f09f9880					😀
+encoding.utf8.is_valid	f09f9880					true
+encoding.utf16.encode	😀	0	false			d83dde00
+encoding.utf16.encode	😀	0	true			feffd83dde00
+encoding.utf16.encode	😀	1	false			3dd800de
+encoding.utf16.encode	😀	1	true			fffe3dd800de
+encoding.utf16.decode	d83dde00	0				😀
+encoding.utf16.decode	3dd800de	1				😀
+encoding.utf16.decode	feffd83dde00	2				😀
+encoding.utf16.decode	fffe3dd800de	2				😀
+encoding.utf16.decode	feffd83dde00	0				﻿😀
+encoding.utf16.decode	fffe3dd800de	1				﻿😀
+encoding.utf8.encode	a\nb\r\nc\td					610a620d0a630964
+encoding.utf8.decode	610a620d0a630964					a\nb\r\nc\td
+encoding.utf8.is_valid	610a620d0a630964					true
+encoding.utf16.encode	a\nb\r\nc\td	0	false			0061000a0062000d000a006300090064
+encoding.utf16.encode	a\nb\r\nc\td	0	true			feff0061000a0062000d000a006300090064
+encoding.utf16.encode	a\nb\r\nc\td	1	false			61000a0062000d000a00630009006400
+encoding.utf16.encode	a\nb\r\nc\td	1	true			fffe61000a0062000d000a00630009006400
+encoding.utf16.decode	0061000a0062000d000a006300090064	0				a\nb\r\nc\td
+encoding.utf16.decode	61000a0062000d000a00630009006400	1				a\nb\r\nc\td
+encoding.utf16.decode	feff0061000a0062000d000a006300090064	2				a\nb\r\nc\td
+encoding.utf16.decode	fffe61000a0062000d000a00630009006400	2				a\nb\r\nc\td
+encoding.utf16.decode	feff0061000a0062000d000a006300090064	0				﻿a\nb\r\nc\td
+encoding.utf16.decode	fffe61000a0062000d000a00630009006400	1				﻿a\nb\r\nc\td
+encoding.utf8.encode						7f
+encoding.utf8.decode	7f					
+encoding.utf8.is_valid	7f					true
+encoding.utf16.encode		0	false			007f
+encoding.utf16.encode		0	true			feff007f
+encoding.utf16.encode		1	false			7f00
+encoding.utf16.encode		1	true			fffe7f00
+encoding.utf16.decode	007f	0				
+encoding.utf16.decode	7f00	1				
+encoding.utf16.decode	feff007f	2				
+encoding.utf16.decode	fffe7f00	2				
+encoding.utf16.decode	feff007f	0				﻿
+encoding.utf16.decode	fffe7f00	1				﻿
+encoding.utf8.encode						c280
+encoding.utf8.decode	c280					
+encoding.utf8.is_valid	c280					true
+encoding.utf16.encode		0	false			0080
+encoding.utf16.encode		0	true			feff0080
+encoding.utf16.encode		1	false			8000
+encoding.utf16.encode		1	true			fffe8000
+encoding.utf16.decode	0080	0				
+encoding.utf16.decode	8000	1				
+encoding.utf16.decode	feff0080	2				
+encoding.utf16.decode	fffe8000	2				
+encoding.utf16.decode	feff0080	0				﻿
+encoding.utf16.decode	fffe8000	1				﻿
+encoding.utf8.encode	߿					dfbf
+encoding.utf8.decode	dfbf					߿
+encoding.utf8.is_valid	dfbf					true
+encoding.utf16.encode	߿	0	false			07ff
+encoding.utf16.encode	߿	0	true			feff07ff
+encoding.utf16.encode	߿	1	false			ff07
+encoding.utf16.encode	߿	1	true			fffeff07
+encoding.utf16.decode	07ff	0				߿
+encoding.utf16.decode	ff07	1				߿
+encoding.utf16.decode	feff07ff	2				߿
+encoding.utf16.decode	fffeff07	2				߿
+encoding.utf16.decode	feff07ff	0				﻿߿
+encoding.utf16.decode	fffeff07	1				﻿߿
+encoding.utf8.encode	ࠀ					e0a080
+encoding.utf8.decode	e0a080					ࠀ
+encoding.utf8.is_valid	e0a080					true
+encoding.utf16.encode	ࠀ	0	false			0800
+encoding.utf16.encode	ࠀ	0	true			feff0800
+encoding.utf16.encode	ࠀ	1	false			0008
+encoding.utf16.encode	ࠀ	1	true			fffe0008
+encoding.utf16.decode	0800	0				ࠀ
+encoding.utf16.decode	0008	1				ࠀ
+encoding.utf16.decode	feff0800	2				ࠀ
+encoding.utf16.decode	fffe0008	2				ࠀ
+encoding.utf16.decode	feff0800	0				﻿ࠀ
+encoding.utf16.decode	fffe0008	1				﻿ࠀ
+encoding.utf8.encode	￿					efbfbf
+encoding.utf8.decode	efbfbf					￿
+encoding.utf8.is_valid	efbfbf					true
+encoding.utf16.encode	￿	0	false			ffff
+encoding.utf16.encode	￿	0	true			feffffff
+encoding.utf16.encode	￿	1	false			ffff
+encoding.utf16.encode	￿	1	true			fffeffff
+encoding.utf16.decode	ffff	0				￿
+encoding.utf16.decode	ffff	1				￿
+encoding.utf16.decode	feffffff	2				￿
+encoding.utf16.decode	fffeffff	2				￿
+encoding.utf16.decode	feffffff	0				﻿￿
+encoding.utf16.decode	fffeffff	1				﻿￿
+encoding.utf8.encode	𐀀					f0908080
+encoding.utf8.decode	f0908080					𐀀
+encoding.utf8.is_valid	f0908080					true
+encoding.utf16.encode	𐀀	0	false			d800dc00
+encoding.utf16.encode	𐀀	0	true			feffd800dc00
+encoding.utf16.encode	𐀀	1	false			00d800dc
+encoding.utf16.encode	𐀀	1	true			fffe00d800dc
+encoding.utf16.decode	d800dc00	0				𐀀
+encoding.utf16.decode	00d800dc	1				𐀀
+encoding.utf16.decode	feffd800dc00	2				𐀀
+encoding.utf16.decode	fffe00d800dc	2				𐀀
+encoding.utf16.decode	feffd800dc00	0				﻿𐀀
+encoding.utf16.decode	fffe00d800dc	1				﻿𐀀
+encoding.utf8.encode	􏿿					f48fbfbf
+encoding.utf8.decode	f48fbfbf					􏿿
+encoding.utf8.is_valid	f48fbfbf					true
+encoding.utf16.encode	􏿿	0	false			dbffdfff
+encoding.utf16.encode	􏿿	0	true			feffdbffdfff
+encoding.utf16.encode	􏿿	1	false			ffdbffdf
+encoding.utf16.encode	􏿿	1	true			fffeffdbffdf
+encoding.utf16.decode	dbffdfff	0				􏿿
+encoding.utf16.decode	ffdbffdf	1				􏿿
+encoding.utf16.decode	feffdbffdfff	2				􏿿
+encoding.utf16.decode	fffeffdbffdf	2				􏿿
+encoding.utf16.decode	feffdbffdfff	0				﻿􏿿
+encoding.utf16.decode	fffeffdbffdf	1				﻿􏿿
+encoding.utf8.encode	﻿					efbbbf
+encoding.utf8.decode	efbbbf					﻿
+encoding.utf8.is_valid	efbbbf					true
+encoding.utf16.encode	﻿	0	false			feff
+encoding.utf16.encode	﻿	0	true			fefffeff
+encoding.utf16.encode	﻿	1	false			fffe
+encoding.utf16.encode	﻿	1	true			fffefffe
+encoding.utf16.decode	fefffeff	2				﻿
+encoding.utf16.decode	fffefffe	2				﻿
+encoding.utf16.decode	fefffeff	0				﻿﻿
+encoding.utf16.decode	fffefffe	1				﻿﻿
+encoding.utf8.encode	﻿abc					efbbbf616263
+encoding.utf8.decode	efbbbf616263					﻿abc
+encoding.utf8.is_valid	efbbbf616263					true
+encoding.utf16.encode	﻿abc	0	false			feff006100620063
+encoding.utf16.encode	﻿abc	0	true			fefffeff006100620063
+encoding.utf16.encode	﻿abc	1	false			fffe610062006300
+encoding.utf16.encode	﻿abc	1	true			fffefffe610062006300
+encoding.utf16.decode	fefffeff006100620063	2				﻿abc
+encoding.utf16.decode	fffefffe610062006300	2				﻿abc
+encoding.utf16.decode	fefffeff006100620063	0				﻿﻿abc
+encoding.utf16.decode	fffefffe610062006300	1				﻿﻿abc
+encoding.utf8.encode	　					e38080
+encoding.utf8.decode	e38080					　
+encoding.utf8.is_valid	e38080					true
+encoding.utf16.encode	　	0	false			3000
+encoding.utf16.encode	　	0	true			feff3000
+encoding.utf16.encode	　	1	false			0030
+encoding.utf16.encode	　	1	true			fffe0030
+encoding.utf16.decode	3000	0				　
+encoding.utf16.decode	0030	1				　
+encoding.utf16.decode	feff3000	2				　
+encoding.utf16.decode	fffe0030	2				　
+encoding.utf16.decode	feff3000	0				﻿　
+encoding.utf16.decode	fffe0030	1				﻿　
+encoding.utf8.encode	é					c3a9
+encoding.utf8.decode	c3a9					é
+encoding.utf8.is_valid	c3a9					true
+encoding.utf16.encode	é	0	false			00e9
+encoding.utf16.encode	é	0	true			feff00e9
+encoding.utf16.encode	é	1	false			e900
+encoding.utf16.encode	é	1	true			fffee900
+encoding.utf16.decode	00e9	0				é
+encoding.utf16.decode	e900	1				é
+encoding.utf16.decode	feff00e9	2				é
+encoding.utf16.decode	fffee900	2				é
+encoding.utf16.decode	feff00e9	0				﻿é
+encoding.utf16.decode	fffee900	1				﻿é
+encoding.utf8.encode	ｶﾞ					efbdb6efbe9e
+encoding.utf8.decode	efbdb6efbe9e					ｶﾞ
+encoding.utf8.is_valid	efbdb6efbe9e					true
+encoding.utf16.encode	ｶﾞ	0	false			ff76ff9e
+encoding.utf16.encode	ｶﾞ	0	true			feffff76ff9e
+encoding.utf16.encode	ｶﾞ	1	false			76ff9eff
+encoding.utf16.encode	ｶﾞ	1	true			fffe76ff9eff
+encoding.utf16.decode	ff76ff9e	0				ｶﾞ
+encoding.utf16.decode	76ff9eff	1				ｶﾞ
+encoding.utf16.decode	feffff76ff9e	2				ｶﾞ
+encoding.utf16.decode	fffe76ff9eff	2				ｶﾞ
+encoding.utf16.decode	feffff76ff9e	0				﻿ｶﾞ
+encoding.utf16.decode	fffe76ff9eff	1				﻿ｶﾞ
+encoding.utf8.encode	é́					c3a9cc81
+encoding.utf8.decode	c3a9cc81					é́
+encoding.utf8.is_valid	c3a9cc81					true
+encoding.utf16.encode	é́	0	false			00e90301
+encoding.utf16.encode	é́	0	true			feff00e90301
+encoding.utf16.encode	é́	1	false			e9000103
+encoding.utf16.encode	é́	1	true			fffee9000103
+encoding.utf16.decode	00e90301	0				é́
+encoding.utf16.decode	e9000103	1				é́
+encoding.utf16.decode	feff00e90301	2				é́
+encoding.utf16.decode	fffee9000103	2				é́
+encoding.utf16.decode	feff00e90301	0				﻿é́
+encoding.utf16.decode	fffee9000103	1				﻿é́
+encoding.utf8.encode	퟿					ed9fbf
+encoding.utf8.decode	ed9fbf					퟿
+encoding.utf8.is_valid	ed9fbf					true
+encoding.utf16.encode	퟿	0	false			d7ff
+encoding.utf16.encode	퟿	0	true			feffd7ff
+encoding.utf16.encode	퟿	1	false			ffd7
+encoding.utf16.encode	퟿	1	true			fffeffd7
+encoding.utf16.decode	d7ff	0				퟿
+encoding.utf16.decode	ffd7	1				퟿
+encoding.utf16.decode	feffd7ff	2				퟿
+encoding.utf16.decode	fffeffd7	2				퟿
+encoding.utf16.decode	feffd7ff	0				﻿퟿
+encoding.utf16.decode	fffeffd7	1				﻿퟿
+encoding.utf8.encode						ee8080
+encoding.utf8.decode	ee8080					
+encoding.utf8.is_valid	ee8080					true
+encoding.utf16.encode		0	false			e000
+encoding.utf16.encode		0	true			feffe000
+encoding.utf16.encode		1	false			00e0
+encoding.utf16.encode		1	true			fffe00e0
+encoding.utf16.decode	e000	0				
+encoding.utf16.decode	00e0	1				
+encoding.utf16.decode	feffe000	2				
+encoding.utf16.decode	fffe00e0	2				
+encoding.utf16.decode	feffe000	0				﻿
+encoding.utf16.decode	fffe00e0	1				﻿
+encoding.utf8.decode	80					!INVALID@0
+encoding.utf8.is_valid	80					false
+encoding.utf8.decode	bf					!INVALID@0
+encoding.utf8.is_valid	bf					false
+encoding.utf8.decode	c0					!INVALID@0
+encoding.utf8.is_valid	c0					false
+encoding.utf8.decode	c080					!INVALID@0
+encoding.utf8.is_valid	c080					false
+encoding.utf8.decode	c1bf					!INVALID@0
+encoding.utf8.is_valid	c1bf					false
+encoding.utf8.decode	c2					!INVALID@0
+encoding.utf8.is_valid	c2					false
+encoding.utf8.decode	c27f					!INVALID@0
+encoding.utf8.is_valid	c27f					false
+encoding.utf8.decode	c2c0					!INVALID@0
+encoding.utf8.is_valid	c2c0					false
+encoding.utf8.decode	df80					߀
+encoding.utf8.is_valid	df80					true
+encoding.utf8.decode	e0					!INVALID@0
+encoding.utf8.is_valid	e0					false
+encoding.utf8.decode	e080					!INVALID@0
+encoding.utf8.is_valid	e080					false
+encoding.utf8.decode	e09f80					!INVALID@0
+encoding.utf8.is_valid	e09f80					false
+encoding.utf8.decode	e0a0					!INVALID@0
+encoding.utf8.is_valid	e0a0					false
+encoding.utf8.decode	e0a07f					!INVALID@0
+encoding.utf8.is_valid	e0a07f					false
+encoding.utf8.decode	e18080					က
+encoding.utf8.is_valid	e18080					true
+encoding.utf8.decode	e1807f					!INVALID@0
+encoding.utf8.is_valid	e1807f					false
+encoding.utf8.decode	e180					!INVALID@0
+encoding.utf8.is_valid	e180					false
+encoding.utf8.decode	ec8080					쀀
+encoding.utf8.is_valid	ec8080					true
+encoding.utf8.decode	ed7f80					!INVALID@0
+encoding.utf8.is_valid	ed7f80					false
+encoding.utf8.decode	eda080					!INVALID@0
+encoding.utf8.is_valid	eda080					false
+encoding.utf8.decode	edbfbf					!INVALID@0
+encoding.utf8.is_valid	edbfbf					false
+encoding.utf8.decode	efbfbe					￾
+encoding.utf8.is_valid	efbfbe					true
+encoding.utf8.decode	f0					!INVALID@0
+encoding.utf8.is_valid	f0					false
+encoding.utf8.decode	f08080					!INVALID@0
+encoding.utf8.is_valid	f08080					false
+encoding.utf8.decode	f08f80					!INVALID@0
+encoding.utf8.is_valid	f08f80					false
+encoding.utf8.decode	f09080					!INVALID@0
+encoding.utf8.is_valid	f09080					false
+encoding.utf8.decode	f0bfbfbf					𿿿
+encoding.utf8.is_valid	f0bfbfbf					true
+encoding.utf8.decode	f1808080					񀀀
+encoding.utf8.is_valid	f1808080					true
+encoding.utf8.decode	f3bfbfbf					󿿿
+encoding.utf8.is_valid	f3bfbfbf					true
+encoding.utf8.decode	f4808080					􀀀
+encoding.utf8.is_valid	f4808080					true
+encoding.utf8.decode	f4908080					!INVALID@0
+encoding.utf8.is_valid	f4908080					false
+encoding.utf8.decode	f4bfbfbf					!INVALID@0
+encoding.utf8.is_valid	f4bfbfbf					false
+encoding.utf8.decode	f5808080					!INVALID@0
+encoding.utf8.is_valid	f5808080					false
+encoding.utf8.decode	f8888080					!INVALID@0
+encoding.utf8.is_valid	f8888080					false
+encoding.utf8.decode	fc					!INVALID@0
+encoding.utf8.is_valid	fc					false
+encoding.utf8.decode	fe					!INVALID@0
+encoding.utf8.is_valid	fe					false
+encoding.utf8.decode	ff					!INVALID@0
+encoding.utf8.is_valid	ff					false
+encoding.utf8.decode	41ff42					!INVALID@1
+encoding.utf8.is_valid	41ff42					false
+encoding.utf8.decode	e38182e381					!INVALID@3
+encoding.utf8.is_valid	e38182e381					false
+encoding.utf8.decode	e38182e3					!INVALID@3
+encoding.utf8.is_valid	e38182e3					false
+encoding.utf8.decode	e3818241c0					!INVALID@4
+encoding.utf8.is_valid	e3818241c0					false
+encoding.utf8.decode	41c2					!INVALID@1
+encoding.utf8.is_valid	41c2					false
+encoding.utf8.decode	ed					!INVALID@0
+encoding.utf8.is_valid	ed					false
+encoding.utf8.decode	eda0					!INVALID@0
+encoding.utf8.is_valid	eda0					false
+encoding.utf8.decode	f4					!INVALID@0
+encoding.utf8.is_valid	f4					false
+encoding.utf8.decode	f48f					!INVALID@0
+encoding.utf8.is_valid	f48f					false
+encoding.utf8.decode	f48fbf					!INVALID@0
+encoding.utf8.is_valid	f48fbf					false
+encoding.utf8.decode	e					!PROTOCOL
+encoding.utf8.is_valid	e					!PROTOCOL
+encoding.utf8.decode	zz					!PROTOCOL
+encoding.utf8.is_valid	zz					!PROTOCOL
+encoding.utf8.decode	E38182					!PROTOCOL
+encoding.utf8.is_valid	E38182					!PROTOCOL
+encoding.utf8.decode	0g					!PROTOCOL
+encoding.utf8.is_valid	0g					!PROTOCOL
+encoding.utf8.decode	e38					!PROTOCOL
+encoding.utf8.is_valid	e38					!PROTOCOL
+encoding.utf8.decode	efbdb1c3a9c3a9e6bca20ae38182f0a0aeb7efbdb1					ｱéé漢\nあ𠮷ｱ
+encoding.utf16.encode	ｱéé漢\nあ𠮷ｱ	1	true			fffe71ffe900e900226f0a00423042d8b7df71ff
+encoding.utf8.decode	e0a08020e381820a0a					ࠀ あ\n\n
+encoding.utf16.encode	ࠀ あ\n\n	0	true			feff080000203042000a000a
+encoding.utf8.decode	5af09f9880f0a0aeb7c3a961f0a0aeb7efbfbf					Z😀𠮷éa𠮷￿
+encoding.utf16.encode	Z😀𠮷éa𠮷￿	1	true			fffe5a003dd800de42d8b7dfe900610042d8b7dfffff
+encoding.utf8.decode	f0a0aeb7f09f9880efbfbff0a0aeb7					𠮷😀￿𠮷
+encoding.utf16.encode	𠮷😀￿𠮷	0	true			feffd842dfb7d83dde00ffffd842dfb7
+encoding.utf8.decode	efbfbfe6bca2e38080e6bca25ac3a9					￿漢　漢Zé
+encoding.utf16.encode	￿漢　漢Zé	1	false			ffff226f0030226f5a00e900
+encoding.utf8.decode	efbdb1					ｱ
+encoding.utf16.encode	ｱ	0	false			ff71
+encoding.utf8.decode	c3a9e6bca2e3818261e3818220					é漢あaあ 
+encoding.utf16.encode	é漢あaあ 	0	true			feff00e96f223042006130420020
+encoding.utf8.decode	0a					\n
+encoding.utf16.encode	\n	0	true			feff000a
+encoding.utf8.decode	20c3a9					 é
+encoding.utf16.encode	 é	0	false			002000e9
+encoding.utf8.decode	e38182e6bca220					あ漢 
+encoding.utf16.encode	あ漢 	0	true			feff30426f220020
+encoding.utf8.decode	e0a080efbfbf					ࠀ￿
+encoding.utf16.encode	ࠀ￿	1	false			0008ffff
+encoding.utf8.decode	61e6bca20a					a漢\n
+encoding.utf16.encode	a漢\n	1	false			6100226f0a00
+encoding.utf8.decode	e38080f09f988061					　😀a
+encoding.utf16.encode	　😀a	1	true			fffe00303dd800de6100
+encoding.utf8.decode	f09f9880efbdb161f09f988020e0a080efbdb1e38182					😀ｱa😀 ࠀｱあ
+encoding.utf16.encode	😀ｱa😀 ࠀｱあ	0	true			feffd83dde00ff710061d83dde0000200800ff713042
+encoding.utf8.decode	e38080f0a0aeb75af09f9880c3a9efbfbf					　𠮷Z😀é￿
+encoding.utf16.encode	　𠮷Z😀é￿	1	true			fffe003042d8b7df5a003dd800dee900ffff
+encoding.utf8.decode	efbdb15ae38080e6bca2e38080					ｱZ　漢　
+encoding.utf16.encode	ｱZ　漢　	0	true			feffff71005a30006f223000
+encoding.utf8.decode	0ae38080f0a0aeb75aefbdb1					\n　𠮷Zｱ
+encoding.utf16.encode	\n　𠮷Zｱ	1	true			fffe0a00003042d8b7df5a0071ff
+encoding.utf8.decode	efbfbff0a0aeb7efbfbfe38080e0a080f0a0aeb7					￿𠮷￿　ࠀ𠮷
+encoding.utf16.encode	￿𠮷￿　ࠀ𠮷	0	false			ffffd842dfb7ffff30000800d842dfb7
+encoding.utf8.decode	efbfbfe0a080					￿ࠀ
+encoding.utf16.encode	￿ࠀ	1	false			ffff0008
+encoding.utf8.decode	efbfbfc3a9e38080e380805a6161					￿é　　Zaa
+encoding.utf16.encode	￿é　　Zaa	1	false			ffffe900003000305a0061006100
+encoding.utf8.decode	c3a9f0a0aeb75a615aefbfbfe381825a					é𠮷ZaZ￿あZ
+encoding.utf16.encode	é𠮷ZaZ￿あZ	0	true			feff00e9d842dfb7005a0061005affff3042005a
+encoding.utf8.decode	efbdb15a					ｱZ
+encoding.utf16.encode	ｱZ	1	false			71ff5a00
+encoding.utf8.decode	f09f9880efbdb1c3a9efbdb1efbdb1efbdb1c3a9c3a9					😀ｱéｱｱｱéé
+encoding.utf16.encode	😀ｱéｱｱｱéé	0	false			d83dde00ff7100e9ff71ff71ff7100e900e9
+encoding.utf8.decode	0a61f09f98805ae38182efbdb15a					\na😀ZあｱZ
+encoding.utf16.encode	\na😀ZあｱZ	1	true			fffe0a0061003dd800de5a00423071ff5a00
+encoding.utf8.decode	efbdb1e3818220e380802020c3a9					ｱあ 　  é
+encoding.utf16.encode	ｱあ 　  é	0	false			ff713042002030000020002000e9
+encoding.utf8.decode	61e38182f09f98806120					aあ😀a 
+encoding.utf16.encode	aあ😀a 	0	true			feff00613042d83dde0000610020
+encoding.utf8.decode	efbdb1efbfbf5ae38080					ｱ￿Z　
+encoding.utf16.encode	ｱ￿Z　	1	false			71ffffff5a000030
+encoding.utf8.decode	f0a0aeb7f0a0aeb75a0ae0a080f0a0aeb75af0a0aeb7					𠮷𠮷Z\nࠀ𠮷Z𠮷
+encoding.utf16.encode	𠮷𠮷Z\nࠀ𠮷Z𠮷	0	false			d842dfb7d842dfb7005a000a0800d842dfb7005ad842dfb7
+encoding.utf8.decode	5a20e3818261efbdb1e6bca2e3818220					Z あaｱ漢あ 
+encoding.utf16.encode	Z あaｱ漢あ 	1	true			fffe5a0020004230610071ff226f42302000
+encoding.utf8.decode	e6bca2					漢
+encoding.utf16.encode	漢	0	false			6f22
+encoding.utf8.decode	e38182e0a080efbdb1f09f9880efbdb1e0a08020					あࠀｱ😀ｱࠀ 
+encoding.utf16.encode	あࠀｱ😀ｱࠀ 	0	true			feff30420800ff71d83dde00ff7108000020
+encoding.utf8.decode	e6bca2c3a9efbdb1e3808061f0a0aeb7e3808020					漢éｱ　a𠮷　 
+encoding.utf16.encode	漢éｱ　a𠮷　 	0	true			feff6f2200e9ff7130000061d842dfb730000020
+encoding.utf8.decode	61205ae38080					a Z　
+encoding.utf16.encode	a Z　	0	false			00610020005a3000
+encoding.utf8.decode	61f09f9880					a😀
+encoding.utf16.encode	a😀	0	false			0061d83dde00
+encoding.utf8.decode	f0a0aeb7e38080efbdb120f09f9880e38182c3a9					𠮷　ｱ 😀あé
+encoding.utf16.encode	𠮷　ｱ 😀あé	0	false			d842dfb73000ff710020d83dde00304200e9
+encoding.utf8.decode	e38080e0a080e38182					　ࠀあ
+encoding.utf16.encode	　ࠀあ	0	true			feff300008003042
+encoding.utf8.decode	e38182e6bca25a					あ漢Z
+encoding.utf16.encode	あ漢Z	0	false			30426f22005a
+encoding.utf8.decode	e0a0805a					ࠀZ
+encoding.utf16.encode	ࠀZ	0	true			feff0800005a
+encoding.utf8.decode	f09f98800ae6bca2e38080efbdb1c3a9					😀\n漢　ｱé
+encoding.utf16.encode	😀\n漢　ｱé	0	false			d83dde00000a6f223000ff7100e9
+encoding.utf8.decode	0a61f09f9880					\na😀
+encoding.utf16.encode	\na😀	0	false			000a0061d83dde00
+encoding.utf8.decode	e3818261					あa
+encoding.utf16.encode	あa	0	true			feff30420061
+encoding.utf8.decode	e38080c3a961e38182					　éaあ
+encoding.utf16.encode	　éaあ	0	false			300000e900613042
+encoding.utf8.decode	0a5aefbfbfefbdb1f09f98800ae6bca2f09f9880					\nZ￿ｱ😀\n漢😀
+encoding.utf16.encode	\nZ￿ｱ😀\n漢😀	0	false			000a005affffff71d83dde00000a6f22d83dde00
+encoding.utf8.decode	e38182e6bca2f09f988020e38080					あ漢😀 　
+encoding.utf16.encode	あ漢😀 　	1	false			4230226f3dd800de20000030
+encoding.utf8.decode	e380800aefbfbf					　\n￿
+encoding.utf16.encode	　\n￿	0	false			3000000affff
+encoding.utf8.decode	61efbfbf					a￿
+encoding.utf16.encode	a￿	1	false			6100ffff
+encoding.utf8.decode	f0a0aeb7f0a0aeb7e38182efbdb1					𠮷𠮷あｱ
+encoding.utf16.encode	𠮷𠮷あｱ	0	true			feffd842dfb7d842dfb73042ff71
+encoding.utf8.decode	f09f9880e38080efbfbfe38080f09f9880efbdb1e38182					😀　￿　😀ｱあ
+encoding.utf16.encode	😀　￿　😀ｱあ	0	false			d83dde003000ffff3000d83dde00ff713042
+encoding.utf8.decode	efbfbff0a0aeb7					￿𠮷
+encoding.utf16.encode	￿𠮷	1	false			ffff42d8b7df
+encoding.utf8.decode	f09f9880c3a90af09f9880f09f9880					😀é\n😀😀
+encoding.utf16.encode	😀é\n😀😀	1	true			fffe3dd800dee9000a003dd800de3dd800de
+encoding.utf8.decode	615aefbfbf					aZ￿
+encoding.utf16.encode	aZ￿	0	true			feff0061005affff
+encoding.utf8.decode	e3808061c3a9efbfbf					　aé￿
+encoding.utf16.encode	　aé￿	1	false			00306100e900ffff
+encoding.utf8.decode	e38182e38182f09f9880					ああ😀
+encoding.utf16.encode	ああ😀	1	false			423042303dd800de
+encoding.utf8.decode	c3a9615a					éaZ
+encoding.utf16.encode	éaZ	1	true			fffee90061005a00
+encoding.utf8.decode	f0a0aeb7615af09f9880c3a9f09f98806120					𠮷aZ😀é😀a 
+encoding.utf16.encode	𠮷aZ😀é😀a 	0	false			d842dfb70061005ad83dde0000e9d83dde0000610020
+encoding.utf8.decode	efbdb1efbdb1f0a0aeb7efbdb1205af0a0aeb7efbfbf					ｱｱ𠮷ｱ Z𠮷￿
+encoding.utf16.encode	ｱｱ𠮷ｱ Z𠮷￿	0	true			feffff71ff71d842dfb7ff710020005ad842dfb7ffff
+encoding.utf8.decode	e0a080efbdb1					ࠀｱ
+encoding.utf16.encode	ࠀｱ	1	false			000871ff
+encoding.utf8.decode	0af09f988020e6bca2					\n😀 漢
+encoding.utf16.encode	\n😀 漢	1	false			0a003dd800de2000226f
+encoding.utf8.decode	e6bca25ae38182e0a08061e38182e6bca2f09f9880					漢Zあࠀaあ漢😀
+encoding.utf16.encode	漢Zあࠀaあ漢😀	1	false			226f5a004230000861004230226f3dd800de
+encoding.utf8.decode	efbdb1f09f9880f0a0aeb7efbdb1e38182					ｱ😀𠮷ｱあ
+encoding.utf16.encode	ｱ😀𠮷ｱあ	1	true			fffe71ff3dd800de42d8b7df71ff4230
+encoding.utf8.decode	efbfbfe6bca2					￿漢
+encoding.utf16.encode	￿漢	1	true			fffeffff226f
+encoding.utf8.decode	efbdb1e6bca2c3a9e380805ae38182					ｱ漢é　Zあ
+encoding.utf16.encode	ｱ漢é　Zあ	0	false			ff716f2200e93000005a3042
+encoding.utf8.decode	61f0a0aeb7					a𠮷
+encoding.utf16.encode	a𠮷	1	true			fffe610042d8b7df
+encoding.utf8.decode	f09f9880efbfbff0a0aeb75ac3a9					😀￿𠮷Zé
+encoding.utf16.encode	😀￿𠮷Zé	1	false			3dd800deffff42d8b7df5a00e900
+encoding.utf8.decode	c3a9e6bca20a0a					é漢\n\n
+encoding.utf16.encode	é漢\n\n	0	false			00e96f22000a000a
+encoding.utf8.decode	e38080f09f9880c3a9efbdb1e38182e38080e381820a					　😀éｱあ　あ\n
+encoding.utf16.encode	　😀éｱあ　あ\n	0	true			feff3000d83dde0000e9ff71304230003042000a
+encoding.utf8.decode	e38182f0a0aeb70ae6bca2e0a080e0a080e38080					あ𠮷\n漢ࠀࠀ　
+encoding.utf16.encode	あ𠮷\n漢ࠀࠀ　	0	true			feff3042d842dfb7000a6f22080008003000
+encoding.utf8.decode	0ae38182c3a9e38182					\nあéあ
+encoding.utf16.encode	\nあéあ	1	true			fffe0a004230e9004230
+encoding.utf8.decode	efbdb1efbdb1c3a9e3818861efbdb1					ｱｱéえaｱ
+encoding.utf8.is_valid	efbdb1efbdb1c3a9e3818861efbdb1					true
+encoding.utf8.decode	28818261e38182					!INVALID@1
+encoding.utf8.is_valid	28818261e38182					false
+encoding.utf8.decode	6124bdb1efbdb1f0a0aeb7e38182					!INVALID@2
+encoding.utf8.is_valid	6124bdb1efbdb1f0a0aeb7e38182					false
+encoding.utf8.decode	e38182efbd9261					あｒa
+encoding.utf8.is_valid	e38182efbd9261					true
+encoding.utf8.decode	c4					!INVALID@0
+encoding.utf8.is_valid	c4					false
+encoding.utf8.decode	c3a945a9					!INVALID@3
+encoding.utf8.is_valid	c3a945a9					false
+encoding.utf8.decode	61e381a8efbdb1f0a0aeb761					aとｱ𠮷a
+encoding.utf8.is_valid	61e381a8efbdb1f0a0aeb761					true
+encoding.utf8.decode	efbdb12e8182					!INVALID@4
+encoding.utf8.is_valid	efbdb12e8182					false
+encoding.utf8.decode	c3a9c3a9c3a96172					éééar
+encoding.utf8.is_valid	c3a9c3a9c3a96172					true
+encoding.utf8.decode	efbdff					!INVALID@0
+encoding.utf8.is_valid	efbdff					false
+encoding.utf8.decode	ef38b1					!INVALID@0
+encoding.utf8.is_valid	ef38b1					false
+encoding.utf8.decode	efbdb18ba9c3a9c3a9					!INVALID@3
+encoding.utf8.is_valid	efbdb18ba9c3a9c3a9					false
+encoding.utf8.decode	c3eac3a9					!INVALID@0
+encoding.utf8.is_valid	c3eac3a9					false
+encoding.utf8.decode	c3c7f0a0aeb7					!INVALID@0
+encoding.utf8.is_valid	c3c7f0a0aeb7					false
+encoding.utf8.decode	f0a0ae5fc3a9f0a0aeb7e38182f0a0aeb7					!INVALID@0
+encoding.utf8.is_valid	f0a0ae5fc3a9f0a0aeb7e38182f0a0aeb7					false
+encoding.utf8.decode	508182efbdb1c3a9c3a9efbdb1					!INVALID@1
+encoding.utf8.is_valid	508182efbdb1c3a9c3a9efbdb1					false
+encoding.utf8.decode	2be38182					+あ
+encoding.utf8.is_valid	2be38182					true
+encoding.utf8.decode	61e38182c362					!INVALID@4
+encoding.utf8.is_valid	61e38182c362					false
+encoding.utf8.decode	48a9f0a0aeb7					!INVALID@1
+encoding.utf8.is_valid	48a9f0a0aeb7					false
+encoding.utf8.decode	efbdb16161c6					!INVALID@5
+encoding.utf8.is_valid	efbdb16161c6					false
+encoding.utf8.decode	efbdb1f0a0aeb761f08caeb7efbdb1					!INVALID@8
+encoding.utf8.is_valid	efbdb1f0a0aeb761f08caeb7efbdb1					false
+encoding.utf8.decode	61c3a9c3a9e36a82					!INVALID@5
+encoding.utf8.is_valid	61c3a9c3a9e36a82					false
+encoding.utf8.decode	61f019aeb7e38182					!INVALID@1
+encoding.utf8.is_valid	61f019aeb7e38182					false
+encoding.utf8.decode	e381a3f0a0aeb7					っ𠮷
+encoding.utf8.is_valid	e381a3f0a0aeb7					true
+encoding.utf8.decode	61c3a9c3a9f0f5aeb761c3a9					!INVALID@5
+encoding.utf8.is_valid	61c3a9c3a9f0f5aeb761c3a9					false
+encoding.utf8.decode	c3b6efbdb1f0a0aeb7c3a9					öｱ𠮷é
+encoding.utf8.is_valid	c3b6efbdb1f0a0aeb7c3a9					true
+encoding.utf8.decode	efbda9					ｩ
+encoding.utf8.is_valid	efbda9					true
+encoding.utf8.decode	efbdb1efbdb1e38182c361c3a9					!INVALID@9
+encoding.utf8.is_valid	efbdb1efbdb1e38182c361c3a9					false
+encoding.utf8.decode	efe5b1e38182					!INVALID@0
+encoding.utf8.is_valid	efe5b1e38182					false
+encoding.utf8.decode	85					!INVALID@0
+encoding.utf8.is_valid	85					false
+encoding.utf8.decode	e38182e381efefbdb1c3a9					!INVALID@3
+encoding.utf8.is_valid	e38182e381efefbdb1c3a9					false
+encoding.utf8.decode	efbdb1c3a945bdb161f0a0aeb7c3a9					!INVALID@6
+encoding.utf8.is_valid	efbdb1c3a945bdb161f0a0aeb7c3a9					false
+encoding.utf8.decode	01f0a0aeb7efbdb1e38182					𠮷ｱあ
+encoding.utf8.is_valid	01f0a0aeb7efbdb1e38182					true
+encoding.utf8.decode	c3a9f1a0aeb7					é񠮷
+encoding.utf8.is_valid	c3a9f1a0aeb7					true
+encoding.utf8.decode	f0fdaeb7					!INVALID@0
+encoding.utf8.is_valid	f0fdaeb7					false
+encoding.utf8.decode	efbdb1f48182f0a0aeb7c3a9					!INVALID@3
+encoding.utf8.is_valid	efbdb1f48182f0a0aeb7c3a9					false
+encoding.utf8.decode	61c3a9c3a93ba9c3a9					!INVALID@6
+encoding.utf8.is_valid	61c3a9c3a93ba9c3a9					false
+encoding.utf8.decode	e161					!INVALID@0
+encoding.utf8.is_valid	e161					false
+encoding.utf8.decode	efbdb1616120bdb1e38182e38182					!INVALID@6
+encoding.utf8.is_valid	efbdb1616120bdb1e38182e38182					false
+encoding.utf8.decode	61f065aeb7					!INVALID@1
+encoding.utf8.is_valid	61f065aeb7					false
+encoding.utf8.decode	e38182e38186efbdb1c3a9c3a9					あうｱéé
+encoding.utf8.is_valid	e38182e38186efbdb1c3a9c3a9					true
+encoding.utf8.decode	e3818258a9					!INVALID@4
+encoding.utf8.is_valid	e3818258a9					false
+encoding.utf8.decode	e38182efbdb1c3a9f0a0aeb7f0e2aeb7					!INVALID@12
+encoding.utf8.is_valid	e38182efbdb1c3a9f0a0aeb7f0e2aeb7					false
+encoding.utf8.decode	e3818261e381829da9e38182					!INVALID@7
+encoding.utf8.is_valid	e3818261e381829da9e38182					false
+encoding.utf8.decode	61f0a0aeb7efbd1b					!INVALID@5
+encoding.utf8.is_valid	61f0a0aeb7efbd1b					false
+encoding.utf8.decode	80a0aeb761c3a961f0a0aeb7					!INVALID@0
+encoding.utf8.is_valid	80a0aeb761c3a961f0a0aeb7					false
+encoding.utf8.decode	e38182e88182					あ聂
+encoding.utf8.is_valid	e38182e88182					true
+encoding.utf8.decode	6169a9					!INVALID@2
+encoding.utf8.is_valid	6169a9					false
+encoding.utf8.decode	4fa0aeb7c3a9					!INVALID@1
+encoding.utf8.is_valid	4fa0aeb7c3a9					false
+encoding.utf8.decode	efbd5cf0a0aeb7f0a0aeb7e38182					!INVALID@0
+encoding.utf8.is_valid	efbd5cf0a0aeb7f0a0aeb7e38182					false
+encoding.utf8.decode	c3a96161f0a0ae15					!INVALID@4
+encoding.utf8.is_valid	c3a96161f0a0ae15					false
+encoding.utf8.decode	9561efbdb1c3a9e38182efbdb1					!INVALID@0
+encoding.utf8.is_valid	9561efbdb1c3a9e38182efbdb1					false
+encoding.utf8.decode	c30861c3a9					!INVALID@0
+encoding.utf8.is_valid	c30861c3a9					false
+encoding.utf8.decode	16a9					!INVALID@1
+encoding.utf8.is_valid	16a9					false
+encoding.utf8.decode	f0a0aeb7efbdb1f0d4aeb7e38182					!INVALID@7
+encoding.utf8.is_valid	f0a0aeb7efbdb1f0d4aeb7e38182					false
+encoding.utf8.decode	e38182c3a9978182					!INVALID@5
+encoding.utf8.is_valid	e38182c3a9978182					false
+encoding.utf8.decode	d9a9					٩
+encoding.utf8.is_valid	d9a9					true
+encoding.utf8.decode	61f0a6aeb7					a𦮷
+encoding.utf8.is_valid	61f0a6aeb7					true
+encoding.utf8.decode	81c3a9					!INVALID@0
+encoding.utf8.is_valid	81c3a9					false
+encoding.utf16.decode	00	0				!INVALID@0
+encoding.utf16.decode	00	1				!INVALID@0
+encoding.utf16.decode	004100	0				!INVALID@2
+encoding.utf16.decode	004100	1				!INVALID@2
+encoding.utf16.decode	d800	0				!INVALID@0
+encoding.utf16.decode	dc00	0				!INVALID@0
+encoding.utf16.decode	d800d800	0				!INVALID@0
+encoding.utf16.decode	d800dc	0				!INVALID@0
+encoding.utf16.decode	d8000041	0				!INVALID@0
+encoding.utf16.decode	0041d800	0				!INVALID@2
+encoding.utf16.decode	0041dc00	0				!INVALID@2
+encoding.utf16.decode	dbffdc00	0				􏰀
+encoding.utf16.decode	dbffdbff	0				!INVALID@0
+encoding.utf16.decode	00d8	1				!INVALID@0
+encoding.utf16.decode	00dc	1				!INVALID@0
+encoding.utf16.decode	fe	2				!INVALID@0
+encoding.utf16.decode		2				!INVALID@0
+encoding.utf16.decode	0041	2				!INVALID@0
+encoding.utf16.decode	feff00	2				!INVALID@2
+encoding.utf16.decode	feffd800	2				!INVALID@2
+encoding.utf16.decode	fffe00d8	2				!INVALID@2
+encoding.utf16.decode	feff0041	3				!INVALID
+encoding.utf16.encode	a	2	false			!INVALID
+encoding.utf16.encode	a	-1	false			!INVALID
+encoding.bom.detect	efbbbf					utf8
+encoding.bom.strip	efbbbf					
+encoding.bom.detect	efbbbf41					utf8
+encoding.bom.strip	efbbbf41					41
+encoding.bom.detect	fffe					utf16le
+encoding.bom.strip	fffe					
+encoding.bom.detect	fffe4100					utf16le
+encoding.bom.strip	fffe4100					4100
+encoding.bom.detect	feff					utf16be
+encoding.bom.strip	feff					
+encoding.bom.detect	feff0041					utf16be
+encoding.bom.strip	feff0041					0041
+encoding.bom.detect	fffe0000					utf32le
+encoding.bom.strip	fffe0000					
+encoding.bom.detect	fffe000041000000					utf32le
+encoding.bom.strip	fffe000041000000					41000000
+encoding.bom.detect	0000feff					utf32be
+encoding.bom.strip	0000feff					
+encoding.bom.detect	0000feff00000041					utf32be
+encoding.bom.strip	0000feff00000041					00000041
+encoding.bom.detect						none
+encoding.bom.strip						
+encoding.bom.detect	41					none
+encoding.bom.strip	41					41
+encoding.bom.detect	ef					none
+encoding.bom.strip	ef					ef
+encoding.bom.detect	efbb					none
+encoding.bom.strip	efbb					efbb
+encoding.bom.detect	efbbbe					none
+encoding.bom.strip	efbbbe					efbbbe
+encoding.bom.detect	ff					none
+encoding.bom.strip	ff					ff
+encoding.bom.detect	fe					none
+encoding.bom.strip	fe					fe
+encoding.bom.detect	00000000					none
+encoding.bom.strip	00000000					00000000
+encoding.bom.detect	fffe00					utf16le
+encoding.bom.strip	fffe00					00
+encoding.bom.detect	0000fe					none
+encoding.bom.strip	0000fe					0000fe
+encoding.bom.detect	efbbbfefbbbf					utf8
+encoding.bom.strip	efbbbfefbbbf					efbbbf
+encoding.bom.detect	feffeffe					utf16be
+encoding.bom.strip	feffeffe					effe
+encoding.bom.detect	fffe0000fffe0000					utf32le
+encoding.bom.strip	fffe0000fffe0000					fffe0000
+encoding.bom.detect	zz					!PROTOCOL
+encoding.bom.strip	f					!PROTOCOL
+encoding.utf8.encode	a\xb					615c7862
+encoding.utf8.encode	\					5c
+encoding.utf8.encode	a\					615c
+encoding.utf8.encode	\x					5c78
+encoding.utf16.decode	fe41	0				﹁
+encoding.utf16.decode	fe41	1				䇾
+encoding.utf16.decode	fe41	2				!INVALID@0
+encoding.utf16.decode	ff41	0				ａ
+encoding.utf16.decode	ff41	1				䇿
+encoding.utf16.decode	ff41	2				!INVALID@0
+encoding.utf16.decode	fe	0				!INVALID@0
+encoding.utf16.decode	fe	1				!INVALID@0
+encoding.utf16.decode	ff	0				!INVALID@0
+encoding.utf16.decode	ff	1				!INVALID@0
+encoding.utf16.decode	ff	2				!INVALID@0
+encoding.utf16.decode	00	2				!INVALID@0
+encoding.utf16.decode	feff41	0				!INVALID@2
+encoding.utf16.decode	feff41	1				!INVALID@2
+encoding.utf16.decode	feff41	2				!INVALID@2
+encoding.utf16.decode	fffe41	0				!INVALID@2
+encoding.utf16.decode	fffe41	1				!INVALID@2
+encoding.utf16.decode	fffe41	2				!INVALID@2
+encoding.utf16.decode	d800e000	0				!INVALID@0
+encoding.utf16.decode	d800e000	1				Øà
+encoding.utf16.decode	d800e000	2				!INVALID@0
+encoding.utf16.decode	d800dbff	0				!INVALID@0
+encoding.utf16.decode	d800dbff	1				Øￛ
+encoding.utf16.decode	d800dbff	2				!INVALID@0
+encoding.utf16.decode	d800	1				Ø
+encoding.utf16.decode	d800	2				!INVALID@0
+encoding.utf16.decode	dc00	1				Ü
+encoding.utf16.decode	dc00	2				!INVALID@0
+encoding.utf16.decode	d800d800	1				ØØ
+encoding.utf16.decode	d800d800	2				!INVALID@0
+encoding.bom.detect	ef41ff					none
+encoding.bom.strip	ef41ff					ef41ff
+encoding.bom.detect	efbb41					none
+encoding.bom.strip	efbb41					efbb41
+encoding.bom.detect	ff41					none
+encoding.bom.strip	ff41					ff41
+encoding.bom.detect	ff414141					none
+encoding.bom.strip	ff414141					ff414141
+encoding.bom.detect	fffe0041					utf16le
+encoding.bom.strip	fffe0041					0041
+encoding.bom.detect	00414141					none
+encoding.bom.strip	00414141					00414141
+encoding.bom.detect	00004141					none
+encoding.bom.strip	00004141					00004141
+encoding.bom.detect	0000fe41					none
+encoding.bom.strip	0000fe41					0000fe41
+encoding.bom.detect	fe41					none
+encoding.bom.strip	fe41					fe41

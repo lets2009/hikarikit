@@ -1,0 +1,10 @@
+name: hikarikit
+description: JP Hikari Kit（定番ロジック集）Dart 版。日付（和暦・祝日・営業日）・文字（全角半角・全銀カナ・CP932）・番号（検査用数字・電話・公的コード）。
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dev_dependencies:
+  test: ^1.24.0

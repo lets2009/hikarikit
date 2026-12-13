@@ -1,0 +1,2927 @@
+# validate.value.*（a=文字列 b 以降=引数）。型の検査は bool。全角の数字は数として受けない。空文字列は、数・日付・形式の検査では false（空かどうかは表の検査の `required` で見る）。
+# is_integer: 符号（+ -）と半角数字。数字は 38 桁まで。is_decimal（b=全体の桁数 c=小数点以下の桁数）: 整数部は先頭の 0 を数えない。is_date（b=0 `YYYY-MM-DD`・1 `/` 区切りと `YYYYMMDD` も・2 日付の読み取り `dates.text.parse_date` で読める）。
+# is_time（b=0 `HH:MM`・1 `24:00` も・2 `HH:MM:SS`）。is_postal（b=0 `123-4567`・1 `1234567` も）。is_email（b=0 厳密・1 日本の携帯の古いアドレス（先頭・末尾・連続のドット）も）。
+# is_charset（b=文字の種類の足し合わせ 1 半角数字・2 半角英大・4 半角英小・8 半角記号・16 半角空白・32 全角カタカナ・64 全角ひらがな・128 半角カナ・256 全角空白・512 全角英数・1024 漢字）。空文字列は true。
+# matches_mask（b=型: 9 数字・A 英大・a 英小・Z 英字・N 英数・K 全角カタカナ・* 何でも 1 文字・\ で次の文字そのもの・それ以外はその文字）。compare_decimal は -1・0・1。
+# tools/gen_validate_vectors.py で生成（手本は tools/validate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+validate.value.is_integer	0					true
+validate.value.is_integer	1					true
+validate.value.is_integer	-1					true
+validate.value.is_integer	+1					true
+validate.value.is_integer	007					true
+validate.value.is_integer	11111111111111111111111111111111111111					true
+validate.value.is_integer	111111111111111111111111111111111111111					false
+validate.value.is_integer	-11111111111111111111111111111111111111					true
+validate.value.is_integer	-111111111111111111111111111111111111111					false
+validate.value.is_integer						false
+validate.value.is_integer	-					false
+validate.value.is_integer	+					false
+validate.value.is_integer	1.0					false
+validate.value.is_integer	1,000					false
+validate.value.is_integer	 1					false
+validate.value.is_integer	1 					false
+validate.value.is_integer	１					false
+validate.value.is_integer	１２					false
+validate.value.is_integer	1e3					false
+validate.value.is_integer	0x1					false
+validate.value.is_integer	--1					false
+validate.value.is_integer	+-1					false
+validate.value.is_integer	٣					false
+validate.value.is_integer	1_0					false
+validate.value.is_integer	00000000000000000000000000000000000000001					false
+validate.value.is_decimal	0	5	2			true
+validate.value.is_decimal	0	3	0			true
+validate.value.is_decimal	0	2	2			true
+validate.value.is_decimal	0	1	0			true
+validate.value.is_decimal	0	38	0			true
+validate.value.is_decimal	0	38	38			true
+validate.value.is_decimal	0	10	4			true
+validate.value.is_decimal	0.0	5	2			true
+validate.value.is_decimal	0.0	3	0			false
+validate.value.is_decimal	0.0	2	2			true
+validate.value.is_decimal	0.0	1	0			false
+validate.value.is_decimal	0.0	38	0			false
+validate.value.is_decimal	0.0	38	38			true
+validate.value.is_decimal	0.0	10	4			true
+validate.value.is_decimal	.5	5	2			false
+validate.value.is_decimal	.5	3	0			false
+validate.value.is_decimal	.5	2	2			false
+validate.value.is_decimal	.5	1	0			false
+validate.value.is_decimal	.5	38	0			false
+validate.value.is_decimal	.5	38	38			false
+validate.value.is_decimal	.5	10	4			false
+validate.value.is_decimal	5.	5	2			false
+validate.value.is_decimal	5.	3	0			false
+validate.value.is_decimal	5.	2	2			false
+validate.value.is_decimal	5.	1	0			false
+validate.value.is_decimal	5.	38	0			false
+validate.value.is_decimal	5.	38	38			false
+validate.value.is_decimal	5.	10	4			false
+validate.value.is_decimal	1.23	5	2			true
+validate.value.is_decimal	1.23	3	0			false
+validate.value.is_decimal	1.23	2	2			false
+validate.value.is_decimal	1.23	1	0			false
+validate.value.is_decimal	1.23	38	0			false
+validate.value.is_decimal	1.23	38	38			false
+validate.value.is_decimal	1.23	10	4			true
+validate.value.is_decimal	-1.23	5	2			true
+validate.value.is_decimal	-1.23	3	0			false
+validate.value.is_decimal	-1.23	2	2			false
+validate.value.is_decimal	-1.23	1	0			false
+validate.value.is_decimal	-1.23	38	0			false
+validate.value.is_decimal	-1.23	38	38			false
+validate.value.is_decimal	-1.23	10	4			true
+validate.value.is_decimal	+1.23	5	2			true
+validate.value.is_decimal	+1.23	3	0			false
+validate.value.is_decimal	+1.23	2	2			false
+validate.value.is_decimal	+1.23	1	0			false
+validate.value.is_decimal	+1.23	38	0			false
+validate.value.is_decimal	+1.23	38	38			false
+validate.value.is_decimal	+1.23	10	4			true
+validate.value.is_decimal	123.45	5	2			true
+validate.value.is_decimal	123.45	3	0			false
+validate.value.is_decimal	123.45	2	2			false
+validate.value.is_decimal	123.45	1	0			false
+validate.value.is_decimal	123.45	38	0			false
+validate.value.is_decimal	123.45	38	38			false
+validate.value.is_decimal	123.45	10	4			true
+validate.value.is_decimal	1234.5	5	2			false
+validate.value.is_decimal	1234.5	3	0			false
+validate.value.is_decimal	1234.5	2	2			false
+validate.value.is_decimal	1234.5	1	0			false
+validate.value.is_decimal	1234.5	38	0			false
+validate.value.is_decimal	1234.5	38	38			false
+validate.value.is_decimal	1234.5	10	4			true
+validate.value.is_decimal	123.456	5	2			false
+validate.value.is_decimal	123.456	3	0			false
+validate.value.is_decimal	123.456	2	2			false
+validate.value.is_decimal	123.456	1	0			false
+validate.value.is_decimal	123.456	38	0			false
+validate.value.is_decimal	123.456	38	38			false
+validate.value.is_decimal	123.456	10	4			true
+validate.value.is_decimal	0.5	5	2			true
+validate.value.is_decimal	0.5	3	0			false
+validate.value.is_decimal	0.5	2	2			true
+validate.value.is_decimal	0.5	1	0			false
+validate.value.is_decimal	0.5	38	0			false
+validate.value.is_decimal	0.5	38	38			true
+validate.value.is_decimal	0.5	10	4			true
+validate.value.is_decimal	00.5	5	2			true
+validate.value.is_decimal	00.5	3	0			false
+validate.value.is_decimal	00.5	2	2			true
+validate.value.is_decimal	00.5	1	0			false
+validate.value.is_decimal	00.5	38	0			false
+validate.value.is_decimal	00.5	38	38			true
+validate.value.is_decimal	00.5	10	4			true
+validate.value.is_decimal	000123.45	5	2			true
+validate.value.is_decimal	000123.45	3	0			false
+validate.value.is_decimal	000123.45	2	2			false
+validate.value.is_decimal	000123.45	1	0			false
+validate.value.is_decimal	000123.45	38	0			false
+validate.value.is_decimal	000123.45	38	38			false
+validate.value.is_decimal	000123.45	10	4			true
+validate.value.is_decimal	12345.678	5	2			false
+validate.value.is_decimal	12345.678	3	0			false
+validate.value.is_decimal	12345.678	2	2			false
+validate.value.is_decimal	12345.678	1	0			false
+validate.value.is_decimal	12345.678	38	0			false
+validate.value.is_decimal	12345.678	38	38			false
+validate.value.is_decimal	12345.678	10	4			true
+validate.value.is_decimal	999.99	5	2			true
+validate.value.is_decimal	999.99	3	0			false
+validate.value.is_decimal	999.99	2	2			false
+validate.value.is_decimal	999.99	1	0			false
+validate.value.is_decimal	999.99	38	0			false
+validate.value.is_decimal	999.99	38	38			false
+validate.value.is_decimal	999.99	10	4			true
+validate.value.is_decimal	1000	5	2			false
+validate.value.is_decimal	1000	3	0			false
+validate.value.is_decimal	1000	2	2			false
+validate.value.is_decimal	1000	1	0			false
+validate.value.is_decimal	1000	38	0			true
+validate.value.is_decimal	1000	38	38			false
+validate.value.is_decimal	1000	10	4			true
+validate.value.is_decimal	abc	5	2			false
+validate.value.is_decimal	abc	3	0			false
+validate.value.is_decimal	abc	2	2			false
+validate.value.is_decimal	abc	1	0			false
+validate.value.is_decimal	abc	38	0			false
+validate.value.is_decimal	abc	38	38			false
+validate.value.is_decimal	abc	10	4			false
+validate.value.is_decimal		5	2			false
+validate.value.is_decimal		3	0			false
+validate.value.is_decimal		2	2			false
+validate.value.is_decimal		1	0			false
+validate.value.is_decimal		38	0			false
+validate.value.is_decimal		38	38			false
+validate.value.is_decimal		10	4			false
+validate.value.is_decimal	-	5	2			false
+validate.value.is_decimal	-	3	0			false
+validate.value.is_decimal	-	2	2			false
+validate.value.is_decimal	-	1	0			false
+validate.value.is_decimal	-	38	0			false
+validate.value.is_decimal	-	38	38			false
+validate.value.is_decimal	-	10	4			false
+validate.value.is_decimal	1.2.3	5	2			false
+validate.value.is_decimal	1.2.3	3	0			false
+validate.value.is_decimal	1.2.3	2	2			false
+validate.value.is_decimal	1.2.3	1	0			false
+validate.value.is_decimal	1.2.3	38	0			false
+validate.value.is_decimal	1.2.3	38	38			false
+validate.value.is_decimal	1.2.3	10	4			false
+validate.value.is_decimal	1,234.5	5	2			false
+validate.value.is_decimal	1,234.5	3	0			false
+validate.value.is_decimal	1,234.5	2	2			false
+validate.value.is_decimal	1,234.5	1	0			false
+validate.value.is_decimal	1,234.5	38	0			false
+validate.value.is_decimal	1,234.5	38	38			false
+validate.value.is_decimal	1,234.5	10	4			false
+validate.value.is_decimal	１.２	5	2			false
+validate.value.is_decimal	１.２	3	0			false
+validate.value.is_decimal	１.２	2	2			false
+validate.value.is_decimal	１.２	1	0			false
+validate.value.is_decimal	１.２	38	0			false
+validate.value.is_decimal	１.２	38	38			false
+validate.value.is_decimal	１.２	10	4			false
+validate.value.is_decimal	0.123456789012345678901234567890123456	5	2			false
+validate.value.is_decimal	0.123456789012345678901234567890123456	3	0			false
+validate.value.is_decimal	0.123456789012345678901234567890123456	2	2			false
+validate.value.is_decimal	0.123456789012345678901234567890123456	1	0			false
+validate.value.is_decimal	0.123456789012345678901234567890123456	38	0			false
+validate.value.is_decimal	0.123456789012345678901234567890123456	38	38			true
+validate.value.is_decimal	0.123456789012345678901234567890123456	10	4			false
+validate.value.is_decimal	99999999999999999999999999999999999999	5	2			false
+validate.value.is_decimal	99999999999999999999999999999999999999	3	0			false
+validate.value.is_decimal	99999999999999999999999999999999999999	2	2			false
+validate.value.is_decimal	99999999999999999999999999999999999999	1	0			false
+validate.value.is_decimal	99999999999999999999999999999999999999	38	0			true
+validate.value.is_decimal	99999999999999999999999999999999999999	38	38			false
+validate.value.is_decimal	99999999999999999999999999999999999999	10	4			false
+validate.value.is_decimal	1	0	0			!INVALID
+validate.value.is_decimal	1	39	0			!INVALID
+validate.value.is_decimal	1	3	4			!INVALID
+validate.value.is_decimal	1	3	-1			!INVALID
+validate.value.is_decimal	1	-1	0			!INVALID
+validate.value.is_date	2026-01-05	0				true
+validate.value.is_date	2026-01-05	1				true
+validate.value.is_date	2026-01-05	2				true
+validate.value.is_date	2026-02-29	0				false
+validate.value.is_date	2026-02-29	1				false
+validate.value.is_date	2026-02-29	2				false
+validate.value.is_date	2024-02-29	0				true
+validate.value.is_date	2024-02-29	1				true
+validate.value.is_date	2024-02-29	2				true
+validate.value.is_date	2000-02-29	0				true
+validate.value.is_date	2000-02-29	1				true
+validate.value.is_date	2000-02-29	2				true
+validate.value.is_date	1900-02-29	0				false
+validate.value.is_date	1900-02-29	1				false
+validate.value.is_date	1900-02-29	2				false
+validate.value.is_date	2026-04-31	0				false
+validate.value.is_date	2026-04-31	1				false
+validate.value.is_date	2026-04-31	2				false
+validate.value.is_date	2026-12-31	0				true
+validate.value.is_date	2026-12-31	1				true
+validate.value.is_date	2026-12-31	2				true
+validate.value.is_date	2026-13-01	0				false
+validate.value.is_date	2026-13-01	1				false
+validate.value.is_date	2026-13-01	2				false
+validate.value.is_date	2026-00-10	0				false
+validate.value.is_date	2026-00-10	1				false
+validate.value.is_date	2026-00-10	2				false
+validate.value.is_date	2026-01-00	0				false
+validate.value.is_date	2026-01-00	1				false
+validate.value.is_date	2026-01-00	2				false
+validate.value.is_date	2026-01-32	0				false
+validate.value.is_date	2026-01-32	1				false
+validate.value.is_date	2026-01-32	2				false
+validate.value.is_date	0001-01-01	0				true
+validate.value.is_date	0001-01-01	1				true
+validate.value.is_date	0001-01-01	2				true
+validate.value.is_date	0000-01-01	0				false
+validate.value.is_date	0000-01-01	1				false
+validate.value.is_date	0000-01-01	2				false
+validate.value.is_date	9999-12-31	0				true
+validate.value.is_date	9999-12-31	1				true
+validate.value.is_date	9999-12-31	2				true
+validate.value.is_date	2026/01/05	0				false
+validate.value.is_date	2026/01/05	1				true
+validate.value.is_date	2026/01/05	2				true
+validate.value.is_date	2026/1/5	0				false
+validate.value.is_date	2026/1/5	1				false
+validate.value.is_date	2026/1/5	2				true
+validate.value.is_date	20260105	0				false
+validate.value.is_date	20260105	1				true
+validate.value.is_date	20260105	2				true
+validate.value.is_date	2026-1-5	0				false
+validate.value.is_date	2026-1-5	1				false
+validate.value.is_date	2026-1-5	2				true
+validate.value.is_date	2026-01-5	0				false
+validate.value.is_date	2026-01-5	1				false
+validate.value.is_date	2026-01-5	2				true
+validate.value.is_date	２０２６-01-05	0				false
+validate.value.is_date	２０２６-01-05	1				false
+validate.value.is_date	２０２６-01-05	2				true
+validate.value.is_date	2026-01-05 	0				false
+validate.value.is_date	2026-01-05 	1				false
+validate.value.is_date	2026-01-05 	2				true
+validate.value.is_date	 2026-01-05	0				false
+validate.value.is_date	 2026-01-05	1				false
+validate.value.is_date	 2026-01-05	2				true
+validate.value.is_date	令和8年1月5日	0				false
+validate.value.is_date	令和8年1月5日	1				false
+validate.value.is_date	令和8年1月5日	2				true
+validate.value.is_date	2026年1月5日	0				false
+validate.value.is_date	2026年1月5日	1				false
+validate.value.is_date	2026年1月5日	2				true
+validate.value.is_date	R8.1.5	0				false
+validate.value.is_date	R8.1.5	1				false
+validate.value.is_date	R8.1.5	2				true
+validate.value.is_date	20261305	0				false
+validate.value.is_date	20261305	1				false
+validate.value.is_date	20261305	2				false
+validate.value.is_date	20260230	0				false
+validate.value.is_date	20260230	1				false
+validate.value.is_date	20260230	2				false
+validate.value.is_date	2026.01.05	0				false
+validate.value.is_date	2026.01.05	1				false
+validate.value.is_date	2026.01.05	2				true
+validate.value.is_date	2026-01/05	0				false
+validate.value.is_date	2026-01/05	1				false
+validate.value.is_date	2026-01/05	2				false
+validate.value.is_date		0				false
+validate.value.is_date		1				false
+validate.value.is_date		2				false
+validate.value.is_date	abc	0				false
+validate.value.is_date	abc	1				false
+validate.value.is_date	abc	2				false
+validate.value.is_date	2026-01-05T00:00	0				false
+validate.value.is_date	2026-01-05T00:00	1				false
+validate.value.is_date	2026-01-05T00:00	2				false
+validate.value.is_date	2026010	0				false
+validate.value.is_date	2026010	1				false
+validate.value.is_date	2026010	2				false
+validate.value.is_date	2026-01-05	3				!INVALID
+validate.value.is_date	2026-01-05	-1				!INVALID
+validate.value.is_time	00:00	0				true
+validate.value.is_time	00:00	1				true
+validate.value.is_time	00:00	2				false
+validate.value.is_time	09:30	0				true
+validate.value.is_time	09:30	1				true
+validate.value.is_time	09:30	2				false
+validate.value.is_time	23:59	0				true
+validate.value.is_time	23:59	1				true
+validate.value.is_time	23:59	2				false
+validate.value.is_time	24:00	0				false
+validate.value.is_time	24:00	1				true
+validate.value.is_time	24:00	2				false
+validate.value.is_time	24:01	0				false
+validate.value.is_time	24:01	1				false
+validate.value.is_time	24:01	2				false
+validate.value.is_time	25:00	0				false
+validate.value.is_time	25:00	1				false
+validate.value.is_time	25:00	2				false
+validate.value.is_time	12:60	0				false
+validate.value.is_time	12:60	1				false
+validate.value.is_time	12:60	2				false
+validate.value.is_time	9:30	0				false
+validate.value.is_time	9:30	1				false
+validate.value.is_time	9:30	2				false
+validate.value.is_time	12:5	0				false
+validate.value.is_time	12:5	1				false
+validate.value.is_time	12:5	2				false
+validate.value.is_time	12:00:00	0				false
+validate.value.is_time	12:00:00	1				false
+validate.value.is_time	12:00:00	2				true
+validate.value.is_time	23:59:59	0				false
+validate.value.is_time	23:59:59	1				false
+validate.value.is_time	23:59:59	2				true
+validate.value.is_time	23:59:60	0				false
+validate.value.is_time	23:59:60	1				false
+validate.value.is_time	23:59:60	2				false
+validate.value.is_time	24:00:00	0				false
+validate.value.is_time	24:00:00	1				false
+validate.value.is_time	24:00:00	2				false
+validate.value.is_time	00:00:00	0				false
+validate.value.is_time	00:00:00	1				false
+validate.value.is_time	00:00:00	2				true
+validate.value.is_time	12-30	0				false
+validate.value.is_time	12-30	1				false
+validate.value.is_time	12-30	2				false
+validate.value.is_time	12:30 	0				false
+validate.value.is_time	12:30 	1				false
+validate.value.is_time	12:30 	2				false
+validate.value.is_time	１２:３０	0				false
+validate.value.is_time	１２:３０	1				false
+validate.value.is_time	１２:３０	2				false
+validate.value.is_time		0				false
+validate.value.is_time		1				false
+validate.value.is_time		2				false
+validate.value.is_time	ab:cd	0				false
+validate.value.is_time	ab:cd	1				false
+validate.value.is_time	ab:cd	2				false
+validate.value.is_time	12:30:	0				false
+validate.value.is_time	12:30:	1				false
+validate.value.is_time	12:30:	2				false
+validate.value.is_time	12:300	0				false
+validate.value.is_time	12:300	1				false
+validate.value.is_time	12:300	2				false
+validate.value.is_time	12:00	3				!INVALID
+validate.value.is_year_month	2026-01					true
+validate.value.is_year_month	2026-12					true
+validate.value.is_year_month	2026-00					false
+validate.value.is_year_month	2026-13					false
+validate.value.is_year_month	0001-01					true
+validate.value.is_year_month	0000-01					false
+validate.value.is_year_month	9999-12					true
+validate.value.is_year_month	202601					false
+validate.value.is_year_month	2026-1					false
+validate.value.is_year_month	2026/01					false
+validate.value.is_year_month	２０２６-01					false
+validate.value.is_year_month	2026-01-01					false
+validate.value.is_year_month						false
+validate.value.is_year_month	abcd-01					false
+validate.value.is_postal	123-4567	0				true
+validate.value.is_postal	123-4567	1				true
+validate.value.is_postal	1234567	0				false
+validate.value.is_postal	1234567	1				true
+validate.value.is_postal	123-456	0				false
+validate.value.is_postal	123-456	1				false
+validate.value.is_postal	12-34567	0				false
+validate.value.is_postal	12-34567	1				false
+validate.value.is_postal	1234-567	0				false
+validate.value.is_postal	1234-567	1				false
+validate.value.is_postal	123 4567	0				false
+validate.value.is_postal	123 4567	1				false
+validate.value.is_postal	〒123-4567	0				false
+validate.value.is_postal	〒123-4567	1				false
+validate.value.is_postal	１２３-４５６７	0				false
+validate.value.is_postal	１２３-４５６７	1				false
+validate.value.is_postal	123-4567 	0				false
+validate.value.is_postal	123-4567 	1				false
+validate.value.is_postal		0				false
+validate.value.is_postal		1				false
+validate.value.is_postal	abc-defg	0				false
+validate.value.is_postal	abc-defg	1				false
+validate.value.is_postal	000-0000	0				true
+validate.value.is_postal	000-0000	1				true
+validate.value.is_postal	123--4567	0				false
+validate.value.is_postal	123--4567	1				false
+validate.value.is_postal	123-45678	0				false
+validate.value.is_postal	123-45678	1				false
+validate.value.is_postal	1234567	2				!INVALID
+validate.value.is_email	a@b.co	0				true
+validate.value.is_email	a@b.co	1				true
+validate.value.is_email	taro.yamada@example.co.jp	0				true
+validate.value.is_email	taro.yamada@example.co.jp	1				true
+validate.value.is_email	a+b@example.com	0				true
+validate.value.is_email	a+b@example.com	1				true
+validate.value.is_email	a@b	0				false
+validate.value.is_email	a@b	1				false
+validate.value.is_email	a@b.c	0				true
+validate.value.is_email	a@b.c	1				true
+validate.value.is_email	a@b.1	0				false
+validate.value.is_email	a@b.1	1				false
+validate.value.is_email	a@1.2.3.4	0				false
+validate.value.is_email	a@1.2.3.4	1				false
+validate.value.is_email	a@-b.com	0				false
+validate.value.is_email	a@-b.com	1				false
+validate.value.is_email	a@b-.com	0				false
+validate.value.is_email	a@b-.com	1				false
+validate.value.is_email	a@b..com	0				false
+validate.value.is_email	a@b..com	1				false
+validate.value.is_email	a@.com	0				false
+validate.value.is_email	a@.com	1				false
+validate.value.is_email	a@com.	0				false
+validate.value.is_email	a@com.	1				false
+validate.value.is_email	@b.com	0				false
+validate.value.is_email	@b.com	1				false
+validate.value.is_email	a@	0				false
+validate.value.is_email	a@	1				false
+validate.value.is_email	a	0				false
+validate.value.is_email	a	1				false
+validate.value.is_email	a@@b.com	0				false
+validate.value.is_email	a@@b.com	1				false
+validate.value.is_email	a b@c.com	0				false
+validate.value.is_email	a b@c.com	1				false
+validate.value.is_email	a..b@c.com	0				false
+validate.value.is_email	a..b@c.com	1				true
+validate.value.is_email	.a@c.com	0				false
+validate.value.is_email	.a@c.com	1				true
+validate.value.is_email	a.@c.com	0				false
+validate.value.is_email	a.@c.com	1				true
+validate.value.is_email	a.b@c.com	0				true
+validate.value.is_email	a.b@c.com	1				true
+validate.value.is_email	a!b#c$d%e&f'g*h+i/j=k?l^m_n`o{p|q}r~s@x.jp	0				true
+validate.value.is_email	a!b#c$d%e&f'g*h+i/j=k?l^m_n`o{p|q}r~s@x.jp	1				true
+validate.value.is_email	あ@b.com	0				false
+validate.value.is_email	あ@b.com	1				false
+validate.value.is_email	a@日本.jp	0				false
+validate.value.is_email	a@日本.jp	1				false
+validate.value.is_email	A@B.COM	0				true
+validate.value.is_email	A@B.COM	1				true
+validate.value.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.com	0				true
+validate.value.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.com	1				true
+validate.value.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.com	0				false
+validate.value.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@b.com	1				false
+validate.value.is_email	a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	0				true
+validate.value.is_email	a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	1				true
+validate.value.is_email	a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	0				false
+validate.value.is_email	a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	1				false
+validate.value.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	0				true
+validate.value.is_email	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	1				true
+validate.value.is_email	a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	0				false
+validate.value.is_email	a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com	1				false
+validate.value.is_email		0				false
+validate.value.is_email		1				false
+validate.value.is_email	 a@b.com	0				false
+validate.value.is_email	 a@b.com	1				false
+validate.value.is_email	a@b.com 	0				false
+validate.value.is_email	a@b.com 	1				false
+validate.value.is_email	a@b_c.com	0				false
+validate.value.is_email	a@b_c.com	1				false
+validate.value.is_email	user.@docomo.ne.jp	0				false
+validate.value.is_email	user.@docomo.ne.jp	1				true
+validate.value.is_email	..a@b.com	0				false
+validate.value.is_email	..a@b.com	1				true
+validate.value.is_email	a@b.com	2				!INVALID
+validate.value.is_charset		1				true
+validate.value.is_charset		2				true
+validate.value.is_charset		4				true
+validate.value.is_charset		3				true
+validate.value.is_charset		7				true
+validate.value.is_charset		15				true
+validate.value.is_charset		8				true
+validate.value.is_charset		16				true
+validate.value.is_charset		32				true
+validate.value.is_charset		64				true
+validate.value.is_charset		96				true
+validate.value.is_charset		128				true
+validate.value.is_charset		256				true
+validate.value.is_charset		512				true
+validate.value.is_charset		1024				true
+validate.value.is_charset		2047				true
+validate.value.is_charset		160				true
+validate.value.is_charset		1048				true
+validate.value.is_charset	abc	1				false
+validate.value.is_charset	abc	2				false
+validate.value.is_charset	abc	4				true
+validate.value.is_charset	abc	3				false
+validate.value.is_charset	abc	7				true
+validate.value.is_charset	abc	15				true
+validate.value.is_charset	abc	8				false
+validate.value.is_charset	abc	16				false
+validate.value.is_charset	abc	32				false
+validate.value.is_charset	abc	64				false
+validate.value.is_charset	abc	96				false
+validate.value.is_charset	abc	128				false
+validate.value.is_charset	abc	256				false
+validate.value.is_charset	abc	512				false
+validate.value.is_charset	abc	1024				false
+validate.value.is_charset	abc	2047				true
+validate.value.is_charset	abc	160				false
+validate.value.is_charset	abc	1048				false
+validate.value.is_charset	ABC	1				false
+validate.value.is_charset	ABC	2				true
+validate.value.is_charset	ABC	4				false
+validate.value.is_charset	ABC	3				true
+validate.value.is_charset	ABC	7				true
+validate.value.is_charset	ABC	15				true
+validate.value.is_charset	ABC	8				false
+validate.value.is_charset	ABC	16				false
+validate.value.is_charset	ABC	32				false
+validate.value.is_charset	ABC	64				false
+validate.value.is_charset	ABC	96				false
+validate.value.is_charset	ABC	128				false
+validate.value.is_charset	ABC	256				false
+validate.value.is_charset	ABC	512				false
+validate.value.is_charset	ABC	1024				false
+validate.value.is_charset	ABC	2047				true
+validate.value.is_charset	ABC	160				false
+validate.value.is_charset	ABC	1048				false
+validate.value.is_charset	123	1				true
+validate.value.is_charset	123	2				false
+validate.value.is_charset	123	4				false
+validate.value.is_charset	123	3				true
+validate.value.is_charset	123	7				true
+validate.value.is_charset	123	15				true
+validate.value.is_charset	123	8				false
+validate.value.is_charset	123	16				false
+validate.value.is_charset	123	32				false
+validate.value.is_charset	123	64				false
+validate.value.is_charset	123	96				false
+validate.value.is_charset	123	128				false
+validate.value.is_charset	123	256				false
+validate.value.is_charset	123	512				false
+validate.value.is_charset	123	1024				false
+validate.value.is_charset	123	2047				true
+validate.value.is_charset	123	160				false
+validate.value.is_charset	123	1048				false
+validate.value.is_charset	a1	1				false
+validate.value.is_charset	a1	2				false
+validate.value.is_charset	a1	4				false
+validate.value.is_charset	a1	3				false
+validate.value.is_charset	a1	7				true
+validate.value.is_charset	a1	15				true
+validate.value.is_charset	a1	8				false
+validate.value.is_charset	a1	16				false
+validate.value.is_charset	a1	32				false
+validate.value.is_charset	a1	64				false
+validate.value.is_charset	a1	96				false
+validate.value.is_charset	a1	128				false
+validate.value.is_charset	a1	256				false
+validate.value.is_charset	a1	512				false
+validate.value.is_charset	a1	1024				false
+validate.value.is_charset	a1	2047				true
+validate.value.is_charset	a1	160				false
+validate.value.is_charset	a1	1048				false
+validate.value.is_charset	A1a	1				false
+validate.value.is_charset	A1a	2				false
+validate.value.is_charset	A1a	4				false
+validate.value.is_charset	A1a	3				false
+validate.value.is_charset	A1a	7				true
+validate.value.is_charset	A1a	15				true
+validate.value.is_charset	A1a	8				false
+validate.value.is_charset	A1a	16				false
+validate.value.is_charset	A1a	32				false
+validate.value.is_charset	A1a	64				false
+validate.value.is_charset	A1a	96				false
+validate.value.is_charset	A1a	128				false
+validate.value.is_charset	A1a	256				false
+validate.value.is_charset	A1a	512				false
+validate.value.is_charset	A1a	1024				false
+validate.value.is_charset	A1a	2047				true
+validate.value.is_charset	A1a	160				false
+validate.value.is_charset	A1a	1048				false
+validate.value.is_charset	abc 123	1				false
+validate.value.is_charset	abc 123	2				false
+validate.value.is_charset	abc 123	4				false
+validate.value.is_charset	abc 123	3				false
+validate.value.is_charset	abc 123	7				false
+validate.value.is_charset	abc 123	15				false
+validate.value.is_charset	abc 123	8				false
+validate.value.is_charset	abc 123	16				false
+validate.value.is_charset	abc 123	32				false
+validate.value.is_charset	abc 123	64				false
+validate.value.is_charset	abc 123	96				false
+validate.value.is_charset	abc 123	128				false
+validate.value.is_charset	abc 123	256				false
+validate.value.is_charset	abc 123	512				false
+validate.value.is_charset	abc 123	1024				false
+validate.value.is_charset	abc 123	2047				true
+validate.value.is_charset	abc 123	160				false
+validate.value.is_charset	abc 123	1048				false
+validate.value.is_charset	!#$	1				false
+validate.value.is_charset	!#$	2				false
+validate.value.is_charset	!#$	4				false
+validate.value.is_charset	!#$	3				false
+validate.value.is_charset	!#$	7				false
+validate.value.is_charset	!#$	15				true
+validate.value.is_charset	!#$	8				true
+validate.value.is_charset	!#$	16				false
+validate.value.is_charset	!#$	32				false
+validate.value.is_charset	!#$	64				false
+validate.value.is_charset	!#$	96				false
+validate.value.is_charset	!#$	128				false
+validate.value.is_charset	!#$	256				false
+validate.value.is_charset	!#$	512				false
+validate.value.is_charset	!#$	1024				false
+validate.value.is_charset	!#$	2047				true
+validate.value.is_charset	!#$	160				false
+validate.value.is_charset	!#$	1048				true
+validate.value.is_charset	ｱｲｳ	1				false
+validate.value.is_charset	ｱｲｳ	2				false
+validate.value.is_charset	ｱｲｳ	4				false
+validate.value.is_charset	ｱｲｳ	3				false
+validate.value.is_charset	ｱｲｳ	7				false
+validate.value.is_charset	ｱｲｳ	15				false
+validate.value.is_charset	ｱｲｳ	8				false
+validate.value.is_charset	ｱｲｳ	16				false
+validate.value.is_charset	ｱｲｳ	32				false
+validate.value.is_charset	ｱｲｳ	64				false
+validate.value.is_charset	ｱｲｳ	96				false
+validate.value.is_charset	ｱｲｳ	128				true
+validate.value.is_charset	ｱｲｳ	256				false
+validate.value.is_charset	ｱｲｳ	512				false
+validate.value.is_charset	ｱｲｳ	1024				false
+validate.value.is_charset	ｱｲｳ	2047				true
+validate.value.is_charset	ｱｲｳ	160				true
+validate.value.is_charset	ｱｲｳ	1048				false
+validate.value.is_charset	ｱｲｳ 	1				false
+validate.value.is_charset	ｱｲｳ 	2				false
+validate.value.is_charset	ｱｲｳ 	4				false
+validate.value.is_charset	ｱｲｳ 	3				false
+validate.value.is_charset	ｱｲｳ 	7				false
+validate.value.is_charset	ｱｲｳ 	15				false
+validate.value.is_charset	ｱｲｳ 	8				false
+validate.value.is_charset	ｱｲｳ 	16				false
+validate.value.is_charset	ｱｲｳ 	32				false
+validate.value.is_charset	ｱｲｳ 	64				false
+validate.value.is_charset	ｱｲｳ 	96				false
+validate.value.is_charset	ｱｲｳ 	128				false
+validate.value.is_charset	ｱｲｳ 	256				false
+validate.value.is_charset	ｱｲｳ 	512				false
+validate.value.is_charset	ｱｲｳ 	1024				false
+validate.value.is_charset	ｱｲｳ 	2047				true
+validate.value.is_charset	ｱｲｳ 	160				false
+validate.value.is_charset	ｱｲｳ 	1048				false
+validate.value.is_charset	アイウ	1				false
+validate.value.is_charset	アイウ	2				false
+validate.value.is_charset	アイウ	4				false
+validate.value.is_charset	アイウ	3				false
+validate.value.is_charset	アイウ	7				false
+validate.value.is_charset	アイウ	15				false
+validate.value.is_charset	アイウ	8				false
+validate.value.is_charset	アイウ	16				false
+validate.value.is_charset	アイウ	32				true
+validate.value.is_charset	アイウ	64				false
+validate.value.is_charset	アイウ	96				true
+validate.value.is_charset	アイウ	128				false
+validate.value.is_charset	アイウ	256				false
+validate.value.is_charset	アイウ	512				false
+validate.value.is_charset	アイウ	1024				false
+validate.value.is_charset	アイウ	2047				true
+validate.value.is_charset	アイウ	160				true
+validate.value.is_charset	アイウ	1048				false
+validate.value.is_charset	アイウー・	1				false
+validate.value.is_charset	アイウー・	2				false
+validate.value.is_charset	アイウー・	4				false
+validate.value.is_charset	アイウー・	3				false
+validate.value.is_charset	アイウー・	7				false
+validate.value.is_charset	アイウー・	15				false
+validate.value.is_charset	アイウー・	8				false
+validate.value.is_charset	アイウー・	16				false
+validate.value.is_charset	アイウー・	32				true
+validate.value.is_charset	アイウー・	64				false
+validate.value.is_charset	アイウー・	96				true
+validate.value.is_charset	アイウー・	128				false
+validate.value.is_charset	アイウー・	256				false
+validate.value.is_charset	アイウー・	512				false
+validate.value.is_charset	アイウー・	1024				false
+validate.value.is_charset	アイウー・	2047				true
+validate.value.is_charset	アイウー・	160				true
+validate.value.is_charset	アイウー・	1048				false
+validate.value.is_charset	あいう	1				false
+validate.value.is_charset	あいう	2				false
+validate.value.is_charset	あいう	4				false
+validate.value.is_charset	あいう	3				false
+validate.value.is_charset	あいう	7				false
+validate.value.is_charset	あいう	15				false
+validate.value.is_charset	あいう	8				false
+validate.value.is_charset	あいう	16				false
+validate.value.is_charset	あいう	32				false
+validate.value.is_charset	あいう	64				true
+validate.value.is_charset	あいう	96				true
+validate.value.is_charset	あいう	128				false
+validate.value.is_charset	あいう	256				false
+validate.value.is_charset	あいう	512				false
+validate.value.is_charset	あいう	1024				false
+validate.value.is_charset	あいう	2047				true
+validate.value.is_charset	あいう	160				false
+validate.value.is_charset	あいう	1048				false
+validate.value.is_charset	ありー	1				false
+validate.value.is_charset	ありー	2				false
+validate.value.is_charset	ありー	4				false
+validate.value.is_charset	ありー	3				false
+validate.value.is_charset	ありー	7				false
+validate.value.is_charset	ありー	15				false
+validate.value.is_charset	ありー	8				false
+validate.value.is_charset	ありー	16				false
+validate.value.is_charset	ありー	32				false
+validate.value.is_charset	ありー	64				true
+validate.value.is_charset	ありー	96				true
+validate.value.is_charset	ありー	128				false
+validate.value.is_charset	ありー	256				false
+validate.value.is_charset	ありー	512				false
+validate.value.is_charset	ありー	1024				false
+validate.value.is_charset	ありー	2047				true
+validate.value.is_charset	ありー	160				false
+validate.value.is_charset	ありー	1048				false
+validate.value.is_charset	あア	1				false
+validate.value.is_charset	あア	2				false
+validate.value.is_charset	あア	4				false
+validate.value.is_charset	あア	3				false
+validate.value.is_charset	あア	7				false
+validate.value.is_charset	あア	15				false
+validate.value.is_charset	あア	8				false
+validate.value.is_charset	あア	16				false
+validate.value.is_charset	あア	32				false
+validate.value.is_charset	あア	64				false
+validate.value.is_charset	あア	96				true
+validate.value.is_charset	あア	128				false
+validate.value.is_charset	あア	256				false
+validate.value.is_charset	あア	512				false
+validate.value.is_charset	あア	1024				false
+validate.value.is_charset	あア	2047				true
+validate.value.is_charset	あア	160				false
+validate.value.is_charset	あア	1048				false
+validate.value.is_charset	漢字	1				false
+validate.value.is_charset	漢字	2				false
+validate.value.is_charset	漢字	4				false
+validate.value.is_charset	漢字	3				false
+validate.value.is_charset	漢字	7				false
+validate.value.is_charset	漢字	15				false
+validate.value.is_charset	漢字	8				false
+validate.value.is_charset	漢字	16				false
+validate.value.is_charset	漢字	32				false
+validate.value.is_charset	漢字	64				false
+validate.value.is_charset	漢字	96				false
+validate.value.is_charset	漢字	128				false
+validate.value.is_charset	漢字	256				false
+validate.value.is_charset	漢字	512				false
+validate.value.is_charset	漢字	1024				true
+validate.value.is_charset	漢字	2047				true
+validate.value.is_charset	漢字	160				false
+validate.value.is_charset	漢字	1048				true
+validate.value.is_charset	々〆	1				false
+validate.value.is_charset	々〆	2				false
+validate.value.is_charset	々〆	4				false
+validate.value.is_charset	々〆	3				false
+validate.value.is_charset	々〆	7				false
+validate.value.is_charset	々〆	15				false
+validate.value.is_charset	々〆	8				false
+validate.value.is_charset	々〆	16				false
+validate.value.is_charset	々〆	32				false
+validate.value.is_charset	々〆	64				false
+validate.value.is_charset	々〆	96				false
+validate.value.is_charset	々〆	128				false
+validate.value.is_charset	々〆	256				false
+validate.value.is_charset	々〆	512				false
+validate.value.is_charset	々〆	1024				true
+validate.value.is_charset	々〆	2047				true
+validate.value.is_charset	々〆	160				false
+validate.value.is_charset	々〆	1048				true
+validate.value.is_charset	漢字かな	1				false
+validate.value.is_charset	漢字かな	2				false
+validate.value.is_charset	漢字かな	4				false
+validate.value.is_charset	漢字かな	3				false
+validate.value.is_charset	漢字かな	7				false
+validate.value.is_charset	漢字かな	15				false
+validate.value.is_charset	漢字かな	8				false
+validate.value.is_charset	漢字かな	16				false
+validate.value.is_charset	漢字かな	32				false
+validate.value.is_charset	漢字かな	64				false
+validate.value.is_charset	漢字かな	96				false
+validate.value.is_charset	漢字かな	128				false
+validate.value.is_charset	漢字かな	256				false
+validate.value.is_charset	漢字かな	512				false
+validate.value.is_charset	漢字かな	1024				false
+validate.value.is_charset	漢字かな	2047				true
+validate.value.is_charset	漢字かな	160				false
+validate.value.is_charset	漢字かな	1048				false
+validate.value.is_charset	ＡＢＣ１２３	1				false
+validate.value.is_charset	ＡＢＣ１２３	2				false
+validate.value.is_charset	ＡＢＣ１２３	4				false
+validate.value.is_charset	ＡＢＣ１２３	3				false
+validate.value.is_charset	ＡＢＣ１２３	7				false
+validate.value.is_charset	ＡＢＣ１２３	15				false
+validate.value.is_charset	ＡＢＣ１２３	8				false
+validate.value.is_charset	ＡＢＣ１２３	16				false
+validate.value.is_charset	ＡＢＣ１２３	32				false
+validate.value.is_charset	ＡＢＣ１２３	64				false
+validate.value.is_charset	ＡＢＣ１２３	96				false
+validate.value.is_charset	ＡＢＣ１２３	128				false
+validate.value.is_charset	ＡＢＣ１２３	256				false
+validate.value.is_charset	ＡＢＣ１２３	512				true
+validate.value.is_charset	ＡＢＣ１２３	1024				false
+validate.value.is_charset	ＡＢＣ１２３	2047				true
+validate.value.is_charset	ＡＢＣ１２３	160				false
+validate.value.is_charset	ＡＢＣ１２３	1048				false
+validate.value.is_charset	ａ	1				false
+validate.value.is_charset	ａ	2				false
+validate.value.is_charset	ａ	4				false
+validate.value.is_charset	ａ	3				false
+validate.value.is_charset	ａ	7				false
+validate.value.is_charset	ａ	15				false
+validate.value.is_charset	ａ	8				false
+validate.value.is_charset	ａ	16				false
+validate.value.is_charset	ａ	32				false
+validate.value.is_charset	ａ	64				false
+validate.value.is_charset	ａ	96				false
+validate.value.is_charset	ａ	128				false
+validate.value.is_charset	ａ	256				false
+validate.value.is_charset	ａ	512				true
+validate.value.is_charset	ａ	1024				false
+validate.value.is_charset	ａ	2047				true
+validate.value.is_charset	ａ	160				false
+validate.value.is_charset	ａ	1048				false
+validate.value.is_charset	　	1				false
+validate.value.is_charset	　	2				false
+validate.value.is_charset	　	4				false
+validate.value.is_charset	　	3				false
+validate.value.is_charset	　	7				false
+validate.value.is_charset	　	15				false
+validate.value.is_charset	　	8				false
+validate.value.is_charset	　	16				false
+validate.value.is_charset	　	32				false
+validate.value.is_charset	　	64				false
+validate.value.is_charset	　	96				false
+validate.value.is_charset	　	128				false
+validate.value.is_charset	　	256				true
+validate.value.is_charset	　	512				false
+validate.value.is_charset	　	1024				false
+validate.value.is_charset	　	2047				true
+validate.value.is_charset	　	160				false
+validate.value.is_charset	　	1048				false
+validate.value.is_charset	あ　い	1				false
+validate.value.is_charset	あ　い	2				false
+validate.value.is_charset	あ　い	4				false
+validate.value.is_charset	あ　い	3				false
+validate.value.is_charset	あ　い	7				false
+validate.value.is_charset	あ　い	15				false
+validate.value.is_charset	あ　い	8				false
+validate.value.is_charset	あ　い	16				false
+validate.value.is_charset	あ　い	32				false
+validate.value.is_charset	あ　い	64				false
+validate.value.is_charset	あ　い	96				false
+validate.value.is_charset	あ　い	128				false
+validate.value.is_charset	あ　い	256				false
+validate.value.is_charset	あ　い	512				false
+validate.value.is_charset	あ　い	1024				false
+validate.value.is_charset	あ　い	2047				true
+validate.value.is_charset	あ　い	160				false
+validate.value.is_charset	あ　い	1048				false
+validate.value.is_charset	😀	1				false
+validate.value.is_charset	😀	2				false
+validate.value.is_charset	😀	4				false
+validate.value.is_charset	😀	3				false
+validate.value.is_charset	😀	7				false
+validate.value.is_charset	😀	15				false
+validate.value.is_charset	😀	8				false
+validate.value.is_charset	😀	16				false
+validate.value.is_charset	😀	32				false
+validate.value.is_charset	😀	64				false
+validate.value.is_charset	😀	96				false
+validate.value.is_charset	😀	128				false
+validate.value.is_charset	😀	256				false
+validate.value.is_charset	😀	512				false
+validate.value.is_charset	😀	1024				false
+validate.value.is_charset	😀	2047				false
+validate.value.is_charset	😀	160				false
+validate.value.is_charset	😀	1048				false
+validate.value.is_charset	é	1				false
+validate.value.is_charset	é	2				false
+validate.value.is_charset	é	4				false
+validate.value.is_charset	é	3				false
+validate.value.is_charset	é	7				false
+validate.value.is_charset	é	15				false
+validate.value.is_charset	é	8				false
+validate.value.is_charset	é	16				false
+validate.value.is_charset	é	32				false
+validate.value.is_charset	é	64				false
+validate.value.is_charset	é	96				false
+validate.value.is_charset	é	128				false
+validate.value.is_charset	é	256				false
+validate.value.is_charset	é	512				false
+validate.value.is_charset	é	1024				false
+validate.value.is_charset	é	2047				false
+validate.value.is_charset	é	160				false
+validate.value.is_charset	é	1048				false
+validate.value.is_charset	①	1				false
+validate.value.is_charset	①	2				false
+validate.value.is_charset	①	4				false
+validate.value.is_charset	①	3				false
+validate.value.is_charset	①	7				false
+validate.value.is_charset	①	15				false
+validate.value.is_charset	①	8				false
+validate.value.is_charset	①	16				false
+validate.value.is_charset	①	32				false
+validate.value.is_charset	①	64				false
+validate.value.is_charset	①	96				false
+validate.value.is_charset	①	128				false
+validate.value.is_charset	①	256				false
+validate.value.is_charset	①	512				false
+validate.value.is_charset	①	1024				false
+validate.value.is_charset	①	2047				false
+validate.value.is_charset	①	160				false
+validate.value.is_charset	①	1048				false
+validate.value.is_charset	ヴ	1				false
+validate.value.is_charset	ヴ	2				false
+validate.value.is_charset	ヴ	4				false
+validate.value.is_charset	ヴ	3				false
+validate.value.is_charset	ヴ	7				false
+validate.value.is_charset	ヴ	15				false
+validate.value.is_charset	ヴ	8				false
+validate.value.is_charset	ヴ	16				false
+validate.value.is_charset	ヴ	32				true
+validate.value.is_charset	ヴ	64				false
+validate.value.is_charset	ヴ	96				true
+validate.value.is_charset	ヴ	128				false
+validate.value.is_charset	ヴ	256				false
+validate.value.is_charset	ヴ	512				false
+validate.value.is_charset	ヴ	1024				false
+validate.value.is_charset	ヴ	2047				true
+validate.value.is_charset	ヴ	160				true
+validate.value.is_charset	ヴ	1048				false
+validate.value.is_charset	ヵ	1				false
+validate.value.is_charset	ヵ	2				false
+validate.value.is_charset	ヵ	4				false
+validate.value.is_charset	ヵ	3				false
+validate.value.is_charset	ヵ	7				false
+validate.value.is_charset	ヵ	15				false
+validate.value.is_charset	ヵ	8				false
+validate.value.is_charset	ヵ	16				false
+validate.value.is_charset	ヵ	32				true
+validate.value.is_charset	ヵ	64				false
+validate.value.is_charset	ヵ	96				true
+validate.value.is_charset	ヵ	128				false
+validate.value.is_charset	ヵ	256				false
+validate.value.is_charset	ヵ	512				false
+validate.value.is_charset	ヵ	1024				false
+validate.value.is_charset	ヵ	2047				true
+validate.value.is_charset	ヵ	160				true
+validate.value.is_charset	ヵ	1048				false
+validate.value.is_charset	ヶ	1				false
+validate.value.is_charset	ヶ	2				false
+validate.value.is_charset	ヶ	4				false
+validate.value.is_charset	ヶ	3				false
+validate.value.is_charset	ヶ	7				false
+validate.value.is_charset	ヶ	15				false
+validate.value.is_charset	ヶ	8				false
+validate.value.is_charset	ヶ	16				false
+validate.value.is_charset	ヶ	32				true
+validate.value.is_charset	ヶ	64				false
+validate.value.is_charset	ヶ	96				true
+validate.value.is_charset	ヶ	128				false
+validate.value.is_charset	ヶ	256				false
+validate.value.is_charset	ヶ	512				false
+validate.value.is_charset	ヶ	1024				false
+validate.value.is_charset	ヶ	2047				true
+validate.value.is_charset	ヶ	160				true
+validate.value.is_charset	ヶ	1048				false
+validate.value.is_charset	ゝ	1				false
+validate.value.is_charset	ゝ	2				false
+validate.value.is_charset	ゝ	4				false
+validate.value.is_charset	ゝ	3				false
+validate.value.is_charset	ゝ	7				false
+validate.value.is_charset	ゝ	15				false
+validate.value.is_charset	ゝ	8				false
+validate.value.is_charset	ゝ	16				false
+validate.value.is_charset	ゝ	32				false
+validate.value.is_charset	ゝ	64				false
+validate.value.is_charset	ゝ	96				false
+validate.value.is_charset	ゝ	128				false
+validate.value.is_charset	ゝ	256				false
+validate.value.is_charset	ゝ	512				false
+validate.value.is_charset	ゝ	1024				false
+validate.value.is_charset	ゝ	2047				false
+validate.value.is_charset	ゝ	160				false
+validate.value.is_charset	ゝ	1048				false
+validate.value.is_charset	ゔ	1				false
+validate.value.is_charset	ゔ	2				false
+validate.value.is_charset	ゔ	4				false
+validate.value.is_charset	ゔ	3				false
+validate.value.is_charset	ゔ	7				false
+validate.value.is_charset	ゔ	15				false
+validate.value.is_charset	ゔ	8				false
+validate.value.is_charset	ゔ	16				false
+validate.value.is_charset	ゔ	32				false
+validate.value.is_charset	ゔ	64				true
+validate.value.is_charset	ゔ	96				true
+validate.value.is_charset	ゔ	128				false
+validate.value.is_charset	ゔ	256				false
+validate.value.is_charset	ゔ	512				false
+validate.value.is_charset	ゔ	1024				false
+validate.value.is_charset	ゔ	2047				true
+validate.value.is_charset	ゔ	160				false
+validate.value.is_charset	ゔ	1048				false
+validate.value.is_charset	a	0				!INVALID
+validate.value.is_charset	a	2048				!INVALID
+validate.value.is_charset	a	-1				!INVALID
+validate.value.matches_mask	123-4567	999-9999				true
+validate.value.matches_mask	123-456	999-9999				false
+validate.value.matches_mask	123-45678	999-9999				false
+validate.value.matches_mask	ab-12	aa-99				true
+validate.value.matches_mask	AB-12	AA-99				true
+validate.value.matches_mask	Ab-12	AA-99				false
+validate.value.matches_mask	Ab-12	Zz-99				false
+validate.value.matches_mask	zZ-12	ZZ-99				true
+validate.value.matches_mask	a1B2	NNNN				true
+validate.value.matches_mask	a1B_	NNNN				false
+validate.value.matches_mask	カタカナ	KKKK				true
+validate.value.matches_mask	カタカナ	KKK				false
+validate.value.matches_mask	ｶﾀｶﾅ	KKKK				false
+validate.value.matches_mask	ヴィ	KK				true
+validate.value.matches_mask	あ	K				false
+validate.value.matches_mask	x	*				true
+validate.value.matches_mask	😀	*				true
+validate.value.matches_mask	a😀	**				true
+validate.value.matches_mask	*	\*				true
+validate.value.matches_mask	9	\9				true
+validate.value.matches_mask	a	\9				false
+validate.value.matches_mask	a-9	a\-9				true
+validate.value.matches_mask	a	a\				!INVALID
+validate.value.matches_mask		9				false
+validate.value.matches_mask	1					!INVALID
+validate.value.matches_mask	12	9				false
+validate.value.matches_mask	1	99				false
+validate.value.matches_mask	1A	9A				true
+validate.value.matches_mask	1a	9A				false
+validate.value.matches_mask	日本	**				true
+validate.value.matches_mask	JP-001	AA-999				true
+validate.value.matches_mask	T1234567890123	T9999999999999				true
+validate.value.matches_mask	1\\2	9\\\\9				true
+validate.value.matches_mask	a9	a9				true
+validate.value.compare_decimal	1	2				-1
+validate.value.compare_decimal	2	1				1
+validate.value.compare_decimal	1	1				0
+validate.value.compare_decimal	1.0	1				0
+validate.value.compare_decimal	1.50	1.5				0
+validate.value.compare_decimal	-1	1				-1
+validate.value.compare_decimal	-0	0				0
+validate.value.compare_decimal	0.001	0.0001				1
+validate.value.compare_decimal	1,000	999.99				1
+validate.value.compare_decimal	△5	-5				0
+validate.value.compare_decimal	(5)	5				-1
+validate.value.compare_decimal	abc	1				!PARSE
+validate.value.compare_decimal	1					!PARSE
+validate.value.compare_decimal						!PARSE
+validate.value.compare_decimal	99999999999999999999999999999999999999	99999999999999999999999999999999999998				1
+validate.value.compare_decimal	0.1	0.10				0
+validate.value.compare_decimal	-0.5	-0.25				-1
+validate.value.compare_decimal	¥1,000	1000				0
+validate.value.compare_decimal	12345678901234567890.1	12345678901234567890.10				0
+validate.value.is_decimal	412+	6	3			false
+validate.value.is_decimal	2	3	3			false
+validate.value.is_decimal	6491868	4	3			false
+validate.value.is_decimal	4911.	6	1			false
+validate.value.is_decimal	62299	2	0			false
+validate.value.is_decimal		1	2			!INVALID
+validate.value.is_decimal	66	5	2			true
+validate.value.is_decimal	25346	4	3			false
+validate.value.is_decimal	511	3	2			false
+validate.value.is_decimal	7,4,	4	2			false
+validate.value.is_decimal	2285188	5	2			false
+validate.value.is_decimal	75663	5	0			true
+validate.value.is_decimal	-2+	6	1			false
+validate.value.is_decimal	749344504	6	3			false
+validate.value.is_decimal	-5.	5	3			false
+validate.value.is_decimal		3	1			false
+validate.value.is_decimal	093209548	5	1			false
+validate.value.is_decimal	618	3	3			false
+validate.value.is_decimal	35	3	1			true
+validate.value.is_decimal	+7,	4	1			false
+validate.value.is_decimal	795,	4	3			false
+validate.value.is_decimal	729236	5	1			false
+validate.value.is_decimal	6	3	0			true
+validate.value.is_decimal	.720-	5	3			false
+validate.value.is_decimal	7	5	2			true
+validate.value.is_decimal	20944	2	2			false
+validate.value.is_decimal	+6390423-	1	0			false
+validate.value.is_decimal	-.5084+2	6	1			false
+validate.value.is_decimal	6884	2	2			false
+validate.value.is_decimal		2	3			!INVALID
+validate.value.is_decimal	60	6	2			true
+validate.value.is_decimal	481096	5	2			false
+validate.value.is_decimal	651765.	2	0			false
+validate.value.is_decimal		5	3			false
+validate.value.is_decimal	7	3	2			true
+validate.value.is_decimal		6	3			false
+validate.value.is_decimal	4710044	3	3			false
+validate.value.is_decimal	8+.8396-	3	0			false
+validate.value.is_decimal	850	5	1			true
+validate.value.is_decimal	6930671	5	2			false
+validate.value.is_decimal	9.96420+	4	0			false
+validate.value.is_decimal	965269	3	1			false
+validate.value.is_decimal	,2,-	1	1			false
+validate.value.is_decimal		5	1			false
+validate.value.is_decimal	6	3	1			true
+validate.value.is_decimal	80	3	0			true
+validate.value.is_decimal	39	1	3			!INVALID
+validate.value.is_decimal	272	1	2			!INVALID
+validate.value.is_decimal	600849	3	2			false
+validate.value.is_decimal	62322.	3	0			false
+validate.value.is_decimal	92	6	0			true
+validate.value.is_decimal	73	6	2			true
+validate.value.is_decimal	0	5	0			true
+validate.value.is_decimal	9920	2	3			!INVALID
+validate.value.is_decimal	066	4	1			true
+validate.value.is_decimal	828	6	2			true
+validate.value.is_decimal		4	3			false
+validate.value.is_decimal	8.5	6	2			true
+validate.value.is_decimal	56508	3	1			false
+validate.value.is_decimal	9	2	0			true
+validate.value.is_decimal	-8	1	2			!INVALID
+validate.value.is_decimal	985787	2	0			false
+validate.value.is_decimal		6	2			false
+validate.value.is_decimal	288741	2	2			false
+validate.value.is_decimal	73.1,-.	1	2			!INVALID
+validate.value.is_decimal	15002,0	4	2			false
+validate.value.is_decimal	583	1	3			!INVALID
+validate.value.is_decimal	03117940	2	3			!INVALID
+validate.value.is_decimal	34	2	3			!INVALID
+validate.value.is_decimal	236804	4	3			false
+validate.value.is_decimal	66	3	0			true
+validate.value.is_decimal	0.7466	6	2			false
+validate.value.is_decimal	8	4	0			true
+validate.value.is_decimal	+	2	2			false
+validate.value.is_decimal	897+44	4	3			false
+validate.value.is_decimal	524415068	3	1			false
+validate.value.is_decimal	64,	4	3			false
+validate.value.is_decimal	.008572+,	3	0			false
+validate.value.is_decimal	948943827	5	0			false
+validate.value.is_decimal		6	1			false
+validate.value.is_decimal	70	6	0			true
+validate.value.is_decimal	41	5	0			true
+validate.value.is_decimal	92	1	3			!INVALID
+validate.value.is_decimal		6	0			false
+validate.value.is_decimal	74,,,1	5	2			false
+validate.value.is_decimal	399607	6	0			true
+validate.value.is_decimal	+0+65+790	3	3			false
+validate.value.is_decimal	83-	1	2			!INVALID
+validate.value.is_decimal	329+4.3	1	1			false
+validate.value.is_decimal		1	1			false
+validate.value.is_decimal	4	3	1			true
+validate.value.is_decimal	87.	1	3			!INVALID
+validate.value.is_decimal	7	3	3			false
+validate.value.is_decimal	0501+	4	2			false
+validate.value.is_decimal	39	4	1			true
+validate.value.is_decimal	0545-	5	3			false
+validate.value.is_decimal	336129,5	3	1			false
+validate.value.is_decimal	2	3	0			true
+validate.value.is_decimal	1.73063	1	1			false
+validate.value.is_decimal	86-	6	2			false
+validate.value.is_decimal	5.,.9238	4	2			false
+validate.value.is_decimal	2650	1	3			!INVALID
+validate.value.is_decimal		4	1			false
+validate.value.is_decimal	0903088	5	0			false
+validate.value.is_decimal	9444940	4	3			false
+validate.value.is_decimal	7	1	3			!INVALID
+validate.value.is_decimal	27814706	4	1			false
+validate.value.is_decimal	+44-2,24+	3	0			false
+validate.value.is_decimal	,	6	0			false
+validate.value.is_decimal	.697.01	4	3			false
+validate.value.is_decimal	15	5	0			true
+validate.value.is_decimal	99,5,1	2	1			false
+validate.value.is_decimal	9976559	5	0			false
+validate.value.is_decimal	88+314	5	0			false
+validate.value.is_decimal	89362499	3	0			false
+validate.value.is_decimal		4	0			false
+validate.value.is_decimal	5367746	2	2			false
+validate.value.is_decimal	0.587,	2	0			false
+validate.value.is_decimal	3-14,2	5	2			false
+validate.value.is_decimal	.020	6	3			false
+validate.value.is_decimal	512254	1	3			!INVALID
+validate.value.is_decimal	..84	4	2			false
+validate.value.is_decimal	6.49,65	4	0			false
+validate.value.is_decimal	1540429	6	0			false
+validate.value.is_decimal	27274	6	3			false
+validate.value.is_decimal	52	5	1			true
+validate.value.is_decimal	9+,42	5	0			false
+validate.value.is_decimal	8908	1	1			false
+validate.value.is_decimal	7,	6	0			false
+validate.value.is_decimal	.4+38	4	1			false
+validate.value.is_decimal	166	3	0			true
+validate.value.is_decimal	898235672	2	3			!INVALID
+validate.value.is_decimal	37,0	2	2			false
+validate.value.is_decimal	001	3	0			true
+validate.value.is_decimal	8	4	2			true
+validate.value.is_decimal	427-98	2	3			!INVALID
+validate.value.is_decimal	7852036	3	3			false
+validate.value.is_decimal	8	4	1			true
+validate.value.is_decimal	13	5	0			true
+validate.value.is_decimal	41307142	2	2			false
+validate.value.is_decimal	,56.-	3	3			false
+validate.value.is_decimal	950-8+45	5	3			false
+validate.value.is_decimal	120373	1	0			false
+validate.value.is_decimal	87004123	6	1			false
+validate.value.is_decimal	56749909	1	1			false
+validate.value.is_decimal	521203	5	1			false
+validate.value.is_decimal	4863617	1	1			false
+validate.value.is_decimal	882658	5	3			false
+validate.value.is_decimal	8560846	1	0			false
+validate.value.is_decimal	--+557	5	0			false
+validate.value.is_decimal	00419	1	3			!INVALID
+validate.value.is_decimal	.7+5893	1	2			!INVALID
+validate.value.is_decimal	04413	2	1			false
+validate.value.is_decimal	+-30.034	4	3			false
+validate.value.is_decimal	678	5	1			true
+validate.value.is_decimal	15914	5	0			true
+validate.value.is_decimal	4642	5	2			false
+validate.value.is_decimal		2	0			false
+validate.value.is_decimal	79	6	0			true
+validate.value.is_decimal	54428,8	4	2			false
+validate.value.is_decimal	12.2	6	2			true
+validate.value.is_decimal	11-	6	3			false
+validate.value.is_decimal	394089	1	1			false
+validate.value.is_decimal	2724	4	3			false
+validate.value.is_decimal		2	1			false
+validate.value.is_decimal	4908792	1	2			!INVALID
+validate.value.is_decimal	7111319	1	3			!INVALID
+validate.value.is_decimal	7426177	5	1			false
+validate.value.is_decimal	960-7.	6	0			false
+validate.value.is_decimal	15	1	1			false
+validate.value.is_decimal	6900	3	2			false
+validate.value.is_decimal	,	5	0			false
+validate.value.is_decimal	871047250	5	1			false
+validate.value.is_decimal	581530	3	0			false
+validate.value.is_decimal		5	0			false
+validate.value.is_decimal	55248	4	1			false
+validate.value.is_decimal	3-5,..2	4	2			false
+validate.value.is_decimal	9.6	4	3			true
+validate.value.is_decimal	126	5	2			true
+validate.value.is_decimal	58	3	0			true
+validate.value.is_decimal	19399	1	0			false
+validate.value.is_decimal	467827371	5	0			false
+validate.value.is_decimal	2+814958	3	2			false
+validate.value.is_decimal	37	3	3			false
+validate.value.is_decimal	308+.32	1	2			!INVALID
+validate.value.is_decimal	6,.57.7	6	1			false
+validate.value.is_decimal	,08--	6	2			false
+validate.value.is_decimal	889418	1	1			false
+validate.value.is_decimal	,,32,	6	3			false
+validate.value.is_decimal	0+90+2	2	3			!INVALID
+validate.value.is_decimal	,55-+	4	0			false
+validate.value.is_decimal	44	2	0			true
+validate.value.is_decimal	64301	3	3			false
+validate.value.is_decimal	770	1	0			false
+validate.value.is_decimal	0566863	3	1			false
+validate.value.is_decimal	2+	3	2			false
+validate.value.is_decimal	283	5	3			false
+validate.value.is_decimal	670+7671	2	2			false
+validate.value.is_decimal	017-753	1	0			false
+validate.value.is_decimal	,13	5	3			false
+validate.value.is_decimal	40.	4	3			false
+validate.value.is_decimal	7332050	1	3			!INVALID
+validate.value.is_decimal	918	1	2			!INVALID
+validate.value.is_decimal	35568005	4	3			false
+validate.value.is_decimal	,6	5	2			false
+validate.value.is_decimal	9,38176	5	1			false
+validate.value.is_decimal	641993095	3	0			false
+validate.value.is_decimal	429	5	1			true
+validate.value.is_decimal	,,8-	3	0			false
+validate.value.is_decimal	248686.26	6	0			false
+validate.value.is_decimal	3-	6	2			false
+validate.value.is_decimal	9924	4	1			false
+validate.value.is_decimal	..,.93+	6	0			false
+validate.value.is_decimal	573	2	1			false
+validate.value.is_decimal	53+	1	2			!INVALID
+validate.value.is_decimal	0708	6	3			true
+validate.value.is_decimal	62083	5	0			true
+validate.value.is_decimal	7	3	1			true
+validate.value.is_decimal	3933	2	0			false
+validate.value.is_decimal	632283	2	3			!INVALID
+validate.value.is_decimal	45	3	1			true
+validate.value.is_decimal	3	3	1			true
+validate.value.is_decimal	93-.07.	3	3			false
+validate.value.is_decimal	-28+	3	2			false
+validate.value.is_decimal	5024271	5	0			false
+validate.value.is_decimal	75	1	1			false
+validate.value.is_decimal	.8-2	2	1			false
+validate.value.is_decimal	3.6+303.+	4	3			false
+validate.value.is_decimal	4364138	4	0			false
+validate.value.is_decimal		1	3			!INVALID
+validate.value.is_decimal	16.+	5	0			false
+validate.value.is_decimal	..	3	0			false
+validate.value.is_decimal	43049868	2	1			false
+validate.value.is_decimal	20164	2	3			!INVALID
+validate.value.is_decimal	111971245	5	3			false
+validate.value.is_decimal	510279	2	0			false
+validate.value.is_decimal	64934539	4	1			false
+validate.value.is_decimal	+	6	0			false
+validate.value.is_decimal	81154279	3	2			false
+validate.value.is_decimal	643326593	2	2			false
+validate.value.is_decimal	-385191	4	0			false
+validate.value.is_decimal	716707	2	1			false
+validate.value.is_decimal	,3865	5	1			false
+validate.value.is_decimal	3,	6	2			false
+validate.value.is_decimal	04	1	1			false
+validate.value.is_decimal	86691846	4	1			false
+validate.value.is_decimal	9191	5	1			true
+validate.value.is_decimal	9	5	1			true
+validate.value.is_decimal	47774	6	1			true
+validate.value.is_decimal	32245+.+9	6	3			false
+validate.value.is_decimal	7	2	1			true
+validate.value.is_decimal	782	3	3			false
+validate.value.is_decimal	2+63	1	3			!INVALID
+validate.value.is_decimal	377	3	2			false
+validate.value.is_decimal	273	1	1			false
+validate.value.is_decimal	9	1	0			true
+validate.value.is_decimal	53.08++	5	1			false
+validate.value.is_decimal	6509644	3	3			false
+validate.value.is_decimal	0863	2	1			false
+validate.value.is_decimal	21-238731	2	1			false
+validate.value.is_decimal	,9-	6	1			false
+validate.value.is_decimal	311091	4	0			false
+validate.value.is_decimal	43801-7,	4	3			false
+validate.value.is_decimal	50995	4	3			false
+validate.value.is_decimal	616	5	1			true
+validate.value.is_decimal	02,0,	6	1			false
+validate.value.is_decimal	35	1	0			false
+validate.value.is_decimal	4,.12+	5	3			false
+validate.value.is_decimal	.	4	2			false
+validate.value.is_decimal	6--,8	2	2			false
+validate.value.is_decimal	842	4	0			true
+validate.value.is_decimal	,	1	2			!INVALID
+validate.value.is_decimal	14	2	0			true
+validate.value.is_decimal	473	4	2			false
+validate.value.is_date	5613-02-19	1				true
+validate.value.is_date	3551-10-26	0				true
+validate.value.is_date	9609-00-18	0				false
+validate.value.is_date	5102-10-11	1				true
+validate.value.is_date	4440-09-27	1				true
+validate.value.is_date	6232-04-12	1				true
+validate.value.is_date	9478-07-17	1				true
+validate.value.is_date	6925-05-00	1				false
+validate.value.is_date	7399-05-28	1				true
+validate.value.is_date	2039-11-23	1				true
+validate.value.is_date	3369-04-24	1				true
+validate.value.is_date	7639-06-26	1				true
+validate.value.is_date	7252-00-24	0				false
+validate.value.is_date	3406-13-14	1				false
+validate.value.is_date	5782-09-07	0				true
+validate.value.is_date	9645-12-25	1				true
+validate.value.is_date	8510-10-26	0				true
+validate.value.is_date	2202-01-24	1				true
+validate.value.is_date	2037-13-16	1				false
+validate.value.is_date	4084-00-29	1				false
+validate.value.is_date	3147-13-03	1				false
+validate.value.is_date	9536-02-12	0				true
+validate.value.is_date	5968-01-20	0				true
+validate.value.is_date	2033-13-03	0				false
+validate.value.is_date	5225-13-23	0				false
+validate.value.is_date	5868-07-07	1				true
+validate.value.is_date	0540-06-26	0				true
+validate.value.is_date	2743-08-10	1				true
+validate.value.is_date	4525-07-21	1				true
+validate.value.is_date	1766-09-30	1				true
+validate.value.is_date	2678-04-24	0				true
+validate.value.is_date	1060-13-19	1				false
+validate.value.is_date	9935-12-14	0				true
+validate.value.is_date	9953-05-22	1				true
+validate.value.is_date	9033-13-20	0				false
+validate.value.is_date	9075-13-01	0				false
+validate.value.is_date	1813-00-02	1				false
+validate.value.is_date	2672-00-16	0				false
+validate.value.is_date	8974-05-08	0				true
+validate.value.is_date	6381-03-18	1				true
+validate.value.is_date	1942-11-00	1				false
+validate.value.is_date	1876-12-27	0				true
+validate.value.is_date	3875-01-26	0				true
+validate.value.is_date	9018-00-29	1				false
+validate.value.is_date	7675-12-02	0				true
+validate.value.is_date	1710-06-06	1				true
+validate.value.is_date	0220-09-15	1				true
+validate.value.is_date	9751-11-28	1				true
+validate.value.is_date	2755-01-32	1				false
+validate.value.is_date	8268-02-18	0				true
+validate.value.is_date	7513-04-17	1				true
+validate.value.is_date	3827-03-05	1				true
+validate.value.is_date	9262-02-15	0				true
+validate.value.is_date	5642-12-19	0				true
+validate.value.is_date	4993-00-28	0				false
+validate.value.is_date	3188-04-11	1				true
+validate.value.is_date	7191-04-06	1				true
+validate.value.is_date	8711-03-08	1				true
+validate.value.is_date	3901-03-24	0				true
+validate.value.is_date	3220-01-18	1				true
+validate.value.is_date	4339-09-32	0				false
+validate.value.is_date	2367-10-26	1				true
+validate.value.is_date	2097-01-27	1				true
+validate.value.is_date	6789-13-22	1				false
+validate.value.is_date	1558-07-01	0				true
+validate.value.is_date	7884-09-10	0				true
+validate.value.is_date	4634-08-07	1				true
+validate.value.is_date	2175-12-13	1				true
+validate.value.is_date	7470-13-09	0				false
+validate.value.is_date	6073-06-05	1				true
+validate.value.is_date	5908-12-29	1				true
+validate.value.is_date	5749-02-04	1				true
+validate.value.is_date	0396-10-25	0				true
+validate.value.is_date	1411-13-20	1				false
+validate.value.is_date	6135-05-30	0				true
+validate.value.is_date	6697-05-21	1				true
+validate.value.is_date	2974-10-16	0				true
+validate.value.is_date	1115-03-28	0				true
+validate.value.is_date	6464-10-08	0				true
+validate.value.is_date	8471-08-24	0				true
+validate.value.is_date	3878-12-24	1				true
+validate.value.is_date	7219-13-19	0				false
+validate.value.is_date	2212-01-30	0				true
+validate.value.is_date	8028-02-10	0				true
+validate.value.is_date	1700-11-10	1				true
+validate.value.is_date	6908-02-07	1				true
+validate.value.is_date	0680-05-04	0				true
+validate.value.is_date	5955-05-25	0				true
+validate.value.is_date	9570-04-15	1				true
+validate.value.is_date	7349-12-29	0				true
+validate.value.is_date	9737-11-16	1				true
+validate.value.is_date	1006-01-10	1				true
+validate.value.is_date	1235-07-30	0				true
+validate.value.is_date	8006-12-05	1				true
+validate.value.is_date	2946-06-28	0				true
+validate.value.is_date	4149-02-08	1				true
+validate.value.is_date	4245-08-09	1				true
+validate.value.is_date	1217-01-31	1				true
+validate.value.is_date	2622-05-24	0				true
+validate.value.is_date	1488-04-08	1				true
+validate.value.is_date	4661-12-29	1				true
+validate.value.is_date	6557-04-19	1				true
+validate.value.is_date	7335-02-13	0				true
+validate.value.is_date	2394-10-12	1				true
+validate.value.is_date	7936-03-28	0				true
+validate.value.is_date	8804-03-08	0				true
+validate.value.is_date	6854-04-30	0				true
+validate.value.is_date	6570-00-04	1				false
+validate.value.is_date	9457-02-28	1				true
+validate.value.is_date	7897-01-15	1				true
+validate.value.is_date	2980-12-13	1				true
+validate.value.is_date	1598-04-22	1				true
+validate.value.is_date	2728-03-11	0				true
+validate.value.is_date	3005-12-18	0				true
+validate.value.is_date	7867-00-04	1				false
+validate.value.is_date	8536-02-19	1				true
+validate.value.is_date	4595-04-04	1				true
+validate.value.is_date	8388-06-22	0				true
+validate.value.is_date	0831-06-30	1				true
+validate.value.is_date	5635-12-32	1				false
+validate.value.is_date	1544-10-22	1				true
+validate.value.is_date	3618-09-16	0				true
+validate.value.is_date	6066-05-11	0				true
+validate.value.is_date	4475-03-24	1				true
+validate.value.is_date	6671-11-21	0				true
+validate.value.is_date	7417-00-26	1				false
+validate.value.is_date	1849-13-17	0				false
+validate.value.is_date	0534-04-07	0				true
+validate.value.is_date	6962-11-15	0				true
+validate.value.is_date	8741-03-00	0				false
+validate.value.is_date	3665-10-02	1				true
+validate.value.is_date	9930-03-25	1				true
+validate.value.is_date	1673-04-26	0				true
+validate.value.is_date	4535-12-04	1				true
+validate.value.is_date	6118-10-10	0				true
+validate.value.is_date	2869-05-19	1				true
+validate.value.is_date	9205-01-08	0				true
+validate.value.is_date	0619-04-21	1				true
+validate.value.is_date	9029-02-10	1				true
+validate.value.is_date	9991-05-12	1				true
+validate.value.is_date	9193-00-31	0				false
+validate.value.is_date	1191-12-27	0				true
+validate.value.is_date	9485-07-20	0				true
+validate.value.is_date	2497-09-26	0				true
+validate.value.is_date	3101-10-26	0				true
+validate.value.is_date	8922-12-29	1				true
+validate.value.is_date	1351-05-06	0				true
+validate.value.is_date	9204-13-21	1				false
+validate.value.is_date	0530-12-14	1				true
+validate.value.is_date	5131-12-06	1				true
+validate.value.is_date	4147-06-03	1				true
+validate.value.is_date	1254-02-13	0				true
+validate.value.is_date	0578-12-03	1				true
+validate.value.is_date	3664-11-23	1				true
+validate.value.is_date	9720-09-05	1				true
+validate.value.is_date	6839-03-08	0				true
+validate.value.is_date	6787-13-01	1				false
+validate.value.is_date	4277-05-24	1				true
+validate.value.is_date	6092-00-22	0				false
+validate.value.is_date	9463-11-30	1				true
+validate.value.is_date	0570-03-17	0				true
+validate.value.is_date	2181-05-01	0				true
+validate.value.is_date	1629-09-04	1				true
+validate.value.is_date	3410-01-12	1				true
+validate.value.is_date	4324-08-04	1				true
+validate.value.is_date	8018-06-03	0				true
+validate.value.is_date	9342-05-10	1				true
+validate.value.is_date	8797-12-24	1				true
+validate.value.is_date	8497-01-31	1				true
+validate.value.is_date	8027-13-24	1				false
+validate.value.is_date	6072-09-23	1				true
+validate.value.is_date	2472-01-23	0				true
+validate.value.is_date	4951-12-15	0				true
+validate.value.is_date	4702-06-20	1				true
+validate.value.is_date	5016-06-22	1				true
+validate.value.is_date	4528-11-07	1				true
+validate.value.is_date	9819-05-24	1				true
+validate.value.is_date	4003-04-09	1				true
+validate.value.is_date	5591-05-07	0				true
+validate.value.is_date	3026-10-19	0				true
+validate.value.is_date	1479-10-08	0				true
+validate.value.is_date	1534-03-28	1				true
+validate.value.is_date	3700-04-09	1				true
+validate.value.is_date	6978-13-11	1				false
+validate.value.is_date	3790-06-02	1				true
+validate.value.is_date	6304-12-15	1				true
+validate.value.is_date	0387-12-16	1				true
+validate.value.is_date	7842-11-30	1				true
+validate.value.is_date	9527-07-05	1				true
+validate.value.is_date	6810-12-01	0				true
+validate.value.is_date	2604-09-24	0				true
+validate.value.is_date	0315-13-31	1				false
+validate.value.is_date	0409-08-04	0				true
+validate.value.is_date	3970-04-23	0				true
+validate.value.is_date	4483-06-21	1				true
+validate.value.is_date	0184-00-01	0				false
+validate.value.is_date	9537-06-05	0				true
+validate.value.is_date	6346-09-20	1				true
+validate.value.is_date	4777-10-20	1				true
+validate.value.is_date	8946-07-28	1				true
+validate.value.is_time	10:35	1				true
+validate.value.is_time	13:18	0				true
+validate.value.is_time	24:58	0				false
+validate.value.is_time	19:20	0				true
+validate.value.is_time	05:22	1				true
+validate.value.is_time	04:12	1				true
+validate.value.is_time	11:48	1				true
+validate.value.is_time	11:54	1				true
+validate.value.is_time	02:23	0				true
+validate.value.is_time	00:10	1				true
+validate.value.is_time	24:19	1				false
+validate.value.is_time	10:28	1				true
+validate.value.is_time	11:55	0				true
+validate.value.is_time	16:31	1				true
+validate.value.is_time	14:22	0				true
+validate.value.is_time	16:23	1				true
+validate.value.is_time	03:49	0				true
+validate.value.is_time	22:14	1				true
+validate.value.is_time	06:48	0				true
+validate.value.is_time	11:37	0				true
+validate.value.is_time	00:39	1				true
+validate.value.is_time	23:49	1				true
+validate.value.is_time	14:58	1				true
+validate.value.is_time	05:08	0				true
+validate.value.is_time	09:38	1				true
+validate.value.is_time	22:27	1				true
+validate.value.is_time	19:31	1				true
+validate.value.is_time	11:14	1				true
+validate.value.is_time	03:51	1				true
+validate.value.is_time	14:41	0				true
+validate.value.is_time	15:40	0				true
+validate.value.is_time	21:43	1				true
+validate.value.is_time	02:27	1				true
+validate.value.is_time	17:23	0				true
+validate.value.is_time	09:20	0				true
+validate.value.is_time	00:26	1				true
+validate.value.is_time	19:07	0				true
+validate.value.is_time	18:40	1				true
+validate.value.is_time	13:02	1				true
+validate.value.is_time	03:61	0				false
+validate.value.is_time	15:21	1				true
+validate.value.is_time	22:53	0				true
+validate.value.is_time	19:22	0				true
+validate.value.is_time	25:34	1				false
+validate.value.is_time	20:27	1				true
+validate.value.is_time	25:28	1				false
+validate.value.is_time	01:48	0				true
+validate.value.is_time	08:07	1				true
+validate.value.is_time	06:55	1				true
+validate.value.is_time	08:19	1				true
+validate.value.is_time	06:10	0				true
+validate.value.is_time	25:47	0				false
+validate.value.is_time	20:11	1				true
+validate.value.is_time	25:32	0				false
+validate.value.is_time	09:19	0				true
+validate.value.is_time	24:13	0				false
+validate.value.is_time	06:44	0				true
+validate.value.is_time	22:29	1				true
+validate.value.is_time	04:40	0				true
+validate.value.is_time	08:53	1				true
+validate.value.is_time	18:46	0				true
+validate.value.is_time	25:13	1				false
+validate.value.is_time	01:43	0				true
+validate.value.is_time	25:25	1				false
+validate.value.is_time	23:52	0				true
+validate.value.is_time	02:12	1				true
+validate.value.is_time	14:35	0				true
+validate.value.is_time	24:14	1				false
+validate.value.is_time	01:14	0				true
+validate.value.is_time	02:06	0				true
+validate.value.is_time	14:13	0				true
+validate.value.is_time	10:34	0				true
+validate.value.is_time	07:48	1				true
+validate.value.is_time	05:19	0				true
+validate.value.is_time	11:35	1				true
+validate.value.is_time	17:22	0				true
+validate.value.is_time	24:53	1				false
+validate.value.is_time	06:10	1				true
+validate.value.is_time	10:54	1				true
+validate.value.is_time	18:14	1				true
+validate.value.is_time	14:40	1				true
+validate.value.is_time	12:50	1				true
+validate.value.is_time	16:32	1				true
+validate.value.is_time	18:50	0				true
+validate.value.is_time	05:11	0				true
+validate.value.is_time	00:38	0				true
+validate.value.is_time	21:53	0				true
+validate.value.is_time	08:52	1				true
+validate.value.is_time	03:22	1				true
+validate.value.is_time	05:44	1				true
+validate.value.is_time	12:31	1				true
+validate.value.is_time	20:34	0				true
+validate.value.is_time	01:05	0				true
+validate.value.is_time	20:41	1				true
+validate.value.is_time	17:09	0				true
+validate.value.is_time	20:58	0				true
+validate.value.is_time	09:34	1				true
+validate.value.is_time	21:49	0				true
+validate.value.is_time	14:19	0				true
+validate.value.is_time	17:14	1				true
+validate.value.is_time	19:10	0				true
+validate.value.is_time	25:03	1				false
+validate.value.is_time	07:00	1				true
+validate.value.is_time	08:56	1				true
+validate.value.is_time	11:05	1				true
+validate.value.is_time	10:08	1				true
+validate.value.is_time	17:24	0				true
+validate.value.is_time	09:46	1				true
+validate.value.is_time	02:60	0				false
+validate.value.is_time	04:57	0				true
+validate.value.is_time	12:12	1				true
+validate.value.is_time	03:28	0				true
+validate.value.is_time	00:25	0				true
+validate.value.is_time	11:06	1				true
+validate.value.is_time	01:10	1				true
+validate.value.is_time	25:39	0				false
+validate.value.is_time	11:60	1				false
+validate.value.is_time	24:41	1				false
+validate.value.is_year_month	1914-00					false
+validate.value.compare_decimal	1,000	x				!PARSE
+validate.value.is_year_month	5800-05					true
+validate.value.compare_decimal	1,000	1.0				1
+validate.value.is_year_month	6839-08					true
+validate.value.is_year_month	9390-14					false
+validate.value.compare_decimal	-2.5	-3				1
+validate.value.is_year_month	8885-10					true
+validate.value.compare_decimal	△3	0.1				-1
+validate.value.is_year_month	1152-11					true
+validate.value.compare_decimal	0.10	999				-1
+validate.value.is_year_month	9484-02					true
+validate.value.compare_decimal	7.0	999				-1
+validate.value.is_year_month	5644-07					true
+validate.value.compare_decimal	1	0.1				1
+validate.value.is_year_month	6787-14					false
+validate.value.is_year_month	1833-00					false
+validate.value.compare_decimal	△3	999				-1
+validate.value.is_year_month	4745-04					true
+validate.value.is_year_month	3646-14					false
+validate.value.is_year_month	8375-02					true
+validate.value.compare_decimal	-2.5	x				!PARSE
+validate.value.is_year_month	5592-09					true
+validate.value.compare_decimal	7.0	x				!PARSE
+validate.value.is_year_month	3590-04					true
+validate.value.compare_decimal	1,000	-3				1
+validate.value.is_year_month	9901-08					true
+validate.value.compare_decimal	1,000	-2.50				1
+validate.value.is_integer	\t1					false
+validate.value.is_integer	1\n					false
+validate.value.is_integer	\t					false
+validate.value.is_charset	a\tb	7				false
+validate.value.is_charset	a b	23				true
+validate.value.is_charset	a\nb	2047				false
+validate.value.is_charset	\t	16				false
+validate.value.matches_mask	a\tb	a*b				true
+validate.value.matches_mask	a\tb	a\\tb				false
+validate.value.matches_mask	a\\b	a\\\\b				true
+validate.value.matches_mask	\\	\\\\				true
+validate.value.is_charset	 	1				false
+validate.value.is_charset	 	2				false
+validate.value.is_charset	 	4				false
+validate.value.is_charset	 	8				false
+validate.value.is_charset	 	16				true
+validate.value.is_charset	 	32				false
+validate.value.is_charset	 	64				false
+validate.value.is_charset	 	128				false
+validate.value.is_charset	 	256				false
+validate.value.is_charset	 	512				false
+validate.value.is_charset	 	1024				false
+validate.value.matches_mask	 	9				false
+validate.value.matches_mask	 	A				false
+validate.value.matches_mask	 	a				false
+validate.value.matches_mask	 	Z				false
+validate.value.matches_mask	 	N				false
+validate.value.matches_mask	 	K				false
+validate.value.matches_mask	 	*				true
+validate.value.is_charset	!	1				false
+validate.value.is_charset	!	2				false
+validate.value.is_charset	!	4				false
+validate.value.is_charset	!	8				true
+validate.value.is_charset	!	16				false
+validate.value.is_charset	!	32				false
+validate.value.is_charset	!	64				false
+validate.value.is_charset	!	128				false
+validate.value.is_charset	!	256				false
+validate.value.is_charset	!	512				false
+validate.value.is_charset	!	1024				false
+validate.value.matches_mask	!	9				false
+validate.value.matches_mask	!	A				false
+validate.value.matches_mask	!	a				false
+validate.value.matches_mask	!	Z				false
+validate.value.matches_mask	!	N				false
+validate.value.matches_mask	!	K				false
+validate.value.matches_mask	!	*				true
+validate.value.is_charset	/	1				false
+validate.value.is_charset	/	2				false
+validate.value.is_charset	/	4				false
+validate.value.is_charset	/	8				true
+validate.value.is_charset	/	16				false
+validate.value.is_charset	/	32				false
+validate.value.is_charset	/	64				false
+validate.value.is_charset	/	128				false
+validate.value.is_charset	/	256				false
+validate.value.is_charset	/	512				false
+validate.value.is_charset	/	1024				false
+validate.value.matches_mask	/	9				false
+validate.value.matches_mask	/	A				false
+validate.value.matches_mask	/	a				false
+validate.value.matches_mask	/	Z				false
+validate.value.matches_mask	/	N				false
+validate.value.matches_mask	/	K				false
+validate.value.matches_mask	/	*				true
+validate.value.is_charset	0	1				true
+validate.value.is_charset	0	2				false
+validate.value.is_charset	0	4				false
+validate.value.is_charset	0	8				false
+validate.value.is_charset	0	16				false
+validate.value.is_charset	0	32				false
+validate.value.is_charset	0	64				false
+validate.value.is_charset	0	128				false
+validate.value.is_charset	0	256				false
+validate.value.is_charset	0	512				false
+validate.value.is_charset	0	1024				false
+validate.value.matches_mask	0	9				true
+validate.value.matches_mask	0	A				false
+validate.value.matches_mask	0	a				false
+validate.value.matches_mask	0	Z				false
+validate.value.matches_mask	0	N				true
+validate.value.matches_mask	0	K				false
+validate.value.matches_mask	0	*				true
+validate.value.is_charset	5	1				true
+validate.value.is_charset	5	2				false
+validate.value.is_charset	5	4				false
+validate.value.is_charset	5	8				false
+validate.value.is_charset	5	16				false
+validate.value.is_charset	5	32				false
+validate.value.is_charset	5	64				false
+validate.value.is_charset	5	128				false
+validate.value.is_charset	5	256				false
+validate.value.is_charset	5	512				false
+validate.value.is_charset	5	1024				false
+validate.value.matches_mask	5	9				true
+validate.value.matches_mask	5	A				false
+validate.value.matches_mask	5	a				false
+validate.value.matches_mask	5	Z				false
+validate.value.matches_mask	5	N				true
+validate.value.matches_mask	5	K				false
+validate.value.matches_mask	5	*				true
+validate.value.is_charset	9	1				true
+validate.value.is_charset	9	2				false
+validate.value.is_charset	9	4				false
+validate.value.is_charset	9	8				false
+validate.value.is_charset	9	16				false
+validate.value.is_charset	9	32				false
+validate.value.is_charset	9	64				false
+validate.value.is_charset	9	128				false
+validate.value.is_charset	9	256				false
+validate.value.is_charset	9	512				false
+validate.value.is_charset	9	1024				false
+validate.value.matches_mask	9	9				true
+validate.value.matches_mask	9	A				false
+validate.value.matches_mask	9	a				false
+validate.value.matches_mask	9	Z				false
+validate.value.matches_mask	9	N				true
+validate.value.matches_mask	9	K				false
+validate.value.matches_mask	9	*				true
+validate.value.is_charset	:	1				false
+validate.value.is_charset	:	2				false
+validate.value.is_charset	:	4				false
+validate.value.is_charset	:	8				true
+validate.value.is_charset	:	16				false
+validate.value.is_charset	:	32				false
+validate.value.is_charset	:	64				false
+validate.value.is_charset	:	128				false
+validate.value.is_charset	:	256				false
+validate.value.is_charset	:	512				false
+validate.value.is_charset	:	1024				false
+validate.value.matches_mask	:	9				false
+validate.value.matches_mask	:	A				false
+validate.value.matches_mask	:	a				false
+validate.value.matches_mask	:	Z				false
+validate.value.matches_mask	:	N				false
+validate.value.matches_mask	:	K				false
+validate.value.matches_mask	:	*				true
+validate.value.is_charset	@	1				false
+validate.value.is_charset	@	2				false
+validate.value.is_charset	@	4				false
+validate.value.is_charset	@	8				true
+validate.value.is_charset	@	16				false
+validate.value.is_charset	@	32				false
+validate.value.is_charset	@	64				false
+validate.value.is_charset	@	128				false
+validate.value.is_charset	@	256				false
+validate.value.is_charset	@	512				false
+validate.value.is_charset	@	1024				false
+validate.value.matches_mask	@	9				false
+validate.value.matches_mask	@	A				false
+validate.value.matches_mask	@	a				false
+validate.value.matches_mask	@	Z				false
+validate.value.matches_mask	@	N				false
+validate.value.matches_mask	@	K				false
+validate.value.matches_mask	@	*				true
+validate.value.is_charset	A	1				false
+validate.value.is_charset	A	2				true
+validate.value.is_charset	A	4				false
+validate.value.is_charset	A	8				false
+validate.value.is_charset	A	16				false
+validate.value.is_charset	A	32				false
+validate.value.is_charset	A	64				false
+validate.value.is_charset	A	128				false
+validate.value.is_charset	A	256				false
+validate.value.is_charset	A	512				false
+validate.value.is_charset	A	1024				false
+validate.value.matches_mask	A	9				false
+validate.value.matches_mask	A	A				true
+validate.value.matches_mask	A	a				false
+validate.value.matches_mask	A	Z				true
+validate.value.matches_mask	A	N				true
+validate.value.matches_mask	A	K				false
+validate.value.matches_mask	A	*				true
+validate.value.is_charset	M	1				false
+validate.value.is_charset	M	2				true
+validate.value.is_charset	M	4				false
+validate.value.is_charset	M	8				false
+validate.value.is_charset	M	16				false
+validate.value.is_charset	M	32				false
+validate.value.is_charset	M	64				false
+validate.value.is_charset	M	128				false
+validate.value.is_charset	M	256				false
+validate.value.is_charset	M	512				false
+validate.value.is_charset	M	1024				false
+validate.value.matches_mask	M	9				false
+validate.value.matches_mask	M	A				true
+validate.value.matches_mask	M	a				false
+validate.value.matches_mask	M	Z				true
+validate.value.matches_mask	M	N				true
+validate.value.matches_mask	M	K				false
+validate.value.matches_mask	M	*				true
+validate.value.is_charset	Z	1				false
+validate.value.is_charset	Z	2				true
+validate.value.is_charset	Z	4				false
+validate.value.is_charset	Z	8				false
+validate.value.is_charset	Z	16				false
+validate.value.is_charset	Z	32				false
+validate.value.is_charset	Z	64				false
+validate.value.is_charset	Z	128				false
+validate.value.is_charset	Z	256				false
+validate.value.is_charset	Z	512				false
+validate.value.is_charset	Z	1024				false
+validate.value.matches_mask	Z	9				false
+validate.value.matches_mask	Z	A				true
+validate.value.matches_mask	Z	a				false
+validate.value.matches_mask	Z	Z				true
+validate.value.matches_mask	Z	N				true
+validate.value.matches_mask	Z	K				false
+validate.value.matches_mask	Z	*				true
+validate.value.is_charset	[	1				false
+validate.value.is_charset	[	2				false
+validate.value.is_charset	[	4				false
+validate.value.is_charset	[	8				true
+validate.value.is_charset	[	16				false
+validate.value.is_charset	[	32				false
+validate.value.is_charset	[	64				false
+validate.value.is_charset	[	128				false
+validate.value.is_charset	[	256				false
+validate.value.is_charset	[	512				false
+validate.value.is_charset	[	1024				false
+validate.value.matches_mask	[	9				false
+validate.value.matches_mask	[	A				false
+validate.value.matches_mask	[	a				false
+validate.value.matches_mask	[	Z				false
+validate.value.matches_mask	[	N				false
+validate.value.matches_mask	[	K				false
+validate.value.matches_mask	[	*				true
+validate.value.is_charset	`	1				false
+validate.value.is_charset	`	2				false
+validate.value.is_charset	`	4				false
+validate.value.is_charset	`	8				true
+validate.value.is_charset	`	16				false
+validate.value.is_charset	`	32				false
+validate.value.is_charset	`	64				false
+validate.value.is_charset	`	128				false
+validate.value.is_charset	`	256				false
+validate.value.is_charset	`	512				false
+validate.value.is_charset	`	1024				false
+validate.value.matches_mask	`	9				false
+validate.value.matches_mask	`	A				false
+validate.value.matches_mask	`	a				false
+validate.value.matches_mask	`	Z				false
+validate.value.matches_mask	`	N				false
+validate.value.matches_mask	`	K				false
+validate.value.matches_mask	`	*				true
+validate.value.is_charset	a	1				false
+validate.value.is_charset	a	2				false
+validate.value.is_charset	a	4				true
+validate.value.is_charset	a	8				false
+validate.value.is_charset	a	16				false
+validate.value.is_charset	a	32				false
+validate.value.is_charset	a	64				false
+validate.value.is_charset	a	128				false
+validate.value.is_charset	a	256				false
+validate.value.is_charset	a	512				false
+validate.value.is_charset	a	1024				false
+validate.value.matches_mask	a	9				false
+validate.value.matches_mask	a	A				false
+validate.value.matches_mask	a	a				true
+validate.value.matches_mask	a	Z				true
+validate.value.matches_mask	a	N				true
+validate.value.matches_mask	a	K				false
+validate.value.matches_mask	a	*				true
+validate.value.is_charset	m	1				false
+validate.value.is_charset	m	2				false
+validate.value.is_charset	m	4				true
+validate.value.is_charset	m	8				false
+validate.value.is_charset	m	16				false
+validate.value.is_charset	m	32				false
+validate.value.is_charset	m	64				false
+validate.value.is_charset	m	128				false
+validate.value.is_charset	m	256				false
+validate.value.is_charset	m	512				false
+validate.value.is_charset	m	1024				false
+validate.value.matches_mask	m	9				false
+validate.value.matches_mask	m	A				false
+validate.value.matches_mask	m	a				true
+validate.value.matches_mask	m	Z				true
+validate.value.matches_mask	m	N				true
+validate.value.matches_mask	m	K				false
+validate.value.matches_mask	m	*				true
+validate.value.is_charset	z	1				false
+validate.value.is_charset	z	2				false
+validate.value.is_charset	z	4				true
+validate.value.is_charset	z	8				false
+validate.value.is_charset	z	16				false
+validate.value.is_charset	z	32				false
+validate.value.is_charset	z	64				false
+validate.value.is_charset	z	128				false
+validate.value.is_charset	z	256				false
+validate.value.is_charset	z	512				false
+validate.value.is_charset	z	1024				false
+validate.value.matches_mask	z	9				false
+validate.value.matches_mask	z	A				false
+validate.value.matches_mask	z	a				true
+validate.value.matches_mask	z	Z				true
+validate.value.matches_mask	z	N				true
+validate.value.matches_mask	z	K				false
+validate.value.matches_mask	z	*				true
+validate.value.is_charset	{	1				false
+validate.value.is_charset	{	2				false
+validate.value.is_charset	{	4				false
+validate.value.is_charset	{	8				true
+validate.value.is_charset	{	16				false
+validate.value.is_charset	{	32				false
+validate.value.is_charset	{	64				false
+validate.value.is_charset	{	128				false
+validate.value.is_charset	{	256				false
+validate.value.is_charset	{	512				false
+validate.value.is_charset	{	1024				false
+validate.value.matches_mask	{	9				false
+validate.value.matches_mask	{	A				false
+validate.value.matches_mask	{	a				false
+validate.value.matches_mask	{	Z				false
+validate.value.matches_mask	{	N				false
+validate.value.matches_mask	{	K				false
+validate.value.matches_mask	{	*				true
+validate.value.is_charset	~	1				false
+validate.value.is_charset	~	2				false
+validate.value.is_charset	~	4				false
+validate.value.is_charset	~	8				true
+validate.value.is_charset	~	16				false
+validate.value.is_charset	~	32				false
+validate.value.is_charset	~	64				false
+validate.value.is_charset	~	128				false
+validate.value.is_charset	~	256				false
+validate.value.is_charset	~	512				false
+validate.value.is_charset	~	1024				false
+validate.value.matches_mask	~	9				false
+validate.value.matches_mask	~	A				false
+validate.value.matches_mask	~	a				false
+validate.value.matches_mask	~	Z				false
+validate.value.matches_mask	~	N				false
+validate.value.matches_mask	~	K				false
+validate.value.matches_mask	~	*				true
+validate.value.is_charset		1				false
+validate.value.is_charset		2				false
+validate.value.is_charset		4				false
+validate.value.is_charset		8				false
+validate.value.is_charset		16				false
+validate.value.is_charset		32				false
+validate.value.is_charset		64				false
+validate.value.is_charset		128				false
+validate.value.is_charset		256				false
+validate.value.is_charset		512				false
+validate.value.is_charset		1024				false
+validate.value.matches_mask		9				false
+validate.value.matches_mask		A				false
+validate.value.matches_mask		a				false
+validate.value.matches_mask		Z				false
+validate.value.matches_mask		N				false
+validate.value.matches_mask		K				false
+validate.value.matches_mask		*				true
+validate.value.is_charset	ー	1				false
+validate.value.is_charset	ー	2				false
+validate.value.is_charset	ー	4				false
+validate.value.is_charset	ー	8				false
+validate.value.is_charset	ー	16				false
+validate.value.is_charset	ー	32				true
+validate.value.is_charset	ー	64				true
+validate.value.is_charset	ー	128				false
+validate.value.is_charset	ー	256				false
+validate.value.is_charset	ー	512				false
+validate.value.is_charset	ー	1024				false
+validate.value.matches_mask	ー	9				false
+validate.value.matches_mask	ー	A				false
+validate.value.matches_mask	ー	a				false
+validate.value.matches_mask	ー	Z				false
+validate.value.matches_mask	ー	N				false
+validate.value.matches_mask	ー	K				true
+validate.value.matches_mask	ー	*				true
+validate.value.is_charset	ぁ	1				false
+validate.value.is_charset	ぁ	2				false
+validate.value.is_charset	ぁ	4				false
+validate.value.is_charset	ぁ	8				false
+validate.value.is_charset	ぁ	16				false
+validate.value.is_charset	ぁ	32				false
+validate.value.is_charset	ぁ	64				true
+validate.value.is_charset	ぁ	128				false
+validate.value.is_charset	ぁ	256				false
+validate.value.is_charset	ぁ	512				false
+validate.value.is_charset	ぁ	1024				false
+validate.value.matches_mask	ぁ	9				false
+validate.value.matches_mask	ぁ	A				false
+validate.value.matches_mask	ぁ	a				false
+validate.value.matches_mask	ぁ	Z				false
+validate.value.matches_mask	ぁ	N				false
+validate.value.matches_mask	ぁ	K				false
+validate.value.matches_mask	ぁ	*				true
+validate.value.is_charset	ぐ	1				false
+validate.value.is_charset	ぐ	2				false
+validate.value.is_charset	ぐ	4				false
+validate.value.is_charset	ぐ	8				false
+validate.value.is_charset	ぐ	16				false
+validate.value.is_charset	ぐ	32				false
+validate.value.is_charset	ぐ	64				true
+validate.value.is_charset	ぐ	128				false
+validate.value.is_charset	ぐ	256				false
+validate.value.is_charset	ぐ	512				false
+validate.value.is_charset	ぐ	1024				false
+validate.value.matches_mask	ぐ	9				false
+validate.value.matches_mask	ぐ	A				false
+validate.value.matches_mask	ぐ	a				false
+validate.value.matches_mask	ぐ	Z				false
+validate.value.matches_mask	ぐ	N				false
+validate.value.matches_mask	ぐ	K				false
+validate.value.matches_mask	ぐ	*				true
+validate.value.is_charset	゙	1				false
+validate.value.is_charset	゙	2				false
+validate.value.is_charset	゙	4				false
+validate.value.is_charset	゙	8				false
+validate.value.is_charset	゙	16				false
+validate.value.is_charset	゙	32				false
+validate.value.is_charset	゙	64				false
+validate.value.is_charset	゙	128				false
+validate.value.is_charset	゙	256				false
+validate.value.is_charset	゙	512				false
+validate.value.is_charset	゙	1024				false
+validate.value.matches_mask	゙	9				false
+validate.value.matches_mask	゙	A				false
+validate.value.matches_mask	゙	a				false
+validate.value.matches_mask	゙	Z				false
+validate.value.matches_mask	゙	N				false
+validate.value.matches_mask	゙	K				false
+validate.value.matches_mask	゙	*				true
+validate.value.is_charset	゚	1				false
+validate.value.is_charset	゚	2				false
+validate.value.is_charset	゚	4				false
+validate.value.is_charset	゚	8				false
+validate.value.is_charset	゚	16				false
+validate.value.is_charset	゚	32				false
+validate.value.is_charset	゚	64				false
+validate.value.is_charset	゚	128				false
+validate.value.is_charset	゚	256				false
+validate.value.is_charset	゚	512				false
+validate.value.is_charset	゚	1024				false
+validate.value.matches_mask	゚	9				false
+validate.value.matches_mask	゚	A				false
+validate.value.matches_mask	゚	a				false
+validate.value.matches_mask	゚	Z				false
+validate.value.matches_mask	゚	N				false
+validate.value.matches_mask	゚	K				false
+validate.value.matches_mask	゚	*				true
+validate.value.is_charset	぀	1				false
+validate.value.is_charset	぀	2				false
+validate.value.is_charset	぀	4				false
+validate.value.is_charset	぀	8				false
+validate.value.is_charset	぀	16				false
+validate.value.is_charset	぀	32				false
+validate.value.is_charset	぀	64				false
+validate.value.is_charset	぀	128				false
+validate.value.is_charset	぀	256				false
+validate.value.is_charset	぀	512				false
+validate.value.is_charset	぀	1024				false
+validate.value.matches_mask	぀	9				false
+validate.value.matches_mask	぀	A				false
+validate.value.matches_mask	぀	a				false
+validate.value.matches_mask	぀	Z				false
+validate.value.matches_mask	぀	N				false
+validate.value.matches_mask	぀	K				false
+validate.value.matches_mask	぀	*				true
+validate.value.is_charset	ゖ	1				false
+validate.value.is_charset	ゖ	2				false
+validate.value.is_charset	ゖ	4				false
+validate.value.is_charset	ゖ	8				false
+validate.value.is_charset	ゖ	16				false
+validate.value.is_charset	ゖ	32				false
+validate.value.is_charset	ゖ	64				true
+validate.value.is_charset	ゖ	128				false
+validate.value.is_charset	ゖ	256				false
+validate.value.is_charset	ゖ	512				false
+validate.value.is_charset	ゖ	1024				false
+validate.value.matches_mask	ゖ	9				false
+validate.value.matches_mask	ゖ	A				false
+validate.value.matches_mask	ゖ	a				false
+validate.value.matches_mask	ゖ	Z				false
+validate.value.matches_mask	ゖ	N				false
+validate.value.matches_mask	ゖ	K				false
+validate.value.matches_mask	ゖ	*				true
+validate.value.is_charset	゗	1				false
+validate.value.is_charset	゗	2				false
+validate.value.is_charset	゗	4				false
+validate.value.is_charset	゗	8				false
+validate.value.is_charset	゗	16				false
+validate.value.is_charset	゗	32				false
+validate.value.is_charset	゗	64				false
+validate.value.is_charset	゗	128				false
+validate.value.is_charset	゗	256				false
+validate.value.is_charset	゗	512				false
+validate.value.is_charset	゗	1024				false
+validate.value.matches_mask	゗	9				false
+validate.value.matches_mask	゗	A				false
+validate.value.matches_mask	゗	a				false
+validate.value.matches_mask	゗	Z				false
+validate.value.matches_mask	゗	N				false
+validate.value.matches_mask	゗	K				false
+validate.value.matches_mask	゗	*				true
+validate.value.is_charset	ゟ	1				false
+validate.value.is_charset	ゟ	2				false
+validate.value.is_charset	ゟ	4				false
+validate.value.is_charset	ゟ	8				false
+validate.value.is_charset	ゟ	16				false
+validate.value.is_charset	ゟ	32				false
+validate.value.is_charset	ゟ	64				false
+validate.value.is_charset	ゟ	128				false
+validate.value.is_charset	ゟ	256				false
+validate.value.is_charset	ゟ	512				false
+validate.value.is_charset	ゟ	1024				false
+validate.value.matches_mask	ゟ	9				false
+validate.value.matches_mask	ゟ	A				false
+validate.value.matches_mask	ゟ	a				false
+validate.value.matches_mask	ゟ	Z				false
+validate.value.matches_mask	ゟ	N				false
+validate.value.matches_mask	ゟ	K				false
+validate.value.matches_mask	ゟ	*				true
+validate.value.is_charset	゠	1				false
+validate.value.is_charset	゠	2				false
+validate.value.is_charset	゠	4				false
+validate.value.is_charset	゠	8				false
+validate.value.is_charset	゠	16				false
+validate.value.is_charset	゠	32				false
+validate.value.is_charset	゠	64				false
+validate.value.is_charset	゠	128				false
+validate.value.is_charset	゠	256				false
+validate.value.is_charset	゠	512				false
+validate.value.is_charset	゠	1024				false
+validate.value.matches_mask	゠	9				false
+validate.value.matches_mask	゠	A				false
+validate.value.matches_mask	゠	a				false
+validate.value.matches_mask	゠	Z				false
+validate.value.matches_mask	゠	N				false
+validate.value.matches_mask	゠	K				false
+validate.value.matches_mask	゠	*				true
+validate.value.is_charset	ァ	1				false
+validate.value.is_charset	ァ	2				false
+validate.value.is_charset	ァ	4				false
+validate.value.is_charset	ァ	8				false
+validate.value.is_charset	ァ	16				false
+validate.value.is_charset	ァ	32				true
+validate.value.is_charset	ァ	64				false
+validate.value.is_charset	ァ	128				false
+validate.value.is_charset	ァ	256				false
+validate.value.is_charset	ァ	512				false
+validate.value.is_charset	ァ	1024				false
+validate.value.matches_mask	ァ	9				false
+validate.value.matches_mask	ァ	A				false
+validate.value.matches_mask	ァ	a				false
+validate.value.matches_mask	ァ	Z				false
+validate.value.matches_mask	ァ	N				false
+validate.value.matches_mask	ァ	K				true
+validate.value.matches_mask	ァ	*				true
+validate.value.matches_mask	ヶ	9				false
+validate.value.matches_mask	ヶ	A				false
+validate.value.matches_mask	ヶ	a				false
+validate.value.matches_mask	ヶ	Z				false
+validate.value.matches_mask	ヶ	N				false
+validate.value.matches_mask	ヶ	K				true
+validate.value.matches_mask	ヶ	*				true
+validate.value.is_charset	ヷ	1				false
+validate.value.is_charset	ヷ	2				false
+validate.value.is_charset	ヷ	4				false
+validate.value.is_charset	ヷ	8				false
+validate.value.is_charset	ヷ	16				false
+validate.value.is_charset	ヷ	32				false
+validate.value.is_charset	ヷ	64				false
+validate.value.is_charset	ヷ	128				false
+validate.value.is_charset	ヷ	256				false
+validate.value.is_charset	ヷ	512				false
+validate.value.is_charset	ヷ	1024				false
+validate.value.matches_mask	ヷ	9				false
+validate.value.matches_mask	ヷ	A				false
+validate.value.matches_mask	ヷ	a				false
+validate.value.matches_mask	ヷ	Z				false
+validate.value.matches_mask	ヷ	N				false
+validate.value.matches_mask	ヷ	K				false
+validate.value.matches_mask	ヷ	*				true
+validate.value.is_charset	・	1				false
+validate.value.is_charset	・	2				false
+validate.value.is_charset	・	4				false
+validate.value.is_charset	・	8				false
+validate.value.is_charset	・	16				false
+validate.value.is_charset	・	32				true
+validate.value.is_charset	・	64				false
+validate.value.is_charset	・	128				false
+validate.value.is_charset	・	256				false
+validate.value.is_charset	・	512				false
+validate.value.is_charset	・	1024				false
+validate.value.matches_mask	・	9				false
+validate.value.matches_mask	・	A				false
+validate.value.matches_mask	・	a				false
+validate.value.matches_mask	・	Z				false
+validate.value.matches_mask	・	N				false
+validate.value.matches_mask	・	K				true
+validate.value.matches_mask	・	*				true
+validate.value.is_charset	ヽ	1				false
+validate.value.is_charset	ヽ	2				false
+validate.value.is_charset	ヽ	4				false
+validate.value.is_charset	ヽ	8				false
+validate.value.is_charset	ヽ	16				false
+validate.value.is_charset	ヽ	32				false
+validate.value.is_charset	ヽ	64				false
+validate.value.is_charset	ヽ	128				false
+validate.value.is_charset	ヽ	256				false
+validate.value.is_charset	ヽ	512				false
+validate.value.is_charset	ヽ	1024				false
+validate.value.matches_mask	ヽ	9				false
+validate.value.matches_mask	ヽ	A				false
+validate.value.matches_mask	ヽ	a				false
+validate.value.matches_mask	ヽ	Z				false
+validate.value.matches_mask	ヽ	N				false
+validate.value.matches_mask	ヽ	K				false
+validate.value.matches_mask	ヽ	*				true
+validate.value.is_charset	｠	1				false
+validate.value.is_charset	｠	2				false
+validate.value.is_charset	｠	4				false
+validate.value.is_charset	｠	8				false
+validate.value.is_charset	｠	16				false
+validate.value.is_charset	｠	32				false
+validate.value.is_charset	｠	64				false
+validate.value.is_charset	｠	128				false
+validate.value.is_charset	｠	256				false
+validate.value.is_charset	｠	512				false
+validate.value.is_charset	｠	1024				false
+validate.value.matches_mask	｠	9				false
+validate.value.matches_mask	｠	A				false
+validate.value.matches_mask	｠	a				false
+validate.value.matches_mask	｠	Z				false
+validate.value.matches_mask	｠	N				false
+validate.value.matches_mask	｠	K				false
+validate.value.matches_mask	｠	*				true
+validate.value.is_charset	｡	1				false
+validate.value.is_charset	｡	2				false
+validate.value.is_charset	｡	4				false
+validate.value.is_charset	｡	8				false
+validate.value.is_charset	｡	16				false
+validate.value.is_charset	｡	32				false
+validate.value.is_charset	｡	64				false
+validate.value.is_charset	｡	128				true
+validate.value.is_charset	｡	256				false
+validate.value.is_charset	｡	512				false
+validate.value.is_charset	｡	1024				false
+validate.value.matches_mask	｡	9				false
+validate.value.matches_mask	｡	A				false
+validate.value.matches_mask	｡	a				false
+validate.value.matches_mask	｡	Z				false
+validate.value.matches_mask	｡	N				false
+validate.value.matches_mask	｡	K				false
+validate.value.matches_mask	｡	*				true
+validate.value.is_charset	ﾟ	1				false
+validate.value.is_charset	ﾟ	2				false
+validate.value.is_charset	ﾟ	4				false
+validate.value.is_charset	ﾟ	8				false
+validate.value.is_charset	ﾟ	16				false
+validate.value.is_charset	ﾟ	32				false
+validate.value.is_charset	ﾟ	64				false
+validate.value.is_charset	ﾟ	128				true
+validate.value.is_charset	ﾟ	256				false
+validate.value.is_charset	ﾟ	512				false
+validate.value.is_charset	ﾟ	1024				false
+validate.value.matches_mask	ﾟ	9				false
+validate.value.matches_mask	ﾟ	A				false
+validate.value.matches_mask	ﾟ	a				false
+validate.value.matches_mask	ﾟ	Z				false
+validate.value.matches_mask	ﾟ	N				false
+validate.value.matches_mask	ﾟ	K				false
+validate.value.matches_mask	ﾟ	*				true
+validate.value.is_charset	ﾠ	1				false
+validate.value.is_charset	ﾠ	2				false
+validate.value.is_charset	ﾠ	4				false
+validate.value.is_charset	ﾠ	8				false
+validate.value.is_charset	ﾠ	16				false
+validate.value.is_charset	ﾠ	32				false
+validate.value.is_charset	ﾠ	64				false
+validate.value.is_charset	ﾠ	128				false
+validate.value.is_charset	ﾠ	256				false
+validate.value.is_charset	ﾠ	512				false
+validate.value.is_charset	ﾠ	1024				false
+validate.value.matches_mask	ﾠ	9				false
+validate.value.matches_mask	ﾠ	A				false
+validate.value.matches_mask	ﾠ	a				false
+validate.value.matches_mask	ﾠ	Z				false
+validate.value.matches_mask	ﾠ	N				false
+validate.value.matches_mask	ﾠ	K				false
+validate.value.matches_mask	ﾠ	*				true
+validate.value.matches_mask	　	9				false
+validate.value.matches_mask	　	A				false
+validate.value.matches_mask	　	a				false
+validate.value.matches_mask	　	Z				false
+validate.value.matches_mask	　	N				false
+validate.value.matches_mask	　	K				false
+validate.value.matches_mask	　	*				true
+validate.value.is_charset	／	1				false
+validate.value.is_charset	／	2				false
+validate.value.is_charset	／	4				false
+validate.value.is_charset	／	8				false
+validate.value.is_charset	／	16				false
+validate.value.is_charset	／	32				false
+validate.value.is_charset	／	64				false
+validate.value.is_charset	／	128				false
+validate.value.is_charset	／	256				false
+validate.value.is_charset	／	512				false
+validate.value.is_charset	／	1024				false
+validate.value.matches_mask	／	9				false
+validate.value.matches_mask	／	A				false
+validate.value.matches_mask	／	a				false
+validate.value.matches_mask	／	Z				false
+validate.value.matches_mask	／	N				false
+validate.value.matches_mask	／	K				false
+validate.value.matches_mask	／	*				true
+validate.value.is_charset	０	1				false
+validate.value.is_charset	０	2				false
+validate.value.is_charset	０	4				false
+validate.value.is_charset	０	8				false
+validate.value.is_charset	０	16				false
+validate.value.is_charset	０	32				false
+validate.value.is_charset	０	64				false
+validate.value.is_charset	０	128				false
+validate.value.is_charset	０	256				false
+validate.value.is_charset	０	512				true
+validate.value.is_charset	０	1024				false
+validate.value.matches_mask	０	9				false
+validate.value.matches_mask	０	A				false
+validate.value.matches_mask	０	a				false
+validate.value.matches_mask	０	Z				false
+validate.value.matches_mask	０	N				false
+validate.value.matches_mask	０	K				false
+validate.value.matches_mask	０	*				true
+validate.value.is_charset	９	1				false
+validate.value.is_charset	９	2				false
+validate.value.is_charset	９	4				false
+validate.value.is_charset	９	8				false
+validate.value.is_charset	９	16				false
+validate.value.is_charset	９	32				false
+validate.value.is_charset	９	64				false
+validate.value.is_charset	９	128				false
+validate.value.is_charset	９	256				false
+validate.value.is_charset	９	512				true
+validate.value.is_charset	９	1024				false
+validate.value.matches_mask	９	9				false
+validate.value.matches_mask	９	A				false
+validate.value.matches_mask	９	a				false
+validate.value.matches_mask	９	Z				false
+validate.value.matches_mask	９	N				false
+validate.value.matches_mask	９	K				false
+validate.value.matches_mask	９	*				true
+validate.value.is_charset	：	1				false
+validate.value.is_charset	：	2				false
+validate.value.is_charset	：	4				false
+validate.value.is_charset	：	8				false
+validate.value.is_charset	：	16				false
+validate.value.is_charset	：	32				false
+validate.value.is_charset	：	64				false
+validate.value.is_charset	：	128				false
+validate.value.is_charset	：	256				false
+validate.value.is_charset	：	512				false
+validate.value.is_charset	：	1024				false
+validate.value.matches_mask	：	9				false
+validate.value.matches_mask	：	A				false
+validate.value.matches_mask	：	a				false
+validate.value.matches_mask	：	Z				false
+validate.value.matches_mask	：	N				false
+validate.value.matches_mask	：	K				false
+validate.value.matches_mask	：	*				true
+validate.value.is_charset	＠	1				false
+validate.value.is_charset	＠	2				false
+validate.value.is_charset	＠	4				false
+validate.value.is_charset	＠	8				false
+validate.value.is_charset	＠	16				false
+validate.value.is_charset	＠	32				false
+validate.value.is_charset	＠	64				false
+validate.value.is_charset	＠	128				false
+validate.value.is_charset	＠	256				false
+validate.value.is_charset	＠	512				false
+validate.value.is_charset	＠	1024				false
+validate.value.matches_mask	＠	9				false
+validate.value.matches_mask	＠	A				false
+validate.value.matches_mask	＠	a				false
+validate.value.matches_mask	＠	Z				false
+validate.value.matches_mask	＠	N				false
+validate.value.matches_mask	＠	K				false
+validate.value.matches_mask	＠	*				true
+validate.value.is_charset	Ａ	1				false
+validate.value.is_charset	Ａ	2				false
+validate.value.is_charset	Ａ	4				false
+validate.value.is_charset	Ａ	8				false
+validate.value.is_charset	Ａ	16				false
+validate.value.is_charset	Ａ	32				false
+validate.value.is_charset	Ａ	64				false
+validate.value.is_charset	Ａ	128				false
+validate.value.is_charset	Ａ	256				false
+validate.value.is_charset	Ａ	512				true
+validate.value.is_charset	Ａ	1024				false
+validate.value.matches_mask	Ａ	9				false
+validate.value.matches_mask	Ａ	A				false
+validate.value.matches_mask	Ａ	a				false
+validate.value.matches_mask	Ａ	Z				false
+validate.value.matches_mask	Ａ	N				false
+validate.value.matches_mask	Ａ	K				false
+validate.value.matches_mask	Ａ	*				true
+validate.value.is_charset	Ｚ	1				false
+validate.value.is_charset	Ｚ	2				false
+validate.value.is_charset	Ｚ	4				false
+validate.value.is_charset	Ｚ	8				false
+validate.value.is_charset	Ｚ	16				false
+validate.value.is_charset	Ｚ	32				false
+validate.value.is_charset	Ｚ	64				false
+validate.value.is_charset	Ｚ	128				false
+validate.value.is_charset	Ｚ	256				false
+validate.value.is_charset	Ｚ	512				true
+validate.value.is_charset	Ｚ	1024				false
+validate.value.matches_mask	Ｚ	9				false
+validate.value.matches_mask	Ｚ	A				false
+validate.value.matches_mask	Ｚ	a				false
+validate.value.matches_mask	Ｚ	Z				false
+validate.value.matches_mask	Ｚ	N				false
+validate.value.matches_mask	Ｚ	K				false
+validate.value.matches_mask	Ｚ	*				true
+validate.value.is_charset	［	1				false
+validate.value.is_charset	［	2				false
+validate.value.is_charset	［	4				false
+validate.value.is_charset	［	8				false
+validate.value.is_charset	［	16				false
+validate.value.is_charset	［	32				false
+validate.value.is_charset	［	64				false
+validate.value.is_charset	［	128				false
+validate.value.is_charset	［	256				false
+validate.value.is_charset	［	512				false
+validate.value.is_charset	［	1024				false
+validate.value.matches_mask	［	9				false
+validate.value.matches_mask	［	A				false
+validate.value.matches_mask	［	a				false
+validate.value.matches_mask	［	Z				false
+validate.value.matches_mask	［	N				false
+validate.value.matches_mask	［	K				false
+validate.value.matches_mask	［	*				true
+validate.value.is_charset	｀	1				false
+validate.value.is_charset	｀	2				false
+validate.value.is_charset	｀	4				false
+validate.value.is_charset	｀	8				false
+validate.value.is_charset	｀	16				false
+validate.value.is_charset	｀	32				false
+validate.value.is_charset	｀	64				false
+validate.value.is_charset	｀	128				false
+validate.value.is_charset	｀	256				false
+validate.value.is_charset	｀	512				false
+validate.value.is_charset	｀	1024				false
+validate.value.matches_mask	｀	9				false
+validate.value.matches_mask	｀	A				false
+validate.value.matches_mask	｀	a				false
+validate.value.matches_mask	｀	Z				false
+validate.value.matches_mask	｀	N				false
+validate.value.matches_mask	｀	K				false
+validate.value.matches_mask	｀	*				true
+validate.value.matches_mask	ａ	9				false
+validate.value.matches_mask	ａ	A				false
+validate.value.matches_mask	ａ	a				false
+validate.value.matches_mask	ａ	Z				false
+validate.value.matches_mask	ａ	N				false
+validate.value.matches_mask	ａ	K				false
+validate.value.matches_mask	ａ	*				true
+validate.value.is_charset	ｚ	1				false
+validate.value.is_charset	ｚ	2				false
+validate.value.is_charset	ｚ	4				false
+validate.value.is_charset	ｚ	8				false
+validate.value.is_charset	ｚ	16				false
+validate.value.is_charset	ｚ	32				false
+validate.value.is_charset	ｚ	64				false
+validate.value.is_charset	ｚ	128				false
+validate.value.is_charset	ｚ	256				false
+validate.value.is_charset	ｚ	512				true
+validate.value.is_charset	ｚ	1024				false
+validate.value.matches_mask	ｚ	9				false
+validate.value.matches_mask	ｚ	A				false
+validate.value.matches_mask	ｚ	a				false
+validate.value.matches_mask	ｚ	Z				false
+validate.value.matches_mask	ｚ	N				false
+validate.value.matches_mask	ｚ	K				false
+validate.value.matches_mask	ｚ	*				true
+validate.value.is_charset	｛	1				false
+validate.value.is_charset	｛	2				false
+validate.value.is_charset	｛	4				false
+validate.value.is_charset	｛	8				false
+validate.value.is_charset	｛	16				false
+validate.value.is_charset	｛	32				false
+validate.value.is_charset	｛	64				false
+validate.value.is_charset	｛	128				false
+validate.value.is_charset	｛	256				false
+validate.value.is_charset	｛	512				false
+validate.value.is_charset	｛	1024				false
+validate.value.matches_mask	｛	9				false
+validate.value.matches_mask	｛	A				false
+validate.value.matches_mask	｛	a				false
+validate.value.matches_mask	｛	Z				false
+validate.value.matches_mask	｛	N				false
+validate.value.matches_mask	｛	K				false
+validate.value.matches_mask	｛	*				true
+validate.value.is_charset	㏿	1				false
+validate.value.is_charset	㏿	2				false
+validate.value.is_charset	㏿	4				false
+validate.value.is_charset	㏿	8				false
+validate.value.is_charset	㏿	16				false
+validate.value.is_charset	㏿	32				false
+validate.value.is_charset	㏿	64				false
+validate.value.is_charset	㏿	128				false
+validate.value.is_charset	㏿	256				false
+validate.value.is_charset	㏿	512				false
+validate.value.is_charset	㏿	1024				false
+validate.value.matches_mask	㏿	9				false
+validate.value.matches_mask	㏿	A				false
+validate.value.matches_mask	㏿	a				false
+validate.value.matches_mask	㏿	Z				false
+validate.value.matches_mask	㏿	N				false
+validate.value.matches_mask	㏿	K				false
+validate.value.matches_mask	㏿	*				true
+validate.value.is_charset	㐀	1				false
+validate.value.is_charset	㐀	2				false
+validate.value.is_charset	㐀	4				false
+validate.value.is_charset	㐀	8				false
+validate.value.is_charset	㐀	16				false
+validate.value.is_charset	㐀	32				false
+validate.value.is_charset	㐀	64				false
+validate.value.is_charset	㐀	128				false
+validate.value.is_charset	㐀	256				false
+validate.value.is_charset	㐀	512				false
+validate.value.is_charset	㐀	1024				true
+validate.value.matches_mask	㐀	9				false
+validate.value.matches_mask	㐀	A				false
+validate.value.matches_mask	㐀	a				false
+validate.value.matches_mask	㐀	Z				false
+validate.value.matches_mask	㐀	N				false
+validate.value.matches_mask	㐀	K				false
+validate.value.matches_mask	㐀	*				true
+validate.value.is_charset	䶿	1				false
+validate.value.is_charset	䶿	2				false
+validate.value.is_charset	䶿	4				false
+validate.value.is_charset	䶿	8				false
+validate.value.is_charset	䶿	16				false
+validate.value.is_charset	䶿	32				false
+validate.value.is_charset	䶿	64				false
+validate.value.is_charset	䶿	128				false
+validate.value.is_charset	䶿	256				false
+validate.value.is_charset	䶿	512				false
+validate.value.is_charset	䶿	1024				true
+validate.value.matches_mask	䶿	9				false
+validate.value.matches_mask	䶿	A				false
+validate.value.matches_mask	䶿	a				false
+validate.value.matches_mask	䶿	Z				false
+validate.value.matches_mask	䶿	N				false
+validate.value.matches_mask	䶿	K				false
+validate.value.matches_mask	䶿	*				true
+validate.value.is_charset	䷀	1				false
+validate.value.is_charset	䷀	2				false
+validate.value.is_charset	䷀	4				false
+validate.value.is_charset	䷀	8				false
+validate.value.is_charset	䷀	16				false
+validate.value.is_charset	䷀	32				false
+validate.value.is_charset	䷀	64				false
+validate.value.is_charset	䷀	128				false
+validate.value.is_charset	䷀	256				false
+validate.value.is_charset	䷀	512				false
+validate.value.is_charset	䷀	1024				false
+validate.value.matches_mask	䷀	9				false
+validate.value.matches_mask	䷀	A				false
+validate.value.matches_mask	䷀	a				false
+validate.value.matches_mask	䷀	Z				false
+validate.value.matches_mask	䷀	N				false
+validate.value.matches_mask	䷀	K				false
+validate.value.matches_mask	䷀	*				true
+validate.value.is_charset	䷿	1				false
+validate.value.is_charset	䷿	2				false
+validate.value.is_charset	䷿	4				false
+validate.value.is_charset	䷿	8				false
+validate.value.is_charset	䷿	16				false
+validate.value.is_charset	䷿	32				false
+validate.value.is_charset	䷿	64				false
+validate.value.is_charset	䷿	128				false
+validate.value.is_charset	䷿	256				false
+validate.value.is_charset	䷿	512				false
+validate.value.is_charset	䷿	1024				false
+validate.value.matches_mask	䷿	9				false
+validate.value.matches_mask	䷿	A				false
+validate.value.matches_mask	䷿	a				false
+validate.value.matches_mask	䷿	Z				false
+validate.value.matches_mask	䷿	N				false
+validate.value.matches_mask	䷿	K				false
+validate.value.matches_mask	䷿	*				true
+validate.value.is_charset	一	1				false
+validate.value.is_charset	一	2				false
+validate.value.is_charset	一	4				false
+validate.value.is_charset	一	8				false
+validate.value.is_charset	一	16				false
+validate.value.is_charset	一	32				false
+validate.value.is_charset	一	64				false
+validate.value.is_charset	一	128				false
+validate.value.is_charset	一	256				false
+validate.value.is_charset	一	512				false
+validate.value.is_charset	一	1024				true
+validate.value.matches_mask	一	9				false
+validate.value.matches_mask	一	A				false
+validate.value.matches_mask	一	a				false
+validate.value.matches_mask	一	Z				false
+validate.value.matches_mask	一	N				false
+validate.value.matches_mask	一	K				false
+validate.value.matches_mask	一	*				true
+validate.value.is_charset	鿿	1				false
+validate.value.is_charset	鿿	2				false
+validate.value.is_charset	鿿	4				false
+validate.value.is_charset	鿿	8				false
+validate.value.is_charset	鿿	16				false
+validate.value.is_charset	鿿	32				false
+validate.value.is_charset	鿿	64				false
+validate.value.is_charset	鿿	128				false
+validate.value.is_charset	鿿	256				false
+validate.value.is_charset	鿿	512				false
+validate.value.is_charset	鿿	1024				true
+validate.value.matches_mask	鿿	9				false
+validate.value.matches_mask	鿿	A				false
+validate.value.matches_mask	鿿	a				false
+validate.value.matches_mask	鿿	Z				false
+validate.value.matches_mask	鿿	N				false
+validate.value.matches_mask	鿿	K				false
+validate.value.matches_mask	鿿	*				true
+validate.value.is_charset	ꀀ	1				false
+validate.value.is_charset	ꀀ	2				false
+validate.value.is_charset	ꀀ	4				false
+validate.value.is_charset	ꀀ	8				false
+validate.value.is_charset	ꀀ	16				false
+validate.value.is_charset	ꀀ	32				false
+validate.value.is_charset	ꀀ	64				false
+validate.value.is_charset	ꀀ	128				false
+validate.value.is_charset	ꀀ	256				false
+validate.value.is_charset	ꀀ	512				false
+validate.value.is_charset	ꀀ	1024				false
+validate.value.matches_mask	ꀀ	9				false
+validate.value.matches_mask	ꀀ	A				false
+validate.value.matches_mask	ꀀ	a				false
+validate.value.matches_mask	ꀀ	Z				false
+validate.value.matches_mask	ꀀ	N				false
+validate.value.matches_mask	ꀀ	K				false
+validate.value.matches_mask	ꀀ	*				true
+validate.value.is_charset	〄	1				false
+validate.value.is_charset	〄	2				false
+validate.value.is_charset	〄	4				false
+validate.value.is_charset	〄	8				false
+validate.value.is_charset	〄	16				false
+validate.value.is_charset	〄	32				false
+validate.value.is_charset	〄	64				false
+validate.value.is_charset	〄	128				false
+validate.value.is_charset	〄	256				false
+validate.value.is_charset	〄	512				false
+validate.value.is_charset	〄	1024				false
+validate.value.matches_mask	〄	9				false
+validate.value.matches_mask	〄	A				false
+validate.value.matches_mask	〄	a				false
+validate.value.matches_mask	〄	Z				false
+validate.value.matches_mask	〄	N				false
+validate.value.matches_mask	〄	K				false
+validate.value.matches_mask	〄	*				true
+validate.value.is_charset	々	1				false
+validate.value.is_charset	々	2				false
+validate.value.is_charset	々	4				false
+validate.value.is_charset	々	8				false
+validate.value.is_charset	々	16				false
+validate.value.is_charset	々	32				false
+validate.value.is_charset	々	64				false
+validate.value.is_charset	々	128				false
+validate.value.is_charset	々	256				false
+validate.value.is_charset	々	512				false
+validate.value.is_charset	々	1024				true
+validate.value.matches_mask	々	9				false
+validate.value.matches_mask	々	A				false
+validate.value.matches_mask	々	a				false
+validate.value.matches_mask	々	Z				false
+validate.value.matches_mask	々	N				false
+validate.value.matches_mask	々	K				false
+validate.value.matches_mask	々	*				true
+validate.value.is_charset	〆	1				false
+validate.value.is_charset	〆	2				false
+validate.value.is_charset	〆	4				false
+validate.value.is_charset	〆	8				false
+validate.value.is_charset	〆	16				false
+validate.value.is_charset	〆	32				false
+validate.value.is_charset	〆	64				false
+validate.value.is_charset	〆	128				false
+validate.value.is_charset	〆	256				false
+validate.value.is_charset	〆	512				false
+validate.value.is_charset	〆	1024				true
+validate.value.matches_mask	〆	9				false
+validate.value.matches_mask	〆	A				false
+validate.value.matches_mask	〆	a				false
+validate.value.matches_mask	〆	Z				false
+validate.value.matches_mask	〆	N				false
+validate.value.matches_mask	〆	K				false
+validate.value.matches_mask	〆	*				true
+validate.value.is_charset	〇	1				false
+validate.value.is_charset	〇	2				false
+validate.value.is_charset	〇	4				false
+validate.value.is_charset	〇	8				false
+validate.value.is_charset	〇	16				false
+validate.value.is_charset	〇	32				false
+validate.value.is_charset	〇	64				false
+validate.value.is_charset	〇	128				false
+validate.value.is_charset	〇	256				false
+validate.value.is_charset	〇	512				false
+validate.value.is_charset	〇	1024				false
+validate.value.matches_mask	〇	9				false
+validate.value.matches_mask	〇	A				false
+validate.value.matches_mask	〇	a				false
+validate.value.matches_mask	〇	Z				false
+validate.value.matches_mask	〇	N				false
+validate.value.matches_mask	〇	K				false
+validate.value.matches_mask	〇	*				true
+validate.value.is_date	ab26-12-10	1				false
+validate.value.is_date	ab26-12-10	0				false
+validate.value.is_date	2026-1b-10	1				false
+validate.value.is_date	2026-1b-10	0				false
+validate.value.is_date	2026-12-1x	1				false
+validate.value.is_date	2026-12-1x	0				false
+validate.value.is_date	202a-12-10	1				false
+validate.value.is_date	202a-12-10	0				false
+validate.value.is_date	2026/1b/10	1				false
+validate.value.is_date	2026/1b/10	0				false
+validate.value.is_date	2026/12/1x	1				false
+validate.value.is_date	2026/12/1x	0				false
+validate.value.is_date	ab260101	1				false
+validate.value.is_date	ab260101	0				false
+validate.value.is_date	2026ab01	1				false
+validate.value.is_date	2026ab01	0				false
+validate.value.is_date	202601ab	1				false
+validate.value.is_date	202601ab	0				false
+validate.value.is_date	2026-12/10	1				false
+validate.value.is_date	2026-12/10	0				false
+validate.value.is_date	2026/12-10	1				false
+validate.value.is_date	2026/12-10	0				false
+validate.value.is_time	12:3a	0				false
+validate.value.is_time	12:3a	1				false
+validate.value.is_time	12:3a	2				false
+validate.value.is_time	1a:30	0				false
+validate.value.is_time	1a:30	1				false
+validate.value.is_time	1a:30	2				false
+validate.value.is_time	12:30:5a	0				false
+validate.value.is_time	12:30:5a	1				false
+validate.value.is_time	12:30:5a	2				false
+validate.value.is_time	12:3a:00	0				false
+validate.value.is_time	12:3a:00	1				false
+validate.value.is_time	12:3a:00	2				false
+validate.value.is_time	1a:30:00	0				false
+validate.value.is_time	1a:30:00	1				false
+validate.value.is_time	1a:30:00	2				false
+validate.value.is_time	12:30-56	0				false
+validate.value.is_time	12:30-56	1				false
+validate.value.is_time	12:30-56	2				false
+validate.value.is_time	12-30:56	0				false
+validate.value.is_time	12-30:56	1				false
+validate.value.is_time	12-30:56	2				false
+validate.value.is_time	12:30:56	0				false
+validate.value.is_time	12:30:56	1				false
+validate.value.is_time	12:30:56	2				true
+validate.value.is_time	12:30:60	0				false
+validate.value.is_time	12:30:60	1				false
+validate.value.is_time	12:30:60	2				false
+validate.value.is_time	1:30	0				false
+validate.value.is_time	1:30	1				false
+validate.value.is_time	1:30	2				false
+validate.value.is_time	123:00	0				false
+validate.value.is_time	123:00	1				false
+validate.value.is_time	123:00	2				false
+validate.value.is_year_month	2026-1a					false
+validate.value.is_year_month	202a-12					false
+validate.value.is_year_month	0000-12					false
+validate.value.is_year_month	2026/12					false
+validate.value.is_postal	123-456a	0				false
+validate.value.is_postal	123-456a	1				false
+validate.value.is_postal	12a-4567	0				false
+validate.value.is_postal	12a-4567	1				false
+validate.value.is_postal	123456a	0				false
+validate.value.is_postal	123456a	1				false
+validate.value.is_postal	12345678	0				false
+validate.value.is_postal	12345678	1				false
+validate.value.is_postal	123_4567	0				false
+validate.value.is_postal	123_4567	1				false
+validate.value.is_email	a1@example.com	0				true
+validate.value.is_email	a1@example.com	1				true
+validate.value.is_email	1@example.com	0				true
+validate.value.is_email	1@example.com	1				true
+validate.value.is_email	a1b2@example.com	0				true
+validate.value.is_email	a1b2@example.com	1				true
+validate.value.is_email	a@ex-ample.com	0				true
+validate.value.is_email	a@ex-ample.com	1				true
+validate.value.is_email	a@ex--ample.com	0				true
+validate.value.is_email	a@ex--ample.com	1				true
+validate.value.is_email	a@-example.com	0				false
+validate.value.is_email	a@-example.com	1				false
+validate.value.is_email	a@example-.com	0				false
+validate.value.is_email	a@example-.com	1				false
+validate.value.is_email	a@e-x.c-o	0				true
+validate.value.is_email	a@e-x.c-o	1				true
+validate.value.is_email	a@1.2.3	0				false
+validate.value.is_email	a@1.2.3	1				false
+validate.value.is_email	a@a.1b	0				true
+validate.value.is_email	a@a.1b	1				true
+validate.value.is_email	a@a.b1	0				true
+validate.value.is_email	a@a.b1	1				true
+validate.value.is_email	a!#$%&'*+/=?^_`{|}~.-b@example.com	0				true
+validate.value.is_email	a!#$%&'*+/=?^_`{|}~.-b@example.com	1				true
+validate.value.is_email	a@exa_mple.com	0				false
+validate.value.is_email	a@exa_mple.com	1				false
+validate.value.is_email	a@exa mple.com	0				false
+validate.value.is_email	a@exa mple.com	1				false
+validate.value.is_email	a@exa+mple.com	0				false
+validate.value.is_email	a@exa+mple.com	1				false
+validate.value.is_email	a@exa=mple.com	0				false
+validate.value.is_email	a@exa=mple.com	1				false
+validate.value.is_email	a@exam@ple.com	0				false
+validate.value.is_email	a@exam@ple.com	1				false
+validate.value.is_email	a@exam.ple.com	0				true
+validate.value.is_email	a@exam.ple.com	1				true
+validate.value.is_email	a..b@example.com	0				false
+validate.value.is_email	a..b@example.com	1				true
+validate.value.is_email	.a@example.com	0				false
+validate.value.is_email	.a@example.com	1				true
+validate.value.is_email	a.@example.com	0				false
+validate.value.is_email	a.@example.com	1				true

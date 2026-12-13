@@ -1,0 +1,321 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit C# 版の実行役（取り決め: docs/runner-protocol.md）。
+    ../src にあるモジュールだけを参照・コンパイルする（組み立てで一部だけ書き出したフォルダでも動く）。
+    モジュールの関数は Modules/*.cs にあり、HAS_<モジュール> が定義されたときだけ有効になる。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>HikariKit.Runner</AssemblyName>
+    <RootNamespace>HikariKitRunner</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;Dispatch.cs;Values.cs;ListArgs.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Dates/HikariKit.Dates.csproj')">
+    <Compile Include="Modules/DatesFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Dates/HikariKit.Dates.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Text/HikariKit.Text.csproj')">
+    <Compile Include="Modules/TextFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Text/HikariKit.Text.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Number/HikariKit.Number.csproj')">
+    <Compile Include="Modules/NumberFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Number/HikariKit.Number.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Money/HikariKit.Money.csproj')">
+    <Compile Include="Modules/MoneyFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Money/HikariKit.Money.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.File/HikariKit.File.csproj')">
+    <Compile Include="Modules/FileFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.File/HikariKit.File.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Tax/HikariKit.Tax.csproj')">
+    <Compile Include="Modules/TaxFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Tax/HikariKit.Tax.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Law/HikariKit.Law.csproj')">
+    <Compile Include="Modules/LawFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Law/HikariKit.Law.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Medical/HikariKit.Medical.csproj')">
+    <Compile Include="Modules/MedicalFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Medical/HikariKit.Medical.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Finance/HikariKit.Finance.csproj')">
+    <Compile Include="Modules/FinanceFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Finance/HikariKit.Finance.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Nayose/HikariKit.Nayose.csproj')">
+    <Compile Include="Modules/NayoseFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Nayose/HikariKit.Nayose.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Tsugo/HikariKit.Tsugo.csproj')">
+    <Compile Include="Modules/TsugoFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Tsugo/HikariKit.Tsugo.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Shokomi/HikariKit.Shokomi.csproj')">
+    <Compile Include="Modules/ShokomiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Shokomi/HikariKit.Shokomi.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Doitsu/HikariKit.Doitsu.csproj')">
+    <Compile Include="Modules/DoitsuFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Doitsu/HikariKit.Doitsu.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.DatesCalc/HikariKit.DatesCalc.csproj')">
+    <Compile Include="Modules/DatesCalcFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.DatesCalc/HikariKit.DatesCalc.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.DatesText/HikariKit.DatesText.csproj')">
+    <Compile Include="Modules/DatesTextFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.DatesText/HikariKit.DatesText.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.DatesCalendar/HikariKit.DatesCalendar.csproj')">
+    <Compile Include="Modules/DatesCalendarFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.DatesCalendar/HikariKit.DatesCalendar.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Koyomi/HikariKit.Koyomi.csproj')">
+    <Compile Include="Modules/KoyomiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Koyomi/HikariKit.Koyomi.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Stats/HikariKit.Stats.csproj')">
+    <Compile Include="Modules/StatsFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Stats/HikariKit.Stats.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Ranking/HikariKit.Ranking.csproj')">
+    <Compile Include="Modules/RankingFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Ranking/HikariKit.Ranking.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Aggregate/HikariKit.Aggregate.csproj')">
+    <Compile Include="Modules/AggregateFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Aggregate/HikariKit.Aggregate.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Ratio/HikariKit.Ratio.csproj')">
+    <Compile Include="Modules/RatioFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Ratio/HikariKit.Ratio.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Tree/HikariKit.Tree.csproj')">
+    <Compile Include="Modules/TreeFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Tree/HikariKit.Tree.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Bom/HikariKit.Bom.csproj')">
+    <Compile Include="Modules/BomFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Bom/HikariKit.Bom.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Hiercode/HikariKit.Hiercode.csproj')">
+    <Compile Include="Modules/HiercodeFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Hiercode/HikariKit.Hiercode.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Report/HikariKit.Report.csproj')">
+    <Compile Include="Modules/ReportFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Report/HikariKit.Report.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.KoumuinKyuyo/HikariKit.KoumuinKyuyo.csproj')">
+    <Compile Include="Modules/KoumuinKyuyoFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.KoumuinKyuyo/HikariKit.KoumuinKyuyo.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.KoumuinTeate/HikariKit.KoumuinTeate.csproj')">
+    <Compile Include="Modules/KoumuinTeateFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.KoumuinTeate/HikariKit.KoumuinTeate.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.KimatsuKinben/HikariKit.KimatsuKinben.csproj')">
+    <Compile Include="Modules/KimatsuKinbenFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.KimatsuKinben/HikariKit.KimatsuKinben.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Kyousai/HikariKit.Kyousai.csproj')">
+    <Compile Include="Modules/KyousaiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Kyousai/HikariKit.Kyousai.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.TaishokuTeate/HikariKit.TaishokuTeate.csproj')">
+    <Compile Include="Modules/TaishokuTeateFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.TaishokuTeate/HikariKit.TaishokuTeate.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Tokubetsushoku/HikariKit.Tokubetsushoku.csproj')">
+    <Compile Include="Modules/TokubetsushokuFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Tokubetsushoku/HikariKit.Tokubetsushoku.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Shaho/HikariKit.Shaho.csproj')">
+    <Compile Include="Modules/ShahoFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Shaho/HikariKit.Shaho.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Zaiko/HikariKit.Zaiko.csproj')">
+    <Compile Include="Modules/ZaikoFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Zaiko/HikariKit.Zaiko.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Kessai/HikariKit.Kessai.csproj')">
+    <Compile Include="Modules/KessaiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Kessai/HikariKit.Kessai.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Tsuhan/HikariKit.Tsuhan.csproj')">
+    <Compile Include="Modules/TsuhanFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Tsuhan/HikariKit.Tsuhan.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Yoyaku/HikariKit.Yoyaku.csproj')">
+    <Compile Include="Modules/YoyakuFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Yoyaku/HikariKit.Yoyaku.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Compound/HikariKit.Compound.csproj')">
+    <Compile Include="Modules/CompoundFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Compound/HikariKit.Compound.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Time/HikariKit.Time.csproj')">
+    <Compile Include="Modules/TimeFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Time/HikariKit.Time.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Kintai/HikariKit.Kintai.csproj')">
+    <Compile Include="Modules/KintaiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Kintai/HikariKit.Kintai.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.DatesTerms/HikariKit.DatesTerms.csproj')">
+    <Compile Include="Modules/DatesTermsFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.DatesTerms/HikariKit.DatesTerms.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Encoding/HikariKit.Encoding.csproj')">
+    <Compile Include="Modules/EncodingFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Encoding/HikariKit.Encoding.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.TextCheck/HikariKit.TextCheck.csproj')">
+    <Compile Include="Modules/TextCheckFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.TextCheck/HikariKit.TextCheck.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Fixed/HikariKit.Fixed.csproj')">
+    <Compile Include="Modules/FixedFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Fixed/HikariKit.Fixed.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Csv/HikariKit.Csv.csproj')">
+    <Compile Include="Modules/CsvFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Csv/HikariKit.Csv.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Numtext/HikariKit.Numtext.csproj')">
+    <Compile Include="Modules/NumtextFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Numtext/HikariKit.Numtext.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Allocate/HikariKit.Allocate.csproj')">
+    <Compile Include="Modules/AllocateFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Allocate/HikariKit.Allocate.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Kinshu/HikariKit.Kinshu.csproj')">
+    <Compile Include="Modules/KinshuFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Kinshu/HikariKit.Kinshu.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.DecimalFormat/HikariKit.DecimalFormat.csproj')">
+    <Compile Include="Modules/DecimalFormatFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.DecimalFormat/HikariKit.DecimalFormat.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Units/HikariKit.Units.csproj')">
+    <Compile Include="Modules/UnitsFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Units/HikariKit.Units.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Migrate/HikariKit.Migrate.csproj')">
+    <Compile Include="Modules/MigrateFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Migrate/HikariKit.Migrate.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Codemap/HikariKit.Codemap.csproj')">
+    <Compile Include="Modules/CodemapFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Codemap/HikariKit.Codemap.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.ReconcileTotals/HikariKit.ReconcileTotals.csproj')">
+    <Compile Include="Modules/ReconcileTotalsFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.ReconcileTotals/HikariKit.ReconcileTotals.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Delta/HikariKit.Delta.csproj')">
+    <Compile Include="Modules/DeltaFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Delta/HikariKit.Delta.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Validate/HikariKit.Validate.csproj')">
+    <Compile Include="Modules/ValidateFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Validate/HikariKit.Validate.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Chihouzei/HikariKit.Chihouzei.csproj')">
+    <Compile Include="Modules/ChihouzeiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Chihouzei/HikariKit.Chihouzei.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Kokuho/HikariKit.Kokuho.csproj')">
+    <Compile Include="Modules/KokuhoFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Kokuho/HikariKit.Kokuho.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Fukushi/HikariKit.Fukushi.csproj')">
+    <Compile Include="Modules/FukushiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Fukushi/HikariKit.Fukushi.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Gyousei/HikariKit.Gyousei.csproj')">
+    <Compile Include="Modules/GyouseiFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Gyousei/HikariKit.Gyousei.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('../src/HikariKit.Shuunou/HikariKit.Shuunou.csproj')">
+    <Compile Include="Modules/ShuunouFuncs.cs" />
+    <ProjectReference Include="../src/HikariKit.Shuunou/HikariKit.Shuunou.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants Condition="Exists('../src/HikariKit.Dates/HikariKit.Dates.csproj')">$(DefineConstants);HAS_DATES</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Text/HikariKit.Text.csproj')">$(DefineConstants);HAS_TEXT</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Number/HikariKit.Number.csproj')">$(DefineConstants);HAS_NUMBER</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Money/HikariKit.Money.csproj')">$(DefineConstants);HAS_MONEY</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.File/HikariKit.File.csproj')">$(DefineConstants);HAS_FILE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Tax/HikariKit.Tax.csproj')">$(DefineConstants);HAS_TAX</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Law/HikariKit.Law.csproj')">$(DefineConstants);HAS_LAW</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Medical/HikariKit.Medical.csproj')">$(DefineConstants);HAS_MEDICAL</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Finance/HikariKit.Finance.csproj')">$(DefineConstants);HAS_FINANCE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Nayose/HikariKit.Nayose.csproj')">$(DefineConstants);HAS_NAYOSE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Tsugo/HikariKit.Tsugo.csproj')">$(DefineConstants);HAS_TSUGO</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Shokomi/HikariKit.Shokomi.csproj')">$(DefineConstants);HAS_SHOKOMI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Doitsu/HikariKit.Doitsu.csproj')">$(DefineConstants);HAS_DOITSU</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.DatesCalc/HikariKit.DatesCalc.csproj')">$(DefineConstants);HAS_DATESCALC</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.DatesText/HikariKit.DatesText.csproj')">$(DefineConstants);HAS_DATESTEXT</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.DatesCalendar/HikariKit.DatesCalendar.csproj')">$(DefineConstants);HAS_DATESCALENDAR</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Koyomi/HikariKit.Koyomi.csproj')">$(DefineConstants);HAS_KOYOMI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Stats/HikariKit.Stats.csproj')">$(DefineConstants);HAS_STATS</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Ranking/HikariKit.Ranking.csproj')">$(DefineConstants);HAS_RANKING</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Aggregate/HikariKit.Aggregate.csproj')">$(DefineConstants);HAS_AGGREGATE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Ratio/HikariKit.Ratio.csproj')">$(DefineConstants);HAS_RATIO</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Tree/HikariKit.Tree.csproj')">$(DefineConstants);HAS_TREE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Bom/HikariKit.Bom.csproj')">$(DefineConstants);HAS_BOM</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Hiercode/HikariKit.Hiercode.csproj')">$(DefineConstants);HAS_HIERCODE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Report/HikariKit.Report.csproj')">$(DefineConstants);HAS_REPORT</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.KoumuinKyuyo/HikariKit.KoumuinKyuyo.csproj')">$(DefineConstants);HAS_KOUMUINKYUYO</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.KoumuinTeate/HikariKit.KoumuinTeate.csproj')">$(DefineConstants);HAS_KOUMUINTEATE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.KimatsuKinben/HikariKit.KimatsuKinben.csproj')">$(DefineConstants);HAS_KIMATSUKINBEN</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Kyousai/HikariKit.Kyousai.csproj')">$(DefineConstants);HAS_KYOUSAI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.TaishokuTeate/HikariKit.TaishokuTeate.csproj')">$(DefineConstants);HAS_TAISHOKUTEATE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Tokubetsushoku/HikariKit.Tokubetsushoku.csproj')">$(DefineConstants);HAS_TOKUBETSUSHOKU</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Shaho/HikariKit.Shaho.csproj')">$(DefineConstants);HAS_SHAHO</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Zaiko/HikariKit.Zaiko.csproj')">$(DefineConstants);HAS_ZAIKO</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Kessai/HikariKit.Kessai.csproj')">$(DefineConstants);HAS_KESSAI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Tsuhan/HikariKit.Tsuhan.csproj')">$(DefineConstants);HAS_TSUHAN</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Yoyaku/HikariKit.Yoyaku.csproj')">$(DefineConstants);HAS_YOYAKU</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Compound/HikariKit.Compound.csproj')">$(DefineConstants);HAS_COMPOUND</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Time/HikariKit.Time.csproj')">$(DefineConstants);HAS_TIME</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Kintai/HikariKit.Kintai.csproj')">$(DefineConstants);HAS_KINTAI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.DatesTerms/HikariKit.DatesTerms.csproj')">$(DefineConstants);HAS_DATESTERMS</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Encoding/HikariKit.Encoding.csproj')">$(DefineConstants);HAS_ENCODING</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.TextCheck/HikariKit.TextCheck.csproj')">$(DefineConstants);HAS_TEXTCHECK</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Fixed/HikariKit.Fixed.csproj')">$(DefineConstants);HAS_FIXED</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Csv/HikariKit.Csv.csproj')">$(DefineConstants);HAS_CSV</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Numtext/HikariKit.Numtext.csproj')">$(DefineConstants);HAS_NUMTEXT</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Allocate/HikariKit.Allocate.csproj')">$(DefineConstants);HAS_ALLOCATE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Kinshu/HikariKit.Kinshu.csproj')">$(DefineConstants);HAS_KINSHU</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.DecimalFormat/HikariKit.DecimalFormat.csproj')">$(DefineConstants);HAS_DECIMALFORMAT</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Units/HikariKit.Units.csproj')">$(DefineConstants);HAS_UNITS</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Migrate/HikariKit.Migrate.csproj')">$(DefineConstants);HAS_MIGRATE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Codemap/HikariKit.Codemap.csproj')">$(DefineConstants);HAS_CODEMAP</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.ReconcileTotals/HikariKit.ReconcileTotals.csproj')">$(DefineConstants);HAS_RECONCILETOTALS</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Delta/HikariKit.Delta.csproj')">$(DefineConstants);HAS_DELTA</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Validate/HikariKit.Validate.csproj')">$(DefineConstants);HAS_VALIDATE</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Chihouzei/HikariKit.Chihouzei.csproj')">$(DefineConstants);HAS_CHIHOUZEI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Kokuho/HikariKit.Kokuho.csproj')">$(DefineConstants);HAS_KOKUHO</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Fukushi/HikariKit.Fukushi.csproj')">$(DefineConstants);HAS_FUKUSHI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Gyousei/HikariKit.Gyousei.csproj')">$(DefineConstants);HAS_GYOUSEI</DefineConstants>
+    <DefineConstants Condition="Exists('../src/HikariKit.Shuunou/HikariKit.Shuunou.csproj')">$(DefineConstants);HAS_SHUUNOU</DefineConstants>
+  </PropertyGroup>
+</Project>

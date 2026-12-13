@@ -1,0 +1,28 @@
+// 文字モジュールの共通部品（内部用）。文字は Unicode スカラー（コードポイント）単位で扱う。
+
+/// 文字モジュールのエラー。`index` は変換できなかった文字の位置（コードポイント単位・0 始まり）。
+public struct HikariKitTextError: Error, CustomStringConvertible {
+    public let index: Int
+    public let message: String
+
+    public init(index: Int, message: String) {
+        self.index = index
+        self.message = message
+    }
+
+    public var description: String { message }
+}
+
+/// 文字列 → コードポイントの配列
+func codePoints(_ s: String) -> [UInt32] {
+    s.unicodeScalars.map { $0.value }
+}
+
+/// コードポイントの配列 → 文字列（不正な値は無視）
+func string(fromCodePoints cps: [UInt32]) -> String {
+    var v = String.UnicodeScalarView()
+    for c in cps {
+        if let u = Unicode.Scalar(c) { v.append(u) }
+    }
+    return String(v)
+}

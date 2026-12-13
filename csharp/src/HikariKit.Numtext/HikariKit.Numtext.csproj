@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit 数の読み書きモジュール（C# 版）。数字のゆれを読む・漢数字・固定小数・単位・負の金額の書き方。
+    エラーの型・部品に HikariKit.Bizcore を使う。
+    netstandard2.0 なので .NET Framework 4.6.1 以上・.NET Core・.NET 5〜8 以降のどれからも使える。
+    ソースを直接取り込む場合も Visual Studio 2017 で通るよう C# 7.3 の範囲で書いている。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>HikariKit.Numtext</AssemblyName>
+    <RootNamespace>MileageTechno.HikariKit.Numtext</RootNamespace>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.csproj" />
+  </ItemGroup>
+</Project>

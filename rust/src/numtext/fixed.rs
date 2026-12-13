@@ -1,0 +1,21 @@
+//! 固定小数の桁数を変える（`numtext.fixed.*`）。
+
+use super::core::*;
+use crate::bizcore::{check_long_arg, invalid, muldiv_limit, range_msg, round_div, Res};
+
+/// 固定小数の桁数を変える。桁を減らすときだけ端数処理。|value|・結果が 10^18 以上は !RANGE
+pub fn rescale(value: i64, from_scale: i64, to_scale: i64, rounding: i64) -> Res<i64> {
+    let mode = round_mode(rounding)?;
+    check_long_arg(value)?;
+    if !(0..=18).contains(&from_scale) || !(0..=18).contains(&to_scale) {
+        return Err(invalid("小数点以下の桁数が 0〜18 の外です"));
+    }
+    if value.abs() >= FIXED_LIMIT {
+        return Err(range_msg("値が範囲の外です"));
+    }
+    if to_scale >= from_scale {
+        return muldiv_limit(value, pow10(to_scale - from_scale), 1, mode, FIXED_LIMIT - 1);
+    }
+    // 桁を減らす結果の絶対値は元の値以下なので、範囲の外にはならない
+    round_div(value, pow10(from_scale - to_scale), mode)
+}

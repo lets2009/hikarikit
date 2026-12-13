@@ -1,0 +1,1193 @@
+# 締め・支払い・契約（docs/dates-terms-design.md） の正解表。締めの期間と月度。closing_day の 0 は月末（月の日数以上も月末）。
+# closing_date は a=日付 b=締め日。答えはその日が入る締めの期間の締め日。closing_period は答えが 開始日|終了日。closing_dates は a=開始年月 b=終了年月 c=締め日（月ごとの締め日の一覧）。
+# fiscal_month は a=日付 b=締め日 c=月度の名づけ（0 期間の終わりの月・1 期間の始まりの月。1 は締め日 0〜28 だけ）。答えは YYYY-MM。
+# fiscal_month_range は a=年月 b=締め日 c=名づけ。答えは 開始日|終了日。例: 20 日締めの 2026-12 度は 名づけ 0 で 2026-11-21|2026-12-20、名づけ 1 で 2026-12-21|2027-01-20。
+# tools/gen_dates_terms_vectors.py で生成（手本は tools/dates_terms_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+dates.terms.closing_date	2026-01-01	0				2026-01-31
+dates.terms.closing_period	2026-01-01	0				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-01-20	0				2026-01-31
+dates.terms.closing_period	2026-01-20	0				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-01-21	0				2026-01-31
+dates.terms.closing_period	2026-01-21	0				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-01-31	0				2026-01-31
+dates.terms.closing_period	2026-01-31	0				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-02-01	0				2026-02-28
+dates.terms.closing_period	2026-02-01	0				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-20	0				2026-02-28
+dates.terms.closing_period	2026-02-20	0				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-21	0				2026-02-28
+dates.terms.closing_period	2026-02-21	0				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-27	0				2026-02-28
+dates.terms.closing_period	2026-02-27	0				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-28	0				2026-02-28
+dates.terms.closing_period	2026-02-28	0				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-03-01	0				2026-03-31
+dates.terms.closing_period	2026-03-01	0				2026-03-01|2026-03-31
+dates.terms.closing_date	2024-02-28	0				2024-02-29
+dates.terms.closing_period	2024-02-28	0				2024-02-01|2024-02-29
+dates.terms.closing_date	2024-02-29	0				2024-02-29
+dates.terms.closing_period	2024-02-29	0				2024-02-01|2024-02-29
+dates.terms.closing_date	2024-03-01	0				2024-03-31
+dates.terms.closing_period	2024-03-01	0				2024-03-01|2024-03-31
+dates.terms.closing_date	2026-04-30	0				2026-04-30
+dates.terms.closing_period	2026-04-30	0				2026-04-01|2026-04-30
+dates.terms.closing_date	2026-05-31	0				2026-05-31
+dates.terms.closing_period	2026-05-31	0				2026-05-01|2026-05-31
+dates.terms.closing_date	2026-12-10	0				2026-12-31
+dates.terms.closing_period	2026-12-10	0				2026-12-01|2026-12-31
+dates.terms.closing_date	2026-12-20	0				2026-12-31
+dates.terms.closing_period	2026-12-20	0				2026-12-01|2026-12-31
+dates.terms.closing_date	2026-12-21	0				2026-12-31
+dates.terms.closing_period	2026-12-21	0				2026-12-01|2026-12-31
+dates.terms.closing_date	2026-12-31	0				2026-12-31
+dates.terms.closing_period	2026-12-31	0				2026-12-01|2026-12-31
+dates.terms.closing_date	2027-01-01	0				2027-01-31
+dates.terms.closing_period	2027-01-01	0				2027-01-01|2027-01-31
+dates.terms.closing_date	0001-01-01	0				0001-01-31
+dates.terms.closing_period	0001-01-01	0				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-01-20	0				0001-01-31
+dates.terms.closing_period	0001-01-20	0				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-01-21	0				0001-01-31
+dates.terms.closing_period	0001-01-21	0				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-01-31	0				0001-01-31
+dates.terms.closing_period	0001-01-31	0				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-02-01	0				0001-02-28
+dates.terms.closing_period	0001-02-01	0				0001-02-01|0001-02-28
+dates.terms.closing_date	9999-12-01	0				9999-12-31
+dates.terms.closing_period	9999-12-01	0				9999-12-01|9999-12-31
+dates.terms.closing_date	9999-12-20	0				9999-12-31
+dates.terms.closing_period	9999-12-20	0				9999-12-01|9999-12-31
+dates.terms.closing_date	9999-12-21	0				9999-12-31
+dates.terms.closing_period	9999-12-21	0				9999-12-01|9999-12-31
+dates.terms.closing_date	9999-12-31	0				9999-12-31
+dates.terms.closing_period	9999-12-31	0				9999-12-01|9999-12-31
+dates.terms.closing_date	2000-02-29	0				2000-02-29
+dates.terms.closing_period	2000-02-29	0				2000-02-01|2000-02-29
+dates.terms.closing_date	1900-02-28	0				1900-02-28
+dates.terms.closing_period	1900-02-28	0				1900-02-01|1900-02-28
+dates.terms.closing_date	2100-02-28	0				2100-02-28
+dates.terms.closing_period	2100-02-28	0				2100-02-01|2100-02-28
+dates.terms.closing_date	2026-01-01	1				2026-01-01
+dates.terms.closing_period	2026-01-01	1				2025-12-02|2026-01-01
+dates.terms.closing_date	2026-01-20	1				2026-02-01
+dates.terms.closing_period	2026-01-20	1				2026-01-02|2026-02-01
+dates.terms.closing_date	2026-01-21	1				2026-02-01
+dates.terms.closing_period	2026-01-21	1				2026-01-02|2026-02-01
+dates.terms.closing_date	2026-01-31	1				2026-02-01
+dates.terms.closing_period	2026-01-31	1				2026-01-02|2026-02-01
+dates.terms.closing_date	2026-02-01	1				2026-02-01
+dates.terms.closing_period	2026-02-01	1				2026-01-02|2026-02-01
+dates.terms.closing_date	2026-02-20	1				2026-03-01
+dates.terms.closing_period	2026-02-20	1				2026-02-02|2026-03-01
+dates.terms.closing_date	2026-02-21	1				2026-03-01
+dates.terms.closing_period	2026-02-21	1				2026-02-02|2026-03-01
+dates.terms.closing_date	2026-02-27	1				2026-03-01
+dates.terms.closing_period	2026-02-27	1				2026-02-02|2026-03-01
+dates.terms.closing_date	2026-02-28	1				2026-03-01
+dates.terms.closing_period	2026-02-28	1				2026-02-02|2026-03-01
+dates.terms.closing_date	2026-03-01	1				2026-03-01
+dates.terms.closing_period	2026-03-01	1				2026-02-02|2026-03-01
+dates.terms.closing_date	2024-02-28	1				2024-03-01
+dates.terms.closing_period	2024-02-28	1				2024-02-02|2024-03-01
+dates.terms.closing_date	2024-02-29	1				2024-03-01
+dates.terms.closing_period	2024-02-29	1				2024-02-02|2024-03-01
+dates.terms.closing_date	2024-03-01	1				2024-03-01
+dates.terms.closing_period	2024-03-01	1				2024-02-02|2024-03-01
+dates.terms.closing_date	2026-04-30	1				2026-05-01
+dates.terms.closing_period	2026-04-30	1				2026-04-02|2026-05-01
+dates.terms.closing_date	2026-05-31	1				2026-06-01
+dates.terms.closing_period	2026-05-31	1				2026-05-02|2026-06-01
+dates.terms.closing_date	2026-12-10	1				2027-01-01
+dates.terms.closing_period	2026-12-10	1				2026-12-02|2027-01-01
+dates.terms.closing_date	2026-12-20	1				2027-01-01
+dates.terms.closing_period	2026-12-20	1				2026-12-02|2027-01-01
+dates.terms.closing_date	2026-12-21	1				2027-01-01
+dates.terms.closing_period	2026-12-21	1				2026-12-02|2027-01-01
+dates.terms.closing_date	2026-12-31	1				2027-01-01
+dates.terms.closing_period	2026-12-31	1				2026-12-02|2027-01-01
+dates.terms.closing_date	2027-01-01	1				2027-01-01
+dates.terms.closing_period	2027-01-01	1				2026-12-02|2027-01-01
+dates.terms.closing_date	0001-01-01	1				0001-01-01
+dates.terms.closing_period	0001-01-01	1				!RANGE
+dates.terms.closing_date	0001-01-20	1				0001-02-01
+dates.terms.closing_period	0001-01-20	1				0001-01-02|0001-02-01
+dates.terms.closing_date	0001-01-21	1				0001-02-01
+dates.terms.closing_period	0001-01-21	1				0001-01-02|0001-02-01
+dates.terms.closing_date	0001-01-31	1				0001-02-01
+dates.terms.closing_period	0001-01-31	1				0001-01-02|0001-02-01
+dates.terms.closing_date	0001-02-01	1				0001-02-01
+dates.terms.closing_period	0001-02-01	1				0001-01-02|0001-02-01
+dates.terms.closing_date	9999-12-01	1				9999-12-01
+dates.terms.closing_period	9999-12-01	1				9999-11-02|9999-12-01
+dates.terms.closing_date	9999-12-20	1				!RANGE
+dates.terms.closing_period	9999-12-20	1				!RANGE
+dates.terms.closing_date	9999-12-21	1				!RANGE
+dates.terms.closing_period	9999-12-21	1				!RANGE
+dates.terms.closing_date	9999-12-31	1				!RANGE
+dates.terms.closing_period	9999-12-31	1				!RANGE
+dates.terms.closing_date	2000-02-29	1				2000-03-01
+dates.terms.closing_period	2000-02-29	1				2000-02-02|2000-03-01
+dates.terms.closing_date	1900-02-28	1				1900-03-01
+dates.terms.closing_period	1900-02-28	1				1900-02-02|1900-03-01
+dates.terms.closing_date	2100-02-28	1				2100-03-01
+dates.terms.closing_period	2100-02-28	1				2100-02-02|2100-03-01
+dates.terms.closing_date	2026-01-01	15				2026-01-15
+dates.terms.closing_period	2026-01-01	15				2025-12-16|2026-01-15
+dates.terms.closing_date	2026-01-20	15				2026-02-15
+dates.terms.closing_period	2026-01-20	15				2026-01-16|2026-02-15
+dates.terms.closing_date	2026-01-21	15				2026-02-15
+dates.terms.closing_period	2026-01-21	15				2026-01-16|2026-02-15
+dates.terms.closing_date	2026-01-31	15				2026-02-15
+dates.terms.closing_period	2026-01-31	15				2026-01-16|2026-02-15
+dates.terms.closing_date	2026-02-01	15				2026-02-15
+dates.terms.closing_period	2026-02-01	15				2026-01-16|2026-02-15
+dates.terms.closing_date	2026-02-20	15				2026-03-15
+dates.terms.closing_period	2026-02-20	15				2026-02-16|2026-03-15
+dates.terms.closing_date	2026-02-21	15				2026-03-15
+dates.terms.closing_period	2026-02-21	15				2026-02-16|2026-03-15
+dates.terms.closing_date	2026-02-27	15				2026-03-15
+dates.terms.closing_period	2026-02-27	15				2026-02-16|2026-03-15
+dates.terms.closing_date	2026-02-28	15				2026-03-15
+dates.terms.closing_period	2026-02-28	15				2026-02-16|2026-03-15
+dates.terms.closing_date	2026-03-01	15				2026-03-15
+dates.terms.closing_period	2026-03-01	15				2026-02-16|2026-03-15
+dates.terms.closing_date	2024-02-28	15				2024-03-15
+dates.terms.closing_period	2024-02-28	15				2024-02-16|2024-03-15
+dates.terms.closing_date	2024-02-29	15				2024-03-15
+dates.terms.closing_period	2024-02-29	15				2024-02-16|2024-03-15
+dates.terms.closing_date	2024-03-01	15				2024-03-15
+dates.terms.closing_period	2024-03-01	15				2024-02-16|2024-03-15
+dates.terms.closing_date	2026-04-30	15				2026-05-15
+dates.terms.closing_period	2026-04-30	15				2026-04-16|2026-05-15
+dates.terms.closing_date	2026-05-31	15				2026-06-15
+dates.terms.closing_period	2026-05-31	15				2026-05-16|2026-06-15
+dates.terms.closing_date	2026-12-10	15				2026-12-15
+dates.terms.closing_period	2026-12-10	15				2026-11-16|2026-12-15
+dates.terms.closing_date	2026-12-20	15				2027-01-15
+dates.terms.closing_period	2026-12-20	15				2026-12-16|2027-01-15
+dates.terms.closing_date	2026-12-21	15				2027-01-15
+dates.terms.closing_period	2026-12-21	15				2026-12-16|2027-01-15
+dates.terms.closing_date	2026-12-31	15				2027-01-15
+dates.terms.closing_period	2026-12-31	15				2026-12-16|2027-01-15
+dates.terms.closing_date	2027-01-01	15				2027-01-15
+dates.terms.closing_period	2027-01-01	15				2026-12-16|2027-01-15
+dates.terms.closing_date	0001-01-01	15				0001-01-15
+dates.terms.closing_period	0001-01-01	15				!RANGE
+dates.terms.closing_date	0001-01-20	15				0001-02-15
+dates.terms.closing_period	0001-01-20	15				0001-01-16|0001-02-15
+dates.terms.closing_date	0001-01-21	15				0001-02-15
+dates.terms.closing_period	0001-01-21	15				0001-01-16|0001-02-15
+dates.terms.closing_date	0001-01-31	15				0001-02-15
+dates.terms.closing_period	0001-01-31	15				0001-01-16|0001-02-15
+dates.terms.closing_date	0001-02-01	15				0001-02-15
+dates.terms.closing_period	0001-02-01	15				0001-01-16|0001-02-15
+dates.terms.closing_date	9999-12-01	15				9999-12-15
+dates.terms.closing_period	9999-12-01	15				9999-11-16|9999-12-15
+dates.terms.closing_date	9999-12-20	15				!RANGE
+dates.terms.closing_period	9999-12-20	15				!RANGE
+dates.terms.closing_date	9999-12-21	15				!RANGE
+dates.terms.closing_period	9999-12-21	15				!RANGE
+dates.terms.closing_date	9999-12-31	15				!RANGE
+dates.terms.closing_period	9999-12-31	15				!RANGE
+dates.terms.closing_date	2000-02-29	15				2000-03-15
+dates.terms.closing_period	2000-02-29	15				2000-02-16|2000-03-15
+dates.terms.closing_date	1900-02-28	15				1900-03-15
+dates.terms.closing_period	1900-02-28	15				1900-02-16|1900-03-15
+dates.terms.closing_date	2100-02-28	15				2100-03-15
+dates.terms.closing_period	2100-02-28	15				2100-02-16|2100-03-15
+dates.terms.closing_date	2026-01-01	20				2026-01-20
+dates.terms.closing_period	2026-01-01	20				2025-12-21|2026-01-20
+dates.terms.closing_date	2026-01-20	20				2026-01-20
+dates.terms.closing_period	2026-01-20	20				2025-12-21|2026-01-20
+dates.terms.closing_date	2026-01-21	20				2026-02-20
+dates.terms.closing_period	2026-01-21	20				2026-01-21|2026-02-20
+dates.terms.closing_date	2026-01-31	20				2026-02-20
+dates.terms.closing_period	2026-01-31	20				2026-01-21|2026-02-20
+dates.terms.closing_date	2026-02-01	20				2026-02-20
+dates.terms.closing_period	2026-02-01	20				2026-01-21|2026-02-20
+dates.terms.closing_date	2026-02-20	20				2026-02-20
+dates.terms.closing_period	2026-02-20	20				2026-01-21|2026-02-20
+dates.terms.closing_date	2026-02-21	20				2026-03-20
+dates.terms.closing_period	2026-02-21	20				2026-02-21|2026-03-20
+dates.terms.closing_date	2026-02-27	20				2026-03-20
+dates.terms.closing_period	2026-02-27	20				2026-02-21|2026-03-20
+dates.terms.closing_date	2026-02-28	20				2026-03-20
+dates.terms.closing_period	2026-02-28	20				2026-02-21|2026-03-20
+dates.terms.closing_date	2026-03-01	20				2026-03-20
+dates.terms.closing_period	2026-03-01	20				2026-02-21|2026-03-20
+dates.terms.closing_date	2024-02-28	20				2024-03-20
+dates.terms.closing_period	2024-02-28	20				2024-02-21|2024-03-20
+dates.terms.closing_date	2024-02-29	20				2024-03-20
+dates.terms.closing_period	2024-02-29	20				2024-02-21|2024-03-20
+dates.terms.closing_date	2024-03-01	20				2024-03-20
+dates.terms.closing_period	2024-03-01	20				2024-02-21|2024-03-20
+dates.terms.closing_date	2026-04-30	20				2026-05-20
+dates.terms.closing_period	2026-04-30	20				2026-04-21|2026-05-20
+dates.terms.closing_date	2026-05-31	20				2026-06-20
+dates.terms.closing_period	2026-05-31	20				2026-05-21|2026-06-20
+dates.terms.closing_date	2026-12-10	20				2026-12-20
+dates.terms.closing_period	2026-12-10	20				2026-11-21|2026-12-20
+dates.terms.closing_date	2026-12-20	20				2026-12-20
+dates.terms.closing_period	2026-12-20	20				2026-11-21|2026-12-20
+dates.terms.closing_date	2026-12-21	20				2027-01-20
+dates.terms.closing_period	2026-12-21	20				2026-12-21|2027-01-20
+dates.terms.closing_date	2026-12-31	20				2027-01-20
+dates.terms.closing_period	2026-12-31	20				2026-12-21|2027-01-20
+dates.terms.closing_date	2027-01-01	20				2027-01-20
+dates.terms.closing_period	2027-01-01	20				2026-12-21|2027-01-20
+dates.terms.closing_date	0001-01-01	20				0001-01-20
+dates.terms.closing_period	0001-01-01	20				!RANGE
+dates.terms.closing_date	0001-01-20	20				0001-01-20
+dates.terms.closing_period	0001-01-20	20				!RANGE
+dates.terms.closing_date	0001-01-21	20				0001-02-20
+dates.terms.closing_period	0001-01-21	20				0001-01-21|0001-02-20
+dates.terms.closing_date	0001-01-31	20				0001-02-20
+dates.terms.closing_period	0001-01-31	20				0001-01-21|0001-02-20
+dates.terms.closing_date	0001-02-01	20				0001-02-20
+dates.terms.closing_period	0001-02-01	20				0001-01-21|0001-02-20
+dates.terms.closing_date	9999-12-01	20				9999-12-20
+dates.terms.closing_period	9999-12-01	20				9999-11-21|9999-12-20
+dates.terms.closing_date	9999-12-20	20				9999-12-20
+dates.terms.closing_period	9999-12-20	20				9999-11-21|9999-12-20
+dates.terms.closing_date	9999-12-21	20				!RANGE
+dates.terms.closing_period	9999-12-21	20				!RANGE
+dates.terms.closing_date	9999-12-31	20				!RANGE
+dates.terms.closing_period	9999-12-31	20				!RANGE
+dates.terms.closing_date	2000-02-29	20				2000-03-20
+dates.terms.closing_period	2000-02-29	20				2000-02-21|2000-03-20
+dates.terms.closing_date	1900-02-28	20				1900-03-20
+dates.terms.closing_period	1900-02-28	20				1900-02-21|1900-03-20
+dates.terms.closing_date	2100-02-28	20				2100-03-20
+dates.terms.closing_period	2100-02-28	20				2100-02-21|2100-03-20
+dates.terms.closing_date	2026-01-01	25				2026-01-25
+dates.terms.closing_period	2026-01-01	25				2025-12-26|2026-01-25
+dates.terms.closing_date	2026-01-20	25				2026-01-25
+dates.terms.closing_period	2026-01-20	25				2025-12-26|2026-01-25
+dates.terms.closing_date	2026-01-21	25				2026-01-25
+dates.terms.closing_period	2026-01-21	25				2025-12-26|2026-01-25
+dates.terms.closing_date	2026-01-31	25				2026-02-25
+dates.terms.closing_period	2026-01-31	25				2026-01-26|2026-02-25
+dates.terms.closing_date	2026-02-01	25				2026-02-25
+dates.terms.closing_period	2026-02-01	25				2026-01-26|2026-02-25
+dates.terms.closing_date	2026-02-20	25				2026-02-25
+dates.terms.closing_period	2026-02-20	25				2026-01-26|2026-02-25
+dates.terms.closing_date	2026-02-21	25				2026-02-25
+dates.terms.closing_period	2026-02-21	25				2026-01-26|2026-02-25
+dates.terms.closing_date	2026-02-27	25				2026-03-25
+dates.terms.closing_period	2026-02-27	25				2026-02-26|2026-03-25
+dates.terms.closing_date	2026-02-28	25				2026-03-25
+dates.terms.closing_period	2026-02-28	25				2026-02-26|2026-03-25
+dates.terms.closing_date	2026-03-01	25				2026-03-25
+dates.terms.closing_period	2026-03-01	25				2026-02-26|2026-03-25
+dates.terms.closing_date	2024-02-28	25				2024-03-25
+dates.terms.closing_period	2024-02-28	25				2024-02-26|2024-03-25
+dates.terms.closing_date	2024-02-29	25				2024-03-25
+dates.terms.closing_period	2024-02-29	25				2024-02-26|2024-03-25
+dates.terms.closing_date	2024-03-01	25				2024-03-25
+dates.terms.closing_period	2024-03-01	25				2024-02-26|2024-03-25
+dates.terms.closing_date	2026-04-30	25				2026-05-25
+dates.terms.closing_period	2026-04-30	25				2026-04-26|2026-05-25
+dates.terms.closing_date	2026-05-31	25				2026-06-25
+dates.terms.closing_period	2026-05-31	25				2026-05-26|2026-06-25
+dates.terms.closing_date	2026-12-10	25				2026-12-25
+dates.terms.closing_period	2026-12-10	25				2026-11-26|2026-12-25
+dates.terms.closing_date	2026-12-20	25				2026-12-25
+dates.terms.closing_period	2026-12-20	25				2026-11-26|2026-12-25
+dates.terms.closing_date	2026-12-21	25				2026-12-25
+dates.terms.closing_period	2026-12-21	25				2026-11-26|2026-12-25
+dates.terms.closing_date	2026-12-31	25				2027-01-25
+dates.terms.closing_period	2026-12-31	25				2026-12-26|2027-01-25
+dates.terms.closing_date	2027-01-01	25				2027-01-25
+dates.terms.closing_period	2027-01-01	25				2026-12-26|2027-01-25
+dates.terms.closing_date	0001-01-01	25				0001-01-25
+dates.terms.closing_period	0001-01-01	25				!RANGE
+dates.terms.closing_date	0001-01-20	25				0001-01-25
+dates.terms.closing_period	0001-01-20	25				!RANGE
+dates.terms.closing_date	0001-01-21	25				0001-01-25
+dates.terms.closing_period	0001-01-21	25				!RANGE
+dates.terms.closing_date	0001-01-31	25				0001-02-25
+dates.terms.closing_period	0001-01-31	25				0001-01-26|0001-02-25
+dates.terms.closing_date	0001-02-01	25				0001-02-25
+dates.terms.closing_period	0001-02-01	25				0001-01-26|0001-02-25
+dates.terms.closing_date	9999-12-01	25				9999-12-25
+dates.terms.closing_period	9999-12-01	25				9999-11-26|9999-12-25
+dates.terms.closing_date	9999-12-20	25				9999-12-25
+dates.terms.closing_period	9999-12-20	25				9999-11-26|9999-12-25
+dates.terms.closing_date	9999-12-21	25				9999-12-25
+dates.terms.closing_period	9999-12-21	25				9999-11-26|9999-12-25
+dates.terms.closing_date	9999-12-31	25				!RANGE
+dates.terms.closing_period	9999-12-31	25				!RANGE
+dates.terms.closing_date	2000-02-29	25				2000-03-25
+dates.terms.closing_period	2000-02-29	25				2000-02-26|2000-03-25
+dates.terms.closing_date	1900-02-28	25				1900-03-25
+dates.terms.closing_period	1900-02-28	25				1900-02-26|1900-03-25
+dates.terms.closing_date	2100-02-28	25				2100-03-25
+dates.terms.closing_period	2100-02-28	25				2100-02-26|2100-03-25
+dates.terms.closing_date	2026-01-01	28				2026-01-28
+dates.terms.closing_period	2026-01-01	28				2025-12-29|2026-01-28
+dates.terms.closing_date	2026-01-20	28				2026-01-28
+dates.terms.closing_period	2026-01-20	28				2025-12-29|2026-01-28
+dates.terms.closing_date	2026-01-21	28				2026-01-28
+dates.terms.closing_period	2026-01-21	28				2025-12-29|2026-01-28
+dates.terms.closing_date	2026-01-31	28				2026-02-28
+dates.terms.closing_period	2026-01-31	28				2026-01-29|2026-02-28
+dates.terms.closing_date	2026-02-01	28				2026-02-28
+dates.terms.closing_period	2026-02-01	28				2026-01-29|2026-02-28
+dates.terms.closing_date	2026-02-20	28				2026-02-28
+dates.terms.closing_period	2026-02-20	28				2026-01-29|2026-02-28
+dates.terms.closing_date	2026-02-21	28				2026-02-28
+dates.terms.closing_period	2026-02-21	28				2026-01-29|2026-02-28
+dates.terms.closing_date	2026-02-27	28				2026-02-28
+dates.terms.closing_period	2026-02-27	28				2026-01-29|2026-02-28
+dates.terms.closing_date	2026-02-28	28				2026-02-28
+dates.terms.closing_period	2026-02-28	28				2026-01-29|2026-02-28
+dates.terms.closing_date	2026-03-01	28				2026-03-28
+dates.terms.closing_period	2026-03-01	28				2026-03-01|2026-03-28
+dates.terms.closing_date	2024-02-28	28				2024-02-28
+dates.terms.closing_period	2024-02-28	28				2024-01-29|2024-02-28
+dates.terms.closing_date	2024-02-29	28				2024-03-28
+dates.terms.closing_period	2024-02-29	28				2024-02-29|2024-03-28
+dates.terms.closing_date	2024-03-01	28				2024-03-28
+dates.terms.closing_period	2024-03-01	28				2024-02-29|2024-03-28
+dates.terms.closing_date	2026-04-30	28				2026-05-28
+dates.terms.closing_period	2026-04-30	28				2026-04-29|2026-05-28
+dates.terms.closing_date	2026-05-31	28				2026-06-28
+dates.terms.closing_period	2026-05-31	28				2026-05-29|2026-06-28
+dates.terms.closing_date	2026-12-10	28				2026-12-28
+dates.terms.closing_period	2026-12-10	28				2026-11-29|2026-12-28
+dates.terms.closing_date	2026-12-20	28				2026-12-28
+dates.terms.closing_period	2026-12-20	28				2026-11-29|2026-12-28
+dates.terms.closing_date	2026-12-21	28				2026-12-28
+dates.terms.closing_period	2026-12-21	28				2026-11-29|2026-12-28
+dates.terms.closing_date	2026-12-31	28				2027-01-28
+dates.terms.closing_period	2026-12-31	28				2026-12-29|2027-01-28
+dates.terms.closing_date	2027-01-01	28				2027-01-28
+dates.terms.closing_period	2027-01-01	28				2026-12-29|2027-01-28
+dates.terms.closing_date	0001-01-01	28				0001-01-28
+dates.terms.closing_period	0001-01-01	28				!RANGE
+dates.terms.closing_date	0001-01-20	28				0001-01-28
+dates.terms.closing_period	0001-01-20	28				!RANGE
+dates.terms.closing_date	0001-01-21	28				0001-01-28
+dates.terms.closing_period	0001-01-21	28				!RANGE
+dates.terms.closing_date	0001-01-31	28				0001-02-28
+dates.terms.closing_period	0001-01-31	28				0001-01-29|0001-02-28
+dates.terms.closing_date	0001-02-01	28				0001-02-28
+dates.terms.closing_period	0001-02-01	28				0001-01-29|0001-02-28
+dates.terms.closing_date	9999-12-01	28				9999-12-28
+dates.terms.closing_period	9999-12-01	28				9999-11-29|9999-12-28
+dates.terms.closing_date	9999-12-20	28				9999-12-28
+dates.terms.closing_period	9999-12-20	28				9999-11-29|9999-12-28
+dates.terms.closing_date	9999-12-21	28				9999-12-28
+dates.terms.closing_period	9999-12-21	28				9999-11-29|9999-12-28
+dates.terms.closing_date	9999-12-31	28				!RANGE
+dates.terms.closing_period	9999-12-31	28				!RANGE
+dates.terms.closing_date	2000-02-29	28				2000-03-28
+dates.terms.closing_period	2000-02-29	28				2000-02-29|2000-03-28
+dates.terms.closing_date	1900-02-28	28				1900-02-28
+dates.terms.closing_period	1900-02-28	28				1900-01-29|1900-02-28
+dates.terms.closing_date	2100-02-28	28				2100-02-28
+dates.terms.closing_period	2100-02-28	28				2100-01-29|2100-02-28
+dates.terms.closing_date	2026-01-01	29				2026-01-29
+dates.terms.closing_period	2026-01-01	29				2025-12-30|2026-01-29
+dates.terms.closing_date	2026-01-20	29				2026-01-29
+dates.terms.closing_period	2026-01-20	29				2025-12-30|2026-01-29
+dates.terms.closing_date	2026-01-21	29				2026-01-29
+dates.terms.closing_period	2026-01-21	29				2025-12-30|2026-01-29
+dates.terms.closing_date	2026-01-31	29				2026-02-28
+dates.terms.closing_period	2026-01-31	29				2026-01-30|2026-02-28
+dates.terms.closing_date	2026-02-01	29				2026-02-28
+dates.terms.closing_period	2026-02-01	29				2026-01-30|2026-02-28
+dates.terms.closing_date	2026-02-20	29				2026-02-28
+dates.terms.closing_period	2026-02-20	29				2026-01-30|2026-02-28
+dates.terms.closing_date	2026-02-21	29				2026-02-28
+dates.terms.closing_period	2026-02-21	29				2026-01-30|2026-02-28
+dates.terms.closing_date	2026-02-27	29				2026-02-28
+dates.terms.closing_period	2026-02-27	29				2026-01-30|2026-02-28
+dates.terms.closing_date	2026-02-28	29				2026-02-28
+dates.terms.closing_period	2026-02-28	29				2026-01-30|2026-02-28
+dates.terms.closing_date	2026-03-01	29				2026-03-29
+dates.terms.closing_period	2026-03-01	29				2026-03-01|2026-03-29
+dates.terms.closing_date	2024-02-28	29				2024-02-29
+dates.terms.closing_period	2024-02-28	29				2024-01-30|2024-02-29
+dates.terms.closing_date	2024-02-29	29				2024-02-29
+dates.terms.closing_period	2024-02-29	29				2024-01-30|2024-02-29
+dates.terms.closing_date	2024-03-01	29				2024-03-29
+dates.terms.closing_period	2024-03-01	29				2024-03-01|2024-03-29
+dates.terms.closing_date	2026-04-30	29				2026-05-29
+dates.terms.closing_period	2026-04-30	29				2026-04-30|2026-05-29
+dates.terms.closing_date	2026-05-31	29				2026-06-29
+dates.terms.closing_period	2026-05-31	29				2026-05-30|2026-06-29
+dates.terms.closing_date	2026-12-10	29				2026-12-29
+dates.terms.closing_period	2026-12-10	29				2026-11-30|2026-12-29
+dates.terms.closing_date	2026-12-20	29				2026-12-29
+dates.terms.closing_period	2026-12-20	29				2026-11-30|2026-12-29
+dates.terms.closing_date	2026-12-21	29				2026-12-29
+dates.terms.closing_period	2026-12-21	29				2026-11-30|2026-12-29
+dates.terms.closing_date	2026-12-31	29				2027-01-29
+dates.terms.closing_period	2026-12-31	29				2026-12-30|2027-01-29
+dates.terms.closing_date	2027-01-01	29				2027-01-29
+dates.terms.closing_period	2027-01-01	29				2026-12-30|2027-01-29
+dates.terms.closing_date	0001-01-01	29				0001-01-29
+dates.terms.closing_period	0001-01-01	29				!RANGE
+dates.terms.closing_date	0001-01-20	29				0001-01-29
+dates.terms.closing_period	0001-01-20	29				!RANGE
+dates.terms.closing_date	0001-01-21	29				0001-01-29
+dates.terms.closing_period	0001-01-21	29				!RANGE
+dates.terms.closing_date	0001-01-31	29				0001-02-28
+dates.terms.closing_period	0001-01-31	29				0001-01-30|0001-02-28
+dates.terms.closing_date	0001-02-01	29				0001-02-28
+dates.terms.closing_period	0001-02-01	29				0001-01-30|0001-02-28
+dates.terms.closing_date	9999-12-01	29				9999-12-29
+dates.terms.closing_period	9999-12-01	29				9999-11-30|9999-12-29
+dates.terms.closing_date	9999-12-20	29				9999-12-29
+dates.terms.closing_period	9999-12-20	29				9999-11-30|9999-12-29
+dates.terms.closing_date	9999-12-21	29				9999-12-29
+dates.terms.closing_period	9999-12-21	29				9999-11-30|9999-12-29
+dates.terms.closing_date	9999-12-31	29				!RANGE
+dates.terms.closing_period	9999-12-31	29				!RANGE
+dates.terms.closing_date	2000-02-29	29				2000-02-29
+dates.terms.closing_period	2000-02-29	29				2000-01-30|2000-02-29
+dates.terms.closing_date	1900-02-28	29				1900-02-28
+dates.terms.closing_period	1900-02-28	29				1900-01-30|1900-02-28
+dates.terms.closing_date	2100-02-28	29				2100-02-28
+dates.terms.closing_period	2100-02-28	29				2100-01-30|2100-02-28
+dates.terms.closing_date	2026-01-01	30				2026-01-30
+dates.terms.closing_period	2026-01-01	30				2025-12-31|2026-01-30
+dates.terms.closing_date	2026-01-20	30				2026-01-30
+dates.terms.closing_period	2026-01-20	30				2025-12-31|2026-01-30
+dates.terms.closing_date	2026-01-21	30				2026-01-30
+dates.terms.closing_period	2026-01-21	30				2025-12-31|2026-01-30
+dates.terms.closing_date	2026-01-31	30				2026-02-28
+dates.terms.closing_period	2026-01-31	30				2026-01-31|2026-02-28
+dates.terms.closing_date	2026-02-01	30				2026-02-28
+dates.terms.closing_period	2026-02-01	30				2026-01-31|2026-02-28
+dates.terms.closing_date	2026-02-20	30				2026-02-28
+dates.terms.closing_period	2026-02-20	30				2026-01-31|2026-02-28
+dates.terms.closing_date	2026-02-21	30				2026-02-28
+dates.terms.closing_period	2026-02-21	30				2026-01-31|2026-02-28
+dates.terms.closing_date	2026-02-27	30				2026-02-28
+dates.terms.closing_period	2026-02-27	30				2026-01-31|2026-02-28
+dates.terms.closing_date	2026-02-28	30				2026-02-28
+dates.terms.closing_period	2026-02-28	30				2026-01-31|2026-02-28
+dates.terms.closing_date	2026-03-01	30				2026-03-30
+dates.terms.closing_period	2026-03-01	30				2026-03-01|2026-03-30
+dates.terms.closing_date	2024-02-28	30				2024-02-29
+dates.terms.closing_period	2024-02-28	30				2024-01-31|2024-02-29
+dates.terms.closing_date	2024-02-29	30				2024-02-29
+dates.terms.closing_period	2024-02-29	30				2024-01-31|2024-02-29
+dates.terms.closing_date	2024-03-01	30				2024-03-30
+dates.terms.closing_period	2024-03-01	30				2024-03-01|2024-03-30
+dates.terms.closing_date	2026-04-30	30				2026-04-30
+dates.terms.closing_period	2026-04-30	30				2026-03-31|2026-04-30
+dates.terms.closing_date	2026-05-31	30				2026-06-30
+dates.terms.closing_period	2026-05-31	30				2026-05-31|2026-06-30
+dates.terms.closing_date	2026-12-10	30				2026-12-30
+dates.terms.closing_period	2026-12-10	30				2026-12-01|2026-12-30
+dates.terms.closing_date	2026-12-20	30				2026-12-30
+dates.terms.closing_period	2026-12-20	30				2026-12-01|2026-12-30
+dates.terms.closing_date	2026-12-21	30				2026-12-30
+dates.terms.closing_period	2026-12-21	30				2026-12-01|2026-12-30
+dates.terms.closing_date	2026-12-31	30				2027-01-30
+dates.terms.closing_period	2026-12-31	30				2026-12-31|2027-01-30
+dates.terms.closing_date	2027-01-01	30				2027-01-30
+dates.terms.closing_period	2027-01-01	30				2026-12-31|2027-01-30
+dates.terms.closing_date	0001-01-01	30				0001-01-30
+dates.terms.closing_period	0001-01-01	30				!RANGE
+dates.terms.closing_date	0001-01-20	30				0001-01-30
+dates.terms.closing_period	0001-01-20	30				!RANGE
+dates.terms.closing_date	0001-01-21	30				0001-01-30
+dates.terms.closing_period	0001-01-21	30				!RANGE
+dates.terms.closing_date	0001-01-31	30				0001-02-28
+dates.terms.closing_period	0001-01-31	30				0001-01-31|0001-02-28
+dates.terms.closing_date	0001-02-01	30				0001-02-28
+dates.terms.closing_period	0001-02-01	30				0001-01-31|0001-02-28
+dates.terms.closing_date	9999-12-01	30				9999-12-30
+dates.terms.closing_period	9999-12-01	30				9999-12-01|9999-12-30
+dates.terms.closing_date	9999-12-20	30				9999-12-30
+dates.terms.closing_period	9999-12-20	30				9999-12-01|9999-12-30
+dates.terms.closing_date	9999-12-21	30				9999-12-30
+dates.terms.closing_period	9999-12-21	30				9999-12-01|9999-12-30
+dates.terms.closing_date	9999-12-31	30				!RANGE
+dates.terms.closing_period	9999-12-31	30				!RANGE
+dates.terms.closing_date	2000-02-29	30				2000-02-29
+dates.terms.closing_period	2000-02-29	30				2000-01-31|2000-02-29
+dates.terms.closing_date	1900-02-28	30				1900-02-28
+dates.terms.closing_period	1900-02-28	30				1900-01-31|1900-02-28
+dates.terms.closing_date	2100-02-28	30				2100-02-28
+dates.terms.closing_period	2100-02-28	30				2100-01-31|2100-02-28
+dates.terms.closing_date	2026-01-01	31				2026-01-31
+dates.terms.closing_period	2026-01-01	31				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-01-20	31				2026-01-31
+dates.terms.closing_period	2026-01-20	31				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-01-21	31				2026-01-31
+dates.terms.closing_period	2026-01-21	31				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-01-31	31				2026-01-31
+dates.terms.closing_period	2026-01-31	31				2026-01-01|2026-01-31
+dates.terms.closing_date	2026-02-01	31				2026-02-28
+dates.terms.closing_period	2026-02-01	31				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-20	31				2026-02-28
+dates.terms.closing_period	2026-02-20	31				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-21	31				2026-02-28
+dates.terms.closing_period	2026-02-21	31				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-27	31				2026-02-28
+dates.terms.closing_period	2026-02-27	31				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-02-28	31				2026-02-28
+dates.terms.closing_period	2026-02-28	31				2026-02-01|2026-02-28
+dates.terms.closing_date	2026-03-01	31				2026-03-31
+dates.terms.closing_period	2026-03-01	31				2026-03-01|2026-03-31
+dates.terms.closing_date	2024-02-28	31				2024-02-29
+dates.terms.closing_period	2024-02-28	31				2024-02-01|2024-02-29
+dates.terms.closing_date	2024-02-29	31				2024-02-29
+dates.terms.closing_period	2024-02-29	31				2024-02-01|2024-02-29
+dates.terms.closing_date	2024-03-01	31				2024-03-31
+dates.terms.closing_period	2024-03-01	31				2024-03-01|2024-03-31
+dates.terms.closing_date	2026-04-30	31				2026-04-30
+dates.terms.closing_period	2026-04-30	31				2026-04-01|2026-04-30
+dates.terms.closing_date	2026-05-31	31				2026-05-31
+dates.terms.closing_period	2026-05-31	31				2026-05-01|2026-05-31
+dates.terms.closing_date	2026-12-10	31				2026-12-31
+dates.terms.closing_period	2026-12-10	31				2026-12-01|2026-12-31
+dates.terms.closing_date	2026-12-20	31				2026-12-31
+dates.terms.closing_period	2026-12-20	31				2026-12-01|2026-12-31
+dates.terms.closing_date	2026-12-21	31				2026-12-31
+dates.terms.closing_period	2026-12-21	31				2026-12-01|2026-12-31
+dates.terms.closing_date	2026-12-31	31				2026-12-31
+dates.terms.closing_period	2026-12-31	31				2026-12-01|2026-12-31
+dates.terms.closing_date	2027-01-01	31				2027-01-31
+dates.terms.closing_period	2027-01-01	31				2027-01-01|2027-01-31
+dates.terms.closing_date	0001-01-01	31				0001-01-31
+dates.terms.closing_period	0001-01-01	31				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-01-20	31				0001-01-31
+dates.terms.closing_period	0001-01-20	31				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-01-21	31				0001-01-31
+dates.terms.closing_period	0001-01-21	31				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-01-31	31				0001-01-31
+dates.terms.closing_period	0001-01-31	31				0001-01-01|0001-01-31
+dates.terms.closing_date	0001-02-01	31				0001-02-28
+dates.terms.closing_period	0001-02-01	31				0001-02-01|0001-02-28
+dates.terms.closing_date	9999-12-01	31				9999-12-31
+dates.terms.closing_period	9999-12-01	31				9999-12-01|9999-12-31
+dates.terms.closing_date	9999-12-20	31				9999-12-31
+dates.terms.closing_period	9999-12-20	31				9999-12-01|9999-12-31
+dates.terms.closing_date	9999-12-21	31				9999-12-31
+dates.terms.closing_period	9999-12-21	31				9999-12-01|9999-12-31
+dates.terms.closing_date	9999-12-31	31				9999-12-31
+dates.terms.closing_period	9999-12-31	31				9999-12-01|9999-12-31
+dates.terms.closing_date	2000-02-29	31				2000-02-29
+dates.terms.closing_period	2000-02-29	31				2000-02-01|2000-02-29
+dates.terms.closing_date	1900-02-28	31				1900-02-28
+dates.terms.closing_period	1900-02-28	31				1900-02-01|1900-02-28
+dates.terms.closing_date	2100-02-28	31				2100-02-28
+dates.terms.closing_period	2100-02-28	31				2100-02-01|2100-02-28
+dates.terms.closing_date	2026-12-10	-1				!INVALID
+dates.terms.closing_period	2026-12-10	-1				!INVALID
+dates.terms.closing_date	2026-12-10	32				!INVALID
+dates.terms.closing_period	2026-12-10	32				!INVALID
+dates.terms.closing_date	2026-12-10	100				!INVALID
+dates.terms.closing_period	2026-12-10	100				!INVALID
+dates.terms.closing_date	2026-12-10	9223372036854775807				!INVALID
+dates.terms.closing_period	2026-12-10	9223372036854775807				!INVALID
+dates.terms.closing_date	0754-01-04	31				0754-01-31
+dates.terms.closing_period	8481-08-07	22				8481-07-23|8481-08-22
+dates.terms.closing_date	3006-04-09	23				3006-04-23
+dates.terms.closing_period	7729-03-15	16				7729-02-17|7729-03-16
+dates.terms.closing_date	3399-11-11	13				3399-11-13
+dates.terms.closing_period	0710-10-06	7				0710-09-08|0710-10-07
+dates.terms.closing_date	8615-10-01	15				8615-10-15
+dates.terms.closing_period	3692-08-04	22				3692-07-23|3692-08-22
+dates.terms.closing_date	0746-10-10	0				0746-10-31
+dates.terms.closing_period	9382-03-18	25				9382-02-26|9382-03-25
+dates.terms.closing_date	7304-07-10	30				7304-07-30
+dates.terms.closing_period	6578-04-18	16				6578-04-17|6578-05-16
+dates.terms.closing_date	2568-01-29	8				2568-02-08
+dates.terms.closing_period	5306-07-22	15				5306-07-16|5306-08-15
+dates.terms.closing_date	4208-07-01	0				4208-07-31
+dates.terms.closing_period	7602-11-20	11				7602-11-12|7602-12-11
+dates.terms.closing_date	0638-12-06	4				0639-01-04
+dates.terms.closing_period	9504-08-12	0				9504-08-01|9504-08-31
+dates.terms.closing_date	6604-05-23	3				6604-06-03
+dates.terms.closing_period	8147-02-12	17				8147-01-18|8147-02-17
+dates.terms.closing_date	9912-12-05	12				9912-12-12
+dates.terms.closing_period	0203-09-12	18				0203-08-19|0203-09-18
+dates.terms.closing_date	0196-05-04	12				0196-05-12
+dates.terms.closing_period	3289-04-03	1				3289-04-02|3289-05-01
+dates.terms.closing_date	2758-04-27	22				2758-05-22
+dates.terms.closing_period	5294-01-23	18				5294-01-19|5294-02-18
+dates.terms.closing_date	0050-09-15	7				0050-10-07
+dates.terms.closing_period	1480-10-08	29				1480-09-30|1480-10-29
+dates.terms.closing_date	4112-03-11	30				4112-03-30
+dates.terms.closing_period	1074-05-12	7				1074-05-08|1074-06-07
+dates.terms.closing_date	0818-07-02	30				0818-07-30
+dates.terms.closing_period	4371-05-24	9				4371-05-10|4371-06-09
+dates.terms.closing_date	2844-01-13	12				2844-02-12
+dates.terms.closing_period	5340-06-04	3				5340-06-04|5340-07-03
+dates.terms.closing_date	4332-01-11	31				4332-01-31
+dates.terms.closing_period	2084-12-05	12				2084-11-13|2084-12-12
+dates.terms.closing_date	3885-05-15	10				3885-06-10
+dates.terms.closing_period	1323-01-23	31				1323-01-01|1323-01-31
+dates.terms.closing_date	9202-12-21	24				9202-12-24
+dates.terms.closing_period	1879-11-20	28				1879-10-29|1879-11-28
+dates.terms.closing_date	6125-02-21	25				6125-02-25
+dates.terms.closing_period	0284-01-08	23				0283-12-24|0284-01-23
+dates.terms.closing_date	5170-07-12	16				5170-07-16
+dates.terms.closing_period	9323-12-10	30				9323-12-01|9323-12-30
+dates.terms.closing_date	0849-07-13	3				0849-08-03
+dates.terms.closing_period	1253-12-18	3				1253-12-04|1254-01-03
+dates.terms.closing_date	9850-04-22	10				9850-05-10
+dates.terms.closing_period	2742-04-18	2				2742-04-03|2742-05-02
+dates.terms.closing_date	2029-11-20	1				2029-12-01
+dates.terms.closing_period	6957-07-10	27				6957-06-28|6957-07-27
+dates.terms.closing_date	7639-09-22	29				7639-09-29
+dates.terms.closing_period	4599-11-17	5				4599-11-06|4599-12-05
+dates.terms.closing_date	0359-01-06	28				0359-01-28
+dates.terms.closing_period	8153-09-28	27				8153-09-28|8153-10-27
+dates.terms.closing_date	7998-01-30	12				7998-02-12
+dates.terms.closing_period	8510-11-13	20				8510-10-21|8510-11-20
+dates.terms.closing_date	3233-06-30	5				3233-07-05
+dates.terms.closing_period	1393-03-25	19				1393-03-20|1393-04-19
+dates.terms.closing_date	3464-12-16	25				3464-12-25
+dates.terms.closing_period	7296-06-20	10				7296-06-11|7296-07-10
+dates.terms.closing_date	3170-09-23	18				3170-10-18
+dates.terms.closing_period	5672-04-03	14				5672-03-15|5672-04-14
+dates.terms.closing_date	0083-12-02	14				0083-12-14
+dates.terms.closing_period	7580-11-28	15				7580-11-16|7580-12-15
+dates.terms.closing_date	9741-07-04	4				9741-07-04
+dates.terms.closing_period	0488-12-15	12				0488-12-13|0489-01-12
+dates.terms.closing_date	8885-02-21	31				8885-02-28
+dates.terms.closing_period	0894-11-14	23				0894-10-24|0894-11-23
+dates.terms.closing_date	8546-11-18	24				8546-11-24
+dates.terms.closing_period	8289-04-12	28				8289-03-29|8289-04-28
+dates.terms.closing_date	1667-09-25	23				1667-10-23
+dates.terms.closing_period	8279-06-04	28				8279-05-29|8279-06-28
+dates.terms.closing_date	5869-05-31	14				5869-06-14
+dates.terms.closing_period	1267-11-02	23				1267-10-24|1267-11-23
+dates.terms.closing_date	3293-11-25	3				3293-12-03
+dates.terms.closing_period	3337-06-29	29				3337-05-30|3337-06-29
+dates.terms.closing_date	3725-01-08	23				3725-01-23
+dates.terms.closing_period	1800-02-07	0				1800-02-01|1800-02-28
+dates.terms.closing_date	2784-04-04	22				2784-04-22
+dates.terms.closing_period	8896-08-05	9				8896-07-10|8896-08-09
+dates.terms.closing_date	2131-09-21	26				2131-09-26
+dates.terms.closing_period	4307-01-26	0				4307-01-01|4307-01-31
+dates.terms.closing_date	7471-04-11	16				7471-04-16
+dates.terms.closing_period	1232-10-19	22				1232-09-23|1232-10-22
+dates.terms.closing_date	1688-08-16	5				1688-09-05
+dates.terms.closing_period	1489-04-17	5				1489-04-06|1489-05-05
+dates.terms.closing_date	5351-10-16	4				5351-11-04
+dates.terms.closing_period	9517-03-23	25				9517-02-26|9517-03-25
+dates.terms.closing_date	8919-12-14	20				8919-12-20
+dates.terms.closing_period	1405-06-07	24				1405-05-25|1405-06-24
+dates.terms.closing_date	6490-04-25	17				6490-05-17
+dates.terms.closing_period	3883-08-14	9				3883-08-10|3883-09-09
+dates.terms.closing_date	6204-12-06	8				6204-12-08
+dates.terms.closing_period	1286-11-12	15				1286-10-16|1286-11-15
+dates.terms.closing_date	6560-05-24	1				6560-06-01
+dates.terms.closing_period	8279-09-02	27				8279-08-28|8279-09-27
+dates.terms.closing_date	7227-06-16	3				7227-07-03
+dates.terms.closing_period	8432-04-14	4				8432-04-05|8432-05-04
+dates.terms.closing_date	4403-09-19	19				4403-09-19
+dates.terms.closing_period	4685-05-27	8				4685-05-09|4685-06-08
+dates.terms.closing_date	5208-08-24	10				5208-09-10
+dates.terms.closing_period	5876-01-19	8				5876-01-09|5876-02-08
+dates.terms.closing_date	5667-11-10	7				5667-12-07
+dates.terms.closing_period	0719-11-16	11				0719-11-12|0719-12-11
+dates.terms.closing_date	4765-12-12	21				4765-12-21
+dates.terms.closing_period	1411-12-11	28				1411-11-29|1411-12-28
+dates.terms.closing_date	9612-05-16	25				9612-05-25
+dates.terms.closing_period	8408-05-13	31				8408-05-01|8408-05-31
+dates.terms.closing_date	0626-04-08	23				0626-04-23
+dates.terms.closing_period	6783-01-05	12				6782-12-13|6783-01-12
+dates.terms.closing_date	3360-01-07	31				3360-01-31
+dates.terms.closing_period	4466-07-24	7				4466-07-08|4466-08-07
+dates.terms.closing_date	3898-08-28	8				3898-09-08
+dates.terms.closing_period	6032-10-11	12				6032-09-13|6032-10-12
+dates.terms.closing_date	8216-01-24	17				8216-02-17
+dates.terms.closing_period	9983-04-05	11				9983-03-12|9983-04-11
+dates.terms.closing_date	7925-01-01	4				7925-01-04
+dates.terms.closing_period	9702-04-20	0				9702-04-01|9702-04-30
+dates.terms.closing_date	3330-04-28	11				3330-05-11
+dates.terms.closing_period	4295-04-02	5				4295-03-06|4295-04-05
+dates.terms.closing_dates	2026-01	2026-12	0			2026-01-31|2026-02-28|2026-03-31|2026-04-30|2026-05-31|2026-06-30|2026-07-31|2026-08-31|2026-09-30|2026-10-31|2026-11-30|2026-12-31
+dates.terms.closing_dates	2026-01	2026-12	20			2026-01-20|2026-02-20|2026-03-20|2026-04-20|2026-05-20|2026-06-20|2026-07-20|2026-08-20|2026-09-20|2026-10-20|2026-11-20|2026-12-20
+dates.terms.closing_dates	2026-01	2026-12	31			2026-01-31|2026-02-28|2026-03-31|2026-04-30|2026-05-31|2026-06-30|2026-07-31|2026-08-31|2026-09-30|2026-10-31|2026-11-30|2026-12-31
+dates.terms.closing_dates	2026-01	2026-12	29			2026-01-29|2026-02-28|2026-03-29|2026-04-29|2026-05-29|2026-06-29|2026-07-29|2026-08-29|2026-09-29|2026-10-29|2026-11-29|2026-12-29
+dates.terms.closing_dates	2026-12	2026-12	15			2026-12-15
+dates.terms.closing_dates	2026-12	2026-11	20			
+dates.terms.closing_dates	2026-01	2028-12	30			2026-01-30|2026-02-28|2026-03-30|2026-04-30|2026-05-30|2026-06-30|2026-07-30|2026-08-30|2026-09-30|2026-10-30|2026-11-30|2026-12-30|2027-01-30|2027-02-28|2027-03-30|2027-04-30|2027-05-30|2027-06-30|2027-07-30|2027-08-30|2027-09-30|2027-10-30|2027-11-30|2027-12-30|2028-01-30|2028-02-29|2028-03-30|2028-04-30|2028-05-30|2028-06-30|2028-07-30|2028-08-30|2028-09-30|2028-10-30|2028-11-30|2028-12-30
+dates.terms.closing_dates	0001-01	0001-03	20			0001-01-20|0001-02-20|0001-03-20
+dates.terms.closing_dates	9999-11	9999-12	30			9999-11-30|9999-12-30
+dates.terms.closing_dates	9999-12	9999-12	1			9999-12-01
+dates.terms.closing_dates	0001-01	0100-12	0			0001-01-31|0001-02-28|0001-03-31|0001-04-30|0001-05-31|0001-06-30|0001-07-31|0001-08-31|0001-09-30|0001-10-31|0001-11-30|0001-12-31|0002-01-31|0002-02-28|0002-03-31|0002-04-30|0002-05-31|0002-06-30|0002-07-31|0002-08-31|0002-09-30|0002-10-31|0002-11-30|0002-12-31|0003-01-31|0003-02-28|0003-03-31|0003-04-30|0003-05-31|0003-06-30|0003-07-31|0003-08-31|0003-09-30|0003-10-31|0003-11-30|0003-12-31|0004-01-31|0004-02-29|0004-03-31|0004-04-30|0004-05-31|0004-06-30|0004-07-31|0004-08-31|0004-09-30|0004-10-31|0004-11-30|0004-12-31|0005-01-31|0005-02-28|0005-03-31|0005-04-30|0005-05-31|0005-06-30|0005-07-31|0005-08-31|0005-09-30|0005-10-31|0005-11-30|0005-12-31|0006-01-31|0006-02-28|0006-03-31|0006-04-30|0006-05-31|0006-06-30|0006-07-31|0006-08-31|0006-09-30|0006-10-31|0006-11-30|0006-12-31|0007-01-31|0007-02-28|0007-03-31|0007-04-30|0007-05-31|0007-06-30|0007-07-31|0007-08-31|0007-09-30|0007-10-31|0007-11-30|0007-12-31|0008-01-31|0008-02-29|0008-03-31|0008-04-30|0008-05-31|0008-06-30|0008-07-31|0008-08-31|0008-09-30|0008-10-31|0008-11-30|0008-12-31|0009-01-31|0009-02-28|0009-03-31|0009-04-30|0009-05-31|0009-06-30|0009-07-31|0009-08-31|0009-09-30|0009-10-31|0009-11-30|0009-12-31|0010-01-31|0010-02-28|0010-03-31|0010-04-30|0010-05-31|0010-06-30|0010-07-31|0010-08-31|0010-09-30|0010-10-31|0010-11-30|0010-12-31|0011-01-31|0011-02-28|0011-03-31|0011-04-30|0011-05-31|0011-06-30|0011-07-31|0011-08-31|0011-09-30|0011-10-31|0011-11-30|0011-12-31|0012-01-31|0012-02-29|0012-03-31|0012-04-30|0012-05-31|0012-06-30|0012-07-31|0012-08-31|0012-09-30|0012-10-31|0012-11-30|0012-12-31|0013-01-31|0013-02-28|0013-03-31|0013-04-30|0013-05-31|0013-06-30|0013-07-31|0013-08-31|0013-09-30|0013-10-31|0013-11-30|0013-12-31|0014-01-31|0014-02-28|0014-03-31|0014-04-30|0014-05-31|0014-06-30|0014-07-31|0014-08-31|0014-09-30|0014-10-31|0014-11-30|0014-12-31|0015-01-31|0015-02-28|0015-03-31|0015-04-30|0015-05-31|0015-06-30|0015-07-31|0015-08-31|0015-09-30|0015-10-31|0015-11-30|0015-12-31|0016-01-31|0016-02-29|0016-03-31|0016-04-30|0016-05-31|0016-06-30|0016-07-31|0016-08-31|0016-09-30|0016-10-31|0016-11-30|0016-12-31|0017-01-31|0017-02-28|0017-03-31|0017-04-30|0017-05-31|0017-06-30|0017-07-31|0017-08-31|0017-09-30|0017-10-31|0017-11-30|0017-12-31|0018-01-31|0018-02-28|0018-03-31|0018-04-30|0018-05-31|0018-06-30|0018-07-31|0018-08-31|0018-09-30|0018-10-31|0018-11-30|0018-12-31|0019-01-31|0019-02-28|0019-03-31|0019-04-30|0019-05-31|0019-06-30|0019-07-31|0019-08-31|0019-09-30|0019-10-31|0019-11-30|0019-12-31|0020-01-31|0020-02-29|0020-03-31|0020-04-30|0020-05-31|0020-06-30|0020-07-31|0020-08-31|0020-09-30|0020-10-31|0020-11-30|0020-12-31|0021-01-31|0021-02-28|0021-03-31|0021-04-30|0021-05-31|0021-06-30|0021-07-31|0021-08-31|0021-09-30|0021-10-31|0021-11-30|0021-12-31|0022-01-31|0022-02-28|0022-03-31|0022-04-30|0022-05-31|0022-06-30|0022-07-31|0022-08-31|0022-09-30|0022-10-31|0022-11-30|0022-12-31|0023-01-31|0023-02-28|0023-03-31|0023-04-30|0023-05-31|0023-06-30|0023-07-31|0023-08-31|0023-09-30|0023-10-31|0023-11-30|0023-12-31|0024-01-31|0024-02-29|0024-03-31|0024-04-30|0024-05-31|0024-06-30|0024-07-31|0024-08-31|0024-09-30|0024-10-31|0024-11-30|0024-12-31|0025-01-31|0025-02-28|0025-03-31|0025-04-30|0025-05-31|0025-06-30|0025-07-31|0025-08-31|0025-09-30|0025-10-31|0025-11-30|0025-12-31|0026-01-31|0026-02-28|0026-03-31|0026-04-30|0026-05-31|0026-06-30|0026-07-31|0026-08-31|0026-09-30|0026-10-31|0026-11-30|0026-12-31|0027-01-31|0027-02-28|0027-03-31|0027-04-30|0027-05-31|0027-06-30|0027-07-31|0027-08-31|0027-09-30|0027-10-31|0027-11-30|0027-12-31|0028-01-31|0028-02-29|0028-03-31|0028-04-30|0028-05-31|0028-06-30|0028-07-31|0028-08-31|0028-09-30|0028-10-31|0028-11-30|0028-12-31|0029-01-31|0029-02-28|0029-03-31|0029-04-30|0029-05-31|0029-06-30|0029-07-31|0029-08-31|0029-09-30|0029-10-31|0029-11-30|0029-12-31|0030-01-31|0030-02-28|0030-03-31|0030-04-30|0030-05-31|0030-06-30|0030-07-31|0030-08-31|0030-09-30|0030-10-31|0030-11-30|0030-12-31|0031-01-31|0031-02-28|0031-03-31|0031-04-30|0031-05-31|0031-06-30|0031-07-31|0031-08-31|0031-09-30|0031-10-31|0031-11-30|0031-12-31|0032-01-31|0032-02-29|0032-03-31|0032-04-30|0032-05-31|0032-06-30|0032-07-31|0032-08-31|0032-09-30|0032-10-31|0032-11-30|0032-12-31|0033-01-31|0033-02-28|0033-03-31|0033-04-30|0033-05-31|0033-06-30|0033-07-31|0033-08-31|0033-09-30|0033-10-31|0033-11-30|0033-12-31|0034-01-31|0034-02-28|0034-03-31|0034-04-30|0034-05-31|0034-06-30|0034-07-31|0034-08-31|0034-09-30|0034-10-31|0034-11-30|0034-12-31|0035-01-31|0035-02-28|0035-03-31|0035-04-30|0035-05-31|0035-06-30|0035-07-31|0035-08-31|0035-09-30|0035-10-31|0035-11-30|0035-12-31|0036-01-31|0036-02-29|0036-03-31|0036-04-30|0036-05-31|0036-06-30|0036-07-31|0036-08-31|0036-09-30|0036-10-31|0036-11-30|0036-12-31|0037-01-31|0037-02-28|0037-03-31|0037-04-30|0037-05-31|0037-06-30|0037-07-31|0037-08-31|0037-09-30|0037-10-31|0037-11-30|0037-12-31|0038-01-31|0038-02-28|0038-03-31|0038-04-30|0038-05-31|0038-06-30|0038-07-31|0038-08-31|0038-09-30|0038-10-31|0038-11-30|0038-12-31|0039-01-31|0039-02-28|0039-03-31|0039-04-30|0039-05-31|0039-06-30|0039-07-31|0039-08-31|0039-09-30|0039-10-31|0039-11-30|0039-12-31|0040-01-31|0040-02-29|0040-03-31|0040-04-30|0040-05-31|0040-06-30|0040-07-31|0040-08-31|0040-09-30|0040-10-31|0040-11-30|0040-12-31|0041-01-31|0041-02-28|0041-03-31|0041-04-30|0041-05-31|0041-06-30|0041-07-31|0041-08-31|0041-09-30|0041-10-31|0041-11-30|0041-12-31|0042-01-31|0042-02-28|0042-03-31|0042-04-30|0042-05-31|0042-06-30|0042-07-31|0042-08-31|0042-09-30|0042-10-31|0042-11-30|0042-12-31|0043-01-31|0043-02-28|0043-03-31|0043-04-30|0043-05-31|0043-06-30|0043-07-31|0043-08-31|0043-09-30|0043-10-31|0043-11-30|0043-12-31|0044-01-31|0044-02-29|0044-03-31|0044-04-30|0044-05-31|0044-06-30|0044-07-31|0044-08-31|0044-09-30|0044-10-31|0044-11-30|0044-12-31|0045-01-31|0045-02-28|0045-03-31|0045-04-30|0045-05-31|0045-06-30|0045-07-31|0045-08-31|0045-09-30|0045-10-31|0045-11-30|0045-12-31|0046-01-31|0046-02-28|0046-03-31|0046-04-30|0046-05-31|0046-06-30|0046-07-31|0046-08-31|0046-09-30|0046-10-31|0046-11-30|0046-12-31|0047-01-31|0047-02-28|0047-03-31|0047-04-30|0047-05-31|0047-06-30|0047-07-31|0047-08-31|0047-09-30|0047-10-31|0047-11-30|0047-12-31|0048-01-31|0048-02-29|0048-03-31|0048-04-30|0048-05-31|0048-06-30|0048-07-31|0048-08-31|0048-09-30|0048-10-31|0048-11-30|0048-12-31|0049-01-31|0049-02-28|0049-03-31|0049-04-30|0049-05-31|0049-06-30|0049-07-31|0049-08-31|0049-09-30|0049-10-31|0049-11-30|0049-12-31|0050-01-31|0050-02-28|0050-03-31|0050-04-30|0050-05-31|0050-06-30|0050-07-31|0050-08-31|0050-09-30|0050-10-31|0050-11-30|0050-12-31|0051-01-31|0051-02-28|0051-03-31|0051-04-30|0051-05-31|0051-06-30|0051-07-31|0051-08-31|0051-09-30|0051-10-31|0051-11-30|0051-12-31|0052-01-31|0052-02-29|0052-03-31|0052-04-30|0052-05-31|0052-06-30|0052-07-31|0052-08-31|0052-09-30|0052-10-31|0052-11-30|0052-12-31|0053-01-31|0053-02-28|0053-03-31|0053-04-30|0053-05-31|0053-06-30|0053-07-31|0053-08-31|0053-09-30|0053-10-31|0053-11-30|0053-12-31|0054-01-31|0054-02-28|0054-03-31|0054-04-30|0054-05-31|0054-06-30|0054-07-31|0054-08-31|0054-09-30|0054-10-31|0054-11-30|0054-12-31|0055-01-31|0055-02-28|0055-03-31|0055-04-30|0055-05-31|0055-06-30|0055-07-31|0055-08-31|0055-09-30|0055-10-31|0055-11-30|0055-12-31|0056-01-31|0056-02-29|0056-03-31|0056-04-30|0056-05-31|0056-06-30|0056-07-31|0056-08-31|0056-09-30|0056-10-31|0056-11-30|0056-12-31|0057-01-31|0057-02-28|0057-03-31|0057-04-30|0057-05-31|0057-06-30|0057-07-31|0057-08-31|0057-09-30|0057-10-31|0057-11-30|0057-12-31|0058-01-31|0058-02-28|0058-03-31|0058-04-30|0058-05-31|0058-06-30|0058-07-31|0058-08-31|0058-09-30|0058-10-31|0058-11-30|0058-12-31|0059-01-31|0059-02-28|0059-03-31|0059-04-30|0059-05-31|0059-06-30|0059-07-31|0059-08-31|0059-09-30|0059-10-31|0059-11-30|0059-12-31|0060-01-31|0060-02-29|0060-03-31|0060-04-30|0060-05-31|0060-06-30|0060-07-31|0060-08-31|0060-09-30|0060-10-31|0060-11-30|0060-12-31|0061-01-31|0061-02-28|0061-03-31|0061-04-30|0061-05-31|0061-06-30|0061-07-31|0061-08-31|0061-09-30|0061-10-31|0061-11-30|0061-12-31|0062-01-31|0062-02-28|0062-03-31|0062-04-30|0062-05-31|0062-06-30|0062-07-31|0062-08-31|0062-09-30|0062-10-31|0062-11-30|0062-12-31|0063-01-31|0063-02-28|0063-03-31|0063-04-30|0063-05-31|0063-06-30|0063-07-31|0063-08-31|0063-09-30|0063-10-31|0063-11-30|0063-12-31|0064-01-31|0064-02-29|0064-03-31|0064-04-30|0064-05-31|0064-06-30|0064-07-31|0064-08-31|0064-09-30|0064-10-31|0064-11-30|0064-12-31|0065-01-31|0065-02-28|0065-03-31|0065-04-30|0065-05-31|0065-06-30|0065-07-31|0065-08-31|0065-09-30|0065-10-31|0065-11-30|0065-12-31|0066-01-31|0066-02-28|0066-03-31|0066-04-30|0066-05-31|0066-06-30|0066-07-31|0066-08-31|0066-09-30|0066-10-31|0066-11-30|0066-12-31|0067-01-31|0067-02-28|0067-03-31|0067-04-30|0067-05-31|0067-06-30|0067-07-31|0067-08-31|0067-09-30|0067-10-31|0067-11-30|0067-12-31|0068-01-31|0068-02-29|0068-03-31|0068-04-30|0068-05-31|0068-06-30|0068-07-31|0068-08-31|0068-09-30|0068-10-31|0068-11-30|0068-12-31|0069-01-31|0069-02-28|0069-03-31|0069-04-30|0069-05-31|0069-06-30|0069-07-31|0069-08-31|0069-09-30|0069-10-31|0069-11-30|0069-12-31|0070-01-31|0070-02-28|0070-03-31|0070-04-30|0070-05-31|0070-06-30|0070-07-31|0070-08-31|0070-09-30|0070-10-31|0070-11-30|0070-12-31|0071-01-31|0071-02-28|0071-03-31|0071-04-30|0071-05-31|0071-06-30|0071-07-31|0071-08-31|0071-09-30|0071-10-31|0071-11-30|0071-12-31|0072-01-31|0072-02-29|0072-03-31|0072-04-30|0072-05-31|0072-06-30|0072-07-31|0072-08-31|0072-09-30|0072-10-31|0072-11-30|0072-12-31|0073-01-31|0073-02-28|0073-03-31|0073-04-30|0073-05-31|0073-06-30|0073-07-31|0073-08-31|0073-09-30|0073-10-31|0073-11-30|0073-12-31|0074-01-31|0074-02-28|0074-03-31|0074-04-30|0074-05-31|0074-06-30|0074-07-31|0074-08-31|0074-09-30|0074-10-31|0074-11-30|0074-12-31|0075-01-31|0075-02-28|0075-03-31|0075-04-30|0075-05-31|0075-06-30|0075-07-31|0075-08-31|0075-09-30|0075-10-31|0075-11-30|0075-12-31|0076-01-31|0076-02-29|0076-03-31|0076-04-30|0076-05-31|0076-06-30|0076-07-31|0076-08-31|0076-09-30|0076-10-31|0076-11-30|0076-12-31|0077-01-31|0077-02-28|0077-03-31|0077-04-30|0077-05-31|0077-06-30|0077-07-31|0077-08-31|0077-09-30|0077-10-31|0077-11-30|0077-12-31|0078-01-31|0078-02-28|0078-03-31|0078-04-30|0078-05-31|0078-06-30|0078-07-31|0078-08-31|0078-09-30|0078-10-31|0078-11-30|0078-12-31|0079-01-31|0079-02-28|0079-03-31|0079-04-30|0079-05-31|0079-06-30|0079-07-31|0079-08-31|0079-09-30|0079-10-31|0079-11-30|0079-12-31|0080-01-31|0080-02-29|0080-03-31|0080-04-30|0080-05-31|0080-06-30|0080-07-31|0080-08-31|0080-09-30|0080-10-31|0080-11-30|0080-12-31|0081-01-31|0081-02-28|0081-03-31|0081-04-30|0081-05-31|0081-06-30|0081-07-31|0081-08-31|0081-09-30|0081-10-31|0081-11-30|0081-12-31|0082-01-31|0082-02-28|0082-03-31|0082-04-30|0082-05-31|0082-06-30|0082-07-31|0082-08-31|0082-09-30|0082-10-31|0082-11-30|0082-12-31|0083-01-31|0083-02-28|0083-03-31|0083-04-30|0083-05-31|0083-06-30|0083-07-31|0083-08-31|0083-09-30|0083-10-31|0083-11-30|0083-12-31|0084-01-31|0084-02-29|0084-03-31|0084-04-30|0084-05-31|0084-06-30|0084-07-31|0084-08-31|0084-09-30|0084-10-31|0084-11-30|0084-12-31|0085-01-31|0085-02-28|0085-03-31|0085-04-30|0085-05-31|0085-06-30|0085-07-31|0085-08-31|0085-09-30|0085-10-31|0085-11-30|0085-12-31|0086-01-31|0086-02-28|0086-03-31|0086-04-30|0086-05-31|0086-06-30|0086-07-31|0086-08-31|0086-09-30|0086-10-31|0086-11-30|0086-12-31|0087-01-31|0087-02-28|0087-03-31|0087-04-30|0087-05-31|0087-06-30|0087-07-31|0087-08-31|0087-09-30|0087-10-31|0087-11-30|0087-12-31|0088-01-31|0088-02-29|0088-03-31|0088-04-30|0088-05-31|0088-06-30|0088-07-31|0088-08-31|0088-09-30|0088-10-31|0088-11-30|0088-12-31|0089-01-31|0089-02-28|0089-03-31|0089-04-30|0089-05-31|0089-06-30|0089-07-31|0089-08-31|0089-09-30|0089-10-31|0089-11-30|0089-12-31|0090-01-31|0090-02-28|0090-03-31|0090-04-30|0090-05-31|0090-06-30|0090-07-31|0090-08-31|0090-09-30|0090-10-31|0090-11-30|0090-12-31|0091-01-31|0091-02-28|0091-03-31|0091-04-30|0091-05-31|0091-06-30|0091-07-31|0091-08-31|0091-09-30|0091-10-31|0091-11-30|0091-12-31|0092-01-31|0092-02-29|0092-03-31|0092-04-30|0092-05-31|0092-06-30|0092-07-31|0092-08-31|0092-09-30|0092-10-31|0092-11-30|0092-12-31|0093-01-31|0093-02-28|0093-03-31|0093-04-30|0093-05-31|0093-06-30|0093-07-31|0093-08-31|0093-09-30|0093-10-31|0093-11-30|0093-12-31|0094-01-31|0094-02-28|0094-03-31|0094-04-30|0094-05-31|0094-06-30|0094-07-31|0094-08-31|0094-09-30|0094-10-31|0094-11-30|0094-12-31|0095-01-31|0095-02-28|0095-03-31|0095-04-30|0095-05-31|0095-06-30|0095-07-31|0095-08-31|0095-09-30|0095-10-31|0095-11-30|0095-12-31|0096-01-31|0096-02-29|0096-03-31|0096-04-30|0096-05-31|0096-06-30|0096-07-31|0096-08-31|0096-09-30|0096-10-31|0096-11-30|0096-12-31|0097-01-31|0097-02-28|0097-03-31|0097-04-30|0097-05-31|0097-06-30|0097-07-31|0097-08-31|0097-09-30|0097-10-31|0097-11-30|0097-12-31|0098-01-31|0098-02-28|0098-03-31|0098-04-30|0098-05-31|0098-06-30|0098-07-31|0098-08-31|0098-09-30|0098-10-31|0098-11-30|0098-12-31|0099-01-31|0099-02-28|0099-03-31|0099-04-30|0099-05-31|0099-06-30|0099-07-31|0099-08-31|0099-09-30|0099-10-31|0099-11-30|0099-12-31|0100-01-31|0100-02-28|0100-03-31|0100-04-30|0100-05-31|0100-06-30|0100-07-31|0100-08-31|0100-09-30|0100-10-31|0100-11-30|0100-12-31
+dates.terms.closing_dates	0001-01	0100-12	15			0001-01-15|0001-02-15|0001-03-15|0001-04-15|0001-05-15|0001-06-15|0001-07-15|0001-08-15|0001-09-15|0001-10-15|0001-11-15|0001-12-15|0002-01-15|0002-02-15|0002-03-15|0002-04-15|0002-05-15|0002-06-15|0002-07-15|0002-08-15|0002-09-15|0002-10-15|0002-11-15|0002-12-15|0003-01-15|0003-02-15|0003-03-15|0003-04-15|0003-05-15|0003-06-15|0003-07-15|0003-08-15|0003-09-15|0003-10-15|0003-11-15|0003-12-15|0004-01-15|0004-02-15|0004-03-15|0004-04-15|0004-05-15|0004-06-15|0004-07-15|0004-08-15|0004-09-15|0004-10-15|0004-11-15|0004-12-15|0005-01-15|0005-02-15|0005-03-15|0005-04-15|0005-05-15|0005-06-15|0005-07-15|0005-08-15|0005-09-15|0005-10-15|0005-11-15|0005-12-15|0006-01-15|0006-02-15|0006-03-15|0006-04-15|0006-05-15|0006-06-15|0006-07-15|0006-08-15|0006-09-15|0006-10-15|0006-11-15|0006-12-15|0007-01-15|0007-02-15|0007-03-15|0007-04-15|0007-05-15|0007-06-15|0007-07-15|0007-08-15|0007-09-15|0007-10-15|0007-11-15|0007-12-15|0008-01-15|0008-02-15|0008-03-15|0008-04-15|0008-05-15|0008-06-15|0008-07-15|0008-08-15|0008-09-15|0008-10-15|0008-11-15|0008-12-15|0009-01-15|0009-02-15|0009-03-15|0009-04-15|0009-05-15|0009-06-15|0009-07-15|0009-08-15|0009-09-15|0009-10-15|0009-11-15|0009-12-15|0010-01-15|0010-02-15|0010-03-15|0010-04-15|0010-05-15|0010-06-15|0010-07-15|0010-08-15|0010-09-15|0010-10-15|0010-11-15|0010-12-15|0011-01-15|0011-02-15|0011-03-15|0011-04-15|0011-05-15|0011-06-15|0011-07-15|0011-08-15|0011-09-15|0011-10-15|0011-11-15|0011-12-15|0012-01-15|0012-02-15|0012-03-15|0012-04-15|0012-05-15|0012-06-15|0012-07-15|0012-08-15|0012-09-15|0012-10-15|0012-11-15|0012-12-15|0013-01-15|0013-02-15|0013-03-15|0013-04-15|0013-05-15|0013-06-15|0013-07-15|0013-08-15|0013-09-15|0013-10-15|0013-11-15|0013-12-15|0014-01-15|0014-02-15|0014-03-15|0014-04-15|0014-05-15|0014-06-15|0014-07-15|0014-08-15|0014-09-15|0014-10-15|0014-11-15|0014-12-15|0015-01-15|0015-02-15|0015-03-15|0015-04-15|0015-05-15|0015-06-15|0015-07-15|0015-08-15|0015-09-15|0015-10-15|0015-11-15|0015-12-15|0016-01-15|0016-02-15|0016-03-15|0016-04-15|0016-05-15|0016-06-15|0016-07-15|0016-08-15|0016-09-15|0016-10-15|0016-11-15|0016-12-15|0017-01-15|0017-02-15|0017-03-15|0017-04-15|0017-05-15|0017-06-15|0017-07-15|0017-08-15|0017-09-15|0017-10-15|0017-11-15|0017-12-15|0018-01-15|0018-02-15|0018-03-15|0018-04-15|0018-05-15|0018-06-15|0018-07-15|0018-08-15|0018-09-15|0018-10-15|0018-11-15|0018-12-15|0019-01-15|0019-02-15|0019-03-15|0019-04-15|0019-05-15|0019-06-15|0019-07-15|0019-08-15|0019-09-15|0019-10-15|0019-11-15|0019-12-15|0020-01-15|0020-02-15|0020-03-15|0020-04-15|0020-05-15|0020-06-15|0020-07-15|0020-08-15|0020-09-15|0020-10-15|0020-11-15|0020-12-15|0021-01-15|0021-02-15|0021-03-15|0021-04-15|0021-05-15|0021-06-15|0021-07-15|0021-08-15|0021-09-15|0021-10-15|0021-11-15|0021-12-15|0022-01-15|0022-02-15|0022-03-15|0022-04-15|0022-05-15|0022-06-15|0022-07-15|0022-08-15|0022-09-15|0022-10-15|0022-11-15|0022-12-15|0023-01-15|0023-02-15|0023-03-15|0023-04-15|0023-05-15|0023-06-15|0023-07-15|0023-08-15|0023-09-15|0023-10-15|0023-11-15|0023-12-15|0024-01-15|0024-02-15|0024-03-15|0024-04-15|0024-05-15|0024-06-15|0024-07-15|0024-08-15|0024-09-15|0024-10-15|0024-11-15|0024-12-15|0025-01-15|0025-02-15|0025-03-15|0025-04-15|0025-05-15|0025-06-15|0025-07-15|0025-08-15|0025-09-15|0025-10-15|0025-11-15|0025-12-15|0026-01-15|0026-02-15|0026-03-15|0026-04-15|0026-05-15|0026-06-15|0026-07-15|0026-08-15|0026-09-15|0026-10-15|0026-11-15|0026-12-15|0027-01-15|0027-02-15|0027-03-15|0027-04-15|0027-05-15|0027-06-15|0027-07-15|0027-08-15|0027-09-15|0027-10-15|0027-11-15|0027-12-15|0028-01-15|0028-02-15|0028-03-15|0028-04-15|0028-05-15|0028-06-15|0028-07-15|0028-08-15|0028-09-15|0028-10-15|0028-11-15|0028-12-15|0029-01-15|0029-02-15|0029-03-15|0029-04-15|0029-05-15|0029-06-15|0029-07-15|0029-08-15|0029-09-15|0029-10-15|0029-11-15|0029-12-15|0030-01-15|0030-02-15|0030-03-15|0030-04-15|0030-05-15|0030-06-15|0030-07-15|0030-08-15|0030-09-15|0030-10-15|0030-11-15|0030-12-15|0031-01-15|0031-02-15|0031-03-15|0031-04-15|0031-05-15|0031-06-15|0031-07-15|0031-08-15|0031-09-15|0031-10-15|0031-11-15|0031-12-15|0032-01-15|0032-02-15|0032-03-15|0032-04-15|0032-05-15|0032-06-15|0032-07-15|0032-08-15|0032-09-15|0032-10-15|0032-11-15|0032-12-15|0033-01-15|0033-02-15|0033-03-15|0033-04-15|0033-05-15|0033-06-15|0033-07-15|0033-08-15|0033-09-15|0033-10-15|0033-11-15|0033-12-15|0034-01-15|0034-02-15|0034-03-15|0034-04-15|0034-05-15|0034-06-15|0034-07-15|0034-08-15|0034-09-15|0034-10-15|0034-11-15|0034-12-15|0035-01-15|0035-02-15|0035-03-15|0035-04-15|0035-05-15|0035-06-15|0035-07-15|0035-08-15|0035-09-15|0035-10-15|0035-11-15|0035-12-15|0036-01-15|0036-02-15|0036-03-15|0036-04-15|0036-05-15|0036-06-15|0036-07-15|0036-08-15|0036-09-15|0036-10-15|0036-11-15|0036-12-15|0037-01-15|0037-02-15|0037-03-15|0037-04-15|0037-05-15|0037-06-15|0037-07-15|0037-08-15|0037-09-15|0037-10-15|0037-11-15|0037-12-15|0038-01-15|0038-02-15|0038-03-15|0038-04-15|0038-05-15|0038-06-15|0038-07-15|0038-08-15|0038-09-15|0038-10-15|0038-11-15|0038-12-15|0039-01-15|0039-02-15|0039-03-15|0039-04-15|0039-05-15|0039-06-15|0039-07-15|0039-08-15|0039-09-15|0039-10-15|0039-11-15|0039-12-15|0040-01-15|0040-02-15|0040-03-15|0040-04-15|0040-05-15|0040-06-15|0040-07-15|0040-08-15|0040-09-15|0040-10-15|0040-11-15|0040-12-15|0041-01-15|0041-02-15|0041-03-15|0041-04-15|0041-05-15|0041-06-15|0041-07-15|0041-08-15|0041-09-15|0041-10-15|0041-11-15|0041-12-15|0042-01-15|0042-02-15|0042-03-15|0042-04-15|0042-05-15|0042-06-15|0042-07-15|0042-08-15|0042-09-15|0042-10-15|0042-11-15|0042-12-15|0043-01-15|0043-02-15|0043-03-15|0043-04-15|0043-05-15|0043-06-15|0043-07-15|0043-08-15|0043-09-15|0043-10-15|0043-11-15|0043-12-15|0044-01-15|0044-02-15|0044-03-15|0044-04-15|0044-05-15|0044-06-15|0044-07-15|0044-08-15|0044-09-15|0044-10-15|0044-11-15|0044-12-15|0045-01-15|0045-02-15|0045-03-15|0045-04-15|0045-05-15|0045-06-15|0045-07-15|0045-08-15|0045-09-15|0045-10-15|0045-11-15|0045-12-15|0046-01-15|0046-02-15|0046-03-15|0046-04-15|0046-05-15|0046-06-15|0046-07-15|0046-08-15|0046-09-15|0046-10-15|0046-11-15|0046-12-15|0047-01-15|0047-02-15|0047-03-15|0047-04-15|0047-05-15|0047-06-15|0047-07-15|0047-08-15|0047-09-15|0047-10-15|0047-11-15|0047-12-15|0048-01-15|0048-02-15|0048-03-15|0048-04-15|0048-05-15|0048-06-15|0048-07-15|0048-08-15|0048-09-15|0048-10-15|0048-11-15|0048-12-15|0049-01-15|0049-02-15|0049-03-15|0049-04-15|0049-05-15|0049-06-15|0049-07-15|0049-08-15|0049-09-15|0049-10-15|0049-11-15|0049-12-15|0050-01-15|0050-02-15|0050-03-15|0050-04-15|0050-05-15|0050-06-15|0050-07-15|0050-08-15|0050-09-15|0050-10-15|0050-11-15|0050-12-15|0051-01-15|0051-02-15|0051-03-15|0051-04-15|0051-05-15|0051-06-15|0051-07-15|0051-08-15|0051-09-15|0051-10-15|0051-11-15|0051-12-15|0052-01-15|0052-02-15|0052-03-15|0052-04-15|0052-05-15|0052-06-15|0052-07-15|0052-08-15|0052-09-15|0052-10-15|0052-11-15|0052-12-15|0053-01-15|0053-02-15|0053-03-15|0053-04-15|0053-05-15|0053-06-15|0053-07-15|0053-08-15|0053-09-15|0053-10-15|0053-11-15|0053-12-15|0054-01-15|0054-02-15|0054-03-15|0054-04-15|0054-05-15|0054-06-15|0054-07-15|0054-08-15|0054-09-15|0054-10-15|0054-11-15|0054-12-15|0055-01-15|0055-02-15|0055-03-15|0055-04-15|0055-05-15|0055-06-15|0055-07-15|0055-08-15|0055-09-15|0055-10-15|0055-11-15|0055-12-15|0056-01-15|0056-02-15|0056-03-15|0056-04-15|0056-05-15|0056-06-15|0056-07-15|0056-08-15|0056-09-15|0056-10-15|0056-11-15|0056-12-15|0057-01-15|0057-02-15|0057-03-15|0057-04-15|0057-05-15|0057-06-15|0057-07-15|0057-08-15|0057-09-15|0057-10-15|0057-11-15|0057-12-15|0058-01-15|0058-02-15|0058-03-15|0058-04-15|0058-05-15|0058-06-15|0058-07-15|0058-08-15|0058-09-15|0058-10-15|0058-11-15|0058-12-15|0059-01-15|0059-02-15|0059-03-15|0059-04-15|0059-05-15|0059-06-15|0059-07-15|0059-08-15|0059-09-15|0059-10-15|0059-11-15|0059-12-15|0060-01-15|0060-02-15|0060-03-15|0060-04-15|0060-05-15|0060-06-15|0060-07-15|0060-08-15|0060-09-15|0060-10-15|0060-11-15|0060-12-15|0061-01-15|0061-02-15|0061-03-15|0061-04-15|0061-05-15|0061-06-15|0061-07-15|0061-08-15|0061-09-15|0061-10-15|0061-11-15|0061-12-15|0062-01-15|0062-02-15|0062-03-15|0062-04-15|0062-05-15|0062-06-15|0062-07-15|0062-08-15|0062-09-15|0062-10-15|0062-11-15|0062-12-15|0063-01-15|0063-02-15|0063-03-15|0063-04-15|0063-05-15|0063-06-15|0063-07-15|0063-08-15|0063-09-15|0063-10-15|0063-11-15|0063-12-15|0064-01-15|0064-02-15|0064-03-15|0064-04-15|0064-05-15|0064-06-15|0064-07-15|0064-08-15|0064-09-15|0064-10-15|0064-11-15|0064-12-15|0065-01-15|0065-02-15|0065-03-15|0065-04-15|0065-05-15|0065-06-15|0065-07-15|0065-08-15|0065-09-15|0065-10-15|0065-11-15|0065-12-15|0066-01-15|0066-02-15|0066-03-15|0066-04-15|0066-05-15|0066-06-15|0066-07-15|0066-08-15|0066-09-15|0066-10-15|0066-11-15|0066-12-15|0067-01-15|0067-02-15|0067-03-15|0067-04-15|0067-05-15|0067-06-15|0067-07-15|0067-08-15|0067-09-15|0067-10-15|0067-11-15|0067-12-15|0068-01-15|0068-02-15|0068-03-15|0068-04-15|0068-05-15|0068-06-15|0068-07-15|0068-08-15|0068-09-15|0068-10-15|0068-11-15|0068-12-15|0069-01-15|0069-02-15|0069-03-15|0069-04-15|0069-05-15|0069-06-15|0069-07-15|0069-08-15|0069-09-15|0069-10-15|0069-11-15|0069-12-15|0070-01-15|0070-02-15|0070-03-15|0070-04-15|0070-05-15|0070-06-15|0070-07-15|0070-08-15|0070-09-15|0070-10-15|0070-11-15|0070-12-15|0071-01-15|0071-02-15|0071-03-15|0071-04-15|0071-05-15|0071-06-15|0071-07-15|0071-08-15|0071-09-15|0071-10-15|0071-11-15|0071-12-15|0072-01-15|0072-02-15|0072-03-15|0072-04-15|0072-05-15|0072-06-15|0072-07-15|0072-08-15|0072-09-15|0072-10-15|0072-11-15|0072-12-15|0073-01-15|0073-02-15|0073-03-15|0073-04-15|0073-05-15|0073-06-15|0073-07-15|0073-08-15|0073-09-15|0073-10-15|0073-11-15|0073-12-15|0074-01-15|0074-02-15|0074-03-15|0074-04-15|0074-05-15|0074-06-15|0074-07-15|0074-08-15|0074-09-15|0074-10-15|0074-11-15|0074-12-15|0075-01-15|0075-02-15|0075-03-15|0075-04-15|0075-05-15|0075-06-15|0075-07-15|0075-08-15|0075-09-15|0075-10-15|0075-11-15|0075-12-15|0076-01-15|0076-02-15|0076-03-15|0076-04-15|0076-05-15|0076-06-15|0076-07-15|0076-08-15|0076-09-15|0076-10-15|0076-11-15|0076-12-15|0077-01-15|0077-02-15|0077-03-15|0077-04-15|0077-05-15|0077-06-15|0077-07-15|0077-08-15|0077-09-15|0077-10-15|0077-11-15|0077-12-15|0078-01-15|0078-02-15|0078-03-15|0078-04-15|0078-05-15|0078-06-15|0078-07-15|0078-08-15|0078-09-15|0078-10-15|0078-11-15|0078-12-15|0079-01-15|0079-02-15|0079-03-15|0079-04-15|0079-05-15|0079-06-15|0079-07-15|0079-08-15|0079-09-15|0079-10-15|0079-11-15|0079-12-15|0080-01-15|0080-02-15|0080-03-15|0080-04-15|0080-05-15|0080-06-15|0080-07-15|0080-08-15|0080-09-15|0080-10-15|0080-11-15|0080-12-15|0081-01-15|0081-02-15|0081-03-15|0081-04-15|0081-05-15|0081-06-15|0081-07-15|0081-08-15|0081-09-15|0081-10-15|0081-11-15|0081-12-15|0082-01-15|0082-02-15|0082-03-15|0082-04-15|0082-05-15|0082-06-15|0082-07-15|0082-08-15|0082-09-15|0082-10-15|0082-11-15|0082-12-15|0083-01-15|0083-02-15|0083-03-15|0083-04-15|0083-05-15|0083-06-15|0083-07-15|0083-08-15|0083-09-15|0083-10-15|0083-11-15|0083-12-15|0084-01-15|0084-02-15|0084-03-15|0084-04-15|0084-05-15|0084-06-15|0084-07-15|0084-08-15|0084-09-15|0084-10-15|0084-11-15|0084-12-15|0085-01-15|0085-02-15|0085-03-15|0085-04-15|0085-05-15|0085-06-15|0085-07-15|0085-08-15|0085-09-15|0085-10-15|0085-11-15|0085-12-15|0086-01-15|0086-02-15|0086-03-15|0086-04-15|0086-05-15|0086-06-15|0086-07-15|0086-08-15|0086-09-15|0086-10-15|0086-11-15|0086-12-15|0087-01-15|0087-02-15|0087-03-15|0087-04-15|0087-05-15|0087-06-15|0087-07-15|0087-08-15|0087-09-15|0087-10-15|0087-11-15|0087-12-15|0088-01-15|0088-02-15|0088-03-15|0088-04-15|0088-05-15|0088-06-15|0088-07-15|0088-08-15|0088-09-15|0088-10-15|0088-11-15|0088-12-15|0089-01-15|0089-02-15|0089-03-15|0089-04-15|0089-05-15|0089-06-15|0089-07-15|0089-08-15|0089-09-15|0089-10-15|0089-11-15|0089-12-15|0090-01-15|0090-02-15|0090-03-15|0090-04-15|0090-05-15|0090-06-15|0090-07-15|0090-08-15|0090-09-15|0090-10-15|0090-11-15|0090-12-15|0091-01-15|0091-02-15|0091-03-15|0091-04-15|0091-05-15|0091-06-15|0091-07-15|0091-08-15|0091-09-15|0091-10-15|0091-11-15|0091-12-15|0092-01-15|0092-02-15|0092-03-15|0092-04-15|0092-05-15|0092-06-15|0092-07-15|0092-08-15|0092-09-15|0092-10-15|0092-11-15|0092-12-15|0093-01-15|0093-02-15|0093-03-15|0093-04-15|0093-05-15|0093-06-15|0093-07-15|0093-08-15|0093-09-15|0093-10-15|0093-11-15|0093-12-15|0094-01-15|0094-02-15|0094-03-15|0094-04-15|0094-05-15|0094-06-15|0094-07-15|0094-08-15|0094-09-15|0094-10-15|0094-11-15|0094-12-15|0095-01-15|0095-02-15|0095-03-15|0095-04-15|0095-05-15|0095-06-15|0095-07-15|0095-08-15|0095-09-15|0095-10-15|0095-11-15|0095-12-15|0096-01-15|0096-02-15|0096-03-15|0096-04-15|0096-05-15|0096-06-15|0096-07-15|0096-08-15|0096-09-15|0096-10-15|0096-11-15|0096-12-15|0097-01-15|0097-02-15|0097-03-15|0097-04-15|0097-05-15|0097-06-15|0097-07-15|0097-08-15|0097-09-15|0097-10-15|0097-11-15|0097-12-15|0098-01-15|0098-02-15|0098-03-15|0098-04-15|0098-05-15|0098-06-15|0098-07-15|0098-08-15|0098-09-15|0098-10-15|0098-11-15|0098-12-15|0099-01-15|0099-02-15|0099-03-15|0099-04-15|0099-05-15|0099-06-15|0099-07-15|0099-08-15|0099-09-15|0099-10-15|0099-11-15|0099-12-15|0100-01-15|0100-02-15|0100-03-15|0100-04-15|0100-05-15|0100-06-15|0100-07-15|0100-08-15|0100-09-15|0100-10-15|0100-11-15|0100-12-15
+dates.terms.closing_dates	0001-01	0101-01	0			!RANGE
+dates.terms.closing_dates	2026-13	2026-12	20			!INVALID
+dates.terms.closing_dates	2026-1	2026-12	20			!INVALID
+dates.terms.closing_dates	0000-12	2026-12	20			!RANGE
+dates.terms.closing_dates	2026-01	2026-12	32			!INVALID
+dates.terms.closing_dates	2026-01	2026-12	-1			!INVALID
+dates.terms.closing_dates	2024-02	2024-03	29			2024-02-29|2024-03-29
+dates.terms.closing_dates	2023-02	2023-03	29			2023-02-28|2023-03-29
+dates.terms.closing_dates	2026-01	2026-04	31			2026-01-31|2026-02-28|2026-03-31|2026-04-30
+dates.terms.fiscal_month	2026-12-10	0	0			2026-12
+dates.terms.fiscal_month	2026-12-10	0	1			2026-12
+dates.terms.fiscal_month	2026-12-20	0	0			2026-12
+dates.terms.fiscal_month	2026-12-20	0	1			2026-12
+dates.terms.fiscal_month	2026-12-21	0	0			2026-12
+dates.terms.fiscal_month	2026-12-21	0	1			2026-12
+dates.terms.fiscal_month	2026-12-31	0	0			2026-12
+dates.terms.fiscal_month	2026-12-31	0	1			2026-12
+dates.terms.fiscal_month	2026-01-01	0	0			2026-01
+dates.terms.fiscal_month	2026-01-01	0	1			2026-01
+dates.terms.fiscal_month	2026-02-28	0	0			2026-02
+dates.terms.fiscal_month	2026-02-28	0	1			2026-02
+dates.terms.fiscal_month	0001-01-15	0	0			0001-01
+dates.terms.fiscal_month	0001-01-15	0	1			0001-01
+dates.terms.fiscal_month	9999-12-31	0	0			9999-12
+dates.terms.fiscal_month	9999-12-31	0	1			9999-12
+dates.terms.fiscal_month	2026-03-31	0	0			2026-03
+dates.terms.fiscal_month	2026-03-31	0	1			2026-03
+dates.terms.fiscal_month	2026-03-20	0	0			2026-03
+dates.terms.fiscal_month	2026-03-20	0	1			2026-03
+dates.terms.fiscal_month	2026-03-21	0	0			2026-03
+dates.terms.fiscal_month	2026-03-21	0	1			2026-03
+dates.terms.fiscal_month	2026-12-10	1	0			2027-01
+dates.terms.fiscal_month	2026-12-10	1	1			2026-12
+dates.terms.fiscal_month	2026-12-20	1	0			2027-01
+dates.terms.fiscal_month	2026-12-20	1	1			2026-12
+dates.terms.fiscal_month	2026-12-21	1	0			2027-01
+dates.terms.fiscal_month	2026-12-21	1	1			2026-12
+dates.terms.fiscal_month	2026-12-31	1	0			2027-01
+dates.terms.fiscal_month	2026-12-31	1	1			2026-12
+dates.terms.fiscal_month	2026-01-01	1	0			2026-01
+dates.terms.fiscal_month	2026-01-01	1	1			2025-12
+dates.terms.fiscal_month	2026-02-28	1	0			2026-03
+dates.terms.fiscal_month	2026-02-28	1	1			2026-02
+dates.terms.fiscal_month	0001-01-15	1	0			0001-02
+dates.terms.fiscal_month	0001-01-15	1	1			0001-01
+dates.terms.fiscal_month	9999-12-31	1	0			!RANGE
+dates.terms.fiscal_month	9999-12-31	1	1			!RANGE
+dates.terms.fiscal_month	2026-03-31	1	0			2026-04
+dates.terms.fiscal_month	2026-03-31	1	1			2026-03
+dates.terms.fiscal_month	2026-03-20	1	0			2026-04
+dates.terms.fiscal_month	2026-03-20	1	1			2026-03
+dates.terms.fiscal_month	2026-03-21	1	0			2026-04
+dates.terms.fiscal_month	2026-03-21	1	1			2026-03
+dates.terms.fiscal_month	2026-12-10	10	0			2026-12
+dates.terms.fiscal_month	2026-12-10	10	1			2026-11
+dates.terms.fiscal_month	2026-12-20	10	0			2027-01
+dates.terms.fiscal_month	2026-12-20	10	1			2026-12
+dates.terms.fiscal_month	2026-12-21	10	0			2027-01
+dates.terms.fiscal_month	2026-12-21	10	1			2026-12
+dates.terms.fiscal_month	2026-12-31	10	0			2027-01
+dates.terms.fiscal_month	2026-12-31	10	1			2026-12
+dates.terms.fiscal_month	2026-01-01	10	0			2026-01
+dates.terms.fiscal_month	2026-01-01	10	1			2025-12
+dates.terms.fiscal_month	2026-02-28	10	0			2026-03
+dates.terms.fiscal_month	2026-02-28	10	1			2026-02
+dates.terms.fiscal_month	0001-01-15	10	0			0001-02
+dates.terms.fiscal_month	0001-01-15	10	1			0001-01
+dates.terms.fiscal_month	9999-12-31	10	0			!RANGE
+dates.terms.fiscal_month	9999-12-31	10	1			!RANGE
+dates.terms.fiscal_month	2026-03-31	10	0			2026-04
+dates.terms.fiscal_month	2026-03-31	10	1			2026-03
+dates.terms.fiscal_month	2026-03-20	10	0			2026-04
+dates.terms.fiscal_month	2026-03-20	10	1			2026-03
+dates.terms.fiscal_month	2026-03-21	10	0			2026-04
+dates.terms.fiscal_month	2026-03-21	10	1			2026-03
+dates.terms.fiscal_month	2026-12-10	20	0			2026-12
+dates.terms.fiscal_month	2026-12-10	20	1			2026-11
+dates.terms.fiscal_month	2026-12-20	20	0			2026-12
+dates.terms.fiscal_month	2026-12-20	20	1			2026-11
+dates.terms.fiscal_month	2026-12-21	20	0			2027-01
+dates.terms.fiscal_month	2026-12-21	20	1			2026-12
+dates.terms.fiscal_month	2026-12-31	20	0			2027-01
+dates.terms.fiscal_month	2026-12-31	20	1			2026-12
+dates.terms.fiscal_month	2026-01-01	20	0			2026-01
+dates.terms.fiscal_month	2026-01-01	20	1			2025-12
+dates.terms.fiscal_month	2026-02-28	20	0			2026-03
+dates.terms.fiscal_month	2026-02-28	20	1			2026-02
+dates.terms.fiscal_month	0001-01-15	20	0			0001-01
+dates.terms.fiscal_month	0001-01-15	20	1			!RANGE
+dates.terms.fiscal_month	9999-12-31	20	0			!RANGE
+dates.terms.fiscal_month	9999-12-31	20	1			!RANGE
+dates.terms.fiscal_month	2026-03-31	20	0			2026-04
+dates.terms.fiscal_month	2026-03-31	20	1			2026-03
+dates.terms.fiscal_month	2026-03-20	20	0			2026-03
+dates.terms.fiscal_month	2026-03-20	20	1			2026-02
+dates.terms.fiscal_month	2026-03-21	20	0			2026-04
+dates.terms.fiscal_month	2026-03-21	20	1			2026-03
+dates.terms.fiscal_month	2026-12-10	25	0			2026-12
+dates.terms.fiscal_month	2026-12-10	25	1			2026-11
+dates.terms.fiscal_month	2026-12-20	25	0			2026-12
+dates.terms.fiscal_month	2026-12-20	25	1			2026-11
+dates.terms.fiscal_month	2026-12-21	25	0			2026-12
+dates.terms.fiscal_month	2026-12-21	25	1			2026-11
+dates.terms.fiscal_month	2026-12-31	25	0			2027-01
+dates.terms.fiscal_month	2026-12-31	25	1			2026-12
+dates.terms.fiscal_month	2026-01-01	25	0			2026-01
+dates.terms.fiscal_month	2026-01-01	25	1			2025-12
+dates.terms.fiscal_month	2026-02-28	25	0			2026-03
+dates.terms.fiscal_month	2026-02-28	25	1			2026-02
+dates.terms.fiscal_month	0001-01-15	25	0			0001-01
+dates.terms.fiscal_month	0001-01-15	25	1			!RANGE
+dates.terms.fiscal_month	9999-12-31	25	0			!RANGE
+dates.terms.fiscal_month	9999-12-31	25	1			!RANGE
+dates.terms.fiscal_month	2026-03-31	25	0			2026-04
+dates.terms.fiscal_month	2026-03-31	25	1			2026-03
+dates.terms.fiscal_month	2026-03-20	25	0			2026-03
+dates.terms.fiscal_month	2026-03-20	25	1			2026-02
+dates.terms.fiscal_month	2026-03-21	25	0			2026-03
+dates.terms.fiscal_month	2026-03-21	25	1			2026-02
+dates.terms.fiscal_month	2026-12-10	28	0			2026-12
+dates.terms.fiscal_month	2026-12-10	28	1			2026-11
+dates.terms.fiscal_month	2026-12-20	28	0			2026-12
+dates.terms.fiscal_month	2026-12-20	28	1			2026-11
+dates.terms.fiscal_month	2026-12-21	28	0			2026-12
+dates.terms.fiscal_month	2026-12-21	28	1			2026-11
+dates.terms.fiscal_month	2026-12-31	28	0			2027-01
+dates.terms.fiscal_month	2026-12-31	28	1			2026-12
+dates.terms.fiscal_month	2026-01-01	28	0			2026-01
+dates.terms.fiscal_month	2026-01-01	28	1			2025-12
+dates.terms.fiscal_month	2026-02-28	28	0			2026-02
+dates.terms.fiscal_month	2026-02-28	28	1			2026-01
+dates.terms.fiscal_month	0001-01-15	28	0			0001-01
+dates.terms.fiscal_month	0001-01-15	28	1			!RANGE
+dates.terms.fiscal_month	9999-12-31	28	0			!RANGE
+dates.terms.fiscal_month	9999-12-31	28	1			!RANGE
+dates.terms.fiscal_month	2026-03-31	28	0			2026-04
+dates.terms.fiscal_month	2026-03-31	28	1			2026-03
+dates.terms.fiscal_month	2026-03-20	28	0			2026-03
+dates.terms.fiscal_month	2026-03-20	28	1			2026-02
+dates.terms.fiscal_month	2026-03-21	28	0			2026-03
+dates.terms.fiscal_month	2026-03-21	28	1			2026-02
+dates.terms.fiscal_month	2026-12-10	29	0			2026-12
+dates.terms.fiscal_month	2026-12-10	29	1			!INVALID
+dates.terms.fiscal_month	2026-12-10	30	0			2026-12
+dates.terms.fiscal_month	2026-12-10	30	1			!INVALID
+dates.terms.fiscal_month	2026-12-10	31	0			2026-12
+dates.terms.fiscal_month	2026-12-10	31	1			!INVALID
+dates.terms.fiscal_month	2026-12-10	20	2			!INVALID
+dates.terms.fiscal_month	2026-12-10	20	-1			!INVALID
+dates.terms.fiscal_month	2026-12-10	33	0			!INVALID
+dates.terms.fiscal_month_range	2026-12	0	0			2026-12-01|2026-12-31
+dates.terms.fiscal_month_range	2026-12	0	1			2026-12-01|2026-12-31
+dates.terms.fiscal_month_range	2026-01	0	0			2026-01-01|2026-01-31
+dates.terms.fiscal_month_range	2026-01	0	1			2026-01-01|2026-01-31
+dates.terms.fiscal_month_range	2026-02	0	0			2026-02-01|2026-02-28
+dates.terms.fiscal_month_range	2026-02	0	1			2026-02-01|2026-02-28
+dates.terms.fiscal_month_range	2024-02	0	0			2024-02-01|2024-02-29
+dates.terms.fiscal_month_range	2024-02	0	1			2024-02-01|2024-02-29
+dates.terms.fiscal_month_range	2026-03	0	0			2026-03-01|2026-03-31
+dates.terms.fiscal_month_range	2026-03	0	1			2026-03-01|2026-03-31
+dates.terms.fiscal_month_range	0001-01	0	0			0001-01-01|0001-01-31
+dates.terms.fiscal_month_range	0001-01	0	1			0001-01-01|0001-01-31
+dates.terms.fiscal_month_range	0001-02	0	0			0001-02-01|0001-02-28
+dates.terms.fiscal_month_range	0001-02	0	1			0001-02-01|0001-02-28
+dates.terms.fiscal_month_range	9999-12	0	0			9999-12-01|9999-12-31
+dates.terms.fiscal_month_range	9999-12	0	1			9999-12-01|9999-12-31
+dates.terms.fiscal_month_range	9999-11	0	0			9999-11-01|9999-11-30
+dates.terms.fiscal_month_range	9999-11	0	1			9999-11-01|9999-11-30
+dates.terms.fiscal_month_range	2026-04	0	0			2026-04-01|2026-04-30
+dates.terms.fiscal_month_range	2026-04	0	1			2026-04-01|2026-04-30
+dates.terms.fiscal_month_range	2026-05	0	0			2026-05-01|2026-05-31
+dates.terms.fiscal_month_range	2026-05	0	1			2026-05-01|2026-05-31
+dates.terms.fiscal_month_range	2026-12	1	0			2026-11-02|2026-12-01
+dates.terms.fiscal_month_range	2026-12	1	1			2026-12-02|2027-01-01
+dates.terms.fiscal_month_range	2026-01	1	0			2025-12-02|2026-01-01
+dates.terms.fiscal_month_range	2026-01	1	1			2026-01-02|2026-02-01
+dates.terms.fiscal_month_range	2026-02	1	0			2026-01-02|2026-02-01
+dates.terms.fiscal_month_range	2026-02	1	1			2026-02-02|2026-03-01
+dates.terms.fiscal_month_range	2024-02	1	0			2024-01-02|2024-02-01
+dates.terms.fiscal_month_range	2024-02	1	1			2024-02-02|2024-03-01
+dates.terms.fiscal_month_range	2026-03	1	0			2026-02-02|2026-03-01
+dates.terms.fiscal_month_range	2026-03	1	1			2026-03-02|2026-04-01
+dates.terms.fiscal_month_range	0001-01	1	0			!RANGE
+dates.terms.fiscal_month_range	0001-01	1	1			0001-01-02|0001-02-01
+dates.terms.fiscal_month_range	0001-02	1	0			0001-01-02|0001-02-01
+dates.terms.fiscal_month_range	0001-02	1	1			0001-02-02|0001-03-01
+dates.terms.fiscal_month_range	9999-12	1	0			9999-11-02|9999-12-01
+dates.terms.fiscal_month_range	9999-12	1	1			!RANGE
+dates.terms.fiscal_month_range	9999-11	1	0			9999-10-02|9999-11-01
+dates.terms.fiscal_month_range	9999-11	1	1			9999-11-02|9999-12-01
+dates.terms.fiscal_month_range	2026-04	1	0			2026-03-02|2026-04-01
+dates.terms.fiscal_month_range	2026-04	1	1			2026-04-02|2026-05-01
+dates.terms.fiscal_month_range	2026-05	1	0			2026-04-02|2026-05-01
+dates.terms.fiscal_month_range	2026-05	1	1			2026-05-02|2026-06-01
+dates.terms.fiscal_month_range	2026-12	15	0			2026-11-16|2026-12-15
+dates.terms.fiscal_month_range	2026-12	15	1			2026-12-16|2027-01-15
+dates.terms.fiscal_month_range	2026-01	15	0			2025-12-16|2026-01-15
+dates.terms.fiscal_month_range	2026-01	15	1			2026-01-16|2026-02-15
+dates.terms.fiscal_month_range	2026-02	15	0			2026-01-16|2026-02-15
+dates.terms.fiscal_month_range	2026-02	15	1			2026-02-16|2026-03-15
+dates.terms.fiscal_month_range	2024-02	15	0			2024-01-16|2024-02-15
+dates.terms.fiscal_month_range	2024-02	15	1			2024-02-16|2024-03-15
+dates.terms.fiscal_month_range	2026-03	15	0			2026-02-16|2026-03-15
+dates.terms.fiscal_month_range	2026-03	15	1			2026-03-16|2026-04-15
+dates.terms.fiscal_month_range	0001-01	15	0			!RANGE
+dates.terms.fiscal_month_range	0001-01	15	1			0001-01-16|0001-02-15
+dates.terms.fiscal_month_range	0001-02	15	0			0001-01-16|0001-02-15
+dates.terms.fiscal_month_range	0001-02	15	1			0001-02-16|0001-03-15
+dates.terms.fiscal_month_range	9999-12	15	0			9999-11-16|9999-12-15
+dates.terms.fiscal_month_range	9999-12	15	1			!RANGE
+dates.terms.fiscal_month_range	9999-11	15	0			9999-10-16|9999-11-15
+dates.terms.fiscal_month_range	9999-11	15	1			9999-11-16|9999-12-15
+dates.terms.fiscal_month_range	2026-04	15	0			2026-03-16|2026-04-15
+dates.terms.fiscal_month_range	2026-04	15	1			2026-04-16|2026-05-15
+dates.terms.fiscal_month_range	2026-05	15	0			2026-04-16|2026-05-15
+dates.terms.fiscal_month_range	2026-05	15	1			2026-05-16|2026-06-15
+dates.terms.fiscal_month_range	2026-12	20	0			2026-11-21|2026-12-20
+dates.terms.fiscal_month_range	2026-12	20	1			2026-12-21|2027-01-20
+dates.terms.fiscal_month_range	2026-01	20	0			2025-12-21|2026-01-20
+dates.terms.fiscal_month_range	2026-01	20	1			2026-01-21|2026-02-20
+dates.terms.fiscal_month_range	2026-02	20	0			2026-01-21|2026-02-20
+dates.terms.fiscal_month_range	2026-02	20	1			2026-02-21|2026-03-20
+dates.terms.fiscal_month_range	2024-02	20	0			2024-01-21|2024-02-20
+dates.terms.fiscal_month_range	2024-02	20	1			2024-02-21|2024-03-20
+dates.terms.fiscal_month_range	2026-03	20	0			2026-02-21|2026-03-20
+dates.terms.fiscal_month_range	2026-03	20	1			2026-03-21|2026-04-20
+dates.terms.fiscal_month_range	0001-01	20	0			!RANGE
+dates.terms.fiscal_month_range	0001-01	20	1			0001-01-21|0001-02-20
+dates.terms.fiscal_month_range	0001-02	20	0			0001-01-21|0001-02-20
+dates.terms.fiscal_month_range	0001-02	20	1			0001-02-21|0001-03-20
+dates.terms.fiscal_month_range	9999-12	20	0			9999-11-21|9999-12-20
+dates.terms.fiscal_month_range	9999-12	20	1			!RANGE
+dates.terms.fiscal_month_range	9999-11	20	0			9999-10-21|9999-11-20
+dates.terms.fiscal_month_range	9999-11	20	1			9999-11-21|9999-12-20
+dates.terms.fiscal_month_range	2026-04	20	0			2026-03-21|2026-04-20
+dates.terms.fiscal_month_range	2026-04	20	1			2026-04-21|2026-05-20
+dates.terms.fiscal_month_range	2026-05	20	0			2026-04-21|2026-05-20
+dates.terms.fiscal_month_range	2026-05	20	1			2026-05-21|2026-06-20
+dates.terms.fiscal_month_range	2026-12	25	0			2026-11-26|2026-12-25
+dates.terms.fiscal_month_range	2026-12	25	1			2026-12-26|2027-01-25
+dates.terms.fiscal_month_range	2026-01	25	0			2025-12-26|2026-01-25
+dates.terms.fiscal_month_range	2026-01	25	1			2026-01-26|2026-02-25
+dates.terms.fiscal_month_range	2026-02	25	0			2026-01-26|2026-02-25
+dates.terms.fiscal_month_range	2026-02	25	1			2026-02-26|2026-03-25
+dates.terms.fiscal_month_range	2024-02	25	0			2024-01-26|2024-02-25
+dates.terms.fiscal_month_range	2024-02	25	1			2024-02-26|2024-03-25
+dates.terms.fiscal_month_range	2026-03	25	0			2026-02-26|2026-03-25
+dates.terms.fiscal_month_range	2026-03	25	1			2026-03-26|2026-04-25
+dates.terms.fiscal_month_range	0001-01	25	0			!RANGE
+dates.terms.fiscal_month_range	0001-01	25	1			0001-01-26|0001-02-25
+dates.terms.fiscal_month_range	0001-02	25	0			0001-01-26|0001-02-25
+dates.terms.fiscal_month_range	0001-02	25	1			0001-02-26|0001-03-25
+dates.terms.fiscal_month_range	9999-12	25	0			9999-11-26|9999-12-25
+dates.terms.fiscal_month_range	9999-12	25	1			!RANGE
+dates.terms.fiscal_month_range	9999-11	25	0			9999-10-26|9999-11-25
+dates.terms.fiscal_month_range	9999-11	25	1			9999-11-26|9999-12-25
+dates.terms.fiscal_month_range	2026-04	25	0			2026-03-26|2026-04-25
+dates.terms.fiscal_month_range	2026-04	25	1			2026-04-26|2026-05-25
+dates.terms.fiscal_month_range	2026-05	25	0			2026-04-26|2026-05-25
+dates.terms.fiscal_month_range	2026-05	25	1			2026-05-26|2026-06-25
+dates.terms.fiscal_month_range	2026-12	28	0			2026-11-29|2026-12-28
+dates.terms.fiscal_month_range	2026-12	28	1			2026-12-29|2027-01-28
+dates.terms.fiscal_month_range	2026-01	28	0			2025-12-29|2026-01-28
+dates.terms.fiscal_month_range	2026-01	28	1			2026-01-29|2026-02-28
+dates.terms.fiscal_month_range	2026-02	28	0			2026-01-29|2026-02-28
+dates.terms.fiscal_month_range	2026-02	28	1			2026-03-01|2026-03-28
+dates.terms.fiscal_month_range	2024-02	28	0			2024-01-29|2024-02-28
+dates.terms.fiscal_month_range	2024-02	28	1			2024-02-29|2024-03-28
+dates.terms.fiscal_month_range	2026-03	28	0			2026-03-01|2026-03-28
+dates.terms.fiscal_month_range	2026-03	28	1			2026-03-29|2026-04-28
+dates.terms.fiscal_month_range	0001-01	28	0			!RANGE
+dates.terms.fiscal_month_range	0001-01	28	1			0001-01-29|0001-02-28
+dates.terms.fiscal_month_range	0001-02	28	0			0001-01-29|0001-02-28
+dates.terms.fiscal_month_range	0001-02	28	1			0001-03-01|0001-03-28
+dates.terms.fiscal_month_range	9999-12	28	0			9999-11-29|9999-12-28
+dates.terms.fiscal_month_range	9999-12	28	1			!RANGE
+dates.terms.fiscal_month_range	9999-11	28	0			9999-10-29|9999-11-28
+dates.terms.fiscal_month_range	9999-11	28	1			9999-11-29|9999-12-28
+dates.terms.fiscal_month_range	2026-04	28	0			2026-03-29|2026-04-28
+dates.terms.fiscal_month_range	2026-04	28	1			2026-04-29|2026-05-28
+dates.terms.fiscal_month_range	2026-05	28	0			2026-04-29|2026-05-28
+dates.terms.fiscal_month_range	2026-05	28	1			2026-05-29|2026-06-28
+dates.terms.fiscal_month_range	2026-12	29	0			2026-11-30|2026-12-29
+dates.terms.fiscal_month_range	2026-12	29	1			!INVALID
+dates.terms.fiscal_month_range	2026-01	29	0			2025-12-30|2026-01-29
+dates.terms.fiscal_month_range	2026-01	29	1			!INVALID
+dates.terms.fiscal_month_range	2026-02	29	0			2026-01-30|2026-02-28
+dates.terms.fiscal_month_range	2026-02	29	1			!INVALID
+dates.terms.fiscal_month_range	2024-02	29	0			2024-01-30|2024-02-29
+dates.terms.fiscal_month_range	2024-02	29	1			!INVALID
+dates.terms.fiscal_month_range	2026-03	29	0			2026-03-01|2026-03-29
+dates.terms.fiscal_month_range	2026-03	29	1			!INVALID
+dates.terms.fiscal_month_range	0001-01	29	0			!RANGE
+dates.terms.fiscal_month_range	0001-01	29	1			!INVALID
+dates.terms.fiscal_month_range	0001-02	29	0			0001-01-30|0001-02-28
+dates.terms.fiscal_month_range	0001-02	29	1			!INVALID
+dates.terms.fiscal_month_range	9999-12	29	0			9999-11-30|9999-12-29
+dates.terms.fiscal_month_range	9999-12	29	1			!INVALID
+dates.terms.fiscal_month_range	9999-11	29	0			9999-10-30|9999-11-29
+dates.terms.fiscal_month_range	9999-11	29	1			!INVALID
+dates.terms.fiscal_month_range	2026-04	29	0			2026-03-30|2026-04-29
+dates.terms.fiscal_month_range	2026-04	29	1			!INVALID
+dates.terms.fiscal_month_range	2026-05	29	0			2026-04-30|2026-05-29
+dates.terms.fiscal_month_range	2026-05	29	1			!INVALID
+dates.terms.fiscal_month_range	2026-12	30	0			2026-12-01|2026-12-30
+dates.terms.fiscal_month_range	2026-12	30	1			!INVALID
+dates.terms.fiscal_month_range	2026-01	30	0			2025-12-31|2026-01-30
+dates.terms.fiscal_month_range	2026-01	30	1			!INVALID
+dates.terms.fiscal_month_range	2026-02	30	0			2026-01-31|2026-02-28
+dates.terms.fiscal_month_range	2026-02	30	1			!INVALID
+dates.terms.fiscal_month_range	2024-02	30	0			2024-01-31|2024-02-29
+dates.terms.fiscal_month_range	2024-02	30	1			!INVALID
+dates.terms.fiscal_month_range	2026-03	30	0			2026-03-01|2026-03-30
+dates.terms.fiscal_month_range	2026-03	30	1			!INVALID
+dates.terms.fiscal_month_range	0001-01	30	0			!RANGE
+dates.terms.fiscal_month_range	0001-01	30	1			!INVALID
+dates.terms.fiscal_month_range	0001-02	30	0			0001-01-31|0001-02-28
+dates.terms.fiscal_month_range	0001-02	30	1			!INVALID
+dates.terms.fiscal_month_range	9999-12	30	0			9999-12-01|9999-12-30
+dates.terms.fiscal_month_range	9999-12	30	1			!INVALID
+dates.terms.fiscal_month_range	9999-11	30	0			9999-10-31|9999-11-30
+dates.terms.fiscal_month_range	9999-11	30	1			!INVALID
+dates.terms.fiscal_month_range	2026-04	30	0			2026-03-31|2026-04-30
+dates.terms.fiscal_month_range	2026-04	30	1			!INVALID
+dates.terms.fiscal_month_range	2026-05	30	0			2026-05-01|2026-05-30
+dates.terms.fiscal_month_range	2026-05	30	1			!INVALID
+dates.terms.fiscal_month_range	2026-12	31	0			2026-12-01|2026-12-31
+dates.terms.fiscal_month_range	2026-12	31	1			!INVALID
+dates.terms.fiscal_month_range	2026-01	31	0			2026-01-01|2026-01-31
+dates.terms.fiscal_month_range	2026-01	31	1			!INVALID
+dates.terms.fiscal_month_range	2026-02	31	0			2026-02-01|2026-02-28
+dates.terms.fiscal_month_range	2026-02	31	1			!INVALID
+dates.terms.fiscal_month_range	2024-02	31	0			2024-02-01|2024-02-29
+dates.terms.fiscal_month_range	2024-02	31	1			!INVALID
+dates.terms.fiscal_month_range	2026-03	31	0			2026-03-01|2026-03-31
+dates.terms.fiscal_month_range	2026-03	31	1			!INVALID
+dates.terms.fiscal_month_range	0001-01	31	0			0001-01-01|0001-01-31
+dates.terms.fiscal_month_range	0001-01	31	1			!INVALID
+dates.terms.fiscal_month_range	0001-02	31	0			0001-02-01|0001-02-28
+dates.terms.fiscal_month_range	0001-02	31	1			!INVALID
+dates.terms.fiscal_month_range	9999-12	31	0			9999-12-01|9999-12-31
+dates.terms.fiscal_month_range	9999-12	31	1			!INVALID
+dates.terms.fiscal_month_range	9999-11	31	0			9999-11-01|9999-11-30
+dates.terms.fiscal_month_range	9999-11	31	1			!INVALID
+dates.terms.fiscal_month_range	2026-04	31	0			2026-04-01|2026-04-30
+dates.terms.fiscal_month_range	2026-04	31	1			!INVALID
+dates.terms.fiscal_month_range	2026-05	31	0			2026-05-01|2026-05-31
+dates.terms.fiscal_month_range	2026-05	31	1			!INVALID
+dates.terms.fiscal_month_range	2026-12	20	2			!INVALID
+dates.terms.fiscal_month_range	2026-13	20	0			!INVALID
+dates.terms.fiscal_month_range	2026-1	20	0			!INVALID
+dates.terms.fiscal_month_range	0000-01	20	0			!RANGE
+dates.terms.fiscal_month_range	2026-12	32	0			!INVALID
+dates.terms.fiscal_month_range	2026-12	-1	0			!INVALID
+dates.terms.fiscal_month_range	202612	20	0			!INVALID
+dates.terms.fiscal_month	8752-09-27	13	0			8752-10
+dates.terms.fiscal_month_range	5667-06	13	1			5667-06-14|5667-07-13
+dates.terms.fiscal_month	8967-08-06	21	0			8967-08
+dates.terms.fiscal_month_range	0474-07	21	0			0474-06-22|0474-07-21
+dates.terms.fiscal_month	1972-02-16	13	1			1972-02
+dates.terms.fiscal_month_range	7459-06	13	0			7459-05-14|7459-06-13
+dates.terms.fiscal_month	3645-08-24	31	0			3645-08
+dates.terms.fiscal_month_range	4381-10	31	0			4381-10-01|4381-10-31
+dates.terms.fiscal_month	2552-07-05	12	0			2552-07
+dates.terms.fiscal_month_range	3443-11	12	0			3443-10-13|3443-11-12
+dates.terms.fiscal_month	5804-10-05	27	0			5804-10
+dates.terms.fiscal_month_range	5906-01	27	0			5905-12-28|5906-01-27
+dates.terms.fiscal_month	7548-01-23	17	0			7548-02
+dates.terms.fiscal_month_range	4884-11	17	0			4884-10-18|4884-11-17
+dates.terms.fiscal_month	0227-10-13	7	1			0227-10
+dates.terms.fiscal_month_range	7525-08	7	0			7525-07-08|7525-08-07
+dates.terms.fiscal_month	2039-07-13	30	0			2039-07
+dates.terms.fiscal_month_range	9325-09	30	0			9325-08-31|9325-09-30
+dates.terms.fiscal_month	7236-10-25	20	0			7236-11
+dates.terms.fiscal_month_range	3689-10	20	1			3689-10-21|3689-11-20
+dates.terms.fiscal_month	7474-01-04	9	1			7473-12
+dates.terms.fiscal_month_range	4845-12	9	1			4845-12-10|4846-01-09
+dates.terms.fiscal_month	9556-04-07	1	1			9556-04
+dates.terms.fiscal_month_range	1204-10	1	1			1204-10-02|1204-11-01
+dates.terms.fiscal_month	2621-06-30	11	1			2621-06
+dates.terms.fiscal_month_range	7657-10	11	0			7657-09-12|7657-10-11
+dates.terms.fiscal_month	2463-10-18	6	1			2463-10
+dates.terms.fiscal_month_range	2854-08	6	1			2854-08-07|2854-09-06
+dates.terms.fiscal_month	3168-06-02	1	0			3168-07
+dates.terms.fiscal_month_range	8608-09	1	0			8608-08-02|8608-09-01
+dates.terms.fiscal_month	9610-04-30	29	0			9610-05
+dates.terms.fiscal_month_range	8350-04	29	0			8350-03-30|8350-04-29
+dates.terms.fiscal_month	1948-10-01	11	0			1948-10
+dates.terms.fiscal_month_range	6616-01	11	1			6616-01-12|6616-02-11
+dates.terms.fiscal_month	8002-03-07	17	0			8002-03
+dates.terms.fiscal_month_range	3833-04	17	1			3833-04-18|3833-05-17
+dates.terms.fiscal_month	4788-02-12	17	1			4788-01
+dates.terms.fiscal_month_range	5832-01	17	1			5832-01-18|5832-02-17
+dates.terms.fiscal_month	5682-02-25	8	1			5682-02
+dates.terms.fiscal_month_range	8027-09	8	1			8027-09-09|8027-10-08
+dates.terms.fiscal_month	9563-01-15	27	0			9563-01
+dates.terms.fiscal_month_range	6537-03	27	0			6537-02-28|6537-03-27
+dates.terms.fiscal_month	0189-04-02	31	0			0189-04
+dates.terms.fiscal_month_range	3497-11	31	0			3497-11-01|3497-11-30
+dates.terms.fiscal_month	7089-06-03	24	1			7089-05
+dates.terms.fiscal_month_range	9592-02	24	0			9592-01-25|9592-02-24
+dates.terms.fiscal_month	3903-06-28	4	1			3903-06
+dates.terms.fiscal_month_range	3935-06	4	0			3935-05-05|3935-06-04
+dates.terms.fiscal_month	3923-12-20	29	0			3923-12
+dates.terms.fiscal_month_range	5935-09	29	0			5935-08-30|5935-09-29
+dates.terms.fiscal_month	9396-09-29	11	1			9396-09
+dates.terms.fiscal_month_range	4714-10	11	1			4714-10-12|4714-11-11
+dates.terms.fiscal_month	1140-11-30	7	0			1140-12
+dates.terms.fiscal_month_range	6427-10	7	1			6427-10-08|6427-11-07
+dates.terms.fiscal_month	0766-02-02	5	0			0766-02
+dates.terms.fiscal_month_range	3195-04	5	1			3195-04-06|3195-05-05
+dates.terms.fiscal_month	4943-09-03	4	0			4943-09
+dates.terms.fiscal_month_range	6331-05	4	0			6331-04-05|6331-05-04
+dates.terms.fiscal_month	1894-08-18	28	1			1894-07
+dates.terms.fiscal_month_range	1197-02	28	0			1197-01-29|1197-02-28
+dates.terms.fiscal_month	6670-09-17	12	1			6670-09
+dates.terms.fiscal_month_range	5870-06	12	1			5870-06-13|5870-07-12
+dates.terms.fiscal_month	6478-05-12	30	0			6478-05
+dates.terms.fiscal_month_range	4877-11	30	0			4877-10-31|4877-11-30
+dates.terms.fiscal_month	1587-09-08	0	0			1587-09
+dates.terms.fiscal_month_range	5013-03	0	1			5013-03-01|5013-03-31
+dates.terms.fiscal_month	9716-10-04	25	1			9716-09
+dates.terms.fiscal_month_range	2287-08	25	1			2287-08-26|2287-09-25
+dates.terms.fiscal_month	5804-06-08	19	0			5804-06
+dates.terms.fiscal_month_range	6962-06	19	0			6962-05-20|6962-06-19
+dates.terms.fiscal_month	7459-02-04	11	1			7459-01
+dates.terms.fiscal_month_range	0972-04	11	1			0972-04-12|0972-05-11
+dates.terms.fiscal_month	3000-03-12	0	0			3000-03
+dates.terms.fiscal_month_range	9900-01	0	1			9900-01-01|9900-01-31
+dates.terms.fiscal_month	9300-04-16	16	1			9300-03
+dates.terms.fiscal_month_range	3139-02	16	1			3139-02-17|3139-03-16
+dates.terms.fiscal_month	0200-12-13	15	1			0200-11
+dates.terms.fiscal_month_range	4119-12	15	0			4119-11-16|4119-12-15
+dates.terms.fiscal_month	7556-01-08	16	0			7556-01
+dates.terms.fiscal_month_range	3674-11	16	1			3674-11-17|3674-12-16
+dates.terms.fiscal_month	6351-11-18	7	0			6351-12
+dates.terms.fiscal_month_range	7733-06	7	0			7733-05-08|7733-06-07
+dates.terms.fiscal_month	3337-07-16	14	0			3337-08
+dates.terms.fiscal_month_range	6308-09	14	0			6308-08-15|6308-09-14
+dates.terms.fiscal_month	7080-04-25	28	0			7080-04
+dates.terms.fiscal_month_range	9989-07	28	0			9989-06-29|9989-07-28
+dates.terms.fiscal_month	7223-01-22	4	0			7223-02
+dates.terms.fiscal_month_range	4067-02	4	1			4067-02-05|4067-03-04
+dates.terms.fiscal_month	5125-06-30	8	0			5125-07
+dates.terms.fiscal_month_range	8093-09	8	1			8093-09-09|8093-10-08
+dates.terms.fiscal_month	8987-03-01	1	1			8987-02
+dates.terms.fiscal_month_range	1512-07	1	1			1512-07-02|1512-08-01
+dates.terms.fiscal_month	1822-07-12	24	1			1822-06
+dates.terms.fiscal_month_range	9172-06	24	0			9172-05-25|9172-06-24
+dates.terms.fiscal_month	8572-05-11	15	0			8572-05
+dates.terms.fiscal_month_range	5845-06	15	1			5845-06-16|5845-07-15
+dates.terms.fiscal_month	8661-12-11	25	0			8661-12
+dates.terms.fiscal_month_range	6679-05	25	1			6679-05-26|6679-06-25
+dates.terms.fiscal_month	3773-10-23	19	0			3773-11
+dates.terms.fiscal_month_range	3555-02	19	0			3555-01-20|3555-02-19
+dates.terms.fiscal_month	2026-12-10	99	9			!INVALID
+dates.terms.fiscal_month	2026-12-10	32	1			!INVALID
+dates.terms.fiscal_month	2026-12-10	-1	5			!INVALID
+dates.terms.fiscal_month	2026-12-10	20	x			!PROTOCOL
+dates.terms.fiscal_month	2026-12-10	x	0			!PROTOCOL
+dates.terms.fiscal_month	2026-12-32	20	0			!INVALID
+dates.terms.fiscal_month	2026-12-1	20	0			!PROTOCOL
+dates.terms.fiscal_month	0000-12-01	20	0			!INVALID
+dates.terms.fiscal_month_range	x	20	9			!INVALID
+dates.terms.fiscal_month_range	2026-13	20	9			!INVALID
+dates.terms.fiscal_month_range	0000-12	20	0			!RANGE
+dates.terms.closing_date	2026-12-10	-9223372036854775808				!INVALID
+dates.terms.closing_date	2026-12-10	9223372036854775808				!PROTOCOL
+dates.terms.closing_period	2026-12-10	-9223372036854775808				!INVALID
+dates.terms.closing_dates	2026-01	2026-12	2147483648			!PROTOCOL
+dates.terms.closing_dates	2026-12	2026-01	0			

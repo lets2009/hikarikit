@@ -1,0 +1,1271 @@
+# 固定長（docs/fixed-design.md）の正解表。CP932 のバイト数（全角=2・半角=1）・幅に収まるか・2 バイト文字の途中で切らない切り詰め。other: CP932 で表せない文字の数え方（0 エラー・1 を 1 と数える・2 を 2 と数える）。エラーの位置は文字の位置
+# tools/gen_fixed_vectors.py で生成（手本は tools/fixed_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !PROTOCOL !INVALID@場所、値なしは !NULL。
+fn	a	b	c	d	e	expected
+fixed.width.byte_length		0				0
+fixed.width.byte_length		1				0
+fixed.width.byte_length		2				0
+fixed.width.truncate		0	0			
+fixed.width.truncate		0	1			
+fixed.width.truncate		0	2			
+fixed.width.truncate		1	0			
+fixed.width.truncate		1	1			
+fixed.width.truncate		1	2			
+fixed.width.truncate		2	0			
+fixed.width.truncate		2	1			
+fixed.width.truncate		2	2			
+fixed.width.truncate		3	0			
+fixed.width.truncate		3	1			
+fixed.width.truncate		3	2			
+fixed.width.truncate		4	0			
+fixed.width.truncate		4	1			
+fixed.width.truncate		4	2			
+fixed.width.truncate		5	0			
+fixed.width.truncate		5	1			
+fixed.width.truncate		5	2			
+fixed.width.truncate		6	0			
+fixed.width.truncate		6	1			
+fixed.width.truncate		6	2			
+fixed.width.truncate		7	0			
+fixed.width.truncate		7	1			
+fixed.width.truncate		7	2			
+fixed.width.truncate		10	0			
+fixed.width.truncate		10	1			
+fixed.width.truncate		10	2			
+fixed.width.fits		0	2			true
+fixed.width.fits		3	2			true
+fixed.width.fits		6	2			true
+fixed.width.fits		9	2			true
+fixed.width.byte_length	a	0				1
+fixed.width.byte_length	a	1				1
+fixed.width.byte_length	a	2				1
+fixed.width.truncate	a	0	0			
+fixed.width.truncate	a	0	1			
+fixed.width.truncate	a	0	2			
+fixed.width.truncate	a	1	0			a
+fixed.width.truncate	a	1	1			a
+fixed.width.truncate	a	1	2			a
+fixed.width.truncate	a	2	0			a
+fixed.width.truncate	a	2	1			a
+fixed.width.truncate	a	2	2			a
+fixed.width.truncate	a	3	0			a
+fixed.width.truncate	a	3	1			a
+fixed.width.truncate	a	3	2			a
+fixed.width.truncate	a	4	0			a
+fixed.width.truncate	a	4	1			a
+fixed.width.truncate	a	4	2			a
+fixed.width.truncate	a	5	0			a
+fixed.width.truncate	a	5	1			a
+fixed.width.truncate	a	5	2			a
+fixed.width.truncate	a	6	0			a
+fixed.width.truncate	a	6	1			a
+fixed.width.truncate	a	6	2			a
+fixed.width.truncate	a	7	0			a
+fixed.width.truncate	a	7	1			a
+fixed.width.truncate	a	7	2			a
+fixed.width.truncate	a	10	0			a
+fixed.width.truncate	a	10	1			a
+fixed.width.truncate	a	10	2			a
+fixed.width.fits	a	0	2			false
+fixed.width.fits	a	3	2			true
+fixed.width.fits	a	6	2			true
+fixed.width.fits	a	9	2			true
+fixed.width.byte_length	abc	0				3
+fixed.width.byte_length	abc	1				3
+fixed.width.byte_length	abc	2				3
+fixed.width.truncate	abc	0	0			
+fixed.width.truncate	abc	0	1			
+fixed.width.truncate	abc	0	2			
+fixed.width.truncate	abc	1	0			a
+fixed.width.truncate	abc	1	1			a
+fixed.width.truncate	abc	1	2			a
+fixed.width.truncate	abc	2	0			ab
+fixed.width.truncate	abc	2	1			ab
+fixed.width.truncate	abc	2	2			ab
+fixed.width.truncate	abc	3	0			abc
+fixed.width.truncate	abc	3	1			abc
+fixed.width.truncate	abc	3	2			abc
+fixed.width.truncate	abc	4	0			abc
+fixed.width.truncate	abc	4	1			abc
+fixed.width.truncate	abc	4	2			abc
+fixed.width.truncate	abc	5	0			abc
+fixed.width.truncate	abc	5	1			abc
+fixed.width.truncate	abc	5	2			abc
+fixed.width.truncate	abc	6	0			abc
+fixed.width.truncate	abc	6	1			abc
+fixed.width.truncate	abc	6	2			abc
+fixed.width.truncate	abc	7	0			abc
+fixed.width.truncate	abc	7	1			abc
+fixed.width.truncate	abc	7	2			abc
+fixed.width.truncate	abc	10	0			abc
+fixed.width.truncate	abc	10	1			abc
+fixed.width.truncate	abc	10	2			abc
+fixed.width.fits	abc	0	2			false
+fixed.width.fits	abc	3	2			true
+fixed.width.fits	abc	6	2			true
+fixed.width.fits	abc	9	2			true
+fixed.width.byte_length	ｱｲｳ	0				3
+fixed.width.byte_length	ｱｲｳ	1				3
+fixed.width.byte_length	ｱｲｳ	2				3
+fixed.width.truncate	ｱｲｳ	0	0			
+fixed.width.truncate	ｱｲｳ	0	1			
+fixed.width.truncate	ｱｲｳ	0	2			
+fixed.width.truncate	ｱｲｳ	1	0			ｱ
+fixed.width.truncate	ｱｲｳ	1	1			ｱ
+fixed.width.truncate	ｱｲｳ	1	2			ｱ
+fixed.width.truncate	ｱｲｳ	2	0			ｱｲ
+fixed.width.truncate	ｱｲｳ	2	1			ｱｲ
+fixed.width.truncate	ｱｲｳ	2	2			ｱｲ
+fixed.width.truncate	ｱｲｳ	3	0			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	3	1			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	3	2			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	4	0			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	4	1			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	4	2			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	5	0			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	5	1			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	5	2			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	6	0			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	6	1			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	6	2			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	7	0			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	7	1			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	7	2			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	10	0			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	10	1			ｱｲｳ
+fixed.width.truncate	ｱｲｳ	10	2			ｱｲｳ
+fixed.width.fits	ｱｲｳ	0	2			false
+fixed.width.fits	ｱｲｳ	3	2			true
+fixed.width.fits	ｱｲｳ	6	2			true
+fixed.width.fits	ｱｲｳ	9	2			true
+fixed.width.byte_length	ｶﾞ	0				2
+fixed.width.byte_length	ｶﾞ	1				2
+fixed.width.byte_length	ｶﾞ	2				2
+fixed.width.truncate	ｶﾞ	0	0			
+fixed.width.truncate	ｶﾞ	0	1			
+fixed.width.truncate	ｶﾞ	0	2			
+fixed.width.truncate	ｶﾞ	1	0			ｶ
+fixed.width.truncate	ｶﾞ	1	1			ｶ
+fixed.width.truncate	ｶﾞ	1	2			ｶ
+fixed.width.truncate	ｶﾞ	2	0			ｶﾞ
+fixed.width.truncate	ｶﾞ	2	1			ｶﾞ
+fixed.width.truncate	ｶﾞ	2	2			ｶﾞ
+fixed.width.truncate	ｶﾞ	3	0			ｶﾞ
+fixed.width.truncate	ｶﾞ	3	1			ｶﾞ
+fixed.width.truncate	ｶﾞ	3	2			ｶﾞ
+fixed.width.truncate	ｶﾞ	4	0			ｶﾞ
+fixed.width.truncate	ｶﾞ	4	1			ｶﾞ
+fixed.width.truncate	ｶﾞ	4	2			ｶﾞ
+fixed.width.truncate	ｶﾞ	5	0			ｶﾞ
+fixed.width.truncate	ｶﾞ	5	1			ｶﾞ
+fixed.width.truncate	ｶﾞ	5	2			ｶﾞ
+fixed.width.truncate	ｶﾞ	6	0			ｶﾞ
+fixed.width.truncate	ｶﾞ	6	1			ｶﾞ
+fixed.width.truncate	ｶﾞ	6	2			ｶﾞ
+fixed.width.truncate	ｶﾞ	7	0			ｶﾞ
+fixed.width.truncate	ｶﾞ	7	1			ｶﾞ
+fixed.width.truncate	ｶﾞ	7	2			ｶﾞ
+fixed.width.truncate	ｶﾞ	10	0			ｶﾞ
+fixed.width.truncate	ｶﾞ	10	1			ｶﾞ
+fixed.width.truncate	ｶﾞ	10	2			ｶﾞ
+fixed.width.fits	ｶﾞ	0	2			false
+fixed.width.fits	ｶﾞ	3	2			true
+fixed.width.fits	ｶﾞ	6	2			true
+fixed.width.fits	ｶﾞ	9	2			true
+fixed.width.byte_length	あ	0				2
+fixed.width.byte_length	あ	1				2
+fixed.width.byte_length	あ	2				2
+fixed.width.truncate	あ	0	0			
+fixed.width.truncate	あ	0	1			
+fixed.width.truncate	あ	0	2			
+fixed.width.truncate	あ	1	0			
+fixed.width.truncate	あ	1	1			
+fixed.width.truncate	あ	1	2			
+fixed.width.truncate	あ	2	0			あ
+fixed.width.truncate	あ	2	1			あ
+fixed.width.truncate	あ	2	2			あ
+fixed.width.truncate	あ	3	0			あ
+fixed.width.truncate	あ	3	1			あ
+fixed.width.truncate	あ	3	2			あ
+fixed.width.truncate	あ	4	0			あ
+fixed.width.truncate	あ	4	1			あ
+fixed.width.truncate	あ	4	2			あ
+fixed.width.truncate	あ	5	0			あ
+fixed.width.truncate	あ	5	1			あ
+fixed.width.truncate	あ	5	2			あ
+fixed.width.truncate	あ	6	0			あ
+fixed.width.truncate	あ	6	1			あ
+fixed.width.truncate	あ	6	2			あ
+fixed.width.truncate	あ	7	0			あ
+fixed.width.truncate	あ	7	1			あ
+fixed.width.truncate	あ	7	2			あ
+fixed.width.truncate	あ	10	0			あ
+fixed.width.truncate	あ	10	1			あ
+fixed.width.truncate	あ	10	2			あ
+fixed.width.fits	あ	0	2			false
+fixed.width.fits	あ	3	2			true
+fixed.width.fits	あ	6	2			true
+fixed.width.fits	あ	9	2			true
+fixed.width.byte_length	あいう	0				6
+fixed.width.byte_length	あいう	1				6
+fixed.width.byte_length	あいう	2				6
+fixed.width.truncate	あいう	0	0			
+fixed.width.truncate	あいう	0	1			
+fixed.width.truncate	あいう	0	2			
+fixed.width.truncate	あいう	1	0			
+fixed.width.truncate	あいう	1	1			
+fixed.width.truncate	あいう	1	2			
+fixed.width.truncate	あいう	2	0			あ
+fixed.width.truncate	あいう	2	1			あ
+fixed.width.truncate	あいう	2	2			あ
+fixed.width.truncate	あいう	3	0			あ
+fixed.width.truncate	あいう	3	1			あ
+fixed.width.truncate	あいう	3	2			あ
+fixed.width.truncate	あいう	4	0			あい
+fixed.width.truncate	あいう	4	1			あい
+fixed.width.truncate	あいう	4	2			あい
+fixed.width.truncate	あいう	5	0			あい
+fixed.width.truncate	あいう	5	1			あい
+fixed.width.truncate	あいう	5	2			あい
+fixed.width.truncate	あいう	6	0			あいう
+fixed.width.truncate	あいう	6	1			あいう
+fixed.width.truncate	あいう	6	2			あいう
+fixed.width.truncate	あいう	7	0			あいう
+fixed.width.truncate	あいう	7	1			あいう
+fixed.width.truncate	あいう	7	2			あいう
+fixed.width.truncate	あいう	10	0			あいう
+fixed.width.truncate	あいう	10	1			あいう
+fixed.width.truncate	あいう	10	2			あいう
+fixed.width.fits	あいう	0	2			false
+fixed.width.fits	あいう	3	2			false
+fixed.width.fits	あいう	6	2			true
+fixed.width.fits	あいう	9	2			true
+fixed.width.byte_length	あaい	0				5
+fixed.width.byte_length	あaい	1				5
+fixed.width.byte_length	あaい	2				5
+fixed.width.truncate	あaい	0	0			
+fixed.width.truncate	あaい	0	1			
+fixed.width.truncate	あaい	0	2			
+fixed.width.truncate	あaい	1	0			
+fixed.width.truncate	あaい	1	1			
+fixed.width.truncate	あaい	1	2			
+fixed.width.truncate	あaい	2	0			あ
+fixed.width.truncate	あaい	2	1			あ
+fixed.width.truncate	あaい	2	2			あ
+fixed.width.truncate	あaい	3	0			あa
+fixed.width.truncate	あaい	3	1			あa
+fixed.width.truncate	あaい	3	2			あa
+fixed.width.truncate	あaい	4	0			あa
+fixed.width.truncate	あaい	4	1			あa
+fixed.width.truncate	あaい	4	2			あa
+fixed.width.truncate	あaい	5	0			あaい
+fixed.width.truncate	あaい	5	1			あaい
+fixed.width.truncate	あaい	5	2			あaい
+fixed.width.truncate	あaい	6	0			あaい
+fixed.width.truncate	あaい	6	1			あaい
+fixed.width.truncate	あaい	6	2			あaい
+fixed.width.truncate	あaい	7	0			あaい
+fixed.width.truncate	あaい	7	1			あaい
+fixed.width.truncate	あaい	7	2			あaい
+fixed.width.truncate	あaい	10	0			あaい
+fixed.width.truncate	あaい	10	1			あaい
+fixed.width.truncate	あaい	10	2			あaい
+fixed.width.fits	あaい	0	2			false
+fixed.width.fits	あaい	3	2			false
+fixed.width.fits	あaい	6	2			true
+fixed.width.fits	あaい	9	2			true
+fixed.width.byte_length	aあb	0				4
+fixed.width.byte_length	aあb	1				4
+fixed.width.byte_length	aあb	2				4
+fixed.width.truncate	aあb	0	0			
+fixed.width.truncate	aあb	0	1			
+fixed.width.truncate	aあb	0	2			
+fixed.width.truncate	aあb	1	0			a
+fixed.width.truncate	aあb	1	1			a
+fixed.width.truncate	aあb	1	2			a
+fixed.width.truncate	aあb	2	0			a
+fixed.width.truncate	aあb	2	1			a
+fixed.width.truncate	aあb	2	2			a
+fixed.width.truncate	aあb	3	0			aあ
+fixed.width.truncate	aあb	3	1			aあ
+fixed.width.truncate	aあb	3	2			aあ
+fixed.width.truncate	aあb	4	0			aあb
+fixed.width.truncate	aあb	4	1			aあb
+fixed.width.truncate	aあb	4	2			aあb
+fixed.width.truncate	aあb	5	0			aあb
+fixed.width.truncate	aあb	5	1			aあb
+fixed.width.truncate	aあb	5	2			aあb
+fixed.width.truncate	aあb	6	0			aあb
+fixed.width.truncate	aあb	6	1			aあb
+fixed.width.truncate	aあb	6	2			aあb
+fixed.width.truncate	aあb	7	0			aあb
+fixed.width.truncate	aあb	7	1			aあb
+fixed.width.truncate	aあb	7	2			aあb
+fixed.width.truncate	aあb	10	0			aあb
+fixed.width.truncate	aあb	10	1			aあb
+fixed.width.truncate	aあb	10	2			aあb
+fixed.width.fits	aあb	0	2			false
+fixed.width.fits	aあb	3	2			false
+fixed.width.fits	aあb	6	2			true
+fixed.width.fits	aあb	9	2			true
+fixed.width.byte_length	漢字ｶﾅabc	0				9
+fixed.width.byte_length	漢字ｶﾅabc	1				9
+fixed.width.byte_length	漢字ｶﾅabc	2				9
+fixed.width.truncate	漢字ｶﾅabc	0	0			
+fixed.width.truncate	漢字ｶﾅabc	0	1			
+fixed.width.truncate	漢字ｶﾅabc	0	2			
+fixed.width.truncate	漢字ｶﾅabc	1	0			
+fixed.width.truncate	漢字ｶﾅabc	1	1			
+fixed.width.truncate	漢字ｶﾅabc	1	2			
+fixed.width.truncate	漢字ｶﾅabc	2	0			漢
+fixed.width.truncate	漢字ｶﾅabc	2	1			漢
+fixed.width.truncate	漢字ｶﾅabc	2	2			漢
+fixed.width.truncate	漢字ｶﾅabc	3	0			漢
+fixed.width.truncate	漢字ｶﾅabc	3	1			漢
+fixed.width.truncate	漢字ｶﾅabc	3	2			漢
+fixed.width.truncate	漢字ｶﾅabc	4	0			漢字
+fixed.width.truncate	漢字ｶﾅabc	4	1			漢字
+fixed.width.truncate	漢字ｶﾅabc	4	2			漢字
+fixed.width.truncate	漢字ｶﾅabc	5	0			漢字ｶ
+fixed.width.truncate	漢字ｶﾅabc	5	1			漢字ｶ
+fixed.width.truncate	漢字ｶﾅabc	5	2			漢字ｶ
+fixed.width.truncate	漢字ｶﾅabc	6	0			漢字ｶﾅ
+fixed.width.truncate	漢字ｶﾅabc	6	1			漢字ｶﾅ
+fixed.width.truncate	漢字ｶﾅabc	6	2			漢字ｶﾅ
+fixed.width.truncate	漢字ｶﾅabc	7	0			漢字ｶﾅa
+fixed.width.truncate	漢字ｶﾅabc	7	1			漢字ｶﾅa
+fixed.width.truncate	漢字ｶﾅabc	7	2			漢字ｶﾅa
+fixed.width.truncate	漢字ｶﾅabc	10	0			漢字ｶﾅabc
+fixed.width.truncate	漢字ｶﾅabc	10	1			漢字ｶﾅabc
+fixed.width.truncate	漢字ｶﾅabc	10	2			漢字ｶﾅabc
+fixed.width.fits	漢字ｶﾅabc	0	2			false
+fixed.width.fits	漢字ｶﾅabc	3	2			false
+fixed.width.fits	漢字ｶﾅabc	6	2			false
+fixed.width.fits	漢字ｶﾅabc	9	2			true
+fixed.width.byte_length	①㈱髙	0				6
+fixed.width.byte_length	①㈱髙	1				6
+fixed.width.byte_length	①㈱髙	2				6
+fixed.width.truncate	①㈱髙	0	0			
+fixed.width.truncate	①㈱髙	0	1			
+fixed.width.truncate	①㈱髙	0	2			
+fixed.width.truncate	①㈱髙	1	0			
+fixed.width.truncate	①㈱髙	1	1			
+fixed.width.truncate	①㈱髙	1	2			
+fixed.width.truncate	①㈱髙	2	0			①
+fixed.width.truncate	①㈱髙	2	1			①
+fixed.width.truncate	①㈱髙	2	2			①
+fixed.width.truncate	①㈱髙	3	0			①
+fixed.width.truncate	①㈱髙	3	1			①
+fixed.width.truncate	①㈱髙	3	2			①
+fixed.width.truncate	①㈱髙	4	0			①㈱
+fixed.width.truncate	①㈱髙	4	1			①㈱
+fixed.width.truncate	①㈱髙	4	2			①㈱
+fixed.width.truncate	①㈱髙	5	0			①㈱
+fixed.width.truncate	①㈱髙	5	1			①㈱
+fixed.width.truncate	①㈱髙	5	2			①㈱
+fixed.width.truncate	①㈱髙	6	0			①㈱髙
+fixed.width.truncate	①㈱髙	6	1			①㈱髙
+fixed.width.truncate	①㈱髙	6	2			①㈱髙
+fixed.width.truncate	①㈱髙	7	0			①㈱髙
+fixed.width.truncate	①㈱髙	7	1			①㈱髙
+fixed.width.truncate	①㈱髙	7	2			①㈱髙
+fixed.width.truncate	①㈱髙	10	0			①㈱髙
+fixed.width.truncate	①㈱髙	10	1			①㈱髙
+fixed.width.truncate	①㈱髙	10	2			①㈱髙
+fixed.width.fits	①㈱髙	0	2			false
+fixed.width.fits	①㈱髙	3	2			false
+fixed.width.fits	①㈱髙	6	2			true
+fixed.width.fits	①㈱髙	9	2			true
+fixed.width.byte_length	　	0				2
+fixed.width.byte_length	　	1				2
+fixed.width.byte_length	　	2				2
+fixed.width.truncate	　	0	0			
+fixed.width.truncate	　	0	1			
+fixed.width.truncate	　	0	2			
+fixed.width.truncate	　	1	0			
+fixed.width.truncate	　	1	1			
+fixed.width.truncate	　	1	2			
+fixed.width.truncate	　	2	0			　
+fixed.width.truncate	　	2	1			　
+fixed.width.truncate	　	2	2			　
+fixed.width.truncate	　	3	0			　
+fixed.width.truncate	　	3	1			　
+fixed.width.truncate	　	3	2			　
+fixed.width.truncate	　	4	0			　
+fixed.width.truncate	　	4	1			　
+fixed.width.truncate	　	4	2			　
+fixed.width.truncate	　	5	0			　
+fixed.width.truncate	　	5	1			　
+fixed.width.truncate	　	5	2			　
+fixed.width.truncate	　	6	0			　
+fixed.width.truncate	　	6	1			　
+fixed.width.truncate	　	6	2			　
+fixed.width.truncate	　	7	0			　
+fixed.width.truncate	　	7	1			　
+fixed.width.truncate	　	7	2			　
+fixed.width.truncate	　	10	0			　
+fixed.width.truncate	　	10	1			　
+fixed.width.truncate	　	10	2			　
+fixed.width.fits	　	0	2			false
+fixed.width.fits	　	3	2			true
+fixed.width.fits	　	6	2			true
+fixed.width.fits	　	9	2			true
+fixed.width.byte_length	ー	0				2
+fixed.width.byte_length	ー	1				2
+fixed.width.byte_length	ー	2				2
+fixed.width.truncate	ー	0	0			
+fixed.width.truncate	ー	0	1			
+fixed.width.truncate	ー	0	2			
+fixed.width.truncate	ー	1	0			
+fixed.width.truncate	ー	1	1			
+fixed.width.truncate	ー	1	2			
+fixed.width.truncate	ー	2	0			ー
+fixed.width.truncate	ー	2	1			ー
+fixed.width.truncate	ー	2	2			ー
+fixed.width.truncate	ー	3	0			ー
+fixed.width.truncate	ー	3	1			ー
+fixed.width.truncate	ー	3	2			ー
+fixed.width.truncate	ー	4	0			ー
+fixed.width.truncate	ー	4	1			ー
+fixed.width.truncate	ー	4	2			ー
+fixed.width.truncate	ー	5	0			ー
+fixed.width.truncate	ー	5	1			ー
+fixed.width.truncate	ー	5	2			ー
+fixed.width.truncate	ー	6	0			ー
+fixed.width.truncate	ー	6	1			ー
+fixed.width.truncate	ー	6	2			ー
+fixed.width.truncate	ー	7	0			ー
+fixed.width.truncate	ー	7	1			ー
+fixed.width.truncate	ー	7	2			ー
+fixed.width.truncate	ー	10	0			ー
+fixed.width.truncate	ー	10	1			ー
+fixed.width.truncate	ー	10	2			ー
+fixed.width.fits	ー	0	2			false
+fixed.width.fits	ー	3	2			true
+fixed.width.fits	ー	6	2			true
+fixed.width.fits	ー	9	2			true
+fixed.width.byte_length	～	0				2
+fixed.width.byte_length	～	1				2
+fixed.width.byte_length	～	2				2
+fixed.width.truncate	～	0	0			
+fixed.width.truncate	～	0	1			
+fixed.width.truncate	～	0	2			
+fixed.width.truncate	～	1	0			
+fixed.width.truncate	～	1	1			
+fixed.width.truncate	～	1	2			
+fixed.width.truncate	～	2	0			～
+fixed.width.truncate	～	2	1			～
+fixed.width.truncate	～	2	2			～
+fixed.width.truncate	～	3	0			～
+fixed.width.truncate	～	3	1			～
+fixed.width.truncate	～	3	2			～
+fixed.width.truncate	～	4	0			～
+fixed.width.truncate	～	4	1			～
+fixed.width.truncate	～	4	2			～
+fixed.width.truncate	～	5	0			～
+fixed.width.truncate	～	5	1			～
+fixed.width.truncate	～	5	2			～
+fixed.width.truncate	～	6	0			～
+fixed.width.truncate	～	6	1			～
+fixed.width.truncate	～	6	2			～
+fixed.width.truncate	～	7	0			～
+fixed.width.truncate	～	7	1			～
+fixed.width.truncate	～	7	2			～
+fixed.width.truncate	～	10	0			～
+fixed.width.truncate	～	10	1			～
+fixed.width.truncate	～	10	2			～
+fixed.width.fits	～	0	2			false
+fixed.width.fits	～	3	2			true
+fixed.width.fits	～	6	2			true
+fixed.width.fits	～	9	2			true
+fixed.width.byte_length	\t	0				1
+fixed.width.byte_length	\t	1				1
+fixed.width.byte_length	\t	2				1
+fixed.width.truncate	\t	0	0			
+fixed.width.truncate	\t	0	1			
+fixed.width.truncate	\t	0	2			
+fixed.width.truncate	\t	1	0			\t
+fixed.width.truncate	\t	1	1			\t
+fixed.width.truncate	\t	1	2			\t
+fixed.width.truncate	\t	2	0			\t
+fixed.width.truncate	\t	2	1			\t
+fixed.width.truncate	\t	2	2			\t
+fixed.width.truncate	\t	3	0			\t
+fixed.width.truncate	\t	3	1			\t
+fixed.width.truncate	\t	3	2			\t
+fixed.width.truncate	\t	4	0			\t
+fixed.width.truncate	\t	4	1			\t
+fixed.width.truncate	\t	4	2			\t
+fixed.width.truncate	\t	5	0			\t
+fixed.width.truncate	\t	5	1			\t
+fixed.width.truncate	\t	5	2			\t
+fixed.width.truncate	\t	6	0			\t
+fixed.width.truncate	\t	6	1			\t
+fixed.width.truncate	\t	6	2			\t
+fixed.width.truncate	\t	7	0			\t
+fixed.width.truncate	\t	7	1			\t
+fixed.width.truncate	\t	7	2			\t
+fixed.width.truncate	\t	10	0			\t
+fixed.width.truncate	\t	10	1			\t
+fixed.width.truncate	\t	10	2			\t
+fixed.width.fits	\t	0	2			false
+fixed.width.fits	\t	3	2			true
+fixed.width.fits	\t	6	2			true
+fixed.width.fits	\t	9	2			true
+fixed.width.byte_length	a\nb	0				3
+fixed.width.byte_length	a\nb	1				3
+fixed.width.byte_length	a\nb	2				3
+fixed.width.truncate	a\nb	0	0			
+fixed.width.truncate	a\nb	0	1			
+fixed.width.truncate	a\nb	0	2			
+fixed.width.truncate	a\nb	1	0			a
+fixed.width.truncate	a\nb	1	1			a
+fixed.width.truncate	a\nb	1	2			a
+fixed.width.truncate	a\nb	2	0			a\n
+fixed.width.truncate	a\nb	2	1			a\n
+fixed.width.truncate	a\nb	2	2			a\n
+fixed.width.truncate	a\nb	3	0			a\nb
+fixed.width.truncate	a\nb	3	1			a\nb
+fixed.width.truncate	a\nb	3	2			a\nb
+fixed.width.truncate	a\nb	4	0			a\nb
+fixed.width.truncate	a\nb	4	1			a\nb
+fixed.width.truncate	a\nb	4	2			a\nb
+fixed.width.truncate	a\nb	5	0			a\nb
+fixed.width.truncate	a\nb	5	1			a\nb
+fixed.width.truncate	a\nb	5	2			a\nb
+fixed.width.truncate	a\nb	6	0			a\nb
+fixed.width.truncate	a\nb	6	1			a\nb
+fixed.width.truncate	a\nb	6	2			a\nb
+fixed.width.truncate	a\nb	7	0			a\nb
+fixed.width.truncate	a\nb	7	1			a\nb
+fixed.width.truncate	a\nb	7	2			a\nb
+fixed.width.truncate	a\nb	10	0			a\nb
+fixed.width.truncate	a\nb	10	1			a\nb
+fixed.width.truncate	a\nb	10	2			a\nb
+fixed.width.fits	a\nb	0	2			false
+fixed.width.fits	a\nb	3	2			true
+fixed.width.fits	a\nb	6	2			true
+fixed.width.fits	a\nb	9	2			true
+fixed.width.byte_length	𠮷	0				!INVALID@0
+fixed.width.byte_length	𠮷	1				1
+fixed.width.byte_length	𠮷	2				2
+fixed.width.truncate	𠮷	0	0			!INVALID@0
+fixed.width.truncate	𠮷	0	1			
+fixed.width.truncate	𠮷	0	2			
+fixed.width.truncate	𠮷	1	0			!INVALID@0
+fixed.width.truncate	𠮷	1	1			𠮷
+fixed.width.truncate	𠮷	1	2			
+fixed.width.truncate	𠮷	2	0			!INVALID@0
+fixed.width.truncate	𠮷	2	1			𠮷
+fixed.width.truncate	𠮷	2	2			𠮷
+fixed.width.truncate	𠮷	3	0			!INVALID@0
+fixed.width.truncate	𠮷	3	1			𠮷
+fixed.width.truncate	𠮷	3	2			𠮷
+fixed.width.truncate	𠮷	4	0			!INVALID@0
+fixed.width.truncate	𠮷	4	1			𠮷
+fixed.width.truncate	𠮷	4	2			𠮷
+fixed.width.truncate	𠮷	5	0			!INVALID@0
+fixed.width.truncate	𠮷	5	1			𠮷
+fixed.width.truncate	𠮷	5	2			𠮷
+fixed.width.truncate	𠮷	6	0			!INVALID@0
+fixed.width.truncate	𠮷	6	1			𠮷
+fixed.width.truncate	𠮷	6	2			𠮷
+fixed.width.truncate	𠮷	7	0			!INVALID@0
+fixed.width.truncate	𠮷	7	1			𠮷
+fixed.width.truncate	𠮷	7	2			𠮷
+fixed.width.truncate	𠮷	10	0			!INVALID@0
+fixed.width.truncate	𠮷	10	1			𠮷
+fixed.width.truncate	𠮷	10	2			𠮷
+fixed.width.fits	𠮷	0	2			false
+fixed.width.fits	𠮷	3	2			true
+fixed.width.fits	𠮷	6	2			true
+fixed.width.fits	𠮷	9	2			true
+fixed.width.byte_length	😀	0				!INVALID@0
+fixed.width.byte_length	😀	1				1
+fixed.width.byte_length	😀	2				2
+fixed.width.truncate	😀	0	0			!INVALID@0
+fixed.width.truncate	😀	0	1			
+fixed.width.truncate	😀	0	2			
+fixed.width.truncate	😀	1	0			!INVALID@0
+fixed.width.truncate	😀	1	1			😀
+fixed.width.truncate	😀	1	2			
+fixed.width.truncate	😀	2	0			!INVALID@0
+fixed.width.truncate	😀	2	1			😀
+fixed.width.truncate	😀	2	2			😀
+fixed.width.truncate	😀	3	0			!INVALID@0
+fixed.width.truncate	😀	3	1			😀
+fixed.width.truncate	😀	3	2			😀
+fixed.width.truncate	😀	4	0			!INVALID@0
+fixed.width.truncate	😀	4	1			😀
+fixed.width.truncate	😀	4	2			😀
+fixed.width.truncate	😀	5	0			!INVALID@0
+fixed.width.truncate	😀	5	1			😀
+fixed.width.truncate	😀	5	2			😀
+fixed.width.truncate	😀	6	0			!INVALID@0
+fixed.width.truncate	😀	6	1			😀
+fixed.width.truncate	😀	6	2			😀
+fixed.width.truncate	😀	7	0			!INVALID@0
+fixed.width.truncate	😀	7	1			😀
+fixed.width.truncate	😀	7	2			😀
+fixed.width.truncate	😀	10	0			!INVALID@0
+fixed.width.truncate	😀	10	1			😀
+fixed.width.truncate	😀	10	2			😀
+fixed.width.fits	😀	0	2			false
+fixed.width.fits	😀	3	2			true
+fixed.width.fits	😀	6	2			true
+fixed.width.fits	😀	9	2			true
+fixed.width.byte_length	a𠮷b	0				!INVALID@1
+fixed.width.byte_length	a𠮷b	1				3
+fixed.width.byte_length	a𠮷b	2				4
+fixed.width.truncate	a𠮷b	0	0			
+fixed.width.truncate	a𠮷b	0	1			
+fixed.width.truncate	a𠮷b	0	2			
+fixed.width.truncate	a𠮷b	1	0			!INVALID@1
+fixed.width.truncate	a𠮷b	1	1			a
+fixed.width.truncate	a𠮷b	1	2			a
+fixed.width.truncate	a𠮷b	2	0			!INVALID@1
+fixed.width.truncate	a𠮷b	2	1			a𠮷
+fixed.width.truncate	a𠮷b	2	2			a
+fixed.width.truncate	a𠮷b	3	0			!INVALID@1
+fixed.width.truncate	a𠮷b	3	1			a𠮷b
+fixed.width.truncate	a𠮷b	3	2			a𠮷
+fixed.width.truncate	a𠮷b	4	0			!INVALID@1
+fixed.width.truncate	a𠮷b	4	1			a𠮷b
+fixed.width.truncate	a𠮷b	4	2			a𠮷b
+fixed.width.truncate	a𠮷b	5	0			!INVALID@1
+fixed.width.truncate	a𠮷b	5	1			a𠮷b
+fixed.width.truncate	a𠮷b	5	2			a𠮷b
+fixed.width.truncate	a𠮷b	6	0			!INVALID@1
+fixed.width.truncate	a𠮷b	6	1			a𠮷b
+fixed.width.truncate	a𠮷b	6	2			a𠮷b
+fixed.width.truncate	a𠮷b	7	0			!INVALID@1
+fixed.width.truncate	a𠮷b	7	1			a𠮷b
+fixed.width.truncate	a𠮷b	7	2			a𠮷b
+fixed.width.truncate	a𠮷b	10	0			!INVALID@1
+fixed.width.truncate	a𠮷b	10	1			a𠮷b
+fixed.width.truncate	a𠮷b	10	2			a𠮷b
+fixed.width.fits	a𠮷b	0	2			false
+fixed.width.fits	a𠮷b	3	2			false
+fixed.width.fits	a𠮷b	6	2			true
+fixed.width.fits	a𠮷b	9	2			true
+fixed.width.byte_length	〜	0				!INVALID@0
+fixed.width.byte_length	〜	1				1
+fixed.width.byte_length	〜	2				2
+fixed.width.truncate	〜	0	0			!INVALID@0
+fixed.width.truncate	〜	0	1			
+fixed.width.truncate	〜	0	2			
+fixed.width.truncate	〜	1	0			!INVALID@0
+fixed.width.truncate	〜	1	1			〜
+fixed.width.truncate	〜	1	2			
+fixed.width.truncate	〜	2	0			!INVALID@0
+fixed.width.truncate	〜	2	1			〜
+fixed.width.truncate	〜	2	2			〜
+fixed.width.truncate	〜	3	0			!INVALID@0
+fixed.width.truncate	〜	3	1			〜
+fixed.width.truncate	〜	3	2			〜
+fixed.width.truncate	〜	4	0			!INVALID@0
+fixed.width.truncate	〜	4	1			〜
+fixed.width.truncate	〜	4	2			〜
+fixed.width.truncate	〜	5	0			!INVALID@0
+fixed.width.truncate	〜	5	1			〜
+fixed.width.truncate	〜	5	2			〜
+fixed.width.truncate	〜	6	0			!INVALID@0
+fixed.width.truncate	〜	6	1			〜
+fixed.width.truncate	〜	6	2			〜
+fixed.width.truncate	〜	7	0			!INVALID@0
+fixed.width.truncate	〜	7	1			〜
+fixed.width.truncate	〜	7	2			〜
+fixed.width.truncate	〜	10	0			!INVALID@0
+fixed.width.truncate	〜	10	1			〜
+fixed.width.truncate	〜	10	2			〜
+fixed.width.fits	〜	0	2			false
+fixed.width.fits	〜	3	2			true
+fixed.width.fits	〜	6	2			true
+fixed.width.fits	〜	9	2			true
+fixed.width.byte_length	−	0				!INVALID@0
+fixed.width.byte_length	−	1				1
+fixed.width.byte_length	−	2				2
+fixed.width.truncate	−	0	0			!INVALID@0
+fixed.width.truncate	−	0	1			
+fixed.width.truncate	−	0	2			
+fixed.width.truncate	−	1	0			!INVALID@0
+fixed.width.truncate	−	1	1			−
+fixed.width.truncate	−	1	2			
+fixed.width.truncate	−	2	0			!INVALID@0
+fixed.width.truncate	−	2	1			−
+fixed.width.truncate	−	2	2			−
+fixed.width.truncate	−	3	0			!INVALID@0
+fixed.width.truncate	−	3	1			−
+fixed.width.truncate	−	3	2			−
+fixed.width.truncate	−	4	0			!INVALID@0
+fixed.width.truncate	−	4	1			−
+fixed.width.truncate	−	4	2			−
+fixed.width.truncate	−	5	0			!INVALID@0
+fixed.width.truncate	−	5	1			−
+fixed.width.truncate	−	5	2			−
+fixed.width.truncate	−	6	0			!INVALID@0
+fixed.width.truncate	−	6	1			−
+fixed.width.truncate	−	6	2			−
+fixed.width.truncate	−	7	0			!INVALID@0
+fixed.width.truncate	−	7	1			−
+fixed.width.truncate	−	7	2			−
+fixed.width.truncate	−	10	0			!INVALID@0
+fixed.width.truncate	−	10	1			−
+fixed.width.truncate	−	10	2			−
+fixed.width.fits	−	0	2			false
+fixed.width.fits	−	3	2			true
+fixed.width.fits	−	6	2			true
+fixed.width.fits	−	9	2			true
+fixed.width.byte_length	é	0				!INVALID@0
+fixed.width.byte_length	é	1				1
+fixed.width.byte_length	é	2				2
+fixed.width.truncate	é	0	0			!INVALID@0
+fixed.width.truncate	é	0	1			
+fixed.width.truncate	é	0	2			
+fixed.width.truncate	é	1	0			!INVALID@0
+fixed.width.truncate	é	1	1			é
+fixed.width.truncate	é	1	2			
+fixed.width.truncate	é	2	0			!INVALID@0
+fixed.width.truncate	é	2	1			é
+fixed.width.truncate	é	2	2			é
+fixed.width.truncate	é	3	0			!INVALID@0
+fixed.width.truncate	é	3	1			é
+fixed.width.truncate	é	3	2			é
+fixed.width.truncate	é	4	0			!INVALID@0
+fixed.width.truncate	é	4	1			é
+fixed.width.truncate	é	4	2			é
+fixed.width.truncate	é	5	0			!INVALID@0
+fixed.width.truncate	é	5	1			é
+fixed.width.truncate	é	5	2			é
+fixed.width.truncate	é	6	0			!INVALID@0
+fixed.width.truncate	é	6	1			é
+fixed.width.truncate	é	6	2			é
+fixed.width.truncate	é	7	0			!INVALID@0
+fixed.width.truncate	é	7	1			é
+fixed.width.truncate	é	7	2			é
+fixed.width.truncate	é	10	0			!INVALID@0
+fixed.width.truncate	é	10	1			é
+fixed.width.truncate	é	10	2			é
+fixed.width.fits	é	0	2			false
+fixed.width.fits	é	3	2			true
+fixed.width.fits	é	6	2			true
+fixed.width.fits	é	9	2			true
+fixed.width.byte_length	¥	0				!INVALID@0
+fixed.width.byte_length	¥	1				1
+fixed.width.byte_length	¥	2				2
+fixed.width.truncate	¥	0	0			!INVALID@0
+fixed.width.truncate	¥	0	1			
+fixed.width.truncate	¥	0	2			
+fixed.width.truncate	¥	1	0			!INVALID@0
+fixed.width.truncate	¥	1	1			¥
+fixed.width.truncate	¥	1	2			
+fixed.width.truncate	¥	2	0			!INVALID@0
+fixed.width.truncate	¥	2	1			¥
+fixed.width.truncate	¥	2	2			¥
+fixed.width.truncate	¥	3	0			!INVALID@0
+fixed.width.truncate	¥	3	1			¥
+fixed.width.truncate	¥	3	2			¥
+fixed.width.truncate	¥	4	0			!INVALID@0
+fixed.width.truncate	¥	4	1			¥
+fixed.width.truncate	¥	4	2			¥
+fixed.width.truncate	¥	5	0			!INVALID@0
+fixed.width.truncate	¥	5	1			¥
+fixed.width.truncate	¥	5	2			¥
+fixed.width.truncate	¥	6	0			!INVALID@0
+fixed.width.truncate	¥	6	1			¥
+fixed.width.truncate	¥	6	2			¥
+fixed.width.truncate	¥	7	0			!INVALID@0
+fixed.width.truncate	¥	7	1			¥
+fixed.width.truncate	¥	7	2			¥
+fixed.width.truncate	¥	10	0			!INVALID@0
+fixed.width.truncate	¥	10	1			¥
+fixed.width.truncate	¥	10	2			¥
+fixed.width.fits	¥	0	2			false
+fixed.width.fits	¥	3	2			true
+fixed.width.fits	¥	6	2			true
+fixed.width.fits	¥	9	2			true
+fixed.width.byte_length	あ😀い	0				!INVALID@1
+fixed.width.byte_length	あ😀い	1				5
+fixed.width.byte_length	あ😀い	2				6
+fixed.width.truncate	あ😀い	0	0			
+fixed.width.truncate	あ😀い	0	1			
+fixed.width.truncate	あ😀い	0	2			
+fixed.width.truncate	あ😀い	1	0			
+fixed.width.truncate	あ😀い	1	1			
+fixed.width.truncate	あ😀い	1	2			
+fixed.width.truncate	あ😀い	2	0			!INVALID@1
+fixed.width.truncate	あ😀い	2	1			あ
+fixed.width.truncate	あ😀い	2	2			あ
+fixed.width.truncate	あ😀い	3	0			!INVALID@1
+fixed.width.truncate	あ😀い	3	1			あ😀
+fixed.width.truncate	あ😀い	3	2			あ
+fixed.width.truncate	あ😀い	4	0			!INVALID@1
+fixed.width.truncate	あ😀い	4	1			あ😀
+fixed.width.truncate	あ😀い	4	2			あ😀
+fixed.width.truncate	あ😀い	5	0			!INVALID@1
+fixed.width.truncate	あ😀い	5	1			あ😀い
+fixed.width.truncate	あ😀い	5	2			あ😀
+fixed.width.truncate	あ😀い	6	0			!INVALID@1
+fixed.width.truncate	あ😀い	6	1			あ😀い
+fixed.width.truncate	あ😀い	6	2			あ😀い
+fixed.width.truncate	あ😀い	7	0			!INVALID@1
+fixed.width.truncate	あ😀い	7	1			あ😀い
+fixed.width.truncate	あ😀い	7	2			あ😀い
+fixed.width.truncate	あ😀い	10	0			!INVALID@1
+fixed.width.truncate	あ😀い	10	1			あ😀い
+fixed.width.truncate	あ😀い	10	2			あ😀い
+fixed.width.fits	あ😀い	0	2			false
+fixed.width.fits	あ😀い	3	2			false
+fixed.width.fits	あ😀い	6	2			true
+fixed.width.fits	あ😀い	9	2			true
+fixed.width.byte_length	ｱ𠮷ｲ	0				!INVALID@1
+fixed.width.byte_length	ｱ𠮷ｲ	1				3
+fixed.width.byte_length	ｱ𠮷ｲ	2				4
+fixed.width.truncate	ｱ𠮷ｲ	0	0			
+fixed.width.truncate	ｱ𠮷ｲ	0	1			
+fixed.width.truncate	ｱ𠮷ｲ	0	2			
+fixed.width.truncate	ｱ𠮷ｲ	1	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	1	1			ｱ
+fixed.width.truncate	ｱ𠮷ｲ	1	2			ｱ
+fixed.width.truncate	ｱ𠮷ｲ	2	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	2	1			ｱ𠮷
+fixed.width.truncate	ｱ𠮷ｲ	2	2			ｱ
+fixed.width.truncate	ｱ𠮷ｲ	3	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	3	1			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	3	2			ｱ𠮷
+fixed.width.truncate	ｱ𠮷ｲ	4	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	4	1			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	4	2			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	5	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	5	1			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	5	2			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	6	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	6	1			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	6	2			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	7	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	7	1			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	7	2			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	10	0			!INVALID@1
+fixed.width.truncate	ｱ𠮷ｲ	10	1			ｱ𠮷ｲ
+fixed.width.truncate	ｱ𠮷ｲ	10	2			ｱ𠮷ｲ
+fixed.width.fits	ｱ𠮷ｲ	0	2			false
+fixed.width.fits	ｱ𠮷ｲ	3	2			false
+fixed.width.fits	ｱ𠮷ｲ	6	2			true
+fixed.width.fits	ｱ𠮷ｲ	9	2			true
+fixed.width.byte_length	a	3				!INVALID
+fixed.width.byte_length	a	-1				!INVALID
+fixed.width.truncate	a	-1	0			!INVALID
+fixed.width.truncate	a	100001	0			!RANGE
+fixed.width.truncate	a	100000	0			a
+fixed.width.fits	a	-1	0			!INVALID
+fixed.width.fits	a	100001	0			!RANGE
+fixed.width.truncate	ﾝ字字ｱ～0うﾝ	4	0			ﾝ字
+fixed.width.byte_length	ﾝ字字ｱ～0うﾝ	0				12
+fixed.width.fits	ﾝ字字ｱ～0うﾝ	4	0			false
+fixed.width.truncate	①𠮷0　～	11	2			①𠮷0　～
+fixed.width.byte_length	①𠮷0　～	2				9
+fixed.width.fits	①𠮷0　～	11	2			true
+fixed.width.truncate	漢①	12	2			漢①
+fixed.width.byte_length	漢①	2				4
+fixed.width.fits	漢①	12	2			true
+fixed.width.truncate		8	2			
+fixed.width.fits		8	2			true
+fixed.width.truncate	ｱ	7	0			ｱ
+fixed.width.byte_length	ｱ	0				1
+fixed.width.fits	ｱ	7	0			true
+fixed.width.truncate	い字aい㈱	6	1			い字a
+fixed.width.byte_length	い字aい㈱	1				9
+fixed.width.fits	い字aい㈱	6	1			false
+fixed.width.truncate	ｲうﾞ㈱いb	5	1			ｲうﾞ
+fixed.width.byte_length	ｲうﾞ㈱いb	1				9
+fixed.width.fits	ｲうﾞ㈱いb	5	1			false
+fixed.width.truncate	ｱ Z字ｲあZｲ0	14	1			ｱ Z字ｲあZｲ0
+fixed.width.byte_length	ｱ Z字ｲあZｲ0	1				11
+fixed.width.fits	ｱ Z字ｲあZｲ0	14	1			true
+fixed.width.fits		6	1			true
+fixed.width.truncate	う漢 9a0	11	0			う漢 9a0
+fixed.width.byte_length	う漢 9a0	0				8
+fixed.width.fits	う漢 9a0	11	0			true
+fixed.width.truncate	ｲZ字Zﾞb字	0	2			
+fixed.width.byte_length	ｲZ字Zﾞb字	2				9
+fixed.width.fits	ｲZ字Zﾞb字	0	2			false
+fixed.width.fits	　	10	0			true
+fixed.width.truncate	①0漢aｱ	2	0			①
+fixed.width.byte_length	①0漢aｱ	0				7
+fixed.width.fits	①0漢aｱ	2	0			false
+fixed.width.truncate	字Z	2	2			字
+fixed.width.byte_length	字Z	2				3
+fixed.width.fits	字Z	2	2			false
+fixed.width.truncate	漢～𠮷 aｱ～𠮷ﾝ	7	0			!INVALID@2
+fixed.width.byte_length	漢～𠮷 aｱ～𠮷ﾝ	0				!INVALID@2
+fixed.width.fits	漢～𠮷 aｱ～𠮷ﾝ	7	0			!INVALID@2
+fixed.width.truncate	aいﾝい①	5	1			aいﾝ
+fixed.width.byte_length	aいﾝい①	1				8
+fixed.width.fits	aいﾝい①	5	1			false
+fixed.width.fits		5	2			true
+fixed.width.truncate	ﾝ9Z9字bZb	10	2			ﾝ9Z9字bZb
+fixed.width.byte_length	ﾝ9Z9字bZb	2				9
+fixed.width.fits	ﾝ9Z9字bZb	10	2			true
+fixed.width.truncate	いAあ字髙ー	4	1			いA
+fixed.width.byte_length	いAあ字髙ー	1				11
+fixed.width.fits	いAあ字髙ー	4	1			false
+fixed.width.truncate	ﾞｲA 	12	0			ﾞｲA 
+fixed.width.byte_length	ﾞｲA 	0				4
+fixed.width.fits	ﾞｲA 	12	0			true
+fixed.width.truncate	①	5	2			①
+fixed.width.byte_length	①	2				2
+fixed.width.fits	①	5	2			true
+fixed.width.truncate	Aｲ漢a𠮷い	9	1			Aｲ漢a𠮷い
+fixed.width.byte_length	Aｲ漢a𠮷い	1				8
+fixed.width.fits	Aｲ漢a𠮷い	9	1			true
+fixed.width.truncate	①う𠮷𠮷A字0㈱ー	4	2			①う
+fixed.width.byte_length	①う𠮷𠮷A字0㈱ー	2				16
+fixed.width.fits	①う𠮷𠮷A字0㈱ー	4	2			false
+fixed.width.truncate	Z	9	0			Z
+fixed.width.byte_length	Z	0				1
+fixed.width.fits	Z	9	0			true
+fixed.width.truncate	ｲ漢	9	1			ｲ漢
+fixed.width.byte_length	ｲ漢	1				3
+fixed.width.fits	ｲ漢	9	1			true
+fixed.width.fits	a	0	1			false
+fixed.width.truncate	字うZaA㈱0A	9	0			字うZaA㈱
+fixed.width.byte_length	字うZaA㈱0A	0				11
+fixed.width.fits	字うZaA㈱0A	9	0			false
+fixed.width.truncate		12	2			
+fixed.width.fits		12	2			true
+fixed.width.truncate	0ｲAﾞ～ーあﾝ字	13	1			0ｲAﾞ～ーあﾝ字
+fixed.width.byte_length	0ｲAﾞ～ーあﾝ字	1				13
+fixed.width.fits	0ｲAﾞ～ーあﾝ字	13	1			true
+fixed.width.truncate	ｲ漢字～	8	2			ｲ漢字～
+fixed.width.byte_length	ｲ漢字～	2				7
+fixed.width.fits	ｲ漢字～	8	2			true
+fixed.width.truncate	ｲ字	10	0			ｲ字
+fixed.width.byte_length	ｲ字	0				3
+fixed.width.fits	ｲ字	10	0			true
+fixed.width.truncate	A0ｲZﾞ	3	2			A0ｲ
+fixed.width.byte_length	A0ｲZﾞ	2				5
+fixed.width.fits	A0ｲZﾞ	3	2			false
+fixed.width.truncate	ﾝ9𠮷𠮷漢aあ	0	0			
+fixed.width.byte_length	ﾝ9𠮷𠮷漢aあ	0				!INVALID@2
+fixed.width.fits	ﾝ9𠮷𠮷漢aあ	0	0			!INVALID@2
+fixed.width.truncate	abZb　	4	1			abZb
+fixed.width.byte_length	abZb　	1				6
+fixed.width.fits	abZb　	4	1			false
+fixed.width.truncate	Z字①ﾝ㈱①いいA	14	2			Z字①ﾝ㈱①いい
+fixed.width.byte_length	Z字①ﾝ㈱①いいA	2				15
+fixed.width.fits	Z字①ﾝ㈱①いいA	14	2			false
+fixed.width.truncate	うAいZ　髙①A	11	0			うAいZ　髙
+fixed.width.byte_length	うAいZ　髙①A	0				13
+fixed.width.fits	うAいZ　髙①A	11	0			false
+fixed.width.fits		4	0			true
+fixed.width.truncate	𠮷漢	7	0			!INVALID@0
+fixed.width.byte_length	𠮷漢	0				!INVALID@0
+fixed.width.fits	𠮷漢	7	0			!INVALID@0
+fixed.width.truncate	ｱ	10	0			ｱ
+fixed.width.fits	ｱ	10	0			true
+fixed.width.truncate	9①ﾝﾞｲー𠮷	9	2			9①ﾝﾞｲー
+fixed.width.byte_length	9①ﾝﾞｲー𠮷	2				10
+fixed.width.fits	9①ﾝﾞｲー𠮷	9	2			false
+fixed.width.truncate	Z① 	7	1			Z① 
+fixed.width.byte_length	Z① 	1				4
+fixed.width.fits	Z① 	7	1			true
+fixed.width.truncate	ﾝﾝa	11	0			ﾝﾝa
+fixed.width.byte_length	ﾝﾝa	0				3
+fixed.width.fits	ﾝﾝa	11	0			true
+fixed.width.truncate	漢0b	13	1			漢0b
+fixed.width.byte_length	漢0b	1				4
+fixed.width.fits	漢0b	13	1			true
+fixed.width.truncate	ﾞ	14	1			ﾞ
+fixed.width.byte_length	ﾞ	1				1
+fixed.width.fits	ﾞ	14	1			true
+fixed.width.truncate	ｲﾞ0漢 う	10	0			ｲﾞ0漢 う
+fixed.width.byte_length	ｲﾞ0漢 う	0				8
+fixed.width.fits	ｲﾞ0漢 う	10	0			true
+fixed.width.truncate	0髙Aa 9 A	0	0			
+fixed.width.byte_length	0髙Aa 9 A	0				9
+fixed.width.fits	0髙Aa 9 A	0	0			false
+fixed.width.truncate	髙9ーZ ﾞ①	6	1			髙9ーZ
+fixed.width.byte_length	髙9ーZ ﾞ①	1				10
+fixed.width.fits	髙9ーZ ﾞ①	6	1			false
+fixed.width.truncate	ｲ漢①	2	2			ｲ
+fixed.width.byte_length	ｲ漢①	2				5
+fixed.width.fits	ｲ漢①	2	2			false
+fixed.width.truncate	ｱ～bあa～Z	14	0			ｱ～bあa～Z
+fixed.width.byte_length	ｱ～bあa～Z	0				10
+fixed.width.fits	ｱ～bあa～Z	14	0			true
+fixed.width.truncate	ab	6	1			ab
+fixed.width.byte_length	ab	1				2
+fixed.width.fits	ab	6	1			true
+fixed.width.truncate	漢a0b	8	2			漢a0b
+fixed.width.byte_length	漢a0b	2				5
+fixed.width.fits	漢a0b	8	2			true
+fixed.width.truncate	㈱	14	1			㈱
+fixed.width.byte_length	㈱	1				2
+fixed.width.fits	㈱	14	1			true
+fixed.width.truncate	　ｱあ～b	11	2			　ｱあ～b
+fixed.width.byte_length	　ｱあ～b	2				8
+fixed.width.fits	　ｱあ～b	11	2			true
+fixed.width.truncate	0ｱﾞ髙う	12	2			0ｱﾞ髙う
+fixed.width.byte_length	0ｱﾞ髙う	2				7
+fixed.width.fits	0ｱﾞ髙う	12	2			true
+fixed.width.truncate	　㈱髙	11	0			　㈱髙
+fixed.width.byte_length	　㈱髙	0				6
+fixed.width.fits	　㈱髙	11	0			true
+fixed.width.truncate	～9b髙	9	1			～9b髙
+fixed.width.byte_length	～9b髙	1				6
+fixed.width.fits	～9b髙	9	1			true
+fixed.width.truncate	ｲうう0ｲZﾞAー	14	1			ｲうう0ｲZﾞAー
+fixed.width.byte_length	ｲうう0ｲZﾞAー	1				12
+fixed.width.fits	ｲうう0ｲZﾞAー	14	1			true
+fixed.width.truncate	0漢あ髙ﾞｲ9Z9	9	1			0漢あ髙ﾞｲ
+fixed.width.byte_length	0漢あ髙ﾞｲ9Z9	1				12
+fixed.width.fits	0漢あ髙ﾞｲ9Z9	9	1			false
+fixed.width.truncate	①ﾞﾞ字～	13	1			①ﾞﾞ字～
+fixed.width.byte_length	①ﾞﾞ字～	1				8
+fixed.width.fits	①ﾞﾞ字～	13	1			true
+fixed.width.truncate	㈱漢 ㈱ 	0	0			
+fixed.width.byte_length	㈱漢 ㈱ 	0				8
+fixed.width.fits	㈱漢 ㈱ 	0	0			false
+fixed.width.truncate	Aﾞ～ﾝa漢㈱ー𠮷	6	2			Aﾞ～ﾝa
+fixed.width.byte_length	Aﾞ～ﾝa漢㈱ー𠮷	2				14
+fixed.width.fits	Aﾞ～ﾝa漢㈱ー𠮷	6	2			false
+fixed.width.truncate	 09あ髙ﾞ～9ｱ	13	1			 09あ髙ﾞ～9ｱ
+fixed.width.byte_length	 09あ髙ﾞ～9ｱ	1				12
+fixed.width.fits	 09あ髙ﾞ～9ｱ	13	1			true
+fixed.width.fits		1	2			true
+fixed.width.truncate	90ーうbAあ	7	1			90ーうb
+fixed.width.byte_length	90ーうbAあ	1				10
+fixed.width.fits	90ーうbAあ	7	1			false
+fixed.width.truncate		11	0			
+fixed.width.fits		11	0			true
+fixed.width.truncate	ーﾝｲう	4	2			ーﾝｲ
+fixed.width.byte_length	ーﾝｲう	2				6
+fixed.width.fits	ーﾝｲう	4	2			false
+fixed.width.truncate	う	9	0			う
+fixed.width.byte_length	う	0				2
+fixed.width.fits	う	9	0			true
+fixed.width.truncate	0①ﾝう	12	2			0①ﾝう
+fixed.width.byte_length	0①ﾝう	2				6
+fixed.width.fits	0①ﾝう	12	2			true
+fixed.width.truncate	～ﾞ𠮷 	7	0			!INVALID@2
+fixed.width.byte_length	～ﾞ𠮷 	0				!INVALID@2
+fixed.width.fits	～ﾞ𠮷 	7	0			!INVALID@2
+fixed.width.truncate	 A0①a0 あ	14	1			 A0①a0 あ
+fixed.width.byte_length	 A0①a0 あ	1				10
+fixed.width.fits	 A0①a0 あ	14	1			true
+fixed.width.truncate	ﾞ	5	0			ﾞ
+fixed.width.byte_length	ﾞ	0				1
+fixed.width.fits	ﾞ	5	0			true
+fixed.width.truncate	ｲﾞうｲ0	11	2			ｲﾞうｲ0
+fixed.width.byte_length	ｲﾞうｲ0	2				6
+fixed.width.fits	ｲﾞうｲ0	11	2			true
+fixed.width.truncate	a字𠮷9	9	0			!INVALID@2
+fixed.width.byte_length	a字𠮷9	0				!INVALID@2
+fixed.width.fits	a字𠮷9	9	0			!INVALID@2
+fixed.width.truncate	ﾞｲa9ﾝう	6	1			ﾞｲa9ﾝ
+fixed.width.byte_length	ﾞｲa9ﾝう	1				7
+fixed.width.fits	ﾞｲa9ﾝう	6	1			false
+fixed.width.truncate	漢Z9	11	0			漢Z9
+fixed.width.byte_length	漢Z9	0				4
+fixed.width.fits	漢Z9	11	0			true
+fixed.width.truncate	髙髙0aうﾝZ	14	1			髙髙0aうﾝZ
+fixed.width.byte_length	髙髙0aうﾝZ	1				10
+fixed.width.fits	髙髙0aうﾝZ	14	1			true
+fixed.width.truncate	髙いZ漢あ	8	0			髙いZ漢
+fixed.width.byte_length	髙いZ漢あ	0				9
+fixed.width.fits	髙いZ漢あ	8	0			false
+fixed.width.truncate	ﾞ㈱㈱ﾝ漢	3	2			ﾞ㈱
+fixed.width.byte_length	ﾞ㈱㈱ﾝ漢	2				8
+fixed.width.fits	ﾞ㈱㈱ﾝ漢	3	2			false
+fixed.width.truncate	ーZあ	8	1			ーZあ
+fixed.width.byte_length	ーZあ	1				5
+fixed.width.fits	ーZあ	8	1			true
+fixed.width.truncate	ｲーあ字ﾝ	2	0			ｲ
+fixed.width.byte_length	ｲーあ字ﾝ	0				8
+fixed.width.fits	ｲーあ字ﾝ	2	0			false
+fixed.width.truncate	b	3	1			b
+fixed.width.byte_length	b	1				1
+fixed.width.fits	b	3	1			true
+fixed.width.truncate	う　	3	2			う
+fixed.width.byte_length	う　	2				4
+fixed.width.fits	う　	3	2			false
+fixed.width.truncate	9Za～ｲ～0漢	2	1			9Z
+fixed.width.byte_length	9Za～ｲ～0漢	1				11
+fixed.width.fits	9Za～ｲ～0漢	2	1			false
+fixed.width.truncate	b　ー①	6	0			b　ー
+fixed.width.byte_length	b　ー①	0				7
+fixed.width.fits	b　ー①	6	0			false
+fixed.width.truncate	髙	10	1			髙
+fixed.width.byte_length	髙	1				2
+fixed.width.fits	髙	10	1			true
+fixed.width.truncate	ｱa b～	1	2			ｱ
+fixed.width.byte_length	ｱa b～	2				6
+fixed.width.fits	ｱa b～	1	2			false
+fixed.width.truncate	～	8	2			～
+fixed.width.fits	～	8	2			true
+fixed.width.truncate	9ZAあ0	11	2			9ZAあ0
+fixed.width.byte_length	9ZAあ0	2				6
+fixed.width.fits	9ZAあ0	11	2			true
+fixed.width.fits	𠮷	4	0			!INVALID@0
+fixed.width.truncate	ｱ漢字ﾞ0髙	0	0			
+fixed.width.byte_length	ｱ漢字ﾞ0髙	0				9
+fixed.width.fits	ｱ漢字ﾞ0髙	0	0			false
+fixed.width.truncate	あZｱ　𠮷ﾞ9㈱ｱ	7	0			!INVALID@4
+fixed.width.byte_length	あZｱ　𠮷ﾞ9㈱ｱ	0				!INVALID@4
+fixed.width.fits	あZｱ　𠮷ﾞ9㈱ｱ	7	0			!INVALID@4
+fixed.width.truncate	うい　漢ab漢　ｱ	1	2			
+fixed.width.byte_length	うい　漢ab漢　ｱ	2				15
+fixed.width.fits	うい　漢ab漢　ｱ	1	2			false
+fixed.width.truncate	Z髙ｲ髙Zい①	7	1			Z髙ｲ髙Z
+fixed.width.byte_length	Z髙ｲ髙Zい①	1				11
+fixed.width.fits	Z髙ｲ髙Zい①	7	1			false
+fixed.width.truncate	ｱｲ9字～い	14	2			ｱｲ9字～い
+fixed.width.byte_length	ｱｲ9字～い	2				9
+fixed.width.fits	ｱｲ9字～い	14	2			true
+fixed.width.truncate	0漢9𠮷うﾝ ～い	14	2			0漢9𠮷うﾝ ～い
+fixed.width.byte_length	0漢9𠮷うﾝ ～い	2				14
+fixed.width.fits	0漢9𠮷うﾝ ～い	14	2			true
+fixed.width.truncate	漢～ﾞ9あ	8	0			漢～ﾞ9あ
+fixed.width.byte_length	漢～ﾞ9あ	0				8
+fixed.width.fits	漢～ﾞ9あ	8	0			true
+fixed.width.truncate	9㈱0①𠮷漢う①a	2	0			9
+fixed.width.byte_length	9㈱0①𠮷漢う①a	0				!INVALID@4
+fixed.width.fits	9㈱0①𠮷漢う①a	2	0			!INVALID@4
+fixed.width.fits		2	0			true
+fixed.width.fits	あ	1	0			false
+fixed.width.truncate	 ｱ𠮷字ﾝZ	13	0			!INVALID@2
+fixed.width.byte_length	 ｱ𠮷字ﾝZ	0				!INVALID@2
+fixed.width.fits	 ｱ𠮷字ﾝZ	13	0			!INVALID@2
+fixed.width.truncate	㈱Zbbーい	9	2			㈱Zbbーい
+fixed.width.byte_length	㈱Zbbーい	2				9
+fixed.width.fits	㈱Zbbーい	9	2			true
+fixed.width.truncate	Aﾞ①㈱　	4	1			Aﾞ①
+fixed.width.byte_length	Aﾞ①㈱　	1				8
+fixed.width.fits	Aﾞ①㈱　	4	1			false
+fixed.width.fits		7	1			true
+fixed.width.truncate	い あ	11	0			い あ
+fixed.width.byte_length	い あ	0				5
+fixed.width.fits	い あ	11	0			true
+fixed.width.truncate	9　髙9	8	0			9　髙9
+fixed.width.byte_length	9　髙9	0				6
+fixed.width.fits	9　髙9	8	0			true
+fixed.width.truncate	0あ	5	2			0あ
+fixed.width.byte_length	0あ	2				3
+fixed.width.fits	0あ	5	2			true
+fixed.width.truncate	b漢うｲZ	7	1			b漢うｲZ
+fixed.width.byte_length	b漢うｲZ	1				7
+fixed.width.fits	b漢うｲZ	7	1			true
+fixed.width.truncate	う字ーｲうA髙	9	1			う字ーｲう
+fixed.width.byte_length	う字ーｲうA髙	1				12
+fixed.width.fits	う字ーｲうA髙	9	1			false
+fixed.width.truncate		9	2			
+fixed.width.truncate	①～ー㈱ｱ	7	1			①～ー
+fixed.width.byte_length	①～ー㈱ｱ	1				9
+fixed.width.fits	①～ー㈱ｱ	7	1			false
+fixed.width.truncate	ｱー9	3	1			ｱー
+fixed.width.byte_length	ｱー9	1				4
+fixed.width.fits	ｱー9	3	1			false
+fixed.width.fits		1	0			true
+fixed.width.truncate	いA～Z漢ｲ漢0ｱ	8	1			いA～Z漢
+fixed.width.byte_length	いA～Z漢ｲ漢0ｱ	1				13
+fixed.width.fits	いA～Z漢ｲ漢0ｱ	8	1			false
+fixed.width.truncate	漢～ーい～	9	0			漢～ーい
+fixed.width.byte_length	漢～ーい～	0				10
+fixed.width.fits	漢～ーい～	9	0			false
+fixed.width.truncate	いﾞ0字𠮷	0	1			
+fixed.width.byte_length	いﾞ0字𠮷	1				7
+fixed.width.fits	いﾞ0字𠮷	0	1			false
+fixed.width.truncate	0aa0うﾝあ字A	4	0			0aa0
+fixed.width.byte_length	0aa0うﾝあ字A	0				12
+fixed.width.fits	0aa0うﾝあ字A	4	0			false
+fixed.width.truncate	い㈱9ﾝう 字	8	0			い㈱9ﾝう
+fixed.width.byte_length	い㈱9ﾝう 字	0				11
+fixed.width.fits	い㈱9ﾝう 字	8	0			false
+fixed.width.truncate	字ううﾞZ b	12	0			字ううﾞZ b
+fixed.width.byte_length	字ううﾞZ b	0				10
+fixed.width.fits	字ううﾞZ b	12	0			true
+fixed.width.truncate	A漢𠮷㈱AA　　	8	0			!INVALID@2
+fixed.width.byte_length	A漢𠮷㈱AA　　	0				!INVALID@2
+fixed.width.fits	A漢𠮷㈱AA　　	8	0			!INVALID@2
+fixed.width.truncate	あA	13	0			あA
+fixed.width.byte_length	あA	0				3
+fixed.width.fits	あA	13	0			true
+fixed.width.fits		5	1			true
+fixed.width.truncate	ーｱ𠮷	2	2			ー
+fixed.width.byte_length	ーｱ𠮷	2				5
+fixed.width.fits	ーｱ𠮷	2	2			false
+fixed.width.truncate	いあ①ｲｱ 字	6	0			いあ①
+fixed.width.byte_length	いあ①ｲｱ 字	0				11
+fixed.width.fits	いあ①ｲｱ 字	6	0			false
+fixed.width.truncate	ｱ①～漢ﾞｲう髙漢	12	2			ｱ①～漢ﾞｲう
+fixed.width.byte_length	ｱ①～漢ﾞｲう髙漢	2				15
+fixed.width.fits	ｱ①～漢ﾞｲう髙漢	12	2			false
+fixed.width.truncate	𠮷b	2	1			𠮷b
+fixed.width.byte_length	𠮷b	1				2
+fixed.width.fits	𠮷b	2	1			true
+fixed.width.truncate	字髙	10	1			字髙
+fixed.width.byte_length	字髙	1				4
+fixed.width.fits	字髙	10	1			true
+fixed.width.truncate	a～ﾝ①	7	2			a～ﾝ①
+fixed.width.byte_length	a～ﾝ①	2				6
+fixed.width.fits	a～ﾝ①	7	2			true
+fixed.width.truncate		13	2			
+fixed.width.fits		13	2			true
+fixed.width.truncate	　a漢b	4	0			　a
+fixed.width.byte_length	　a漢b	0				6
+fixed.width.fits	　a漢b	4	0			false
+fixed.width.truncate	ｱ99漢	14	1			ｱ99漢
+fixed.width.byte_length	ｱ99漢	1				5
+fixed.width.fits	ｱ99漢	14	1			true
+fixed.width.truncate	Z字字	10	0			Z字字
+fixed.width.byte_length	Z字字	0				5
+fixed.width.fits	Z字字	10	0			true
+fixed.width.truncate	ﾝうA	2	1			ﾝ
+fixed.width.byte_length	ﾝうA	1				4
+fixed.width.fits	ﾝうA	2	1			false
+fixed.width.truncate	ｲｲ999漢　い	13	0			ｲｲ999漢　い
+fixed.width.byte_length	ｲｲ999漢　い	0				11
+fixed.width.fits	ｲｲ999漢　い	13	0			true
+fixed.width.fits	𠮷	4	1			true
+fixed.width.truncate	ーa	4	1			ーa
+fixed.width.byte_length	ーa	1				3
+fixed.width.fits	ーa	4	1			true
+fixed.width.truncate	b漢　 aAい	0	2			
+fixed.width.byte_length	b漢　 aAい	2				10
+fixed.width.fits	b漢　 aAい	0	2			false
+fixed.width.truncate		13	1			
+fixed.width.fits		13	1			true
+fixed.width.truncate	𠮷㈱ﾞ ①	11	1			𠮷㈱ﾞ ①
+fixed.width.byte_length	𠮷㈱ﾞ ①	1				7
+fixed.width.fits	𠮷㈱ﾞ ①	11	1			true
+fixed.width.truncate	9う9①	8	1			9う9①
+fixed.width.byte_length	9う9①	1				6
+fixed.width.fits	9う9①	8	1			true
+fixed.width.truncate	bいー①	1	1			b
+fixed.width.byte_length	bいー①	1				7
+fixed.width.fits	bいー①	1	1			false
+fixed.width.truncate	Z𠮷あ	4	1			Z𠮷あ
+fixed.width.byte_length	Z𠮷あ	1				4
+fixed.width.fits	Z𠮷あ	4	1			true
+fixed.width.truncate	a漢	0	1			
+fixed.width.byte_length	a漢	1				3
+fixed.width.fits	a漢	0	1			false
+fixed.width.truncate	～髙 a𠮷字①	4	2			～髙
+fixed.width.byte_length	～髙 a𠮷字①	2				12
+fixed.width.fits	～髙 a𠮷字①	4	2			false
+fixed.width.truncate	ｱｱ	0	0			
+fixed.width.byte_length	ｱｱ	0				2
+fixed.width.fits	ｱｱ	0	0			false
+fixed.width.truncate	AA髙　A	3	2			AA
+fixed.width.byte_length	AA髙　A	2				7
+fixed.width.fits	AA髙　A	3	2			false
+fixed.width.truncate	AZ㈱ 𠮷漢  9	14	2			AZ㈱ 𠮷漢  9
+fixed.width.byte_length	AZ㈱ 𠮷漢  9	2				12
+fixed.width.fits	AZ㈱ 𠮷漢  9	14	2			true
+fixed.width.byte_length	a\xb	0				4
+fixed.width.truncate	a\xb	3	0			a\\x
+fixed.width.byte_length	\	0				1
+fixed.width.truncate	\	3	0			\\
+fixed.width.byte_length	a\	0				2
+fixed.width.truncate	a\	3	0			a\\
+fixed.width.byte_length	\x	0				2
+fixed.width.truncate	\x	3	0			\\x

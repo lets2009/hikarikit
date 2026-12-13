@@ -1,0 +1,428 @@
+/**
+ * 日付の計算：曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
+ *
+ * 日付は 'YYYY-MM-DD' の文字列か `{ year, month, day }` で受け、結果は 'YYYY-MM-DD' の文字列。
+ * 範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。
+ * 仕様は docs/dates-ext.md。関数 id は `dates.calc.*`・`dates.wareki.era_*`・`dates.ages.school_grade`。
+ */
+import {
+  ERAS, HikariKitDateError, LIST_LIMIT, WAREKI_MAX_YEAR, WAREKI_MIN_YEAR, WD_EN, WD_EN3, WD_KANJI, dateOf, dim,
+  eraOfOrd, eraParts, fdiv, fmtDate, fmtYm, fromOrd, invalid, isLeap, isoWd, mod, needMonth, needYear, ordOf,
+  parseIso, parseYm, rangeError, tdiv, toOrd, ymAdd,
+} from './core.js';
+import type { DateInput, EraRow } from './core.js';
+
+/** 曜日の番号の付け方 */
+export const WEEKDAY_ISO = 0; // 1=月 … 7=日
+export const WEEKDAY_SUN0 = 1; // 0=日 … 6=土
+/** 曜日の名前の書式 */
+export const NAME_SHORT = 0; // 月
+export const NAME_LONG = 1; // 月曜日
+export const NAME_EN3 = 2; // Mon
+export const NAME_EN = 3; // Monday
+/** 月末の扱い */
+export const END_CLAMP = 0; // 丸める（1/31+1か月→2/28）
+export const END_OVERFLOW = 1; // あふれる（1/31+1か月→3/3）
+export const END_KEEP = 2; // 月末を保つ（2/28+1か月→3/31）
+/** 2/29 の扱い */
+export const LEAP_FEB28 = 0;
+export const LEAP_MAR1 = 1;
+/** 週の始まり */
+export const WEEK_MON = 0;
+export const WEEK_SUN = 1;
+
+const STEMS = '甲乙丙丁戊己庚辛壬癸';
+const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+
+/** 内部用: 月を足した通日 */
+export function addMonthsOrd(n: number, k: number, mode: number): number {
+  if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid('月末の扱いは 0・1・2 です');
+  const [y, m, d] = fromOrd(n);
+  const [y2, m2] = ymAdd(y, m, k);
+  const dm = dim(y2, m2);
+  if (mode === 1 && d > dm) return toOrd(y2, m2, dm) + (d - dm); // あふれた日数を翌月へ
+  if (mode === 2 && d === dim(y, m)) return toOrd(y2, m2, dm);
+  return toOrd(y2, m2, Math.min(d, dm));
+}
+
+function diffMonthsOrd(a: number, b: number): number {
+  if (b < a) return -diffMonthsOrd(b, a);
+  const [fy, fm] = fromOrd(a);
+  const [ty, tm] = fromOrd(b);
+  const m0 = ty * 12 + tm - (fy * 12 + fm);
+  return addMonthsOrd(a, m0, 0) <= b ? m0 : m0 - 1;
+}
+
+/** 週の始まりから何日たっているか（start 0=月曜始まり、1=日曜始まり） */
+function weekOffset(n: number, start: number): number {
+  if (start === 0) return isoWd(n) - 1;
+  if (start === 1) return isoWd(n) % 7;
+  throw invalid('週の始まりは 0（月曜）か 1（日曜）です');
+}
+
+function needStart(sm: number): void {
+  if (!(sm >= 1 && sm <= 12)) throw invalid('年度の始まりの月は 1〜12 です');
+}
+
+/** [年, 月, 年度の最初の月から何か月目か（0〜11）] */
+function fiscalK(n: number, sm: number): [number, number, number] {
+  const [y, m] = fromOrd(n);
+  return [y, m, mod(m - sm, 12)];
+}
+
+function eraByName(tok: string): EraRow | null {
+  for (const e of ERAS) {
+    if (tok === e.name || tok === e.one) return e;
+    if (tok.length === 1) {
+      const c = tok.charCodeAt(0);
+      const up = c >= 97 && c <= 122 ? c - 32 : c; // ASCII だけ大文字にする
+      if (up >= 65 && up <= 90 && String.fromCharCode(up) === e.abbr) return e;
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- 曜日
+/** 曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。 */
+export function weekday(date: DateInput, style: number = 0): number {
+  const w = isoWd(ordOf(date));
+  if (style === 0) return w;
+  if (style === 1) return w % 7;
+  throw invalid('style は 0 か 1 です');
+}
+
+/** 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。 */
+export function weekdayName(date: DateInput, style: number = 0): string {
+  const w = isoWd(ordOf(date)) - 1;
+  if (style === 0) return WD_KANJI[w]!;
+  if (style === 1) return WD_KANJI[w]! + '曜日';
+  if (style === 2) return WD_EN3[w]!;
+  if (style === 3) return WD_EN[w]!;
+  throw invalid('style は 0〜3 です');
+}
+
+export function isWeekend(date: DateInput): boolean {
+  return isoWd(ordOf(date)) >= 6;
+}
+
+/** その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。 */
+export function nextWeekday(date: DateInput, weekday: number, include: boolean = false): string {
+  const n = ordOf(date);
+  if (!(weekday >= 1 && weekday <= 7)) throw invalid('曜日は 1〜7 です');
+  let delta = mod(weekday - isoWd(n), 7);
+  if (delta === 0 && !include) delta = 7;
+  return dateOf(n + delta);
+}
+
+export function prevWeekday(date: DateInput, weekday: number, include: boolean = false): string {
+  const n = ordOf(date);
+  if (!(weekday >= 1 && weekday <= 7)) throw invalid('曜日は 1〜7 です');
+  let delta = mod(isoWd(n) - weekday, 7);
+  if (delta === 0 && !include) delta = 7;
+  return dateOf(n - delta);
+}
+
+/** 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。 */
+export function nthWeekday(year: number, month: number, n: number, weekday: number): string {
+  needMonth(month);
+  if (!(weekday >= 1 && weekday <= 7) || n === 0 || !(n <= 5) || !(n >= -5)) throw invalid('n か曜日が範囲外です');
+  needYear(year);
+  const first = toOrd(year, month, 1);
+  const dm = dim(year, month);
+  const day = n > 0
+    ? 1 + mod(weekday - isoWd(first), 7) + 7 * (n - 1)
+    : dm - mod(isoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1);
+  if (day < 1 || day > dm) throw invalid('その月に該当の日がありません');
+  return dateOf(first + day - 1);
+}
+
+// ---------------------------------------------------------------- 足し引き
+export function addDays(date: DateInput, n: number): string {
+  return dateOf(ordOf(date) + n);
+}
+
+export function addWeeks(date: DateInput, n: number): string {
+  return dateOf(ordOf(date) + 7 * n);
+}
+
+export function addMonths(date: DateInput, n: number, endMode: number = 0): string {
+  return dateOf(addMonthsOrd(ordOf(date), n, endMode));
+}
+
+/** 年を足す。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。 */
+export function addYears(date: DateInput, n: number, leapMode: number = 0): string {
+  if (leapMode !== 0 && leapMode !== 1) throw invalid('leap_mode は 0 か 1 です');
+  const [y, m, d] = fromOrd(ordOf(date));
+  const y2 = y + n;
+  needYear(y2);
+  if (m === 2 && d === 29 && !isLeap(y2)) return dateOf(leapMode === 0 ? toOrd(y2, 2, 28) : toOrd(y2, 3, 1));
+  return dateOf(toOrd(y2, m, d));
+}
+
+export function addYmd(date: DateInput, years: number, months: number, days: number, endMode: number = 0): string {
+  const r = addMonthsOrd(ordOf(date), years * 12 + months, endMode);
+  return dateOf(r + days);
+}
+
+// ---------------------------------------------------------------- 差
+export function diffDays(from: DateInput, to: DateInput): number {
+  const a = ordOf(from);
+  return ordOf(to) - a;
+}
+
+export function diffWeeks(from: DateInput, to: DateInput): number {
+  const a = ordOf(from);
+  return tdiv(ordOf(to) - a, 7);
+}
+
+/** 満の月数（addMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。 */
+export function diffMonths(from: DateInput, to: DateInput): number {
+  const a = ordOf(from);
+  return diffMonthsOrd(a, ordOf(to));
+}
+
+export function diffYears(from: DateInput, to: DateInput): number {
+  const a = ordOf(from);
+  return tdiv(diffMonthsOrd(a, ordOf(to)), 12);
+}
+
+/** `[年, 月, 日]`。to が from より前なら INVALID。 */
+export function diffYmd(from: DateInput, to: DateInput): number[] {
+  const a = ordOf(from);
+  const b = ordOf(to);
+  if (b < a) throw invalid('終了日が開始日より前です');
+  const m = diffMonthsOrd(a, b);
+  const base = addMonthsOrd(a, m, 0);
+  return [fdiv(m, 12), mod(m, 12), b - base];
+}
+
+// ---------------------------------------------------------------- 月・年
+export function firstOfMonth(date: DateInput): string {
+  const [y, m] = fromOrd(ordOf(date));
+  return dateOf(toOrd(y, m, 1));
+}
+
+export function endOfMonth(date: DateInput): string {
+  const [y, m] = fromOrd(ordOf(date));
+  return dateOf(toOrd(y, m, dim(y, m)));
+}
+
+export function daysInMonth(year: number, month: number): number {
+  needMonth(month);
+  needYear(year);
+  return dim(year, month);
+}
+
+export function isLeapYear(year: number): boolean {
+  needYear(year);
+  return isLeap(year);
+}
+
+export function dayOfYear(date: DateInput): number {
+  const n = ordOf(date);
+  return n - toOrd(fromOrd(n)[0], 1, 1) + 1;
+}
+
+export function addYearMonth(ym: string, n: number): string {
+  const [y, m] = parseYm(ym);
+  const [y2, m2] = ymAdd(y, m, n);
+  return fmtYm(y2, m2);
+}
+
+export function diffYearMonth(fromYm: string, toYm: string): number {
+  const [fy, fm] = parseYm(fromYm);
+  const [ty, tm] = parseYm(toYm);
+  return ty * 12 + tm - (fy * 12 + fm);
+}
+
+/** 両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。 */
+export function listYearMonths(fromYm: string, toYm: string): string[] {
+  const [fy, fm] = parseYm(fromYm);
+  const [ty, tm] = parseYm(toYm);
+  const cnt = ty * 12 + tm - (fy * 12 + fm) + 1;
+  if (cnt <= 0) return [];
+  if (cnt > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます');
+  const out: string[] = [];
+  for (let i = 0; i < cnt; i++) {
+    const [y, m] = ymAdd(fy, fm, i);
+    out.push(fmtYm(y, m));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- 週
+export function weekStart(date: DateInput, start: number = 0): string {
+  const n = ordOf(date);
+  return dateOf(n - weekOffset(n, start));
+}
+
+export function weekEnd(date: DateInput, start: number = 0): string {
+  const n = ordOf(date);
+  return dateOf(n - weekOffset(n, start) + 6);
+}
+
+export function isoWeek(date: DateInput): number {
+  const n = ordOf(date);
+  const th = n - isoWd(n) + 4; // その週の木曜日
+  const y = fromOrd(th)[0];
+  return fdiv(th - toOrd(y, 1, 1), 7) + 1;
+}
+
+export function isoWeekYear(date: DateInput): number {
+  const n = ordOf(date);
+  return fromOrd(n - isoWd(n) + 4)[0];
+}
+
+/** 1 日を含む週を第 1 週として、何週目か。 */
+export function weekOfMonth(date: DateInput, start: number = 0): number {
+  const [y, m, d] = fromOrd(ordOf(date));
+  const off = weekOffset(toOrd(y, m, 1), start);
+  return fdiv(off + d - 1, 7) + 1;
+}
+
+// ---------------------------------------------------------------- 年度・期
+/** 年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）。 */
+export function fiscalYear(date: DateInput, startMonth: number = 4): number {
+  needStart(startMonth);
+  const [y, m] = fromOrd(ordOf(date));
+  return m >= startMonth ? y : y - 1;
+}
+
+export function fiscalYearStart(fiscalYearNo: number, startMonth: number = 4): string {
+  needStart(startMonth);
+  needYear(fiscalYearNo);
+  return dateOf(toOrd(fiscalYearNo, startMonth, 1));
+}
+
+export function fiscalYearEnd(fiscalYearNo: number, startMonth: number = 4): string {
+  needStart(startMonth);
+  needYear(fiscalYearNo);
+  if (startMonth === 1) return dateOf(toOrd(fiscalYearNo, 12, 31));
+  needYear(fiscalYearNo + 1);
+  return dateOf(toOrd(fiscalYearNo + 1, startMonth, 1) - 1);
+}
+
+export function fiscalQuarter(date: DateInput, startMonth: number = 4): number {
+  needStart(startMonth);
+  return fdiv(fiscalK(ordOf(date), startMonth)[2], 3) + 1;
+}
+
+export function quarterStart(date: DateInput, startMonth: number = 4): string {
+  needStart(startMonth);
+  const [y, m, k] = fiscalK(ordOf(date), startMonth);
+  const [y2, m2] = ymAdd(y, m, -(k % 3));
+  return dateOf(toOrd(y2, m2, 1));
+}
+
+export function quarterEnd(date: DateInput, startMonth: number = 4): string {
+  needStart(startMonth);
+  const [y, m, k] = fiscalK(ordOf(date), startMonth);
+  const [y2, m2] = ymAdd(y, m, 3 - (k % 3)); // 次の四半期の最初の月
+  return dateOf(toOrd(y2, m2, 1) - 1);
+}
+
+/** 1 上期・2 下期。 */
+export function fiscalHalf(date: DateInput, startMonth: number = 4): number {
+  needStart(startMonth);
+  return fiscalK(ordOf(date), startMonth)[2] < 6 ? 1 : 2;
+}
+
+// ---------------------------------------------------------------- 期間
+export function overlaps(aFrom: DateInput, aTo: DateInput, bFrom: DateInput, bTo: DateInput): boolean {
+  const af = ordOf(aFrom);
+  const at = ordOf(aTo);
+  const bf = ordOf(bFrom);
+  const bt = ordOf(bTo);
+  if (af > at || bf > bt) throw invalid('期間の始めが終わりより後です');
+  return Math.max(af, bf) <= Math.min(at, bt);
+}
+
+export function overlapDays(aFrom: DateInput, aTo: DateInput, bFrom: DateInput, bTo: DateInput): number {
+  const af = ordOf(aFrom);
+  const at = ordOf(aTo);
+  const bf = ordOf(bFrom);
+  const bt = ordOf(bTo);
+  if (af > at || bf > bt) throw invalid('期間の始めが終わりより後です');
+  return Math.max(0, Math.min(at, bt) - Math.max(af, bf) + 1);
+}
+
+/** 期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。 */
+export function listDays(from: DateInput, to: DateInput, weekdays: number = 127): string[] {
+  const f = ordOf(from);
+  const t = ordOf(to);
+  if (!(weekdays >= 1 && weekdays <= 127)) throw invalid('weekdays は 1〜127 です');
+  const out: string[] = [];
+  for (let n = f; n <= t; n++) {
+    if ((weekdays & (1 << (isoWd(n) - 1))) !== 0) {
+      out.push(fmtDate(n));
+      if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます');
+    }
+  }
+  return out;
+}
+
+/** `YYYY-MM-DD`（ゼロ埋め必須）で、0001-01-01〜9999-12-31 の実在する日なら true。 */
+export function isValidDate(text: string): boolean {
+  try {
+    parseIso(text);
+    return true;
+  } catch (e) {
+    /* node:coverage ignore next 4 */
+    if (e instanceof HikariKitDateError) return false;
+    throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
+  }
+}
+
+// ---------------------------------------------------------------- 暦の周辺
+/** 元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。 */
+export function eraOf(date: DateInput): string {
+  return eraOfOrd(ordOf(date)).name;
+}
+
+/** 元号の年（元年は 1）。 */
+export function eraYear(date: DateInput): number {
+  return eraParts(ordOf(date))[1];
+}
+
+/** 元号の表 `[[元号, 略記, 初日, 末日], ...]`（末日の無い令和は空文字）。 */
+export function eras(): string[][] {
+  return ERAS.map((e) => [e.name, e.abbr, fmtDate(e.first), e.last === null ? '' : fmtDate(e.last)]);
+}
+
+/** 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。 */
+export function toSeireki(era: string, year: number): number {
+  const e = eraByName(era);
+  if (e === null || year < 1) throw invalid('元号か年が不正です');
+  const gy = fromOrd(e.first)[0] + year - 1;
+  if (e.last !== null && gy > fromOrd(e.last)[0]) throw invalid('その元号にない年です');
+  if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError('和暦は 1873〜2099 年だけです');
+  return gy;
+}
+
+/** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */
+export function etoOfYear(year: number): string {
+  needYear(year);
+  const i = mod(year - 4, 60); // 4 年が甲子
+  return STEMS[i % 10]! + BRANCHES[i % 12]!;
+}
+
+/** 日の干支（60 日の周期。2000-01-01 は戊午）。 */
+export function etoOfDay(date: DateInput): string {
+  const n = ordOf(date);
+  const i = mod(n + 1721425 + 49, 60); // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
+  return STEMS[i % 10]! + BRANCHES[i % 12]!;
+}
+
+/** 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。 */
+export function schoolGrade(birth: DateInput, on: DateInput): number {
+  const b = ordOf(birth);
+  const o = ordOf(on);
+  if (o < b) throw invalid('基準日が生年月日より前です');
+  const [by, bm, bd] = fromOrd(b);
+  const [oy, om] = fromOrd(o);
+  const schoolYear = om >= 4 ? oy : oy - 1;
+  const entry = bm < 4 || (bm === 4 && bd <= 1) ? by + 6 : by + 7;
+  const g = schoolYear - entry + 1;
+  if (g < 1) return 0;
+  return g > 12 ? 13 : g;
+}

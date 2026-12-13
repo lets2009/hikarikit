@@ -1,0 +1,524 @@
+using System;
+using System.Collections.Generic;
+
+namespace MileageTechno.HikariKit.DatesCalc
+{
+    /// <summary>
+    /// 日付の計算：曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
+    /// 日付は <see cref="DateTime"/> で受け渡す（時刻は無視）。範囲は 0001-01-01〜9999-12-31（外は Range）。
+    /// 列挙の番号（曜日の番号・月末の扱いなど）の誤りは Invalid。エラーは <c>HikariKitDateException</c>。
+    /// 関数 id は <c>dates.calc.*</c>・<c>dates.wareki.era_*</c>・<c>dates.ages.school_grade</c>。
+    /// </summary>
+    public static class DateCalc
+    {
+        /// <summary>曜日の番号: 1=月 … 7=日</summary>
+        public const int WeekdayIso = 0;
+        /// <summary>曜日の番号: 0=日 … 6=土</summary>
+        public const int WeekdaySun0 = 1;
+        /// <summary>曜日の名前: 月</summary>
+        public const int NameShort = 0;
+        /// <summary>曜日の名前: 月曜日</summary>
+        public const int NameLong = 1;
+        /// <summary>曜日の名前: Mon</summary>
+        public const int NameEn3 = 2;
+        /// <summary>曜日の名前: Monday</summary>
+        public const int NameEn = 3;
+        /// <summary>月末の扱い: 丸める（1/31 + 1 か月 → 2/28）</summary>
+        public const int EndClamp = 0;
+        /// <summary>月末の扱い: あふれる（1/31 + 1 か月 → 3/3）</summary>
+        public const int EndOverflow = 1;
+        /// <summary>月末の扱い: 月末を保つ（2/28 + 1 か月 → 3/31）</summary>
+        public const int EndKeep = 2;
+        /// <summary>2/29 の扱い: 2/28</summary>
+        public const int LeapFeb28 = 0;
+        /// <summary>2/29 の扱い: 3/1</summary>
+        public const int LeapMar1 = 1;
+        /// <summary>週の始まり: 月曜</summary>
+        public const int WeekMon = 0;
+        /// <summary>週の始まり: 日曜</summary>
+        public const int WeekSun = 1;
+
+        private const string Stems = "甲乙丙丁戊己庚辛壬癸";
+        private const string Branches = "子丑寅卯辰巳午未申酉戌亥";
+
+        // ---------------------------------------------------------------- 内部の計算
+
+        /// <summary>通日に k か月を足す（mode 0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）</summary>
+        public static long AddMonthsOrd(long n, long k, int mode)
+        {
+            if (mode < 0 || mode > 2) throw DateCore.InvalidError("月末の扱いは 0・1・2 です");
+            Ymd p = DateCore.FromOrd(n);
+            Ymd q = DateCore.YmAdd(p.Year, p.Month, k);
+            int dm = DateCore.Dim(q.Year, q.Month);
+            if (mode == 1 && p.Day > dm)
+                return DateCore.ToOrd(q.Year, q.Month, dm) + (p.Day - dm);   // あふれた日数を翌月へ（9999-12 では起きない）
+            if (mode == 2 && p.Day == DateCore.Dim(p.Year, p.Month))
+                return DateCore.ToOrd(q.Year, q.Month, dm);
+            return DateCore.ToOrd(q.Year, q.Month, Math.Min(p.Day, dm));
+        }
+
+        private static long DiffMonthsOrd(long a, long b)
+        {
+            if (b < a) return -DiffMonthsOrd(b, a);
+            Ymd f = DateCore.FromOrd(a);
+            Ymd t = DateCore.FromOrd(b);
+            long m0 = ((long)t.Year * 12 + t.Month) - ((long)f.Year * 12 + f.Month);
+            return AddMonthsOrd(a, m0, 0) <= b ? m0 : m0 - 1;
+        }
+
+        /// <summary>週の始まりから何日たっているか（start 0=月曜始まり、1=日曜始まり）</summary>
+        private static int WeekOffset(long n, int start)
+        {
+            if (start == 0) return DateCore.IsoWd(n) - 1;
+            if (start == 1) return DateCore.IsoWd(n) % 7;
+            throw DateCore.InvalidError("週の始まりは 0（月曜）か 1（日曜）です");
+        }
+
+        private static void NeedStart(int sm)
+        {
+            if (sm < 1 || sm > 12) throw DateCore.InvalidError("年度の始まりの月は 1〜12 です");
+        }
+
+        /// <summary>年度の最初の月から何か月目か（0〜11）</summary>
+        private static int FiscalK(int month, int sm)
+        {
+            return (int)DateCore.FloorMod(month - sm, 12);
+        }
+
+        private static EraRow EraByName(string tok)
+        {
+            foreach (EraRow e in DateCore.EraTable)
+            {
+                if (tok == e.Name || tok == e.Kanji1) return e;
+                if (tok.Length == 1 && tok[0] < 128)
+                {
+                    char u = tok[0];
+                    if (u >= 'a' && u <= 'z') u = (char)(u - 32);
+                    if (u >= 'A' && u <= 'Z' && u.ToString() == e.Letter) return e;
+                }
+            }
+            return null;
+        }
+
+        // ---------------------------------------------------------------- 曜日
+
+        /// <summary>曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土</summary>
+        public static int Weekday(DateTime date, int style = 0)
+        {
+            int w = DateCore.IsoWd(DateCore.OrdOf(date));
+            if (style == 0) return w;
+            if (style == 1) return w % 7;
+            throw DateCore.InvalidError("style は 0 か 1 です");
+        }
+
+        /// <summary>曜日の名前。style 0 「月」・1 「月曜日」・2 「Mon」・3 「Monday」</summary>
+        public static string WeekdayName(DateTime date, int style = 0)
+        {
+            int w = DateCore.IsoWd(DateCore.OrdOf(date)) - 1;
+            if (style == 0) return DateCore.WdKanji.Substring(w, 1);
+            if (style == 1) return DateCore.WdKanji.Substring(w, 1) + "曜日";
+            if (style == 2) return DateCore.WdEn3[w];
+            if (style == 3) return DateCore.WdEn[w];
+            throw DateCore.InvalidError("style は 0〜3 です");
+        }
+
+        /// <summary>土曜か日曜か</summary>
+        public static bool IsWeekend(DateTime date)
+        {
+            return DateCore.IsoWd(DateCore.OrdOf(date)) >= 6;
+        }
+
+        /// <summary>その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める</summary>
+        public static DateTime NextWeekday(DateTime date, int weekday, bool include = false)
+        {
+            int n = DateCore.OrdOf(date);
+            if (weekday < 1 || weekday > 7) throw DateCore.InvalidError("曜日は 1〜7 です");
+            long delta = DateCore.FloorMod(weekday - DateCore.IsoWd(n), 7);
+            if (delta == 0 && !include) delta = 7;
+            return DateCore.DateOf(n + delta);
+        }
+
+        /// <summary>その日より前の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める</summary>
+        public static DateTime PrevWeekday(DateTime date, int weekday, bool include = false)
+        {
+            int n = DateCore.OrdOf(date);
+            if (weekday < 1 || weekday > 7) throw DateCore.InvalidError("曜日は 1〜7 です");
+            long delta = DateCore.FloorMod(DateCore.IsoWd(n) - weekday, 7);
+            if (delta == 0 && !include) delta = 7;
+            return DateCore.DateOf(n - delta);
+        }
+
+        /// <summary>第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ Invalid</summary>
+        public static DateTime NthWeekday(int year, int month, int n, int weekday)
+        {
+            DateCore.NeedMonth(month);
+            if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) throw DateCore.InvalidError("n か曜日が範囲外です");
+            DateCore.NeedYear(year);
+            long first = DateCore.ToOrd(year, month, 1);
+            int dm = DateCore.Dim(year, month);
+            long day;
+            if (n > 0) day = 1 + DateCore.FloorMod(weekday - DateCore.IsoWd(first), 7) + 7 * (n - 1);
+            else day = dm - DateCore.FloorMod(DateCore.IsoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1);
+            if (day < 1 || day > dm) throw DateCore.InvalidError("その月に該当の日がありません");
+            return DateCore.DateOf(first + day - 1);
+        }
+
+        // ---------------------------------------------------------------- 足し引き
+
+        /// <summary>n 日後（負なら前）</summary>
+        public static DateTime AddDays(DateTime date, int n)
+        {
+            return DateCore.DateOf(DateCore.OrdOf(date) + (long)n);
+        }
+
+        /// <summary>n 週間後（負なら前）</summary>
+        public static DateTime AddWeeks(DateTime date, int n)
+        {
+            return DateCore.DateOf(DateCore.OrdOf(date) + 7L * n);
+        }
+
+        /// <summary>n か月後（負なら前）。月末の扱いは endMode（0 丸める・1 あふれる・2 月末を保つ）</summary>
+        public static DateTime AddMonths(DateTime date, int n, int endMode = 0)
+        {
+            return DateCore.DateOf(AddMonthsOrd(DateCore.OrdOf(date), n, endMode));
+        }
+
+        /// <summary>n 年後（負なら前）。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う</summary>
+        public static DateTime AddYears(DateTime date, int n, int leapMode = 0)
+        {
+            if (leapMode != 0 && leapMode != 1) throw DateCore.InvalidError("leap_mode は 0 か 1 です");
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            long y2 = (long)p.Year + n;
+            DateCore.NeedYear(y2);
+            if (p.Month == 2 && p.Day == 29 && !DateCore.IsLeap(y2))
+                return DateCore.DateOf(leapMode == 0 ? DateCore.ToOrd(y2, 2, 28) : DateCore.ToOrd(y2, 3, 1));
+            return DateCore.DateOf(DateCore.ToOrd(y2, p.Month, p.Day));
+        }
+
+        /// <summary>年・月・日をまとめて足す（年と月を先に足し、最後に日を足す）</summary>
+        public static DateTime AddYmd(DateTime date, int years, int months, int days, int endMode = 0)
+        {
+            long r = AddMonthsOrd(DateCore.OrdOf(date), (long)years * 12 + months, endMode);
+            return DateCore.DateOf(r + days);
+        }
+
+        // ---------------------------------------------------------------- 差
+
+        /// <summary>to − from の日数</summary>
+        public static int DiffDays(DateTime fromDate, DateTime toDate)
+        {
+            return DateCore.OrdOf(toDate) - DateCore.OrdOf(fromDate);
+        }
+
+        /// <summary>満の週数（0 の方へ切り捨て）</summary>
+        public static int DiffWeeks(DateTime fromDate, DateTime toDate)
+        {
+            return (DateCore.OrdOf(toDate) - DateCore.OrdOf(fromDate)) / 7;
+        }
+
+        /// <summary>満の月数（AddMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）</summary>
+        public static int DiffMonths(DateTime fromDate, DateTime toDate)
+        {
+            return (int)DiffMonthsOrd(DateCore.OrdOf(fromDate), DateCore.OrdOf(toDate));
+        }
+
+        /// <summary>満の年数（0 の方へ切り捨て）</summary>
+        public static int DiffYears(DateTime fromDate, DateTime toDate)
+        {
+            return (int)(DiffMonthsOrd(DateCore.OrdOf(fromDate), DateCore.OrdOf(toDate)) / 12);
+        }
+
+        /// <summary>[年, 月, 日] の 3 要素。to が from より前なら Invalid</summary>
+        public static int[] DiffYmd(DateTime fromDate, DateTime toDate)
+        {
+            int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
+            if (b < a) throw DateCore.InvalidError("終了日が開始日より前です");
+            long m = DiffMonthsOrd(a, b);
+            long baseOrd = AddMonthsOrd(a, m, 0);
+            return new[] { (int)(m / 12), (int)(m % 12), (int)(b - baseOrd) };
+        }
+
+        // ---------------------------------------------------------------- 月・年
+
+        /// <summary>月の初日</summary>
+        public static DateTime FirstOfMonth(DateTime date)
+        {
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            return DateCore.DateOf(DateCore.ToOrd(p.Year, p.Month, 1));
+        }
+
+        /// <summary>月末日</summary>
+        public static DateTime EndOfMonth(DateTime date)
+        {
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            return DateCore.DateOf(DateCore.ToOrd(p.Year, p.Month, DateCore.Dim(p.Year, p.Month)));
+        }
+
+        /// <summary>月の日数</summary>
+        public static int DaysInMonth(int year, int month)
+        {
+            DateCore.NeedMonth(month);
+            DateCore.NeedYear(year);
+            return DateCore.Dim(year, month);
+        }
+
+        /// <summary>うるう年か</summary>
+        public static bool IsLeapYear(int year)
+        {
+            DateCore.NeedYear(year);
+            return DateCore.IsLeap(year);
+        }
+
+        /// <summary>年の何日目か（1 月 1 日が 1）</summary>
+        public static int DayOfYear(DateTime date)
+        {
+            int n = DateCore.OrdOf(date);
+            Ymd p = DateCore.FromOrd(n);
+            return n - (int)DateCore.ToOrd(p.Year, 1, 1) + 1;
+        }
+
+        /// <summary>年月（YYYY-MM）に n か月を足す</summary>
+        public static string AddYearMonth(string ym, int n)
+        {
+            Ymd p = DateCore.ParseYm(ym);
+            Ymd q = DateCore.YmAdd(p.Year, p.Month, n);
+            return DateCore.FmtYm(q.Year, q.Month);
+        }
+
+        /// <summary>2 つの年月（YYYY-MM）の月数の差（to − from）</summary>
+        public static int DiffYearMonth(string fromYm, string toYm)
+        {
+            Ymd f = DateCore.ParseYm(fromYm);
+            Ymd t = DateCore.ParseYm(toYm);
+            return (t.Year * 12 + t.Month) - (f.Year * 12 + f.Month);
+        }
+
+        /// <summary>両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると Range</summary>
+        public static List<string> ListYearMonths(string fromYm, string toYm)
+        {
+            Ymd f = DateCore.ParseYm(fromYm);
+            Ymd t = DateCore.ParseYm(toYm);
+            long cnt = ((long)t.Year * 12 + t.Month) - ((long)f.Year * 12 + f.Month) + 1;
+            var res = new List<string>();
+            if (cnt <= 0) return res;
+            if (cnt > DateCore.ListLimit) throw DateCore.RangeError("一覧が 3,700 個を超えます");
+            for (int i = 0; i < cnt; i++)
+            {
+                Ymd q = DateCore.YmAdd(f.Year, f.Month, i);
+                res.Add(DateCore.FmtYm(q.Year, q.Month));
+            }
+            return res;
+        }
+
+        // ---------------------------------------------------------------- 週
+
+        /// <summary>その日を含む週の初日（start 0=月曜始まり、1=日曜始まり）</summary>
+        public static DateTime WeekStart(DateTime date, int start = 0)
+        {
+            int n = DateCore.OrdOf(date);
+            return DateCore.DateOf(n - WeekOffset(n, start));
+        }
+
+        /// <summary>その日を含む週の末日</summary>
+        public static DateTime WeekEnd(DateTime date, int start = 0)
+        {
+            int n = DateCore.OrdOf(date);
+            return DateCore.DateOf(n - WeekOffset(n, start) + 6);
+        }
+
+        /// <summary>ISO 週番号（1〜53）</summary>
+        public static int IsoWeek(DateTime date)
+        {
+            int n = DateCore.OrdOf(date);
+            long th = n - DateCore.IsoWd(n) + 4;          // その週の木曜日
+            Ymd p = DateCore.FromOrd(th);
+            return (int)((th - DateCore.ToOrd(p.Year, 1, 1)) / 7) + 1;
+        }
+
+        /// <summary>ISO 週の属する年</summary>
+        public static int IsoWeekYear(DateTime date)
+        {
+            int n = DateCore.OrdOf(date);
+            return DateCore.FromOrd(n - DateCore.IsoWd(n) + 4).Year;
+        }
+
+        /// <summary>1 日を含む週を第 1 週として、何週目か</summary>
+        public static int WeekOfMonth(DateTime date, int start = 0)
+        {
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            int off = WeekOffset(DateCore.ToOrd(p.Year, p.Month, 1), start);
+            return (off + p.Day - 1) / 7 + 1;
+        }
+
+        // ---------------------------------------------------------------- 年度・期
+
+        /// <summary>年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）</summary>
+        public static int FiscalYear(DateTime date, int startMonth = 4)
+        {
+            NeedStart(startMonth);
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            return p.Month >= startMonth ? p.Year : p.Year - 1;
+        }
+
+        /// <summary>年度の初日</summary>
+        public static DateTime FiscalYearStart(int fiscalYear, int startMonth = 4)
+        {
+            NeedStart(startMonth);
+            DateCore.NeedYear(fiscalYear);
+            return DateCore.DateOf(DateCore.ToOrd(fiscalYear, startMonth, 1));
+        }
+
+        /// <summary>年度の末日</summary>
+        public static DateTime FiscalYearEnd(int fiscalYear, int startMonth = 4)
+        {
+            NeedStart(startMonth);
+            DateCore.NeedYear(fiscalYear);
+            if (startMonth == 1) return DateCore.DateOf(DateCore.ToOrd(fiscalYear, 12, 31));
+            DateCore.NeedYear((long)fiscalYear + 1);
+            return DateCore.DateOf(DateCore.ToOrd(fiscalYear + 1, startMonth, 1) - 1);
+        }
+
+        /// <summary>年度の四半期（1〜4）</summary>
+        public static int FiscalQuarter(DateTime date, int startMonth = 4)
+        {
+            NeedStart(startMonth);
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            return FiscalK(p.Month, startMonth) / 3 + 1;
+        }
+
+        /// <summary>四半期の初日</summary>
+        public static DateTime QuarterStart(DateTime date, int startMonth = 4)
+        {
+            NeedStart(startMonth);
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            int k = FiscalK(p.Month, startMonth);
+            Ymd q = DateCore.YmAdd(p.Year, p.Month, -(k % 3));
+            return DateCore.DateOf(DateCore.ToOrd(q.Year, q.Month, 1));
+        }
+
+        /// <summary>四半期の末日</summary>
+        public static DateTime QuarterEnd(DateTime date, int startMonth = 4)
+        {
+            NeedStart(startMonth);
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            int k = FiscalK(p.Month, startMonth);
+            Ymd q = DateCore.YmAdd(p.Year, p.Month, 3 - (k % 3));          // 次の四半期の最初の月
+            return DateCore.DateOf(DateCore.ToOrd(q.Year, q.Month, 1) - 1);
+        }
+
+        /// <summary>1 上期・2 下期</summary>
+        public static int FiscalHalf(DateTime date, int startMonth = 4)
+        {
+            NeedStart(startMonth);
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
+            return FiscalK(p.Month, startMonth) < 6 ? 1 : 2;
+        }
+
+        // ---------------------------------------------------------------- 期間
+
+        /// <summary>2 つの期間（両端を含む）が重なるか。期間の始めが終わりより後なら Invalid</summary>
+        public static bool Overlaps(DateTime aFrom, DateTime aTo, DateTime bFrom, DateTime bTo)
+        {
+            int af = DateCore.OrdOf(aFrom), at = DateCore.OrdOf(aTo), bf = DateCore.OrdOf(bFrom), bt = DateCore.OrdOf(bTo);
+            if (af > at || bf > bt) throw DateCore.InvalidError("期間の始めが終わりより後です");
+            return Math.Max(af, bf) <= Math.Min(at, bt);
+        }
+
+        /// <summary>2 つの期間（両端を含む）の重なる日数</summary>
+        public static int OverlapDays(DateTime aFrom, DateTime aTo, DateTime bFrom, DateTime bTo)
+        {
+            int af = DateCore.OrdOf(aFrom), at = DateCore.OrdOf(aTo), bf = DateCore.OrdOf(bFrom), bt = DateCore.OrdOf(bTo);
+            if (af > at || bf > bt) throw DateCore.InvalidError("期間の始めが終わりより後です");
+            return Math.Max(0, Math.Min(at, bt) - Math.Max(af, bf) + 1);
+        }
+
+        /// <summary>期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。3,700 個を超えると Range</summary>
+        public static List<DateTime> ListDays(DateTime fromDate, DateTime toDate, int weekdays = 127)
+        {
+            int f = DateCore.OrdOf(fromDate), t = DateCore.OrdOf(toDate);
+            if (weekdays < 1 || weekdays > 127) throw DateCore.InvalidError("weekdays は 1〜127 です");
+            var res = new List<DateTime>();
+            for (int n = f; n <= t; n++)
+            {
+                if ((weekdays & (1 << (DateCore.IsoWd(n) - 1))) != 0)
+                {
+                    res.Add(DateCore.DateOf(n));
+                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("一覧が 3,700 個を超えます");
+                }
+            }
+            return res;
+        }
+
+        /// <summary><c>YYYY-MM-DD</c>（ゼロ埋め必須）で、0001-01-01〜9999-12-31 の実在する日なら true</summary>
+        public static bool IsValidDate(string text)
+        {
+            if (text == null) return false;
+            int ord;
+            return DateCore.TryParseIso(text, out ord);
+        }
+
+        // ---------------------------------------------------------------- 暦の周辺
+
+        /// <summary>元号（令和 など）。1873-01-01〜2099-12-31 の外は Range</summary>
+        public static string EraOf(DateTime date)
+        {
+            return DateCore.EraOfOrd(DateCore.OrdOf(date)).Name;
+        }
+
+        /// <summary>元号の年（元年は 1）</summary>
+        public static int EraYear(DateTime date)
+        {
+            return DateCore.EraYearOf(DateCore.OrdOf(date));
+        }
+
+        /// <summary>元号の表 [[元号, 略記, 初日, 末日], ...]（末日の無い令和は空文字）</summary>
+        public static List<string[]> Eras()
+        {
+            var res = new List<string[]>();
+            foreach (EraRow e in DateCore.EraTable)
+                res.Add(new[] { e.Name, e.Letter, DateCore.FmtDate(e.Start), e.End == EraRow.NoEnd ? "" : DateCore.FmtDate(e.End) });
+            return res;
+        }
+
+        /// <summary>元号（令和・R・令）と年から西暦の年。元号の期間に無い年は Invalid、1873〜2099 年の外は Range</summary>
+        public static int ToSeireki(string era, int year)
+        {
+            EraRow e = EraByName(era);
+            if (e == null || year < 1) throw DateCore.InvalidError("元号か年が不正です");
+            long gy = (long)DateCore.FromOrd(e.Start).Year + year - 1;
+            if (e.End != EraRow.NoEnd && gy > DateCore.FromOrd(e.End).Year) throw DateCore.InvalidError("その元号にない年です");
+            if (gy < DateCore.WarekiMinYear || gy > DateCore.WarekiMaxYear) throw DateCore.RangeError("和暦は 1873〜2099 年だけです");
+            return (int)gy;
+        }
+
+        /// <summary>年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）</summary>
+        public static string EtoOfYear(int year)
+        {
+            DateCore.NeedYear(year);
+            int i = (int)DateCore.FloorMod(year - 4, 60);                      // 4 年が甲子
+            return Stems.Substring(i % 10, 1) + Branches.Substring(i % 12, 1);
+        }
+
+        /// <summary>日の干支（60 日の周期。2000-01-01 は戊午）</summary>
+        public static string EtoOfDay(DateTime date)
+        {
+            long n = DateCore.OrdOf(date);
+            int i = (int)((n + 1721425 + 49) % 60);          // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
+            return Stems.Substring(i % 10, 1) + Branches.Substring(i % 12, 1);
+        }
+
+        /// <summary>基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）</summary>
+        public static int SchoolGrade(DateTime birth, DateTime on)
+        {
+            int b = DateCore.OrdOf(birth), o = DateCore.OrdOf(on);
+            if (o < b) throw DateCore.InvalidError("基準日が生年月日より前です");
+            Ymd bp = DateCore.FromOrd(b);
+            Ymd op = DateCore.FromOrd(o);
+            int schoolYear = op.Month >= 4 ? op.Year : op.Year - 1;
+            int entry = (bp.Month * 100 + bp.Day) <= 401 ? bp.Year + 6 : bp.Year + 7;
+            int g = schoolYear - entry + 1;
+            if (g < 1) return 0;
+            return g > 12 ? 13 : g;
+        }
+    }
+}

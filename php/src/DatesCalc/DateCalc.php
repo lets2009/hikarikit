@@ -1,0 +1,579 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MileageTechno\HikariKit\DatesCalc;
+
+use DateTimeImmutable;
+use DateTimeInterface;
+
+/**
+ * 日付の計算：曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
+ *
+ * 日付は DateTimeInterface（年月日だけを見る）で受け、DateTimeImmutable（UTC の 0 時）で返す。
+ * 範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号（曜日の番号・月末の扱いなど）の誤りは INVALID。
+ * 例外は HikariKitCalcException（getKind() が RANGE / INVALID / PARSE）。仕様は docs/dates-ext.md。
+ * 関数 id は dates.calc.*・dates.wareki.era_*・dates.ages.school_grade。
+ */
+final class DateCalc
+{
+    /** 曜日の番号の付け方 */
+    const WEEKDAY_ISO = 0;   // 1=月 … 7=日
+    const WEEKDAY_SUN0 = 1;  // 0=日 … 6=土
+    /** 曜日の名前の書式 */
+    const NAME_SHORT = 0;    // 月
+    const NAME_LONG = 1;     // 月曜日
+    const NAME_EN3 = 2;      // Mon
+    const NAME_EN = 3;       // Monday
+    /** 月末の扱い */
+    const END_CLAMP = 0;     // 丸める（1/31+1か月→2/28）
+    const END_OVERFLOW = 1;  // あふれる（1/31+1か月→3/3）
+    const END_KEEP = 2;      // 月末を保つ（2/28+1か月→3/31）
+    /** 2/29 の扱い */
+    const LEAP_FEB28 = 0;
+    const LEAP_MAR1 = 1;
+    /** 週の始まり */
+    const WEEK_MON = 0;
+    const WEEK_SUN = 1;
+
+    private const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+    private const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
+    private function __construct()
+    {
+    }
+
+    /** 内部用: 月を足した通日 */
+    public static function addMonthsOrd(int $n, int $k, int $mode): int
+    {
+        if ($mode !== 0 && $mode !== 1 && $mode !== 2) {
+            throw Core::invalid('月末の扱いは 0・1・2 です');
+        }
+        list($y, $m, $d) = Core::fromOrd($n);
+        list($y2, $m2) = Core::ymAdd($y, $m, $k);
+        $dm = Core::dim($y2, $m2);
+        if ($mode === 1 && $d > $dm) {
+            return Core::toOrd($y2, $m2, $dm) + ($d - $dm);   // あふれた日数を翌月へ
+        }
+        if ($mode === 2 && $d === Core::dim($y, $m)) {
+            return Core::toOrd($y2, $m2, $dm);
+        }
+        return Core::toOrd($y2, $m2, min($d, $dm));
+    }
+
+    private static function diffMonthsOrd(int $a, int $b): int
+    {
+        if ($b < $a) {
+            return -self::diffMonthsOrd($b, $a);
+        }
+        list($fy, $fm) = Core::fromOrd($a);
+        list($ty, $tm) = Core::fromOrd($b);
+        $m0 = ($ty * 12 + $tm) - ($fy * 12 + $fm);
+        return self::addMonthsOrd($a, $m0, 0) <= $b ? $m0 : $m0 - 1;
+    }
+
+    /** 週の始まりから何日たっているか（start 0=月曜始まり、1=日曜始まり） */
+    private static function weekOffset(int $n, int $start): int
+    {
+        if ($start === 0) {
+            return Core::isoWd($n) - 1;
+        }
+        if ($start === 1) {
+            return Core::isoWd($n) % 7;
+        }
+        throw Core::invalid('週の始まりは 0（月曜）か 1（日曜）です');
+    }
+
+    private static function needStart(int $sm): void
+    {
+        if ($sm < 1 || $sm > 12) {
+            throw Core::invalid('年度の始まりの月は 1〜12 です');
+        }
+    }
+
+    /** [年, 月, 年度の最初の月から何か月目か（0〜11）] */
+    private static function fiscalK(int $n, int $sm): array
+    {
+        list($y, $m) = Core::fromOrd($n);
+        return [$y, $m, Core::mod($m - $sm, 12)];
+    }
+
+    /** 元号の名前（令和・R・令）から元号の行。無ければ null（英字は ASCII だけ・大文字小文字は区別しない） */
+    private static function eraByName(string $tok): ?array
+    {
+        foreach (Core::eras() as $e) {
+            if ($tok === $e[0] || $tok === $e[2]) {
+                return $e;
+            }
+            if (strlen($tok) === 1 && preg_match('/\A[A-Za-z]\z/', $tok) === 1 && strtoupper($tok) === $e[1]) {
+                return $e;
+            }
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- 曜日
+    /** 曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。 */
+    public static function weekday(DateTimeInterface $date, int $style = 0): int
+    {
+        $w = Core::isoWd(Core::ordOf($date));
+        if ($style === 0) {
+            return $w;
+        }
+        if ($style === 1) {
+            return $w % 7;
+        }
+        throw Core::invalid('style は 0 か 1 です');
+    }
+
+    /** 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。 */
+    public static function weekdayName(DateTimeInterface $date, int $style = 0): string
+    {
+        $w = Core::isoWd(Core::ordOf($date)) - 1;
+        switch ($style) {
+            case 0:
+                return Core::WD_KANJI[$w];
+            case 1:
+                return Core::WD_KANJI[$w] . '曜日';
+            case 2:
+                return Core::WD_EN3[$w];
+            case 3:
+                return Core::WD_EN[$w];
+        }
+        throw Core::invalid('style は 0〜3 です');
+    }
+
+    public static function isWeekend(DateTimeInterface $date): bool
+    {
+        return Core::isoWd(Core::ordOf($date)) >= 6;
+    }
+
+    /** その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。 */
+    public static function nextWeekday(DateTimeInterface $date, int $weekday, bool $include = false): DateTimeImmutable
+    {
+        $n = Core::ordOf($date);
+        if ($weekday < 1 || $weekday > 7) {
+            throw Core::invalid('曜日は 1〜7 です');
+        }
+        $delta = Core::mod($weekday - Core::isoWd($n), 7);
+        if ($delta === 0 && !$include) {
+            $delta = 7;
+        }
+        return Core::dateOf($n + $delta);
+    }
+
+    public static function prevWeekday(DateTimeInterface $date, int $weekday, bool $include = false): DateTimeImmutable
+    {
+        $n = Core::ordOf($date);
+        if ($weekday < 1 || $weekday > 7) {
+            throw Core::invalid('曜日は 1〜7 です');
+        }
+        $delta = Core::mod(Core::isoWd($n) - $weekday, 7);
+        if ($delta === 0 && !$include) {
+            $delta = 7;
+        }
+        return Core::dateOf($n - $delta);
+    }
+
+    /** 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。 */
+    public static function nthWeekday(int $year, int $month, int $n, int $weekday): DateTimeImmutable
+    {
+        Core::needMonth($month);
+        if ($weekday < 1 || $weekday > 7 || $n === 0 || $n > 5 || $n < -5) {
+            throw Core::invalid('n か曜日が範囲外です');
+        }
+        Core::needYear($year);
+        $first = Core::toOrd($year, $month, 1);
+        $dm = Core::dim($year, $month);
+        if ($n > 0) {
+            $day = 1 + Core::mod($weekday - Core::isoWd($first), 7) + 7 * ($n - 1);
+        } else {
+            $day = $dm - Core::mod(Core::isoWd($first + $dm - 1) - $weekday, 7) - 7 * (-$n - 1);
+        }
+        if ($day < 1 || $day > $dm) {
+            throw Core::invalid('その月に該当の日がありません');
+        }
+        return Core::dateOf($first + $day - 1);
+    }
+
+    // ---------------------------------------------------------------- 足し引き
+    public static function addDays(DateTimeInterface $date, int $n): DateTimeImmutable
+    {
+        return Core::dateOf(Core::ordOf($date) + Core::sat($n, 5000000));
+    }
+
+    public static function addWeeks(DateTimeInterface $date, int $n): DateTimeImmutable
+    {
+        return Core::dateOf(Core::ordOf($date) + 7 * Core::sat($n, 1000000));
+    }
+
+    public static function addMonths(DateTimeInterface $date, int $n, int $endMode = 0): DateTimeImmutable
+    {
+        return Core::dateOf(self::addMonthsOrd(Core::ordOf($date), $n, $endMode));
+    }
+
+    /** 年を足す。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。 */
+    public static function addYears(DateTimeInterface $date, int $n, int $leapMode = 0): DateTimeImmutable
+    {
+        if ($leapMode !== 0 && $leapMode !== 1) {
+            throw Core::invalid('leap_mode は 0 か 1 です');
+        }
+        list($y, $m, $d) = Core::fromOrd(Core::ordOf($date));
+        $y2 = $y + Core::sat($n, 20000);
+        Core::needYear($y2);
+        if ($m === 2 && $d === 29 && !Core::isLeap($y2)) {
+            return Core::dateOf($leapMode === 0 ? Core::toOrd($y2, 2, 28) : Core::toOrd($y2, 3, 1));
+        }
+        return Core::dateOf(Core::toOrd($y2, $m, $d));
+    }
+
+    public static function addYmd(DateTimeInterface $date, int $years, int $months, int $days, int $endMode = 0): DateTimeImmutable
+    {
+        $total = Core::sat($years, 20000) * 12 + Core::sat($months, 400000);
+        $r = self::addMonthsOrd(Core::ordOf($date), $total, $endMode);
+        return Core::dateOf($r + Core::sat($days, 5000000));
+    }
+
+    // ---------------------------------------------------------------- 差
+    public static function diffDays(DateTimeInterface $from, DateTimeInterface $to): int
+    {
+        $a = Core::ordOf($from);
+        return Core::ordOf($to) - $a;
+    }
+
+    public static function diffWeeks(DateTimeInterface $from, DateTimeInterface $to): int
+    {
+        $a = Core::ordOf($from);
+        return Core::tdiv(Core::ordOf($to) - $a, 7);
+    }
+
+    /** 満の月数（addMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする）。 */
+    public static function diffMonths(DateTimeInterface $from, DateTimeInterface $to): int
+    {
+        $a = Core::ordOf($from);
+        return self::diffMonthsOrd($a, Core::ordOf($to));
+    }
+
+    public static function diffYears(DateTimeInterface $from, DateTimeInterface $to): int
+    {
+        $a = Core::ordOf($from);
+        return Core::tdiv(self::diffMonthsOrd($a, Core::ordOf($to)), 12);
+    }
+
+    /**
+     * `[年, 月, 日]`。to が from より前なら INVALID。
+     *
+     * @return int[]
+     */
+    public static function diffYmd(DateTimeInterface $from, DateTimeInterface $to): array
+    {
+        $a = Core::ordOf($from);
+        $b = Core::ordOf($to);
+        if ($b < $a) {
+            throw Core::invalid('終了日が開始日より前です');
+        }
+        $m = self::diffMonthsOrd($a, $b);
+        $base = self::addMonthsOrd($a, $m, 0);
+        return [intdiv($m, 12), $m % 12, $b - $base];
+    }
+
+    // ---------------------------------------------------------------- 月・年
+    public static function firstOfMonth(DateTimeInterface $date): DateTimeImmutable
+    {
+        list($y, $m) = Core::fromOrd(Core::ordOf($date));
+        return Core::dateOf(Core::toOrd($y, $m, 1));
+    }
+
+    public static function endOfMonth(DateTimeInterface $date): DateTimeImmutable
+    {
+        list($y, $m) = Core::fromOrd(Core::ordOf($date));
+        return Core::dateOf(Core::toOrd($y, $m, Core::dim($y, $m)));
+    }
+
+    public static function daysInMonth(int $year, int $month): int
+    {
+        Core::needMonth($month);
+        Core::needYear($year);
+        return Core::dim($year, $month);
+    }
+
+    public static function isLeapYear(int $year): bool
+    {
+        Core::needYear($year);
+        return Core::isLeap($year);
+    }
+
+    public static function dayOfYear(DateTimeInterface $date): int
+    {
+        $n = Core::ordOf($date);
+        return $n - Core::toOrd(Core::fromOrd($n)[0], 1, 1) + 1;
+    }
+
+    public static function addYearMonth(string $ym, int $n): string
+    {
+        list($y, $m) = Core::parseYm($ym);
+        list($y2, $m2) = Core::ymAdd($y, $m, $n);
+        return Core::fmtYm($y2, $m2);
+    }
+
+    public static function diffYearMonth(string $fromYm, string $toYm): int
+    {
+        list($fy, $fm) = Core::parseYm($fromYm);
+        list($ty, $tm) = Core::parseYm($toYm);
+        return ($ty * 12 + $tm) - ($fy * 12 + $fm);
+    }
+
+    /**
+     * 両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE。
+     *
+     * @return string[]
+     */
+    public static function listYearMonths(string $fromYm, string $toYm): array
+    {
+        list($fy, $fm) = Core::parseYm($fromYm);
+        list($ty, $tm) = Core::parseYm($toYm);
+        $cnt = ($ty * 12 + $tm) - ($fy * 12 + $fm) + 1;
+        if ($cnt <= 0) {
+            return [];
+        }
+        if ($cnt > Core::LIST_LIMIT) {
+            throw Core::rangeError('一覧が 3,700 個を超えます');
+        }
+        $out = [];
+        for ($i = 0; $i < $cnt; $i++) {
+            list($y, $m) = Core::ymAdd($fy, $fm, $i);
+            $out[] = Core::fmtYm($y, $m);
+        }
+        return $out;
+    }
+
+    // ---------------------------------------------------------------- 週
+    public static function weekStart(DateTimeInterface $date, int $start = 0): DateTimeImmutable
+    {
+        $n = Core::ordOf($date);
+        return Core::dateOf($n - self::weekOffset($n, $start));
+    }
+
+    public static function weekEnd(DateTimeInterface $date, int $start = 0): DateTimeImmutable
+    {
+        $n = Core::ordOf($date);
+        return Core::dateOf($n - self::weekOffset($n, $start) + 6);
+    }
+
+    public static function isoWeek(DateTimeInterface $date): int
+    {
+        $n = Core::ordOf($date);
+        $th = $n - Core::isoWd($n) + 4;          // その週の木曜日
+        $y = Core::fromOrd($th)[0];
+        return Core::fdiv($th - Core::toOrd($y, 1, 1), 7) + 1;
+    }
+
+    public static function isoWeekYear(DateTimeInterface $date): int
+    {
+        $n = Core::ordOf($date);
+        return Core::fromOrd($n - Core::isoWd($n) + 4)[0];
+    }
+
+    /** 1 日を含む週を第 1 週として、何週目か。 */
+    public static function weekOfMonth(DateTimeInterface $date, int $start = 0): int
+    {
+        list($y, $m, $d) = Core::fromOrd(Core::ordOf($date));
+        $off = self::weekOffset(Core::toOrd($y, $m, 1), $start);
+        return Core::fdiv($off + $d - 1, 7) + 1;
+    }
+
+    // ---------------------------------------------------------------- 年度・期
+    /** 年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度）。 */
+    public static function fiscalYear(DateTimeInterface $date, int $startMonth = 4): int
+    {
+        self::needStart($startMonth);
+        list($y, $m) = Core::fromOrd(Core::ordOf($date));
+        return $m >= $startMonth ? $y : $y - 1;
+    }
+
+    public static function fiscalYearStart(int $fiscalYear, int $startMonth = 4): DateTimeImmutable
+    {
+        self::needStart($startMonth);
+        Core::needYear($fiscalYear);
+        return Core::dateOf(Core::toOrd($fiscalYear, $startMonth, 1));
+    }
+
+    public static function fiscalYearEnd(int $fiscalYear, int $startMonth = 4): DateTimeImmutable
+    {
+        self::needStart($startMonth);
+        Core::needYear($fiscalYear);
+        if ($startMonth === 1) {
+            return Core::dateOf(Core::toOrd($fiscalYear, 12, 31));
+        }
+        Core::needYear($fiscalYear + 1);
+        return Core::dateOf(Core::toOrd($fiscalYear + 1, $startMonth, 1) - 1);
+    }
+
+    public static function fiscalQuarter(DateTimeInterface $date, int $startMonth = 4): int
+    {
+        self::needStart($startMonth);
+        return intdiv(self::fiscalK(Core::ordOf($date), $startMonth)[2], 3) + 1;
+    }
+
+    public static function quarterStart(DateTimeInterface $date, int $startMonth = 4): DateTimeImmutable
+    {
+        self::needStart($startMonth);
+        list($y, $m, $k) = self::fiscalK(Core::ordOf($date), $startMonth);
+        list($y2, $m2) = Core::ymAdd($y, $m, -($k % 3));
+        return Core::dateOf(Core::toOrd($y2, $m2, 1));
+    }
+
+    public static function quarterEnd(DateTimeInterface $date, int $startMonth = 4): DateTimeImmutable
+    {
+        self::needStart($startMonth);
+        list($y, $m, $k) = self::fiscalK(Core::ordOf($date), $startMonth);
+        list($y2, $m2) = Core::ymAdd($y, $m, 3 - ($k % 3));   // 次の四半期の最初の月
+        return Core::dateOf(Core::toOrd($y2, $m2, 1) - 1);
+    }
+
+    /** 1 上期・2 下期。 */
+    public static function fiscalHalf(DateTimeInterface $date, int $startMonth = 4): int
+    {
+        self::needStart($startMonth);
+        return self::fiscalK(Core::ordOf($date), $startMonth)[2] < 6 ? 1 : 2;
+    }
+
+    // ---------------------------------------------------------------- 期間
+    public static function overlaps(DateTimeInterface $aFrom, DateTimeInterface $aTo, DateTimeInterface $bFrom, DateTimeInterface $bTo): bool
+    {
+        $af = Core::ordOf($aFrom);
+        $at = Core::ordOf($aTo);
+        $bf = Core::ordOf($bFrom);
+        $bt = Core::ordOf($bTo);
+        if ($af > $at || $bf > $bt) {
+            throw Core::invalid('期間の始めが終わりより後です');
+        }
+        return max($af, $bf) <= min($at, $bt);
+    }
+
+    public static function overlapDays(DateTimeInterface $aFrom, DateTimeInterface $aTo, DateTimeInterface $bFrom, DateTimeInterface $bTo): int
+    {
+        $af = Core::ordOf($aFrom);
+        $at = Core::ordOf($aTo);
+        $bf = Core::ordOf($bFrom);
+        $bt = Core::ordOf($bTo);
+        if ($af > $at || $bf > $bt) {
+            throw Core::invalid('期間の始めが終わりより後です');
+        }
+        return max(0, min($at, $bt) - max($af, $bf) + 1);
+    }
+
+    /**
+     * 期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。
+     *
+     * @return DateTimeImmutable[]
+     */
+    public static function listDays(DateTimeInterface $from, DateTimeInterface $to, int $weekdays = 127): array
+    {
+        $f = Core::ordOf($from);
+        $t = Core::ordOf($to);
+        if ($weekdays < 1 || $weekdays > 127) {
+            throw Core::invalid('weekdays は 1〜127 です');
+        }
+        $out = [];
+        for ($n = $f; $n <= $t; $n++) {
+            if (($weekdays & (1 << (Core::isoWd($n) - 1))) !== 0) {
+                $out[] = Core::dateOf($n);
+                if (count($out) > Core::LIST_LIMIT) {
+                    throw Core::rangeError('一覧が 3,700 個を超えます');
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** `YYYY-MM-DD`（ゼロ埋め必須）で、0001-01-01〜9999-12-31 の実在する日なら true。 */
+    public static function isValidDate(string $text): bool
+    {
+        try {
+            Core::parseIso($text);
+            return true;
+        } catch (HikariKitCalcException $e) {
+            return false;
+        }
+    }
+
+    // ---------------------------------------------------------------- 暦の周辺
+    /** 元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE。 */
+    public static function eraOf(DateTimeInterface $date): string
+    {
+        return Core::eraOfOrd(Core::ordOf($date))[0];
+    }
+
+    /** 元号の年（元年は 1）。 */
+    public static function eraYear(DateTimeInterface $date): int
+    {
+        return Core::eraParts(Core::ordOf($date))[1];
+    }
+
+    /**
+     * 元号の表 `[[元号, 略記, 初日, 末日], ...]`（末日の無い令和は空文字）。
+     *
+     * @return string[][]
+     */
+    public static function eras(): array
+    {
+        $out = [];
+        foreach (Core::eras() as $e) {
+            $out[] = [$e[0], $e[1], Core::fmtDate($e[3]), $e[4] === null ? '' : Core::fmtDate($e[4])];
+        }
+        return $out;
+    }
+
+    /** 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。 */
+    public static function toSeireki(string $era, int $year): int
+    {
+        $e = self::eraByName($era);
+        if ($e === null || $year < 1) {
+            throw Core::invalid('元号か年が不正です');
+        }
+        $gy = Core::fromOrd($e[3])[0] + Core::sat($year, 20000) - 1;
+        if ($e[4] !== null && $gy > Core::fromOrd($e[4])[0]) {
+            throw Core::invalid('その元号にない年です');
+        }
+        if ($gy < Core::WAREKI_MIN_YEAR || $gy > Core::WAREKI_MAX_YEAR) {
+            throw Core::rangeError('和暦は 1873〜2099 年だけです');
+        }
+        return $gy;
+    }
+
+    /** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */
+    public static function etoOfYear(int $year): string
+    {
+        Core::needYear($year);
+        $i = Core::mod($year - 4, 60);            // 4 年が甲子
+        return self::STEMS[$i % 10] . self::BRANCHES[$i % 12];
+    }
+
+    /** 日の干支（60 日の周期。2000-01-01 は戊午）。 */
+    public static function etoOfDay(DateTimeInterface $date): string
+    {
+        $n = Core::ordOf($date);
+        $i = Core::mod($n + 1721425 + 49, 60);    // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
+        return self::STEMS[$i % 10] . self::BRANCHES[$i % 12];
+    }
+
+    /** 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。 */
+    public static function schoolGrade(DateTimeInterface $birth, DateTimeInterface $on): int
+    {
+        $b = Core::ordOf($birth);
+        $o = Core::ordOf($on);
+        if ($o < $b) {
+            throw Core::invalid('基準日が生年月日より前です');
+        }
+        list($by, $bm, $bd) = Core::fromOrd($b);
+        list($oy, $om) = Core::fromOrd($o);
+        $schoolYear = $om >= 4 ? $oy : $oy - 1;
+        $entry = ($bm < 4 || ($bm === 4 && $bd <= 1)) ? $by + 6 : $by + 7;
+        $g = $schoolYear - $entry + 1;
+        if ($g < 1) {
+            return 0;
+        }
+        return $g > 12 ? 13 : $g;
+    }
+}

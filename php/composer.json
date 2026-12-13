@@ -1,0 +1,93 @@
+{
+    "name": "mileagetechno/hikarikit-dates",
+    "description": "JP Hikari Kit 日付モジュール（和暦・祝日・営業日・締め日／支払日・年齢）の PHP 版",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=7.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
+    "autoload": {
+        "files": [
+            "src/require64bit.php"
+        ],
+        "psr-4": {
+            "MileageTechno\\HikariKit\\Dates\\": "src/",
+            "MileageTechno\\HikariKit\\Text\\": "src/Text/",
+            "MileageTechno\\HikariKit\\Number\\": "src/Number/",
+            "MileageTechno\\HikariKit\\Money\\": "src/Money/",
+            "MileageTechno\\HikariKit\\Nayose\\": "src/Nayose/",
+            "MileageTechno\\HikariKit\\Tsugo\\": "src/Tsugo/",
+            "MileageTechno\\HikariKit\\Doitsu\\": "src/Doitsu/",
+            "MileageTechno\\HikariKit\\DatesCalc\\": "src/DatesCalc/",
+            "MileageTechno\\HikariKit\\DatesText\\": "src/DatesText/",
+            "MileageTechno\\HikariKit\\DatesCalendar\\": "src/DatesCalendar/",
+            "MileageTechno\\HikariKit\\Bizcore\\": "src/Bizcore/",
+            "MileageTechno\\HikariKit\\Stats\\": "src/Stats/",
+            "MileageTechno\\HikariKit\\Ranking\\": "src/Ranking/",
+            "MileageTechno\\HikariKit\\Aggregate\\": "src/Aggregate/",
+            "MileageTechno\\HikariKit\\Ratio\\": "src/Ratio/",
+            "MileageTechno\\HikariKit\\Tree\\": "src/Tree/",
+            "MileageTechno\\HikariKit\\Hiercode\\": "src/Hiercode/",
+            "MileageTechno\\HikariKit\\Report\\": "src/Report/",
+            "MileageTechno\\HikariKit\\Time\\": "src/Time/",
+            "MileageTechno\\HikariKit\\DatesTerms\\": "src/DatesTerms/",
+            "MileageTechno\\HikariKit\\Encoding\\": "src/Encoding/",
+            "MileageTechno\\HikariKit\\TextCheck\\": "src/TextCheck/",
+            "MileageTechno\\HikariKit\\Fixed\\": "src/Fixed/",
+            "MileageTechno\\HikariKit\\Csv\\": "src/Csv/",
+            "MileageTechno\\HikariKit\\Numtext\\": "src/Numtext/",
+            "MileageTechno\\HikariKit\\Allocate\\": "src/Allocate/",
+            "MileageTechno\\HikariKit\\DecimalFormat\\": "src/DecimalFormat/",
+            "MileageTechno\\HikariKit\\Migrate\\": "src/Migrate/",
+            "MileageTechno\\HikariKit\\Codemap\\": "src/Codemap/",
+            "MileageTechno\\HikariKit\\ReconcileTotals\\": "src/ReconcileTotals/",
+            "MileageTechno\\HikariKit\\Delta\\": "src/Delta/",
+            "MileageTechno\\HikariKit\\Validate\\": "src/Validate/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MileageTechno\\HikariKit\\Dates\\Tests\\": "tests/",
+            "MileageTechno\\HikariKit\\Text\\Tests\\": "tests/Text/",
+            "MileageTechno\\HikariKit\\Number\\Tests\\": "tests/Number/",
+            "MileageTechno\\HikariKit\\Money\\Tests\\": "tests/Money/",
+            "MileageTechno\\HikariKit\\Nayose\\Tests\\": "tests/Nayose/",
+            "MileageTechno\\HikariKit\\Tsugo\\Tests\\": "tests/Tsugo/",
+            "MileageTechno\\HikariKit\\Doitsu\\Tests\\": "tests/Doitsu/",
+            "MileageTechno\\HikariKit\\DatesCalc\\Tests\\": "tests/DatesCalc/",
+            "MileageTechno\\HikariKit\\DatesText\\Tests\\": "tests/DatesText/",
+            "MileageTechno\\HikariKit\\DatesCalendar\\Tests\\": "tests/DatesCalendar/",
+            "MileageTechno\\HikariKit\\Bizcore\\Tests\\": "tests/Bizcore/",
+            "MileageTechno\\HikariKit\\Stats\\Tests\\": "tests/Stats/",
+            "MileageTechno\\HikariKit\\Ranking\\Tests\\": "tests/Ranking/",
+            "MileageTechno\\HikariKit\\Aggregate\\Tests\\": "tests/Aggregate/",
+            "MileageTechno\\HikariKit\\Ratio\\Tests\\": "tests/Ratio/",
+            "MileageTechno\\HikariKit\\Tree\\Tests\\": "tests/Tree/",
+            "MileageTechno\\HikariKit\\Hiercode\\Tests\\": "tests/Hiercode/",
+            "MileageTechno\\HikariKit\\Report\\Tests\\": "tests/Report/",
+            "MileageTechno\\HikariKit\\Time\\Tests\\": "tests/Time/",
+            "MileageTechno\\HikariKit\\DatesTerms\\Tests\\": "tests/DatesTerms/",
+            "MileageTechno\\HikariKit\\Encoding\\Tests\\": "tests/Encoding/",
+            "MileageTechno\\HikariKit\\TextCheck\\Tests\\": "tests/TextCheck/",
+            "MileageTechno\\HikariKit\\Fixed\\Tests\\": "tests/Fixed/",
+            "MileageTechno\\HikariKit\\Csv\\Tests\\": "tests/Csv/",
+            "MileageTechno\\HikariKit\\Numtext\\Tests\\": "tests/Numtext/",
+            "MileageTechno\\HikariKit\\Allocate\\Tests\\": "tests/Allocate/",
+            "MileageTechno\\HikariKit\\DecimalFormat\\Tests\\": "tests/DecimalFormat/",
+            "MileageTechno\\HikariKit\\Migrate\\Tests\\": "tests/Migrate/",
+            "MileageTechno\\HikariKit\\Codemap\\Tests\\": "tests/Codemap/",
+            "MileageTechno\\HikariKit\\ReconcileTotals\\Tests\\": "tests/ReconcileTotals/",
+            "MileageTechno\\HikariKit\\Delta\\Tests\\": "tests/Delta/",
+            "MileageTechno\\HikariKit\\Validate\\Tests\\": "tests/Validate/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "platform": {
+            "php": "7.4.33"
+        }
+    }
+}

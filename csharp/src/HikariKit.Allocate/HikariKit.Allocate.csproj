@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit 按分・単価モジュール（C# 版）。按分・均等割り・値引きの配分・単価×数量・加重平均・移動平均法・総平均法。
+    エラーの型・部品に HikariKit.Bizcore を使う。
+    netstandard2.0 なので .NET Framework 4.6.1 以上・.NET Core・.NET 5〜8 以降のどれからも使える。
+    ソースを直接取り込む場合も Visual Studio 2017 で通るよう C# 7.3 の範囲で書いている。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>HikariKit.Allocate</AssemblyName>
+    <RootNamespace>MileageTechno.HikariKit.Allocate</RootNamespace>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.csproj" />
+    <ProjectReference Include="../HikariKit.Money/HikariKit.Money.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1116 @@
+# migrate.value.parse_number（a=文字列 b=mode: 0 そのまま・1 整数だけ・2 小数点以下の末尾の 0 を落とす）。
+# set_scale（a=数 b=小数点以下の桁数 c=端数の方法 0 切り捨て・1 四捨五入・2 切り上げ・3 銀行型）。端数は大きさ（絶対値）で丸めて符号を戻す。
+# fit_decimal（a=数 b=全体の桁数 c=小数点以下の桁数 d=端数の方法。整数部が溢れたら !RANGE）。fit_int（a=数 b=ビット数 c=符号つきか true/false）。
+# tools/gen_migrate_vectors.py で生成（手本は tools/migrate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置 !INVALID@行:規則、値なしは !NULL。
+fn	a	b	c	d	e	expected
+migrate.value.parse_number	0	0				0
+migrate.value.parse_number	0	1				0
+migrate.value.parse_number	0	2				0
+migrate.value.parse_number	0	3				!INVALID
+migrate.value.parse_number	00	0				0
+migrate.value.parse_number	00	1				0
+migrate.value.parse_number	00	2				0
+migrate.value.parse_number	00	3				!INVALID
+migrate.value.parse_number	000123	0				123
+migrate.value.parse_number	000123	1				123
+migrate.value.parse_number	000123	2				123
+migrate.value.parse_number	000123	3				!INVALID
+migrate.value.parse_number	1234	0				1234
+migrate.value.parse_number	1234	1				1234
+migrate.value.parse_number	1234	2				1234
+migrate.value.parse_number	1234	3				!INVALID
+migrate.value.parse_number	1,234	0				1234
+migrate.value.parse_number	1,234	1				1234
+migrate.value.parse_number	1,234	2				1234
+migrate.value.parse_number	1,234	3				!INVALID
+migrate.value.parse_number	12,345,678	0				12345678
+migrate.value.parse_number	12,345,678	1				12345678
+migrate.value.parse_number	12,345,678	2				12345678
+migrate.value.parse_number	12,345,678	3				!INVALID
+migrate.value.parse_number	1,234,567,890	0				1234567890
+migrate.value.parse_number	1,234,567,890	1				1234567890
+migrate.value.parse_number	1,234,567,890	2				1234567890
+migrate.value.parse_number	1,234,567,890	3				!INVALID
+migrate.value.parse_number	1234,567	0				!PARSE
+migrate.value.parse_number	1234,567	1				!PARSE
+migrate.value.parse_number	1234,567	2				!PARSE
+migrate.value.parse_number	1234,567	3				!INVALID
+migrate.value.parse_number	12,34	0				!PARSE
+migrate.value.parse_number	12,34	1				!PARSE
+migrate.value.parse_number	12,34	2				!PARSE
+migrate.value.parse_number	12,34	3				!INVALID
+migrate.value.parse_number	1,2345	0				!PARSE
+migrate.value.parse_number	1,2345	1				!PARSE
+migrate.value.parse_number	1,2345	2				!PARSE
+migrate.value.parse_number	1,2345	3				!INVALID
+migrate.value.parse_number	,123	0				!PARSE
+migrate.value.parse_number	,123	1				!PARSE
+migrate.value.parse_number	,123	2				!PARSE
+migrate.value.parse_number	,123	3				!INVALID
+migrate.value.parse_number	123,	0				!PARSE
+migrate.value.parse_number	123,	1				!PARSE
+migrate.value.parse_number	123,	2				!PARSE
+migrate.value.parse_number	123,	3				!INVALID
+migrate.value.parse_number	1,,234	0				!PARSE
+migrate.value.parse_number	1,,234	1				!PARSE
+migrate.value.parse_number	1,,234	2				!PARSE
+migrate.value.parse_number	1,,234	3				!INVALID
+migrate.value.parse_number	1，234	0				1234
+migrate.value.parse_number	1，234	1				1234
+migrate.value.parse_number	1，234	2				1234
+migrate.value.parse_number	1，234	3				!INVALID
+migrate.value.parse_number	１，２３４	0				1234
+migrate.value.parse_number	１，２３４	1				1234
+migrate.value.parse_number	１，２３４	2				1234
+migrate.value.parse_number	１，２３４	3				!INVALID
+migrate.value.parse_number	１２３４	0				1234
+migrate.value.parse_number	１２３４	1				1234
+migrate.value.parse_number	１２３４	2				1234
+migrate.value.parse_number	１２３４	3				!INVALID
+migrate.value.parse_number	12.50	0				12.50
+migrate.value.parse_number	12.50	1				!INVALID
+migrate.value.parse_number	12.50	2				12.5
+migrate.value.parse_number	12.50	3				!INVALID
+migrate.value.parse_number	12.	0				!PARSE
+migrate.value.parse_number	12.	1				!PARSE
+migrate.value.parse_number	12.	2				!PARSE
+migrate.value.parse_number	12.	3				!INVALID
+migrate.value.parse_number	.5	0				!PARSE
+migrate.value.parse_number	.5	1				!PARSE
+migrate.value.parse_number	.5	2				!PARSE
+migrate.value.parse_number	.5	3				!INVALID
+migrate.value.parse_number	0.5	0				0.5
+migrate.value.parse_number	0.5	1				!INVALID
+migrate.value.parse_number	0.5	2				0.5
+migrate.value.parse_number	0.5	3				!INVALID
+migrate.value.parse_number	-0	0				0
+migrate.value.parse_number	-0	1				0
+migrate.value.parse_number	-0	2				0
+migrate.value.parse_number	-0	3				!INVALID
+migrate.value.parse_number	-0.00	0				0.00
+migrate.value.parse_number	-0.00	1				0
+migrate.value.parse_number	-0.00	2				0
+migrate.value.parse_number	-0.00	3				!INVALID
+migrate.value.parse_number	+5	0				5
+migrate.value.parse_number	+5	1				5
+migrate.value.parse_number	+5	2				5
+migrate.value.parse_number	+5	3				!INVALID
+migrate.value.parse_number	-5	0				-5
+migrate.value.parse_number	-5	1				-5
+migrate.value.parse_number	-5	2				-5
+migrate.value.parse_number	-5	3				!INVALID
+migrate.value.parse_number	−5	0				-5
+migrate.value.parse_number	−5	1				-5
+migrate.value.parse_number	−5	2				-5
+migrate.value.parse_number	−5	3				!INVALID
+migrate.value.parse_number	－5	0				-5
+migrate.value.parse_number	－5	1				-5
+migrate.value.parse_number	－5	2				-5
+migrate.value.parse_number	－5	3				!INVALID
+migrate.value.parse_number	△5	0				-5
+migrate.value.parse_number	△5	1				-5
+migrate.value.parse_number	△5	2				-5
+migrate.value.parse_number	△5	3				!INVALID
+migrate.value.parse_number	▲5	0				-5
+migrate.value.parse_number	▲5	1				-5
+migrate.value.parse_number	▲5	2				-5
+migrate.value.parse_number	▲5	3				!INVALID
+migrate.value.parse_number	△△5	0				!PARSE
+migrate.value.parse_number	△△5	1				!PARSE
+migrate.value.parse_number	△△5	2				!PARSE
+migrate.value.parse_number	△△5	3				!INVALID
+migrate.value.parse_number	-△5	0				!PARSE
+migrate.value.parse_number	-△5	1				!PARSE
+migrate.value.parse_number	-△5	2				!PARSE
+migrate.value.parse_number	-△5	3				!INVALID
+migrate.value.parse_number	(5)	0				-5
+migrate.value.parse_number	(5)	1				-5
+migrate.value.parse_number	(5)	2				-5
+migrate.value.parse_number	(5)	3				!INVALID
+migrate.value.parse_number	(1,234.5)	0				-1234.5
+migrate.value.parse_number	(1,234.5)	1				!INVALID
+migrate.value.parse_number	(1,234.5)	2				-1234.5
+migrate.value.parse_number	(1,234.5)	3				!INVALID
+migrate.value.parse_number	（１２３）	0				-123
+migrate.value.parse_number	（１２３）	1				-123
+migrate.value.parse_number	（１２３）	2				-123
+migrate.value.parse_number	（１２３）	3				!INVALID
+migrate.value.parse_number	((5))	0				!PARSE
+migrate.value.parse_number	((5))	1				!PARSE
+migrate.value.parse_number	((5))	2				!PARSE
+migrate.value.parse_number	((5))	3				!INVALID
+migrate.value.parse_number	(-5)	0				!PARSE
+migrate.value.parse_number	(-5)	1				!PARSE
+migrate.value.parse_number	(-5)	2				!PARSE
+migrate.value.parse_number	(-5)	3				!INVALID
+migrate.value.parse_number	5-	0				-5
+migrate.value.parse_number	5-	1				-5
+migrate.value.parse_number	5-	2				-5
+migrate.value.parse_number	5-	3				!INVALID
+migrate.value.parse_number	5 -	0				-5
+migrate.value.parse_number	5 -	1				-5
+migrate.value.parse_number	5 -	2				-5
+migrate.value.parse_number	5 -	3				!INVALID
+migrate.value.parse_number	-5-	0				!PARSE
+migrate.value.parse_number	-5-	1				!PARSE
+migrate.value.parse_number	-5-	2				!PARSE
+migrate.value.parse_number	-5-	3				!INVALID
+migrate.value.parse_number	¥1,234	0				1234
+migrate.value.parse_number	¥1,234	1				1234
+migrate.value.parse_number	¥1,234	2				1234
+migrate.value.parse_number	¥1,234	3				!INVALID
+migrate.value.parse_number	￥1,234	0				1234
+migrate.value.parse_number	￥1,234	1				1234
+migrate.value.parse_number	￥1,234	2				1234
+migrate.value.parse_number	￥1,234	3				!INVALID
+migrate.value.parse_number	-¥1,234	0				-1234
+migrate.value.parse_number	-¥1,234	1				-1234
+migrate.value.parse_number	-¥1,234	2				-1234
+migrate.value.parse_number	-¥1,234	3				!INVALID
+migrate.value.parse_number	¥-1,234	0				-1234
+migrate.value.parse_number	¥-1,234	1				-1234
+migrate.value.parse_number	¥-1,234	2				-1234
+migrate.value.parse_number	¥-1,234	3				!INVALID
+migrate.value.parse_number	¥ 1,234	0				1234
+migrate.value.parse_number	¥ 1,234	1				1234
+migrate.value.parse_number	¥ 1,234	2				1234
+migrate.value.parse_number	¥ 1,234	3				!INVALID
+migrate.value.parse_number	1,234円	0				1234
+migrate.value.parse_number	1,234円	1				1234
+migrate.value.parse_number	1,234円	2				1234
+migrate.value.parse_number	1,234円	3				!INVALID
+migrate.value.parse_number	1234 円	0				1234
+migrate.value.parse_number	1234 円	1				1234
+migrate.value.parse_number	1234 円	2				1234
+migrate.value.parse_number	1234 円	3				!INVALID
+migrate.value.parse_number	¥1,234円	0				1234
+migrate.value.parse_number	¥1,234円	1				1234
+migrate.value.parse_number	¥1,234円	2				1234
+migrate.value.parse_number	¥1,234円	3				!INVALID
+migrate.value.parse_number	△¥1,234	0				-1234
+migrate.value.parse_number	△¥1,234	1				-1234
+migrate.value.parse_number	△¥1,234	2				-1234
+migrate.value.parse_number	△¥1,234	3				!INVALID
+migrate.value.parse_number	1,234.56円	0				1234.56
+migrate.value.parse_number	1,234.56円	1				!INVALID
+migrate.value.parse_number	1,234.56円	2				1234.56
+migrate.value.parse_number	1,234.56円	3				!INVALID
+migrate.value.parse_number		0				!PARSE
+migrate.value.parse_number		1				!PARSE
+migrate.value.parse_number		2				!PARSE
+migrate.value.parse_number		3				!INVALID
+migrate.value.parse_number	 	0				!PARSE
+migrate.value.parse_number	 	1				!PARSE
+migrate.value.parse_number	 	2				!PARSE
+migrate.value.parse_number	 	3				!INVALID
+migrate.value.parse_number	abc	0				!PARSE
+migrate.value.parse_number	abc	1				!PARSE
+migrate.value.parse_number	abc	2				!PARSE
+migrate.value.parse_number	abc	3				!INVALID
+migrate.value.parse_number	1a	0				!PARSE
+migrate.value.parse_number	1a	1				!PARSE
+migrate.value.parse_number	1a	2				!PARSE
+migrate.value.parse_number	1a	3				!INVALID
+migrate.value.parse_number	a1	0				!PARSE
+migrate.value.parse_number	a1	1				!PARSE
+migrate.value.parse_number	a1	2				!PARSE
+migrate.value.parse_number	a1	3				!INVALID
+migrate.value.parse_number	1 2	0				!PARSE
+migrate.value.parse_number	1 2	1				!PARSE
+migrate.value.parse_number	1 2	2				!PARSE
+migrate.value.parse_number	1 2	3				!INVALID
+migrate.value.parse_number	1_000	0				!PARSE
+migrate.value.parse_number	1_000	1				!PARSE
+migrate.value.parse_number	1_000	2				!PARSE
+migrate.value.parse_number	1_000	3				!INVALID
+migrate.value.parse_number	1e3	0				!PARSE
+migrate.value.parse_number	1e3	1				!PARSE
+migrate.value.parse_number	1e3	2				!PARSE
+migrate.value.parse_number	1e3	3				!INVALID
+migrate.value.parse_number	0x10	0				!PARSE
+migrate.value.parse_number	0x10	1				!PARSE
+migrate.value.parse_number	0x10	2				!PARSE
+migrate.value.parse_number	0x10	3				!INVALID
+migrate.value.parse_number	1.2.3	0				!PARSE
+migrate.value.parse_number	1.2.3	1				!PARSE
+migrate.value.parse_number	1.2.3	2				!PARSE
+migrate.value.parse_number	1.2.3	3				!INVALID
+migrate.value.parse_number	--5	0				!PARSE
+migrate.value.parse_number	--5	1				!PARSE
+migrate.value.parse_number	--5	2				!PARSE
+migrate.value.parse_number	--5	3				!INVALID
+migrate.value.parse_number	+-5	0				!PARSE
+migrate.value.parse_number	+-5	1				!PARSE
+migrate.value.parse_number	+-5	2				!PARSE
+migrate.value.parse_number	+-5	3				!INVALID
+migrate.value.parse_number	5+	0				!PARSE
+migrate.value.parse_number	5+	1				!PARSE
+migrate.value.parse_number	5+	2				!PARSE
+migrate.value.parse_number	5+	3				!INVALID
+migrate.value.parse_number	¥	0				!PARSE
+migrate.value.parse_number	¥	1				!PARSE
+migrate.value.parse_number	¥	2				!PARSE
+migrate.value.parse_number	¥	3				!INVALID
+migrate.value.parse_number	円	0				!PARSE
+migrate.value.parse_number	円	1				!PARSE
+migrate.value.parse_number	円	2				!PARSE
+migrate.value.parse_number	円	3				!INVALID
+migrate.value.parse_number	-	0				!PARSE
+migrate.value.parse_number	-	1				!PARSE
+migrate.value.parse_number	-	2				!PARSE
+migrate.value.parse_number	-	3				!INVALID
+migrate.value.parse_number	()	0				!PARSE
+migrate.value.parse_number	()	1				!PARSE
+migrate.value.parse_number	()	2				!PARSE
+migrate.value.parse_number	()	3				!INVALID
+migrate.value.parse_number	(	0				!PARSE
+migrate.value.parse_number	(	1				!PARSE
+migrate.value.parse_number	(	2				!PARSE
+migrate.value.parse_number	(	3				!INVALID
+migrate.value.parse_number	1,234,5	0				!PARSE
+migrate.value.parse_number	1,234,5	1				!PARSE
+migrate.value.parse_number	1,234,5	2				!PARSE
+migrate.value.parse_number	1,234,5	3				!INVALID
+migrate.value.parse_number	99999999999999999999999999999999999999	0				99999999999999999999999999999999999999
+migrate.value.parse_number	99999999999999999999999999999999999999	1				99999999999999999999999999999999999999
+migrate.value.parse_number	99999999999999999999999999999999999999	2				99999999999999999999999999999999999999
+migrate.value.parse_number	99999999999999999999999999999999999999	3				!INVALID
+migrate.value.parse_number	999999999999999999999999999999999999999	0				!RANGE
+migrate.value.parse_number	999999999999999999999999999999999999999	1				!RANGE
+migrate.value.parse_number	999999999999999999999999999999999999999	2				!RANGE
+migrate.value.parse_number	999999999999999999999999999999999999999	3				!INVALID
+migrate.value.parse_number	0.99999999999999999999999999999999999999	0				0.99999999999999999999999999999999999999
+migrate.value.parse_number	0.99999999999999999999999999999999999999	1				!INVALID
+migrate.value.parse_number	0.99999999999999999999999999999999999999	2				0.99999999999999999999999999999999999999
+migrate.value.parse_number	0.99999999999999999999999999999999999999	3				!INVALID
+migrate.value.parse_number	0.999999999999999999999999999999999999999	0				!RANGE
+migrate.value.parse_number	0.999999999999999999999999999999999999999	1				!INVALID
+migrate.value.parse_number	0.999999999999999999999999999999999999999	2				!RANGE
+migrate.value.parse_number	0.999999999999999999999999999999999999999	3				!INVALID
+migrate.value.parse_number	12345678901234567890.123456789012345678	0				12345678901234567890.123456789012345678
+migrate.value.parse_number	12345678901234567890.123456789012345678	1				!INVALID
+migrate.value.parse_number	12345678901234567890.123456789012345678	2				12345678901234567890.123456789012345678
+migrate.value.parse_number	12345678901234567890.123456789012345678	3				!INVALID
+migrate.value.parse_number	12345678901234567890.1234567890123456789	0				!RANGE
+migrate.value.parse_number	12345678901234567890.1234567890123456789	1				!INVALID
+migrate.value.parse_number	12345678901234567890.1234567890123456789	2				!RANGE
+migrate.value.parse_number	12345678901234567890.1234567890123456789	3				!INVALID
+migrate.value.parse_number	000000000000000000000000000000000000000001	0				1
+migrate.value.parse_number	000000000000000000000000000000000000000001	1				1
+migrate.value.parse_number	000000000000000000000000000000000000000001	2				1
+migrate.value.parse_number	000000000000000000000000000000000000000001	3				!INVALID
+migrate.value.parse_number	 12 	0				12
+migrate.value.parse_number	 12 	1				12
+migrate.value.parse_number	 12 	2				12
+migrate.value.parse_number	 12 	3				!INVALID
+migrate.value.parse_number	　12　	0				12
+migrate.value.parse_number	　12　	1				12
+migrate.value.parse_number	　12　	2				12
+migrate.value.parse_number	　12　	3				!INVALID
+migrate.value.parse_number	1.50	0				1.50
+migrate.value.parse_number	1.50	1				!INVALID
+migrate.value.parse_number	1.50	2				1.5
+migrate.value.parse_number	1.50	3				!INVALID
+migrate.value.parse_number	1.500	0				1.500
+migrate.value.parse_number	1.500	1				!INVALID
+migrate.value.parse_number	1.500	2				1.5
+migrate.value.parse_number	1.500	3				!INVALID
+migrate.value.parse_number	100	0				100
+migrate.value.parse_number	100	1				100
+migrate.value.parse_number	100	2				100
+migrate.value.parse_number	100	3				!INVALID
+migrate.value.parse_number	1,000.00	0				1000.00
+migrate.value.parse_number	1,000.00	1				1000
+migrate.value.parse_number	1,000.00	2				1000
+migrate.value.parse_number	1,000.00	3				!INVALID
+migrate.value.parse_number	-1,000.50	0				-1000.50
+migrate.value.parse_number	-1,000.50	1				!INVALID
+migrate.value.parse_number	-1,000.50	2				-1000.5
+migrate.value.parse_number	-1,000.50	3				!INVALID
+migrate.value.parse_number	12.0	-1				!INVALID
+migrate.value.parse_number	12.00	-1				!INVALID
+migrate.value.parse_number	12.01	-1				!INVALID
+migrate.value.parse_number	-3.0	-1				!INVALID
+migrate.value.parse_number	-3.10	-1				!INVALID
+migrate.value.parse_number	0.0	-1				!INVALID
+migrate.value.parse_number	1,000.00	-1				!INVALID
+migrate.value.parse_number	5.	-1				!INVALID
+migrate.value.parse_number	5.5	-1				!INVALID
+migrate.value.set_scale	0	0	0			0
+migrate.value.set_scale	0	0	1			0
+migrate.value.set_scale	0	0	2			0
+migrate.value.set_scale	0	0	3			0
+migrate.value.set_scale	0	1	0			0.0
+migrate.value.set_scale	0	1	1			0.0
+migrate.value.set_scale	0	1	2			0.0
+migrate.value.set_scale	0	1	3			0.0
+migrate.value.set_scale	0	2	0			0.00
+migrate.value.set_scale	0	2	1			0.00
+migrate.value.set_scale	0	2	2			0.00
+migrate.value.set_scale	0	2	3			0.00
+migrate.value.set_scale	1	0	0			1
+migrate.value.set_scale	1	0	1			1
+migrate.value.set_scale	1	0	2			1
+migrate.value.set_scale	1	0	3			1
+migrate.value.set_scale	1	1	0			1.0
+migrate.value.set_scale	1	1	1			1.0
+migrate.value.set_scale	1	1	2			1.0
+migrate.value.set_scale	1	1	3			1.0
+migrate.value.set_scale	1	2	0			1.00
+migrate.value.set_scale	1	2	1			1.00
+migrate.value.set_scale	1	2	2			1.00
+migrate.value.set_scale	1	2	3			1.00
+migrate.value.set_scale	-1	0	0			-1
+migrate.value.set_scale	-1	0	1			-1
+migrate.value.set_scale	-1	0	2			-1
+migrate.value.set_scale	-1	0	3			-1
+migrate.value.set_scale	-1	1	0			-1.0
+migrate.value.set_scale	-1	1	1			-1.0
+migrate.value.set_scale	-1	1	2			-1.0
+migrate.value.set_scale	-1	1	3			-1.0
+migrate.value.set_scale	-1	2	0			-1.00
+migrate.value.set_scale	-1	2	1			-1.00
+migrate.value.set_scale	-1	2	2			-1.00
+migrate.value.set_scale	-1	2	3			-1.00
+migrate.value.set_scale	0.5	0	0			0
+migrate.value.set_scale	0.5	0	1			1
+migrate.value.set_scale	0.5	0	2			1
+migrate.value.set_scale	0.5	0	3			0
+migrate.value.set_scale	0.5	1	0			0.5
+migrate.value.set_scale	0.5	1	1			0.5
+migrate.value.set_scale	0.5	1	2			0.5
+migrate.value.set_scale	0.5	1	3			0.5
+migrate.value.set_scale	0.5	2	0			0.50
+migrate.value.set_scale	0.5	2	1			0.50
+migrate.value.set_scale	0.5	2	2			0.50
+migrate.value.set_scale	0.5	2	3			0.50
+migrate.value.set_scale	-0.5	0	0			0
+migrate.value.set_scale	-0.5	0	1			-1
+migrate.value.set_scale	-0.5	0	2			-1
+migrate.value.set_scale	-0.5	0	3			0
+migrate.value.set_scale	-0.5	1	0			-0.5
+migrate.value.set_scale	-0.5	1	1			-0.5
+migrate.value.set_scale	-0.5	1	2			-0.5
+migrate.value.set_scale	-0.5	1	3			-0.5
+migrate.value.set_scale	-0.5	2	0			-0.50
+migrate.value.set_scale	-0.5	2	1			-0.50
+migrate.value.set_scale	-0.5	2	2			-0.50
+migrate.value.set_scale	-0.5	2	3			-0.50
+migrate.value.set_scale	1.5	0	0			1
+migrate.value.set_scale	1.5	0	1			2
+migrate.value.set_scale	1.5	0	2			2
+migrate.value.set_scale	1.5	0	3			2
+migrate.value.set_scale	1.5	1	0			1.5
+migrate.value.set_scale	1.5	1	1			1.5
+migrate.value.set_scale	1.5	1	2			1.5
+migrate.value.set_scale	1.5	1	3			1.5
+migrate.value.set_scale	1.5	2	0			1.50
+migrate.value.set_scale	1.5	2	1			1.50
+migrate.value.set_scale	1.5	2	2			1.50
+migrate.value.set_scale	1.5	2	3			1.50
+migrate.value.set_scale	-1.5	0	0			-1
+migrate.value.set_scale	-1.5	0	1			-2
+migrate.value.set_scale	-1.5	0	2			-2
+migrate.value.set_scale	-1.5	0	3			-2
+migrate.value.set_scale	-1.5	1	0			-1.5
+migrate.value.set_scale	-1.5	1	1			-1.5
+migrate.value.set_scale	-1.5	1	2			-1.5
+migrate.value.set_scale	-1.5	1	3			-1.5
+migrate.value.set_scale	-1.5	2	0			-1.50
+migrate.value.set_scale	-1.5	2	1			-1.50
+migrate.value.set_scale	-1.5	2	2			-1.50
+migrate.value.set_scale	-1.5	2	3			-1.50
+migrate.value.set_scale	2.5	0	0			2
+migrate.value.set_scale	2.5	0	1			3
+migrate.value.set_scale	2.5	0	2			3
+migrate.value.set_scale	2.5	0	3			2
+migrate.value.set_scale	2.5	1	0			2.5
+migrate.value.set_scale	2.5	1	1			2.5
+migrate.value.set_scale	2.5	1	2			2.5
+migrate.value.set_scale	2.5	1	3			2.5
+migrate.value.set_scale	2.5	2	0			2.50
+migrate.value.set_scale	2.5	2	1			2.50
+migrate.value.set_scale	2.5	2	2			2.50
+migrate.value.set_scale	2.5	2	3			2.50
+migrate.value.set_scale	-2.5	0	0			-2
+migrate.value.set_scale	-2.5	0	1			-3
+migrate.value.set_scale	-2.5	0	2			-3
+migrate.value.set_scale	-2.5	0	3			-2
+migrate.value.set_scale	-2.5	1	0			-2.5
+migrate.value.set_scale	-2.5	1	1			-2.5
+migrate.value.set_scale	-2.5	1	2			-2.5
+migrate.value.set_scale	-2.5	1	3			-2.5
+migrate.value.set_scale	-2.5	2	0			-2.50
+migrate.value.set_scale	-2.5	2	1			-2.50
+migrate.value.set_scale	-2.5	2	2			-2.50
+migrate.value.set_scale	-2.5	2	3			-2.50
+migrate.value.set_scale	0.05	0	0			0
+migrate.value.set_scale	0.05	0	1			0
+migrate.value.set_scale	0.05	0	2			1
+migrate.value.set_scale	0.05	0	3			0
+migrate.value.set_scale	0.05	1	0			0.0
+migrate.value.set_scale	0.05	1	1			0.1
+migrate.value.set_scale	0.05	1	2			0.1
+migrate.value.set_scale	0.05	1	3			0.0
+migrate.value.set_scale	0.05	2	0			0.05
+migrate.value.set_scale	0.05	2	1			0.05
+migrate.value.set_scale	0.05	2	2			0.05
+migrate.value.set_scale	0.05	2	3			0.05
+migrate.value.set_scale	0.15	0	0			0
+migrate.value.set_scale	0.15	0	1			0
+migrate.value.set_scale	0.15	0	2			1
+migrate.value.set_scale	0.15	0	3			0
+migrate.value.set_scale	0.15	1	0			0.1
+migrate.value.set_scale	0.15	1	1			0.2
+migrate.value.set_scale	0.15	1	2			0.2
+migrate.value.set_scale	0.15	1	3			0.2
+migrate.value.set_scale	0.15	2	0			0.15
+migrate.value.set_scale	0.15	2	1			0.15
+migrate.value.set_scale	0.15	2	2			0.15
+migrate.value.set_scale	0.15	2	3			0.15
+migrate.value.set_scale	0.25	0	0			0
+migrate.value.set_scale	0.25	0	1			0
+migrate.value.set_scale	0.25	0	2			1
+migrate.value.set_scale	0.25	0	3			0
+migrate.value.set_scale	0.25	1	0			0.2
+migrate.value.set_scale	0.25	1	1			0.3
+migrate.value.set_scale	0.25	1	2			0.3
+migrate.value.set_scale	0.25	1	3			0.2
+migrate.value.set_scale	0.25	2	0			0.25
+migrate.value.set_scale	0.25	2	1			0.25
+migrate.value.set_scale	0.25	2	2			0.25
+migrate.value.set_scale	0.25	2	3			0.25
+migrate.value.set_scale	0.35	0	0			0
+migrate.value.set_scale	0.35	0	1			0
+migrate.value.set_scale	0.35	0	2			1
+migrate.value.set_scale	0.35	0	3			0
+migrate.value.set_scale	0.35	1	0			0.3
+migrate.value.set_scale	0.35	1	1			0.4
+migrate.value.set_scale	0.35	1	2			0.4
+migrate.value.set_scale	0.35	1	3			0.4
+migrate.value.set_scale	0.35	2	0			0.35
+migrate.value.set_scale	0.35	2	1			0.35
+migrate.value.set_scale	0.35	2	2			0.35
+migrate.value.set_scale	0.35	2	3			0.35
+migrate.value.set_scale	-0.25	0	0			0
+migrate.value.set_scale	-0.25	0	1			0
+migrate.value.set_scale	-0.25	0	2			-1
+migrate.value.set_scale	-0.25	0	3			0
+migrate.value.set_scale	-0.25	1	0			-0.2
+migrate.value.set_scale	-0.25	1	1			-0.3
+migrate.value.set_scale	-0.25	1	2			-0.3
+migrate.value.set_scale	-0.25	1	3			-0.2
+migrate.value.set_scale	-0.25	2	0			-0.25
+migrate.value.set_scale	-0.25	2	1			-0.25
+migrate.value.set_scale	-0.25	2	2			-0.25
+migrate.value.set_scale	-0.25	2	3			-0.25
+migrate.value.set_scale	0.049	0	0			0
+migrate.value.set_scale	0.049	0	1			0
+migrate.value.set_scale	0.049	0	2			1
+migrate.value.set_scale	0.049	0	3			0
+migrate.value.set_scale	0.049	1	0			0.0
+migrate.value.set_scale	0.049	1	1			0.0
+migrate.value.set_scale	0.049	1	2			0.1
+migrate.value.set_scale	0.049	1	3			0.0
+migrate.value.set_scale	0.049	2	0			0.04
+migrate.value.set_scale	0.049	2	1			0.05
+migrate.value.set_scale	0.049	2	2			0.05
+migrate.value.set_scale	0.049	2	3			0.05
+migrate.value.set_scale	0.051	0	0			0
+migrate.value.set_scale	0.051	0	1			0
+migrate.value.set_scale	0.051	0	2			1
+migrate.value.set_scale	0.051	0	3			0
+migrate.value.set_scale	0.051	1	0			0.0
+migrate.value.set_scale	0.051	1	1			0.1
+migrate.value.set_scale	0.051	1	2			0.1
+migrate.value.set_scale	0.051	1	3			0.1
+migrate.value.set_scale	0.051	2	0			0.05
+migrate.value.set_scale	0.051	2	1			0.05
+migrate.value.set_scale	0.051	2	2			0.06
+migrate.value.set_scale	0.051	2	3			0.05
+migrate.value.set_scale	9.995	0	0			9
+migrate.value.set_scale	9.995	0	1			10
+migrate.value.set_scale	9.995	0	2			10
+migrate.value.set_scale	9.995	0	3			10
+migrate.value.set_scale	9.995	1	0			9.9
+migrate.value.set_scale	9.995	1	1			10.0
+migrate.value.set_scale	9.995	1	2			10.0
+migrate.value.set_scale	9.995	1	3			10.0
+migrate.value.set_scale	9.995	2	0			9.99
+migrate.value.set_scale	9.995	2	1			10.00
+migrate.value.set_scale	9.995	2	2			10.00
+migrate.value.set_scale	9.995	2	3			10.00
+migrate.value.set_scale	-9.995	0	0			-9
+migrate.value.set_scale	-9.995	0	1			-10
+migrate.value.set_scale	-9.995	0	2			-10
+migrate.value.set_scale	-9.995	0	3			-10
+migrate.value.set_scale	-9.995	1	0			-9.9
+migrate.value.set_scale	-9.995	1	1			-10.0
+migrate.value.set_scale	-9.995	1	2			-10.0
+migrate.value.set_scale	-9.995	1	3			-10.0
+migrate.value.set_scale	-9.995	2	0			-9.99
+migrate.value.set_scale	-9.995	2	1			-10.00
+migrate.value.set_scale	-9.995	2	2			-10.00
+migrate.value.set_scale	-9.995	2	3			-10.00
+migrate.value.set_scale	99.5	0	0			99
+migrate.value.set_scale	99.5	0	1			100
+migrate.value.set_scale	99.5	0	2			100
+migrate.value.set_scale	99.5	0	3			100
+migrate.value.set_scale	99.5	1	0			99.5
+migrate.value.set_scale	99.5	1	1			99.5
+migrate.value.set_scale	99.5	1	2			99.5
+migrate.value.set_scale	99.5	1	3			99.5
+migrate.value.set_scale	99.5	2	0			99.50
+migrate.value.set_scale	99.5	2	1			99.50
+migrate.value.set_scale	99.5	2	2			99.50
+migrate.value.set_scale	99.5	2	3			99.50
+migrate.value.set_scale	99.4999	0	0			99
+migrate.value.set_scale	99.4999	0	1			99
+migrate.value.set_scale	99.4999	0	2			100
+migrate.value.set_scale	99.4999	0	3			99
+migrate.value.set_scale	99.4999	1	0			99.4
+migrate.value.set_scale	99.4999	1	1			99.5
+migrate.value.set_scale	99.4999	1	2			99.5
+migrate.value.set_scale	99.4999	1	3			99.5
+migrate.value.set_scale	99.4999	2	0			99.49
+migrate.value.set_scale	99.4999	2	1			99.50
+migrate.value.set_scale	99.4999	2	2			99.50
+migrate.value.set_scale	99.4999	2	3			99.50
+migrate.value.set_scale	0.4	0	0			0
+migrate.value.set_scale	0.4	0	1			0
+migrate.value.set_scale	0.4	0	2			1
+migrate.value.set_scale	0.4	0	3			0
+migrate.value.set_scale	0.4	1	0			0.4
+migrate.value.set_scale	0.4	1	1			0.4
+migrate.value.set_scale	0.4	1	2			0.4
+migrate.value.set_scale	0.4	1	3			0.4
+migrate.value.set_scale	0.4	2	0			0.40
+migrate.value.set_scale	0.4	2	1			0.40
+migrate.value.set_scale	0.4	2	2			0.40
+migrate.value.set_scale	0.4	2	3			0.40
+migrate.value.set_scale	0.6	0	0			0
+migrate.value.set_scale	0.6	0	1			1
+migrate.value.set_scale	0.6	0	2			1
+migrate.value.set_scale	0.6	0	3			1
+migrate.value.set_scale	0.6	1	0			0.6
+migrate.value.set_scale	0.6	1	1			0.6
+migrate.value.set_scale	0.6	1	2			0.6
+migrate.value.set_scale	0.6	1	3			0.6
+migrate.value.set_scale	0.6	2	0			0.60
+migrate.value.set_scale	0.6	2	1			0.60
+migrate.value.set_scale	0.6	2	2			0.60
+migrate.value.set_scale	0.6	2	3			0.60
+migrate.value.set_scale	1.25	0	0			1
+migrate.value.set_scale	1.25	0	1			1
+migrate.value.set_scale	1.25	0	2			2
+migrate.value.set_scale	1.25	0	3			1
+migrate.value.set_scale	1.25	1	0			1.2
+migrate.value.set_scale	1.25	1	1			1.3
+migrate.value.set_scale	1.25	1	2			1.3
+migrate.value.set_scale	1.25	1	3			1.2
+migrate.value.set_scale	1.25	2	0			1.25
+migrate.value.set_scale	1.25	2	1			1.25
+migrate.value.set_scale	1.25	2	2			1.25
+migrate.value.set_scale	1.25	2	3			1.25
+migrate.value.set_scale	1.35	0	0			1
+migrate.value.set_scale	1.35	0	1			1
+migrate.value.set_scale	1.35	0	2			2
+migrate.value.set_scale	1.35	0	3			1
+migrate.value.set_scale	1.35	1	0			1.3
+migrate.value.set_scale	1.35	1	1			1.4
+migrate.value.set_scale	1.35	1	2			1.4
+migrate.value.set_scale	1.35	1	3			1.4
+migrate.value.set_scale	1.35	2	0			1.35
+migrate.value.set_scale	1.35	2	1			1.35
+migrate.value.set_scale	1.35	2	2			1.35
+migrate.value.set_scale	1.35	2	3			1.35
+migrate.value.set_scale	1.45	0	0			1
+migrate.value.set_scale	1.45	0	1			1
+migrate.value.set_scale	1.45	0	2			2
+migrate.value.set_scale	1.45	0	3			1
+migrate.value.set_scale	1.45	1	0			1.4
+migrate.value.set_scale	1.45	1	1			1.5
+migrate.value.set_scale	1.45	1	2			1.5
+migrate.value.set_scale	1.45	1	3			1.4
+migrate.value.set_scale	1.45	2	0			1.45
+migrate.value.set_scale	1.45	2	1			1.45
+migrate.value.set_scale	1.45	2	2			1.45
+migrate.value.set_scale	1.45	2	3			1.45
+migrate.value.set_scale	-1.25	0	0			-1
+migrate.value.set_scale	-1.25	0	1			-1
+migrate.value.set_scale	-1.25	0	2			-2
+migrate.value.set_scale	-1.25	0	3			-1
+migrate.value.set_scale	-1.25	1	0			-1.2
+migrate.value.set_scale	-1.25	1	1			-1.3
+migrate.value.set_scale	-1.25	1	2			-1.3
+migrate.value.set_scale	-1.25	1	3			-1.2
+migrate.value.set_scale	-1.25	2	0			-1.25
+migrate.value.set_scale	-1.25	2	1			-1.25
+migrate.value.set_scale	-1.25	2	2			-1.25
+migrate.value.set_scale	-1.25	2	3			-1.25
+migrate.value.set_scale	123.456	0	0			123
+migrate.value.set_scale	123.456	0	1			123
+migrate.value.set_scale	123.456	0	2			124
+migrate.value.set_scale	123.456	0	3			123
+migrate.value.set_scale	123.456	1	0			123.4
+migrate.value.set_scale	123.456	1	1			123.5
+migrate.value.set_scale	123.456	1	2			123.5
+migrate.value.set_scale	123.456	1	3			123.5
+migrate.value.set_scale	123.456	2	0			123.45
+migrate.value.set_scale	123.456	2	1			123.46
+migrate.value.set_scale	123.456	2	2			123.46
+migrate.value.set_scale	123.456	2	3			123.46
+migrate.value.set_scale	-123.456	0	0			-123
+migrate.value.set_scale	-123.456	0	1			-123
+migrate.value.set_scale	-123.456	0	2			-124
+migrate.value.set_scale	-123.456	0	3			-123
+migrate.value.set_scale	-123.456	1	0			-123.4
+migrate.value.set_scale	-123.456	1	1			-123.5
+migrate.value.set_scale	-123.456	1	2			-123.5
+migrate.value.set_scale	-123.456	1	3			-123.5
+migrate.value.set_scale	-123.456	2	0			-123.45
+migrate.value.set_scale	-123.456	2	1			-123.46
+migrate.value.set_scale	-123.456	2	2			-123.46
+migrate.value.set_scale	-123.456	2	3			-123.46
+migrate.value.set_scale	123.455	0	0			123
+migrate.value.set_scale	123.455	0	1			123
+migrate.value.set_scale	123.455	0	2			124
+migrate.value.set_scale	123.455	0	3			123
+migrate.value.set_scale	123.455	1	0			123.4
+migrate.value.set_scale	123.455	1	1			123.5
+migrate.value.set_scale	123.455	1	2			123.5
+migrate.value.set_scale	123.455	1	3			123.5
+migrate.value.set_scale	123.455	2	0			123.45
+migrate.value.set_scale	123.455	2	1			123.46
+migrate.value.set_scale	123.455	2	2			123.46
+migrate.value.set_scale	123.455	2	3			123.46
+migrate.value.set_scale	123.445	0	0			123
+migrate.value.set_scale	123.445	0	1			123
+migrate.value.set_scale	123.445	0	2			124
+migrate.value.set_scale	123.445	0	3			123
+migrate.value.set_scale	123.445	1	0			123.4
+migrate.value.set_scale	123.445	1	1			123.4
+migrate.value.set_scale	123.445	1	2			123.5
+migrate.value.set_scale	123.445	1	3			123.4
+migrate.value.set_scale	123.445	2	0			123.44
+migrate.value.set_scale	123.445	2	1			123.45
+migrate.value.set_scale	123.445	2	2			123.45
+migrate.value.set_scale	123.445	2	3			123.44
+migrate.value.set_scale	0.000001	0	0			0
+migrate.value.set_scale	0.000001	0	1			0
+migrate.value.set_scale	0.000001	0	2			1
+migrate.value.set_scale	0.000001	0	3			0
+migrate.value.set_scale	0.000001	1	0			0.0
+migrate.value.set_scale	0.000001	1	1			0.0
+migrate.value.set_scale	0.000001	1	2			0.1
+migrate.value.set_scale	0.000001	1	3			0.0
+migrate.value.set_scale	0.000001	2	0			0.00
+migrate.value.set_scale	0.000001	2	1			0.00
+migrate.value.set_scale	0.000001	2	2			0.01
+migrate.value.set_scale	0.000001	2	3			0.00
+migrate.value.set_scale	1,234.5	0	0			1234
+migrate.value.set_scale	1,234.5	0	1			1235
+migrate.value.set_scale	1,234.5	0	2			1235
+migrate.value.set_scale	1,234.5	0	3			1234
+migrate.value.set_scale	1,234.5	1	0			1234.5
+migrate.value.set_scale	1,234.5	1	1			1234.5
+migrate.value.set_scale	1,234.5	1	2			1234.5
+migrate.value.set_scale	1,234.5	1	3			1234.5
+migrate.value.set_scale	1,234.5	2	0			1234.50
+migrate.value.set_scale	1,234.5	2	1			1234.50
+migrate.value.set_scale	1,234.5	2	2			1234.50
+migrate.value.set_scale	1,234.5	2	3			1234.50
+migrate.value.set_scale	△12.5	0	0			-12
+migrate.value.set_scale	△12.5	0	1			-13
+migrate.value.set_scale	△12.5	0	2			-13
+migrate.value.set_scale	△12.5	0	3			-12
+migrate.value.set_scale	△12.5	1	0			-12.5
+migrate.value.set_scale	△12.5	1	1			-12.5
+migrate.value.set_scale	△12.5	1	2			-12.5
+migrate.value.set_scale	△12.5	1	3			-12.5
+migrate.value.set_scale	△12.5	2	0			-12.50
+migrate.value.set_scale	△12.5	2	1			-12.50
+migrate.value.set_scale	△12.5	2	2			-12.50
+migrate.value.set_scale	△12.5	2	3			-12.50
+migrate.value.set_scale	¥12.5	0	0			12
+migrate.value.set_scale	¥12.5	0	1			13
+migrate.value.set_scale	¥12.5	0	2			13
+migrate.value.set_scale	¥12.5	0	3			12
+migrate.value.set_scale	¥12.5	1	0			12.5
+migrate.value.set_scale	¥12.5	1	1			12.5
+migrate.value.set_scale	¥12.5	1	2			12.5
+migrate.value.set_scale	¥12.5	1	3			12.5
+migrate.value.set_scale	¥12.5	2	0			12.50
+migrate.value.set_scale	¥12.5	2	1			12.50
+migrate.value.set_scale	¥12.5	2	2			12.50
+migrate.value.set_scale	¥12.5	2	3			12.50
+migrate.value.set_scale	99999999999999999999999999999999999999	0	0			99999999999999999999999999999999999999
+migrate.value.set_scale	99999999999999999999999999999999999999	0	1			99999999999999999999999999999999999999
+migrate.value.set_scale	99999999999999999999999999999999999999	0	2			99999999999999999999999999999999999999
+migrate.value.set_scale	99999999999999999999999999999999999999	0	3			99999999999999999999999999999999999999
+migrate.value.set_scale	99999999999999999999999999999999999999	1	0			!RANGE
+migrate.value.set_scale	99999999999999999999999999999999999999	1	1			!RANGE
+migrate.value.set_scale	99999999999999999999999999999999999999	1	2			!RANGE
+migrate.value.set_scale	99999999999999999999999999999999999999	1	3			!RANGE
+migrate.value.set_scale	99999999999999999999999999999999999999	2	0			!RANGE
+migrate.value.set_scale	99999999999999999999999999999999999999	2	1			!RANGE
+migrate.value.set_scale	99999999999999999999999999999999999999	2	2			!RANGE
+migrate.value.set_scale	99999999999999999999999999999999999999	2	3			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.9	0	0			9999999999999999999999999999999999999
+migrate.value.set_scale	9999999999999999999999999999999999999.9	0	1			10000000000000000000000000000000000000
+migrate.value.set_scale	9999999999999999999999999999999999999.9	0	2			10000000000000000000000000000000000000
+migrate.value.set_scale	9999999999999999999999999999999999999.9	0	3			10000000000000000000000000000000000000
+migrate.value.set_scale	9999999999999999999999999999999999999.9	1	0			9999999999999999999999999999999999999.9
+migrate.value.set_scale	9999999999999999999999999999999999999.9	1	1			9999999999999999999999999999999999999.9
+migrate.value.set_scale	9999999999999999999999999999999999999.9	1	2			9999999999999999999999999999999999999.9
+migrate.value.set_scale	9999999999999999999999999999999999999.9	1	3			9999999999999999999999999999999999999.9
+migrate.value.set_scale	9999999999999999999999999999999999999.9	2	0			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.9	2	1			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.9	2	2			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.9	2	3			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	0	0			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	0	1			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	0	2			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	0	3			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	1	0			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	1	1			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	1	2			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	1	3			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	2	0			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	2	1			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	2	2			!RANGE
+migrate.value.set_scale	9999999999999999999999999999999999999.95	2	3			!RANGE
+migrate.value.set_scale	1.5	-1	1			!INVALID
+migrate.value.set_scale	1.5	18	1			1.500000000000000000
+migrate.value.set_scale	1.5	19	1			!INVALID
+migrate.value.set_scale	1.5	3	1			1.500
+migrate.value.set_scale	1.5	2	4			!INVALID
+migrate.value.set_scale	1.5	2	-1			!INVALID
+migrate.value.set_scale	abc	-1	1			!INVALID
+migrate.value.set_scale	abc	18	1			!PARSE
+migrate.value.set_scale	abc	19	1			!INVALID
+migrate.value.set_scale	abc	3	1			!PARSE
+migrate.value.set_scale	abc	2	4			!INVALID
+migrate.value.set_scale	abc	2	-1			!INVALID
+migrate.value.set_scale		-1	1			!INVALID
+migrate.value.set_scale		18	1			!PARSE
+migrate.value.set_scale		19	1			!INVALID
+migrate.value.set_scale		3	1			!PARSE
+migrate.value.set_scale		2	4			!INVALID
+migrate.value.set_scale		2	-1			!INVALID
+migrate.value.set_scale	1.23456789012345678901	-1	1			!INVALID
+migrate.value.set_scale	1.23456789012345678901	18	1			1.234567890123456789
+migrate.value.set_scale	1.23456789012345678901	19	1			!INVALID
+migrate.value.set_scale	1.23456789012345678901	3	1			1.235
+migrate.value.set_scale	1.23456789012345678901	2	4			!INVALID
+migrate.value.set_scale	1.23456789012345678901	2	-1			!INVALID
+migrate.value.fit_decimal	0	5	2	1		0.00
+migrate.value.fit_decimal	0	3	0	1		0
+migrate.value.fit_decimal	0	2	2	1		0.00
+migrate.value.fit_decimal	0	1	1	1		0.0
+migrate.value.fit_decimal	0	38	0	1		0
+migrate.value.fit_decimal	0	38	38	1		0.00000000000000000000000000000000000000
+migrate.value.fit_decimal	0	10	4	1		0.0000
+migrate.value.fit_decimal	0	5	2	0		0.00
+migrate.value.fit_decimal	0	5	2	2		0.00
+migrate.value.fit_decimal	0.5	5	2	1		0.50
+migrate.value.fit_decimal	0.5	3	0	1		1
+migrate.value.fit_decimal	0.5	2	2	1		0.50
+migrate.value.fit_decimal	0.5	1	1	1		0.5
+migrate.value.fit_decimal	0.5	38	0	1		1
+migrate.value.fit_decimal	0.5	38	38	1		0.50000000000000000000000000000000000000
+migrate.value.fit_decimal	0.5	10	4	1		0.5000
+migrate.value.fit_decimal	0.5	5	2	0		0.50
+migrate.value.fit_decimal	0.5	5	2	2		0.50
+migrate.value.fit_decimal	-0.5	5	2	1		-0.50
+migrate.value.fit_decimal	-0.5	3	0	1		-1
+migrate.value.fit_decimal	-0.5	2	2	1		-0.50
+migrate.value.fit_decimal	-0.5	1	1	1		-0.5
+migrate.value.fit_decimal	-0.5	38	0	1		-1
+migrate.value.fit_decimal	-0.5	38	38	1		-0.50000000000000000000000000000000000000
+migrate.value.fit_decimal	-0.5	10	4	1		-0.5000
+migrate.value.fit_decimal	-0.5	5	2	0		-0.50
+migrate.value.fit_decimal	-0.5	5	2	2		-0.50
+migrate.value.fit_decimal	99.99	5	2	1		99.99
+migrate.value.fit_decimal	99.99	3	0	1		100
+migrate.value.fit_decimal	99.99	2	2	1		!RANGE
+migrate.value.fit_decimal	99.99	1	1	1		!RANGE
+migrate.value.fit_decimal	99.99	38	0	1		100
+migrate.value.fit_decimal	99.99	38	38	1		!RANGE
+migrate.value.fit_decimal	99.99	10	4	1		99.9900
+migrate.value.fit_decimal	99.99	5	2	0		99.99
+migrate.value.fit_decimal	99.99	5	2	2		99.99
+migrate.value.fit_decimal	999.99	5	2	1		999.99
+migrate.value.fit_decimal	999.99	3	0	1		!RANGE
+migrate.value.fit_decimal	999.99	2	2	1		!RANGE
+migrate.value.fit_decimal	999.99	1	1	1		!RANGE
+migrate.value.fit_decimal	999.99	38	0	1		1000
+migrate.value.fit_decimal	999.99	38	38	1		!RANGE
+migrate.value.fit_decimal	999.99	10	4	1		999.9900
+migrate.value.fit_decimal	999.99	5	2	0		999.99
+migrate.value.fit_decimal	999.99	5	2	2		999.99
+migrate.value.fit_decimal	1000	5	2	1		!RANGE
+migrate.value.fit_decimal	1000	3	0	1		!RANGE
+migrate.value.fit_decimal	1000	2	2	1		!RANGE
+migrate.value.fit_decimal	1000	1	1	1		!RANGE
+migrate.value.fit_decimal	1000	38	0	1		1000
+migrate.value.fit_decimal	1000	38	38	1		!RANGE
+migrate.value.fit_decimal	1000	10	4	1		1000.0000
+migrate.value.fit_decimal	1000	5	2	0		!RANGE
+migrate.value.fit_decimal	1000	5	2	2		!RANGE
+migrate.value.fit_decimal	999.994	5	2	1		999.99
+migrate.value.fit_decimal	999.994	3	0	1		!RANGE
+migrate.value.fit_decimal	999.994	2	2	1		!RANGE
+migrate.value.fit_decimal	999.994	1	1	1		!RANGE
+migrate.value.fit_decimal	999.994	38	0	1		1000
+migrate.value.fit_decimal	999.994	38	38	1		!RANGE
+migrate.value.fit_decimal	999.994	10	4	1		999.9940
+migrate.value.fit_decimal	999.994	5	2	0		999.99
+migrate.value.fit_decimal	999.994	5	2	2		!RANGE
+migrate.value.fit_decimal	999.995	5	2	1		!RANGE
+migrate.value.fit_decimal	999.995	3	0	1		!RANGE
+migrate.value.fit_decimal	999.995	2	2	1		!RANGE
+migrate.value.fit_decimal	999.995	1	1	1		!RANGE
+migrate.value.fit_decimal	999.995	38	0	1		1000
+migrate.value.fit_decimal	999.995	38	38	1		!RANGE
+migrate.value.fit_decimal	999.995	10	4	1		999.9950
+migrate.value.fit_decimal	999.995	5	2	0		999.99
+migrate.value.fit_decimal	999.995	5	2	2		!RANGE
+migrate.value.fit_decimal	-999.995	5	2	1		!RANGE
+migrate.value.fit_decimal	-999.995	3	0	1		!RANGE
+migrate.value.fit_decimal	-999.995	2	2	1		!RANGE
+migrate.value.fit_decimal	-999.995	1	1	1		!RANGE
+migrate.value.fit_decimal	-999.995	38	0	1		-1000
+migrate.value.fit_decimal	-999.995	38	38	1		!RANGE
+migrate.value.fit_decimal	-999.995	10	4	1		-999.9950
+migrate.value.fit_decimal	-999.995	5	2	0		-999.99
+migrate.value.fit_decimal	-999.995	5	2	2		!RANGE
+migrate.value.fit_decimal	-999.99	5	2	1		-999.99
+migrate.value.fit_decimal	-999.99	3	0	1		!RANGE
+migrate.value.fit_decimal	-999.99	2	2	1		!RANGE
+migrate.value.fit_decimal	-999.99	1	1	1		!RANGE
+migrate.value.fit_decimal	-999.99	38	0	1		-1000
+migrate.value.fit_decimal	-999.99	38	38	1		!RANGE
+migrate.value.fit_decimal	-999.99	10	4	1		-999.9900
+migrate.value.fit_decimal	-999.99	5	2	0		-999.99
+migrate.value.fit_decimal	-999.99	5	2	2		-999.99
+migrate.value.fit_decimal	-1000	5	2	1		!RANGE
+migrate.value.fit_decimal	-1000	3	0	1		!RANGE
+migrate.value.fit_decimal	-1000	2	2	1		!RANGE
+migrate.value.fit_decimal	-1000	1	1	1		!RANGE
+migrate.value.fit_decimal	-1000	38	0	1		-1000
+migrate.value.fit_decimal	-1000	38	38	1		!RANGE
+migrate.value.fit_decimal	-1000	10	4	1		-1000.0000
+migrate.value.fit_decimal	-1000	5	2	0		!RANGE
+migrate.value.fit_decimal	-1000	5	2	2		!RANGE
+migrate.value.fit_decimal	0.001	5	2	1		0.00
+migrate.value.fit_decimal	0.001	3	0	1		0
+migrate.value.fit_decimal	0.001	2	2	1		0.00
+migrate.value.fit_decimal	0.001	1	1	1		0.0
+migrate.value.fit_decimal	0.001	38	0	1		0
+migrate.value.fit_decimal	0.001	38	38	1		0.00100000000000000000000000000000000000
+migrate.value.fit_decimal	0.001	10	4	1		0.0010
+migrate.value.fit_decimal	0.001	5	2	0		0.00
+migrate.value.fit_decimal	0.001	5	2	2		0.01
+migrate.value.fit_decimal	0.005	5	2	1		0.01
+migrate.value.fit_decimal	0.005	3	0	1		0
+migrate.value.fit_decimal	0.005	2	2	1		0.01
+migrate.value.fit_decimal	0.005	1	1	1		0.0
+migrate.value.fit_decimal	0.005	38	0	1		0
+migrate.value.fit_decimal	0.005	38	38	1		0.00500000000000000000000000000000000000
+migrate.value.fit_decimal	0.005	10	4	1		0.0050
+migrate.value.fit_decimal	0.005	5	2	0		0.00
+migrate.value.fit_decimal	0.005	5	2	2		0.01
+migrate.value.fit_decimal	100	5	2	1		100.00
+migrate.value.fit_decimal	100	3	0	1		100
+migrate.value.fit_decimal	100	2	2	1		!RANGE
+migrate.value.fit_decimal	100	1	1	1		!RANGE
+migrate.value.fit_decimal	100	38	0	1		100
+migrate.value.fit_decimal	100	38	38	1		!RANGE
+migrate.value.fit_decimal	100	10	4	1		100.0000
+migrate.value.fit_decimal	100	5	2	0		100.00
+migrate.value.fit_decimal	100	5	2	2		100.00
+migrate.value.fit_decimal	99.999	5	2	1		100.00
+migrate.value.fit_decimal	99.999	3	0	1		100
+migrate.value.fit_decimal	99.999	2	2	1		!RANGE
+migrate.value.fit_decimal	99.999	1	1	1		!RANGE
+migrate.value.fit_decimal	99.999	38	0	1		100
+migrate.value.fit_decimal	99.999	38	38	1		!RANGE
+migrate.value.fit_decimal	99.999	10	4	1		99.9990
+migrate.value.fit_decimal	99.999	5	2	0		99.99
+migrate.value.fit_decimal	99.999	5	2	2		100.00
+migrate.value.fit_decimal	9999.99	5	2	1		!RANGE
+migrate.value.fit_decimal	9999.99	3	0	1		!RANGE
+migrate.value.fit_decimal	9999.99	2	2	1		!RANGE
+migrate.value.fit_decimal	9999.99	1	1	1		!RANGE
+migrate.value.fit_decimal	9999.99	38	0	1		10000
+migrate.value.fit_decimal	9999.99	38	38	1		!RANGE
+migrate.value.fit_decimal	9999.99	10	4	1		9999.9900
+migrate.value.fit_decimal	9999.99	5	2	0		!RANGE
+migrate.value.fit_decimal	9999.99	5	2	2		!RANGE
+migrate.value.fit_decimal	12	5	2	1		12.00
+migrate.value.fit_decimal	12	3	0	1		12
+migrate.value.fit_decimal	12	2	2	1		!RANGE
+migrate.value.fit_decimal	12	1	1	1		!RANGE
+migrate.value.fit_decimal	12	38	0	1		12
+migrate.value.fit_decimal	12	38	38	1		!RANGE
+migrate.value.fit_decimal	12	10	4	1		12.0000
+migrate.value.fit_decimal	12	5	2	0		12.00
+migrate.value.fit_decimal	12	5	2	2		12.00
+migrate.value.fit_decimal	12.3	5	2	1		12.30
+migrate.value.fit_decimal	12.3	3	0	1		12
+migrate.value.fit_decimal	12.3	2	2	1		!RANGE
+migrate.value.fit_decimal	12.3	1	1	1		!RANGE
+migrate.value.fit_decimal	12.3	38	0	1		12
+migrate.value.fit_decimal	12.3	38	38	1		!RANGE
+migrate.value.fit_decimal	12.3	10	4	1		12.3000
+migrate.value.fit_decimal	12.3	5	2	0		12.30
+migrate.value.fit_decimal	12.3	5	2	2		12.30
+migrate.value.fit_decimal	12.345	5	2	1		12.35
+migrate.value.fit_decimal	12.345	3	0	1		12
+migrate.value.fit_decimal	12.345	2	2	1		!RANGE
+migrate.value.fit_decimal	12.345	1	1	1		!RANGE
+migrate.value.fit_decimal	12.345	38	0	1		12
+migrate.value.fit_decimal	12.345	38	38	1		!RANGE
+migrate.value.fit_decimal	12.345	10	4	1		12.3450
+migrate.value.fit_decimal	12.345	5	2	0		12.34
+migrate.value.fit_decimal	12.345	5	2	2		12.35
+migrate.value.fit_decimal	abc	5	2	1		!PARSE
+migrate.value.fit_decimal	abc	3	0	1		!PARSE
+migrate.value.fit_decimal	abc	2	2	1		!PARSE
+migrate.value.fit_decimal	abc	1	1	1		!PARSE
+migrate.value.fit_decimal	abc	38	0	1		!PARSE
+migrate.value.fit_decimal	abc	38	38	1		!PARSE
+migrate.value.fit_decimal	abc	10	4	1		!PARSE
+migrate.value.fit_decimal	abc	5	2	0		!PARSE
+migrate.value.fit_decimal	abc	5	2	2		!PARSE
+migrate.value.fit_decimal		5	2	1		!PARSE
+migrate.value.fit_decimal		3	0	1		!PARSE
+migrate.value.fit_decimal		2	2	1		!PARSE
+migrate.value.fit_decimal		1	1	1		!PARSE
+migrate.value.fit_decimal		38	0	1		!PARSE
+migrate.value.fit_decimal		38	38	1		!PARSE
+migrate.value.fit_decimal		10	4	1		!PARSE
+migrate.value.fit_decimal		5	2	0		!PARSE
+migrate.value.fit_decimal		5	2	2		!PARSE
+migrate.value.fit_decimal	1,234.56	5	2	1		!RANGE
+migrate.value.fit_decimal	1,234.56	3	0	1		!RANGE
+migrate.value.fit_decimal	1,234.56	2	2	1		!RANGE
+migrate.value.fit_decimal	1,234.56	1	1	1		!RANGE
+migrate.value.fit_decimal	1,234.56	38	0	1		1235
+migrate.value.fit_decimal	1,234.56	38	38	1		!RANGE
+migrate.value.fit_decimal	1,234.56	10	4	1		1234.5600
+migrate.value.fit_decimal	1,234.56	5	2	0		!RANGE
+migrate.value.fit_decimal	1,234.56	5	2	2		!RANGE
+migrate.value.fit_decimal	△99.99	5	2	1		-99.99
+migrate.value.fit_decimal	△99.99	3	0	1		-100
+migrate.value.fit_decimal	△99.99	2	2	1		!RANGE
+migrate.value.fit_decimal	△99.99	1	1	1		!RANGE
+migrate.value.fit_decimal	△99.99	38	0	1		-100
+migrate.value.fit_decimal	△99.99	38	38	1		!RANGE
+migrate.value.fit_decimal	△99.99	10	4	1		-99.9900
+migrate.value.fit_decimal	△99.99	5	2	0		-99.99
+migrate.value.fit_decimal	△99.99	5	2	2		-99.99
+migrate.value.fit_decimal	1	0	0	1		!INVALID
+migrate.value.fit_decimal	1	39	0	1		!INVALID
+migrate.value.fit_decimal	1	5	6	1		!INVALID
+migrate.value.fit_decimal	1	5	-1	1		!INVALID
+migrate.value.fit_decimal	1	2	3	1		!INVALID
+migrate.value.fit_decimal	1	5	2	9		!INVALID
+migrate.value.fit_int	-129	8	true			!RANGE
+migrate.value.fit_int	-128	8	true			-128
+migrate.value.fit_int	-127	8	true			-127
+migrate.value.fit_int	-1	8	true			-1
+migrate.value.fit_int	0	8	true			0
+migrate.value.fit_int	1	8	true			1
+migrate.value.fit_int	126	8	true			126
+migrate.value.fit_int	127	8	true			127
+migrate.value.fit_int	128	8	true			!RANGE
+migrate.value.fit_int	-1	8	false			!RANGE
+migrate.value.fit_int	0	8	false			0
+migrate.value.fit_int	1	8	false			1
+migrate.value.fit_int	254	8	false			254
+migrate.value.fit_int	255	8	false			255
+migrate.value.fit_int	256	8	false			!RANGE
+migrate.value.fit_int	-32769	16	true			!RANGE
+migrate.value.fit_int	-32768	16	true			-32768
+migrate.value.fit_int	-32767	16	true			-32767
+migrate.value.fit_int	-1	16	true			-1
+migrate.value.fit_int	0	16	true			0
+migrate.value.fit_int	1	16	true			1
+migrate.value.fit_int	32766	16	true			32766
+migrate.value.fit_int	32767	16	true			32767
+migrate.value.fit_int	32768	16	true			!RANGE
+migrate.value.fit_int	-1	16	false			!RANGE
+migrate.value.fit_int	0	16	false			0
+migrate.value.fit_int	1	16	false			1
+migrate.value.fit_int	65534	16	false			65534
+migrate.value.fit_int	65535	16	false			65535
+migrate.value.fit_int	65536	16	false			!RANGE
+migrate.value.fit_int	-2147483649	32	true			!RANGE
+migrate.value.fit_int	-2147483648	32	true			-2147483648
+migrate.value.fit_int	-2147483647	32	true			-2147483647
+migrate.value.fit_int	-1	32	true			-1
+migrate.value.fit_int	0	32	true			0
+migrate.value.fit_int	1	32	true			1
+migrate.value.fit_int	2147483646	32	true			2147483646
+migrate.value.fit_int	2147483647	32	true			2147483647
+migrate.value.fit_int	2147483648	32	true			!RANGE
+migrate.value.fit_int	-1	32	false			!RANGE
+migrate.value.fit_int	0	32	false			0
+migrate.value.fit_int	1	32	false			1
+migrate.value.fit_int	4294967294	32	false			4294967294
+migrate.value.fit_int	4294967295	32	false			4294967295
+migrate.value.fit_int	4294967296	32	false			!RANGE
+migrate.value.fit_int	-9223372036854775809	64	true			!RANGE
+migrate.value.fit_int	-9223372036854775808	64	true			-9223372036854775808
+migrate.value.fit_int	-9223372036854775807	64	true			-9223372036854775807
+migrate.value.fit_int	-1	64	true			-1
+migrate.value.fit_int	0	64	true			0
+migrate.value.fit_int	1	64	true			1
+migrate.value.fit_int	9223372036854775806	64	true			9223372036854775806
+migrate.value.fit_int	9223372036854775807	64	true			9223372036854775807
+migrate.value.fit_int	9223372036854775808	64	true			!RANGE
+migrate.value.fit_int	-1	64	false			!RANGE
+migrate.value.fit_int	0	64	false			0
+migrate.value.fit_int	1	64	false			1
+migrate.value.fit_int	18446744073709551614	64	false			18446744073709551614
+migrate.value.fit_int	18446744073709551615	64	false			18446744073709551615
+migrate.value.fit_int	18446744073709551616	64	false			!RANGE
+migrate.value.fit_int	1.0	16	true			1
+migrate.value.fit_int	1.0	16	false			1
+migrate.value.fit_int	1.5	16	true			!INVALID
+migrate.value.fit_int	1.5	16	false			!INVALID
+migrate.value.fit_int	1,000	16	true			1000
+migrate.value.fit_int	1,000	16	false			1000
+migrate.value.fit_int	abc	16	true			!PARSE
+migrate.value.fit_int	abc	16	false			!PARSE
+migrate.value.fit_int		16	true			!PARSE
+migrate.value.fit_int		16	false			!PARSE
+migrate.value.fit_int	△5	16	true			-5
+migrate.value.fit_int	△5	16	false			!RANGE
+migrate.value.fit_int	00012	16	true			12
+migrate.value.fit_int	00012	16	false			12
+migrate.value.fit_int	-0	16	true			0
+migrate.value.fit_int	-0	16	false			0
+migrate.value.fit_int	１２	16	true			12
+migrate.value.fit_int	１２	16	false			12
+migrate.value.fit_int	1	0	true			!INVALID
+migrate.value.fit_int	1	7	true			!INVALID
+migrate.value.fit_int	1	12	true			!INVALID
+migrate.value.fit_int	1	128	true			!INVALID
+migrate.value.parse_number	\t12\n	0				12
+migrate.value.parse_number	\r\n1,234	0				1234
+migrate.value.parse_number	12\t3	0				!PARSE
+migrate.value.set_scale	1	9223372036854775807	1			!PROTOCOL
+migrate.value.parse_number	¥+1,234	0				1234
+migrate.value.parse_number	¥ +5	0				5
+migrate.value.parse_number	(5	0				!PARSE
+migrate.value.parse_number	5)	0				!PARSE
+migrate.value.parse_number	(1,234)	0				-1234
+migrate.value.parse_number	1,2x4	0				!PARSE
+migrate.value.parse_number	1,23a,456	0				!PARSE
+migrate.value.parse_number	1,234,5a6	0				!PARSE
+migrate.value.parse_number	,234	0				!PARSE
+migrate.value.parse_number	1,23	0				!PARSE
+migrate.value.parse_number	12,345,67	0				!PARSE

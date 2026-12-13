@@ -1,0 +1,25 @@
+{
+  "name": "hikarikit-wasm",
+  "version": "1.0.0",
+  "description": "日本の業務でよく使う定番処理（日付・文字・番号・金額・ファイル形式・税金・法律・医療・金融・名寄せ）の WebAssembly 版。Rust 版をビルドした .wasm と、外部依存のない JavaScript の API（ESM・CommonJS・型定義つき）。",
+  "license": "SEE LICENSE IN ../LICENSE.md",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.mjs" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+    },
+    "./hikarikit.wasm": "./dist/hikarikit.wasm",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "sideEffects": false,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "./build.sh --no-test",
+    "test": "./build.sh"
+  }
+}

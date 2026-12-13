@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 全言語共通の正解表（../../../tests/vectors の validate_*.tsv）で、実行役の関数の表を通して全件照合するテスト -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DefineConstants>$(DefineConstants);HAS_VALIDATE</DefineConstants>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../runner/Dispatch.cs;../../runner/Values.cs;../../runner/ListArgs.cs;../Common/WireVectors.cs" />
+    <Compile Include="../../runner/Modules/ValidateFuncs.cs" />
+    <ProjectReference Include="../../src/HikariKit.Validate/HikariKit.Validate.csproj" />
+  </ItemGroup>
+</Project>

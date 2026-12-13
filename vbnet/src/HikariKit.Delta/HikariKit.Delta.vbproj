@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    JP Hikari Kit 差分（VB.NET 版）。C# 版（../../../csharp/src/HikariKit.Delta/）と同じ名前空間・アセンブリ名・公開 API。
+    netstandard2.0 なので .NET Framework 4.6.1 以上・.NET Core・.NET 5〜8 以降のどれからも使える。
+    名前空間は各ファイルに完全な形で書くので RootNamespace は空にしている。
+    ソースを直接取り込む場合も Visual Studio 2017（VB 15.5）で通るよう、その範囲の構文で書いている。
+    整数の計算は C# 版と同じく、あふれの検査をしない（RemoveIntegerChecks）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>15.5</LangVersion>
+    <AssemblyName>HikariKit.Delta</AssemblyName>
+    <RootNamespace></RootNamespace>
+    <Version>1.0.0</Version>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <OptionCompare>Binary</OptionCompare>
+    <RemoveIntegerChecks>true</RemoveIntegerChecks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.vbproj" />
+    <ProjectReference Include="../HikariKit.Migrate/HikariKit.Migrate.vbproj" />
+  </ItemGroup>
+</Project>

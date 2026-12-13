@@ -1,0 +1,411 @@
+# 集計・分析の正解表。分位。quantile は a=値 b=p（0〜1・小数点以下 4 桁まで）c=方法（1〜9）d=桁数 e=端数処理。iqr は a=値 b=方法 c=桁数 d=端数処理。
+# 方法 1〜9 は Hyndman & Fan (1996) の 9 通りの定義（R の quantile() の type 1〜9。7 は Excel の PERCENTILE.INC、6 は PERCENTILE.EXC に当たる）。
+# 1〜10 の p=0.25 は手計算: 方法 1=3, 2=3, 3=2, 4=2.5, 5=3, 6=2.75, 7=3.25, 8=2.9167（2.91666…）, 9=2.9375。
+# tools/gen_analytics_vectors.py で生成。手で編集しない。
+fn	a	b	c	d	e	expected
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	1	4	1	3.0000
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	2	4	1	3.0000
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	3	4	1	2.0000
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	4	4	1	2.5000
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	5	4	1	3.0000
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	6	4	1	2.7500
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	7	4	1	3.2500
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	8	4	1	2.9167
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	9	4	1	2.9375
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.6667	1	3	1	5.000
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.1	1	1	0	2.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	0	1	3	0	2.000
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	1	0	1	9
+stats.basic.quantile	5	0.75	1	1	1	5.0
+stats.basic.quantile	5	0.0001	1	0	2	5
+stats.basic.quantile	5	0	1	0	3	5
+stats.basic.quantile	5	1	1	0	1	5
+stats.basic.quantile	4|1|3|2	0.9	1	0	3	4
+stats.basic.quantile	4|1|3|2	0.5	1	1	3	2.0
+stats.basic.quantile	4|1|3|2	0	1	0	1	1
+stats.basic.quantile	4|1|3|2	1	1	2	0	4.00
+stats.basic.quantile	1|2	0.5	1	1	2	1.0
+stats.basic.quantile	1|2	0.3333	1	3	3	1.000
+stats.basic.quantile	1|2	0	1	1	0	1.0
+stats.basic.quantile	1|2	1	1	1	0	2.0
+stats.basic.quantile	100|1|50|25|75|60|10	0.2	1	3	0	10.000
+stats.basic.quantile	100|1|50|25|75|60|10	0.4	1	2	2	25.00
+stats.basic.quantile	100|1|50|25|75|60|10	0	1	1	2	1.0
+stats.basic.quantile	100|1|50|25|75|60|10	1	1	0	0	100
+stats.basic.quantile	100|1|50|25|75|60|10	0.9999	2	0	0	100
+stats.basic.quantile	100|1|50|25|75|60|10	0.2	2	1	3	10.0
+stats.basic.quantile	100|1|50|25|75|60|10	0	2	2	3	1.00
+stats.basic.quantile	100|1|50|25|75|60|10	1	2	2	2	100.00
+stats.basic.quantile	1|2	0.0001	2	3	2	1.000
+stats.basic.quantile	1|2	0.75	2	1	1	2.0
+stats.basic.quantile	1|2	0	2	0	0	1
+stats.basic.quantile	1|2	1	2	2	0	2.00
+stats.basic.quantile	1.5|2.5|0.5	0.25	2	1	2	0.5
+stats.basic.quantile	1.5|2.5|0.5	0.5	2	2	2	1.50
+stats.basic.quantile	1.5|2.5|0.5	0	2	2	2	0.50
+stats.basic.quantile	1.5|2.5|0.5	1	2	0	1	3
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.75	2	3	1	6.000
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.95	2	3	0	9.000
+stats.basic.quantile	2|4|4|4|5|5|7|9	0	2	1	2	2.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	2	3	2	9.000
+stats.basic.quantile	5	0	2	3	0	5.000
+stats.basic.quantile	5	0.75	2	0	1	5
+stats.basic.quantile	5	0	2	1	0	5.0
+stats.basic.quantile	5	1	2	2	1	5.00
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.9999	3	0	0	9
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.1	3	1	3	2.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	0	3	2	1	2.00
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	3	0	1	9
+stats.basic.quantile	10|20|30|40|50	0.3333	3	0	3	20
+stats.basic.quantile	10|20|30|40|50	0.05	3	3	3	10.000
+stats.basic.quantile	10|20|30|40|50	0	3	1	3	10.0
+stats.basic.quantile	10|20|30|40|50	1	3	0	3	50
+stats.basic.quantile	-5|-1|0|3	0.2	3	0	0	-5
+stats.basic.quantile	-5|-1|0|3	0.75	3	1	2	0.0
+stats.basic.quantile	-5|-1|0|3	0	3	1	2	-5.0
+stats.basic.quantile	-5|-1|0|3	1	3	0	3	3
+stats.basic.quantile	1|2|3	0.6667	3	1	0	2.0
+stats.basic.quantile	1|2|3	0.75	3	0	0	2
+stats.basic.quantile	1|2|3	0	3	3	0	1.000
+stats.basic.quantile	1|2|3	1	3	3	3	3.000
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.4	3	2	1	4.00
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0	3	1	3	1.0
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0	3	1	2	1.0
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	1	3	1	3	10.0
+stats.basic.quantile	100|1|50|25|75|60|10	0.9999	4	2	0	99.98
+stats.basic.quantile	100|1|50|25|75|60|10	0.9	4	3	3	82.500
+stats.basic.quantile	100|1|50|25|75|60|10	0	4	0	2	1
+stats.basic.quantile	100|1|50|25|75|60|10	1	4	3	1	100.000
+stats.basic.quantile	7|7|7|7	0.4	4	2	2	7.00
+stats.basic.quantile	7|7|7|7	0.3333	4	2	3	7.00
+stats.basic.quantile	7|7|7|7	0	4	1	0	7.0
+stats.basic.quantile	7|7|7|7	1	4	0	2	7
+stats.basic.quantile	1.5|2.5|0.5	0.05	4	1	2	0.5
+stats.basic.quantile	1.5|2.5|0.5	0.2	4	1	1	0.5
+stats.basic.quantile	1.5|2.5|0.5	0	4	0	0	0
+stats.basic.quantile	1.5|2.5|0.5	1	4	1	0	2.5
+stats.basic.quantile	1|2	0.2	4	2	1	1.00
+stats.basic.quantile	1|2	0.4	4	0	1	1
+stats.basic.quantile	1|2	0	4	3	0	1.000
+stats.basic.quantile	1|2	1	4	1	2	2.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.5	4	1	3	4.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.1	4	3	3	2.000
+stats.basic.quantile	2|4|4|4|5|5|7|9	0	4	1	1	2.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	4	1	0	9.0
+stats.basic.quantile	1|2	0.75	5	0	2	2
+stats.basic.quantile	1|2	0.6667	5	2	3	1.83
+stats.basic.quantile	1|2	0	5	3	1	1.000
+stats.basic.quantile	1|2	1	5	3	1	2.000
+stats.basic.quantile	1|2|3	0.3333	5	0	2	2
+stats.basic.quantile	1|2|3	0.9	5	3	3	3.000
+stats.basic.quantile	1|2|3	0	5	0	1	1
+stats.basic.quantile	1|2|3	1	5	2	1	3.00
+stats.basic.quantile	7|7|7|7	0.9999	5	1	3	7.0
+stats.basic.quantile	7|7|7|7	0.1	5	1	2	7.0
+stats.basic.quantile	7|7|7|7	0	5	0	3	7
+stats.basic.quantile	7|7|7|7	1	5	0	1	7
+stats.basic.quantile	-5|-1|0|3	0.25	5	2	1	-3.00
+stats.basic.quantile	-5|-1|0|3	0.9999	5	3	2	3.000
+stats.basic.quantile	-5|-1|0|3	0	5	2	3	-5.00
+stats.basic.quantile	-5|-1|0|3	1	5	1	1	3.0
+stats.basic.quantile	5	0.1	5	3	1	5.000
+stats.basic.quantile	5	0	5	0	1	5
+stats.basic.quantile	5	0	5	3	2	5.000
+stats.basic.quantile	5	1	5	1	0	5.0
+stats.basic.quantile	4|1|3|2	0.05	6	3	0	1.000
+stats.basic.quantile	4|1|3|2	0.6667	6	1	0	3.3
+stats.basic.quantile	4|1|3|2	0	6	3	0	1.000
+stats.basic.quantile	4|1|3|2	1	6	3	2	4.000
+stats.basic.quantile	-5|-1|0|3	0	6	1	1	-5.0
+stats.basic.quantile	-5|-1|0|3	0.95	6	3	3	3.000
+stats.basic.quantile	-5|-1|0|3	0	6	3	2	-5.000
+stats.basic.quantile	-5|-1|0|3	1	6	3	2	3.000
+stats.basic.quantile	10|20|30|40|50	0	6	3	0	10.000
+stats.basic.quantile	10|20|30|40|50	0.4	6	1	2	24.0
+stats.basic.quantile	10|20|30|40|50	0	6	1	0	10.0
+stats.basic.quantile	10|20|30|40|50	1	6	1	2	50.0
+stats.basic.quantile	5	0.1	6	2	1	5.00
+stats.basic.quantile	5	0.05	6	1	0	5.0
+stats.basic.quantile	5	0	6	3	2	5.000
+stats.basic.quantile	5	1	6	2	0	5.00
+stats.basic.quantile	100|1|50|25|75|60|10	0.75	6	0	1	75
+stats.basic.quantile	100|1|50|25|75|60|10	0.1	6	1	3	1.0
+stats.basic.quantile	100|1|50|25|75|60|10	0	6	1	1	1.0
+stats.basic.quantile	100|1|50|25|75|60|10	1	6	2	0	100.00
+stats.basic.quantile	5	0.6667	7	3	2	5.000
+stats.basic.quantile	5	0.5	7	1	1	5.0
+stats.basic.quantile	5	0	7	2	1	5.00
+stats.basic.quantile	5	1	7	2	3	5.00
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	7	3	1	5.500
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.25	7	2	3	3.25
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0	7	0	2	1
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	1	7	1	3	10.0
+stats.basic.quantile	1|2	0.05	7	1	0	1.0
+stats.basic.quantile	1|2	0.9999	7	1	0	1.9
+stats.basic.quantile	1|2	0	7	0	0	1
+stats.basic.quantile	1|2	1	7	0	2	2
+stats.basic.quantile	4|1|3|2	0.3333	7	1	2	2.0
+stats.basic.quantile	4|1|3|2	0.95	7	1	2	3.9
+stats.basic.quantile	4|1|3|2	0	7	0	2	1
+stats.basic.quantile	4|1|3|2	1	7	2	0	4.00
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	7	2	1	9.00
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.9	7	3	2	7.600
+stats.basic.quantile	2|4|4|4|5|5|7|9	0	7	0	1	2
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	7	0	1	9
+stats.basic.quantile	4|1|3|2	0.05	8	2	3	1.00
+stats.basic.quantile	4|1|3|2	0.25	8	1	0	1.4
+stats.basic.quantile	4|1|3|2	0	8	3	2	1.000
+stats.basic.quantile	4|1|3|2	1	8	0	1	4
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	8	1	0	9.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.25	8	0	2	4
+stats.basic.quantile	2|4|4|4|5|5|7|9	0	8	0	0	2
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	8	0	1	9
+stats.basic.quantile	5	0	8	3	2	5.000
+stats.basic.quantile	5	0.3333	8	3	3	5.000
+stats.basic.quantile	5	0	8	0	1	5
+stats.basic.quantile	5	1	8	1	0	5.0
+stats.basic.quantile	1.5|2.5|0.5	0.0001	8	0	3	0
+stats.basic.quantile	1.5|2.5|0.5	0.75	8	3	3	2.333
+stats.basic.quantile	1.5|2.5|0.5	0	8	3	3	0.500
+stats.basic.quantile	1.5|2.5|0.5	1	8	1	0	2.5
+stats.basic.quantile	7|7|7|7	0.2	8	1	0	7.0
+stats.basic.quantile	7|7|7|7	0.1	8	0	2	7
+stats.basic.quantile	7|7|7|7	0	8	1	2	7.0
+stats.basic.quantile	7|7|7|7	1	8	0	1	7
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.75	9	0	1	8
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	1	9	0	2	10
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0	9	1	3	1.0
+stats.basic.quantile	1|2	0.4	9	1	0	1.2
+stats.basic.quantile	1|2	0.0001	9	0	1	1
+stats.basic.quantile	1|2	0	9	0	0	1
+stats.basic.quantile	1|2	1	9	1	2	2.0
+stats.basic.quantile	5	0.1	9	2	0	5.00
+stats.basic.quantile	5	0.2	9	0	2	5
+stats.basic.quantile	5	0	9	0	0	5
+stats.basic.quantile	5	1	9	1	1	5.0
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.1	9	3	2	2.400
+stats.basic.quantile	2|4|4|4|5|5|7|9	0.5	9	3	1	4.500
+stats.basic.quantile	2|4|4|4|5|5|7|9	0	9	2	1	2.00
+stats.basic.quantile	2|4|4|4|5|5|7|9	1	9	2	2	9.00
+stats.basic.quantile	10|20|30|40|50	0.4	9	0	2	25
+stats.basic.quantile	10|20|30|40|50	0	9	3	0	10.000
+stats.basic.quantile	10|20|30|40|50	0	9	3	3	10.000
+stats.basic.quantile	10|20|30|40|50	1	9	3	3	50.000
+stats.basic.iqr	5	1	3	1		0.000
+stats.basic.iqr	1|2	1	3	0		1.000
+stats.basic.iqr	1|2|3	1	1	2		2.0
+stats.basic.iqr	4|1|3|2	1	2	3		2.00
+stats.basic.iqr	10|20|30|40|50	1	1	2		20.0
+stats.basic.iqr	2|4|4|4|5|5|7|9	1	1	3		1.0
+stats.basic.iqr	1.5|2.5|0.5	1	1	3		2.0
+stats.basic.iqr	-5|-1|0|3	1	2	0		5.00
+stats.basic.iqr	7|7|7|7	1	2	2		0.00
+stats.basic.iqr	100|1|50|25|75|60|10	1	1	2		65.0
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	1	1	1		5.0
+stats.basic.iqr	63.45|92|-60.602|29|-25.87|-34|71.3|-36.35|25|-71|-79.94|-70.1|-46	1	2	1		89.60
+stats.basic.iqr	-88.61|33|41.12|-7|-73.65|30.3|-86.97|38.19|-73.99|-50	1	2	1		106.99
+stats.basic.iqr	59.9|23.92|-37.7|37|-25.312|61.59|42.96	1	2	1		85.21
+stats.basic.iqr	38.2|-41.393|39.1|53.2|-55.6|-67	1	2	1		94.70
+stats.basic.iqr	5	2	1	3		0.0
+stats.basic.iqr	1|2	2	2	2		1.00
+stats.basic.iqr	1|2|3	2	2	2		2.00
+stats.basic.iqr	4|1|3|2	2	2	3		2.00
+stats.basic.iqr	10|20|30|40|50	2	3	0		20.000
+stats.basic.iqr	2|4|4|4|5|5|7|9	2	3	2		2.000
+stats.basic.iqr	1.5|2.5|0.5	2	1	1		2.0
+stats.basic.iqr	-5|-1|0|3	2	3	3		4.500
+stats.basic.iqr	7|7|7|7	2	3	0		0.000
+stats.basic.iqr	100|1|50|25|75|60|10	2	3	2		65.000
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	2	1	2		5.0
+stats.basic.iqr	26.9|44.21|-86|-4|-93|20.11|11|-8|86|58.039|-60.79|-60	2	2	1		95.95
+stats.basic.iqr	51|16.0|-65.71	2	2	1		116.71
+stats.basic.iqr	-49.84|59.65|45.1|95.29|96.35|50|95.267	2	2	1		50.19
+stats.basic.iqr	17|-10	2	2	1		27.00
+stats.basic.iqr	5	3	3	3		0.000
+stats.basic.iqr	1|2	3	2	3		1.00
+stats.basic.iqr	1|2|3	3	3	3		1.000
+stats.basic.iqr	4|1|3|2	3	2	3		2.00
+stats.basic.iqr	10|20|30|40|50	3	3	3		30.000
+stats.basic.iqr	2|4|4|4|5|5|7|9	3	1	1		1.0
+stats.basic.iqr	1.5|2.5|0.5	3	1	1		1.0
+stats.basic.iqr	-5|-1|0|3	3	3	3		5.000
+stats.basic.iqr	7|7|7|7	3	1	3		0.0
+stats.basic.iqr	100|1|50|25|75|60|10	3	2	0		50.00
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	3	3	3		6.000
+stats.basic.iqr	64.518|-87.0|-32.617|-16.61|13|90|-32.63|39.0	3	2	1		71.63
+stats.basic.iqr	-80.9|-84|-98.398|-49.678|-78.1	3	2	1		20.30
+stats.basic.iqr	-38.29|-80.11|47.256|-88.1|33.37|19.245|67|-99|-11.0|2.3|-35.9|25.1|-6.2	3	2	1		105.21
+stats.basic.iqr	80.1|-98|-77.7|-95.89|14.476|-19.86|18	3	2	1		110.37
+stats.basic.iqr	5	4	1	2		0.0
+stats.basic.iqr	1|2	4	3	1		0.500
+stats.basic.iqr	1|2|3	4	3	0		1.250
+stats.basic.iqr	4|1|3|2	4	2	0		2.00
+stats.basic.iqr	10|20|30|40|50	4	1	1		25.0
+stats.basic.iqr	2|4|4|4|5|5|7|9	4	3	1		1.000
+stats.basic.iqr	1.5|2.5|0.5	4	1	0		1.2
+stats.basic.iqr	-5|-1|0|3	4	1	1		5.0
+stats.basic.iqr	7|7|7|7	4	1	1		0.0
+stats.basic.iqr	100|1|50|25|75|60|10	4	1	1		56.0
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	4	1	1		5.0
+stats.basic.iqr	-99.254|-6.46|92.00|-25|-42|18.0|44.86|94.17|-8|93.645|-28.9|-97	4	2	1		86.86
+stats.basic.iqr	27|-98.65|29|-77.48	4	2	1		125.65
+stats.basic.iqr	15.0|99.8	4	2	1		42.40
+stats.basic.iqr	2.7|43.0|48.04|-55.53|-73.065|-35.16|-91.5|-97.13|65.4|100|-68.4|-42.43|4.20|6.8|-16.54	4	2	1		85.42
+stats.basic.iqr	5	5	3	0		0.000
+stats.basic.iqr	1|2	5	3	1		1.000
+stats.basic.iqr	1|2|3	5	3	3		1.500
+stats.basic.iqr	4|1|3|2	5	1	0		2.0
+stats.basic.iqr	10|20|30|40|50	5	3	3		25.000
+stats.basic.iqr	2|4|4|4|5|5|7|9	5	3	1		2.000
+stats.basic.iqr	1.5|2.5|0.5	5	2	0		1.50
+stats.basic.iqr	-5|-1|0|3	5	1	3		4.5
+stats.basic.iqr	7|7|7|7	5	1	1		0.0
+stats.basic.iqr	100|1|50|25|75|60|10	5	3	2		57.500
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	5	3	1		5.000
+stats.basic.iqr	-15|20.727|15.64|-41.6|-49|7|-14.599|-93.841|59.86|-68|39.592|72.2|92.5	5	2	1		88.11
+stats.basic.iqr	61.1|-92.251|-56|95.49|-41.949|81	5	2	1		137.00
+stats.basic.iqr	-61.0|-26.042|38|60|83.584|34.681|-17.539|-25.678|-20|-14.740|-44.365|25.9|-33.984|23.546|31.002	5	2	1		59.71
+stats.basic.iqr	2.749|-98.2|63.42|6.624|-71.04|88.374	5	2	1		134.46
+stats.basic.iqr	5	6	1	3		0.0
+stats.basic.iqr	1|2	6	2	0		1.00
+stats.basic.iqr	1|2|3	6	3	2		2.000
+stats.basic.iqr	4|1|3|2	6	3	0		2.500
+stats.basic.iqr	10|20|30|40|50	6	1	2		30.0
+stats.basic.iqr	2|4|4|4|5|5|7|9	6	2	0		2.50
+stats.basic.iqr	1.5|2.5|0.5	6	1	0		2.0
+stats.basic.iqr	-5|-1|0|3	6	3	0		6.250
+stats.basic.iqr	7|7|7|7	6	1	0		0.0
+stats.basic.iqr	100|1|50|25|75|60|10	6	1	1		65.0
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	6	3	3		5.500
+stats.basic.iqr	-97.27|48|35|-48|-49|-85	6	2	1		126.32
+stats.basic.iqr	89.86|70.911|-0.5|-37.511|22.51|-18.02|5.6|29.29|53|-4.8|64.1	6	2	1		68.90
+stats.basic.iqr	99.8|-34.40|38.550|74.904|-72.728|4.87|99.106|48|-60.20|82.542	6	2	1		127.53
+stats.basic.iqr	-15|-78|-21.8|-89.19|-2.9|-61|-19|97|10.5|-69.1	6	2	1		71.78
+stats.basic.iqr	5	7	2	0		0.00
+stats.basic.iqr	1|2	7	3	1		0.500
+stats.basic.iqr	1|2|3	7	1	3		1.0
+stats.basic.iqr	4|1|3|2	7	2	1		1.50
+stats.basic.iqr	10|20|30|40|50	7	2	2		20.00
+stats.basic.iqr	2|4|4|4|5|5|7|9	7	2	2		1.50
+stats.basic.iqr	1.5|2.5|0.5	7	1	3		1.0
+stats.basic.iqr	-5|-1|0|3	7	2	3		2.75
+stats.basic.iqr	7|7|7|7	7	2	2		0.00
+stats.basic.iqr	100|1|50|25|75|60|10	7	2	3		50.00
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	7	3	3		4.500
+stats.basic.iqr	51.51|87.3|79.8|-29|-26|-56.8|45	7	2	1		93.16
+stats.basic.iqr	-66.256|25|10.79|-88.15|-14.16|-21.170|90|42	7	2	1		61.69
+stats.basic.iqr	7.92|-72.195|-19|-45.66|64.65|-56.28|75.518|-27.38|-41.71|23.35|58|-11	7	2	1		74.71
+stats.basic.iqr	-52.0|-29.204|6|21.03|-33.0|26.0|95.04|-44|55.452|82.395|-29.319|-19.6|1.788	7	2	1		55.32
+stats.basic.iqr	5	8	3	0		0.000
+stats.basic.iqr	1|2	8	3	0		1.000
+stats.basic.iqr	1|2|3	8	2	0		1.66
+stats.basic.iqr	4|1|3|2	8	2	2		2.17
+stats.basic.iqr	10|20|30|40|50	8	1	2		26.7
+stats.basic.iqr	2|4|4|4|5|5|7|9	8	2	3		2.17
+stats.basic.iqr	1.5|2.5|0.5	8	1	2		1.7
+stats.basic.iqr	-5|-1|0|3	8	1	0		5.0
+stats.basic.iqr	7|7|7|7	8	2	3		0.00
+stats.basic.iqr	100|1|50|25|75|60|10	8	1	0		60.0
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	8	1	0		5.1
+stats.basic.iqr	23.3|68.9|40.52|-85|87.964|81|-32.48|-70|-41|3.50|64.7|-39.2|-58.4	8	2	1		112.90
+stats.basic.iqr	-75.682|-86.2|43.28|43.605|-51.710	8	2	1		122.58
+stats.basic.iqr	40|-31|-14|84.0|90|-79.3|69	8	2	1		109.67
+stats.basic.iqr	-79.314|10.4|-46|-29|-13.67|11.5|-32.41|-81.866|-37.2	8	2	1		51.46
+stats.basic.iqr	5	9	1	3		0.0
+stats.basic.iqr	1|2	9	2	0		1.00
+stats.basic.iqr	1|2|3	9	3	0		1.625
+stats.basic.iqr	4|1|3|2	9	3	0		2.125
+stats.basic.iqr	10|20|30|40|50	9	3	2		26.250
+stats.basic.iqr	2|4|4|4|5|5|7|9	9	3	2		2.125
+stats.basic.iqr	1.5|2.5|0.5	9	1	1		1.6
+stats.basic.iqr	-5|-1|0|3	9	3	3		4.938
+stats.basic.iqr	7|7|7|7	9	1	3		0.0
+stats.basic.iqr	100|1|50|25|75|60|10	9	1	3		59.4
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	9	2	0		5.12
+stats.basic.iqr	17.17|77.998|55.549|20.0|82.913|4|77.81|-13.626|-96|62.358|91|72.485|45.297|-51|-97	9	2	1		87.13
+stats.basic.iqr	83|-38|-34.856|-63|87.61|-22.4|11.315|-76.514|-98.88|42.25|15|88|25.54|88.30	9	2	1		122.85
+stats.basic.iqr	-44.129|52.378	9	2	1		96.51
+stats.basic.iqr	34.0|-94|21.6|18.774	9	2	1		73.24
+stats.basic.quantile	-310.9|894.47|-25.05|484.2|-9.436|-232.61|-411|-100.752|-843|-900.2|-840.862|-741|350|348.69|205.13|522|-981.519|-885.19|-79.5|697.69|-247.3|461|591.249|-900.5|-928.838	0.1	7	0	0	-900
+stats.basic.quantile	-400.9|942|-618.987	0.1	1	2	3	-618.99
+stats.basic.quantile	-644.62|612.94|160.0|-522.374|-794.030|-860.81|965.770|-544.560|-319.97|-643.031|-572|-647.251|398.86|-407|-551.91|574.4|177.82|-971.6|-70.54|601.928|388|-103.30|515|-831.10	0.3333	5	4	1	-561.9711
+stats.basic.quantile	397|-432.75|-989.931|-149.39|-347.688|-629|-780.25|-667.125|709|-681.0|-3.77|-459.3|-42|-170.980|-931|-929|-749.771|-77.1|-795.1|-744.0|274|101.033	0.9	3	1	2	274.0
+stats.basic.quantile	677.0|979|25.4|700|-344|199|984.1|684.447|-467.92|-455.17|495.89|128.1|-264|125|458.43|699|-452.852|185.23|872.397|222|307.307|-94.73|99|-279.9|49.69|588.104	0.5	9	1	3	192.1
+stats.basic.quantile	-786.4|-258	0	7	0	0	-786
+stats.basic.quantile	-242|-554|-151.9|354.85|208.33|-792.9	0.95	7	3	3	318.220
+stats.basic.quantile	355|94.5|-851|-664.1|466.993	1	9	4	1	466.9930
+stats.basic.quantile	-122.611|156|-263.2|172.893|-724.81|-940.624|665.376|888|-71.77|476.6|-350|-763.747|-586|979|-222.5|747.2|-832.208|170.7	0.4	1	4	1	-222.5000
+stats.basic.quantile	897.06|-975.045|-302.69|794.6|268|-931|371|801.98|-623.66|-380.13|-312|-787.00|-253.54|-388.49|862|1.26|646.41|372.628|-732.6|-563.6|734.31|-282|-161.48	0.0001	4	0	3	-975
+stats.basic.quantile	86|-536.215|-975.9|-862|-96.180|736.4|933.4|956.23|-466.1|-933|189.6|262|657.0|787.3|993.7|-106|-692.1|-906|-898	0.75	3	2	0	657.00
+stats.basic.quantile	-543|637.9|-260.5|634|116.726|-528.779|-45.6|-61.133|414|872.1|-616.91|868.77|-859.7|-358.20|528.855	1	2	0	2	873
+stats.basic.quantile	-729.5|891.44|286|150.95|-778|-128.377|-337.88|-429.6|35	0.0001	5	2	0	-778.00
+stats.basic.quantile	385|-264.379|170.285|594.75|972.54|991|780.301|-710.5|-204|612.8|754.86|-208.82|-163.21|124|824.260|-563.4|211|-103.670|179.45|-896|-671.503|-271.0	0.9	9	1	3	883.6
+stats.basic.quantile	293.26|-882.538|-672.52|770.82|746.7|382.2|-742.28|549.12|-28.54|-370.6|137.06|844.910|315.408|103.4|-910.79|381.019|708|25.1|-463|-283.60|409.6|-949.68|204.108|819.8|-237.4	0.2	3	0	3	-673
+stats.basic.quantile	731|-448.57|-526.5|275.2|-29.582|-21.85|-47.53|-267.63	0.9	6	0	0	731
+stats.basic.quantile	193.00|771|810.484|114.2|381.526|-810.7|498.24|-829.63|47.4|-168.276	0.0001	1	2	2	-829.63
+stats.basic.quantile	-732|153.28|-388.9|-394.8|18.82|127.437	1	5	4	2	153.2800
+stats.basic.quantile	41|-668.705|398|-848.0|-741.8|398.350|740|614|398.065|-790.31|-890.190|-969.00|668|-334|-237.33|44.1|-393|-393.841|-376.629|90.63|165.19	0.4	5	2	1	-378.27
+stats.basic.quantile	-331.316|-883.62|-596|229.452|142|-771.23|-865.5|-917.844|896.53|146|674.56|162|788.6|227|484.03|-132.6|-245.101|-676.2|656|-865.97|-862.155|830.4	0.5	5	0	0	4
+stats.basic.quantile	850.532|-890.2|566.00|-162|414.863|258|877.437|-293.679|-157.3|-168.8|-581.159|-357.646|914.789|497.9|-980.52|-596.22|827.46|-299.379|981.9|-812.43	0.25	4	1	1	-581.2
+stats.basic.quantile	-121.396|-996.31|305.7|90.47|-134.885|-505|-798|-561.16|449.13|-593|-25|-913.9|-74.8|159.65|-382.14|-719.2|-400|244.18|743|482.9|-891.59|150.3	0.3333	8	3	3	-517.522
+stats.basic.quantile	16.94|293|-353.56|906.549|139|603.623|-533.00|769.017|-727.8|179|337|114.889|983.94|-93.9|172.2|-186.445|-277.14|-697.4|496.12	0.25	7	4	0	-231.7925
+stats.basic.quantile	-991.30|-682|334.787|811|-310|322.67|-820.715|-580.135|67.4|-816.355|465|329|-230.17|-951.2|20.659|710.6|-124.199|-205|679.5|-605.6|-236.822|19.004|72.379|647.939|-68|427.06|243|-936.2	0.1	6	4	2	-937.7000
+stats.basic.quantile	-988.1|-938.30|-549.20	0.1	2	0	2	-989
+stats.basic.quantile	706.88|48.94|-13.550|955|-109.8|434.18|918|-331.252|364.1|406.78|904|-878.601|516.7|113.01|-398.1	0.75	3	1	2	516.7
+stats.basic.quantile	-347.802|329.572|-923.59|-818.39|-967.72|548.34|854|230.28|940.75|456.3|-788.4|425.5	0.5	6	0	0	279
+stats.basic.quantile	-798|187.6|818.13|837.877|574.2|928|892.69|-96|-895|320.334|331.1|354.22|-629.709|96|-201.918|969.6|-374.22|-65|127.4|-802.957	0.05	5	3	0	-848.978
+stats.basic.quantile	-370.336|-257.02|-55.933|171.1|-946.182|-945.78|613.58|934|-950.613|256.109|950.75|476.55|208.0|-15.2|827.1|-789.07|514|759.1|57.8|977.067|-687.79|382.05|-414|613.5|231.13|560.99|217|-854.0|-404.335	0	9	1	3	-950.6
+stats.basic.quantile	-491.3|-920.4|-55.6|-879.7|-224.6|958.4|-765.994|-189.386|-534.2|-765.51|-886.546|68.964|-821.49|645.46|-59|-952|257.4|748.2|716.8|-90.608|-282.4|-883|32.9|738.12|311.2|506|-129.278	1	9	0	1	958
+stats.basic.quantile	-771.44|-943.10|-662|-293|166.5|-299.75|-256|-833.7|149.89|718.514|-706|962|862.80|-550.34|-392.35|-865.6|336.74|-898|-484|-35.748|182|-926.096|-320|600.05|-48.7|-330.194|465.195	0.05	9	2	2	-930.56
+stats.basic.quantile	789.6|699.61|-409|838.83|687|-449.0|545.859|282|893|-477|-843|652.34|513.22|178|-343	0.5	8	4	0	513.2200
+stats.basic.quantile	-950.000|-231.44|-45.882|225.94|-538.551|-540.75|-828.54|191.35|630.328|-61|-911.54|873.758|854.032|-646.57|57.1|-801.929|233.97|-272.2|520.701|-566.55	0.1	2	1	3	-870.0
+stats.basic.quantile	-442|-637.83|163.64|-155.895|-360.34|431.417|-560.1|669|932.8|886.659|584.19|644.47|-962.93|-90.454|870.2|-179.8|-145	0.95	9	1	0	921.8
+stats.basic.quantile	938.747|-484|-239.37|-482.942|-542|816|634.045|-556|665|547|143.50|979.0|-762.7|410.975|-379|-188.9|553|-664|202.4|352.0|-530.5|-386.72|-320.70|967|140.22|868.1|971.0|404.32	0.2	9	3	1	-483.974
+stats.basic.quantile	-831|920.381|680|953.4|-104.4|-320.7|-698.8|-733.239|347.949|-108|-260.370|917.109|-238.2|-441|296.9|199|612.826|418.7	0.75	6	1	1	629.6
+stats.basic.quantile	-135.79|-493.7|-106.190|755|-748|357|-706.925|-504.1|-999.6|968.4	0.25	1	1	0	-706.9
+stats.basic.quantile	-842.084|-624.44|-651.66|-638.1|-260.25|233|-700.89|603.299|167|-542.72|441|859.1|-939.68|-775.5|47.1|731.10|491	0	2	2	2	-939.68
+stats.basic.quantile	-19.9|-512.584|448.7|-322.046|-21.1|-49.28|946|-531.438|-596|761.6|-653.9|937|-117.594|-576.0|23.7|-428.8|958.417|-291.231|319.3|-283.34	1	6	0	0	958
+stats.basic.quantile	749.91|700.1|-495|653|-477.8|-608|164.2|-127.80|470.763|-785.0|-290.58|-706.349|762.94|-300.678|446.314|-531.41|936.61|25.16	0.9	8	1	1	760.8
+stats.basic.quantile		0.5	7	1	1	!NULL
+stats.basic.iqr		7	1	1		!NULL
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	1.1	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	-0.1	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.12345	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	2	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	a	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10		7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	1/4	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	.5	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5.5	7	1	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	0	1	1	!INVALID
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	0	1	1		!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	10	1	1	!INVALID
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	10	1	1		!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	-1	1	1	!INVALID
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	-1	1	1		!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	a	1	1	!PROTOCOL
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	a	1	1		!PROTOCOL
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5		1	1	!PROTOCOL
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10		1	1		!PROTOCOL
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	7.0	1	1	!PROTOCOL
+stats.basic.iqr	1|2|3|4|5|6|7|8|9|10	7.0	1	1		!PROTOCOL
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	7	10	1	!INVALID
+stats.basic.quantile	1|2|3|4|5|6|7|8|9|10	0.5	7	1	4	!INVALID
+stats.basic.quantile	1|a	0.5	7	1	1	!INVALID
+stats.basic.quantile	1||2	0.5	7	1	1	!INVALID
+stats.basic.quantile	|	0.5	7	1	1	!INVALID
+stats.basic.quantile	 1	0.5	7	1	1	!INVALID
+stats.basic.quantile	1 	0.5	7	1	1	!INVALID
+stats.basic.quantile	1e3	0.5	7	1	1	!INVALID
+stats.basic.quantile	+1	0.5	7	1	1	!INVALID
+stats.basic.quantile	1.	0.5	7	1	1	!INVALID
+stats.basic.quantile	999999999999999|999999999999998	0.5	7	1	1	999999999999998.5
+stats.basic.quantile	999999999999999|999999999999998	0.5	1	1	1	999999999999998.0
+stats.basic.quantile	9999999999999|9999999999998	0.3333	8	2	1	9999999999998.11
+stats.basic.quantile	999999999999999|1|500000000000000|123456789012345|999999999999999|7	0.3333	4	0	1	7
+stats.basic.quantile	999999999999999|1|500000000000000|123456789012345|999999999999999|7	0.3333	5	0	1	61703703148374
+stats.basic.quantile	999999999999999|1|500000000000000|123456789012345|999999999999999|7	0.3333	6	0	1	41123456420017
+stats.basic.quantile	999999999999999|1|500000000000000|123456789012345|999999999999999|7	0.3333	7	0	1	82283949876730
+stats.basic.quantile	999999999999999|1|500000000000000|123456789012345|999999999999999|7	0.3333	8	0	1	54843620905588
+stats.basic.quantile	999999999999999|1|500000000000000|123456789012345|999999999999999|7	0.3333	9	0	1	56558641466284
+stats.basic.iqr	999999999999999|1|500000000000000|123456789012345|999999999999999|7|99	7	0	1		749999999999947

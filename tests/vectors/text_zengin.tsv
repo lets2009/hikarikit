@@ -1,0 +1,73 @@
+# 全銀フォーマット用の半角カナ。ext=1 で ￥ ／ ｢ ｣ も可。bytes は JIS X 0201（Shift_JIS）のバイト列
+# tools/gen_text_vectors.py で生成。手で編集しない。
+input	ext	expected	expected_bytes_hex
+ヤマダ タロウ	0	ﾔﾏﾀﾞ ﾀﾛｳ	D4CFC0DE20C0DBB3
+やまだ　たろう	0	ﾔﾏﾀﾞ ﾀﾛｳ	D4CFC0DE20C0DBB3
+ｷｯﾄﾞ ｼｮｳｼﾞ	0	ｷﾂﾄﾞ ｼﾖｳｼﾞ	B7C2C4DE20BCD6B3BCDE
+キッド　ショウジ	0	ｷﾂﾄﾞ ｼﾖｳｼﾞ	B7C2C4DE20BCD6B3BCDE
+サトウ・ジョン	0	ｻﾄｳ.ｼﾞﾖﾝ	BBC4B32EBCDED6DD
+ヴァイオリン	0	ｳﾞｱｲｵﾘﾝ	B3DEB1B2B5D8DD
+ヂヅ	0	ﾁﾞﾂﾞ	C1DEC2DE
+ヰヱヸヹヮヵヶ	0	ｲｴｲﾞｴﾞﾜｶｹ	B2B4B2DEB4DEDCB6B9
+ａｂｃ　ＸＹＺ　１２３	0	ABC XYZ 123	4142432058595A20313233
+abc-xyz.123	0	ABC-XYZ.123	4142432D58595A2E313233
+（カ）テスト	0	(ｶ)ﾃｽﾄ	28B629C3BDC4
+(ｶ)ﾃｽﾄ	0	(ｶ)ﾃｽﾄ	28B629C3BDC4
+センター	0	ｾﾝﾀ-	BEDDC02D
+ハイフン‐−–—―－	0	ﾊｲﾌﾝ------	CAB2CCDD2D2D2D2D2D2D
+ﾃｽﾄ･ﾃｽﾄ	0	ﾃｽﾄ.ﾃｽﾄ	C3BDC42EC3BDC4
+ヤマダ￥タロウ	0	!INVALID@3	!INVALID@3
+ヤマダ￥タロウ	1	ﾔﾏﾀﾞ\ﾀﾛｳ	D4CFC0DE5CC0DBB3
+「テスト」	0	!INVALID@0	!INVALID@0
+「テスト」	1	｢ﾃｽﾄ｣	A2C3BDC4A3
+Ａ／Ｂ	0	!INVALID@1	!INVALID@1
+A/B\C	1	A/B\C	412F425C43
+ヤマダ¥	1	ﾔﾏﾀﾞ\	D4CFC0DE5C
+山田太郎	0	!INVALID@0	!INVALID@0
+ヤマダ、タロウ	0	!INVALID@3	!INVALID@3
+ヤマダ,タロウ	0	!INVALID@3	!INVALID@3
+テスト&サン	0	!INVALID@3	!INVALID@3
+	0		
+ゝゞ	0	!INVALID@0	!INVALID@0
+ﾊﾟﾋﾟﾌﾟ	0	ﾊﾟﾋﾟﾌﾟ	CADFCBDFCCDF
+パピプペポ	0	ﾊﾟﾋﾟﾌﾟﾍﾟﾎﾟ	CADFCBDFCCDFCDDFCEDF
+0123456789	0	0123456789	30313233343536373839
+０９	0	09	3039
+AZ az	0	AZ AZ	415A20415A
+ＡＺ	0	AZ	415A
+ ヤマダ	0	 ﾔﾏﾀﾞ	20D4CFC0DE
+　ヤマダ　	0	 ﾔﾏﾀﾞ 	20D4CFC0DE20
+ヤマダ　	0	ﾔﾏﾀﾞ 	D4CFC0DE20
+　ヤマダ	0	 ﾔﾏﾀﾞ	20D4CFC0DE
+　	0	 	20
+ 　ヤマダ 　	0	  ﾔﾏﾀﾞ  	2020D4CFC0DE2020
+ヤマダ 　	0	ﾔﾏﾀﾞ  	D4CFC0DE2020
+ 　ヤマダ	0	  ﾔﾏﾀﾞ	2020D4CFC0DE
+ 　	0	  	2020
+　 ヤマダ	0	  ﾔﾏﾀﾞ	2020D4CFC0DE
+  ヤマダ	0	  ﾔﾏﾀﾞ	2020D4CFC0DE
+A	0	A	41
+AB	0	AB	4142
+1	0	1	31
+、	0	!INVALID@0	!INVALID@0
+々	0	!INVALID@0	!INVALID@0
+ヤマダ、	0	!INVALID@3	!INVALID@3
+ヤマダ々	0	!INVALID@3	!INVALID@3
+ヤマダ(	0	ﾔﾏﾀﾞ(	D4CFC0DE28
+ヤマダ(	0	ﾔﾏﾀﾞ(	D4CFC0DE28
+ヤマダ)	0	ﾔﾏﾀﾞ)	D4CFC0DE29
+ヤマダ.	0	ﾔﾏﾀﾞ.	D4CFC0DE2E
+ヤマダ-	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダ‐	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダｰ	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダ‑	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダ–	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダ—	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダ―	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダ−	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+ヤマダー	0	ﾔﾏﾀﾞ-	D4CFC0DE2D
+A/B	1	A/B	412F42
+A/B	0	!INVALID@1	!INVALID@1
+｢A｣	1	｢A｣	A241A3
+｢A｣	0	!INVALID@0	!INVALID@0
+A\B	0	!INVALID@1	!INVALID@1

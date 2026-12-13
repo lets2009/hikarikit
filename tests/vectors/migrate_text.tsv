@@ -1,0 +1,595 @@
+# migrate.value.length（a=文字列 b=単位 0 コードポイント・1 CP932 のバイト数・2 UTF-8 のバイト数）。CP932 で表せない文字は !INVALID。
+# fit_text（a=文字列 b=上限 c=単位 d=0 切る・1 誤りにする）。切るときは文字の途中で切らない。pad（a=文字列 b=幅 c=詰める 1 文字 d=0 左・1 右）。
+# substr（a=文字列 b=開始（1 始まり）c=長さ）。split_part（a=文字列 b=区切り c=何番目（1 始まり）。無ければ空）。
+# tools/gen_migrate_vectors.py で生成（手本は tools/migrate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置 !INVALID@行:規則、値なしは !NULL。
+fn	a	b	c	d	e	expected
+migrate.value.length		0				0
+migrate.value.length		1				0
+migrate.value.length		2				0
+migrate.value.length	abc	0				3
+migrate.value.length	abc	1				3
+migrate.value.length	abc	2				3
+migrate.value.length	ABC123	0				6
+migrate.value.length	ABC123	1				6
+migrate.value.length	ABC123	2				6
+migrate.value.length	あいう	0				3
+migrate.value.length	あいう	1				6
+migrate.value.length	あいう	2				9
+migrate.value.length	ｱｲｳ	0				3
+migrate.value.length	ｱｲｳ	1				3
+migrate.value.length	ｱｲｳ	2				9
+migrate.value.length	ｶﾞｷﾞ	0				4
+migrate.value.length	ｶﾞｷﾞ	1				4
+migrate.value.length	ｶﾞｷﾞ	2				12
+migrate.value.length	アイウ	0				3
+migrate.value.length	アイウ	1				6
+migrate.value.length	アイウ	2				9
+migrate.value.length	漢字	0				2
+migrate.value.length	漢字	1				4
+migrate.value.length	漢字	2				6
+migrate.value.length	髙橋	0				2
+migrate.value.length	髙橋	1				4
+migrate.value.length	髙橋	2				6
+migrate.value.length	﨑	0				1
+migrate.value.length	﨑	1				2
+migrate.value.length	﨑	2				3
+migrate.value.length	①	0				1
+migrate.value.length	①	1				2
+migrate.value.length	①	2				3
+migrate.value.length	㈱	0				1
+migrate.value.length	㈱	1				2
+migrate.value.length	㈱	2				3
+migrate.value.length	～	0				1
+migrate.value.length	～	1				2
+migrate.value.length	～	2				3
+migrate.value.length	〜	0				1
+migrate.value.length	〜	1				!INVALID
+migrate.value.length	〜	2				3
+migrate.value.length	−	0				1
+migrate.value.length	−	1				!INVALID
+migrate.value.length	−	2				3
+migrate.value.length	－	0				1
+migrate.value.length	－	1				2
+migrate.value.length	－	2				3
+migrate.value.length	\	0				1
+migrate.value.length	\	1				1
+migrate.value.length	\	2				1
+migrate.value.length	¥	0				1
+migrate.value.length	¥	1				!INVALID
+migrate.value.length	¥	2				2
+migrate.value.length	€	0				1
+migrate.value.length	€	1				!INVALID
+migrate.value.length	€	2				3
+migrate.value.length	😀	0				1
+migrate.value.length	😀	1				!INVALID
+migrate.value.length	😀	2				4
+migrate.value.length	𠮷	0				1
+migrate.value.length	𠮷	1				!INVALID
+migrate.value.length	𠮷	2				4
+migrate.value.length	a😀b	0				3
+migrate.value.length	a😀b	1				!INVALID
+migrate.value.length	a😀b	2				6
+migrate.value.length	Ａ	0				1
+migrate.value.length	Ａ	1				2
+migrate.value.length	Ａ	2				3
+migrate.value.length	　	0				1
+migrate.value.length	　	1				2
+migrate.value.length	　	2				3
+migrate.value.length	ー	0				1
+migrate.value.length	ー	1				2
+migrate.value.length	ー	2				3
+migrate.value.length	ﾞ	0				1
+migrate.value.length	ﾞ	1				1
+migrate.value.length	ﾞ	2				3
+migrate.value.length	é	0				1
+migrate.value.length	é	1				!INVALID
+migrate.value.length	é	2				2
+migrate.value.length	神の手	0				3
+migrate.value.length	神の手	1				6
+migrate.value.length	神の手	2				9
+migrate.value.length	半角ｶﾅと全角カナ	0				9
+migrate.value.length	半角ｶﾅと全角カナ	1				16
+migrate.value.length	半角ｶﾅと全角カナ	2				27
+migrate.value.length	Ⅳ	0				1
+migrate.value.length	Ⅳ	1				2
+migrate.value.length	Ⅳ	2				3
+migrate.value.length	纊	0				1
+migrate.value.length	纊	1				2
+migrate.value.length	纊	2				3
+migrate.value.length	ａｂｃ	0				3
+migrate.value.length	ａｂｃ	1				6
+migrate.value.length	ａｂｃ	2				9
+migrate.value.length	~	0				1
+migrate.value.length	~	1				1
+migrate.value.length	~	2				1
+migrate.value.length	☃	0				1
+migrate.value.length	☃	1				!INVALID
+migrate.value.length	☃	2				3
+migrate.value.length	①②③	0				3
+migrate.value.length	①②③	1				6
+migrate.value.length	①②③	2				9
+migrate.value.length	a	3				!INVALID
+migrate.value.length	a	-1				!INVALID
+migrate.value.fit_text	abc	1	0	0		a
+migrate.value.fit_text	abc	1	0	1		!RANGE
+migrate.value.fit_text	abc	1	1	0		a
+migrate.value.fit_text	abc	1	1	1		!RANGE
+migrate.value.fit_text	abc	1	2	0		a
+migrate.value.fit_text	abc	1	2	1		!RANGE
+migrate.value.fit_text	abc	2	0	0		ab
+migrate.value.fit_text	abc	2	0	1		!RANGE
+migrate.value.fit_text	abc	2	1	0		ab
+migrate.value.fit_text	abc	2	1	1		!RANGE
+migrate.value.fit_text	abc	2	2	0		ab
+migrate.value.fit_text	abc	2	2	1		!RANGE
+migrate.value.fit_text	abc	3	0	0		abc
+migrate.value.fit_text	abc	3	0	1		abc
+migrate.value.fit_text	abc	3	1	0		abc
+migrate.value.fit_text	abc	3	1	1		abc
+migrate.value.fit_text	abc	3	2	0		abc
+migrate.value.fit_text	abc	3	2	1		abc
+migrate.value.fit_text	abc	4	0	0		abc
+migrate.value.fit_text	abc	4	0	1		abc
+migrate.value.fit_text	abc	4	1	0		abc
+migrate.value.fit_text	abc	4	1	1		abc
+migrate.value.fit_text	abc	4	2	0		abc
+migrate.value.fit_text	abc	4	2	1		abc
+migrate.value.fit_text	abc	5	0	0		abc
+migrate.value.fit_text	abc	5	0	1		abc
+migrate.value.fit_text	abc	5	1	0		abc
+migrate.value.fit_text	abc	5	1	1		abc
+migrate.value.fit_text	abc	5	2	0		abc
+migrate.value.fit_text	abc	5	2	1		abc
+migrate.value.fit_text	abc	6	0	0		abc
+migrate.value.fit_text	abc	6	0	1		abc
+migrate.value.fit_text	abc	6	1	0		abc
+migrate.value.fit_text	abc	6	1	1		abc
+migrate.value.fit_text	abc	6	2	0		abc
+migrate.value.fit_text	abc	6	2	1		abc
+migrate.value.fit_text	abc	10	0	0		abc
+migrate.value.fit_text	abc	10	0	1		abc
+migrate.value.fit_text	abc	10	1	0		abc
+migrate.value.fit_text	abc	10	1	1		abc
+migrate.value.fit_text	abc	10	2	0		abc
+migrate.value.fit_text	abc	10	2	1		abc
+migrate.value.fit_text	あいうえお	1	0	0		あ
+migrate.value.fit_text	あいうえお	1	0	1		!RANGE
+migrate.value.fit_text	あいうえお	1	1	0		
+migrate.value.fit_text	あいうえお	1	1	1		!RANGE
+migrate.value.fit_text	あいうえお	1	2	0		
+migrate.value.fit_text	あいうえお	1	2	1		!RANGE
+migrate.value.fit_text	あいうえお	2	0	0		あい
+migrate.value.fit_text	あいうえお	2	0	1		!RANGE
+migrate.value.fit_text	あいうえお	2	1	0		あ
+migrate.value.fit_text	あいうえお	2	1	1		!RANGE
+migrate.value.fit_text	あいうえお	2	2	0		
+migrate.value.fit_text	あいうえお	2	2	1		!RANGE
+migrate.value.fit_text	あいうえお	3	0	0		あいう
+migrate.value.fit_text	あいうえお	3	0	1		!RANGE
+migrate.value.fit_text	あいうえお	3	1	0		あ
+migrate.value.fit_text	あいうえお	3	1	1		!RANGE
+migrate.value.fit_text	あいうえお	3	2	0		あ
+migrate.value.fit_text	あいうえお	3	2	1		!RANGE
+migrate.value.fit_text	あいうえお	4	0	0		あいうえ
+migrate.value.fit_text	あいうえお	4	0	1		!RANGE
+migrate.value.fit_text	あいうえお	4	1	0		あい
+migrate.value.fit_text	あいうえお	4	1	1		!RANGE
+migrate.value.fit_text	あいうえお	4	2	0		あ
+migrate.value.fit_text	あいうえお	4	2	1		!RANGE
+migrate.value.fit_text	あいうえお	5	0	0		あいうえお
+migrate.value.fit_text	あいうえお	5	0	1		あいうえお
+migrate.value.fit_text	あいうえお	5	1	0		あい
+migrate.value.fit_text	あいうえお	5	1	1		!RANGE
+migrate.value.fit_text	あいうえお	5	2	0		あ
+migrate.value.fit_text	あいうえお	5	2	1		!RANGE
+migrate.value.fit_text	あいうえお	6	0	0		あいうえお
+migrate.value.fit_text	あいうえお	6	0	1		あいうえお
+migrate.value.fit_text	あいうえお	6	1	0		あいう
+migrate.value.fit_text	あいうえお	6	1	1		!RANGE
+migrate.value.fit_text	あいうえお	6	2	0		あい
+migrate.value.fit_text	あいうえお	6	2	1		!RANGE
+migrate.value.fit_text	あいうえお	10	0	0		あいうえお
+migrate.value.fit_text	あいうえお	10	0	1		あいうえお
+migrate.value.fit_text	あいうえお	10	1	0		あいうえお
+migrate.value.fit_text	あいうえお	10	1	1		あいうえお
+migrate.value.fit_text	あいうえお	10	2	0		あいう
+migrate.value.fit_text	あいうえお	10	2	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	1	0	0		ｱ
+migrate.value.fit_text	ｱｲｳｴｵ	1	0	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	1	1	0		ｱ
+migrate.value.fit_text	ｱｲｳｴｵ	1	1	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	1	2	0		
+migrate.value.fit_text	ｱｲｳｴｵ	1	2	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	2	0	0		ｱｲ
+migrate.value.fit_text	ｱｲｳｴｵ	2	0	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	2	1	0		ｱｲ
+migrate.value.fit_text	ｱｲｳｴｵ	2	1	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	2	2	0		
+migrate.value.fit_text	ｱｲｳｴｵ	2	2	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	3	0	0		ｱｲｳ
+migrate.value.fit_text	ｱｲｳｴｵ	3	0	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	3	1	0		ｱｲｳ
+migrate.value.fit_text	ｱｲｳｴｵ	3	1	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	3	2	0		ｱ
+migrate.value.fit_text	ｱｲｳｴｵ	3	2	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	4	0	0		ｱｲｳｴ
+migrate.value.fit_text	ｱｲｳｴｵ	4	0	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	4	1	0		ｱｲｳｴ
+migrate.value.fit_text	ｱｲｳｴｵ	4	1	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	4	2	0		ｱ
+migrate.value.fit_text	ｱｲｳｴｵ	4	2	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	5	0	0		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	5	0	1		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	5	1	0		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	5	1	1		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	5	2	0		ｱ
+migrate.value.fit_text	ｱｲｳｴｵ	5	2	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	6	0	0		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	6	0	1		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	6	1	0		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	6	1	1		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	6	2	0		ｱｲ
+migrate.value.fit_text	ｱｲｳｴｵ	6	2	1		!RANGE
+migrate.value.fit_text	ｱｲｳｴｵ	10	0	0		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	10	0	1		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	10	1	0		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	10	1	1		ｱｲｳｴｵ
+migrate.value.fit_text	ｱｲｳｴｵ	10	2	0		ｱｲｳ
+migrate.value.fit_text	ｱｲｳｴｵ	10	2	1		!RANGE
+migrate.value.fit_text	漢字かな	1	0	0		漢
+migrate.value.fit_text	漢字かな	1	0	1		!RANGE
+migrate.value.fit_text	漢字かな	1	1	0		
+migrate.value.fit_text	漢字かな	1	1	1		!RANGE
+migrate.value.fit_text	漢字かな	1	2	0		
+migrate.value.fit_text	漢字かな	1	2	1		!RANGE
+migrate.value.fit_text	漢字かな	2	0	0		漢字
+migrate.value.fit_text	漢字かな	2	0	1		!RANGE
+migrate.value.fit_text	漢字かな	2	1	0		漢
+migrate.value.fit_text	漢字かな	2	1	1		!RANGE
+migrate.value.fit_text	漢字かな	2	2	0		
+migrate.value.fit_text	漢字かな	2	2	1		!RANGE
+migrate.value.fit_text	漢字かな	3	0	0		漢字か
+migrate.value.fit_text	漢字かな	3	0	1		!RANGE
+migrate.value.fit_text	漢字かな	3	1	0		漢
+migrate.value.fit_text	漢字かな	3	1	1		!RANGE
+migrate.value.fit_text	漢字かな	3	2	0		漢
+migrate.value.fit_text	漢字かな	3	2	1		!RANGE
+migrate.value.fit_text	漢字かな	4	0	0		漢字かな
+migrate.value.fit_text	漢字かな	4	0	1		漢字かな
+migrate.value.fit_text	漢字かな	4	1	0		漢字
+migrate.value.fit_text	漢字かな	4	1	1		!RANGE
+migrate.value.fit_text	漢字かな	4	2	0		漢
+migrate.value.fit_text	漢字かな	4	2	1		!RANGE
+migrate.value.fit_text	漢字かな	5	0	0		漢字かな
+migrate.value.fit_text	漢字かな	5	0	1		漢字かな
+migrate.value.fit_text	漢字かな	5	1	0		漢字
+migrate.value.fit_text	漢字かな	5	1	1		!RANGE
+migrate.value.fit_text	漢字かな	5	2	0		漢
+migrate.value.fit_text	漢字かな	5	2	1		!RANGE
+migrate.value.fit_text	漢字かな	6	0	0		漢字かな
+migrate.value.fit_text	漢字かな	6	0	1		漢字かな
+migrate.value.fit_text	漢字かな	6	1	0		漢字か
+migrate.value.fit_text	漢字かな	6	1	1		!RANGE
+migrate.value.fit_text	漢字かな	6	2	0		漢字
+migrate.value.fit_text	漢字かな	6	2	1		!RANGE
+migrate.value.fit_text	漢字かな	10	0	0		漢字かな
+migrate.value.fit_text	漢字かな	10	0	1		漢字かな
+migrate.value.fit_text	漢字かな	10	1	0		漢字かな
+migrate.value.fit_text	漢字かな	10	1	1		漢字かな
+migrate.value.fit_text	漢字かな	10	2	0		漢字か
+migrate.value.fit_text	漢字かな	10	2	1		!RANGE
+migrate.value.fit_text	a😀b	1	0	0		a
+migrate.value.fit_text	a😀b	1	0	1		!RANGE
+migrate.value.fit_text	a😀b	1	1	0		!INVALID
+migrate.value.fit_text	a😀b	1	1	1		!INVALID
+migrate.value.fit_text	a😀b	1	2	0		a
+migrate.value.fit_text	a😀b	1	2	1		!RANGE
+migrate.value.fit_text	a😀b	2	0	0		a😀
+migrate.value.fit_text	a😀b	2	0	1		!RANGE
+migrate.value.fit_text	a😀b	2	1	0		!INVALID
+migrate.value.fit_text	a😀b	2	1	1		!INVALID
+migrate.value.fit_text	a😀b	2	2	0		a
+migrate.value.fit_text	a😀b	2	2	1		!RANGE
+migrate.value.fit_text	a😀b	3	0	0		a😀b
+migrate.value.fit_text	a😀b	3	0	1		a😀b
+migrate.value.fit_text	a😀b	3	1	0		!INVALID
+migrate.value.fit_text	a😀b	3	1	1		!INVALID
+migrate.value.fit_text	a😀b	3	2	0		a
+migrate.value.fit_text	a😀b	3	2	1		!RANGE
+migrate.value.fit_text	a😀b	4	0	0		a😀b
+migrate.value.fit_text	a😀b	4	0	1		a😀b
+migrate.value.fit_text	a😀b	4	1	0		!INVALID
+migrate.value.fit_text	a😀b	4	1	1		!INVALID
+migrate.value.fit_text	a😀b	4	2	0		a
+migrate.value.fit_text	a😀b	4	2	1		!RANGE
+migrate.value.fit_text	a😀b	5	0	0		a😀b
+migrate.value.fit_text	a😀b	5	0	1		a😀b
+migrate.value.fit_text	a😀b	5	1	0		!INVALID
+migrate.value.fit_text	a😀b	5	1	1		!INVALID
+migrate.value.fit_text	a😀b	5	2	0		a😀
+migrate.value.fit_text	a😀b	5	2	1		!RANGE
+migrate.value.fit_text	a😀b	6	0	0		a😀b
+migrate.value.fit_text	a😀b	6	0	1		a😀b
+migrate.value.fit_text	a😀b	6	1	0		!INVALID
+migrate.value.fit_text	a😀b	6	1	1		!INVALID
+migrate.value.fit_text	a😀b	6	2	0		a😀b
+migrate.value.fit_text	a😀b	6	2	1		a😀b
+migrate.value.fit_text	a😀b	10	0	0		a😀b
+migrate.value.fit_text	a😀b	10	0	1		a😀b
+migrate.value.fit_text	a😀b	10	1	0		!INVALID
+migrate.value.fit_text	a😀b	10	1	1		!INVALID
+migrate.value.fit_text	a😀b	10	2	0		a😀b
+migrate.value.fit_text	a😀b	10	2	1		a😀b
+migrate.value.fit_text	ab𠮷	1	0	0		a
+migrate.value.fit_text	ab𠮷	1	0	1		!RANGE
+migrate.value.fit_text	ab𠮷	1	1	0		!INVALID
+migrate.value.fit_text	ab𠮷	1	1	1		!INVALID
+migrate.value.fit_text	ab𠮷	1	2	0		a
+migrate.value.fit_text	ab𠮷	1	2	1		!RANGE
+migrate.value.fit_text	ab𠮷	2	0	0		ab
+migrate.value.fit_text	ab𠮷	2	0	1		!RANGE
+migrate.value.fit_text	ab𠮷	2	1	0		!INVALID
+migrate.value.fit_text	ab𠮷	2	1	1		!INVALID
+migrate.value.fit_text	ab𠮷	2	2	0		ab
+migrate.value.fit_text	ab𠮷	2	2	1		!RANGE
+migrate.value.fit_text	ab𠮷	3	0	0		ab𠮷
+migrate.value.fit_text	ab𠮷	3	0	1		ab𠮷
+migrate.value.fit_text	ab𠮷	3	1	0		!INVALID
+migrate.value.fit_text	ab𠮷	3	1	1		!INVALID
+migrate.value.fit_text	ab𠮷	3	2	0		ab
+migrate.value.fit_text	ab𠮷	3	2	1		!RANGE
+migrate.value.fit_text	ab𠮷	4	0	0		ab𠮷
+migrate.value.fit_text	ab𠮷	4	0	1		ab𠮷
+migrate.value.fit_text	ab𠮷	4	1	0		!INVALID
+migrate.value.fit_text	ab𠮷	4	1	1		!INVALID
+migrate.value.fit_text	ab𠮷	4	2	0		ab
+migrate.value.fit_text	ab𠮷	4	2	1		!RANGE
+migrate.value.fit_text	ab𠮷	5	0	0		ab𠮷
+migrate.value.fit_text	ab𠮷	5	0	1		ab𠮷
+migrate.value.fit_text	ab𠮷	5	1	0		!INVALID
+migrate.value.fit_text	ab𠮷	5	1	1		!INVALID
+migrate.value.fit_text	ab𠮷	5	2	0		ab
+migrate.value.fit_text	ab𠮷	5	2	1		!RANGE
+migrate.value.fit_text	ab𠮷	6	0	0		ab𠮷
+migrate.value.fit_text	ab𠮷	6	0	1		ab𠮷
+migrate.value.fit_text	ab𠮷	6	1	0		!INVALID
+migrate.value.fit_text	ab𠮷	6	1	1		!INVALID
+migrate.value.fit_text	ab𠮷	6	2	0		ab𠮷
+migrate.value.fit_text	ab𠮷	6	2	1		ab𠮷
+migrate.value.fit_text	ab𠮷	10	0	0		ab𠮷
+migrate.value.fit_text	ab𠮷	10	0	1		ab𠮷
+migrate.value.fit_text	ab𠮷	10	1	0		!INVALID
+migrate.value.fit_text	ab𠮷	10	1	1		!INVALID
+migrate.value.fit_text	ab𠮷	10	2	0		ab𠮷
+migrate.value.fit_text	ab𠮷	10	2	1		ab𠮷
+migrate.value.fit_text	①	1	0	0		①
+migrate.value.fit_text	①	1	0	1		①
+migrate.value.fit_text	①	1	1	0		
+migrate.value.fit_text	①	1	1	1		!RANGE
+migrate.value.fit_text	①	1	2	0		
+migrate.value.fit_text	①	1	2	1		!RANGE
+migrate.value.fit_text	①	2	0	0		①
+migrate.value.fit_text	①	2	0	1		①
+migrate.value.fit_text	①	2	1	0		①
+migrate.value.fit_text	①	2	1	1		①
+migrate.value.fit_text	①	2	2	0		
+migrate.value.fit_text	①	2	2	1		!RANGE
+migrate.value.fit_text	①	3	0	0		①
+migrate.value.fit_text	①	3	0	1		①
+migrate.value.fit_text	①	3	1	0		①
+migrate.value.fit_text	①	3	1	1		①
+migrate.value.fit_text	①	3	2	0		①
+migrate.value.fit_text	①	3	2	1		①
+migrate.value.fit_text	①	4	0	0		①
+migrate.value.fit_text	①	4	0	1		①
+migrate.value.fit_text	①	4	1	0		①
+migrate.value.fit_text	①	4	1	1		①
+migrate.value.fit_text	①	4	2	0		①
+migrate.value.fit_text	①	4	2	1		①
+migrate.value.fit_text	①	5	0	0		①
+migrate.value.fit_text	①	5	0	1		①
+migrate.value.fit_text	①	5	1	0		①
+migrate.value.fit_text	①	5	1	1		①
+migrate.value.fit_text	①	5	2	0		①
+migrate.value.fit_text	①	5	2	1		①
+migrate.value.fit_text	①	6	0	0		①
+migrate.value.fit_text	①	6	0	1		①
+migrate.value.fit_text	①	6	1	0		①
+migrate.value.fit_text	①	6	1	1		①
+migrate.value.fit_text	①	6	2	0		①
+migrate.value.fit_text	①	6	2	1		①
+migrate.value.fit_text	①	10	0	0		①
+migrate.value.fit_text	①	10	0	1		①
+migrate.value.fit_text	①	10	1	0		①
+migrate.value.fit_text	①	10	1	1		①
+migrate.value.fit_text	①	10	2	0		①
+migrate.value.fit_text	①	10	2	1		①
+migrate.value.fit_text		1	0	0		
+migrate.value.fit_text		1	0	1		
+migrate.value.fit_text		1	1	0		
+migrate.value.fit_text		1	1	1		
+migrate.value.fit_text		1	2	0		
+migrate.value.fit_text		1	2	1		
+migrate.value.fit_text		2	0	0		
+migrate.value.fit_text		2	0	1		
+migrate.value.fit_text		2	1	0		
+migrate.value.fit_text		2	1	1		
+migrate.value.fit_text		2	2	0		
+migrate.value.fit_text		2	2	1		
+migrate.value.fit_text		3	0	0		
+migrate.value.fit_text		3	0	1		
+migrate.value.fit_text		3	1	0		
+migrate.value.fit_text		3	1	1		
+migrate.value.fit_text		3	2	0		
+migrate.value.fit_text		3	2	1		
+migrate.value.fit_text		4	0	0		
+migrate.value.fit_text		4	0	1		
+migrate.value.fit_text		4	1	0		
+migrate.value.fit_text		4	1	1		
+migrate.value.fit_text		4	2	0		
+migrate.value.fit_text		4	2	1		
+migrate.value.fit_text		5	0	0		
+migrate.value.fit_text		5	0	1		
+migrate.value.fit_text		5	1	0		
+migrate.value.fit_text		5	1	1		
+migrate.value.fit_text		5	2	0		
+migrate.value.fit_text		5	2	1		
+migrate.value.fit_text		6	0	0		
+migrate.value.fit_text		6	0	1		
+migrate.value.fit_text		6	1	0		
+migrate.value.fit_text		6	1	1		
+migrate.value.fit_text		6	2	0		
+migrate.value.fit_text		6	2	1		
+migrate.value.fit_text		10	0	0		
+migrate.value.fit_text		10	0	1		
+migrate.value.fit_text		10	1	0		
+migrate.value.fit_text		10	1	1		
+migrate.value.fit_text		10	2	0		
+migrate.value.fit_text		10	2	1		
+migrate.value.fit_text	あ	1	0	0		あ
+migrate.value.fit_text	あ	1	0	1		あ
+migrate.value.fit_text	あ	1	1	0		
+migrate.value.fit_text	あ	1	1	1		!RANGE
+migrate.value.fit_text	あ	1	2	0		
+migrate.value.fit_text	あ	1	2	1		!RANGE
+migrate.value.fit_text	あ	2	0	0		あ
+migrate.value.fit_text	あ	2	0	1		あ
+migrate.value.fit_text	あ	2	1	0		あ
+migrate.value.fit_text	あ	2	1	1		あ
+migrate.value.fit_text	あ	2	2	0		
+migrate.value.fit_text	あ	2	2	1		!RANGE
+migrate.value.fit_text	あ	3	0	0		あ
+migrate.value.fit_text	あ	3	0	1		あ
+migrate.value.fit_text	あ	3	1	0		あ
+migrate.value.fit_text	あ	3	1	1		あ
+migrate.value.fit_text	あ	3	2	0		あ
+migrate.value.fit_text	あ	3	2	1		あ
+migrate.value.fit_text	あ	4	0	0		あ
+migrate.value.fit_text	あ	4	0	1		あ
+migrate.value.fit_text	あ	4	1	0		あ
+migrate.value.fit_text	あ	4	1	1		あ
+migrate.value.fit_text	あ	4	2	0		あ
+migrate.value.fit_text	あ	4	2	1		あ
+migrate.value.fit_text	あ	5	0	0		あ
+migrate.value.fit_text	あ	5	0	1		あ
+migrate.value.fit_text	あ	5	1	0		あ
+migrate.value.fit_text	あ	5	1	1		あ
+migrate.value.fit_text	あ	5	2	0		あ
+migrate.value.fit_text	あ	5	2	1		あ
+migrate.value.fit_text	あ	6	0	0		あ
+migrate.value.fit_text	あ	6	0	1		あ
+migrate.value.fit_text	あ	6	1	0		あ
+migrate.value.fit_text	あ	6	1	1		あ
+migrate.value.fit_text	あ	6	2	0		あ
+migrate.value.fit_text	あ	6	2	1		あ
+migrate.value.fit_text	あ	10	0	0		あ
+migrate.value.fit_text	あ	10	0	1		あ
+migrate.value.fit_text	あ	10	1	0		あ
+migrate.value.fit_text	あ	10	1	1		あ
+migrate.value.fit_text	あ	10	2	0		あ
+migrate.value.fit_text	あ	10	2	1		あ
+migrate.value.fit_text	abc	0	0	0		!INVALID
+migrate.value.fit_text	abc	-1	0	0		!INVALID
+migrate.value.fit_text	abc	1000001	0	0		!RANGE
+migrate.value.fit_text	abc	2	3	0		!INVALID
+migrate.value.fit_text	abc	2	0	2		!INVALID
+migrate.value.pad	5	3	0	0		005
+migrate.value.pad	5	3	0	1		500
+migrate.value.pad	12345	3	0	0		12345
+migrate.value.pad		3	*	0		***
+migrate.value.pad	あ	3	　	0		　　あ
+migrate.value.pad	あ	3	　	1		あ　　
+migrate.value.pad	abc	3	 	0		abc
+migrate.value.pad	abc	0	 	0		abc
+migrate.value.pad	a	4	ab	0		!INVALID
+migrate.value.pad	a	4		0		!INVALID
+migrate.value.pad	a	4	0	2		!INVALID
+migrate.value.pad	a	-1	0	0		!INVALID
+migrate.value.pad	a	1000001	0	0		!RANGE
+migrate.value.pad	😀	3	x	0		xx😀
+migrate.value.pad	a	3	😀	1		a😀😀
+migrate.value.substr	abcdef	1	3			abc
+migrate.value.substr	abcdef	3	2			cd
+migrate.value.substr	abcdef	6	5			f
+migrate.value.substr	abcdef	7	1			
+migrate.value.substr	abcdef	1	0			
+migrate.value.substr	abcdef	1	100			abcdef
+migrate.value.substr	あいう😀え	4	2			😀え
+migrate.value.substr		1	1			
+migrate.value.substr	abc	0	1			!INVALID
+migrate.value.substr	abc	-1	1			!INVALID
+migrate.value.substr	abc	1	-1			!INVALID
+migrate.value.substr	abc	1000001	1			!RANGE
+migrate.value.substr	abc	1	1000001			!RANGE
+migrate.value.split_part	a,b,c	,	1			a
+migrate.value.split_part	a,b,c	,	3			c
+migrate.value.split_part	a,b,c	,	4			
+migrate.value.split_part	a,,c	,	2			
+migrate.value.split_part	,a	,	1			
+migrate.value.split_part	a,	,	2			
+migrate.value.split_part	abc	,	1			abc
+migrate.value.split_part		,	1			
+migrate.value.split_part	a--b--c	--	2			b
+migrate.value.split_part	a---b	--	2			-b
+migrate.value.split_part	a,b		1			!INVALID
+migrate.value.split_part	a,b	,	0			!INVALID
+migrate.value.split_part	a,b	,	-1			!INVALID
+migrate.value.split_part	あ、い	、	2			い
+migrate.value.split_part	a,b	,	1000001			!RANGE
+migrate.value.split_part	a|b	|	2			b
+migrate.value.length	a\tb\n	0				4
+migrate.value.length	a\tb\n	1				4
+migrate.value.length	\\t	0				2
+migrate.value.substr	a\tb\nc	2	3			\tb\n
+migrate.value.split_part	a\tb\tc	\t	2			b
+migrate.value.split_part	a\nb	\n	2			b
+migrate.value.pad	5	3	\t	0		\t\t5
+migrate.value.pad	5	3	\\	1		5\\\\
+migrate.value.fit_text	a\tb\nc	3	0	0		a\tb
+migrate.value.substr	abc	2147483648	1			!PROTOCOL
+migrate.value.substr	abc	-2147483649	1			!PROTOCOL
+migrate.value.substr	abc	2147483647	1			!RANGE
+migrate.value.pad	b	3	0	1		b00
+migrate.value.substr	b	7	3			
+migrate.value.split_part	b	あ	2			
+migrate.value.pad	b	0	0	0		b
+migrate.value.substr	b	8	5			
+migrate.value.split_part	b	ab	5			
+migrate.value.pad	a 1	5	*	1		a 1**
+migrate.value.substr	a 1	5	0			
+migrate.value.split_part	a 1	あ	3			
+migrate.value.pad	,,あ,,a1	1	0	0		,,あ,,a1
+migrate.value.substr	,,あ,,a1	1	2			,,
+migrate.value.split_part	,,あ,,a1	,	2			
+migrate.value.pad	ああ aab	8	*	0		**ああ aab
+migrate.value.substr	ああ aab	3	7			 aab
+migrate.value.split_part	ああ aab	ab	3			
+migrate.value.pad		2	0	1		00
+migrate.value.substr		1	0			
+migrate.value.split_part		,	5			
+migrate.value.pad		7	0	0		0000000
+migrate.value.substr		2	1			
+migrate.value.pad	a	4	0	0		000a
+migrate.value.substr	a	6	8			
+migrate.value.split_part	a	あ	4			
+migrate.value.pad	 あ 	1	0	1		 あ 
+migrate.value.substr	 あ 	7	6			
+migrate.value.split_part	 あ 	a	5			
+migrate.value.pad	1baa b	5	0	1		1baa b
+migrate.value.substr	1baa b	2	1			b
+migrate.value.split_part	1baa b	ab	2			
+migrate.value.pad	  	5	あ	0		あああ  
+migrate.value.substr	  	8	0			
+migrate.value.split_part	  	,	4			
+migrate.value.pad	 	0	*	1		 
+migrate.value.substr	 	5	1			
+migrate.value.split_part	 	ab	5			
+migrate.value.pad	ba,1	1	0	0		ba,1
+migrate.value.substr	ba,1	2	8			a,1
+migrate.value.split_part	ba,1	ab	1			ba,1
+migrate.value.pad	 ,b	4	0	1		 ,b0
+migrate.value.substr	 ,b	2	2			,b
+migrate.value.split_part	 ,b	a	4			
+migrate.value.length	￥￠￡	1				6
+migrate.value.length	｡ﾟ	1				2
+migrate.value.length	ﾟa	1				2

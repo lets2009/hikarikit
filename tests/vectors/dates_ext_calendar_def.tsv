@@ -1,0 +1,843 @@
+# 日付の拡充（docs/dates-ext-design.md）の正解表。会社のカレンダー（文字で書いた定義）。定義は `名前=値` を `;` で並べる（base weekly nth yearly holiday dates work）。誤りは場所つき（!INVALID@名前:何番目）
+# normalize は a=定義。is_business_day/closed_reason は a=日付 b=定義
+# 休みの理由は 土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日（上の順で最初に当たるもの）。営業日は !NULL。祝日を使う定義で 1955〜2099 年の外は !RANGE（work に当たる日は除く）
+# tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+dates.calendar.normalize						
+dates.calendar.normalize	 					
+dates.calendar.normalize	;					
+dates.calendar.normalize	base=std					base=std
+dates.calendar.normalize	base = std					base=std
+dates.calendar.normalize	base=none					base=none
+dates.calendar.normalize	base=bank					base=bank
+dates.calendar.normalize	base=gov					base=gov
+dates.calendar.normalize	holiday=jp					holiday=jp
+dates.calendar.normalize	holiday=none					holiday=none
+dates.calendar.normalize	weekly=sat,sun					weekly=sat,sun
+dates.calendar.normalize	weekly=sun,sat					weekly=sat,sun
+dates.calendar.normalize	weekly=sat,sat,sun					weekly=sat,sun
+dates.calendar.normalize	weekly=mon,tue,wed,thu,fri,sat,sun					weekly=mon,tue,wed,thu,fri,sat,sun
+dates.calendar.normalize	nth=2sat,4sat					nth=2sat,4sat
+dates.calendar.normalize	nth=4sat,2sat					nth=2sat,4sat
+dates.calendar.normalize	nth=-1fri,1mon					nth=1mon,-1fri
+dates.calendar.normalize	nth=5mon,-5mon,-1mon					nth=-5mon,-1mon,5mon
+dates.calendar.normalize	yearly=12-29..01-03,08-13..08-16					yearly=08-13..08-16,12-29..01-03
+dates.calendar.normalize	yearly=08-13..08-16,12-29..01-03					yearly=08-13..08-16,12-29..01-03
+dates.calendar.normalize	yearly=01-01,01-01					yearly=01-01
+dates.calendar.normalize	yearly=05-03..05-03					yearly=05-03
+dates.calendar.normalize	yearly=02-29					yearly=02-29
+dates.calendar.normalize	yearly=02-29..03-01					yearly=02-29..03-01
+dates.calendar.normalize	yearly=12-31..01-01					yearly=12-31..01-01
+dates.calendar.normalize	dates=2026-11-20,2026-12-24..2026-12-25					dates=2026-11-20,2026-12-24..2026-12-25
+dates.calendar.normalize	dates=2026-12-25,2026-11-20					dates=2026-11-20,2026-12-25
+dates.calendar.normalize	dates=2026-11-20,2026-11-20					dates=2026-11-20
+dates.calendar.normalize	dates=2026-12-24..2026-12-24					dates=2026-12-24
+dates.calendar.normalize	work=2026-11-07					work=2026-11-07
+dates.calendar.normalize	work=2026-11-08,2026-11-07					work=2026-11-07,2026-11-08
+dates.calendar.normalize	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07					base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07
+dates.calendar.normalize	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30					base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30
+dates.calendar.normalize	work=2026-11-07;base=std;dates=2026-11-20					base=std;dates=2026-11-20;work=2026-11-07
+dates.calendar.normalize	weekly=sat;base=std					base=std;weekly=sat
+dates.calendar.normalize	weekly=;base=std					base=std
+dates.calendar.normalize	dates=;work=;nth=;yearly=;weekly=					
+dates.calendar.normalize	 base = std ; weekly = wed 					base=std;weekly=wed
+dates.calendar.normalize	base=std;					base=std
+dates.calendar.normalize	;base=std;;weekly=sun;					base=std;weekly=sun
+dates.calendar.normalize	base=std;weekly=wed					base=std;weekly=wed
+dates.calendar.normalize	holiday=jp;base=none;weekly=sun					base=none;weekly=sun;holiday=jp
+dates.calendar.normalize	dates=0001-01-01,9999-12-31					dates=0001-01-01,9999-12-31
+dates.calendar.normalize	dates=0001-01-01..9999-12-31					dates=0001-01-01..9999-12-31
+dates.calendar.normalize	dates=2026-02-28..2026-03-01					dates=2026-02-28..2026-03-01
+dates.calendar.normalize	base=std　;　weekly=wed					base=std;weekly=wed
+dates.calendar.normalize	weekly=sat,sun,					!INVALID@weekly:3
+dates.calendar.normalize	yearly=,					!INVALID@yearly:1
+dates.calendar.normalize	nth=2sat,,4sat					!INVALID@nth:2
+dates.calendar.normalize	foo=1					!INVALID@foo
+dates.calendar.normalize	Base=std					!INVALID@Base
+dates.calendar.normalize	base=STD					!INVALID@base
+dates.calendar.normalize	base=holiday					!INVALID@base
+dates.calendar.normalize	base=					!INVALID@base
+dates.calendar.normalize	base					!INVALID@base
+dates.calendar.normalize	holiday=					!INVALID@holiday
+dates.calendar.normalize	holiday=yes					!INVALID@holiday
+dates.calendar.normalize	holiday=JP					!INVALID@holiday
+dates.calendar.normalize	weekly=funday					!INVALID@weekly:1
+dates.calendar.normalize	weekly=sat,xyz					!INVALID@weekly:2
+dates.calendar.normalize	weekly=Sat					!INVALID@weekly:1
+dates.calendar.normalize	weekly=sat,,sun					!INVALID@weekly:2
+dates.calendar.normalize	weekly=sat;weekly=sun					!INVALID@weekly
+dates.calendar.normalize	base=std;base=bank					!INVALID@base
+dates.calendar.normalize	nth=0sat					!INVALID@nth:1
+dates.calendar.normalize	nth=6sat					!INVALID@nth:1
+dates.calendar.normalize	nth=-6sat					!INVALID@nth:1
+dates.calendar.normalize	nth=2					!INVALID@nth:1
+dates.calendar.normalize	nth=sat					!INVALID@nth:1
+dates.calendar.normalize	nth=2sat,3xxx					!INVALID@nth:2
+dates.calendar.normalize	nth=02sat					!INVALID@nth:1
+dates.calendar.normalize	nth=+2sat					!INVALID@nth:1
+dates.calendar.normalize	nth=2sat,4sat,9sun					!INVALID@nth:3
+dates.calendar.normalize	nth=2 sat					nth=2sat
+dates.calendar.normalize	yearly=13-01					!INVALID@yearly:1
+dates.calendar.normalize	yearly=00-10					!INVALID@yearly:1
+dates.calendar.normalize	yearly=02-30					!INVALID@yearly:1
+dates.calendar.normalize	yearly=04-31					!INVALID@yearly:1
+dates.calendar.normalize	yearly=1-1					!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-01..					!INVALID@yearly:1
+dates.calendar.normalize	yearly=..01-05					!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-01..02-01..03-01					!INVALID@yearly:1
+dates.calendar.normalize	yearly=01/01					!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-01,02-30					!INVALID@yearly:2
+dates.calendar.normalize	yearly=12-29..01-03,13-01					!INVALID@yearly:2
+dates.calendar.normalize	yearly=12-29..01-03,08-13..08-16,xx					!INVALID@yearly:3
+dates.calendar.normalize	dates=2026-02-30					!INVALID@dates:1
+dates.calendar.normalize	dates=2026-1-1					!INVALID@dates:1
+dates.calendar.normalize	dates=2026-12-25..2026-12-24					!INVALID@dates:1
+dates.calendar.normalize	dates=0000-01-01					!INVALID@dates:1
+dates.calendar.normalize	dates=2026-12-24,					!INVALID@dates:2
+dates.calendar.normalize	dates=2026-12-24,2026-13-01					!INVALID@dates:2
+dates.calendar.normalize	dates=2026-11-20,2026-12-24..2026-12-25,abc					!INVALID@dates:3
+dates.calendar.normalize	dates=2026-12-24..2026-12-25..2026-12-26					!INVALID@dates:1
+dates.calendar.normalize	dates=20261224					!INVALID@dates:1
+dates.calendar.normalize	work=2026-02-30					!INVALID@work:1
+dates.calendar.normalize	work=2026-11-07,2026-11-08..2026-11-07					!INVALID@work:2
+dates.calendar.normalize	base=std;weekly=sat;foo=bar					!INVALID@foo
+dates.calendar.normalize	base=std;nth=0mon					!INVALID@nth:1
+dates.calendar.normalize	weekly=sat;nth=2sat;yearly=02-30					!INVALID@yearly:1
+dates.calendar.normalize	dates=2026-12-25;dates=2026-12-26					!INVALID@dates
+dates.calendar.normalize	holiday=jp;base=zzz					!INVALID@base
+dates.calendar.normalize	foo					!INVALID@foo
+dates.calendar.normalize	=					!INVALID@
+dates.calendar.normalize	=std					!INVALID@
+dates.calendar.normalize	base=std=1					!INVALID@base
+dates.calendar.normalize	weekly=sat=sun					!INVALID@weekly:1
+dates.calendar.normalize	dates=２０２６-12-25					!INVALID@dates:1
+dates.calendar.normalize	base=std,bank					!INVALID@base
+dates.calendar.normalize	weekly=sat;sun					!INVALID@sun
+dates.calendar.normalize	nth=2sat;4sat					!INVALID@4sat
+dates.calendar.normalize	dates=2026-12-24..2026-13-01					!INVALID@dates:1
+dates.calendar.normalize	work=2026-11-07..2026-11-31					!INVALID@work:1
+dates.calendar.is_business_day	2026-12-09	weekly=sat,sun				true
+dates.calendar.closed_reason	2026-12-09	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	2026-12-09	weekly=sat,sun;nth=-1fri				true
+dates.calendar.closed_reason	2026-12-09	weekly=sat,sun;nth=-1fri				!NULL
+dates.calendar.is_business_day	2026-12-12	nth=2sat,4sat;weekly=sun,wed				false
+dates.calendar.closed_reason	2026-12-12	nth=2sat,4sat;weekly=sun,wed				第2土曜
+dates.calendar.is_business_day	2026-12-12	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				false
+dates.calendar.closed_reason	2026-12-12	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				土曜
+dates.calendar.is_business_day	2026-12-13	weekly=sat,sun				false
+dates.calendar.closed_reason	2026-12-13	weekly=sat,sun				毎週
+dates.calendar.is_business_day	2026-12-13	weekly=sat,sun;nth=-1fri				false
+dates.calendar.closed_reason	2026-12-13	weekly=sat,sun;nth=-1fri				毎週
+dates.calendar.is_business_day	2026-12-14	base=gov				true
+dates.calendar.closed_reason	2026-12-14	base=gov				!NULL
+dates.calendar.is_business_day	2026-12-14	weekly=sat,sun;yearly=12-29..01-03				true
+dates.calendar.closed_reason	2026-12-14	weekly=sat,sun;yearly=12-29..01-03				!NULL
+dates.calendar.is_business_day	2026-11-03	base=bank				false
+dates.calendar.closed_reason	2026-11-03	base=bank				文化の日
+dates.calendar.is_business_day	2026-11-03	weekly=sat,sun;nth=-1fri				true
+dates.calendar.closed_reason	2026-11-03	weekly=sat,sun;nth=-1fri				!NULL
+dates.calendar.is_business_day	2026-11-07	base=bank				false
+dates.calendar.closed_reason	2026-11-07	base=bank				土曜
+dates.calendar.is_business_day	2026-11-07	weekly=sat,sun;yearly=12-29..01-03				false
+dates.calendar.closed_reason	2026-11-07	weekly=sat,sun;yearly=12-29..01-03				毎週
+dates.calendar.is_business_day	2026-11-20	weekly=sat,sun				true
+dates.calendar.closed_reason	2026-11-20	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	2026-11-20	weekly=sat,sun;nth=-1fri				true
+dates.calendar.closed_reason	2026-11-20	weekly=sat,sun;nth=-1fri				!NULL
+dates.calendar.is_business_day	2026-11-23	yearly=02-29				true
+dates.calendar.closed_reason	2026-11-23	yearly=02-29				!NULL
+dates.calendar.is_business_day	2026-11-23	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2026-11-23	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				勤労感謝の日
+dates.calendar.is_business_day	2026-12-24	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2026-12-24	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				指定日
+dates.calendar.is_business_day	2026-12-24	weekly=sat,sun;yearly=12-29..01-03				true
+dates.calendar.closed_reason	2026-12-24	weekly=sat,sun;yearly=12-29..01-03				!NULL
+dates.calendar.is_business_day	2026-12-25	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				true
+dates.calendar.closed_reason	2026-12-25	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				!NULL
+dates.calendar.is_business_day	2026-12-25	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2026-12-25	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				指定日
+dates.calendar.is_business_day	2026-12-28					true
+dates.calendar.closed_reason	2026-12-28					!NULL
+dates.calendar.is_business_day	2026-12-28	weekly=sat,sun;yearly=12-29..01-03				true
+dates.calendar.closed_reason	2026-12-28	weekly=sat,sun;yearly=12-29..01-03				!NULL
+dates.calendar.is_business_day	2026-12-29	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				false
+dates.calendar.closed_reason	2026-12-29	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				年末年始
+dates.calendar.is_business_day	2026-12-29	weekly=sat,sun;nth=-1fri				true
+dates.calendar.closed_reason	2026-12-29	weekly=sat,sun;nth=-1fri				!NULL
+dates.calendar.is_business_day	2026-12-31	nth=2sat,4sat;weekly=sun,wed				true
+dates.calendar.closed_reason	2026-12-31	nth=2sat,4sat;weekly=sun,wed				!NULL
+dates.calendar.is_business_day	2026-12-31	weekly=sat,sun				true
+dates.calendar.closed_reason	2026-12-31	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	2027-01-01	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2027-01-01	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				元日
+dates.calendar.is_business_day	2027-01-01	holiday=jp;weekly=sun				false
+dates.calendar.closed_reason	2027-01-01	holiday=jp;weekly=sun				元日
+dates.calendar.is_business_day	2027-01-03	nth=2sat,4sat;weekly=sun,wed				false
+dates.calendar.closed_reason	2027-01-03	nth=2sat,4sat;weekly=sun,wed				毎週
+dates.calendar.is_business_day	2027-01-03	base=bank				false
+dates.calendar.closed_reason	2027-01-03	base=bank				日曜
+dates.calendar.is_business_day	2027-01-04	holiday=jp;weekly=sun				true
+dates.calendar.closed_reason	2027-01-04	holiday=jp;weekly=sun				!NULL
+dates.calendar.is_business_day	2027-01-04	base=std				true
+dates.calendar.closed_reason	2027-01-04	base=std				!NULL
+dates.calendar.is_business_day	2026-08-13	weekly=sat,sun				true
+dates.calendar.closed_reason	2026-08-13	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	2026-08-13	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				true
+dates.calendar.closed_reason	2026-08-13	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				!NULL
+dates.calendar.is_business_day	2026-08-16	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2026-08-16	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				日曜
+dates.calendar.is_business_day	2026-08-16	weekly=sat,sun;nth=-1fri				false
+dates.calendar.closed_reason	2026-08-16	weekly=sat,sun;nth=-1fri				毎週
+dates.calendar.is_business_day	2026-08-17	base=std				true
+dates.calendar.closed_reason	2026-08-17	base=std				!NULL
+dates.calendar.is_business_day	2026-08-17	holiday=jp;weekly=sun				true
+dates.calendar.closed_reason	2026-08-17	holiday=jp;weekly=sun				!NULL
+dates.calendar.is_business_day	2026-05-03	base=gov				false
+dates.calendar.closed_reason	2026-05-03	base=gov				日曜
+dates.calendar.is_business_day	2026-05-03	weekly=sat,sun				false
+dates.calendar.closed_reason	2026-05-03	weekly=sat,sun				毎週
+dates.calendar.is_business_day	2026-05-06	weekly=sat,sun				true
+dates.calendar.closed_reason	2026-05-06	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	2026-05-06	yearly=02-29				true
+dates.calendar.closed_reason	2026-05-06	yearly=02-29				!NULL
+dates.calendar.is_business_day	2026-09-22	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2026-09-22	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				休日
+dates.calendar.is_business_day	2026-09-22					true
+dates.calendar.closed_reason	2026-09-22					!NULL
+dates.calendar.is_business_day	2026-09-21	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				true
+dates.calendar.closed_reason	2026-09-21	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				!NULL
+dates.calendar.is_business_day	2026-09-21	yearly=02-29				true
+dates.calendar.closed_reason	2026-09-21	yearly=02-29				!NULL
+dates.calendar.is_business_day	2026-01-12	weekly=sat,sun;yearly=12-29..01-03				true
+dates.calendar.closed_reason	2026-01-12	weekly=sat,sun;yearly=12-29..01-03				!NULL
+dates.calendar.is_business_day	2026-01-12	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				false
+dates.calendar.closed_reason	2026-01-12	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				成人の日
+dates.calendar.is_business_day	2026-12-26	weekly=sat,sun;nth=-1fri				false
+dates.calendar.closed_reason	2026-12-26	weekly=sat,sun;nth=-1fri				毎週
+dates.calendar.is_business_day	2026-12-26	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				false
+dates.calendar.closed_reason	2026-12-26	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				土曜
+dates.calendar.is_business_day	2026-02-14	base=gov				false
+dates.calendar.closed_reason	2026-02-14	base=gov				土曜
+dates.calendar.is_business_day	2026-02-14	weekly=sat,sun;yearly=12-29..01-03				false
+dates.calendar.closed_reason	2026-02-14	weekly=sat,sun;yearly=12-29..01-03				毎週
+dates.calendar.is_business_day	2026-02-28	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				false
+dates.calendar.closed_reason	2026-02-28	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				土曜
+dates.calendar.is_business_day	2026-02-28	weekly=sat,sun;yearly=12-29..01-03				false
+dates.calendar.closed_reason	2026-02-28	weekly=sat,sun;yearly=12-29..01-03				毎週
+dates.calendar.is_business_day	2024-02-29	weekly=sat,sun;nth=-1fri				true
+dates.calendar.closed_reason	2024-02-29	weekly=sat,sun;nth=-1fri				!NULL
+dates.calendar.is_business_day	2024-02-29	nth=2sat,4sat;weekly=sun,wed				true
+dates.calendar.closed_reason	2024-02-29	nth=2sat,4sat;weekly=sun,wed				!NULL
+dates.calendar.is_business_day	2026-03-20	yearly=02-29				true
+dates.calendar.closed_reason	2026-03-20	yearly=02-29				!NULL
+dates.calendar.is_business_day	2026-03-20	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2026-03-20	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				春分の日
+dates.calendar.is_business_day	2026-11-14	base=std				false
+dates.calendar.closed_reason	2026-11-14	base=std				土曜
+dates.calendar.is_business_day	2026-11-14					true
+dates.calendar.closed_reason	2026-11-14					!NULL
+dates.calendar.is_business_day	2026-11-28	nth=2sat,4sat;weekly=sun,wed				false
+dates.calendar.closed_reason	2026-11-28	nth=2sat,4sat;weekly=sun,wed				第4土曜
+dates.calendar.is_business_day	2026-11-28	weekly=sat,sun;yearly=12-29..01-03				false
+dates.calendar.closed_reason	2026-11-28	weekly=sat,sun;yearly=12-29..01-03				毎週
+dates.calendar.is_business_day	2026-11-27	weekly=sat,sun;yearly=12-29..01-03				true
+dates.calendar.closed_reason	2026-11-27	weekly=sat,sun;yearly=12-29..01-03				!NULL
+dates.calendar.is_business_day	2026-11-27	base=gov				true
+dates.calendar.closed_reason	2026-11-27	base=gov				!NULL
+dates.calendar.is_business_day	2026-11-13	weekly=sat,sun;nth=-1fri				true
+dates.calendar.closed_reason	2026-11-13	weekly=sat,sun;nth=-1fri				!NULL
+dates.calendar.is_business_day	2026-11-13	nth=2sat,4sat;weekly=sun,wed				true
+dates.calendar.closed_reason	2026-11-13	nth=2sat,4sat;weekly=sun,wed				!NULL
+dates.calendar.is_business_day	2026-12-12	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				false
+dates.calendar.closed_reason	2026-12-12	base=std;yearly=08-13..08-16,12-29..01-03;dates=2026-11-20,2026-12-24..2026-12-25;work=2026-11-07				土曜
+dates.calendar.is_business_day	2026-12-12	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				true
+dates.calendar.closed_reason	2026-12-12	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				!NULL
+dates.calendar.is_business_day	2026-01-01	base=bank				false
+dates.calendar.closed_reason	2026-01-01	base=bank				元日
+dates.calendar.is_business_day	2026-01-02	base=bank				false
+dates.calendar.closed_reason	2026-01-02	base=bank				年末年始
+dates.calendar.is_business_day	2026-01-03	base=bank				false
+dates.calendar.closed_reason	2026-01-03	base=bank				土曜
+dates.calendar.is_business_day	2026-01-04	base=bank				false
+dates.calendar.closed_reason	2026-01-04	base=bank				日曜
+dates.calendar.is_business_day	2026-01-05	base=bank				true
+dates.calendar.closed_reason	2026-01-05	base=bank				!NULL
+dates.calendar.is_business_day	2026-12-30	base=gov				false
+dates.calendar.closed_reason	2026-12-30	base=gov				年末年始
+dates.calendar.is_business_day	2026-12-29	base=gov				false
+dates.calendar.closed_reason	2026-12-29	base=gov				年末年始
+dates.calendar.is_business_day	2026-12-28	base=gov				true
+dates.calendar.closed_reason	2026-12-28	base=gov				!NULL
+dates.calendar.is_business_day	2026-12-30	base=bank				true
+dates.calendar.closed_reason	2026-12-30	base=bank				!NULL
+dates.calendar.is_business_day	2026-12-31	base=bank				false
+dates.calendar.closed_reason	2026-12-31	base=bank				年末年始
+dates.calendar.is_business_day	2026-12-31	base=bank;weekly=thu				false
+dates.calendar.closed_reason	2026-12-31	base=bank;weekly=thu				年末年始
+dates.calendar.is_business_day	2026-12-31	base=none;weekly=thu;yearly=12-31				false
+dates.calendar.closed_reason	2026-12-31	base=none;weekly=thu;yearly=12-31				毎週
+dates.calendar.is_business_day	2026-12-31	weekly=thu;nth=-1thu				false
+dates.calendar.closed_reason	2026-12-31	weekly=thu;nth=-1thu				毎週
+dates.calendar.is_business_day	2026-12-31	nth=-1thu;yearly=12-31;dates=2026-12-31				false
+dates.calendar.closed_reason	2026-12-31	nth=-1thu;yearly=12-31;dates=2026-12-31				最終木曜
+dates.calendar.is_business_day	2026-12-31	yearly=12-31;dates=2026-12-31				false
+dates.calendar.closed_reason	2026-12-31	yearly=12-31;dates=2026-12-31				毎年
+dates.calendar.is_business_day	2026-11-14	nth=2sat;weekly=sat				false
+dates.calendar.closed_reason	2026-11-14	nth=2sat;weekly=sat				毎週
+dates.calendar.is_business_day	2026-11-14	nth=2sat				false
+dates.calendar.closed_reason	2026-11-14	nth=2sat				第2土曜
+dates.calendar.is_business_day	2026-11-28	nth=2sat,4sat				false
+dates.calendar.closed_reason	2026-11-28	nth=2sat,4sat				第4土曜
+dates.calendar.is_business_day	2026-11-28	nth=-1sat				false
+dates.calendar.closed_reason	2026-11-28	nth=-1sat				最終土曜
+dates.calendar.is_business_day	2026-11-28	nth=4sat,-1sat				false
+dates.calendar.closed_reason	2026-11-28	nth=4sat,-1sat				最終土曜
+dates.calendar.is_business_day	2026-11-07	nth=1sat;work=2026-11-07				true
+dates.calendar.closed_reason	2026-11-07	nth=1sat;work=2026-11-07				!NULL
+dates.calendar.is_business_day	2026-12-04	nth=-4fri				false
+dates.calendar.closed_reason	2026-12-04	nth=-4fri				後ろから第4金曜
+dates.calendar.is_business_day	2026-12-04	nth=1fri				false
+dates.calendar.closed_reason	2026-12-04	nth=1fri				第1金曜
+dates.calendar.is_business_day	2026-12-01	nth=5tue				true
+dates.calendar.closed_reason	2026-12-01	nth=5tue				!NULL
+dates.calendar.is_business_day	2026-12-29	nth=5tue				false
+dates.calendar.closed_reason	2026-12-29	nth=5tue				第5火曜
+dates.calendar.is_business_day	2026-12-22	nth=5tue				true
+dates.calendar.closed_reason	2026-12-22	nth=5tue				!NULL
+dates.calendar.is_business_day	2026-12-22	nth=-2tue				false
+dates.calendar.closed_reason	2026-12-22	nth=-2tue				後ろから第2火曜
+dates.calendar.is_business_day	2026-12-15	nth=-3tue				false
+dates.calendar.closed_reason	2026-12-15	nth=-3tue				後ろから第3火曜
+dates.calendar.is_business_day	2026-11-22	base=std				false
+dates.calendar.closed_reason	2026-11-22	base=std				日曜
+dates.calendar.is_business_day	2026-11-23	base=std				false
+dates.calendar.closed_reason	2026-11-23	base=std				勤労感謝の日
+dates.calendar.is_business_day	2026-11-23	holiday=jp				false
+dates.calendar.closed_reason	2026-11-23	holiday=jp				勤労感謝の日
+dates.calendar.is_business_day	2026-11-23	base=none;holiday=jp;weekly=mon				false
+dates.calendar.closed_reason	2026-11-23	base=none;holiday=jp;weekly=mon				勤労感謝の日
+dates.calendar.is_business_day	2026-05-06	base=std				false
+dates.calendar.closed_reason	2026-05-06	base=std				休日
+dates.calendar.is_business_day	2026-09-22	base=std				false
+dates.calendar.closed_reason	2026-09-22	base=std				休日
+dates.calendar.is_business_day	2019-05-01	holiday=jp				false
+dates.calendar.closed_reason	2019-05-01	holiday=jp				休日（祝日扱い）
+dates.calendar.is_business_day	2019-10-22	holiday=jp				false
+dates.calendar.closed_reason	2019-10-22	holiday=jp				休日（祝日扱い）
+dates.calendar.is_business_day	2026-01-01	yearly=01-01;holiday=jp				false
+dates.calendar.closed_reason	2026-01-01	yearly=01-01;holiday=jp				元日
+dates.calendar.is_business_day	2026-02-28	yearly=02-29				true
+dates.calendar.closed_reason	2026-02-28	yearly=02-29				!NULL
+dates.calendar.is_business_day	2028-02-29	yearly=02-29				false
+dates.calendar.closed_reason	2028-02-29	yearly=02-29				毎年
+dates.calendar.is_business_day	2100-02-29	yearly=02-29				!INVALID
+dates.calendar.closed_reason	2100-02-29	yearly=02-29				!INVALID
+dates.calendar.is_business_day	2028-02-28	yearly=02-29				true
+dates.calendar.closed_reason	2028-02-28	yearly=02-29				!NULL
+dates.calendar.is_business_day	2028-02-29	yearly=02-28..03-01				false
+dates.calendar.closed_reason	2028-02-29	yearly=02-28..03-01				毎年
+dates.calendar.is_business_day	2026-02-28	yearly=02-28..03-01				false
+dates.calendar.closed_reason	2026-02-28	yearly=02-28..03-01				毎年
+dates.calendar.is_business_day	2026-03-01	yearly=02-28..03-01				false
+dates.calendar.closed_reason	2026-03-01	yearly=02-28..03-01				毎年
+dates.calendar.is_business_day	2028-03-01	yearly=02-29..03-01				false
+dates.calendar.closed_reason	2028-03-01	yearly=02-29..03-01				毎年
+dates.calendar.is_business_day	2026-12-31	yearly=12-29..01-03				false
+dates.calendar.closed_reason	2026-12-31	yearly=12-29..01-03				毎年
+dates.calendar.is_business_day	2027-01-03	yearly=12-29..01-03				false
+dates.calendar.closed_reason	2027-01-03	yearly=12-29..01-03				毎年
+dates.calendar.is_business_day	2027-01-04	yearly=12-29..01-03				true
+dates.calendar.closed_reason	2027-01-04	yearly=12-29..01-03				!NULL
+dates.calendar.is_business_day	2026-12-28	yearly=12-29..01-03				true
+dates.calendar.closed_reason	2026-12-28	yearly=12-29..01-03				!NULL
+dates.calendar.is_business_day	2026-06-15	yearly=06-15				false
+dates.calendar.closed_reason	2026-06-15	yearly=06-15				毎年
+dates.calendar.is_business_day	2026-06-14	yearly=06-15				true
+dates.calendar.closed_reason	2026-06-14	yearly=06-15				!NULL
+dates.calendar.is_business_day	2026-12-25	dates=2026-12-24..2026-12-25				false
+dates.calendar.closed_reason	2026-12-25	dates=2026-12-24..2026-12-25				指定日
+dates.calendar.is_business_day	2026-12-26	dates=2026-12-24..2026-12-25				true
+dates.calendar.closed_reason	2026-12-26	dates=2026-12-24..2026-12-25				!NULL
+dates.calendar.is_business_day	2026-12-24	dates=2026-12-24				false
+dates.calendar.closed_reason	2026-12-24	dates=2026-12-24				指定日
+dates.calendar.is_business_day	2026-12-13	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				true
+dates.calendar.closed_reason	2026-12-13	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				!NULL
+dates.calendar.is_business_day	2026-12-14	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				false
+dates.calendar.closed_reason	2026-12-14	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				指定日
+dates.calendar.is_business_day	2026-12-15	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				true
+dates.calendar.closed_reason	2026-12-15	weekly=sat,sun;work=2026-12-12,2026-12-13;dates=2026-12-14				!NULL
+dates.calendar.is_business_day	2026-12-12	base=std;work=2026-12-12				true
+dates.calendar.closed_reason	2026-12-12	base=std;work=2026-12-12				!NULL
+dates.calendar.is_business_day	2026-11-23	base=std;work=2026-11-23				true
+dates.calendar.closed_reason	2026-11-23	base=std;work=2026-11-23				!NULL
+dates.calendar.is_business_day	2026-12-27	weekly=sun;work=2026-12-27;dates=2026-12-27				true
+dates.calendar.closed_reason	2026-12-27	weekly=sun;work=2026-12-27;dates=2026-12-27				!NULL
+dates.calendar.is_business_day	1954-12-31	base=std				!RANGE
+dates.calendar.closed_reason	1954-12-31	base=std				!RANGE
+dates.calendar.is_business_day	1955-01-01	base=std				false
+dates.calendar.closed_reason	1955-01-01	base=std				土曜
+dates.calendar.is_business_day	1955-01-02	base=std				false
+dates.calendar.closed_reason	1955-01-02	base=std				日曜
+dates.calendar.is_business_day	2099-12-31	base=std				true
+dates.calendar.closed_reason	2099-12-31	base=std				!NULL
+dates.calendar.is_business_day	2100-01-01	base=std				!RANGE
+dates.calendar.closed_reason	2100-01-01	base=std				!RANGE
+dates.calendar.is_business_day	2100-01-01	holiday=jp;weekly=sun				!RANGE
+dates.calendar.closed_reason	2100-01-01	holiday=jp;weekly=sun				!RANGE
+dates.calendar.is_business_day	2100-01-01	holiday=jp				!RANGE
+dates.calendar.closed_reason	2100-01-01	holiday=jp				!RANGE
+dates.calendar.is_business_day	2100-01-01	base=none;holiday=none;weekly=sun				true
+dates.calendar.closed_reason	2100-01-01	base=none;holiday=none;weekly=sun				!NULL
+dates.calendar.is_business_day	1954-12-31	weekly=sat,sun				true
+dates.calendar.closed_reason	1954-12-31	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	0001-01-01	weekly=sat,sun				true
+dates.calendar.closed_reason	0001-01-01	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	9999-12-31	weekly=sat,sun				true
+dates.calendar.closed_reason	9999-12-31	weekly=sat,sun				!NULL
+dates.calendar.is_business_day	0001-01-01					true
+dates.calendar.closed_reason	0001-01-01					!NULL
+dates.calendar.is_business_day	9999-12-31					true
+dates.calendar.closed_reason	9999-12-31					!NULL
+dates.calendar.is_business_day	1950-06-01	base=std;work=1950-01-01..1950-12-31				true
+dates.calendar.closed_reason	1950-06-01	base=std;work=1950-01-01..1950-12-31				!NULL
+dates.calendar.is_business_day	1950-06-04	base=std;work=1950-01-01..1950-12-31				true
+dates.calendar.closed_reason	1950-06-04	base=std;work=1950-01-01..1950-12-31				!NULL
+dates.calendar.is_business_day	1951-06-01	base=std;work=1950-01-01..1950-12-31				!RANGE
+dates.calendar.closed_reason	1951-06-01	base=std;work=1950-01-01..1950-12-31				!RANGE
+dates.calendar.is_business_day	2100-01-01	base=std;work=2100-01-01				true
+dates.calendar.closed_reason	2100-01-01	base=std;work=2100-01-01				!NULL
+dates.calendar.is_business_day	2100-01-02	base=std;work=2100-01-01				!RANGE
+dates.calendar.closed_reason	2100-01-02	base=std;work=2100-01-01				!RANGE
+dates.calendar.is_business_day	1949-01-01	base=bank				!RANGE
+dates.calendar.closed_reason	1949-01-01	base=bank				!RANGE
+dates.calendar.is_business_day	2100-01-01	base=gov				!RANGE
+dates.calendar.closed_reason	2100-01-01	base=gov				!RANGE
+dates.calendar.is_business_day	1000-01-01	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				!RANGE
+dates.calendar.closed_reason	1000-01-01	base=gov;weekly=wed;nth=1mon;yearly=05-03..05-05;holiday=jp;dates=2026-12-14;work=2026-12-30				!RANGE
+dates.calendar.is_business_day	1955-01-01	base=bank				false
+dates.calendar.closed_reason	1955-01-01	base=bank				土曜
+dates.calendar.is_business_day	1955-01-03	base=gov				false
+dates.calendar.closed_reason	1955-01-03	base=gov				年末年始
+dates.calendar.is_business_day	1954-12-31	holiday=none;weekly=fri				false
+dates.calendar.closed_reason	1954-12-31	holiday=none;weekly=fri				毎週
+dates.calendar.is_business_day	2026-12-09	foo=1				!INVALID@foo
+dates.calendar.closed_reason	2026-12-09	foo=1				!INVALID@foo
+dates.calendar.is_business_day	2026-12-09	yearly=02-30				!INVALID@yearly:1
+dates.calendar.closed_reason	2026-12-09	yearly=02-30				!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-09	dates=2026-12-24,2026-13-01				!INVALID@dates:2
+dates.calendar.closed_reason	2026-12-09	dates=2026-12-24,2026-13-01				!INVALID@dates:2
+dates.calendar.is_business_day	2026-12-09	base=std;base=bank				!INVALID@base
+dates.calendar.closed_reason	2026-12-09	base=std;base=bank				!INVALID@base
+dates.calendar.is_business_day	2026-12-09	nth=0sat				!INVALID@nth:1
+dates.calendar.closed_reason	2026-12-09	nth=0sat				!INVALID@nth:1
+dates.calendar.is_business_day	2026-12-09	weekly=xyz				!INVALID@weekly:1
+dates.calendar.closed_reason	2026-12-09	weekly=xyz				!INVALID@weekly:1
+dates.calendar.is_business_day	2026-11-03	 base = std ; weekly = wed 				false
+dates.calendar.is_business_day	2026-11-03	weekly=wed;base=std				false
+dates.calendar.is_business_day	2026-11-14	 base = std ; weekly = wed 				false
+dates.calendar.is_business_day	2026-11-14	weekly=wed;base=std				false
+dates.calendar.is_business_day	2027-01-04	 base = std ; weekly = wed 				true
+dates.calendar.is_business_day	2027-01-04	weekly=wed;base=std				true
+dates.calendar.is_business_day	2026-12-28	 base = std ; weekly = wed 				true
+dates.calendar.is_business_day	2026-12-28	weekly=wed;base=std				true
+dates.calendar.is_business_day	2026-12-12	 base = std ; weekly = wed 				false
+dates.calendar.is_business_day	2026-12-12	weekly=wed;base=std				false
+dates.calendar.is_business_day	2026-12-29	 base = std ; weekly = wed 				true
+dates.calendar.is_business_day	2026-12-29	weekly=wed;base=std				true
+dates.calendar.closed_reason	2027-01-01	dates=2027-01-01				指定日
+dates.calendar.closed_reason	2027-01-02	dates=2027-01-02				指定日
+dates.calendar.closed_reason	2027-01-03	dates=2027-01-03				指定日
+dates.calendar.closed_reason	2027-01-04	dates=2027-01-04				指定日
+dates.calendar.closed_reason	2027-01-05	dates=2027-01-05				指定日
+dates.calendar.closed_reason	2027-01-06	dates=2027-01-06				指定日
+dates.calendar.closed_reason	2027-01-07	dates=2027-01-07				指定日
+dates.calendar.closed_reason	2027-01-08	dates=2027-01-08				指定日
+dates.calendar.closed_reason	2027-01-09	dates=2027-01-09				指定日
+dates.calendar.closed_reason	2027-01-10	dates=2027-01-10				指定日
+dates.calendar.closed_reason	2027-01-11	dates=2027-01-11				指定日
+dates.calendar.closed_reason	2027-01-12	dates=2027-01-12				指定日
+dates.calendar.closed_reason	2027-01-13	dates=2027-01-13				指定日
+dates.calendar.closed_reason	2027-01-14	dates=2027-01-14				指定日
+dates.calendar.closed_reason	2027-01-15	dates=2027-01-15				指定日
+dates.calendar.closed_reason	2027-01-16	dates=2027-01-16				指定日
+dates.calendar.closed_reason	2027-01-17	dates=2027-01-17				指定日
+dates.calendar.closed_reason	2027-01-18	dates=2027-01-18				指定日
+dates.calendar.closed_reason	2027-01-19	dates=2027-01-19				指定日
+dates.calendar.closed_reason	2027-01-20	dates=2027-01-20				指定日
+dates.calendar.closed_reason	2027-01-21	dates=2027-01-21				指定日
+dates.calendar.closed_reason	2027-01-22	dates=2027-01-22				指定日
+dates.calendar.closed_reason	2027-01-23	dates=2027-01-23				指定日
+dates.calendar.closed_reason	2027-01-24	dates=2027-01-24				指定日
+dates.calendar.closed_reason	2027-01-25	dates=2027-01-25				指定日
+dates.calendar.closed_reason	2027-01-26	dates=2027-01-26				指定日
+dates.calendar.closed_reason	2027-01-27	dates=2027-01-27				指定日
+dates.calendar.closed_reason	2027-01-28	dates=2027-01-28				指定日
+dates.calendar.closed_reason	2027-01-29	dates=2027-01-29				指定日
+dates.calendar.closed_reason	2027-01-30	dates=2027-01-30				指定日
+dates.calendar.closed_reason	2027-01-31	dates=2027-01-31				指定日
+dates.calendar.closed_reason	2027-02-01	dates=2027-02-01				指定日
+dates.calendar.closed_reason	2027-02-02	dates=2027-02-02				指定日
+dates.calendar.closed_reason	2027-02-03	dates=2027-02-03				指定日
+dates.calendar.closed_reason	2027-02-04	dates=2027-02-04				指定日
+dates.calendar.closed_reason	2027-02-05	dates=2027-02-05				指定日
+dates.calendar.closed_reason	2027-02-06	dates=2027-02-06				指定日
+dates.calendar.closed_reason	2027-02-07	dates=2027-02-07				指定日
+dates.calendar.closed_reason	2027-02-08	dates=2027-02-08				指定日
+dates.calendar.closed_reason	2027-02-09	dates=2027-02-09				指定日
+dates.calendar.closed_reason	2027-02-10	dates=2027-02-10				指定日
+dates.calendar.closed_reason	2027-02-11	dates=2027-02-11				指定日
+dates.calendar.closed_reason	2027-02-12	dates=2027-02-12				指定日
+dates.calendar.closed_reason	2027-02-13	dates=2027-02-13				指定日
+dates.calendar.closed_reason	2027-02-14	dates=2027-02-14				指定日
+dates.calendar.closed_reason	2027-02-15	dates=2027-02-15				指定日
+dates.calendar.closed_reason	2027-02-16	dates=2027-02-16				指定日
+dates.calendar.closed_reason	2027-02-17	dates=2027-02-17				指定日
+dates.calendar.closed_reason	2027-02-18	dates=2027-02-18				指定日
+dates.calendar.closed_reason	2027-02-19	dates=2027-02-19				指定日
+dates.calendar.closed_reason	2027-02-20	dates=2027-02-20				指定日
+dates.calendar.closed_reason	2027-02-21	dates=2027-02-21				指定日
+dates.calendar.closed_reason	2027-02-22	dates=2027-02-22				指定日
+dates.calendar.closed_reason	2027-02-23	dates=2027-02-23				指定日
+dates.calendar.closed_reason	2027-02-24	dates=2027-02-24				指定日
+dates.calendar.closed_reason	2027-02-25	dates=2027-02-25				指定日
+dates.calendar.closed_reason	2027-02-26	dates=2027-02-26				指定日
+dates.calendar.closed_reason	2027-02-27	dates=2027-02-27				指定日
+dates.calendar.closed_reason	2027-02-28	dates=2027-02-28				指定日
+dates.calendar.closed_reason	2027-03-01	dates=2027-03-01				指定日
+dates.calendar.closed_reason	2027-03-02	dates=2027-03-02				指定日
+dates.calendar.closed_reason	2027-03-03	dates=2027-03-03				指定日
+dates.calendar.closed_reason	2027-03-04	dates=2027-03-04				指定日
+dates.calendar.closed_reason	2027-03-05	dates=2027-03-05				指定日
+dates.calendar.closed_reason	2027-03-06	dates=2027-03-06				指定日
+dates.calendar.closed_reason	2027-03-07	dates=2027-03-07				指定日
+dates.calendar.closed_reason	2027-03-08	dates=2027-03-08				指定日
+dates.calendar.closed_reason	2027-03-09	dates=2027-03-09				指定日
+dates.calendar.closed_reason	2027-03-10	dates=2027-03-10				指定日
+dates.calendar.closed_reason	2027-03-11	dates=2027-03-11				指定日
+dates.calendar.closed_reason	2027-03-12	dates=2027-03-12				指定日
+dates.calendar.closed_reason	2027-03-13	dates=2027-03-13				指定日
+dates.calendar.closed_reason	2027-03-14	dates=2027-03-14				指定日
+dates.calendar.closed_reason	2027-03-15	dates=2027-03-15				指定日
+dates.calendar.closed_reason	2027-03-16	dates=2027-03-16				指定日
+dates.calendar.closed_reason	2027-03-17	dates=2027-03-17				指定日
+dates.calendar.closed_reason	2027-03-18	dates=2027-03-18				指定日
+dates.calendar.closed_reason	2027-03-19	dates=2027-03-19				指定日
+dates.calendar.closed_reason	2027-03-20	dates=2027-03-20				指定日
+dates.calendar.closed_reason	2027-03-21	dates=2027-03-21				指定日
+dates.calendar.closed_reason	2027-03-22	dates=2027-03-22				指定日
+dates.calendar.closed_reason	2027-03-23	dates=2027-03-23				指定日
+dates.calendar.closed_reason	2027-03-24	dates=2027-03-24				指定日
+dates.calendar.closed_reason	2027-03-25	dates=2027-03-25				指定日
+dates.calendar.closed_reason	2027-03-26	dates=2027-03-26				指定日
+dates.calendar.closed_reason	2027-03-27	dates=2027-03-27				指定日
+dates.calendar.closed_reason	2027-03-28	dates=2027-03-28				指定日
+dates.calendar.closed_reason	2027-03-29	dates=2027-03-29				指定日
+dates.calendar.closed_reason	2027-03-30	dates=2027-03-30				指定日
+dates.calendar.closed_reason	2027-03-31	dates=2027-03-31				指定日
+dates.calendar.closed_reason	2027-04-01	dates=2027-04-01				指定日
+dates.calendar.closed_reason	2027-04-02	dates=2027-04-02				指定日
+dates.calendar.closed_reason	2027-04-03	dates=2027-04-03				指定日
+dates.calendar.closed_reason	2027-04-04	dates=2027-04-04				指定日
+dates.calendar.closed_reason	2027-04-05	dates=2027-04-05				指定日
+dates.calendar.closed_reason	2027-04-06	dates=2027-04-06				指定日
+dates.calendar.closed_reason	2027-04-07	dates=2027-04-07				指定日
+dates.calendar.closed_reason	2027-04-08	dates=2027-04-08				指定日
+dates.calendar.closed_reason	2027-04-09	dates=2027-04-09				指定日
+dates.calendar.closed_reason	2027-04-10	dates=2027-04-10				指定日
+dates.calendar.closed_reason	2027-04-11	dates=2027-04-11				指定日
+dates.calendar.closed_reason	2027-04-12	dates=2027-04-12				指定日
+dates.calendar.closed_reason	2027-04-13	dates=2027-04-13				指定日
+dates.calendar.closed_reason	2027-04-14	dates=2027-04-14				指定日
+dates.calendar.closed_reason	2027-04-15	dates=2027-04-15				指定日
+dates.calendar.closed_reason	2027-04-16	dates=2027-04-16				指定日
+dates.calendar.closed_reason	2027-04-17	dates=2027-04-17				指定日
+dates.calendar.closed_reason	2027-04-18	dates=2027-04-18				指定日
+dates.calendar.closed_reason	2027-04-19	dates=2027-04-19				指定日
+dates.calendar.closed_reason	2027-04-20	dates=2027-04-20				指定日
+dates.calendar.closed_reason	2027-04-21	dates=2027-04-21				指定日
+dates.calendar.closed_reason	2027-04-22	dates=2027-04-22				指定日
+dates.calendar.closed_reason	2027-04-23	dates=2027-04-23				指定日
+dates.calendar.closed_reason	2027-04-24	dates=2027-04-24				指定日
+dates.calendar.closed_reason	2027-04-25	dates=2027-04-25				指定日
+dates.calendar.closed_reason	2027-04-26	dates=2027-04-26				指定日
+dates.calendar.closed_reason	2027-04-27	dates=2027-04-27				指定日
+dates.calendar.closed_reason	2027-04-28	dates=2027-04-28				指定日
+dates.calendar.closed_reason	2027-04-29	dates=2027-04-29				指定日
+dates.calendar.closed_reason	2027-04-30	dates=2027-04-30				指定日
+dates.calendar.closed_reason	2027-05-01	dates=2027-05-01				指定日
+dates.calendar.closed_reason	2027-05-02	dates=2027-05-02				指定日
+dates.calendar.closed_reason	2027-05-03	dates=2027-05-03				指定日
+dates.calendar.closed_reason	2027-05-04	dates=2027-05-04				指定日
+dates.calendar.closed_reason	2027-05-05	dates=2027-05-05				指定日
+dates.calendar.closed_reason	2027-05-06	dates=2027-05-06				指定日
+dates.calendar.closed_reason	2027-05-07	dates=2027-05-07				指定日
+dates.calendar.closed_reason	2027-05-08	dates=2027-05-08				指定日
+dates.calendar.closed_reason	2027-05-09	dates=2027-05-09				指定日
+dates.calendar.closed_reason	2027-05-10	dates=2027-05-10				指定日
+dates.calendar.closed_reason	2027-05-11	dates=2027-05-11				指定日
+dates.calendar.closed_reason	2027-05-12	dates=2027-05-12				指定日
+dates.calendar.closed_reason	2027-05-13	dates=2027-05-13				指定日
+dates.calendar.closed_reason	2027-05-14	dates=2027-05-14				指定日
+dates.calendar.closed_reason	2027-05-15	dates=2027-05-15				指定日
+dates.calendar.closed_reason	2027-05-16	dates=2027-05-16				指定日
+dates.calendar.closed_reason	2027-05-17	dates=2027-05-17				指定日
+dates.calendar.closed_reason	2027-05-18	dates=2027-05-18				指定日
+dates.calendar.closed_reason	2027-05-19	dates=2027-05-19				指定日
+dates.calendar.closed_reason	2027-05-20	dates=2027-05-20				指定日
+dates.calendar.closed_reason	2027-05-21	dates=2027-05-21				指定日
+dates.calendar.closed_reason	2027-05-22	dates=2027-05-22				指定日
+dates.calendar.closed_reason	2027-05-23	dates=2027-05-23				指定日
+dates.calendar.closed_reason	2027-05-24	dates=2027-05-24				指定日
+dates.calendar.closed_reason	2027-05-25	dates=2027-05-25				指定日
+dates.calendar.closed_reason	2027-05-26	dates=2027-05-26				指定日
+dates.calendar.closed_reason	2027-05-27	dates=2027-05-27				指定日
+dates.calendar.closed_reason	2027-05-28	dates=2027-05-28				指定日
+dates.calendar.closed_reason	2027-05-29	dates=2027-05-29				指定日
+dates.calendar.closed_reason	2027-05-30	dates=2027-05-30				指定日
+dates.calendar.closed_reason	2027-05-31	dates=2027-05-31				指定日
+dates.calendar.closed_reason	2027-06-01	dates=2027-06-01				指定日
+dates.calendar.closed_reason	2027-06-02	dates=2027-06-02				指定日
+dates.calendar.closed_reason	2027-06-03	dates=2027-06-03				指定日
+dates.calendar.closed_reason	2027-06-04	dates=2027-06-04				指定日
+dates.calendar.closed_reason	2027-06-05	dates=2027-06-05				指定日
+dates.calendar.closed_reason	2027-06-06	dates=2027-06-06				指定日
+dates.calendar.closed_reason	2027-06-07	dates=2027-06-07				指定日
+dates.calendar.closed_reason	2027-06-08	dates=2027-06-08				指定日
+dates.calendar.closed_reason	2027-06-09	dates=2027-06-09				指定日
+dates.calendar.closed_reason	2027-06-10	dates=2027-06-10				指定日
+dates.calendar.closed_reason	2027-06-11	dates=2027-06-11				指定日
+dates.calendar.closed_reason	2027-06-12	dates=2027-06-12				指定日
+dates.calendar.closed_reason	2027-06-13	dates=2027-06-13				指定日
+dates.calendar.closed_reason	2027-06-14	dates=2027-06-14				指定日
+dates.calendar.closed_reason	2027-06-15	dates=2027-06-15				指定日
+dates.calendar.closed_reason	2027-06-16	dates=2027-06-16				指定日
+dates.calendar.closed_reason	2027-06-17	dates=2027-06-17				指定日
+dates.calendar.closed_reason	2027-06-18	dates=2027-06-18				指定日
+dates.calendar.closed_reason	2027-06-19	dates=2027-06-19				指定日
+dates.calendar.closed_reason	2027-06-20	dates=2027-06-20				指定日
+dates.calendar.closed_reason	2027-06-21	dates=2027-06-21				指定日
+dates.calendar.closed_reason	2027-06-22	dates=2027-06-22				指定日
+dates.calendar.closed_reason	2027-06-23	dates=2027-06-23				指定日
+dates.calendar.closed_reason	2027-06-24	dates=2027-06-24				指定日
+dates.calendar.closed_reason	2027-06-25	dates=2027-06-25				指定日
+dates.calendar.closed_reason	2027-06-26	dates=2027-06-26				指定日
+dates.calendar.closed_reason	2027-06-27	dates=2027-06-27				指定日
+dates.calendar.closed_reason	2027-06-28	dates=2027-06-28				指定日
+dates.calendar.closed_reason	2027-06-29	dates=2027-06-29				指定日
+dates.calendar.closed_reason	2027-06-30	dates=2027-06-30				指定日
+dates.calendar.closed_reason	2027-07-01	dates=2027-07-01				指定日
+dates.calendar.closed_reason	2027-07-02	dates=2027-07-02				指定日
+dates.calendar.closed_reason	2027-07-03	dates=2027-07-03				指定日
+dates.calendar.closed_reason	2027-07-04	dates=2027-07-04				指定日
+dates.calendar.closed_reason	2027-07-05	dates=2027-07-05				指定日
+dates.calendar.closed_reason	2027-07-06	dates=2027-07-06				指定日
+dates.calendar.closed_reason	2027-07-07	dates=2027-07-07				指定日
+dates.calendar.closed_reason	2027-07-08	dates=2027-07-08				指定日
+dates.calendar.closed_reason	2027-07-09	dates=2027-07-09				指定日
+dates.calendar.closed_reason	2027-07-10	dates=2027-07-10				指定日
+dates.calendar.closed_reason	2027-07-11	dates=2027-07-11				指定日
+dates.calendar.closed_reason	2027-07-12	dates=2027-07-12				指定日
+dates.calendar.closed_reason	2027-07-13	dates=2027-07-13				指定日
+dates.calendar.closed_reason	2027-07-14	dates=2027-07-14				指定日
+dates.calendar.closed_reason	2027-07-15	dates=2027-07-15				指定日
+dates.calendar.closed_reason	2027-07-16	dates=2027-07-16				指定日
+dates.calendar.closed_reason	2027-07-17	dates=2027-07-17				指定日
+dates.calendar.closed_reason	2027-07-18	dates=2027-07-18				指定日
+dates.calendar.closed_reason	2027-07-19	dates=2027-07-19				指定日
+dates.calendar.closed_reason	2027-07-20	dates=2027-07-20				指定日
+dates.calendar.closed_reason	2027-07-21	dates=2027-07-21				指定日
+dates.calendar.closed_reason	2027-07-22	dates=2027-07-22				指定日
+dates.calendar.closed_reason	2027-07-23	dates=2027-07-23				指定日
+dates.calendar.closed_reason	2027-07-24	dates=2027-07-24				指定日
+dates.calendar.closed_reason	2027-07-25	dates=2027-07-25				指定日
+dates.calendar.closed_reason	2027-07-26	dates=2027-07-26				指定日
+dates.calendar.closed_reason	2027-07-27	dates=2027-07-27				指定日
+dates.calendar.closed_reason	2027-07-28	dates=2027-07-28				指定日
+dates.calendar.closed_reason	2027-07-29	dates=2027-07-29				指定日
+dates.calendar.closed_reason	2027-07-30	dates=2027-07-30				指定日
+dates.calendar.closed_reason	2027-07-31	dates=2027-07-31				指定日
+dates.calendar.closed_reason	2027-08-01	dates=2027-08-01				指定日
+dates.calendar.closed_reason	2027-08-02	dates=2027-08-02				指定日
+dates.calendar.closed_reason	2027-08-03	dates=2027-08-03				指定日
+dates.calendar.closed_reason	2027-08-04	dates=2027-08-04				指定日
+dates.calendar.closed_reason	2027-08-05	dates=2027-08-05				指定日
+dates.calendar.closed_reason	2027-08-06	dates=2027-08-06				指定日
+dates.calendar.closed_reason	2027-08-07	dates=2027-08-07				指定日
+dates.calendar.closed_reason	2027-08-08	dates=2027-08-08				指定日
+dates.calendar.closed_reason	2027-08-09	dates=2027-08-09				指定日
+dates.calendar.closed_reason	2027-08-10	dates=2027-08-10				指定日
+dates.calendar.closed_reason	2027-08-11	dates=2027-08-11				指定日
+dates.calendar.closed_reason	2027-08-12	dates=2027-08-12				指定日
+dates.calendar.closed_reason	2027-08-13	dates=2027-08-13				指定日
+dates.calendar.closed_reason	2027-08-14	dates=2027-08-14				指定日
+dates.calendar.closed_reason	2027-08-15	dates=2027-08-15				指定日
+dates.calendar.closed_reason	2027-08-16	dates=2027-08-16				指定日
+dates.calendar.closed_reason	2027-08-17	dates=2027-08-17				指定日
+dates.calendar.closed_reason	2027-08-18	dates=2027-08-18				指定日
+dates.calendar.closed_reason	2027-08-19	dates=2027-08-19				指定日
+dates.calendar.closed_reason	2027-08-20	dates=2027-08-20				指定日
+dates.calendar.closed_reason	2027-08-21	dates=2027-08-21				指定日
+dates.calendar.closed_reason	2027-08-22	dates=2027-08-22				指定日
+dates.calendar.closed_reason	2027-08-23	dates=2027-08-23				指定日
+dates.calendar.closed_reason	2027-08-24	dates=2027-08-24				指定日
+dates.calendar.closed_reason	2027-08-25	dates=2027-08-25				指定日
+dates.calendar.closed_reason	2027-08-26	dates=2027-08-26				指定日
+dates.calendar.closed_reason	2027-08-27	dates=2027-08-27				指定日
+dates.calendar.closed_reason	2027-08-28	dates=2027-08-28				指定日
+dates.calendar.closed_reason	2027-08-29	dates=2027-08-29				指定日
+dates.calendar.closed_reason	2027-08-30	dates=2027-08-30				指定日
+dates.calendar.closed_reason	2027-08-31	dates=2027-08-31				指定日
+dates.calendar.closed_reason	2027-09-01	dates=2027-09-01				指定日
+dates.calendar.closed_reason	2027-09-02	dates=2027-09-02				指定日
+dates.calendar.closed_reason	2027-09-03	dates=2027-09-03				指定日
+dates.calendar.closed_reason	2027-09-04	dates=2027-09-04				指定日
+dates.calendar.closed_reason	2027-09-05	dates=2027-09-05				指定日
+dates.calendar.closed_reason	2027-09-06	dates=2027-09-06				指定日
+dates.calendar.closed_reason	2027-09-07	dates=2027-09-07				指定日
+dates.calendar.closed_reason	2027-09-08	dates=2027-09-08				指定日
+dates.calendar.closed_reason	2027-09-09	dates=2027-09-09				指定日
+dates.calendar.closed_reason	2027-09-10	dates=2027-09-10				指定日
+dates.calendar.closed_reason	2027-09-11	dates=2027-09-11				指定日
+dates.calendar.closed_reason	2027-09-12	dates=2027-09-12				指定日
+dates.calendar.closed_reason	2027-09-13	dates=2027-09-13				指定日
+dates.calendar.closed_reason	2027-09-14	dates=2027-09-14				指定日
+dates.calendar.closed_reason	2027-09-15	dates=2027-09-15				指定日
+dates.calendar.closed_reason	2027-09-16	dates=2027-09-16				指定日
+dates.calendar.closed_reason	2027-09-17	dates=2027-09-17				指定日
+dates.calendar.closed_reason	2027-09-18	dates=2027-09-18				指定日
+dates.calendar.closed_reason	2027-09-19	dates=2027-09-19				指定日
+dates.calendar.closed_reason	2027-09-20	dates=2027-09-20				指定日
+dates.calendar.closed_reason	2027-09-21	dates=2027-09-21				指定日
+dates.calendar.closed_reason	2027-09-22	dates=2027-09-22				指定日
+dates.calendar.closed_reason	2027-09-23	dates=2027-09-23				指定日
+dates.calendar.closed_reason	2027-09-24	dates=2027-09-24				指定日
+dates.calendar.closed_reason	2027-09-25	dates=2027-09-25				指定日
+dates.calendar.closed_reason	2027-09-26	dates=2027-09-26				指定日
+dates.calendar.closed_reason	2027-09-27	dates=2027-09-27				指定日
+dates.calendar.closed_reason	2026-02-30					!INVALID
+dates.calendar.closed_reason	2026-04-31					!INVALID
+dates.calendar.is_business_day	2026-02-30					!INVALID
+dates.calendar.is_business_day	2026-04-31					!INVALID
+dates.calendar.is_business_day	2100-01-05	base=std				!RANGE
+dates.calendar.closed_reason	2100-01-05	base=std				!RANGE
+dates.calendar.is_business_day	2100-01-05	holiday=jp				!RANGE
+dates.calendar.closed_reason	2100-01-05	holiday=jp				!RANGE
+dates.calendar.is_business_day	1954-12-31	holiday=jp				!RANGE
+dates.calendar.closed_reason	1954-12-31	holiday=jp				!RANGE
+dates.calendar.is_business_day	2100-01-05	base=bank				!RANGE
+dates.calendar.closed_reason	2100-01-05	base=bank				!RANGE
+dates.calendar.is_business_day	1954-12-31	base=bank				!RANGE
+dates.calendar.closed_reason	1954-12-31	base=bank				!RANGE
+dates.calendar.is_business_day	2026-12-10	x=1				!INVALID@x
+dates.calendar.closed_reason	2026-12-10	x=1				!INVALID@x
+dates.calendar.is_business_day	2026-12-10	weekly=sat,sat,sun				true
+dates.calendar.normalize	weekly=sun,sat,mon					weekly=mon,sat,sun
+dates.calendar.is_business_day	2026-12-10	weekly=sun,sat,mon				true
+dates.calendar.normalize	nth=2sat,1sat,2sat,1mon					nth=1mon,1sat,2sat
+dates.calendar.is_business_day	2026-12-10	nth=2sat,1sat,2sat,1mon				true
+dates.calendar.normalize	nth=4sat,2sat,1sat					nth=1sat,2sat,4sat
+dates.calendar.is_business_day	2026-12-10	nth=4sat,2sat,1sat				true
+dates.calendar.normalize	yearly=12-29..01-03,12-29..01-03,01-05..01-06,01-05..01-04					yearly=01-05..01-04,01-05..01-06,12-29..01-03
+dates.calendar.is_business_day	2026-12-10	yearly=12-29..01-03,12-29..01-03,01-05..01-06,01-05..01-04				false
+dates.calendar.normalize	yearly=05-01,04-01,04-01..04-05,04-01..04-03					yearly=04-01,04-01..04-03,04-01..04-05,05-01
+dates.calendar.is_business_day	2026-12-10	yearly=05-01,04-01,04-01..04-05,04-01..04-03				true
+dates.calendar.normalize	dates=2026-12-24..2026-12-25,2026-12-24,2026-12-24..2026-12-26,2026-01-01					dates=2026-01-01,2026-12-24,2026-12-24..2026-12-25,2026-12-24..2026-12-26
+dates.calendar.is_business_day	2026-12-10	dates=2026-12-24..2026-12-25,2026-12-24,2026-12-24..2026-12-26,2026-01-01				true
+dates.calendar.normalize	work=2026-12-12,2026-12-12,2026-12-05..2026-12-06,2026-12-05					work=2026-12-05,2026-12-05..2026-12-06,2026-12-12
+dates.calendar.is_business_day	2026-12-10	work=2026-12-12,2026-12-12,2026-12-05..2026-12-06,2026-12-05				true
+dates.calendar.is_business_day	2026-12-10	dates=2026-12-24..2026-12-24				true
+dates.calendar.normalize	nth=1sat,1sat,2sat					nth=1sat,2sat
+dates.calendar.is_business_day	2026-12-10	nth=1sat,1sat,2sat				true
+dates.calendar.normalize	yearly=01-01,01-01,01-02					yearly=01-01,01-02
+dates.calendar.is_business_day	2026-12-10	yearly=01-01,01-01,01-02				true
+dates.calendar.normalize	dates=2026-01-01,2026-01-01,2026-01-03					dates=2026-01-01,2026-01-03
+dates.calendar.is_business_day	2026-12-10	dates=2026-01-01,2026-01-01,2026-01-03				true
+dates.calendar.normalize	work=2026-01-01,2026-01-01,2026-01-03					work=2026-01-01,2026-01-03
+dates.calendar.is_business_day	2026-12-10	work=2026-01-01,2026-01-01,2026-01-03				true
+dates.calendar.normalize	yearly=+1-01					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=+1-01				!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-+1					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-+1				!INVALID@yearly:1
+dates.calendar.normalize	yearly=#1-01					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=#1-01				!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=1-1				!INVALID@yearly:1
+dates.calendar.normalize	yearly=ab-cd					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=ab-cd				!INVALID@yearly:1
+dates.calendar.normalize	yearly=0a-01					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=0a-01				!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-0a					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-0a				!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=13-01				!INVALID@yearly:1
+dates.calendar.normalize	yearly=00-01					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=00-01				!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-00					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-00				!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=02-30				!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=02-29				true
+dates.calendar.normalize	yearly=01-01..1-2					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-01..1-2				!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-01..01-xx					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-01..01-xx				!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-01..02-30					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-01..02-30				!INVALID@yearly:1
+dates.calendar.normalize	yearly=01-01..01-02..01-03					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-01..01-02..01-03				!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=01-01..				!INVALID@yearly:1
+dates.calendar.normalize	yearly=..01-01					!INVALID@yearly:1
+dates.calendar.is_business_day	2026-12-10	yearly=..01-01				!INVALID@yearly:1
+dates.calendar.normalize	dates=2026/12/24					!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026/12/24				!INVALID@dates:1
+dates.calendar.normalize	dates=2026-12-2x					!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026-12-2x				!INVALID@dates:1
+dates.calendar.normalize	dates=2026-1x-24					!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026-1x-24				!INVALID@dates:1
+dates.calendar.normalize	dates=2026-12x24					!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026-12x24				!INVALID@dates:1
+dates.calendar.normalize	dates=202x-12-24					!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=202x-12-24				!INVALID@dates:1
+dates.calendar.normalize	dates=2026-12-24..2026-12-2x					!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026-12-24..2026-12-2x				!INVALID@dates:1
+dates.calendar.normalize	dates=2026-12-24..2026-12-23					!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026-12-24..2026-12-23				!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026-12-24..2026-12-25..2026-12-26				!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=0000-01-01				!INVALID@dates:1
+dates.calendar.is_business_day	2026-12-10	dates=2026-02-30				!INVALID@dates:1
+dates.calendar.normalize	weekly=sat、sun					!INVALID@weekly:1
+dates.calendar.is_business_day	2026-12-10	weekly=sat、sun				!INVALID@weekly:1
+dates.calendar.normalize	weekly=sat　,sun					weekly=sat,sun
+dates.calendar.is_business_day	2026-12-10	weekly=sat　,sun				true
+dates.calendar.normalize	weekly=　sat　;　nth=1mon					weekly=sat;nth=1mon
+dates.calendar.is_business_day	2026-12-10	weekly=　sat　;　nth=1mon				true
+dates.calendar.normalize	weekly = sat ; nth = 1mon					weekly=sat;nth=1mon
+dates.calendar.is_business_day	2026-12-10	weekly = sat ; nth = 1mon				true
+dates.calendar.is_business_day	2026-12-10	weekly=sat;weekly=sun				!INVALID@weekly
+dates.calendar.normalize	nth=1xyz					!INVALID@nth:1
+dates.calendar.is_business_day	2026-12-10	nth=1xyz				!INVALID@nth:1
+dates.calendar.normalize	nth=0mon					!INVALID@nth:1
+dates.calendar.is_business_day	2026-12-10	nth=0mon				!INVALID@nth:1
+dates.calendar.normalize	nth=6mon					!INVALID@nth:1
+dates.calendar.is_business_day	2026-12-10	nth=6mon				!INVALID@nth:1
+dates.calendar.normalize	nth=-6mon					!INVALID@nth:1
+dates.calendar.is_business_day	2026-12-10	nth=-6mon				!INVALID@nth:1
+dates.calendar.normalize	nth=-1mon					nth=-1mon
+dates.calendar.is_business_day	2026-12-10	nth=-1mon				true
+dates.calendar.normalize	nth=mon					!INVALID@nth:1
+dates.calendar.is_business_day	2026-12-10	nth=mon				!INVALID@nth:1
+dates.calendar.normalize	nth=1					!INVALID@nth:1
+dates.calendar.is_business_day	2026-12-10	nth=1				!INVALID@nth:1
+dates.calendar.normalize	nth=					
+dates.calendar.is_business_day	2026-12-10	nth=				true
+dates.calendar.is_business_day	2026-12-10	base=std;base=bank				!INVALID@base
+dates.calendar.is_business_day	2026-12-10	base=				!INVALID@base
+dates.calendar.is_business_day	2026-12-10	base				!INVALID@base
+dates.calendar.is_business_day	2026-12-10	holiday=				!INVALID@holiday
+dates.calendar.normalize	holiday=x					!INVALID@holiday
+dates.calendar.is_business_day	2026-12-10	holiday=x				!INVALID@holiday
+dates.calendar.normalize	holiday=jp;holiday=none					!INVALID@holiday
+dates.calendar.is_business_day	2026-12-10	holiday=jp;holiday=none				!INVALID@holiday
+dates.calendar.normalize	=1					!INVALID@
+dates.calendar.is_business_day	2026-12-10	=1				!INVALID@
+dates.calendar.normalize	x					!INVALID@x
+dates.calendar.is_business_day	2026-12-10	x				!INVALID@x
+dates.calendar.normalize	;;;					
+dates.calendar.is_business_day	2026-12-10	;;;				true

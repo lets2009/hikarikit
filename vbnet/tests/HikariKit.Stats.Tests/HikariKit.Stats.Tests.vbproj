@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    全言語共通の正解表（../../../tests/vectors の stats_*.tsv）で全件照合するテスト。
+    正解表の値は実行役の書き方のままなので、実行役の 1 行の処理runner/Dispatch.vb・Values.vb・RunnerStats.vbをそのまま取り込んで呼ぶ。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace></RootNamespace>
+    <IsPackable>false</IsPackable>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <OptionCompare>Binary</OptionCompare>
+    <RemoveIntegerChecks>true</RemoveIntegerChecks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../runner/Dispatch.vb;../../runner/Values.vb;../../runner/ListArgs.vb;../Common/WireVectors.vb" />
+    <Compile Include="../../runner/RunnerStats.vb" />
+    <ProjectReference Include="../../src/HikariKit.Stats/HikariKit.Stats.vbproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Common/PrivateCtors.vb" />
+  </ItemGroup>
+</Project>

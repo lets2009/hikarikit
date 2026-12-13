@@ -1,0 +1,375 @@
+# 10 進数の形式（decimal_format） の正解表（docs/decimal_format-design.md）。バイナリ（COMP）。size は a=桁数 b=表(0 2-4-8: 1〜4 桁が 2 バイト・5〜9 桁が 4・10〜18 桁が 8（GnuCOBOL の ibm-strict）・1 1-2-4-8: 1〜2 桁が 1 バイト・3〜4 が 2・5〜9 が 4・10〜18 が 8（既定）)
+# encode は a=値 b=桁数 c=符号つきか d=バイトの並び(0 ビッグ・1 リトル) e=表 f=あふれ(0 エラー・1 TRUNC(STD): 桁数で切る・2 TRUNC(BIN): バイト数の境界で切る)。decode は a=16 進 b=桁数 c=符号つきか d=並び e=表 f=PICTURE の桁数に収まるか確かめるか。公表された例（IBM の TRUNC）: PIC S99 に 123451 を入れると TRUNC(BIN) では -7621、PIC 9(6) に 1234567891 を入れると 1234567891 のまま。出典: IBM Enterprise COBOL TRUNC オプション・GnuCOBOL config/*.conf
+# tools/gen_decimal_format_vectors.py で生成（手本は tools/decimal_format_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
+fn	a	b	c	d	e	f	expected
+decimal_format.binary.size	1	0					2
+decimal_format.binary.size	1	1					1
+decimal_format.binary.size	2	0					2
+decimal_format.binary.size	2	1					1
+decimal_format.binary.size	3	0					2
+decimal_format.binary.size	3	1					2
+decimal_format.binary.size	4	0					2
+decimal_format.binary.size	4	1					2
+decimal_format.binary.size	5	0					4
+decimal_format.binary.size	5	1					4
+decimal_format.binary.size	6	0					4
+decimal_format.binary.size	6	1					4
+decimal_format.binary.size	7	0					4
+decimal_format.binary.size	7	1					4
+decimal_format.binary.size	8	0					4
+decimal_format.binary.size	8	1					4
+decimal_format.binary.size	9	0					4
+decimal_format.binary.size	9	1					4
+decimal_format.binary.size	10	0					8
+decimal_format.binary.size	10	1					8
+decimal_format.binary.size	11	0					8
+decimal_format.binary.size	11	1					8
+decimal_format.binary.size	12	0					8
+decimal_format.binary.size	12	1					8
+decimal_format.binary.size	13	0					8
+decimal_format.binary.size	13	1					8
+decimal_format.binary.size	14	0					8
+decimal_format.binary.size	14	1					8
+decimal_format.binary.size	15	0					8
+decimal_format.binary.size	15	1					8
+decimal_format.binary.size	16	0					8
+decimal_format.binary.size	16	1					8
+decimal_format.binary.size	17	0					8
+decimal_format.binary.size	17	1					8
+decimal_format.binary.size	18	0					8
+decimal_format.binary.size	18	1					8
+decimal_format.binary.size	0	0					!INVALID
+decimal_format.binary.size	19	0					!INVALID
+decimal_format.binary.size	-1	1					!INVALID
+decimal_format.binary.size	4	2					!INVALID
+decimal_format.binary.size	4	-1					!INVALID
+decimal_format.binary.encode	0	1	true	0	0	0	0000
+decimal_format.binary.encode	1	1	true	0	0	0	0001
+decimal_format.binary.encode	-1	1	true	0	0	0	ffff
+decimal_format.binary.encode	9	1	true	0	0	0	0009
+decimal_format.binary.encode	-9	1	true	0	0	0	fff7
+decimal_format.binary.encode	0	1	true	0	1	0	00
+decimal_format.binary.encode	1	1	true	0	1	0	01
+decimal_format.binary.encode	-1	1	true	0	1	0	ff
+decimal_format.binary.encode	9	1	true	0	1	0	09
+decimal_format.binary.encode	-9	1	true	0	1	0	f7
+decimal_format.binary.encode	0	2	true	0	0	0	0000
+decimal_format.binary.encode	1	2	true	0	0	0	0001
+decimal_format.binary.encode	-1	2	true	0	0	0	ffff
+decimal_format.binary.encode	99	2	true	0	0	0	0063
+decimal_format.binary.encode	-99	2	true	0	0	0	ff9d
+decimal_format.binary.encode	0	2	true	0	1	0	00
+decimal_format.binary.encode	1	2	true	0	1	0	01
+decimal_format.binary.encode	-1	2	true	0	1	0	ff
+decimal_format.binary.encode	99	2	true	0	1	0	63
+decimal_format.binary.encode	-99	2	true	0	1	0	9d
+decimal_format.binary.encode	0	4	true	0	0	0	0000
+decimal_format.binary.encode	1	4	true	0	0	0	0001
+decimal_format.binary.encode	-1	4	true	0	0	0	ffff
+decimal_format.binary.encode	9999	4	true	0	0	0	270f
+decimal_format.binary.encode	-9999	4	true	0	0	0	d8f1
+decimal_format.binary.encode	0	4	true	0	1	0	0000
+decimal_format.binary.encode	1	4	true	0	1	0	0001
+decimal_format.binary.encode	-1	4	true	0	1	0	ffff
+decimal_format.binary.encode	9999	4	true	0	1	0	270f
+decimal_format.binary.encode	-9999	4	true	0	1	0	d8f1
+decimal_format.binary.encode	0	5	true	0	0	0	00000000
+decimal_format.binary.encode	1	5	true	0	0	0	00000001
+decimal_format.binary.encode	-1	5	true	0	0	0	ffffffff
+decimal_format.binary.encode	99999	5	true	0	0	0	0001869f
+decimal_format.binary.encode	-99999	5	true	0	0	0	fffe7961
+decimal_format.binary.encode	0	5	true	0	1	0	00000000
+decimal_format.binary.encode	1	5	true	0	1	0	00000001
+decimal_format.binary.encode	-1	5	true	0	1	0	ffffffff
+decimal_format.binary.encode	99999	5	true	0	1	0	0001869f
+decimal_format.binary.encode	-99999	5	true	0	1	0	fffe7961
+decimal_format.binary.encode	0	9	true	0	0	0	00000000
+decimal_format.binary.encode	1	9	true	0	0	0	00000001
+decimal_format.binary.encode	-1	9	true	0	0	0	ffffffff
+decimal_format.binary.encode	999999999	9	true	0	0	0	3b9ac9ff
+decimal_format.binary.encode	-999999999	9	true	0	0	0	c4653601
+decimal_format.binary.encode	0	9	true	0	1	0	00000000
+decimal_format.binary.encode	1	9	true	0	1	0	00000001
+decimal_format.binary.encode	-1	9	true	0	1	0	ffffffff
+decimal_format.binary.encode	999999999	9	true	0	1	0	3b9ac9ff
+decimal_format.binary.encode	-999999999	9	true	0	1	0	c4653601
+decimal_format.binary.encode	0	10	true	0	0	0	0000000000000000
+decimal_format.binary.encode	1	10	true	0	0	0	0000000000000001
+decimal_format.binary.encode	-1	10	true	0	0	0	ffffffffffffffff
+decimal_format.binary.encode	9999999999	10	true	0	0	0	00000002540be3ff
+decimal_format.binary.encode	-9999999999	10	true	0	0	0	fffffffdabf41c01
+decimal_format.binary.encode	0	10	true	0	1	0	0000000000000000
+decimal_format.binary.encode	1	10	true	0	1	0	0000000000000001
+decimal_format.binary.encode	-1	10	true	0	1	0	ffffffffffffffff
+decimal_format.binary.encode	9999999999	10	true	0	1	0	00000002540be3ff
+decimal_format.binary.encode	-9999999999	10	true	0	1	0	fffffffdabf41c01
+decimal_format.binary.encode	0	18	true	0	0	0	0000000000000000
+decimal_format.binary.encode	1	18	true	0	0	0	0000000000000001
+decimal_format.binary.encode	-1	18	true	0	0	0	ffffffffffffffff
+decimal_format.binary.encode	999999999999999999	18	true	0	0	0	0de0b6b3a763ffff
+decimal_format.binary.encode	-999999999999999999	18	true	0	0	0	f21f494c589c0001
+decimal_format.binary.encode	0	18	true	0	1	0	0000000000000000
+decimal_format.binary.encode	1	18	true	0	1	0	0000000000000001
+decimal_format.binary.encode	-1	18	true	0	1	0	ffffffffffffffff
+decimal_format.binary.encode	999999999999999999	18	true	0	1	0	0de0b6b3a763ffff
+decimal_format.binary.encode	-999999999999999999	18	true	0	1	0	f21f494c589c0001
+decimal_format.binary.encode	9223372036854775807	16	false	0	0	0	!RANGE
+decimal_format.binary.encode	-99999	5	true	0	0	2	fffe7961
+decimal_format.binary.encode	1000	3	false	0	0	0	!RANGE
+decimal_format.binary.encode	-1	10	false	0	0	0	!RANGE
+decimal_format.binary.encode	2147483647	2	true	0	1	1	2f
+decimal_format.binary.encode	-9999999	7	true	1	1	0	816967ff
+decimal_format.binary.encode	0	14	false	0	0	0	0000000000000000
+decimal_format.binary.encode	2147483647	8	true	0	1	1	02d48aff
+decimal_format.binary.encode	2147483647	14	true	0	0	0	000000007fffffff
+decimal_format.binary.encode	65535	15	false	1	1	2	ffff000000000000
+decimal_format.binary.encode	65535	16	false	1	0	1	ffff000000000000
+decimal_format.binary.encode	-100	2	true	0	0	0	!RANGE
+decimal_format.binary.encode	0	10	true	0	0	2	0000000000000000
+decimal_format.binary.encode	-1	16	true	0	1	1	ffffffffffffffff
+decimal_format.binary.encode	999999999	9	false	0	0	0	3b9ac9ff
+decimal_format.binary.encode	32768	13	true	0	0	0	0000000000008000
+decimal_format.binary.encode	65536	18	true	0	0	2	0000000000010000
+decimal_format.binary.encode	4294967296	3	false	1	1	2	0000
+decimal_format.binary.encode	256	15	true	0	0	0	0000000000000100
+decimal_format.binary.encode	65536	11	true	0	0	2	0000000000010000
+decimal_format.binary.encode	9223372036854775807	4	false	1	1	2	ffff
+decimal_format.binary.encode	0	3	true	0	0	2	0000
+decimal_format.binary.encode	65536	3	false	1	1	2	0000
+decimal_format.binary.encode	2147483648	5	true	0	0	2	80000000
+decimal_format.binary.encode	2147483648	12	false	1	1	2	0000008000000000
+decimal_format.binary.encode	32768	15	true	1	1	0	0080000000000000
+decimal_format.binary.encode	999999999	9	false	1	1	2	ffc99a3b
+decimal_format.binary.encode	2147483648	5	true	1	1	0	!RANGE
+decimal_format.binary.encode	2147483647	9	true	0	0	2	7fffffff
+decimal_format.binary.encode	256	17	false	0	0	0	0000000000000100
+decimal_format.binary.encode	127	14	true	1	1	0	7f00000000000000
+decimal_format.binary.encode	256	15	false	1	0	1	0001000000000000
+decimal_format.binary.encode	0	15	false	1	1	2	0000000000000000
+decimal_format.binary.encode	65536	6	false	0	0	0	00010000
+decimal_format.binary.encode	0	8	false	0	0	0	00000000
+decimal_format.binary.encode	1	9	true	0	0	2	00000001
+decimal_format.binary.encode	128	14	false	1	0	1	8000000000000000
+decimal_format.binary.encode	32767	3	false	1	0	1	ff02
+decimal_format.binary.encode	-100000000000000	14	false	1	0	1	0000000000000000
+decimal_format.binary.encode	2147483647	14	true	1	1	0	ffffff7f00000000
+decimal_format.binary.encode	2147483647	17	true	0	0	0	000000007fffffff
+decimal_format.binary.encode	-1000000000000	12	false	0	0	0	!RANGE
+decimal_format.binary.encode	128	12	false	1	1	2	8000000000000000
+decimal_format.binary.encode	-99999999999	11	true	0	0	0	ffffffe8b7891801
+decimal_format.binary.encode	32768	14	true	0	0	2	0000000000008000
+decimal_format.binary.encode	255	12	true	0	0	2	00000000000000ff
+decimal_format.binary.encode	127	8	true	0	0	2	0000007f
+decimal_format.binary.encode	128	18	false	1	1	2	8000000000000000
+decimal_format.binary.encode	0	3	true	0	0	0	0000
+decimal_format.binary.encode	2147483647	1	true	0	1	1	07
+decimal_format.binary.encode	255	9	true	0	1	1	000000ff
+decimal_format.binary.encode	-10000000000	10	false	0	0	0	!RANGE
+decimal_format.binary.encode	128	6	false	1	1	2	80000000
+decimal_format.binary.encode	0	7	false	1	0	1	00000000
+decimal_format.binary.encode	999999999999999999	18	false	1	0	1	ffff63a7b3b6e00d
+decimal_format.binary.encode	127	10	true	0	0	0	000000000000007f
+decimal_format.binary.encode	127	13	true	0	1	1	000000000000007f
+decimal_format.binary.encode	256	8	true	0	1	1	00000100
+decimal_format.binary.encode	4294967296	10	true	0	0	2	0000000100000000
+decimal_format.binary.encode	2147483647	5	false	1	0	1	bf460100
+decimal_format.binary.encode	256	7	true	0	1	1	00000100
+decimal_format.binary.encode	-1	18	true	1	1	0	ffffffffffffffff
+decimal_format.binary.encode	32768	11	true	0	1	1	0000000000008000
+decimal_format.binary.encode	256	2	false	1	1	2	00
+decimal_format.binary.encode	-9223372036854775807	11	true	0	0	0	!RANGE
+decimal_format.binary.encode	255	17	false	1	1	2	ff00000000000000
+decimal_format.binary.encode	-99999999999999	14	true	0	1	1	ffffa50cef85c001
+decimal_format.binary.encode	256	14	false	1	1	2	0001000000000000
+decimal_format.binary.encode	1	14	true	1	1	0	0100000000000000
+decimal_format.binary.encode	256	18	true	0	0	0	0000000000000100
+decimal_format.binary.encode	32768	13	true	1	1	0	0080000000000000
+decimal_format.binary.encode	2147483647	4	true	0	1	1	0e3f
+decimal_format.binary.encode	127	18	true	0	0	0	000000000000007f
+decimal_format.binary.encode	1	5	false	0	0	0	00000001
+decimal_format.binary.encode	-100000000000000000	17	false	1	1	2	000076a287ba9cfe
+decimal_format.binary.encode	128	3	true	0	1	1	0080
+decimal_format.binary.encode	2147483647	5	true	0	0	0	!RANGE
+decimal_format.binary.encode	9999999	7	false	0	0	0	0098967f
+decimal_format.binary.encode	1	4	true	0	0	2	0001
+decimal_format.binary.encode	1	6	false	0	0	0	00000001
+decimal_format.binary.encode	99999999	8	true	1	1	0	ffe0f505
+decimal_format.binary.encode	4294967296	4	true	0	0	0	!RANGE
+decimal_format.binary.encode	-9223372036854775807	14	true	0	1	1	ffffbe7b9cdc4001
+decimal_format.binary.encode	10	1	true	0	0	0	!RANGE
+decimal_format.binary.encode	127	11	true	0	1	1	000000000000007f
+decimal_format.binary.encode	256	10	false	0	0	0	0000000000000100
+decimal_format.binary.encode	-1	4	true	0	0	2	ffff
+decimal_format.binary.encode	1	11	true	0	0	2	0000000000000001
+decimal_format.binary.encode	123451	2	true	0	0	2	e23b
+decimal_format.binary.encode	1234567891	6	false	0	0	2	499602d3
+decimal_format.binary.encode	123451	2	true	0	0	1	0033
+decimal_format.binary.encode	1	0	true	0	0	0	!INVALID
+decimal_format.binary.encode	1	19	true	0	0	0	!INVALID
+decimal_format.binary.encode	1	4	true	2	0	0	!INVALID
+decimal_format.binary.encode	1	4	true	0	2	0	!INVALID
+decimal_format.binary.encode	1	4	true	0	0	3	!INVALID
+decimal_format.binary.encode	1	4	true	0	0	-1	!INVALID
+decimal_format.binary.decode	0000	4	true	0	0	false	0
+decimal_format.binary.decode	7fff	4	true	0	0	false	32767
+decimal_format.binary.decode	8000	4	true	0	0	false	-32768
+decimal_format.binary.decode	ffff	4	true	0	0	false	-1
+decimal_format.binary.decode	ffff	4	false	0	0	false	65535
+decimal_format.binary.decode	ffff	4	true	1	0	false	-1
+decimal_format.binary.decode	fffe	4	true	1	0	false	-257
+decimal_format.binary.decode	270f	4	true	0	0	true	9999
+decimal_format.binary.decode	2710	4	true	0	0	true	!RANGE
+decimal_format.binary.decode	2710	4	true	0	0	false	10000
+decimal_format.binary.decode	d8f0	4	true	0	0	true	!RANGE
+decimal_format.binary.decode	e23b	2	true	0	0	false	-7621
+decimal_format.binary.decode	e23b	2	true	0	0	true	!RANGE
+decimal_format.binary.decode	e23b	2	false	0	0	false	57915
+decimal_format.binary.decode	499602d3	6	false	0	0	false	1234567891
+decimal_format.binary.decode	d3029649	6	false	1	0	false	1234567891
+decimal_format.binary.decode	499602d3	6	false	0	0	true	!RANGE
+decimal_format.binary.decode	499602d3	6	true	0	0	false	1234567891
+decimal_format.binary.decode	ffffffff	6	true	0	0	false	-1
+decimal_format.binary.decode	ffffffff	6	false	0	0	false	4294967295
+decimal_format.binary.decode	7fffffffffffffff	18	true	0	0	false	9223372036854775807
+decimal_format.binary.decode	7fffffffffffffff	18	true	0	0	true	!RANGE
+decimal_format.binary.decode	8000000000000000	18	true	0	0	false	!RANGE
+decimal_format.binary.decode	8000000000000000	18	false	0	0	false	!RANGE
+decimal_format.binary.decode	ffffffffffffffff	18	true	0	0	false	-1
+decimal_format.binary.decode	ffffffffffffffff	18	false	0	0	false	!RANGE
+decimal_format.binary.decode	0de0b6b3a763ffff	18	true	0	0	true	999999999999999999
+decimal_format.binary.decode	0de0b6b3a7640000	18	true	0	0	true	!RANGE
+decimal_format.binary.decode	0de0b6b3a7640000	18	true	0	0	false	1000000000000000000
+decimal_format.binary.decode	63	2	true	1	1	false	99
+decimal_format.binary.decode	64	2	true	1	1	true	!RANGE
+decimal_format.binary.decode	63	2	false	1	1	true	99
+decimal_format.binary.decode	ff	2	true	1	1	false	-1
+decimal_format.binary.decode	ff	2	false	1	1	false	255
+decimal_format.binary.decode	80	2	true	1	1	false	-128
+decimal_format.binary.decode		4	true	0	0	false	!PARSE
+decimal_format.binary.decode	00	4	true	0	0	false	!PARSE
+decimal_format.binary.decode	000000	4	true	0	0	false	!PARSE
+decimal_format.binary.decode	0000	5	true	0	0	false	!PARSE
+decimal_format.binary.decode	0000	4	true	2	0	false	!INVALID
+decimal_format.binary.decode	0000	0	true	0	0	false	!INVALID
+decimal_format.binary.decode	0000	4	true	0	2	false	!INVALID
+decimal_format.binary.decode	0018	2	false	0	0	false	24
+decimal_format.binary.decode	00215f30e55c444b	16	false	0	1	true	9393337842549835
+decimal_format.binary.decode	e0e1efb2	9	true	0	0	false	-522063950
+decimal_format.binary.decode	55fd44f027541701	17	true	1	0	false	78624049013783893
+decimal_format.binary.decode	8e3d0d00	6	false	1	1	true	867726
+decimal_format.binary.decode	14b58804	8	false	1	1	true	76068116
+decimal_format.binary.decode	0000000206f21906	10	false	0	1	false	8706464006
+decimal_format.binary.decode	8fc91cf1b4040000	13	true	1	1	false	5175185820047
+decimal_format.binary.decode	000006e88b55c324	13	false	0	0	false	7595839832868
+decimal_format.binary.decode	17657540ffffffff	11	true	1	1	false	-3213531881
+decimal_format.binary.decode	9b96aa02a36cc200	17	false	1	0	false	54725592862070427
+decimal_format.binary.decode	9ac0a917c7cdfcff	15	true	1	1	false	-899644927655782
+decimal_format.binary.decode	004c05dd	7	true	0	0	true	4982237
+decimal_format.binary.decode	0d4eba6138000000	12	false	1	0	true	242157768205
+decimal_format.binary.decode	1f605e59a1adb500	18	false	1	0	true	51137879285325855
+decimal_format.binary.decode	00016803	5	true	0	1	true	92163
+decimal_format.binary.decode	000003cdfa2bb604	13	false	0	0	true	4183200347652
+decimal_format.binary.decode	1e04ae2e2dd6ffff	14	true	1	1	true	-45985431682018
+decimal_format.binary.decode	000000006569cd2a	10	false	0	0	true	1701432618
+decimal_format.binary.decode	fff842fe	6	true	0	0	false	-507138
+decimal_format.binary.decode	0007	1	false	0	0	true	7
+decimal_format.binary.decode	1977e80102000000	10	false	1	1	true	8621946649
+decimal_format.binary.decode	f700e004	8	false	1	0	true	81789175
+decimal_format.binary.decode	eed086b210010000	13	true	1	0	true	1171226284270
+decimal_format.binary.decode	b0302406	9	false	1	0	true	103035056
+decimal_format.binary.decode	ffed	2	true	0	0	false	-19
+decimal_format.binary.decode	00000004af67818d	11	true	0	1	true	20122665357
+decimal_format.binary.decode	04	1	false	0	1	false	4
+decimal_format.binary.decode	00091b7f	6	false	0	0	false	596863
+decimal_format.binary.decode	2c43622024beffff	14	true	1	1	false	-72412605299924
+decimal_format.binary.decode	e8b6	4	true	0	0	true	-5962
+decimal_format.binary.decode	0000973c	5	false	0	0	false	38716
+decimal_format.binary.decode	3e2a5303	8	false	1	0	false	55781950
+decimal_format.binary.decode	420d	4	true	1	0	false	3394
+decimal_format.binary.decode	b9	2	true	1	1	true	-71
+decimal_format.binary.decode	53d22f00	7	false	1	0	true	3134035
+decimal_format.binary.decode	398e1300	7	true	1	1	false	1281593
+decimal_format.binary.decode	4b	2	true	0	1	true	75
+decimal_format.binary.decode	1fb2	4	true	0	0	false	8114
+decimal_format.binary.decode	000000b7c29b54ab	12	false	0	1	false	789243974827
+decimal_format.binary.decode	7e726b40ffffffff	10	true	1	1	true	-3214183810
+decimal_format.binary.decode	ffffffff62c90321	10	true	0	1	true	-2637626591
+decimal_format.binary.decode	0000041c68c9c5fd	13	true	0	1	false	4520063649277
+decimal_format.binary.decode	028bd200	8	false	1	0	false	13798146
+decimal_format.binary.decode	ffffe9498ca1c01d	15	true	0	1	true	-24972875415523
+decimal_format.binary.decode	8d925cf1adeca0fe	17	true	1	0	true	-98818959979277683
+decimal_format.binary.decode	0004d9b708b5dc9d	16	false	0	0	true	1365280055221405
+decimal_format.binary.decode	b54d3a00	7	false	1	0	false	3820981
+decimal_format.binary.decode	c248b50870000000	13	false	1	1	true	481182435522
+decimal_format.binary.decode	00000001022c9162	10	false	0	1	false	4331442530
+decimal_format.binary.decode	01d6	3	false	0	0	true	470
+decimal_format.binary.decode	d4ff	2	true	1	0	true	-44
+decimal_format.binary.decode	0000024ca90b21dc	13	false	0	1	true	2528276849116
+decimal_format.binary.decode	00000013bac19b79	11	false	0	0	false	84737629049
+decimal_format.binary.decode	f0fdf7ff	6	true	1	1	false	-524816
+decimal_format.binary.decode	0a322eb7	9	false	0	1	true	171060919
+decimal_format.binary.decode	001ea5f010d6fce8	16	false	0	1	false	8626699794578664
+decimal_format.binary.decode	000de3ac32c0b681	16	true	0	0	true	3909503422609025
+decimal_format.binary.decode	ffd8ac5e6b0ca46e	17	true	0	0	false	-11069477545532306
+decimal_format.binary.decode	000003161d4ce4ac	13	false	0	1	false	3393515742380
+decimal_format.binary.decode	0000dbfe	5	false	0	1	true	56318
+decimal_format.binary.decode	002060b0d9d4c746	17	false	0	0	false	9113511939852102
+decimal_format.binary.decode	0006	1	true	0	0	false	6
+decimal_format.binary.decode	07b5b411	9	true	0	1	false	129348625
+decimal_format.binary.decode	ffffff215af0e718	13	true	0	1	true	-956251969768
+decimal_format.binary.decode	000e6a2c	6	true	0	1	false	944684
+decimal_format.binary.decode	f96d0a00	6	false	1	1	true	683513
+decimal_format.binary.decode	9902	3	false	1	1	false	665
+decimal_format.binary.decode	fff77e5fd67c75a7	16	true	0	1	true	-2394324704922201
+decimal_format.binary.decode	35669dbb56b49e00	17	true	1	1	false	44671330928125493
+decimal_format.binary.decode	ac8691f6f10f180d	18	true	1	1	false	943521653832386220
+decimal_format.binary.decode	a4bd8f0512000000	11	false	1	1	false	77402717604
+decimal_format.binary.decode	005e	2	false	0	0	true	94
+decimal_format.binary.decode	bf03	4	true	1	0	false	959
+decimal_format.binary.decode	55be0000	5	true	1	1	false	48725
+decimal_format.binary.decode	043946ff	8	true	1	1	false	-12175100
+decimal_format.binary.decode	59d48fcffc3cfdff	15	true	1	0	false	-777368418397095
+decimal_format.binary.decode	9657cb02	8	false	1	0	false	46880662
+decimal_format.binary.decode	81fd	3	true	1	0	false	-639
+decimal_format.binary.decode	00000005f7ecf171	11	false	0	0	false	25634337137
+decimal_format.binary.decode	964c71a02cd4a1ac	11	true	1	0	false	-6007287139800101738
+decimal_format.binary.decode	df820a6ffeb72709	12	false	1	0	true	!RANGE
+decimal_format.binary.decode	2e75ed01c2c0cfaf	12	true	1	0	true	!RANGE
+decimal_format.binary.decode	17f269cd	5	true	0	0	false	401762765
+decimal_format.binary.decode	7933f0a57b6e9763	14	false	1	0	false	7176326008582189945
+decimal_format.binary.decode	efd5	2	false	0	0	true	!RANGE
+decimal_format.binary.decode	6c0536f9	8	true	0	0	false	1812281081
+decimal_format.binary.decode	5833	3	false	1	0	true	!RANGE
+decimal_format.binary.decode	7480	3	false	0	0	true	!RANGE
+decimal_format.binary.decode	56c8	2	false	0	0	false	22216
+decimal_format.binary.decode	30b85e8f1a8f7c74	17	true	0	0	false	3510659878254247028
+decimal_format.binary.decode	ae9c0e5d5855ad27	17	true	0	0	false	-5864796820666471129
+decimal_format.binary.decode	af37ee4f	8	false	1	0	false	1341011887
+decimal_format.binary.decode	0048db0deb5956c2	14	false	0	0	true	!RANGE
+decimal_format.binary.decode	7a001d09a1f3144d	16	false	1	0	false	5554332113422844026
+decimal_format.binary.decode	27d12fedaefbf9ab	11	true	1	0	false	-6054531495300706009
+decimal_format.binary.decode	b764d9af	6	true	0	0	false	-1218127441
+decimal_format.binary.decode	3a63aab215883e1f	13	true	0	0	false	4207394158736326175
+decimal_format.binary.decode	b3151fb7cc66ffeb	11	true	0	0	false	-5542488892140748821
+decimal_format.binary.decode	6c60	2	false	0	0	false	27744
+decimal_format.binary.decode	ac042a83b79a5217	13	false	1	0	false	1680575723932877996
+decimal_format.binary.decode	4c4a3f575d20bf4f	17	true	1	0	false	5746347234815855180
+decimal_format.binary.decode	a5c62e2f	6	false	1	0	false	791594661
+decimal_format.binary.decode	d1aec8c1f43c988e	14	true	1	0	false	-8171714501942923567
+decimal_format.binary.decode	34b4	3	false	1	0	true	!RANGE
+decimal_format.binary.decode	b714	2	false	1	0	true	!RANGE
+decimal_format.binary.decode	60aa	3	false	0	0	false	24746
+decimal_format.binary.decode	44f2f01143b931bd	12	true	0	0	false	4968297295884399037
+decimal_format.binary.decode	043d	1	true	1	0	false	15620
+decimal_format.binary.decode	8bccf9ce	7	false	0	0	true	!RANGE
+decimal_format.binary.decode	d304c19d	6	false	0	0	false	3540304285
+decimal_format.binary.decode	7566c4d179884427	12	false	1	0	false	2829536522687243893
+decimal_format.binary.decode	a96f27dd	9	true	0	0	true	!RANGE
+decimal_format.binary.decode	b65e34cf7960667a	11	false	0	0	false	!RANGE
+decimal_format.binary.decode	c4f24ac3f73bfb5a	11	false	0	0	false	!RANGE
+decimal_format.binary.decode	a214ee2f14c40fbb	13	false	1	0	false	!RANGE
+decimal_format.binary.decode	a3000590	9	false	0	0	false	2734687632
+decimal_format.binary.decode	8aa2525e8a9424b2	13	false	1	0	true	!RANGE
+decimal_format.binary.decode	1988b450	6	true	1	0	false	1354008601
+decimal_format.binary.decode	24598caaa6f7bac6	11	true	1	0	false	-4126713813333681884
+decimal_format.binary.decode	E23B	2	true	0	0	false	!PROTOCOL

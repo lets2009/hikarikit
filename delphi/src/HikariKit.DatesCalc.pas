@@ -1,0 +1,1276 @@
+﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
+{ JP Hikari Kit 日付の計算モジュール（dates_calc。Python 版 hikarikit.dates_calc の Object Pascal 版）。
+  曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
+  日付は 0001-01-01 を 1 とする通日（整数）で計算する（先発グレゴリオ暦。浮動小数点・TDateTime には頼らない）。
+  公開の関数は TUniDate（HikariKit.Dates）で受け渡し、境目（DxOrdOf・DxDateOf）だけで通日と変換する。
+  範囲は 0001-01-01〜9999-12-31（外は RANGE）。列挙の番号の誤りは INVALID。仕様は docs/dates-ext.md。
+
+  この下の「内部用」は、日付の拡充の他のユニット（DatesText・DatesCalendar・Koyomi）が使う共通の部品
+  （それらは HikariKit.Dates を直接 uses せず、ここの別名の型を使う）。 }
+unit HikariKit.DatesCalc;
+
+interface
+
+uses
+  SysUtils, SyncObjs, HikariKit.Common, HikariKit.Dates;
+
+type
+  { 日付の拡充のユニットが使う、HikariKit.Dates の型の別名（同じ型。TUniDate をそのまま渡せる） }
+  TCalcDate = TUniDate;
+  TCalcDateArray = TUniDateArray;
+  TCalcInt64Array = TInt64Array;
+  ECalcDateError = EHikariKitDateError;
+  { 表（行 × 文字列の列） }
+  TCalcTable = array of TUniStringArray;
+
+  { 元号 1 つ（内部用）。Last は HasLast が False のとき無い（令和） }
+  TDxEra = record
+    Name: UnicodeString;     // 令和
+    Letter: UnicodeString;   // R
+    Ch1: UnicodeString;      // 令
+    First: Int64;            // 初日（通日）
+    Last: Int64;             // 末日（通日）
+    HasLast: Boolean;
+  end;
+
+const
+  { 一覧の要素・営業日を探す日数の上限 }
+  DX_LIST_LIMIT = 3700;
+  { 祝日の範囲（年） }
+  DX_HOL_MIN = 1955;
+  DX_HOL_MAX = 2099;
+  { 和暦の範囲（年） }
+  DX_WAREKI_MIN_YEAR = 1873;
+  DX_WAREKI_MAX_YEAR = 2099;
+  DX_MIN_ORD = 1;
+  { 9999-12-31 }
+  DX_MAX_ORD = 3652059;
+  DX_ERA_COUNT = 5;
+  { 曜日の名前（月曜が先頭） }
+  DX_WD_KANJI = '月火水木金土日';
+
+type
+  { 日付の計算（関数 id dates.calc.*・dates.wareki.era_*・dates.ages.school_grade）。 }
+  TDateCalc = class
+  public
+    { 曜日の番号の付け方 }
+    const WEEKDAY_ISO = 0;     // 1=月 … 7=日
+    const WEEKDAY_SUN0 = 1;    // 0=日 … 6=土
+    { 曜日の名前の書式 }
+    const NAME_SHORT = 0;      // 月
+    const NAME_LONG = 1;       // 月曜日
+    const NAME_EN3 = 2;        // Mon
+    const NAME_EN = 3;         // Monday
+    { 月末の扱い }
+    const END_CLAMP = 0;       // 丸める（1/31+1か月→2/28）
+    const END_OVERFLOW = 1;    // あふれる（1/31+1か月→3/3）
+    const END_KEEP = 2;        // 月末を保つ（2/28+1か月→3/31）
+    { 2/29 の扱い }
+    const LEAP_FEB28 = 0;
+    const LEAP_MAR1 = 1;
+    { 週の始まり }
+    const WEEK_MON = 0;
+    const WEEK_SUN = 1;
+
+    // ---- 曜日
+    { 曜日の番号。Style 0: ISO（1=月〜7=日）、1: 0=日〜6=土 }
+    class function Weekday(const ADate: TUniDate; Style: Int64 = 0): Int64;
+    { 曜日の名前。Style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday` }
+    class function WeekdayName(const ADate: TUniDate; Style: Int64 = 0): UnicodeString;
+    class function IsWeekend(const ADate: TUniDate): Boolean;
+    { その日より後の最初の ○曜日（AWeekday は ISO の 1〜7）。AInclude なら当日も含める }
+    class function NextWeekday(const ADate: TUniDate; AWeekday: Int64; AInclude: Boolean = False): TUniDate;
+    class function PrevWeekday(const ADate: TUniDate; AWeekday: Int64; AInclude: Boolean = False): TUniDate;
+    { 第 N ○曜日。N は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID }
+    class function NthWeekday(Year, Month, N, AWeekday: Int64): TUniDate;
+
+    // ---- 足し引き
+    class function AddDays(const ADate: TUniDate; N: Int64): TUniDate;
+    class function AddWeeks(const ADate: TUniDate; N: Int64): TUniDate;
+    class function AddMonths(const ADate: TUniDate; N: Int64; EndMode: Int64 = 0): TUniDate;
+    { 年を足す。2/29 だけ LeapMode（0: 2/28、1: 3/1）で扱う }
+    class function AddYears(const ADate: TUniDate; N: Int64; LeapMode: Int64 = 0): TUniDate;
+    class function AddYmd(const ADate: TUniDate; Years, Months, Days: Int64; EndMode: Int64 = 0): TUniDate;
+
+    // ---- 差
+    class function DiffDays(const AFrom, ATo: TUniDate): Int64;
+    class function DiffWeeks(const AFrom, ATo: TUniDate): Int64;
+    { 満の月数（AddMonths(from, m, 丸める) が to 以下となる最大の m。to が前なら符号を逆にする） }
+    class function DiffMonths(const AFrom, ATo: TUniDate): Int64;
+    class function DiffYears(const AFrom, ATo: TUniDate): Int64;
+    { [年, 月, 日]。to が from より前なら INVALID }
+    class function DiffYmd(const AFrom, ATo: TUniDate): TCalcInt64Array;
+
+    // ---- 月・年
+    class function FirstOfMonth(const ADate: TUniDate): TUniDate;
+    class function EndOfMonth(const ADate: TUniDate): TUniDate;
+    class function DaysInMonth(Year, Month: Int64): Int64;
+    class function IsLeapYear(Year: Int64): Boolean;
+    class function DayOfYear(const ADate: TUniDate): Int64;
+    { 年月は YYYY-MM }
+    class function AddYearMonth(const YM: UnicodeString; N: Int64): UnicodeString;
+    class function DiffYearMonth(const FromYM, ToYM: UnicodeString): Int64;
+    { 両端を含む年月（YYYY-MM）の一覧。from が後なら空。3,700 個を超えると RANGE }
+    class function ListYearMonths(const FromYM, ToYM: UnicodeString): TUniStringArray;
+
+    // ---- 週
+    class function WeekStart(const ADate: TUniDate; Start: Int64 = 0): TUniDate;
+    class function WeekEnd(const ADate: TUniDate; Start: Int64 = 0): TUniDate;
+    class function IsoWeek(const ADate: TUniDate): Int64;
+    class function IsoWeekYear(const ADate: TUniDate): Int64;
+    { 1 日を含む週を第 1 週として、何週目か }
+    class function WeekOfMonth(const ADate: TUniDate; Start: Int64 = 0): Int64;
+
+    // ---- 年度・期
+    { 年度（名前は始まる年。4 月始まりで 2027-03-31 は 2026 年度） }
+    class function FiscalYear(const ADate: TUniDate; StartMonth: Int64 = 4): Int64;
+    class function FiscalYearStart(AFiscalYear: Int64; StartMonth: Int64 = 4): TUniDate;
+    class function FiscalYearEnd(AFiscalYear: Int64; StartMonth: Int64 = 4): TUniDate;
+    class function FiscalQuarter(const ADate: TUniDate; StartMonth: Int64 = 4): Int64;
+    class function QuarterStart(const ADate: TUniDate; StartMonth: Int64 = 4): TUniDate;
+    class function QuarterEnd(const ADate: TUniDate; StartMonth: Int64 = 4): TUniDate;
+    { 1 上期・2 下期 }
+    class function FiscalHalf(const ADate: TUniDate; StartMonth: Int64 = 4): Int64;
+
+    // ---- 期間
+    class function Overlaps(const AFrom, ATo, BFrom, BTo: TUniDate): Boolean;
+    class function OverlapDays(const AFrom, ATo, BFrom, BTo: TUniDate): Int64;
+    { 期間の日付の一覧（Weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。3,700 個を超えると RANGE }
+    class function ListDays(const AFrom, ATo: TUniDate; Weekdays: Int64 = 127): TUniDateArray;
+    { YYYY-MM-DD（ゼロ埋め必須）で、0001-01-01〜9999-12-31 の実在する日なら True }
+    class function IsValidDate(const AText: UnicodeString): Boolean;
+
+    // ---- 暦の周辺
+    { 元号（令和 など）。1873-01-01〜2099-12-31 の外は RANGE }
+    class function EraOf(const ADate: TUniDate): UnicodeString;
+    { 元号の年（元年は 1） }
+    class function EraYear(const ADate: TUniDate): Int64;
+    { 元号の表 [[元号, 略記, 初日, 末日], ...]（末日の無い令和は空文字） }
+    class function Eras: TCalcTable;
+    { 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE }
+    class function ToSeireki(const Era: UnicodeString; Year: Int64): Int64;
+    { 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない） }
+    class function EtoOfYear(Year: Int64): UnicodeString;
+    { 日の干支（60 日の周期。2000-01-01 は戊午） }
+    class function EtoOfDay(const ADate: TUniDate): UnicodeString;
+    { 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる） }
+    class function SchoolGrade(const Birth, OnDate: TUniDate): Int64;
+  end;
+
+// ---- 内部用（日付の拡充のユニットが使う） ------------------------------------
+
+procedure DxRaiseRange(const Msg: UnicodeString = '日付が範囲外です');
+procedure DxRaiseInvalid(const Msg: UnicodeString = '不正な値です');
+procedure DxRaiseParse(const Msg: UnicodeString = '読み取れません');
+
+{ 切り下げの割り算・余り（B は正） }
+function DxFloorDiv(A, B: Int64): Int64;
+function DxFloorMod(A, B: Int64): Int64;
+{ 0 の方へ切り捨てる割り算 }
+function DxTruncDiv(A, B: Int64): Int64;
+
+function DxIsLeap(Y: Int64): Boolean;
+function DxDim(Y: Int64; M: Integer): Integer;
+{ 年月日 → 通日（0001-01-01 = 1） }
+function DxToOrd(Y: Int64; M, D: Integer): Int64;
+{ 通日 → 年月日 }
+procedure DxFromOrd(N: Int64; out Y: Int64; out M, D: Integer);
+function DxYearOf(N: Int64): Int64;
+{ ISO の曜日（1=月 … 7=日） }
+function DxIsoWd(N: Int64): Integer;
+{ 通日が 0001-01-01〜9999-12-31 の中か確かめる（外なら RANGE） }
+function DxChk(N: Int64): Int64;
+{ TUniDate → 通日（年が 1〜9999 の外は RANGE、存在しない日は INVALID） }
+function DxOrdOf(const D: TUniDate): Int64;
+{ 通日 → TUniDate（範囲外は RANGE） }
+function DxDateOf(N: Int64): TUniDate;
+{ YYYY-MM-DD の文字列にする }
+function DxFmtDate(N: Int64): UnicodeString;
+{ 半角の数字だけの文字列か（空は False） }
+function DxIsDig(const S: UnicodeString): Boolean;
+{ 半角の数字だけの文字列 → 整数（長すぎるときは 10^15 でとめる） }
+function DxDigitsToInt(const S: UnicodeString): Int64;
+{ YYYY-MM-DD（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID }
+function DxParseIso(const S: UnicodeString): Int64;
+{ YYYY-MM → 年・月。形の誤り・月が 1〜12 以外は INVALID、0000 年は RANGE }
+procedure DxParseYm(const S: UnicodeString; out Y: Int64; out M: Integer);
+function DxFmtYm(Y: Int64; M: Integer): UnicodeString;
+procedure DxYmAdd(Y: Int64; M: Integer; K: Int64; out Y2: Int64; out M2: Integer);
+procedure DxNeedYear(Y: Int64);
+procedure DxNeedMonth(M: Int64);
+
+{ 曜日の名前（0 = 月曜） }
+function DxWdEn3(I: Integer): UnicodeString;
+function DxWdEn(I: Integer): UnicodeString;
+function DxWdKanji(I: Integer): UnicodeString;
+
+{ 元号の表（I は 0〜4。明治・大正・昭和・平成・令和） }
+function DxEra(I: Integer): TDxEra;
+{ 通日の元号の番号（1873-01-01〜2099-12-31 の外は RANGE） }
+function DxEraIndexOfOrd(N: Int64): Integer;
+{ 通日の元号の番号と元号の年 }
+procedure DxEraParts(N: Int64; out EraIdx: Integer; out EraYear: Int64);
+function DxWarekiMinOrd: Int64;
+function DxWarekiMaxOrd: Int64;
+
+{ 祝日の名前。祝日でなければ False。1955〜2099 年の外は RANGE }
+function DxHolidayName(N: Int64; out Name: UnicodeString): Boolean;
+
+{ 範囲外のときの扱いが同じ、あふれない足し算（足す数が極端に大きいときは RANGE） }
+function DxAddMonthsOrd(N, K: Int64; Mode: Int64): Int64;
+
+implementation
+
+const
+  CUM: array[0..11] of Integer = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334);
+  BIG = Int64(100000000000000000);  // 10^17。これより大きい足し算は必ず範囲外
+  STEMS = '甲乙丙丁戊己庚辛壬癸';
+  BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+
+var
+  GHolLock: TCriticalSection;
+  GHolState: array of Byte;          // 0 未計算・1 祝日でない・2 祝日
+  GHolName: array of UnicodeString;
+
+procedure DxRaiseRange(const Msg: UnicodeString);
+begin
+  raise EHikariKitDateError.CreateKind(ukRange, Msg);
+end;
+
+procedure DxRaiseInvalid(const Msg: UnicodeString);
+begin
+  raise EHikariKitDateError.CreateKind(ukInvalid, Msg);
+end;
+
+procedure DxRaiseParse(const Msg: UnicodeString);
+begin
+  raise EHikariKitDateError.CreateKind(ukParse, Msg);
+end;
+
+function DxFloorDiv(A, B: Int64): Int64;
+begin
+  Result := A div B;
+  if (A mod B <> 0) and ((A < 0) <> (B < 0)) then
+    Dec(Result);
+end;
+
+function DxFloorMod(A, B: Int64): Int64;
+begin
+  Result := A - DxFloorDiv(A, B) * B;
+end;
+
+function DxTruncDiv(A, B: Int64): Int64;
+begin
+  Result := A div B;
+end;
+
+function DxIsLeap(Y: Int64): Boolean;
+begin
+  Result := ((Y mod 4 = 0) and (Y mod 100 <> 0)) or (Y mod 400 = 0);
+end;
+
+function DxDim(Y: Int64; M: Integer): Integer;
+begin
+  if M = 2 then
+  begin
+    if DxIsLeap(Y) then
+      Result := 29
+    else
+      Result := 28;
+  end
+  else if (M = 4) or (M = 6) or (M = 9) or (M = 11) then
+    Result := 30
+  else
+    Result := 31;
+end;
+
+function DxToOrd(Y: Int64; M, D: Integer): Int64;
+var
+  Y1: Int64;
+begin
+  Y1 := Y - 1;
+  Result := Y1 * 365 + DxFloorDiv(Y1, 4) - DxFloorDiv(Y1, 100) + DxFloorDiv(Y1, 400) + CUM[M - 1] + D;
+  if (M > 2) and DxIsLeap(Y) then
+    Inc(Result);
+end;
+
+procedure DxFromOrd(N: Int64; out Y: Int64; out M, D: Integer);
+var
+  N0, Q400, R, Q100, Q4, Q1: Int64;
+  Dm: Integer;
+begin
+  N0 := N - 1;
+  Q400 := DxFloorDiv(N0, 146097);
+  R := N0 - Q400 * 146097;
+  Q100 := R div 36524;
+  if Q100 > 3 then
+    Q100 := 3;
+  R := R - Q100 * 36524;
+  Q4 := R div 1461;
+  R := R - Q4 * 1461;
+  Q1 := R div 365;
+  if Q1 > 3 then
+    Q1 := 3;
+  R := R - Q1 * 365;
+  Y := Q400 * 400 + Q100 * 100 + Q4 * 4 + Q1 + 1;
+  M := 1;
+  Dm := DxDim(Y, M);
+  while R >= Dm do
+  begin
+    R := R - Dm;
+    Inc(M);
+    Dm := DxDim(Y, M);
+  end;
+  D := Integer(R) + 1;
+end;
+
+function DxYearOf(N: Int64): Int64;
+var
+  M, D: Integer;
+begin
+  DxFromOrd(N, Result, M, D);
+end;
+
+function DxIsoWd(N: Int64): Integer;
+begin
+  Result := Integer(DxFloorMod(N - 1, 7)) + 1;
+end;
+
+function DxChk(N: Int64): Int64;
+begin
+  if (N < DX_MIN_ORD) or (N > DX_MAX_ORD) then
+    DxRaiseRange;
+  Result := N;
+end;
+
+function DxOrdOf(const D: TUniDate): Int64;
+begin
+  if (D.Year < 1) or (D.Year > 9999) then
+    DxRaiseRange('日付が範囲外です');
+  if (D.Month < 1) or (D.Month > 12) or (D.Day < 1) or (D.Day > DxDim(D.Year, D.Month)) then
+    DxRaiseInvalid('存在しない日付です');
+  Result := DxToOrd(D.Year, D.Month, D.Day);
+end;
+
+function DxDateOf(N: Int64): TUniDate;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  DxChk(N);
+  DxFromOrd(N, Y, M, D);
+  Result.Year := Integer(Y);
+  Result.Month := M;
+  Result.Day := D;
+end;
+
+function DxFmtDate(N: Int64): UnicodeString;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  DxFromOrd(N, Y, M, D);
+  Result := PadInt(Y, 4) + '-' + PadInt(M, 2) + '-' + PadInt(D, 2);
+end;
+
+function DxIsDig(const S: UnicodeString): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(S) > 0;
+  for I := 1 to Length(S) do
+    if (S[I] < '0') or (S[I] > '9') then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+function DxDigitsToInt(const S: UnicodeString): Int64;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 1 to Length(S) do
+    if Result < Int64(1000000000000000) then
+      Result := Result * 10 + (Ord(S[I]) - Ord('0'));
+end;
+
+function DxParseIso(const S: UnicodeString): Int64;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  if (Length(S) <> 10) or (S[5] <> '-') or (S[8] <> '-') or not DxIsDig(Copy(S, 1, 4))
+    or not DxIsDig(Copy(S, 6, 2)) or not DxIsDig(Copy(S, 9, 2)) then
+    DxRaiseInvalid('YYYY-MM-DD の形ではありません');
+  Y := DxDigitsToInt(Copy(S, 1, 4));
+  M := Integer(DxDigitsToInt(Copy(S, 6, 2)));
+  D := Integer(DxDigitsToInt(Copy(S, 9, 2)));
+  if (Y < 1) or (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
+    DxRaiseInvalid('存在しない日付です');
+  Result := DxToOrd(Y, M, D);
+end;
+
+procedure DxParseYm(const S: UnicodeString; out Y: Int64; out M: Integer);
+begin
+  if (Length(S) <> 7) or (S[5] <> '-') or not DxIsDig(Copy(S, 1, 4)) or not DxIsDig(Copy(S, 6, 2)) then
+    DxRaiseInvalid('YYYY-MM の形ではありません');
+  Y := DxDigitsToInt(Copy(S, 1, 4));
+  M := Integer(DxDigitsToInt(Copy(S, 6, 2)));
+  if (M < 1) or (M > 12) then
+    DxRaiseInvalid('月は 1〜12 です');
+  if Y < 1 then
+    DxRaiseRange;
+end;
+
+function DxFmtYm(Y: Int64; M: Integer): UnicodeString;
+begin
+  Result := PadInt(Y, 4) + '-' + PadInt(M, 2);
+end;
+
+procedure DxYmAdd(Y: Int64; M: Integer; K: Int64; out Y2: Int64; out M2: Integer);
+var
+  T: Int64;
+begin
+  if (K > BIG) or (K < -BIG) then
+    DxRaiseRange;
+  T := Y * 12 + (M - 1) + K;
+  Y2 := DxFloorDiv(T, 12);
+  M2 := Integer(DxFloorMod(T, 12)) + 1;
+  if (Y2 < 1) or (Y2 > 9999) then
+    DxRaiseRange;
+end;
+
+procedure DxNeedYear(Y: Int64);
+begin
+  if (Y < 1) or (Y > 9999) then
+    DxRaiseRange('年は 1〜9999 です');
+end;
+
+procedure DxNeedMonth(M: Int64);
+begin
+  if (M < 1) or (M > 12) then
+    DxRaiseInvalid('月は 1〜12 です');
+end;
+
+function DxWdEn3(I: Integer): UnicodeString;
+const
+  A: array[0..6] of UnicodeString = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun');
+begin
+  Result := A[I];
+end;
+
+function DxWdEn(I: Integer): UnicodeString;
+const
+  A: array[0..6] of UnicodeString = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday');
+begin
+  Result := A[I];
+end;
+
+function DxWdKanji(I: Integer): UnicodeString;
+begin
+  Result := Copy(DX_WD_KANJI, I + 1, 1);
+end;
+
+function DxEra(I: Integer): TDxEra;
+begin
+  Result.HasLast := True;
+  case I of
+    0:
+      begin
+        Result.Name := '明治'; Result.Letter := 'M'; Result.Ch1 := '明';
+        Result.First := DxToOrd(1868, 1, 25); Result.Last := DxToOrd(1912, 7, 29);
+      end;
+    1:
+      begin
+        Result.Name := '大正'; Result.Letter := 'T'; Result.Ch1 := '大';
+        Result.First := DxToOrd(1912, 7, 30); Result.Last := DxToOrd(1926, 12, 24);
+      end;
+    2:
+      begin
+        Result.Name := '昭和'; Result.Letter := 'S'; Result.Ch1 := '昭';
+        Result.First := DxToOrd(1926, 12, 25); Result.Last := DxToOrd(1989, 1, 7);
+      end;
+    3:
+      begin
+        Result.Name := '平成'; Result.Letter := 'H'; Result.Ch1 := '平';
+        Result.First := DxToOrd(1989, 1, 8); Result.Last := DxToOrd(2019, 4, 30);
+      end;
+  else
+    begin
+      Result.Name := '令和'; Result.Letter := 'R'; Result.Ch1 := '令';
+      Result.First := DxToOrd(2019, 5, 1); Result.Last := 0;
+      Result.HasLast := False;
+    end;
+  end;
+end;
+
+function DxWarekiMinOrd: Int64;
+begin
+  Result := DxToOrd(DX_WAREKI_MIN_YEAR, 1, 1);
+end;
+
+function DxWarekiMaxOrd: Int64;
+begin
+  Result := DxToOrd(DX_WAREKI_MAX_YEAR, 12, 31);
+end;
+
+function DxEraIndexOfOrd(N: Int64): Integer;
+var
+  I: Integer;
+begin
+  if (N < DxWarekiMinOrd) or (N > DxWarekiMaxOrd) then
+    DxRaiseRange('和暦は 1873-01-01〜2099-12-31 だけです');
+  for I := DX_ERA_COUNT - 1 downto 0 do
+    if N >= DxEra(I).First then
+    begin
+      Result := I;
+      Exit;
+    end;
+  Result := 0;
+end;
+
+procedure DxEraParts(N: Int64; out EraIdx: Integer; out EraYear: Int64);
+begin
+  EraIdx := DxEraIndexOfOrd(N);
+  EraYear := DxYearOf(N) - DxYearOf(DxEra(EraIdx).First) + 1;
+end;
+
+function DxHolidayName(N: Int64; out Name: UnicodeString): Boolean;
+var
+  Y: Int64;
+  M, D, Idx: Integer;
+  Base: Int64;
+  S: UnicodeString;
+begin
+  DxFromOrd(N, Y, M, D);
+  if (Y < DX_HOL_MIN) or (Y > DX_HOL_MAX) then
+    DxRaiseRange('祝日は 1955〜2099 年だけです');
+  Base := DxToOrd(DX_HOL_MIN, 1, 1);
+  Idx := Integer(N - Base);
+  GHolLock.Enter;
+  try
+    if Length(GHolState) = 0 then
+    begin
+      SetLength(GHolState, Integer(DxToOrd(DX_HOL_MAX, 12, 31) - Base) + 1);
+      SetLength(GHolName, Length(GHolState));
+    end;
+    if GHolState[Idx] = 0 then
+    begin
+      S := THolidays.NameOf(DxDateOf(N));
+      if S = '' then
+        GHolState[Idx] := 1
+      else
+      begin
+        GHolState[Idx] := 2;
+        GHolName[Idx] := S;
+      end;
+    end;
+    Result := GHolState[Idx] = 2;
+    if Result then
+      Name := GHolName[Idx]
+    else
+      Name := '';
+  finally
+    GHolLock.Leave;
+  end;
+end;
+
+function DxAddMonthsOrd(N, K: Int64; Mode: Int64): Int64;
+var
+  Y, Y2: Int64;
+  M, D, M2, Dm: Integer;
+begin
+  if (Mode < 0) or (Mode > 2) then
+    DxRaiseInvalid('月末の扱いは 0・1・2 です');
+  DxFromOrd(N, Y, M, D);
+  DxYmAdd(Y, M, K, Y2, M2);
+  Dm := DxDim(Y2, M2);
+  if (Mode = 1) and (D > Dm) then
+  begin
+    Result := DxToOrd(Y2, M2, Dm) + (D - Dm);        // あふれた日数を翌月へ（9999-12 では起きない）
+    Exit;
+  end;
+  if (Mode = 2) and (D = DxDim(Y, M)) then
+  begin
+    Result := DxToOrd(Y2, M2, Dm);
+    Exit;
+  end;
+  if D < Dm then
+    Result := DxToOrd(Y2, M2, D)
+  else
+    Result := DxToOrd(Y2, M2, Dm);
+end;
+
+{ ---- 内部の補助 ---- }
+
+{ 通日に日数を足す（極端に大きい数は範囲外） }
+function AddOrd(N, K: Int64): Int64;
+begin
+  if (K > BIG) or (K < -BIG) then
+    DxRaiseRange;
+  Result := N + K;
+end;
+
+function DiffMonthsOrd(A, B: Int64): Int64;
+var
+  Fy, Ty: Int64;
+  Fm, Tm, D: Integer;
+  M0: Int64;
+begin
+  if B < A then
+  begin
+    Result := -DiffMonthsOrd(B, A);
+    Exit;
+  end;
+  DxFromOrd(A, Fy, Fm, D);
+  DxFromOrd(B, Ty, Tm, D);
+  M0 := (Ty * 12 + Tm) - (Fy * 12 + Fm);
+  if DxAddMonthsOrd(A, M0, 0) <= B then
+    Result := M0
+  else
+    Result := M0 - 1;
+end;
+
+{ 週の始まりから何日たっているか（Start 0=月曜始まり、1=日曜始まり） }
+function WeekOffset(N, Start: Int64): Int64;
+begin
+  if Start = 0 then
+    Result := DxIsoWd(N) - 1
+  else if Start = 1 then
+    Result := DxIsoWd(N) mod 7
+  else
+  begin
+    Result := 0;
+    DxRaiseInvalid('週の始まりは 0（月曜）か 1（日曜）です');
+  end;
+end;
+
+procedure NeedStart(Sm: Int64);
+begin
+  if (Sm < 1) or (Sm > 12) then
+    DxRaiseInvalid('年度の始まりの月は 1〜12 です');
+end;
+
+{ 年度の最初の月から何か月目か（0〜11） }
+procedure FiscalK(N, Sm: Int64; out Y: Int64; out M: Integer; out K: Integer);
+var
+  D: Integer;
+begin
+  DxFromOrd(N, Y, M, D);
+  K := Integer(DxFloorMod(M - Sm, 12));
+end;
+
+function EraByName(const Tok: UnicodeString): Integer;
+var
+  I: Integer;
+  E: TDxEra;
+  U: WideChar;
+begin
+  Result := -1;
+  for I := 0 to DX_ERA_COUNT - 1 do
+  begin
+    E := DxEra(I);
+    if (Tok = E.Name) or (Tok = E.Ch1) then
+    begin
+      Result := I;
+      Exit;
+    end;
+    if (Length(Tok) = 1) and (Ord(Tok[1]) < 128) then
+    begin
+      U := Tok[1];
+      if (U >= 'a') and (U <= 'z') then
+        U := WideChar(Ord(U) - 32);
+      if (U >= 'A') and (U <= 'Z') and (UnicodeString(U) = E.Letter) then
+      begin
+        Result := I;
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+{ ---- TDateCalc ---- }
+
+class function TDateCalc.Weekday(const ADate: TUniDate; Style: Int64): Int64;
+var
+  W: Integer;
+begin
+  W := DxIsoWd(DxOrdOf(ADate));
+  if Style = 0 then
+    Result := W
+  else if Style = 1 then
+    Result := W mod 7
+  else
+  begin
+    Result := 0;
+    DxRaiseInvalid('style は 0 か 1 です');
+  end;
+end;
+
+class function TDateCalc.WeekdayName(const ADate: TUniDate; Style: Int64): UnicodeString;
+var
+  W: Integer;
+begin
+  W := DxIsoWd(DxOrdOf(ADate)) - 1;
+  case Style of
+    0: Result := DxWdKanji(W);
+    1: Result := DxWdKanji(W) + '曜日';
+    2: Result := DxWdEn3(W);
+    3: Result := DxWdEn(W);
+  else
+    Result := '';
+    DxRaiseInvalid('style は 0〜3 です');
+  end;
+end;
+
+class function TDateCalc.IsWeekend(const ADate: TUniDate): Boolean;
+begin
+  Result := DxIsoWd(DxOrdOf(ADate)) >= 6;
+end;
+
+class function TDateCalc.NextWeekday(const ADate: TUniDate; AWeekday: Int64; AInclude: Boolean): TUniDate;
+var
+  N, Delta: Int64;
+begin
+  N := DxOrdOf(ADate);
+  if (AWeekday < 1) or (AWeekday > 7) then
+    DxRaiseInvalid('曜日は 1〜7 です');
+  Delta := DxFloorMod(AWeekday - DxIsoWd(N), 7);
+  if (Delta = 0) and not AInclude then
+    Delta := 7;
+  Result := DxDateOf(N + Delta);
+end;
+
+class function TDateCalc.PrevWeekday(const ADate: TUniDate; AWeekday: Int64; AInclude: Boolean): TUniDate;
+var
+  N, Delta: Int64;
+begin
+  N := DxOrdOf(ADate);
+  if (AWeekday < 1) or (AWeekday > 7) then
+    DxRaiseInvalid('曜日は 1〜7 です');
+  Delta := DxFloorMod(DxIsoWd(N) - AWeekday, 7);
+  if (Delta = 0) and not AInclude then
+    Delta := 7;
+  Result := DxDateOf(N - Delta);
+end;
+
+class function TDateCalc.NthWeekday(Year, Month, N, AWeekday: Int64): TUniDate;
+var
+  First, Day: Int64;
+  Dm: Integer;
+begin
+  DxNeedMonth(Month);
+  if (AWeekday < 1) or (AWeekday > 7) or (N = 0) or (N > 5) or (N < -5) then
+    DxRaiseInvalid('n か曜日が範囲外です');
+  DxNeedYear(Year);
+  First := DxToOrd(Year, Integer(Month), 1);
+  Dm := DxDim(Year, Integer(Month));
+  if N > 0 then
+    Day := 1 + DxFloorMod(AWeekday - DxIsoWd(First), 7) + 7 * (N - 1)
+  else
+    Day := Dm - DxFloorMod(DxIsoWd(First + Dm - 1) - AWeekday, 7) - 7 * (-N - 1);
+  if (Day < 1) or (Day > Dm) then
+    DxRaiseInvalid('その月に該当の日がありません');
+  Result := DxDateOf(First + Day - 1);
+end;
+
+class function TDateCalc.AddDays(const ADate: TUniDate; N: Int64): TUniDate;
+begin
+  Result := DxDateOf(AddOrd(DxOrdOf(ADate), N));
+end;
+
+class function TDateCalc.AddWeeks(const ADate: TUniDate; N: Int64): TUniDate;
+var
+  O: Int64;
+begin
+  O := DxOrdOf(ADate);
+  if (N > BIG div 7) or (N < -(BIG div 7)) then
+    DxRaiseRange;
+  Result := DxDateOf(O + 7 * N);
+end;
+
+class function TDateCalc.AddMonths(const ADate: TUniDate; N: Int64; EndMode: Int64): TUniDate;
+begin
+  Result := DxDateOf(DxAddMonthsOrd(DxOrdOf(ADate), N, EndMode));
+end;
+
+class function TDateCalc.AddYears(const ADate: TUniDate; N: Int64; LeapMode: Int64): TUniDate;
+var
+  Y, Y2: Int64;
+  M, D: Integer;
+begin
+  if (LeapMode < 0) or (LeapMode > 1) then
+    DxRaiseInvalid('leap_mode は 0 か 1 です');
+  DxFromOrd(DxOrdOf(ADate), Y, M, D);
+  if (N > BIG) or (N < -BIG) then
+    DxRaiseRange('年は 1〜9999 です');
+  Y2 := Y + N;
+  DxNeedYear(Y2);
+  if (M = 2) and (D = 29) and not DxIsLeap(Y2) then
+  begin
+    if LeapMode = 0 then
+      Result := DxDateOf(DxToOrd(Y2, 2, 28))
+    else
+      Result := DxDateOf(DxToOrd(Y2, 3, 1));
+    Exit;
+  end;
+  Result := DxDateOf(DxToOrd(Y2, M, D));
+end;
+
+class function TDateCalc.AddYmd(const ADate: TUniDate; Years, Months, Days: Int64; EndMode: Int64): TUniDate;
+var
+  O, R: Int64;
+begin
+  O := DxOrdOf(ADate);
+  if (Years > BIG div 100) or (Years < -(BIG div 100)) or (Months > BIG div 2) or (Months < -(BIG div 2)) then
+    DxRaiseRange;
+  R := DxAddMonthsOrd(O, Years * 12 + Months, EndMode);
+  Result := DxDateOf(AddOrd(R, Days));
+end;
+
+class function TDateCalc.DiffDays(const AFrom, ATo: TUniDate): Int64;
+var
+  A, B: Int64;
+begin
+  A := DxOrdOf(AFrom);
+  B := DxOrdOf(ATo);
+  Result := B - A;
+end;
+
+class function TDateCalc.DiffWeeks(const AFrom, ATo: TUniDate): Int64;
+var
+  A, B: Int64;
+begin
+  A := DxOrdOf(AFrom);
+  B := DxOrdOf(ATo);
+  Result := DxTruncDiv(B - A, 7);
+end;
+
+class function TDateCalc.DiffMonths(const AFrom, ATo: TUniDate): Int64;
+var
+  A, B: Int64;
+begin
+  A := DxOrdOf(AFrom);
+  B := DxOrdOf(ATo);
+  Result := DiffMonthsOrd(A, B);
+end;
+
+class function TDateCalc.DiffYears(const AFrom, ATo: TUniDate): Int64;
+var
+  A, B: Int64;
+begin
+  A := DxOrdOf(AFrom);
+  B := DxOrdOf(ATo);
+  Result := DxTruncDiv(DiffMonthsOrd(A, B), 12);
+end;
+
+class function TDateCalc.DiffYmd(const AFrom, ATo: TUniDate): TCalcInt64Array;
+var
+  A, B, M, Base: Int64;
+begin
+  A := DxOrdOf(AFrom);
+  B := DxOrdOf(ATo);
+  if B < A then
+    DxRaiseInvalid('終了日が開始日より前です');
+  M := DiffMonthsOrd(A, B);
+  Base := DxAddMonthsOrd(A, M, 0);
+  Result := nil;
+  SetLength(Result, 3);
+  Result[0] := M div 12;
+  Result[1] := M mod 12;
+  Result[2] := B - Base;
+end;
+
+class function TDateCalc.FirstOfMonth(const ADate: TUniDate): TUniDate;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  DxFromOrd(DxOrdOf(ADate), Y, M, D);
+  Result := DxDateOf(DxToOrd(Y, M, 1));
+end;
+
+class function TDateCalc.EndOfMonth(const ADate: TUniDate): TUniDate;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  DxFromOrd(DxOrdOf(ADate), Y, M, D);
+  Result := DxDateOf(DxToOrd(Y, M, DxDim(Y, M)));
+end;
+
+class function TDateCalc.DaysInMonth(Year, Month: Int64): Int64;
+begin
+  DxNeedMonth(Month);
+  DxNeedYear(Year);
+  Result := DxDim(Year, Integer(Month));
+end;
+
+class function TDateCalc.IsLeapYear(Year: Int64): Boolean;
+begin
+  DxNeedYear(Year);
+  Result := DxIsLeap(Year);
+end;
+
+class function TDateCalc.DayOfYear(const ADate: TUniDate): Int64;
+var
+  N: Int64;
+begin
+  N := DxOrdOf(ADate);
+  Result := N - DxToOrd(DxYearOf(N), 1, 1) + 1;
+end;
+
+class function TDateCalc.AddYearMonth(const YM: UnicodeString; N: Int64): UnicodeString;
+var
+  Y, Y2: Int64;
+  M, M2: Integer;
+begin
+  DxParseYm(YM, Y, M);
+  DxYmAdd(Y, M, N, Y2, M2);
+  Result := DxFmtYm(Y2, M2);
+end;
+
+class function TDateCalc.DiffYearMonth(const FromYM, ToYM: UnicodeString): Int64;
+var
+  Fy, Ty: Int64;
+  Fm, Tm: Integer;
+begin
+  DxParseYm(FromYM, Fy, Fm);
+  DxParseYm(ToYM, Ty, Tm);
+  Result := (Ty * 12 + Tm) - (Fy * 12 + Fm);
+end;
+
+class function TDateCalc.ListYearMonths(const FromYM, ToYM: UnicodeString): TUniStringArray;
+var
+  Fy, Ty, Y2: Int64;
+  Fm, Tm, M2: Integer;
+  Cnt, I: Int64;
+begin
+  DxParseYm(FromYM, Fy, Fm);
+  DxParseYm(ToYM, Ty, Tm);
+  Cnt := (Ty * 12 + Tm) - (Fy * 12 + Fm) + 1;
+  Result := nil;
+  if Cnt <= 0 then
+    Exit;
+  if Cnt > DX_LIST_LIMIT then
+    DxRaiseRange('一覧が 3,700 個を超えます');
+  SetLength(Result, Integer(Cnt));
+  for I := 0 to Cnt - 1 do
+  begin
+    DxYmAdd(Fy, Fm, I, Y2, M2);
+    Result[Integer(I)] := DxFmtYm(Y2, M2);
+  end;
+end;
+
+class function TDateCalc.WeekStart(const ADate: TUniDate; Start: Int64): TUniDate;
+var
+  N: Int64;
+begin
+  N := DxOrdOf(ADate);
+  Result := DxDateOf(N - WeekOffset(N, Start));
+end;
+
+class function TDateCalc.WeekEnd(const ADate: TUniDate; Start: Int64): TUniDate;
+var
+  N: Int64;
+begin
+  N := DxOrdOf(ADate);
+  Result := DxDateOf(N - WeekOffset(N, Start) + 6);
+end;
+
+class function TDateCalc.IsoWeek(const ADate: TUniDate): Int64;
+var
+  N, Th: Int64;
+begin
+  N := DxOrdOf(ADate);
+  Th := N - DxIsoWd(N) + 4;          // その週の木曜日
+  Result := DxFloorDiv(Th - DxToOrd(DxYearOf(Th), 1, 1), 7) + 1;
+end;
+
+class function TDateCalc.IsoWeekYear(const ADate: TUniDate): Int64;
+var
+  N, Th: Int64;
+begin
+  N := DxOrdOf(ADate);
+  Th := N - DxIsoWd(N) + 4;
+  Result := DxYearOf(Th);
+end;
+
+class function TDateCalc.WeekOfMonth(const ADate: TUniDate; Start: Int64): Int64;
+var
+  Y: Int64;
+  M, D: Integer;
+  Off: Int64;
+begin
+  DxFromOrd(DxOrdOf(ADate), Y, M, D);
+  Off := WeekOffset(DxToOrd(Y, M, 1), Start);
+  Result := (Off + D - 1) div 7 + 1;
+end;
+
+class function TDateCalc.FiscalYear(const ADate: TUniDate; StartMonth: Int64): Int64;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  NeedStart(StartMonth);
+  DxFromOrd(DxOrdOf(ADate), Y, M, D);
+  if M >= StartMonth then
+    Result := Y
+  else
+    Result := Y - 1;
+end;
+
+class function TDateCalc.FiscalYearStart(AFiscalYear: Int64; StartMonth: Int64): TUniDate;
+begin
+  NeedStart(StartMonth);
+  DxNeedYear(AFiscalYear);
+  Result := DxDateOf(DxToOrd(AFiscalYear, Integer(StartMonth), 1));
+end;
+
+class function TDateCalc.FiscalYearEnd(AFiscalYear: Int64; StartMonth: Int64): TUniDate;
+begin
+  NeedStart(StartMonth);
+  DxNeedYear(AFiscalYear);
+  if StartMonth = 1 then
+  begin
+    Result := DxDateOf(DxToOrd(AFiscalYear, 12, 31));
+    Exit;
+  end;
+  DxNeedYear(AFiscalYear + 1);
+  Result := DxDateOf(DxToOrd(AFiscalYear + 1, Integer(StartMonth), 1) - 1);
+end;
+
+class function TDateCalc.FiscalQuarter(const ADate: TUniDate; StartMonth: Int64): Int64;
+var
+  Y: Int64;
+  M, K: Integer;
+begin
+  NeedStart(StartMonth);
+  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+  Result := K div 3 + 1;
+end;
+
+class function TDateCalc.QuarterStart(const ADate: TUniDate; StartMonth: Int64): TUniDate;
+var
+  Y, Y2: Int64;
+  M, K, M2: Integer;
+begin
+  NeedStart(StartMonth);
+  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+  DxYmAdd(Y, M, -(K mod 3), Y2, M2);
+  Result := DxDateOf(DxToOrd(Y2, M2, 1));
+end;
+
+class function TDateCalc.QuarterEnd(const ADate: TUniDate; StartMonth: Int64): TUniDate;
+var
+  Y, Y2: Int64;
+  M, K, M2: Integer;
+begin
+  NeedStart(StartMonth);
+  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+  DxYmAdd(Y, M, 3 - (K mod 3), Y2, M2);          // 次の四半期の最初の月
+  Result := DxDateOf(DxToOrd(Y2, M2, 1) - 1);
+end;
+
+class function TDateCalc.FiscalHalf(const ADate: TUniDate; StartMonth: Int64): Int64;
+var
+  Y: Int64;
+  M, K: Integer;
+begin
+  NeedStart(StartMonth);
+  FiscalK(DxOrdOf(ADate), StartMonth, Y, M, K);
+  if K < 6 then
+    Result := 1
+  else
+    Result := 2;
+end;
+
+class function TDateCalc.Overlaps(const AFrom, ATo, BFrom, BTo: TUniDate): Boolean;
+var
+  Af, At, Bf, Bt, Lo, Hi: Int64;
+begin
+  Af := DxOrdOf(AFrom);
+  At := DxOrdOf(ATo);
+  Bf := DxOrdOf(BFrom);
+  Bt := DxOrdOf(BTo);
+  if (Af > At) or (Bf > Bt) then
+    DxRaiseInvalid('期間の始めが終わりより後です');
+  if Af > Bf then
+    Lo := Af
+  else
+    Lo := Bf;
+  if At < Bt then
+    Hi := At
+  else
+    Hi := Bt;
+  Result := Lo <= Hi;
+end;
+
+class function TDateCalc.OverlapDays(const AFrom, ATo, BFrom, BTo: TUniDate): Int64;
+var
+  Af, At, Bf, Bt, Lo, Hi: Int64;
+begin
+  Af := DxOrdOf(AFrom);
+  At := DxOrdOf(ATo);
+  Bf := DxOrdOf(BFrom);
+  Bt := DxOrdOf(BTo);
+  if (Af > At) or (Bf > Bt) then
+    DxRaiseInvalid('期間の始めが終わりより後です');
+  if Af > Bf then
+    Lo := Af
+  else
+    Lo := Bf;
+  if At < Bt then
+    Hi := At
+  else
+    Hi := Bt;
+  Result := Hi - Lo + 1;
+  if Result < 0 then
+    Result := 0;
+end;
+
+class function TDateCalc.ListDays(const AFrom, ATo: TUniDate; Weekdays: Int64): TUniDateArray;
+var
+  F, T, N: Int64;
+  Cnt: Integer;
+begin
+  F := DxOrdOf(AFrom);
+  T := DxOrdOf(ATo);
+  if (Weekdays < 1) or (Weekdays > 127) then
+    DxRaiseInvalid('weekdays は 1〜127 です');
+  Result := nil;
+  Cnt := 0;
+  N := F;
+  while N <= T do
+  begin
+    if (Weekdays and (Int64(1) shl (DxIsoWd(N) - 1))) <> 0 then
+    begin
+      if Cnt >= Length(Result) then
+        SetLength(Result, Cnt * 2 + 16);
+      Result[Cnt] := DxDateOf(N);
+      Inc(Cnt);
+      if Cnt > DX_LIST_LIMIT then
+        DxRaiseRange('一覧が 3,700 個を超えます');
+    end;
+    Inc(N);
+  end;
+  SetLength(Result, Cnt);
+end;
+
+class function TDateCalc.IsValidDate(const AText: UnicodeString): Boolean;
+begin
+  try
+    DxParseIso(AText);
+    Result := True;
+  except
+    on E: EHikariKitDateError do
+      Result := False;
+  end;
+end;
+
+class function TDateCalc.EraOf(const ADate: TUniDate): UnicodeString;
+begin
+  Result := DxEra(DxEraIndexOfOrd(DxOrdOf(ADate))).Name;
+end;
+
+class function TDateCalc.EraYear(const ADate: TUniDate): Int64;
+var
+  Idx: Integer;
+begin
+  DxEraParts(DxOrdOf(ADate), Idx, Result);
+end;
+
+class function TDateCalc.Eras: TCalcTable;
+var
+  I: Integer;
+  E: TDxEra;
+begin
+  Result := nil;
+  SetLength(Result, DX_ERA_COUNT);
+  for I := 0 to DX_ERA_COUNT - 1 do
+  begin
+    E := DxEra(I);
+    SetLength(Result[I], 4);
+    Result[I][0] := E.Name;
+    Result[I][1] := E.Letter;
+    Result[I][2] := DxFmtDate(E.First);
+    if E.HasLast then
+      Result[I][3] := DxFmtDate(E.Last)
+    else
+      Result[I][3] := '';
+  end;
+end;
+
+class function TDateCalc.ToSeireki(const Era: UnicodeString; Year: Int64): Int64;
+var
+  Idx: Integer;
+  E: TDxEra;
+begin
+  Idx := EraByName(Era);
+  if (Idx < 0) or (Year < 1) then
+    DxRaiseInvalid('元号か年が不正です');
+  E := DxEra(Idx);
+  if Year > BIG then
+    DxRaiseRange('和暦は 1873〜2099 年だけです');
+  Result := DxYearOf(E.First) + Year - 1;
+  if E.HasLast and (Result > DxYearOf(E.Last)) then
+    DxRaiseInvalid('その元号にない年です');
+  if (Result < DX_WAREKI_MIN_YEAR) or (Result > DX_WAREKI_MAX_YEAR) then
+    DxRaiseRange('和暦は 1873〜2099 年だけです');
+end;
+
+class function TDateCalc.EtoOfYear(Year: Int64): UnicodeString;
+var
+  I: Integer;
+begin
+  DxNeedYear(Year);
+  I := Integer(DxFloorMod(Year - 4, 60));          // 4 年が甲子
+  Result := Copy(STEMS, I mod 10 + 1, 1) + Copy(BRANCHES, I mod 12 + 1, 1);
+end;
+
+class function TDateCalc.EtoOfDay(const ADate: TUniDate): UnicodeString;
+var
+  I: Integer;
+begin
+  // 通日 + 1721425 = ユリウス通日。(JDN + 49) mod 60 が 0 なら甲子
+  I := Integer((DxOrdOf(ADate) + 1721425 + 49) mod 60);
+  Result := Copy(STEMS, I mod 10 + 1, 1) + Copy(BRANCHES, I mod 12 + 1, 1);
+end;
+
+class function TDateCalc.SchoolGrade(const Birth, OnDate: TUniDate): Int64;
+var
+  B, O, SchoolYear, Entry, G, By, Oy: Int64;
+  Bm, Bd, Om, Od: Integer;
+begin
+  B := DxOrdOf(Birth);
+  O := DxOrdOf(OnDate);
+  if O < B then
+    DxRaiseInvalid('基準日が生年月日より前です');
+  DxFromOrd(B, By, Bm, Bd);
+  DxFromOrd(O, Oy, Om, Od);
+  if Om >= 4 then
+    SchoolYear := Oy
+  else
+    SchoolYear := Oy - 1;
+  if (Bm < 4) or ((Bm = 4) and (Bd <= 1)) then
+    Entry := By + 6
+  else
+    Entry := By + 7;
+  G := SchoolYear - Entry + 1;
+  if G < 1 then
+    Result := 0
+  else if G > 12 then
+    Result := 13
+  else
+    Result := G;
+end;
+
+initialization
+  GHolLock := TCriticalSection.Create;
+
+finalization
+  GHolLock.Free;
+
+end.

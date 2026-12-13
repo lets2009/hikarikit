@@ -1,0 +1,686 @@
+# 10 進数の形式（decimal_format） の正解表（docs/decimal_format-design.md）。パック 10 進（COMP-3）。encode は a=値 b=桁数(PICTURE の 9 の数。1〜18) c=符号つきか d=正の符号(0 C・1 F) e=あふれ(0 エラー・1 上位の桁を切り捨てる TRUNC(STD))
+# decode・is_valid は a=16 進（小文字） b=符号の流儀(0 IBM: C D F だけ・1 IBM 拡張: A〜F・2 GnuCOBOL: D だけ負で他は正) c=符号つきか。符号なしの欄の符号は F。出典: IBM Enterprise COBOL の数値クラステスト（NUMPROC(NOPFD)・NUMCLS(ALT)）・GnuCOBOL libcob/numeric.c（docs/research/moji-code-zaiko-tsuhan.md の 2）
+# tools/gen_decimal_format_vectors.py で生成（手本は tools/decimal_format_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
+fn	a	b	c	d	e	f	expected
+decimal_format.packed.encode	0	1	true	0	0		0c
+decimal_format.packed.encode	1	1	true	0	0		1c
+decimal_format.packed.encode	-1	1	true	0	0		1d
+decimal_format.packed.encode	9	1	true	0	0		9c
+decimal_format.packed.encode	-9	1	true	0	0		9d
+decimal_format.packed.encode	10	1	true	0	0		!RANGE
+decimal_format.packed.encode	0	2	true	0	0		000c
+decimal_format.packed.encode	1	2	true	0	0		001c
+decimal_format.packed.encode	-1	2	true	0	0		001d
+decimal_format.packed.encode	99	2	true	0	0		099c
+decimal_format.packed.encode	-99	2	true	0	0		099d
+decimal_format.packed.encode	100	2	true	0	0		!RANGE
+decimal_format.packed.encode	0	3	true	0	0		000c
+decimal_format.packed.encode	1	3	true	0	0		001c
+decimal_format.packed.encode	-1	3	true	0	0		001d
+decimal_format.packed.encode	999	3	true	0	0		999c
+decimal_format.packed.encode	-999	3	true	0	0		999d
+decimal_format.packed.encode	1000	3	true	0	0		!RANGE
+decimal_format.packed.encode	0	4	true	0	0		00000c
+decimal_format.packed.encode	1	4	true	0	0		00001c
+decimal_format.packed.encode	-1	4	true	0	0		00001d
+decimal_format.packed.encode	9999	4	true	0	0		09999c
+decimal_format.packed.encode	-9999	4	true	0	0		09999d
+decimal_format.packed.encode	10000	4	true	0	0		!RANGE
+decimal_format.packed.encode	0	5	true	0	0		00000c
+decimal_format.packed.encode	1	5	true	0	0		00001c
+decimal_format.packed.encode	-1	5	true	0	0		00001d
+decimal_format.packed.encode	99999	5	true	0	0		99999c
+decimal_format.packed.encode	-99999	5	true	0	0		99999d
+decimal_format.packed.encode	100000	5	true	0	0		!RANGE
+decimal_format.packed.encode	0	17	true	0	0		00000000000000000c
+decimal_format.packed.encode	1	17	true	0	0		00000000000000001c
+decimal_format.packed.encode	-1	17	true	0	0		00000000000000001d
+decimal_format.packed.encode	99999999999999999	17	true	0	0		99999999999999999c
+decimal_format.packed.encode	-99999999999999999	17	true	0	0		99999999999999999d
+decimal_format.packed.encode	100000000000000000	17	true	0	0		!RANGE
+decimal_format.packed.encode	0	18	true	0	0		0000000000000000000c
+decimal_format.packed.encode	1	18	true	0	0		0000000000000000001c
+decimal_format.packed.encode	-1	18	true	0	0		0000000000000000001d
+decimal_format.packed.encode	999999999999999999	18	true	0	0		0999999999999999999c
+decimal_format.packed.encode	-999999999999999999	18	true	0	0		0999999999999999999d
+decimal_format.packed.encode	1000000000000000000	18	true	0	0		!RANGE
+decimal_format.packed.encode	9999999999999999	16	true	1	1		09999999999999999f
+decimal_format.packed.encode	-1000000000000000000	18	false	0	1		0000000000000000000f
+decimal_format.packed.encode	9223372036854775807	9	false	0	1		854775807f
+decimal_format.packed.encode	10000000000	10	true	1	0		!RANGE
+decimal_format.packed.encode	-1	13	true	1	0		0000000000001d
+decimal_format.packed.encode	9223372036854775807	1	true	1	0		!RANGE
+decimal_format.packed.encode	9	6	false	0	1		0000009f
+decimal_format.packed.encode	9	8	true	0	0		000000009c
+decimal_format.packed.encode	0	5	true	1	0		00000f
+decimal_format.packed.encode	9	2	true	1	1		009f
+decimal_format.packed.encode	-12	4	true	1	0		00012d
+decimal_format.packed.encode	12	3	false	0	1		012f
+decimal_format.packed.encode	99	2	false	0	0		099f
+decimal_format.packed.encode	9223372036854775807	15	true	0	0		!RANGE
+decimal_format.packed.encode	-99999	5	false	0	0		!RANGE
+decimal_format.packed.encode	100001	5	false	0	0		!RANGE
+decimal_format.packed.encode	-12345	1	false	0	0		!RANGE
+decimal_format.packed.encode	9223372036854775807	5	false	0	0		!RANGE
+decimal_format.packed.encode	1000000000000001	15	true	1	0		!RANGE
+decimal_format.packed.encode	-12	18	true	0	1		0000000000000000012d
+decimal_format.packed.encode	-9999999999999	13	true	0	1		9999999999999d
+decimal_format.packed.encode	9	7	true	1	0		0000009f
+decimal_format.packed.encode	123	3	true	0	0		123c
+decimal_format.packed.encode	9223372036854775807	17	true	0	1		23372036854775807c
+decimal_format.packed.encode	-100000	5	false	0	0		!RANGE
+decimal_format.packed.encode	-12345	15	true	0	0		000000000012345d
+decimal_format.packed.encode	123	2	false	0	0		!RANGE
+decimal_format.packed.encode	-1	7	false	0	0		!RANGE
+decimal_format.packed.encode	12	9	false	0	0		000000012f
+decimal_format.packed.encode	123	14	false	0	0		000000000000123f
+decimal_format.packed.encode	1000000000000000	15	true	1	1		000000000000000f
+decimal_format.packed.encode	123	12	false	0	1		0000000000123f
+decimal_format.packed.encode	-12345	10	true	1	0		00000012345d
+decimal_format.packed.encode	-1000000000000	12	true	0	0		!RANGE
+decimal_format.packed.encode	100000000000000	14	false	0	0		!RANGE
+decimal_format.packed.encode	1	16	false	0	0		00000000000000001f
+decimal_format.packed.encode	99999999999	11	true	1	1		99999999999f
+decimal_format.packed.encode	-1000000000000	12	false	0	1		0000000000000f
+decimal_format.packed.encode	-1000000000000000000	18	false	0	0		!RANGE
+decimal_format.packed.encode	123	14	true	0	0		000000000000123c
+decimal_format.packed.encode	123	4	false	0	1		00123f
+decimal_format.packed.encode	-12345	16	true	1	1		00000000000012345d
+decimal_format.packed.encode	10000	4	true	1	1		00000f
+decimal_format.packed.encode	-12	13	true	1	0		0000000000012d
+decimal_format.packed.encode	-1	9	true	1	0		000000001d
+decimal_format.packed.encode	-12	8	true	1	1		000000012d
+decimal_format.packed.encode	-999	3	true	0	1		999d
+decimal_format.packed.encode	-12	11	true	1	0		00000000012d
+decimal_format.packed.encode	12345	12	true	1	0		0000000012345f
+decimal_format.packed.encode	-9999999999999	13	true	1	1		9999999999999d
+decimal_format.packed.encode	-99	2	false	0	1		099f
+decimal_format.packed.encode	9	12	true	1	1		0000000000009f
+decimal_format.packed.encode	-100000000000000	14	true	0	0		!RANGE
+decimal_format.packed.encode	-1	8	true	0	1		000000001d
+decimal_format.packed.encode	-12	14	true	1	0		000000000000012d
+decimal_format.packed.encode	-1	3	false	0	0		!RANGE
+decimal_format.packed.encode	10000000	7	false	0	0		!RANGE
+decimal_format.packed.encode	0	12	true	1	1		0000000000000f
+decimal_format.packed.encode	-12	15	true	1	0		000000000000012d
+decimal_format.packed.encode	9	16	false	0	1		00000000000000009f
+decimal_format.packed.encode	-10000000	7	false	0	1		0000000f
+decimal_format.packed.encode	5000	4	true	1	1		05000f
+decimal_format.packed.encode	1	2	false	0	0		001f
+decimal_format.packed.encode	12	7	false	0	1		0000012f
+decimal_format.packed.encode	10000000	7	true	0	1		0000000c
+decimal_format.packed.encode	-100000000	8	true	1	1		000000000f
+decimal_format.packed.encode	9	1	false	0	0		9f
+decimal_format.packed.encode	1000	3	true	1	0		!RANGE
+decimal_format.packed.encode	-100000000000	11	false	0	1		00000000000f
+decimal_format.packed.encode	-999999999999	12	false	0	1		0999999999999f
+decimal_format.packed.encode	1	8	false	0	0		000000001f
+decimal_format.packed.encode	12345	16	false	0	0		00000000000012345f
+decimal_format.packed.encode	12345	5	false	0	1		12345f
+decimal_format.packed.encode	1	17	true	0	1		00000000000000001c
+decimal_format.packed.encode	-1	2	true	0	1		001d
+decimal_format.packed.encode	10000000001	10	false	0	0		!RANGE
+decimal_format.packed.encode	9	15	true	1	1		000000000000009f
+decimal_format.packed.encode	9223372036854775807	14	true	0	0		!RANGE
+decimal_format.packed.encode	9	18	false	0	1		0000000000000000009f
+decimal_format.packed.encode	5000	4	true	1	0		05000f
+decimal_format.packed.encode	500000000000000	15	true	0	1		500000000000000c
+decimal_format.packed.encode	-999999999	9	true	1	0		999999999d
+decimal_format.packed.encode	500000000000000	15	true	0	0		500000000000000c
+decimal_format.packed.encode	999999	6	true	0	0		0999999c
+decimal_format.packed.encode	9	1	true	1	1		9f
+decimal_format.packed.encode	5000000000	10	true	0	1		05000000000c
+decimal_format.packed.encode	-12	2	false	0	1		012f
+decimal_format.packed.encode	1000000000000000	15	true	0	0		!RANGE
+# 公表された例: IBM の TRUNC(STD)（PICTURE の桁数で切り捨てる）。S99 に 123451 を入れると 51（符号つきの正は C）
+decimal_format.packed.encode	123451	2	true	0	1		051c
+decimal_format.packed.encode	1	0	true	0	0		!INVALID
+decimal_format.packed.encode	1	19	true	0	0		!INVALID
+decimal_format.packed.encode	1	-1	true	0	0		!INVALID
+decimal_format.packed.encode	1	100	true	0	0		!INVALID
+decimal_format.packed.encode	1	5	true	2	0		!INVALID
+decimal_format.packed.encode	1	5	true	0	2		!INVALID
+decimal_format.packed.encode	1	5	true	-1	0		!INVALID
+decimal_format.packed.encode	1	5	true	0	-1		!INVALID
+decimal_format.packed.encode	1	5	true	3	3		!INVALID
+decimal_format.packed.decode	0120	0	true				!PARSE
+decimal_format.packed.decode	0120	0	false				!PARSE
+decimal_format.packed.decode	0120	1	true				!PARSE
+decimal_format.packed.decode	0120	1	false				!PARSE
+decimal_format.packed.decode	0120	2	true				12
+decimal_format.packed.decode	0120	2	false				12
+decimal_format.packed.decode	0121	0	true				!PARSE
+decimal_format.packed.decode	0121	0	false				!PARSE
+decimal_format.packed.decode	0121	1	true				!PARSE
+decimal_format.packed.decode	0121	1	false				!PARSE
+decimal_format.packed.decode	0121	2	true				12
+decimal_format.packed.decode	0121	2	false				12
+decimal_format.packed.decode	0122	0	true				!PARSE
+decimal_format.packed.decode	0122	0	false				!PARSE
+decimal_format.packed.decode	0122	1	true				!PARSE
+decimal_format.packed.decode	0122	1	false				!PARSE
+decimal_format.packed.decode	0122	2	true				12
+decimal_format.packed.decode	0122	2	false				12
+decimal_format.packed.decode	0123	0	true				!PARSE
+decimal_format.packed.decode	0123	0	false				!PARSE
+decimal_format.packed.decode	0123	1	true				!PARSE
+decimal_format.packed.decode	0123	1	false				!PARSE
+decimal_format.packed.decode	0123	2	true				12
+decimal_format.packed.decode	0123	2	false				12
+decimal_format.packed.decode	0124	0	true				!PARSE
+decimal_format.packed.decode	0124	0	false				!PARSE
+decimal_format.packed.decode	0124	1	true				!PARSE
+decimal_format.packed.decode	0124	1	false				!PARSE
+decimal_format.packed.decode	0124	2	true				12
+decimal_format.packed.decode	0124	2	false				12
+decimal_format.packed.decode	0125	0	true				!PARSE
+decimal_format.packed.decode	0125	0	false				!PARSE
+decimal_format.packed.decode	0125	1	true				!PARSE
+decimal_format.packed.decode	0125	1	false				!PARSE
+decimal_format.packed.decode	0125	2	true				12
+decimal_format.packed.decode	0125	2	false				12
+decimal_format.packed.decode	0126	0	true				!PARSE
+decimal_format.packed.decode	0126	0	false				!PARSE
+decimal_format.packed.decode	0126	1	true				!PARSE
+decimal_format.packed.decode	0126	1	false				!PARSE
+decimal_format.packed.decode	0126	2	true				12
+decimal_format.packed.decode	0126	2	false				12
+decimal_format.packed.decode	0127	0	true				!PARSE
+decimal_format.packed.decode	0127	0	false				!PARSE
+decimal_format.packed.decode	0127	1	true				!PARSE
+decimal_format.packed.decode	0127	1	false				!PARSE
+decimal_format.packed.decode	0127	2	true				12
+decimal_format.packed.decode	0127	2	false				12
+decimal_format.packed.decode	0128	0	true				!PARSE
+decimal_format.packed.decode	0128	0	false				!PARSE
+decimal_format.packed.decode	0128	1	true				!PARSE
+decimal_format.packed.decode	0128	1	false				!PARSE
+decimal_format.packed.decode	0128	2	true				12
+decimal_format.packed.decode	0128	2	false				12
+decimal_format.packed.decode	0129	0	true				!PARSE
+decimal_format.packed.decode	0129	0	false				!PARSE
+decimal_format.packed.decode	0129	1	true				!PARSE
+decimal_format.packed.decode	0129	1	false				!PARSE
+decimal_format.packed.decode	0129	2	true				12
+decimal_format.packed.decode	0129	2	false				12
+decimal_format.packed.decode	012a	0	true				!PARSE
+decimal_format.packed.decode	012a	0	false				!PARSE
+decimal_format.packed.decode	012a	1	true				12
+decimal_format.packed.decode	012a	1	false				!PARSE
+decimal_format.packed.decode	012a	2	true				12
+decimal_format.packed.decode	012a	2	false				12
+decimal_format.packed.decode	012b	0	true				!PARSE
+decimal_format.packed.decode	012b	0	false				!PARSE
+decimal_format.packed.decode	012b	1	true				-12
+decimal_format.packed.decode	012b	1	false				!PARSE
+decimal_format.packed.decode	012b	2	true				12
+decimal_format.packed.decode	012b	2	false				12
+decimal_format.packed.decode	012c	0	true				12
+decimal_format.packed.decode	012c	0	false				!PARSE
+decimal_format.packed.decode	012c	1	true				12
+decimal_format.packed.decode	012c	1	false				!PARSE
+decimal_format.packed.decode	012c	2	true				12
+decimal_format.packed.decode	012c	2	false				12
+decimal_format.packed.decode	012d	0	true				-12
+decimal_format.packed.decode	012d	0	false				!PARSE
+decimal_format.packed.decode	012d	1	true				-12
+decimal_format.packed.decode	012d	1	false				!PARSE
+decimal_format.packed.decode	012d	2	true				-12
+decimal_format.packed.decode	012d	2	false				-12
+decimal_format.packed.decode	012e	0	true				!PARSE
+decimal_format.packed.decode	012e	0	false				!PARSE
+decimal_format.packed.decode	012e	1	true				12
+decimal_format.packed.decode	012e	1	false				!PARSE
+decimal_format.packed.decode	012e	2	true				12
+decimal_format.packed.decode	012e	2	false				12
+decimal_format.packed.decode	012f	0	true				12
+decimal_format.packed.decode	012f	0	false				12
+decimal_format.packed.decode	012f	1	true				12
+decimal_format.packed.decode	012f	1	false				12
+decimal_format.packed.decode	012f	2	true				12
+decimal_format.packed.decode	012f	2	false				12
+decimal_format.packed.decode	0c	0	true				0
+decimal_format.packed.decode	0c	0	false				!PARSE
+decimal_format.packed.decode	0c	1	true				0
+decimal_format.packed.decode	0c	1	false				!PARSE
+decimal_format.packed.decode	0c	2	true				0
+decimal_format.packed.decode	0c	2	false				0
+decimal_format.packed.decode	0d	0	true				0
+decimal_format.packed.decode	0d	0	false				!PARSE
+decimal_format.packed.decode	0d	1	true				0
+decimal_format.packed.decode	0d	1	false				!PARSE
+decimal_format.packed.decode	0d	2	true				0
+decimal_format.packed.decode	0d	2	false				0
+decimal_format.packed.decode	0f	0	true				0
+decimal_format.packed.decode	0f	0	false				0
+decimal_format.packed.decode	0f	1	true				0
+decimal_format.packed.decode	0f	1	false				0
+decimal_format.packed.decode	0f	2	true				0
+decimal_format.packed.decode	0f	2	false				0
+decimal_format.packed.decode	9c	0	true				9
+decimal_format.packed.decode	9c	0	false				!PARSE
+decimal_format.packed.decode	9c	1	true				9
+decimal_format.packed.decode	9c	1	false				!PARSE
+decimal_format.packed.decode	9c	2	true				9
+decimal_format.packed.decode	9c	2	false				9
+decimal_format.packed.decode	9d	0	true				-9
+decimal_format.packed.decode	9d	0	false				!PARSE
+decimal_format.packed.decode	9d	1	true				-9
+decimal_format.packed.decode	9d	1	false				!PARSE
+decimal_format.packed.decode	9d	2	true				-9
+decimal_format.packed.decode	9d	2	false				-9
+decimal_format.packed.decode	5c	0	true				5
+decimal_format.packed.decode	5c	0	false				!PARSE
+decimal_format.packed.decode	5c	1	true				5
+decimal_format.packed.decode	5c	1	false				!PARSE
+decimal_format.packed.decode	5c	2	true				5
+decimal_format.packed.decode	5c	2	false				5
+decimal_format.packed.decode	000c	0	true				0
+decimal_format.packed.decode	000c	0	false				!PARSE
+decimal_format.packed.decode	000c	1	true				0
+decimal_format.packed.decode	000c	1	false				!PARSE
+decimal_format.packed.decode	000c	2	true				0
+decimal_format.packed.decode	000c	2	false				0
+decimal_format.packed.decode	00000d	0	true				0
+decimal_format.packed.decode	00000d	0	false				!PARSE
+decimal_format.packed.decode	00000d	1	true				0
+decimal_format.packed.decode	00000d	1	false				!PARSE
+decimal_format.packed.decode	00000d	2	true				0
+decimal_format.packed.decode	00000d	2	false				0
+decimal_format.packed.decode	1c	0	true				1
+decimal_format.packed.decode	1c	0	false				!PARSE
+decimal_format.packed.decode	1c	1	true				1
+decimal_format.packed.decode	1c	1	false				!PARSE
+decimal_format.packed.decode	1c	2	true				1
+decimal_format.packed.decode	1c	2	false				1
+decimal_format.packed.decode	12345c	0	true				12345
+decimal_format.packed.decode	12345c	0	false				!PARSE
+decimal_format.packed.decode	12345c	1	true				12345
+decimal_format.packed.decode	12345c	1	false				!PARSE
+decimal_format.packed.decode	12345c	2	true				12345
+decimal_format.packed.decode	12345c	2	false				12345
+decimal_format.packed.decode	12345d	0	true				-12345
+decimal_format.packed.decode	12345d	0	false				!PARSE
+decimal_format.packed.decode	12345d	1	true				-12345
+decimal_format.packed.decode	12345d	1	false				!PARSE
+decimal_format.packed.decode	12345d	2	true				-12345
+decimal_format.packed.decode	12345d	2	false				-12345
+decimal_format.packed.decode	12345f	0	true				12345
+decimal_format.packed.decode	12345f	0	false				12345
+decimal_format.packed.decode	12345f	1	true				12345
+decimal_format.packed.decode	12345f	1	false				12345
+decimal_format.packed.decode	12345f	2	true				12345
+decimal_format.packed.decode	12345f	2	false				12345
+decimal_format.packed.decode	00012d	0	true				-12
+decimal_format.packed.decode	00012d	0	false				!PARSE
+decimal_format.packed.decode	00012d	1	true				-12
+decimal_format.packed.decode	00012d	1	false				!PARSE
+decimal_format.packed.decode	00012d	2	true				-12
+decimal_format.packed.decode	00012d	2	false				-12
+decimal_format.packed.decode	0123456789012345678c	0	true				123456789012345678
+decimal_format.packed.decode	0123456789012345678c	1	true				123456789012345678
+decimal_format.packed.decode	0123456789012345678c	2	true				123456789012345678
+decimal_format.packed.decode	0123456789012345678c	2	false				123456789012345678
+decimal_format.packed.decode	0999999999999999999c	0	true				999999999999999999
+decimal_format.packed.decode	0999999999999999999c	1	true				999999999999999999
+decimal_format.packed.decode	0999999999999999999c	2	true				999999999999999999
+decimal_format.packed.decode	0999999999999999999c	2	false				999999999999999999
+decimal_format.packed.decode	0999999999999999999d	0	true				-999999999999999999
+decimal_format.packed.decode	0999999999999999999d	1	true				-999999999999999999
+decimal_format.packed.decode	0999999999999999999d	2	true				-999999999999999999
+decimal_format.packed.decode	0999999999999999999d	2	false				-999999999999999999
+decimal_format.packed.decode	1000000000000000000c	0	true				!RANGE
+decimal_format.packed.decode	1000000000000000000c	1	true				!RANGE
+decimal_format.packed.decode	1000000000000000000c	2	true				!RANGE
+decimal_format.packed.decode	1000000000000000000c	2	false				!RANGE
+decimal_format.packed.decode	1000000000000000000d	0	true				!RANGE
+decimal_format.packed.decode	1000000000000000000d	1	true				!RANGE
+decimal_format.packed.decode	1000000000000000000d	2	true				!RANGE
+decimal_format.packed.decode	1000000000000000000d	2	false				!RANGE
+decimal_format.packed.decode	0000000000000000000c	0	true				0
+decimal_format.packed.decode	0000000000000000000c	1	true				0
+decimal_format.packed.decode	0000000000000000000c	2	true				0
+decimal_format.packed.decode	0000000000000000000c	2	false				0
+decimal_format.packed.decode	00000000000000000000000000000012345c	0	true				!RANGE
+decimal_format.packed.decode	00000000000000000000000000000012345c	0	false				!PARSE
+decimal_format.packed.decode	00000000000000000000000000000012345c	1	true				!RANGE
+decimal_format.packed.decode	00000000000000000000000000000012345c	1	false				!PARSE
+decimal_format.packed.decode	00000000000000000000000000000012345c	2	true				!RANGE
+decimal_format.packed.decode	00000000000000000000000000000012345c	2	false				!RANGE
+decimal_format.packed.decode	0000000000000000000000000000000c	0	true				0
+decimal_format.packed.decode	0000000000000000000000000000000c	0	false				!PARSE
+decimal_format.packed.decode	0000000000000000000000000000000c	1	true				0
+decimal_format.packed.decode	0000000000000000000000000000000c	1	false				!PARSE
+decimal_format.packed.decode	0000000000000000000000000000000c	2	true				0
+decimal_format.packed.decode	0000000000000000000000000000000c	2	false				0
+decimal_format.packed.decode	1a2c	0	true				!PARSE
+decimal_format.packed.decode	1a2c	0	false				!PARSE
+decimal_format.packed.decode	1a2c	1	true				!PARSE
+decimal_format.packed.decode	1a2c	1	false				!PARSE
+decimal_format.packed.decode	1a2c	2	true				!PARSE
+decimal_format.packed.decode	1a2c	2	false				!PARSE
+decimal_format.packed.decode	12ac	0	true				!PARSE
+decimal_format.packed.decode	12ac	0	false				!PARSE
+decimal_format.packed.decode	12ac	1	true				!PARSE
+decimal_format.packed.decode	12ac	1	false				!PARSE
+decimal_format.packed.decode	12ac	2	true				!PARSE
+decimal_format.packed.decode	12ac	2	false				!PARSE
+decimal_format.packed.decode	a12c	0	true				!PARSE
+decimal_format.packed.decode	a12c	0	false				!PARSE
+decimal_format.packed.decode	a12c	1	true				!PARSE
+decimal_format.packed.decode	a12c	1	false				!PARSE
+decimal_format.packed.decode	a12c	2	true				!PARSE
+decimal_format.packed.decode	a12c	2	false				!PARSE
+decimal_format.packed.decode	1b3c	0	true				!PARSE
+decimal_format.packed.decode	1b3c	0	false				!PARSE
+decimal_format.packed.decode	1b3c	1	true				!PARSE
+decimal_format.packed.decode	1b3c	1	false				!PARSE
+decimal_format.packed.decode	1b3c	2	true				!PARSE
+decimal_format.packed.decode	1b3c	2	false				!PARSE
+decimal_format.packed.decode	1f3c	0	true				!PARSE
+decimal_format.packed.decode	1f3c	0	false				!PARSE
+decimal_format.packed.decode	1f3c	1	true				!PARSE
+decimal_format.packed.decode	1f3c	1	false				!PARSE
+decimal_format.packed.decode	1f3c	2	true				!PARSE
+decimal_format.packed.decode	1f3c	2	false				!PARSE
+decimal_format.packed.decode	1234	0	true				!PARSE
+decimal_format.packed.decode	1234	0	false				!PARSE
+decimal_format.packed.decode	1234	1	true				!PARSE
+decimal_format.packed.decode	1234	1	false				!PARSE
+decimal_format.packed.decode	1234	2	true				123
+decimal_format.packed.decode	1234	2	false				123
+decimal_format.packed.decode	1230	0	true				!PARSE
+decimal_format.packed.decode	1230	0	false				!PARSE
+decimal_format.packed.decode	1230	1	true				!PARSE
+decimal_format.packed.decode	1230	1	false				!PARSE
+decimal_format.packed.decode	1230	2	true				123
+decimal_format.packed.decode	1230	2	false				123
+decimal_format.packed.decode	0c0c	0	true				!PARSE
+decimal_format.packed.decode	0c0c	0	false				!PARSE
+decimal_format.packed.decode	0c0c	1	true				!PARSE
+decimal_format.packed.decode	0c0c	1	false				!PARSE
+decimal_format.packed.decode	0c0c	2	true				!PARSE
+decimal_format.packed.decode	0c0c	2	false				!PARSE
+decimal_format.packed.decode	1d2c	0	true				!PARSE
+decimal_format.packed.decode	1d2c	0	false				!PARSE
+decimal_format.packed.decode	1d2c	1	true				!PARSE
+decimal_format.packed.decode	1d2c	1	false				!PARSE
+decimal_format.packed.decode	1d2c	2	true				!PARSE
+decimal_format.packed.decode	1d2c	2	false				!PARSE
+decimal_format.packed.decode	12cd	0	true				!PARSE
+decimal_format.packed.decode	12cd	0	false				!PARSE
+decimal_format.packed.decode	12cd	1	true				!PARSE
+decimal_format.packed.decode	12cd	1	false				!PARSE
+decimal_format.packed.decode	12cd	2	true				!PARSE
+decimal_format.packed.decode	12cd	2	false				!PARSE
+decimal_format.packed.decode		0	true				!PARSE
+decimal_format.packed.decode		0	false				!PARSE
+decimal_format.packed.decode		1	true				!PARSE
+decimal_format.packed.decode		1	false				!PARSE
+decimal_format.packed.decode		2	true				!PARSE
+decimal_format.packed.decode		2	false				!PARSE
+decimal_format.packed.decode	cc	0	true				!PARSE
+decimal_format.packed.decode	cc	0	false				!PARSE
+decimal_format.packed.decode	cc	1	true				!PARSE
+decimal_format.packed.decode	cc	1	false				!PARSE
+decimal_format.packed.decode	cc	2	true				!PARSE
+decimal_format.packed.decode	cc	2	false				!PARSE
+decimal_format.packed.decode	dc	0	true				!PARSE
+decimal_format.packed.decode	dc	0	false				!PARSE
+decimal_format.packed.decode	dc	1	true				!PARSE
+decimal_format.packed.decode	dc	1	false				!PARSE
+decimal_format.packed.decode	dc	2	true				!PARSE
+decimal_format.packed.decode	dc	2	false				!PARSE
+decimal_format.packed.decode	fc	0	true				!PARSE
+decimal_format.packed.decode	fc	0	false				!PARSE
+decimal_format.packed.decode	fc	1	true				!PARSE
+decimal_format.packed.decode	fc	1	false				!PARSE
+decimal_format.packed.decode	fc	2	true				!PARSE
+decimal_format.packed.decode	fc	2	false				!PARSE
+decimal_format.packed.decode	0a	0	true				!PARSE
+decimal_format.packed.decode	0a	0	false				!PARSE
+decimal_format.packed.decode	0a	1	true				0
+decimal_format.packed.decode	0a	1	false				!PARSE
+decimal_format.packed.decode	0a	2	true				0
+decimal_format.packed.decode	0a	2	false				0
+decimal_format.packed.decode	0b	0	true				!PARSE
+decimal_format.packed.decode	0b	0	false				!PARSE
+decimal_format.packed.decode	0b	1	true				0
+decimal_format.packed.decode	0b	1	false				!PARSE
+decimal_format.packed.decode	0b	2	true				0
+decimal_format.packed.decode	0b	2	false				0
+decimal_format.packed.decode	0e	0	true				!PARSE
+decimal_format.packed.decode	0e	0	false				!PARSE
+decimal_format.packed.decode	0e	1	true				0
+decimal_format.packed.decode	0e	1	false				!PARSE
+decimal_format.packed.decode	0e	2	true				0
+decimal_format.packed.decode	0e	2	false				0
+decimal_format.packed.decode	ac	0	true				!PARSE
+decimal_format.packed.decode	ac	0	false				!PARSE
+decimal_format.packed.decode	ac	1	true				!PARSE
+decimal_format.packed.decode	ac	1	false				!PARSE
+decimal_format.packed.decode	ac	2	true				!PARSE
+decimal_format.packed.decode	ac	2	false				!PARSE
+decimal_format.packed.decode	5e	0	true				!PARSE
+decimal_format.packed.decode	5e	0	false				!PARSE
+decimal_format.packed.decode	5e	1	true				5
+decimal_format.packed.decode	5e	1	false				!PARSE
+decimal_format.packed.decode	5e	2	true				5
+decimal_format.packed.decode	5e	2	false				5
+decimal_format.packed.decode	123c	3	true				!INVALID
+decimal_format.packed.decode	123c	-1	true				!INVALID
+decimal_format.packed.is_valid	0120	0	true				false
+decimal_format.packed.is_valid	0120	0	false				false
+decimal_format.packed.is_valid	0120	1	true				false
+decimal_format.packed.is_valid	0120	1	false				false
+decimal_format.packed.is_valid	0120	2	true				true
+decimal_format.packed.is_valid	0120	2	false				true
+decimal_format.packed.is_valid	0121	0	true				false
+decimal_format.packed.is_valid	0121	0	false				false
+decimal_format.packed.is_valid	0121	1	true				false
+decimal_format.packed.is_valid	0121	1	false				false
+decimal_format.packed.is_valid	0121	2	true				true
+decimal_format.packed.is_valid	0121	2	false				true
+decimal_format.packed.is_valid	0122	0	true				false
+decimal_format.packed.is_valid	0122	0	false				false
+decimal_format.packed.is_valid	0122	1	true				false
+decimal_format.packed.is_valid	0122	1	false				false
+decimal_format.packed.is_valid	0122	2	true				true
+decimal_format.packed.is_valid	0122	2	false				true
+decimal_format.packed.is_valid	0123	0	true				false
+decimal_format.packed.is_valid	0123	0	false				false
+decimal_format.packed.is_valid	0123	1	true				false
+decimal_format.packed.is_valid	0123	1	false				false
+decimal_format.packed.is_valid	0123	2	true				true
+decimal_format.packed.is_valid	0123	2	false				true
+decimal_format.packed.is_valid	0124	0	true				false
+decimal_format.packed.is_valid	0124	0	false				false
+decimal_format.packed.is_valid	0124	1	true				false
+decimal_format.packed.is_valid	0124	1	false				false
+decimal_format.packed.is_valid	0124	2	true				true
+decimal_format.packed.is_valid	0124	2	false				true
+decimal_format.packed.is_valid	0125	0	true				false
+decimal_format.packed.is_valid	0125	0	false				false
+decimal_format.packed.is_valid	0125	1	true				false
+decimal_format.packed.is_valid	0125	1	false				false
+decimal_format.packed.is_valid	0125	2	true				true
+decimal_format.packed.is_valid	0125	2	false				true
+decimal_format.packed.is_valid	0126	0	true				false
+decimal_format.packed.is_valid	0126	0	false				false
+decimal_format.packed.is_valid	0126	1	true				false
+decimal_format.packed.is_valid	0126	1	false				false
+decimal_format.packed.is_valid	0126	2	true				true
+decimal_format.packed.is_valid	0126	2	false				true
+decimal_format.packed.is_valid	0127	0	true				false
+decimal_format.packed.is_valid	0127	0	false				false
+decimal_format.packed.is_valid	0127	1	true				false
+decimal_format.packed.is_valid	0127	1	false				false
+decimal_format.packed.is_valid	0127	2	true				true
+decimal_format.packed.is_valid	0127	2	false				true
+decimal_format.packed.is_valid	0128	0	true				false
+decimal_format.packed.is_valid	0128	0	false				false
+decimal_format.packed.is_valid	0128	1	true				false
+decimal_format.packed.is_valid	0128	1	false				false
+decimal_format.packed.is_valid	0128	2	true				true
+decimal_format.packed.is_valid	0128	2	false				true
+decimal_format.packed.is_valid	0129	0	true				false
+decimal_format.packed.is_valid	0129	0	false				false
+decimal_format.packed.is_valid	0129	1	true				false
+decimal_format.packed.is_valid	0129	1	false				false
+decimal_format.packed.is_valid	0129	2	true				true
+decimal_format.packed.is_valid	0129	2	false				true
+decimal_format.packed.is_valid	012a	0	true				false
+decimal_format.packed.is_valid	012a	0	false				false
+decimal_format.packed.is_valid	012a	1	true				true
+decimal_format.packed.is_valid	012a	1	false				false
+decimal_format.packed.is_valid	012a	2	true				true
+decimal_format.packed.is_valid	012a	2	false				true
+decimal_format.packed.is_valid	012b	0	true				false
+decimal_format.packed.is_valid	012b	0	false				false
+decimal_format.packed.is_valid	012b	1	true				true
+decimal_format.packed.is_valid	012b	1	false				false
+decimal_format.packed.is_valid	012b	2	true				true
+decimal_format.packed.is_valid	012b	2	false				true
+decimal_format.packed.is_valid	012c	0	true				true
+decimal_format.packed.is_valid	012c	0	false				false
+decimal_format.packed.is_valid	012c	1	true				true
+decimal_format.packed.is_valid	012c	1	false				false
+decimal_format.packed.is_valid	012c	2	true				true
+decimal_format.packed.is_valid	012c	2	false				true
+decimal_format.packed.is_valid	012d	0	true				true
+decimal_format.packed.is_valid	012d	0	false				false
+decimal_format.packed.is_valid	012d	1	true				true
+decimal_format.packed.is_valid	012d	1	false				false
+decimal_format.packed.is_valid	012d	2	true				true
+decimal_format.packed.is_valid	012d	2	false				true
+decimal_format.packed.is_valid	012e	0	true				false
+decimal_format.packed.is_valid	012e	0	false				false
+decimal_format.packed.is_valid	012e	1	true				true
+decimal_format.packed.is_valid	012e	1	false				false
+decimal_format.packed.is_valid	012e	2	true				true
+decimal_format.packed.is_valid	012e	2	false				true
+decimal_format.packed.is_valid	012f	0	true				true
+decimal_format.packed.is_valid	012f	0	false				true
+decimal_format.packed.is_valid	012f	1	true				true
+decimal_format.packed.is_valid	012f	1	false				true
+decimal_format.packed.is_valid	012f	2	true				true
+decimal_format.packed.is_valid	012f	2	false				true
+decimal_format.packed.is_valid		0	true				false
+decimal_format.packed.is_valid		1	true				false
+decimal_format.packed.is_valid		2	true				false
+decimal_format.packed.is_valid	0c	0	true				true
+decimal_format.packed.is_valid	0c	1	true				true
+decimal_format.packed.is_valid	0c	2	true				true
+decimal_format.packed.is_valid	1a2c	0	true				false
+decimal_format.packed.is_valid	1a2c	1	true				false
+decimal_format.packed.is_valid	1a2c	2	true				false
+decimal_format.packed.is_valid	12cd	0	true				false
+decimal_format.packed.is_valid	12cd	1	true				false
+decimal_format.packed.is_valid	12cd	2	true				false
+decimal_format.packed.is_valid	0999999999999999999c	0	true				true
+decimal_format.packed.is_valid	0999999999999999999c	1	true				true
+decimal_format.packed.is_valid	0999999999999999999c	2	true				true
+decimal_format.packed.is_valid	000000000000000000000000000000000000000c	0	true				true
+decimal_format.packed.is_valid	000000000000000000000000000000000000000c	1	true				true
+decimal_format.packed.is_valid	000000000000000000000000000000000000000c	2	true				true
+decimal_format.packed.is_valid	1234	0	true				false
+decimal_format.packed.is_valid	1234	1	true				false
+decimal_format.packed.is_valid	1234	2	true				true
+decimal_format.packed.is_valid	9f	0	true				true
+decimal_format.packed.is_valid	9f	1	true				true
+decimal_format.packed.is_valid	9f	2	true				true
+decimal_format.packed.is_valid	9a	0	true				false
+decimal_format.packed.is_valid	9a	1	true				true
+decimal_format.packed.is_valid	9a	2	true				true
+decimal_format.packed.is_valid	123c	3	true				!INVALID
+decimal_format.packed.decode	04459f	1	true				4459
+decimal_format.packed.decode	52221721416188044f	1	true				52221721416188044
+decimal_format.packed.decode	02301111897364297f	0	true				2301111897364297
+decimal_format.packed.decode	124196466d	2	true				-124196466
+decimal_format.packed.decode	03855c	2	true				3855
+decimal_format.packed.decode	027030935d	1	true				-27030935
+decimal_format.packed.decode	063785554c	0	true				63785554
+decimal_format.packed.decode	990687584f	2	true				990687584
+decimal_format.packed.decode	617784698406082f	1	true				617784698406082
+decimal_format.packed.decode	4623637390042d	0	true				-4623637390042
+decimal_format.packed.decode	522183847c	1	true				522183847
+decimal_format.packed.decode	1f	0	true				1
+decimal_format.packed.decode	95172557288321598d	0	true				-95172557288321598
+decimal_format.packed.decode	39543124033d	0	true				-39543124033
+decimal_format.packed.decode	84157f	1	true				84157
+decimal_format.packed.decode	320902595c	2	true				320902595
+decimal_format.packed.decode	7238285336729c	2	true				7238285336729
+decimal_format.packed.decode	042987970c	2	true				42987970
+decimal_format.packed.decode	33762472217664445d	1	true				-33762472217664445
+decimal_format.packed.decode	97070532888f	2	true				97070532888
+decimal_format.packed.decode	04577741656236230f	0	true				4577741656236230
+decimal_format.packed.decode	58336728266f	1	true				58336728266
+decimal_format.packed.decode	037025984f	1	true				37025984
+decimal_format.packed.decode	085003400d	2	true				-85003400
+decimal_format.packed.decode	0868063501732c	2	true				868063501732
+decimal_format.packed.decode	00328866971131634d	2	true				-328866971131634
+decimal_format.packed.decode	80244449639106110c	0	true				80244449639106110
+decimal_format.packed.decode	2740209263766f	1	true				2740209263766
+decimal_format.packed.decode	609530558d	1	true				-609530558
+decimal_format.packed.decode	058f	2	true				58
+decimal_format.packed.decode	710011737818087f	0	true				710011737818087
+decimal_format.packed.decode	612433045f	2	true				612433045
+decimal_format.packed.decode	059f	1	true				59
+decimal_format.packed.decode	0157104592509007556f	0	true				157104592509007556
+decimal_format.packed.decode	01609755121d	2	true				-1609755121
+decimal_format.packed.decode	0832898412781c	0	true				832898412781
+decimal_format.packed.decode	0011996d	0	true				-11996
+decimal_format.packed.decode	998d	1	true				-998
+decimal_format.packed.decode	0209943664503980438d	0	true				-209943664503980438
+decimal_format.packed.decode	c389f4	0	false				!PARSE
+decimal_format.packed.is_valid	c389f4	1	true				false
+decimal_format.packed.decode	828c427bf4	2	false				!PARSE
+decimal_format.packed.is_valid	828c427bf4	0	false				false
+decimal_format.packed.decode	87748e4d	0	true				!PARSE
+decimal_format.packed.is_valid	87748e4d	0	false				false
+decimal_format.packed.decode	72213a47	1	false				!PARSE
+decimal_format.packed.is_valid	72213a47	0	true				false
+decimal_format.packed.decode	fd5f7af3408bfbf099df0f12	1	true				!PARSE
+decimal_format.packed.is_valid	fd5f7af3408bfbf099df0f12	0	false				false
+decimal_format.packed.decode	33beee7857434471ad	2	false				!PARSE
+decimal_format.packed.is_valid	33beee7857434471ad	1	false				false
+decimal_format.packed.decode	16134309b86d5055116c6762	2	true				!PARSE
+decimal_format.packed.is_valid	16134309b86d5055116c6762	2	false				false
+decimal_format.packed.decode	c751353cc5	1	false				!PARSE
+decimal_format.packed.is_valid	c751353cc5	1	false				false
+decimal_format.packed.decode	09d9e1bb3d55e0	1	false				!PARSE
+decimal_format.packed.is_valid	09d9e1bb3d55e0	1	false				false
+decimal_format.packed.decode	77186a7d	0	true				!PARSE
+decimal_format.packed.is_valid	77186a7d	0	false				false
+decimal_format.packed.decode	5049de0d	0	true				!PARSE
+decimal_format.packed.is_valid	5049de0d	0	true				false
+decimal_format.packed.decode	08df	2	false				!PARSE
+decimal_format.packed.is_valid	08df	1	true				false
+decimal_format.packed.decode	27646f8647f88686	0	true				!PARSE
+decimal_format.packed.is_valid	27646f8647f88686	1	false				false
+decimal_format.packed.decode	584e5e350abece46e494ab35	0	false				!PARSE
+decimal_format.packed.is_valid	584e5e350abece46e494ab35	1	true				false
+decimal_format.packed.decode	54b22ae0b5	2	false				!PARSE
+decimal_format.packed.is_valid	54b22ae0b5	2	false				false
+decimal_format.packed.decode	05f2136d	0	false				!PARSE
+decimal_format.packed.is_valid	05f2136d	0	false				false
+decimal_format.packed.decode	36a4	0	false				!PARSE
+decimal_format.packed.is_valid	36a4	1	true				false
+decimal_format.packed.decode	fc45e4fc3f	2	true				!PARSE
+decimal_format.packed.is_valid	fc45e4fc3f	2	false				false
+decimal_format.packed.decode	4c5c92	1	false				!PARSE
+decimal_format.packed.is_valid	4c5c92	2	true				false
+decimal_format.packed.decode	b855a8ac3707a49386cf1a	2	true				!PARSE
+decimal_format.packed.is_valid	b855a8ac3707a49386cf1a	0	false				false
+decimal_format.packed.decode	12345C	0	true				!PROTOCOL
+decimal_format.packed.is_valid	12345C	0	true				!PROTOCOL
+decimal_format.packed.decode	12345D	0	true				!PROTOCOL
+decimal_format.packed.is_valid	12345D	0	true				!PROTOCOL
+decimal_format.packed.decode	12 34 5c	0	true				!PROTOCOL
+decimal_format.packed.is_valid	12 34 5c	0	true				!PROTOCOL
+decimal_format.packed.decode	0C	0	true				!PROTOCOL
+decimal_format.packed.is_valid	0C	0	true				!PROTOCOL
+decimal_format.packed.decode	1A2C	0	true				!PROTOCOL
+decimal_format.packed.is_valid	1A2C	0	true				!PROTOCOL
+decimal_format.packed.is_valid	12345c	0	true				true
+decimal_format.packed.is_valid	12345d	0	true				true

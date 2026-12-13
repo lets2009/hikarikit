@@ -1,0 +1,529 @@
+# 日付の拡充（docs/dates-ext-design.md）の正解表。書式。format_date の記号は Excel の日付の表示形式（yyyy yy m mm d dd ggg gg g e ee E aaaa aaa dddd ddd と "…"）。長い記号から先に読む。和暦の記号を使うと 1873-01-01〜2099-12-31 だけ（外は !RANGE）
+# format_date は a=日付 b=書式。format_range は a=from b=to c=style（0 西暦・1 西暦で省く・2 和暦・3 和暦で省く）。format_year_month は a=年月 b=style（0 2026年12月・1 令和8年12月・2 R8.12・3 R08.12）
+# tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
+fn	a	b	c	d	e	expected
+dates.text.format_date	2026-01-05	dddd, mm/dd/yyyy				Monday, 01/05/2026
+dates.text.format_date	2026-01-05	aa				aa
+dates.text.format_date	2026-01-05	yyyy/m/d				2026/1/5
+dates.text.format_date	2026-01-05	yyyy-mm-dd				2026-01-05
+dates.text.format_date	2026-01-05	ggge年m月d日				令和8年1月5日
+dates.text.format_date	2026-01-05	gggE年m月d日 aaaa				令和8年1月5日 月曜日
+dates.text.format_date	2026-12-31	yyyy/m/d				2026/12/31
+dates.text.format_date	2026-12-31	yyyy-mm-dd ddd				2026-12-31 Thu
+dates.text.format_date	2026-12-31	e				8
+dates.text.format_date	2026-12-31	yyyy-mm-dd				2026-12-31
+dates.text.format_date	2026-12-31	ggge年m月d日				令和8年12月31日
+dates.text.format_date	2026-12-31	gggE年m月d日 aaaa				令和8年12月31日 木曜日
+dates.text.format_date	2019-04-30	yyyy/m/d				2019/4/30
+dates.text.format_date	2019-04-30	yyyyyyyy				20192019
+dates.text.format_date	2019-04-30	yyyy年mm月dd日(aaa)				2019年04月30日(火)
+dates.text.format_date	2019-04-30	yyyy-mm-dd				2019-04-30
+dates.text.format_date	2019-04-30	ggge年m月d日				平成31年4月30日
+dates.text.format_date	2019-04-30	gggE年m月d日 aaaa				平成31年4月30日 火曜日
+dates.text.format_date	2019-05-01	gggE年m月d日				令和元年5月1日
+dates.text.format_date	2019-05-01	yyyyyyyy				20192019
+dates.text.format_date	2019-05-01	"yyyy"				yyyy
+dates.text.format_date	2019-05-01	yyyy-mm-dd				2019-05-01
+dates.text.format_date	2019-05-01	ggge年m月d日				令和1年5月1日
+dates.text.format_date	2019-05-01	gggE年m月d日 aaaa				令和元年5月1日 水曜日
+dates.text.format_date	1989-01-07	dddd				Saturday
+dates.text.format_date	1989-01-07	"a"aaa"d"				a土d
+dates.text.format_date	1989-01-07	ggge				昭和64
+dates.text.format_date	1989-01-07	yyyy-mm-dd				1989-01-07
+dates.text.format_date	1989-01-07	ggge年m月d日				昭和64年1月7日
+dates.text.format_date	1989-01-07	gggE年m月d日 aaaa				昭和64年1月7日 土曜日
+dates.text.format_date	1989-01-08	M				M
+dates.text.format_date	1989-01-08	"yyyy"				yyyy
+dates.text.format_date	1989-01-08	ggg				平成
+dates.text.format_date	1989-01-08	yyyy-mm-dd				1989-01-08
+dates.text.format_date	1989-01-08	ggge年m月d日				平成1年1月8日
+dates.text.format_date	1989-01-08	gggE年m月d日 aaaa				平成元年1月8日 日曜日
+dates.text.format_date	1873-01-01	aa				aa
+dates.text.format_date	1873-01-01	yyyy年mm月dd日 aaaa				1873年01月01日 水曜日
+dates.text.format_date	1873-01-01	dddd, mm/dd/yyyy				Wednesday, 01/01/1873
+dates.text.format_date	1873-01-01	yyyy-mm-dd				1873-01-01
+dates.text.format_date	1873-01-01	ggge年m月d日				明治6年1月1日
+dates.text.format_date	1873-01-01	gggE年m月d日 aaaa				明治6年1月1日 水曜日
+dates.text.format_date	1912-07-29	yyyy年mm月dd日(aaa)				1912年07月29日(月)
+dates.text.format_date	1912-07-29	m/d				7/29
+dates.text.format_date	1912-07-29					
+dates.text.format_date	1912-07-29	yyyy-mm-dd				1912-07-29
+dates.text.format_date	1912-07-29	ggge年m月d日				明治45年7月29日
+dates.text.format_date	1912-07-29	gggE年m月d日 aaaa				明治45年7月29日 月曜日
+dates.text.format_date	1912-07-30	Gge				GT1
+dates.text.format_date	1912-07-30	eee				011
+dates.text.format_date	1912-07-30	gg				大
+dates.text.format_date	1912-07-30	yyyy-mm-dd				1912-07-30
+dates.text.format_date	1912-07-30	ggge年m月d日				大正1年7月30日
+dates.text.format_date	1912-07-30	gggE年m月d日 aaaa				大正元年7月30日 火曜日
+dates.text.format_date	1926-12-24	""				
+dates.text.format_date	1926-12-24	yyyy"年"mm"月"dd"日"（aaa）				1926年12月24日（金）
+dates.text.format_date	1926-12-24	[yyyy]				[1926]
+dates.text.format_date	1926-12-24	yyyy-mm-dd				1926-12-24
+dates.text.format_date	1926-12-24	ggge年m月d日				大正15年12月24日
+dates.text.format_date	1926-12-24	gggE年m月d日 aaaa				大正15年12月24日 金曜日
+dates.text.format_date	1926-12-25	gE.m.d				S元.12.25
+dates.text.format_date	1926-12-25	Gge				GS1
+dates.text.format_date	1926-12-25	ggge"年"m"月"d"日"				昭和1年12月25日
+dates.text.format_date	1926-12-25	yyyy-mm-dd				1926-12-25
+dates.text.format_date	1926-12-25	ggge年m月d日				昭和1年12月25日
+dates.text.format_date	1926-12-25	gggE年m月d日 aaaa				昭和元年12月25日 土曜日
+dates.text.format_date	2099-12-31	dddd, mm/dd/yyyy				Thursday, 12/31/2099
+dates.text.format_date	2099-12-31	"yyyy"				yyyy
+dates.text.format_date	2099-12-31	gE.m.d				R81.12.31
+dates.text.format_date	2099-12-31	yyyy-mm-dd				2099-12-31
+dates.text.format_date	2099-12-31	ggge年m月d日				令和81年12月31日
+dates.text.format_date	2099-12-31	gggE年m月d日 aaaa				令和81年12月31日 木曜日
+dates.text.format_date	2000-02-29	a				a
+dates.text.format_date	2000-02-29	E				12
+dates.text.format_date	2000-02-29	yyy				00y
+dates.text.format_date	2000-02-29	yyyy-mm-dd				2000-02-29
+dates.text.format_date	2000-02-29	ggge年m月d日				平成12年2月29日
+dates.text.format_date	2000-02-29	gggE年m月d日 aaaa				平成12年2月29日 火曜日
+dates.text.format_date	2026-11-23					
+dates.text.format_date	2026-11-23	aa				aa
+dates.text.format_date	2026-11-23	gE.m.d				R8.11.23
+dates.text.format_date	2026-11-23	yyyy-mm-dd				2026-11-23
+dates.text.format_date	2026-11-23	ggge年m月d日				令和8年11月23日
+dates.text.format_date	2026-11-23	gggE年m月d日 aaaa				令和8年11月23日 月曜日
+dates.text.format_date	2007-07-07	gggg				平成H
+dates.text.format_date	2007-07-07	yyyy mm dd				2007 07 07
+dates.text.format_date	2007-07-07	"第"d"日"				第7日
+dates.text.format_date	2007-07-07	yyyy-mm-dd				2007-07-07
+dates.text.format_date	2007-07-07	ggge年m月d日				平成19年7月7日
+dates.text.format_date	2007-07-07	gggE年m月d日 aaaa				平成19年7月7日 土曜日
+dates.text.format_date	2020-10-10	yyy				20y
+dates.text.format_date	2020-10-10	m/d				10/10
+dates.text.format_date	2020-10-10	YYYY				YYYY
+dates.text.format_date	2020-10-10	yyyy-mm-dd				2020-10-10
+dates.text.format_date	2020-10-10	ggge年m月d日				令和2年10月10日
+dates.text.format_date	2020-10-10	gggE年m月d日 aaaa				令和2年10月10日 土曜日
+dates.text.format_date	2099-01-01	gggg				令和R
+dates.text.format_date	2099-01-01	ggge年m月d日				令和81年1月1日
+dates.text.format_date	2099-01-01	e				81
+dates.text.format_date	2099-01-01	yyyy-mm-dd				2099-01-01
+dates.text.format_date	2099-01-01	gggE年m月d日 aaaa				令和81年1月1日 木曜日
+dates.text.format_date	2019-05-01	yyyy/m/d				2019/5/1
+dates.text.format_date	2026-01-05	yy/mm/dd				26/01/05
+dates.text.format_date	2019-05-01	yy/mm/dd				19/05/01
+dates.text.format_date	2026-01-05	yyyy年m月d日				2026年1月5日
+dates.text.format_date	2019-05-01	yyyy年m月d日				2019年5月1日
+dates.text.format_date	2026-01-05	ggg e年m月d日				令和 8年1月5日
+dates.text.format_date	2019-05-01	ggg e年m月d日				令和 1年5月1日
+dates.text.format_date	2026-01-05	gggE年m月d日				令和8年1月5日
+dates.text.format_date	2026-01-05	gg ee.mm.dd				令 08.01.05
+dates.text.format_date	2019-05-01	gg ee.mm.dd				令 01.05.01
+dates.text.format_date	2026-01-05	g e.m.d				R 8.1.5
+dates.text.format_date	2019-05-01	g e.m.d				R 1.5.1
+dates.text.format_date	2026-01-05	gE.m.d				R8.1.5
+dates.text.format_date	2019-05-01	gE.m.d				R元.5.1
+dates.text.format_date	2026-01-05	ggge"年"m"月"d"日"				令和8年1月5日
+dates.text.format_date	2019-05-01	ggge"年"m"月"d"日"				令和1年5月1日
+dates.text.format_date	2026-01-05	yyyy年mm月dd日(aaa)				2026年01月05日(月)
+dates.text.format_date	2019-05-01	yyyy年mm月dd日(aaa)				2019年05月01日(水)
+dates.text.format_date	2026-01-05	yyyy年mm月dd日 aaaa				2026年01月05日 月曜日
+dates.text.format_date	2019-05-01	yyyy年mm月dd日 aaaa				2019年05月01日 水曜日
+dates.text.format_date	2019-05-01	dddd, mm/dd/yyyy				Wednesday, 05/01/2019
+dates.text.format_date	2026-01-05	ddd				Mon
+dates.text.format_date	2019-05-01	ddd				Wed
+dates.text.format_date	2026-01-05	dddd				Monday
+dates.text.format_date	2019-05-01	dddd				Wednesday
+dates.text.format_date	2026-01-05	aaa				月
+dates.text.format_date	2019-05-01	aaa				水
+dates.text.format_date	2026-01-05	aaaa				月曜日
+dates.text.format_date	2019-05-01	aaaa				水曜日
+dates.text.format_date	2026-01-05	yyyy-mm-dd ddd				2026-01-05 Mon
+dates.text.format_date	2019-05-01	yyyy-mm-dd ddd				2019-05-01 Wed
+dates.text.format_date	2026-01-05	"第"d"日"				第5日
+dates.text.format_date	2019-05-01	"第"d"日"				第1日
+dates.text.format_date	2026-01-05	"yyyy"				yyyy
+dates.text.format_date	2026-01-05	""				
+dates.text.format_date	2019-05-01	""				
+dates.text.format_date	2026-01-05					
+dates.text.format_date	2019-05-01					
+dates.text.format_date	2026-01-05	yyyyyyyy				20262026
+dates.text.format_date	2026-01-05	yyy				26y
+dates.text.format_date	2019-05-01	yyy				19y
+dates.text.format_date	2026-01-05	yyyyy				2026y
+dates.text.format_date	2019-05-01	yyyyy				2019y
+dates.text.format_date	2026-01-05	mmm				011
+dates.text.format_date	2019-05-01	mmm				055
+dates.text.format_date	2026-01-05	mmmm				0101
+dates.text.format_date	2019-05-01	mmmm				0505
+dates.text.format_date	2026-01-05	ddddd				Monday5
+dates.text.format_date	2019-05-01	ddddd				Wednesday1
+dates.text.format_date	2026-01-05	dddddd				Monday05
+dates.text.format_date	2019-05-01	dddddd				Wednesday01
+dates.text.format_date	2026-01-05	eee				088
+dates.text.format_date	2019-05-01	eee				011
+dates.text.format_date	2026-01-05	gggg				令和R
+dates.text.format_date	2019-05-01	gggg				令和R
+dates.text.format_date	2019-05-01	aa				aa
+dates.text.format_date	2026-01-05	a				a
+dates.text.format_date	2019-05-01	a				a
+dates.text.format_date	2026-01-05	y				y
+dates.text.format_date	2019-05-01	y				y
+dates.text.format_date	2026-01-05	YYYY				YYYY
+dates.text.format_date	2019-05-01	YYYY				YYYY
+dates.text.format_date	2026-01-05	M				M
+dates.text.format_date	2019-05-01	M				M
+dates.text.format_date	2026-01-05	D				D
+dates.text.format_date	2019-05-01	D				D
+dates.text.format_date	2026-01-05	Gge				GR8
+dates.text.format_date	2019-05-01	Gge				GR1
+dates.text.format_date	2026-01-05	E				8
+dates.text.format_date	2019-05-01	E				元
+dates.text.format_date	2026-01-05	ee				08
+dates.text.format_date	2019-05-01	ee				01
+dates.text.format_date	2026-01-05	e				8
+dates.text.format_date	2019-05-01	e				1
+dates.text.format_date	2026-01-05	gg				令
+dates.text.format_date	2019-05-01	gg				令
+dates.text.format_date	2026-01-05	g				R
+dates.text.format_date	2019-05-01	g				R
+dates.text.format_date	2026-01-05	ggg				令和
+dates.text.format_date	2019-05-01	ggg				令和
+dates.text.format_date	2026-01-05	ggge				令和8
+dates.text.format_date	2019-05-01	ggge				令和1
+dates.text.format_date	2026-01-05	yyyy mm dd				2026 01 05
+dates.text.format_date	2019-05-01	yyyy mm dd				2019 05 01
+dates.text.format_date	2026-01-05	m/d				1/5
+dates.text.format_date	2019-05-01	m/d				5/1
+dates.text.format_date	2026-01-05	mm-dd				01-05
+dates.text.format_date	2019-05-01	mm-dd				05-01
+dates.text.format_date	2026-01-05	d.m.yyyy				5.1.2026
+dates.text.format_date	2019-05-01	d.m.yyyy				1.5.2019
+dates.text.format_date	2026-01-05	[yyyy]				[2026]
+dates.text.format_date	2019-05-01	[yyyy]				[2019]
+dates.text.format_date	2026-01-05	yyyy\mm				2026\01
+dates.text.format_date	2019-05-01	yyyy\mm				2019\05
+dates.text.format_date	2026-01-05	令和yy年				令和26年
+dates.text.format_date	2019-05-01	令和yy年				令和19年
+dates.text.format_date	2026-01-05	yyyy"年"mm"月"dd"日"（aaa）				2026年01月05日（月）
+dates.text.format_date	2019-05-01	yyyy"年"mm"月"dd"日"（aaa）				2019年05月01日（水）
+dates.text.format_date	2026-01-05	yyyy年"年"				2026年年
+dates.text.format_date	2019-05-01	yyyy年"年"				2019年年
+dates.text.format_date	2026-01-05	"a"aaa"d"				a月d
+dates.text.format_date	2019-05-01	"a"aaa"d"				a水d
+dates.text.format_date	2026-01-05	ydmgea				y51R8a
+dates.text.format_date	2019-05-01	ydmgea				y15R1a
+dates.text.format_date	0001-01-01	yyyy-mm-dd				0001-01-01
+dates.text.format_date	0001-01-01	ggge年m月d日				!RANGE
+dates.text.format_date	0001-01-01	gggE				!RANGE
+dates.text.format_date	0001-01-01	g				!RANGE
+dates.text.format_date	0001-01-01	ggg				!RANGE
+dates.text.format_date	0001-01-01	ee				!RANGE
+dates.text.format_date	0001-01-01	e				!RANGE
+dates.text.format_date	0001-01-01	yyyy年m月d日 aaaa				0001年1月1日 月曜日
+dates.text.format_date	0001-01-01	"令和"				令和
+dates.text.format_date	0001-01-01	dddd				Monday
+dates.text.format_date	0001-01-01	yy				01
+dates.text.format_date	0001-12-31	yyyy-mm-dd				0001-12-31
+dates.text.format_date	0001-12-31	ggge年m月d日				!RANGE
+dates.text.format_date	0001-12-31	gggE				!RANGE
+dates.text.format_date	0001-12-31	g				!RANGE
+dates.text.format_date	0001-12-31	ggg				!RANGE
+dates.text.format_date	0001-12-31	ee				!RANGE
+dates.text.format_date	0001-12-31	e				!RANGE
+dates.text.format_date	0001-12-31	yyyy年m月d日 aaaa				0001年12月31日 月曜日
+dates.text.format_date	0001-12-31	"令和"				令和
+dates.text.format_date	0001-12-31	dddd				Monday
+dates.text.format_date	0001-12-31	yy				01
+dates.text.format_date	1872-12-31	yyyy-mm-dd				1872-12-31
+dates.text.format_date	1872-12-31	ggge年m月d日				!RANGE
+dates.text.format_date	1872-12-31	gggE				!RANGE
+dates.text.format_date	1872-12-31	g				!RANGE
+dates.text.format_date	1872-12-31	ggg				!RANGE
+dates.text.format_date	1872-12-31	ee				!RANGE
+dates.text.format_date	1872-12-31	e				!RANGE
+dates.text.format_date	1872-12-31	yyyy年m月d日 aaaa				1872年12月31日 火曜日
+dates.text.format_date	1872-12-31	"令和"				令和
+dates.text.format_date	1872-12-31	dddd				Tuesday
+dates.text.format_date	1872-12-31	yy				72
+dates.text.format_date	2100-01-01	yyyy-mm-dd				2100-01-01
+dates.text.format_date	2100-01-01	ggge年m月d日				!RANGE
+dates.text.format_date	2100-01-01	gggE				!RANGE
+dates.text.format_date	2100-01-01	g				!RANGE
+dates.text.format_date	2100-01-01	ggg				!RANGE
+dates.text.format_date	2100-01-01	ee				!RANGE
+dates.text.format_date	2100-01-01	e				!RANGE
+dates.text.format_date	2100-01-01	yyyy年m月d日 aaaa				2100年1月1日 金曜日
+dates.text.format_date	2100-01-01	"令和"				令和
+dates.text.format_date	2100-01-01	dddd				Friday
+dates.text.format_date	2100-01-01	yy				00
+dates.text.format_date	9999-12-31	yyyy-mm-dd				9999-12-31
+dates.text.format_date	9999-12-31	ggge年m月d日				!RANGE
+dates.text.format_date	9999-12-31	gggE				!RANGE
+dates.text.format_date	9999-12-31	g				!RANGE
+dates.text.format_date	9999-12-31	ggg				!RANGE
+dates.text.format_date	9999-12-31	ee				!RANGE
+dates.text.format_date	9999-12-31	e				!RANGE
+dates.text.format_date	9999-12-31	yyyy年m月d日 aaaa				9999年12月31日 金曜日
+dates.text.format_date	9999-12-31	"令和"				令和
+dates.text.format_date	9999-12-31	dddd				Friday
+dates.text.format_date	9999-12-31	yy				99
+dates.text.format_date	0999-09-09	yyyy-mm-dd				0999-09-09
+dates.text.format_date	0999-09-09	ggge年m月d日				!RANGE
+dates.text.format_date	0999-09-09	gggE				!RANGE
+dates.text.format_date	0999-09-09	g				!RANGE
+dates.text.format_date	0999-09-09	ggg				!RANGE
+dates.text.format_date	0999-09-09	ee				!RANGE
+dates.text.format_date	0999-09-09	e				!RANGE
+dates.text.format_date	0999-09-09	yyyy年m月d日 aaaa				0999年9月9日 月曜日
+dates.text.format_date	0999-09-09	"令和"				令和
+dates.text.format_date	0999-09-09	dddd				Monday
+dates.text.format_date	0999-09-09	yy				99
+dates.text.format_date	2026-01-05	yyyy"年				!INVALID
+dates.text.format_date	2026-01-05	"				!INVALID
+dates.text.format_date	2026-01-05	"""				!INVALID
+dates.text.format_date	2026-01-05	yyyy"abc				!INVALID
+dates.text.format_date	2026-01-05	"abc""def"				abcdef
+dates.text.format_date	2026-01-05	m"d""				!INVALID
+dates.text.format_date	2026-01-05	d""d				55
+dates.text.format_range	2026-04-01	2027-03-31	0			2026年4月1日〜2027年3月31日
+dates.text.format_range	2026-04-01	2027-03-31	1			2026年4月1日〜2027年3月31日
+dates.text.format_range	2026-04-01	2027-03-31	2			令和8年4月1日〜令和9年3月31日
+dates.text.format_range	2026-04-01	2027-03-31	3			令和8年4月1日〜令和9年3月31日
+dates.text.format_range	2026-04-01	2026-04-30	0			2026年4月1日〜2026年4月30日
+dates.text.format_range	2026-04-01	2026-04-30	1			2026年4月1日〜30日
+dates.text.format_range	2026-04-01	2026-04-30	2			令和8年4月1日〜令和8年4月30日
+dates.text.format_range	2026-04-01	2026-04-30	3			令和8年4月1日〜30日
+dates.text.format_range	2026-04-01	2026-05-06	0			2026年4月1日〜2026年5月6日
+dates.text.format_range	2026-04-01	2026-05-06	1			2026年4月1日〜5月6日
+dates.text.format_range	2026-04-01	2026-05-06	2			令和8年4月1日〜令和8年5月6日
+dates.text.format_range	2026-04-01	2026-05-06	3			令和8年4月1日〜5月6日
+dates.text.format_range	2026-04-01	2026-04-01	0			2026年4月1日〜2026年4月1日
+dates.text.format_range	2026-04-01	2026-04-01	1			2026年4月1日
+dates.text.format_range	2026-04-01	2026-04-01	2			令和8年4月1日〜令和8年4月1日
+dates.text.format_range	2026-04-01	2026-04-01	3			令和8年4月1日
+dates.text.format_range	2026-04-30	2026-05-01	0			2026年4月30日〜2026年5月1日
+dates.text.format_range	2026-04-30	2026-05-01	1			2026年4月30日〜5月1日
+dates.text.format_range	2026-04-30	2026-05-01	2			令和8年4月30日〜令和8年5月1日
+dates.text.format_range	2026-04-30	2026-05-01	3			令和8年4月30日〜5月1日
+dates.text.format_range	2026-12-31	2027-01-01	0			2026年12月31日〜2027年1月1日
+dates.text.format_range	2026-12-31	2027-01-01	1			2026年12月31日〜2027年1月1日
+dates.text.format_range	2026-12-31	2027-01-01	2			令和8年12月31日〜令和9年1月1日
+dates.text.format_range	2026-12-31	2027-01-01	3			令和8年12月31日〜令和9年1月1日
+dates.text.format_range	2026-01-01	2026-12-31	0			2026年1月1日〜2026年12月31日
+dates.text.format_range	2026-01-01	2026-12-31	1			2026年1月1日〜12月31日
+dates.text.format_range	2026-01-01	2026-12-31	2			令和8年1月1日〜令和8年12月31日
+dates.text.format_range	2026-01-01	2026-12-31	3			令和8年1月1日〜12月31日
+dates.text.format_range	2025-04-01	2026-04-01	0			2025年4月1日〜2026年4月1日
+dates.text.format_range	2025-04-01	2026-04-01	1			2025年4月1日〜2026年4月1日
+dates.text.format_range	2025-04-01	2026-04-01	2			令和7年4月1日〜令和8年4月1日
+dates.text.format_range	2025-04-01	2026-04-01	3			令和7年4月1日〜令和8年4月1日
+dates.text.format_range	2019-04-30	2019-05-01	0			2019年4月30日〜2019年5月1日
+dates.text.format_range	2019-04-30	2019-05-01	1			2019年4月30日〜5月1日
+dates.text.format_range	2019-04-30	2019-05-01	2			平成31年4月30日〜令和元年5月1日
+dates.text.format_range	2019-04-30	2019-05-01	3			平成31年4月30日〜令和元年5月1日
+dates.text.format_range	2019-04-01	2019-12-31	0			2019年4月1日〜2019年12月31日
+dates.text.format_range	2019-04-01	2019-12-31	1			2019年4月1日〜12月31日
+dates.text.format_range	2019-04-01	2019-12-31	2			平成31年4月1日〜令和元年12月31日
+dates.text.format_range	2019-04-01	2019-12-31	3			平成31年4月1日〜令和元年12月31日
+dates.text.format_range	2019-05-01	2020-04-30	0			2019年5月1日〜2020年4月30日
+dates.text.format_range	2019-05-01	2020-04-30	1			2019年5月1日〜2020年4月30日
+dates.text.format_range	2019-05-01	2020-04-30	2			令和元年5月1日〜令和2年4月30日
+dates.text.format_range	2019-05-01	2020-04-30	3			令和元年5月1日〜令和2年4月30日
+dates.text.format_range	2019-05-01	2019-05-31	0			2019年5月1日〜2019年5月31日
+dates.text.format_range	2019-05-01	2019-05-31	1			2019年5月1日〜31日
+dates.text.format_range	2019-05-01	2019-05-31	2			令和元年5月1日〜令和元年5月31日
+dates.text.format_range	2019-05-01	2019-05-31	3			令和元年5月1日〜31日
+dates.text.format_range	1989-01-07	1989-01-08	0			1989年1月7日〜1989年1月8日
+dates.text.format_range	1989-01-07	1989-01-08	1			1989年1月7日〜8日
+dates.text.format_range	1989-01-07	1989-01-08	2			昭和64年1月7日〜平成元年1月8日
+dates.text.format_range	1989-01-07	1989-01-08	3			昭和64年1月7日〜平成元年1月8日
+dates.text.format_range	1989-01-01	1989-12-31	0			1989年1月1日〜1989年12月31日
+dates.text.format_range	1989-01-01	1989-12-31	1			1989年1月1日〜12月31日
+dates.text.format_range	1989-01-01	1989-12-31	2			昭和64年1月1日〜平成元年12月31日
+dates.text.format_range	1989-01-01	1989-12-31	3			昭和64年1月1日〜平成元年12月31日
+dates.text.format_range	1912-07-29	1912-07-30	0			1912年7月29日〜1912年7月30日
+dates.text.format_range	1912-07-29	1912-07-30	1			1912年7月29日〜30日
+dates.text.format_range	1912-07-29	1912-07-30	2			明治45年7月29日〜大正元年7月30日
+dates.text.format_range	1912-07-29	1912-07-30	3			明治45年7月29日〜大正元年7月30日
+dates.text.format_range	1926-12-24	1926-12-25	0			1926年12月24日〜1926年12月25日
+dates.text.format_range	1926-12-24	1926-12-25	1			1926年12月24日〜25日
+dates.text.format_range	1926-12-24	1926-12-25	2			大正15年12月24日〜昭和元年12月25日
+dates.text.format_range	1926-12-24	1926-12-25	3			大正15年12月24日〜昭和元年12月25日
+dates.text.format_range	1873-01-01	1873-01-31	0			1873年1月1日〜1873年1月31日
+dates.text.format_range	1873-01-01	1873-01-31	1			1873年1月1日〜31日
+dates.text.format_range	1873-01-01	1873-01-31	2			明治6年1月1日〜明治6年1月31日
+dates.text.format_range	1873-01-01	1873-01-31	3			明治6年1月1日〜31日
+dates.text.format_range	1872-12-31	1873-01-01	0			1872年12月31日〜1873年1月1日
+dates.text.format_range	1872-12-31	1873-01-01	1			1872年12月31日〜1873年1月1日
+dates.text.format_range	1872-12-31	1873-01-01	2			!RANGE
+dates.text.format_range	1872-12-31	1873-01-01	3			!RANGE
+dates.text.format_range	2099-12-31	2099-12-31	0			2099年12月31日〜2099年12月31日
+dates.text.format_range	2099-12-31	2099-12-31	1			2099年12月31日
+dates.text.format_range	2099-12-31	2099-12-31	2			令和81年12月31日〜令和81年12月31日
+dates.text.format_range	2099-12-31	2099-12-31	3			令和81年12月31日
+dates.text.format_range	2099-12-30	2100-01-01	0			2099年12月30日〜2100年1月1日
+dates.text.format_range	2099-12-30	2100-01-01	1			2099年12月30日〜2100年1月1日
+dates.text.format_range	2099-12-30	2100-01-01	2			!RANGE
+dates.text.format_range	2099-12-30	2100-01-01	3			!RANGE
+dates.text.format_range	0001-01-01	9999-12-31	0			1年1月1日〜9999年12月31日
+dates.text.format_range	0001-01-01	9999-12-31	1			1年1月1日〜9999年12月31日
+dates.text.format_range	0001-01-01	9999-12-31	2			!RANGE
+dates.text.format_range	0001-01-01	9999-12-31	3			!RANGE
+dates.text.format_range	2026-05-01	2026-04-01	0			!INVALID
+dates.text.format_range	2026-05-01	2026-04-01	1			!INVALID
+dates.text.format_range	2026-05-01	2026-04-01	2			!INVALID
+dates.text.format_range	2026-05-01	2026-04-01	3			!INVALID
+dates.text.format_range	2024-02-29	2024-03-01	0			2024年2月29日〜2024年3月1日
+dates.text.format_range	2024-02-29	2024-03-01	1			2024年2月29日〜3月1日
+dates.text.format_range	2024-02-29	2024-03-01	2			令和6年2月29日〜令和6年3月1日
+dates.text.format_range	2024-02-29	2024-03-01	3			令和6年2月29日〜3月1日
+dates.text.format_range	2024-02-28	2024-02-29	0			2024年2月28日〜2024年2月29日
+dates.text.format_range	2024-02-28	2024-02-29	1			2024年2月28日〜29日
+dates.text.format_range	2024-02-28	2024-02-29	2			令和6年2月28日〜令和6年2月29日
+dates.text.format_range	2024-02-28	2024-02-29	3			令和6年2月28日〜29日
+dates.text.format_range	2026-01-05	2026-01-05	0			2026年1月5日〜2026年1月5日
+dates.text.format_range	2026-01-05	2026-01-05	1			2026年1月5日
+dates.text.format_range	2026-01-05	2026-01-05	2			令和8年1月5日〜令和8年1月5日
+dates.text.format_range	2026-01-05	2026-01-05	3			令和8年1月5日
+dates.text.format_range	2026-12-09	2028-01-31	0			2026年12月9日〜2028年1月31日
+dates.text.format_range	2026-12-09	2028-01-31	1			2026年12月9日〜2028年1月31日
+dates.text.format_range	2026-12-09	2028-01-31	2			令和8年12月9日〜令和10年1月31日
+dates.text.format_range	2026-12-09	2028-01-31	3			令和8年12月9日〜令和10年1月31日
+dates.text.format_range	2020-01-01	2020-12-31	0			2020年1月1日〜2020年12月31日
+dates.text.format_range	2020-01-01	2020-12-31	1			2020年1月1日〜12月31日
+dates.text.format_range	2020-01-01	2020-12-31	2			令和2年1月1日〜令和2年12月31日
+dates.text.format_range	2020-01-01	2020-12-31	3			令和2年1月1日〜12月31日
+dates.text.format_range	2019-01-01	2019-12-31	0			2019年1月1日〜2019年12月31日
+dates.text.format_range	2019-01-01	2019-12-31	1			2019年1月1日〜12月31日
+dates.text.format_range	2019-01-01	2019-12-31	2			平成31年1月1日〜令和元年12月31日
+dates.text.format_range	2019-01-01	2019-12-31	3			平成31年1月1日〜令和元年12月31日
+dates.text.format_range	2019-04-01	2019-04-30	0			2019年4月1日〜2019年4月30日
+dates.text.format_range	2019-04-01	2019-04-30	1			2019年4月1日〜30日
+dates.text.format_range	2019-04-01	2019-04-30	2			平成31年4月1日〜平成31年4月30日
+dates.text.format_range	2019-04-01	2019-04-30	3			平成31年4月1日〜30日
+dates.text.format_range	2018-05-01	2019-04-30	0			2018年5月1日〜2019年4月30日
+dates.text.format_range	2018-05-01	2019-04-30	1			2018年5月1日〜2019年4月30日
+dates.text.format_range	2018-05-01	2019-04-30	2			平成30年5月1日〜平成31年4月30日
+dates.text.format_range	2018-05-01	2019-04-30	3			平成30年5月1日〜平成31年4月30日
+dates.text.format_range	2026-04-01	2026-05-06	4			!INVALID
+dates.text.format_range	2026-04-01	2026-05-06	-1			!INVALID
+dates.text.format_year_month	2026-12	0				2026年12月
+dates.text.format_year_month	2026-12	1				令和8年12月
+dates.text.format_year_month	2026-12	2				R8.12
+dates.text.format_year_month	2026-12	3				R08.12
+dates.text.format_year_month	2026-01	0				2026年1月
+dates.text.format_year_month	2026-01	1				令和8年1月
+dates.text.format_year_month	2026-01	2				R8.1
+dates.text.format_year_month	2026-01	3				R08.01
+dates.text.format_year_month	2019-04	0				2019年4月
+dates.text.format_year_month	2019-04	1				平成31年4月
+dates.text.format_year_month	2019-04	2				H31.4
+dates.text.format_year_month	2019-04	3				H31.04
+dates.text.format_year_month	2019-05	0				2019年5月
+dates.text.format_year_month	2019-05	1				令和元年5月
+dates.text.format_year_month	2019-05	2				R1.5
+dates.text.format_year_month	2019-05	3				R01.05
+dates.text.format_year_month	1989-01	0				1989年1月
+dates.text.format_year_month	1989-01	1				平成元年1月
+dates.text.format_year_month	1989-01	2				H1.1
+dates.text.format_year_month	1989-01	3				H01.01
+dates.text.format_year_month	1989-02	0				1989年2月
+dates.text.format_year_month	1989-02	1				平成元年2月
+dates.text.format_year_month	1989-02	2				H1.2
+dates.text.format_year_month	1989-02	3				H01.02
+dates.text.format_year_month	1912-07	0				1912年7月
+dates.text.format_year_month	1912-07	1				大正元年7月
+dates.text.format_year_month	1912-07	2				T1.7
+dates.text.format_year_month	1912-07	3				T01.07
+dates.text.format_year_month	1912-08	0				1912年8月
+dates.text.format_year_month	1912-08	1				大正元年8月
+dates.text.format_year_month	1912-08	2				T1.8
+dates.text.format_year_month	1912-08	3				T01.08
+dates.text.format_year_month	1926-12	0				1926年12月
+dates.text.format_year_month	1926-12	1				昭和元年12月
+dates.text.format_year_month	1926-12	2				S1.12
+dates.text.format_year_month	1926-12	3				S01.12
+dates.text.format_year_month	1927-01	0				1927年1月
+dates.text.format_year_month	1927-01	1				昭和2年1月
+dates.text.format_year_month	1927-01	2				S2.1
+dates.text.format_year_month	1927-01	3				S02.01
+dates.text.format_year_month	1873-01	0				1873年1月
+dates.text.format_year_month	1873-01	1				明治6年1月
+dates.text.format_year_month	1873-01	2				M6.1
+dates.text.format_year_month	1873-01	3				M06.01
+dates.text.format_year_month	1872-12	0				1872年12月
+dates.text.format_year_month	1872-12	1				!RANGE
+dates.text.format_year_month	1872-12	2				!RANGE
+dates.text.format_year_month	1872-12	3				!RANGE
+dates.text.format_year_month	2099-12	0				2099年12月
+dates.text.format_year_month	2099-12	1				令和81年12月
+dates.text.format_year_month	2099-12	2				R81.12
+dates.text.format_year_month	2099-12	3				R81.12
+dates.text.format_year_month	2100-01	0				2100年1月
+dates.text.format_year_month	2100-01	1				!RANGE
+dates.text.format_year_month	2100-01	2				!RANGE
+dates.text.format_year_month	2100-01	3				!RANGE
+dates.text.format_year_month	0001-01	0				1年1月
+dates.text.format_year_month	0001-01	1				!RANGE
+dates.text.format_year_month	0001-01	2				!RANGE
+dates.text.format_year_month	0001-01	3				!RANGE
+dates.text.format_year_month	9999-12	0				9999年12月
+dates.text.format_year_month	9999-12	1				!RANGE
+dates.text.format_year_month	9999-12	2				!RANGE
+dates.text.format_year_month	9999-12	3				!RANGE
+dates.text.format_year_month	2026-05	0				2026年5月
+dates.text.format_year_month	2026-05	1				令和8年5月
+dates.text.format_year_month	2026-05	2				R8.5
+dates.text.format_year_month	2026-05	3				R08.05
+dates.text.format_year_month	2000-10	0				2000年10月
+dates.text.format_year_month	2000-10	1				平成12年10月
+dates.text.format_year_month	2000-10	2				H12.10
+dates.text.format_year_month	2000-10	3				H12.10
+dates.text.format_year_month	1988-12	0				1988年12月
+dates.text.format_year_month	1988-12	1				昭和63年12月
+dates.text.format_year_month	1988-12	2				S63.12
+dates.text.format_year_month	1988-12	3				S63.12
+dates.text.format_year_month	2019-12	0				2019年12月
+dates.text.format_year_month	2019-12	1				令和元年12月
+dates.text.format_year_month	2019-12	2				R1.12
+dates.text.format_year_month	2019-12	3				R01.12
+dates.text.format_year_month	1868-01	0				1868年1月
+dates.text.format_year_month	1868-01	1				!RANGE
+dates.text.format_year_month	1868-01	2				!RANGE
+dates.text.format_year_month	1868-01	3				!RANGE
+dates.text.format_year_month	2026-12	4				!INVALID
+dates.text.format_year_month	2026-12	-1				!INVALID
+dates.text.format_year_month	2026-13	0				!INVALID
+dates.text.format_year_month	2026-00	1				!INVALID
+dates.text.format_year_month	2026-1	0				!INVALID
+dates.text.format_year_month	26-12	0				!INVALID
+dates.text.format_year_month	0000-12	0				!RANGE
+dates.text.format_year_month		0				!INVALID
+dates.text.format_year_month	2026/12	0				!INVALID
+dates.text.format_year_month	2026-12-01	0				!INVALID
+dates.text.format_year_month	２０２６-12	0				!INVALID
+dates.text.format_date	2026-02-30					!INVALID
+dates.text.format_date	2026-04-31					!INVALID
+dates.text.format_range	2026-02-30	2026-12-10	0			!INVALID
+dates.text.format_range	2026-04-31	2026-12-10	0			!INVALID
+dates.text.format_range	2026-12-10	2026-02-30	0			!INVALID
+dates.text.format_range	2026-12-10	2026-04-31	0			!INVALID
+dates.text.format_date	2026-01-05	ggE年				令8年
+dates.text.format_date	2026-01-05	gge年m月d日				令8年1月5日
+dates.text.format_date	2019-05-01	ggE年				令元年
+dates.text.format_date	2019-05-01	gge年m月d日				令1年5月1日
+dates.text.format_date	2019-04-30	gggE年m月d日				平成31年4月30日
+dates.text.format_date	2019-04-30	gE.m.d				H31.4.30
+dates.text.format_date	2019-04-30	ggE年				平31年
+dates.text.format_date	2019-04-30	gge年m月d日				平31年4月30日
+dates.text.format_date	1989-01-08	gggE年m月d日				平成元年1月8日
+dates.text.format_date	1989-01-08	gE.m.d				H元.1.8
+dates.text.format_date	1989-01-08	ggE年				平元年
+dates.text.format_date	1989-01-08	gge年m月d日				平1年1月8日
+dates.text.format_date	1989-01-07	gggE年m月d日				昭和64年1月7日
+dates.text.format_date	1989-01-07	gE.m.d				S64.1.7
+dates.text.format_date	1989-01-07	ggE年				昭64年
+dates.text.format_date	1989-01-07	gge年m月d日				昭64年1月7日
+dates.text.format_date	2026-01-05	"ああああああああああああああああああああああああああああああああああああああああ"				ああああああああああああああああああああああああああああああああああああああああ
+dates.text.format_date	2026-01-05	"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+dates.text.format_date	2026-01-05	"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" yyyy/m/d "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"				xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 2026/1/5 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+dates.text.format_date	2026-01-05	yyyy/m/d yyyy/m/d yyyy/m/d yyyy/m/d yyyy/m/d yyyy/m/d yyyy/m/d yyyy/m/d yyyy/m/d				2026/1/5 2026/1/5 2026/1/5 2026/1/5 2026/1/5 2026/1/5 2026/1/5 2026/1/5 2026/1/5
+dates.text.format_year_month	1868-09	0				1868年9月
+dates.text.format_year_month	1868-09	1				!RANGE
+dates.text.format_year_month	1868-09	2				!RANGE
+dates.text.format_year_month	1868-09	3				!RANGE

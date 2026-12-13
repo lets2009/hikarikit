@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hikarikit"
+version = "1.0.0"
+description = "日本の業務でよく使う定番の処理（日付・文字・番号・金額 ほか）の部品集。標準ライブラリだけで動く。"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Japanese",
+]
+
+[tool.setuptools.packages.find]
+include = ["hikarikit*"]

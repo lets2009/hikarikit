@@ -1,0 +1,534 @@
+# 按分・単価（allocate） の正解表（docs/allocate-design.md）。加重平均の単価と在庫単価。weighted は a=単価(|) b=数量(|) c=結果の小数点以下の桁数(0〜6) d=端数処理（単価・数量は 12 桁・小数点以下 6 桁まで）
+# moving（移動平均法）は a=受払の表（I|数量|受入金額 を受け入れ・O|数量 を払い出し。行を ; でつなぐ。数量は小数点以下 3 桁まで・金額は円） b=平均単価の小数点以下の桁数(0〜6) c=端数処理。結果は各行のあとの 在庫数量|在庫金額|平均単価|払出金額（数量が 0 になる払い出しは在庫金額を全部払い出す・払出金額は在庫金額を超えない）
+# total（総平均法）は a=受入の表（I|数量|金額 だけ。期首の繰越も I で書く） b=払出数量 c=平均単価の小数点以下の桁数 d=端数処理。結果は 平均単価|払出金額|期末数量|期末金額。根拠: 法人税法施行令 第 28 条（総平均法・移動平均法）。単価の端数処理を決めた条文は無く、引数で受ける（docs/research/moji-code-zaiko-tsuhan.md の 3-3）
+# tools/gen_allocate_vectors.py で生成（手本は tools/allocate_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE、値なしは !NULL。
+fn	a	b	c	d	e	f	expected
+allocate.average.weighted	100	1	0	1			100
+allocate.average.weighted	100	1	2	0			100.00
+allocate.average.weighted	100	1	2	1			100.00
+allocate.average.weighted	100	1	2	2			100.00
+allocate.average.weighted	100	1	2	3			100.00
+allocate.average.weighted	100	1	6	1			100.000000
+allocate.average.weighted	100|200	1|1	0	1			150
+allocate.average.weighted	100|200	1|1	2	0			150.00
+allocate.average.weighted	100|200	1|1	2	1			150.00
+allocate.average.weighted	100|200	1|1	2	2			150.00
+allocate.average.weighted	100|200	1|1	2	3			150.00
+allocate.average.weighted	100|200	1|1	6	1			150.000000
+allocate.average.weighted	100|200	1|3	0	1			175
+allocate.average.weighted	100|200	1|3	2	0			175.00
+allocate.average.weighted	100|200	1|3	2	1			175.00
+allocate.average.weighted	100|200	1|3	2	2			175.00
+allocate.average.weighted	100|200	1|3	2	3			175.00
+allocate.average.weighted	100|200	1|3	6	1			175.000000
+allocate.average.weighted	100|200|300	1|1|1	0	1			200
+allocate.average.weighted	100|200|300	1|1|1	2	0			200.00
+allocate.average.weighted	100|200|300	1|1|1	2	1			200.00
+allocate.average.weighted	100|200|300	1|1|1	2	2			200.00
+allocate.average.weighted	100|200|300	1|1|1	2	3			200.00
+allocate.average.weighted	100|200|300	1|1|1	6	1			200.000000
+allocate.average.weighted	105|110	3|7	0	1			109
+allocate.average.weighted	105|110	3|7	2	0			108.50
+allocate.average.weighted	105|110	3|7	2	1			108.50
+allocate.average.weighted	105|110	3|7	2	2			108.50
+allocate.average.weighted	105|110	3|7	2	3			108.50
+allocate.average.weighted	105|110	3|7	6	1			108.500000
+allocate.average.weighted	1.5|2.5	1|1	0	1			2
+allocate.average.weighted	1.5|2.5	1|1	2	0			2.00
+allocate.average.weighted	1.5|2.5	1|1	2	1			2.00
+allocate.average.weighted	1.5|2.5	1|1	2	2			2.00
+allocate.average.weighted	1.5|2.5	1|1	2	3			2.00
+allocate.average.weighted	1.5|2.5	1|1	6	1			2.000000
+allocate.average.weighted	0.1|0.2	1|2	0	1			0
+allocate.average.weighted	0.1|0.2	1|2	2	0			0.16
+allocate.average.weighted	0.1|0.2	1|2	2	1			0.17
+allocate.average.weighted	0.1|0.2	1|2	2	2			0.17
+allocate.average.weighted	0.1|0.2	1|2	2	3			0.17
+allocate.average.weighted	0.1|0.2	1|2	6	1			0.166667
+allocate.average.weighted	10	0	0	1			!INVALID
+allocate.average.weighted	10	0	2	0			!INVALID
+allocate.average.weighted	10	0	2	1			!INVALID
+allocate.average.weighted	10	0	2	2			!INVALID
+allocate.average.weighted	10	0	2	3			!INVALID
+allocate.average.weighted	10	0	6	1			!INVALID
+allocate.average.weighted	10|20	0|1	0	1			20
+allocate.average.weighted	10|20	0|1	2	0			20.00
+allocate.average.weighted	10|20	0|1	2	1			20.00
+allocate.average.weighted	10|20	0|1	2	2			20.00
+allocate.average.weighted	10|20	0|1	2	3			20.00
+allocate.average.weighted	10|20	0|1	6	1			20.000000
+allocate.average.weighted	10|20	0|0	0	1			!INVALID
+allocate.average.weighted	10|20	0|0	2	0			!INVALID
+allocate.average.weighted	10|20	0|0	2	1			!INVALID
+allocate.average.weighted	10|20	0|0	2	2			!INVALID
+allocate.average.weighted	10|20	0|0	2	3			!INVALID
+allocate.average.weighted	10|20	0|0	6	1			!INVALID
+allocate.average.weighted	0|0	1|1	0	1			0
+allocate.average.weighted	0|0	1|1	2	0			0.00
+allocate.average.weighted	0|0	1|1	2	1			0.00
+allocate.average.weighted	0|0	1|1	2	2			0.00
+allocate.average.weighted	0|0	1|1	2	3			0.00
+allocate.average.weighted	0|0	1|1	6	1			0.000000
+allocate.average.weighted	999999.999999|1	1|1	0	1			500000
+allocate.average.weighted	999999.999999|1	1|1	2	0			500000.49
+allocate.average.weighted	999999.999999|1	1|1	2	1			500000.50
+allocate.average.weighted	999999.999999|1	1|1	2	2			500000.50
+allocate.average.weighted	999999.999999|1	1|1	2	3			500000.50
+allocate.average.weighted	999999.999999|1	1|1	6	1			500000.500000
+allocate.average.weighted	123456.789|987654.321	1.5|2.5	0	1			663580
+allocate.average.weighted	123456.789|987654.321	1.5|2.5	2	0			663580.24
+allocate.average.weighted	123456.789|987654.321	1.5|2.5	2	1			663580.25
+allocate.average.weighted	123456.789|987654.321	1.5|2.5	2	2			663580.25
+allocate.average.weighted	123456.789|987654.321	1.5|2.5	2	3			663580.25
+allocate.average.weighted	123456.789|987654.321	1.5|2.5	6	1			663580.246500
+allocate.average.weighted	1.234567|7.654321	0.000001|0.000002	0	1			6
+allocate.average.weighted	1.234567|7.654321	0.000001|0.000002	2	0			5.51
+allocate.average.weighted	1.234567|7.654321	0.000001|0.000002	2	1			5.51
+allocate.average.weighted	1.234567|7.654321	0.000001|0.000002	2	2			5.52
+allocate.average.weighted	1.234567|7.654321	0.000001|0.000002	2	3			5.51
+allocate.average.weighted	1.234567|7.654321	0.000001|0.000002	6	1			5.514403
+allocate.average.weighted	100	999999.999999	0	1			100
+allocate.average.weighted	100	999999.999999	2	0			100.00
+allocate.average.weighted	100	999999.999999	2	1			100.00
+allocate.average.weighted	100	999999.999999	2	2			100.00
+allocate.average.weighted	100	999999.999999	2	3			100.00
+allocate.average.weighted	100	999999.999999	6	1			100.000000
+allocate.average.weighted	100|100	1|1	0	1			100
+allocate.average.weighted	100|100	1|1	2	0			100.00
+allocate.average.weighted	100|100	1|1	2	1			100.00
+allocate.average.weighted	100|100	1|1	2	2			100.00
+allocate.average.weighted	100|100	1|1	2	3			100.00
+allocate.average.weighted	100|100	1|1	6	1			100.000000
+allocate.average.weighted	33.33|66.67	3|7	0	1			57
+allocate.average.weighted	33.33|66.67	3|7	2	0			56.66
+allocate.average.weighted	33.33|66.67	3|7	2	1			56.67
+allocate.average.weighted	33.33|66.67	3|7	2	2			56.67
+allocate.average.weighted	33.33|66.67	3|7	2	3			56.67
+allocate.average.weighted	33.33|66.67	3|7	6	1			56.668000
+allocate.average.weighted			2	1			!INVALID
+allocate.average.weighted	100		2	1			!INVALID
+allocate.average.weighted	100	1|1	2	1			!INVALID
+allocate.average.weighted	100|-1	1|1	2	1			!INVALID
+allocate.average.weighted	100|1	1|-1	2	1			!INVALID
+allocate.average.weighted	100	1	7	1			!INVALID
+allocate.average.weighted	100	1	-1	1			!INVALID
+allocate.average.weighted	100	1	2	4			!INVALID
+allocate.average.weighted	x	1	2	1			!INVALID
+allocate.average.weighted	1234567890123	1	2	1			!RANGE
+allocate.average.weighted	123456789012	1	2	1			123456789012.00
+allocate.average.weighted	0.1234567	1	2	1			!RANGE
+allocate.average.weighted	1|1	1|1|	2	1			!INVALID
+allocate.average.weighted	999999999999	999999999999	0	1			999999999999
+allocate.average.weighted	999999999999	999999999999	6	1			999999999999.000000
+allocate.average.weighted	9457.9|9937.93	127.48|123	6	0			9693.622173
+allocate.average.weighted	7677.50|1167.4|280.4|7597.15	117|445.97|450.31|40.65	3	3			1759.115
+allocate.average.weighted	2528.99|2740.45|2794.65|356.28|5127.13	425.14|299.57|411.98|375.46|292	2	0			2593.11
+allocate.average.weighted	1237.70|5611.71|1809.59	133|389|420.53	0	3			3298
+allocate.average.weighted	9608.36|5657.95|817.68|3661.28|9694.38	205|79|202.8|349.4|217.6	1	0			5666.4
+allocate.average.weighted	9276.79|1137.27|8897.85	337.76|185|236	0	3			7174
+allocate.average.weighted	9234.62|2089.80|1345.84|2088.42	389|37.60|358.69|303.55	3	0			4396.902
+allocate.average.weighted	3003.28|9373.61|9163.43|1719.80|7198.3	266|475|7|325.73|65	0	2			5571
+allocate.average.weighted	1845.10|3317.70|8235.0|3696.30	101|40|349|182	4	1			5752.6856
+allocate.average.weighted	5542.92|6636.1|4296.34|3636.70|9431.15|1400.4	400.33|351.65|181.12|172.45|145.29|2	3	2			5851.455
+allocate.average.weighted	6499.83|2493.87|1337.87|3737.93|2182.45|1078.44	165.95|98|341|350|291.48|113.14	0	3			2829
+allocate.average.weighted	3322.67|9130.23|9667.77|4407.95	76.70|45.25|422|185	4	1			7631.8834
+allocate.average.weighted	3589.69|3320.77|8996.7|7154.96|2107.12	459|45.6|489.98|88.57|320.95	1	3			5353.8
+allocate.average.weighted	3697.10|8813.77	321|495	1	1			6801.0
+allocate.average.weighted	8045.57|1522.88|2117.73	132.91|402.39|125	3	0			2948.424
+allocate.average.weighted	1231.6|5970.35|2238.10|6019.92|506.80|4731.56	37.94|254|129|347.22|53|145.14	5	0			4818.11688
+allocate.average.weighted	9431.53|5747.48|9142.46|9967.90|9209.64|9224.36	385.96|303|75|395|45|313.30	3	2			8771.807
+allocate.average.weighted	5200.38|4156.40|9781.71|650.70|6485.16|2183.93	288.70|230|230.62|80|113|271.49	6	2			5018.062055
+allocate.average.weighted	7803.7|9394.32|2046.98|5744.86	113|96|446|444.12	2	2			4774.76
+allocate.average.weighted	9577.16|3147.45|7106.51	450|194|398	2	2			7436.39
+allocate.average.weighted	6922.84	363.31	6	2			6922.840000
+allocate.average.weighted	4302.42	139.68	5	2			4302.42000
+allocate.average.weighted	7170.73	319.83	4	1			7170.7300
+allocate.average.weighted	2977.95|276.57	121|8	6	2			2810.422559
+allocate.average.weighted	3856.18|3663.49	197|191.36	2	3			3761.23
+allocate.average.weighted	227.9|4786.98|4998.58	56|442|293.43	4	3			4542.8413
+allocate.average.weighted	9998.89|8910.98|3732.7|5011.73|5865.8|2099.40	216|375.39|486.11|67.28|95|94	3	3			6306.242
+allocate.average.weighted	1053.36|8823.32|1429.65|8296.57|2588.97	463.30|23|40|7|16	5	2			1543.13410
+allocate.average.weighted	6941.6	483.6	6	0			6941.600000
+allocate.average.weighted	4413.37|8562.91|3001.40	311.70|206.38|173	2	3			5299.10
+allocate.average.weighted	4957.67|3592.87|6464.40	470.9|101|295	4	2			5311.3908
+allocate.average.weighted	2076.5	251.92	4	0			2076.5000
+allocate.average.weighted	5792.81|1418.72|3876.69|899.76|5258.72	103.96|242.23|50|39|368	0	3			3872
+allocate.average.weighted	9198.26	456	2	0			9198.26
+allocate.average.weighted	8962.75	422	6	3			8962.750000
+allocate.average.weighted	549.36|9787.4	209|0	3	2			549.360
+allocate.average.weighted	4213.73|2297.32	195.63|156	1	3			3363.5
+allocate.average.weighted	4524.0|5643.19|6055.99|6619.42|2557.77	146.28|118.85|221|162|488	6	3			4393.313654
+allocate.average.weighted	6815.84|7486.52|9821.66	358.12|50.38|283.15	3	1			8095.225
+allocate.average.weighted	3667.36	348	3	2			3667.360
+allocate.average.weighted	3182.10|820.37	427.84|50	5	1			2934.97439
+allocate.average.weighted	4122.5|9046.27|5751.58|7359.63	221|198.36|126|465	4	0			6782.1545
+allocate.average.weighted	7783.97|4474.22|6246.30|1361.86|8593.13	294.53|272.97|97.24|183|198	2	2			5806.41
+allocate.average.weighted	9132.29|1513.70|5739.73|3875.55|8208.14|5610.0	297|79|220|452|489|406	2	2			6246.94
+allocate.average.weighted	6957.10|9970.62|3280.26|5337.76|8520.55	44.5|332|277.21|406|426.25	4	3			6950.5052
+allocate.average.weighted	8944.70|1184.49|4074.65|3230.15	252.62|253|402|24	4	2			4588.5866
+allocate.average.weighted	1658.77|2838.2|6115.42|9776.35|1354.24	1|146.38|88.9|134|142	6	3			4808.128961
+allocate.average.weighted	7706.3|2999.34|8636.94|4758.70	316.59|163.85|479|274.57	0	1			6787
+allocate.average.weighted	4145.54|3078.23|4916.23|2063.41	190|326|398|269	0	2			3638
+allocate.average.weighted	8292.33	6.75	4	0			8292.3300
+allocate.average.moving	I|10|1000;I|10|1200;O|5	0	0				10.000|1000|100|0;20.000|2200|110|0;15.000|1650|110|550
+allocate.average.moving	I|10|1000;I|10|1200;O|5	0	1				10.000|1000|100|0;20.000|2200|110|0;15.000|1650|110|550
+allocate.average.moving	I|10|1000;I|10|1200;O|5	0	2				10.000|1000|100|0;20.000|2200|110|0;15.000|1650|110|550
+allocate.average.moving	I|10|1000;I|10|1200;O|5	0	3				10.000|1000|100|0;20.000|2200|110|0;15.000|1650|110|550
+allocate.average.moving	I|10|1000;I|10|1200;O|5	2	1				10.000|1000|100.00|0;20.000|2200|110.00|0;15.000|1650|110.00|550
+allocate.average.moving	I|10|1000;O|10	2	1				10.000|1000|100.00|0;0.000|0|0.00|1000
+allocate.average.moving	I|10|1000;O|10;I|5|600	2	1				10.000|1000|100.00|0;0.000|0|0.00|1000;5.000|600|120.00|0
+allocate.average.moving	I|3|100;O|1;O|1;O|1	0	0				3.000|100|33|0;2.000|67|33|33;1.000|34|33|33;0.000|0|0|34
+allocate.average.moving	I|3|100;O|1;O|1;O|1	0	1				3.000|100|33|0;2.000|67|33|33;1.000|34|33|33;0.000|0|0|34
+allocate.average.moving	I|3|100;O|1;O|1;O|1	0	2				3.000|100|34|0;2.000|66|34|34;1.000|32|34|34;0.000|0|0|32
+allocate.average.moving	I|3|100;O|1;O|1;O|1	0	3				3.000|100|33|0;2.000|67|33|33;1.000|34|33|33;0.000|0|0|34
+allocate.average.moving	I|3|100;O|1;O|1;O|1	2	1				3.000|100|33.33|0;2.000|67|33.33|33;1.000|34|33.33|33;0.000|0|0.00|34
+allocate.average.moving	I|3|100;O|1;I|3|100;O|2	2	1				3.000|100|33.33|0;2.000|67|33.33|33;5.000|167|33.40|0;3.000|100|33.40|67
+allocate.average.moving	I|1|1;I|2|2;I|3|3;O|2.5;O|3.5	0	0				1.000|1|1|0;3.000|3|1|0;6.000|6|1|0;3.500|4|1|2;0.000|0|0|4
+allocate.average.moving	I|1|1;I|2|2;I|3|3;O|2.5;O|3.5	0	1				1.000|1|1|0;3.000|3|1|0;6.000|6|1|0;3.500|3|1|3;0.000|0|0|3
+allocate.average.moving	I|1|1;I|2|2;I|3|3;O|2.5;O|3.5	0	2				1.000|1|1|0;3.000|3|1|0;6.000|6|1|0;3.500|3|1|3;0.000|0|0|3
+allocate.average.moving	I|1|1;I|2|2;I|3|3;O|2.5;O|3.5	0	3				1.000|1|1|0;3.000|3|1|0;6.000|6|1|0;3.500|4|1|2;0.000|0|0|4
+allocate.average.moving	I|1|1;I|2|2;I|3|3;O|2.5;O|3.5	2	1				1.000|1|1.00|0;3.000|3|1.00|0;6.000|6|1.00|0;3.500|3|1.00|3;0.000|0|0.00|3
+allocate.average.moving	I|100|1;O|50	0	0				100.000|1|0|0;50.000|1|0|0
+allocate.average.moving	I|100|1;O|50	0	1				100.000|1|0|0;50.000|1|0|0
+allocate.average.moving	I|100|1;O|50	0	2				100.000|1|1|0;50.000|0|1|1
+allocate.average.moving	I|100|1;O|50	0	3				100.000|1|0|0;50.000|1|0|0
+allocate.average.moving	I|100|1;O|50	2	1				100.000|1|0.01|0;50.000|0|0.01|1
+allocate.average.moving	I|100|1;O|99;O|1	2	1				100.000|1|0.01|0;1.000|0|0.01|1;0.000|0|0.00|0
+allocate.average.moving	I|1.5|1000;O|0.5	2	1				1.500|1000|666.67|0;1.000|667|666.67|333
+allocate.average.moving	I|0.001|1;O|0.001	2	1				0.001|1|1000.00|0;0.000|0|0.00|1
+allocate.average.moving	I|7|100;O|3;O|3;O|1	0	0				7.000|100|14|0;4.000|58|14|42;1.000|16|14|42;0.000|0|0|16
+allocate.average.moving	I|7|100;O|3;O|3;O|1	0	1				7.000|100|14|0;4.000|58|14|42;1.000|16|14|42;0.000|0|0|16
+allocate.average.moving	I|7|100;O|3;O|3;O|1	0	2				7.000|100|15|0;4.000|55|15|45;1.000|10|15|45;0.000|0|0|10
+allocate.average.moving	I|7|100;O|3;O|3;O|1	0	3				7.000|100|14|0;4.000|58|14|42;1.000|16|14|42;0.000|0|0|16
+allocate.average.moving	I|7|100;O|3;O|3;O|1	2	1				7.000|100|14.29|0;4.000|57|14.29|43;1.000|14|14.29|43;0.000|0|0.00|14
+allocate.average.moving	I|10|1000	2	1				10.000|1000|100.00|0
+allocate.average.moving	I|10|0;O|5	2	1				10.000|0|0.00|0;5.000|0|0.00|0
+allocate.average.moving	I|10|1000;O|10;O|1	2	1				!INVALID
+allocate.average.moving	O|1	2	1				!INVALID
+allocate.average.moving	I|10|1000;O|11	2	1				!INVALID
+allocate.average.moving	I|2|5;O|1	0	0				2.000|5|2|0;1.000|3|2|2
+allocate.average.moving	I|2|5;O|1	0	1				2.000|5|3|0;1.000|2|3|3
+allocate.average.moving	I|2|5;O|1	0	2				2.000|5|3|0;1.000|2|3|3
+allocate.average.moving	I|2|5;O|1	0	3				2.000|5|2|0;1.000|3|2|2
+allocate.average.moving	I|2|5;O|1	2	1				2.000|5|2.50|0;1.000|2|2.50|3
+allocate.average.moving	I|3|10;O|1;O|1;O|1	0	0				3.000|10|3|0;2.000|7|3|3;1.000|4|3|3;0.000|0|0|4
+allocate.average.moving	I|3|10;O|1;O|1;O|1	0	1				3.000|10|3|0;2.000|7|3|3;1.000|4|3|3;0.000|0|0|4
+allocate.average.moving	I|3|10;O|1;O|1;O|1	0	2				3.000|10|4|0;2.000|6|4|4;1.000|2|4|4;0.000|0|0|2
+allocate.average.moving	I|3|10;O|1;O|1;O|1	0	3				3.000|10|3|0;2.000|7|3|3;1.000|4|3|3;0.000|0|0|4
+allocate.average.moving	I|3|10;O|1;O|1;O|1	2	1				3.000|10|3.33|0;2.000|7|3.33|3;1.000|4|3.33|3;0.000|0|0.00|4
+allocate.average.moving	I|3|10;O|2;I|1|5;O|2	2	1				3.000|10|3.33|0;1.000|3|3.33|7;2.000|8|4.00|0;0.000|0|0.00|8
+allocate.average.moving	I|1000|999999999999;O|1	2	1				1000.000|999999999999|1000000000.00|0;999.000|998999999999|1000000000.00|1000000000
+allocate.average.moving	I|1000|999999999999999	2	1				1000.000|999999999999999|1000000000000.00|0
+allocate.average.moving	I|1|999999999999999;I|1|1	2	1				!RANGE
+allocate.average.moving	I|1000000000000|1	2	1				!RANGE
+allocate.average.moving	I|0.001|999999999999999	2	1				!RANGE
+allocate.average.moving	I|0.001|1000000;I|0.001|5	2	1				0.001|1000000|1000000000.00|0;0.002|1000005|500002500.00|0
+allocate.average.moving	I|1|1;X|1	2	1				!INVALID
+allocate.average.moving	I|0|100	2	1				!INVALID
+allocate.average.moving	I|-1|100	2	1				!INVALID
+allocate.average.moving	I|1|-1	2	1				!INVALID
+allocate.average.moving	I|1|1.5	2	1				!INVALID
+allocate.average.moving	I|1.2345|10	2	1				!INVALID
+allocate.average.moving	I|1|1|1	2	1				!INVALID
+allocate.average.moving	O|1|1	2	1				!INVALID
+allocate.average.moving	I|1	2	1				!INVALID
+allocate.average.moving		2	1				!INVALID
+allocate.average.moving	I|1|1;;O|1	2	1				!INVALID
+allocate.average.moving	I|abc|1	2	1				!INVALID
+allocate.average.moving	I|1|1;O|0	2	1				!INVALID
+allocate.average.moving	I|99999999999|1;O|1	2	1				99999999999.000|1|0.00|0;99999999998.000|1|0.00|0
+allocate.average.moving	I|10|1000;O|5	7	1				!INVALID
+allocate.average.moving	I|10|1000;O|5	-1	1				!INVALID
+allocate.average.moving	I|10|1000;O|5	2	4				!INVALID
+allocate.average.moving	I|10|1000;O|5	6	1				10.000|1000|100.000000|0;5.000|500|100.000000|500
+allocate.average.moving	I|44.4|61514;I|38.0|22856;O|22.7;I|26.5|86876;O|19.7	3	1				44.400|61514|1385.450|0;82.400|84370|1023.908|0;59.700|61127|1023.908|23243;86.200|148003|1716.972|0;66.500|114179|1716.972|33824
+allocate.average.moving	I|3.7|12982;O|0.7;O|1.2;O|1.4;O|0.2;I|3.6|37663	0	3				3.700|12982|3509|0;3.000|10526|3509|2456;1.800|6315|3509|4211;0.400|1402|3509|4913;0.200|700|3509|702;3.800|38363|10096|0
+allocate.average.moving	I|2.7|61216;O|1.3	2	3				2.700|61216|22672.59|0;1.400|31742|22672.59|29474
+allocate.average.moving	I|4.9|70146;I|39.1|24988;O|13.4	1	0				4.900|70146|14315.5|0;44.000|95134|2162.1|0;30.600|66162|2162.1|28972
+allocate.average.moving	I|7.6|45099;I|31.8|77535;I|19.5|87871;O|0.7;O|30.8;I|49.1|70750;O|46.1;I|48.7|64326	0	2				7.600|45099|5935|0;39.400|122634|3113|0;58.900|210505|3574|0;58.200|208003|3574|2502;27.400|97923|3574|110080;76.500|168673|2205|0;30.400|67022|2205|101651;79.100|131348|1661|0
+allocate.average.moving	I|16.3|80679	0	3				16.300|80679|4950|0
+allocate.average.moving	I|46.6|58107	4	2				46.600|58107|1246.9314|0
+allocate.average.moving	I|28.9|19735;O|6.7;I|28.6|97555;O|32.6;O|2.1;I|8.4|70366	4	1				28.900|19735|682.8720|0;22.200|15160|682.8720|4575;50.800|112715|2218.7992|0;18.200|40382|2218.7992|72333;16.100|35723|2218.7992|4659;24.500|106089|4330.1633|0
+allocate.average.moving	I|47.8|56803;O|35.9;O|4.2;I|17.1|69102;I|14.7|92589;I|36.6|38266	3	2				47.800|56803|1188.348|0;11.900|14141|1188.348|42662;7.700|9149|1188.348|4992;24.800|78251|3155.283|0;39.500|170840|4325.064|0;76.100|209106|2747.780|0
+allocate.average.moving	I|30.5|89022;O|2.3	3	2				30.500|89022|2918.755|0;28.200|82308|2918.755|6714
+allocate.average.moving	I|28.0|21381	3	1				28.000|21381|763.607|0
+allocate.average.moving	I|29.7|31784;O|9.0;I|46.4|94013	1	0				29.700|31784|1070.1|0;20.700|22154|1070.1|9630;67.100|116167|1731.2|0
+allocate.average.moving	I|32.3|31016;I|30.7|75989;I|20.3|50663	4	1				32.300|31016|960.2477|0;63.000|107005|1698.4921|0;83.300|157668|1892.7731|0
+allocate.average.moving	I|14.3|11724;I|25.1|66810;O|17.8	0	2				14.300|11724|820|0;39.400|78534|1994|0;21.600|43040|1994|35494
+allocate.average.moving	I|23.6|844;I|46.4|50297	4	1				23.600|844|35.7627|0;70.000|51141|730.5857|0
+allocate.average.moving	I|34.8|68672;I|42.4|22148;I|3.0|25010;I|47.4|86906	1	3				34.800|68672|1973.3|0;77.200|90820|1176.4|0;80.200|115830|1444.3|0;127.600|202736|1588.8|0
+allocate.average.moving	I|37.7|50386;I|28.6|83751	0	1				37.700|50386|1336|0;66.300|134137|2023|0
+allocate.average.moving	I|4.5|47994;I|8.5|82402;I|11.9|46662;I|3.0|47666;O|2.6	2	3				4.500|47994|10665.33|0;13.000|130396|10030.46|0;24.900|177058|7110.76|0;27.900|224724|8054.62|0;25.300|203782|8054.62|20942
+allocate.average.moving	I|42.0|15384;O|2.9;O|28.3;I|14.3|22483;O|6.0;I|15.6|66837;O|2.6;I|43.1|70327	3	3				42.000|15384|366.286|0;39.100|14322|366.286|1062;10.800|3956|366.286|10366;25.100|26439|1053.347|0;19.100|20119|1053.347|6320;34.700|86956|2505.937|0;32.100|80441|2505.937|6515;75.200|150768|2004.894|0
+allocate.average.moving	I|29.6|78995	3	0				29.600|78995|2668.750|0
+allocate.average.moving	I|17.1|84872;I|41.6|17033	2	3				17.100|84872|4963.27|0;58.700|101905|1736.03|0
+allocate.average.moving	I|23.0|91574;O|13.9;I|22.7|71210;O|9.9;O|13.9;O|1.4	2	2				23.000|91574|3981.48|0;9.100|36231|3981.48|55343;31.800|107441|3378.65|0;21.900|73992|3378.65|33449;8.000|27028|3378.65|46964;6.600|22297|3378.65|4731
+allocate.average.moving	I|42.2|23600;I|37.8|75078	0	0				42.200|23600|559|0;80.000|98678|1233|0
+allocate.average.moving	I|13.1|87966	4	0				13.100|87966|6714.9618|0
+allocate.average.moving	I|33.3|78078;I|32.3|43873	4	0				33.300|78078|2344.6846|0;65.600|121951|1859.0091|0
+allocate.average.moving	I|16.5|17594	3	0				16.500|17594|1066.303|0
+allocate.average.moving	I|1.3|65778;O|0.5;I|42.9|81456;O|13.0;O|20.8;O|9.4;O|0.2;O|0.1	2	3				1.300|65778|50598.46|0;0.800|40479|50598.46|25299;43.700|121935|2790.27|0;30.700|85661|2790.27|36274;9.900|27623|2790.27|58038;0.500|1394|2790.27|26229;0.300|836|2790.27|558;0.200|557|2790.27|279
+allocate.average.moving	I|39.9|1072;I|1.8|86554;I|31.1|98501;O|58.4;I|42.1|42234;I|10.4|42285;O|50.8	0	2				39.900|1072|27|0;41.700|87626|2102|0;72.800|186127|2557|0;14.400|36798|2557|149329;56.500|79032|1399|0;66.900|121317|1814|0;16.100|29165|1814|92152
+allocate.average.moving	I|8.0|29115;I|30.2|81808;O|17.8;I|29.4|97945;I|41.0|20174;I|37.5|12313;I|7.1|36521;I|20.7|47417	1	3				8.000|29115|3639.4|0;38.200|110923|2903.7|0;20.400|59237|2903.7|51686;49.800|157182|3156.3|0;90.800|177356|1953.3|0;128.300|189669|1478.3|0;135.400|226190|1670.5|0;156.100|273607|1752.8|0
+allocate.average.moving	I|6.9|87086;I|41.8|88719;I|6.7|77315	3	2				6.900|87086|12621.160|0;48.700|175805|3609.959|0;55.400|253120|4568.954|0
+allocate.average.moving	I|32.2|42937;O|24.6;I|29.3|17309;O|12.9;I|34.5|68093	1	0				32.200|42937|1333.4|0;7.600|10136|1333.4|32801;36.900|27445|743.7|0;24.000|17852|743.7|9593;58.500|85945|1469.1|0
+allocate.average.moving	I|47.4|87247;O|2.3;I|41.4|71871;O|29.8;I|0.2|29345;I|1.4|95986;O|4.5;I|41.7|4928	4	2				47.400|87247|1840.6541|0;45.100|83013|1840.6541|4234;86.500|154884|1790.5665|0;56.700|101525|1790.5665|53359;56.900|130870|2300.0000|0;58.300|226856|3891.1836|0;53.800|209345|3891.1836|17511;95.500|214273|2243.6964|0
+allocate.average.moving	I|36.8|22976;O|8.3;O|23.7;O|4.5;O|0.1;I|48.7|90734;O|10.4	1	0				36.800|22976|624.3|0;28.500|17795|624.3|5181;4.800|3000|624.3|14795;0.300|191|624.3|2809;0.200|129|624.3|62;48.900|90863|1858.1|0;38.500|71539|1858.1|19324
+allocate.average.moving	I|8.5|27070;O|7.5	4	1				8.500|27070|3184.7059|0;1.000|3185|3184.7059|23885
+allocate.average.moving	I|34.6|93804;I|27.7|43401;I|13.3|67211;I|39.3|45662;I|39.1|72880;I|29.5|29814;O|109.8	4	3				34.600|93804|2711.0983|0;62.300|137205|2202.3274|0;75.600|204416|2703.9153|0;114.900|250078|2176.4839|0;154.000|322958|2097.1299|0;183.500|352772|1922.4632|0;73.700|141686|1922.4632|211086
+allocate.average.moving	I|27.4|11088;I|46.9|6987;O|67.3	4	1				27.400|11088|404.6715|0;74.300|18075|243.2705|0;7.000|1703|243.2705|16372
+allocate.average.moving	I|25.8|77449;I|36.7|27172;I|4.8|59142;I|33.0|76651;I|37.7|85108	3	2				25.800|77449|3001.900|0;62.500|104621|1673.936|0;67.300|163763|2433.329|0;100.300|240414|2396.950|0;138.000|325522|2358.856|0
+allocate.average.moving	I|46.9|97868;I|33.6|6616;I|26.0|73795;O|81.1;O|15.0;O|5.1;O|2.8;I|10.2|74280	4	1				46.900|97868|2086.7377|0;80.500|104484|1297.9379|0;106.500|178279|1673.9812|0;25.400|42519|1673.9812|135760;10.400|17409|1673.9812|25110;5.300|8872|1673.9812|8537;2.500|4185|1673.9812|4687;12.700|78465|6178.3465|0
+allocate.average.moving	I|15.2|43210;I|45.2|52135;I|3.5|3923;I|2.0|86866;I|46.4|17905	1	1				15.200|43210|2842.8|0;60.400|95345|1578.6|0;63.900|99268|1553.5|0;65.900|186134|2824.5|0;112.300|204039|1816.9|0
+allocate.average.moving	I|11.6|78739	1	0				11.600|78739|6787.8|0
+allocate.average.total	I|10|1000;I|10|1200	0	0	1			110|0|20.000|2200
+allocate.average.total	I|10|1000;I|10|1200	0	0	3			110|0|20.000|2200
+allocate.average.total	I|10|1000;I|10|1200	0	2	1			110.00|0|20.000|2200
+allocate.average.total	I|10|1000;I|10|1200	1	0	1			110|110|19.000|2090
+allocate.average.total	I|10|1000;I|10|1200	1	0	3			110|110|19.000|2090
+allocate.average.total	I|10|1000;I|10|1200	1	2	1			110.00|110|19.000|2090
+allocate.average.total	I|10|1000;I|10|1200	0.5	0	1			110|55|19.500|2145
+allocate.average.total	I|10|1000;I|10|1200	0.5	0	3			110|55|19.500|2145
+allocate.average.total	I|10|1000;I|10|1200	0.5	2	1			110.00|55|19.500|2145
+allocate.average.total	I|10|1000;I|10|1200	20	0	1			110|2200|0.000|0
+allocate.average.total	I|10|1000;I|10|1200	20	0	3			110|2200|0.000|0
+allocate.average.total	I|10|1000;I|10|1200	20	2	1			110.00|2200|0.000|0
+allocate.average.total	I|10|1000;I|10|1200	21	0	1			!INVALID
+allocate.average.total	I|10|1000;I|10|1200	21	0	3			!INVALID
+allocate.average.total	I|10|1000;I|10|1200	21	2	1			!INVALID
+allocate.average.total	I|10|1000;I|10|1200	2.5	0	1			110|275|17.500|1925
+allocate.average.total	I|10|1000;I|10|1200	2.5	0	3			110|275|17.500|1925
+allocate.average.total	I|10|1000;I|10|1200	2.5	2	1			110.00|275|17.500|1925
+allocate.average.total	I|10|1000	0	0	1			100|0|10.000|1000
+allocate.average.total	I|10|1000	0	0	3			100|0|10.000|1000
+allocate.average.total	I|10|1000	0	2	1			100.00|0|10.000|1000
+allocate.average.total	I|10|1000	1	0	1			100|100|9.000|900
+allocate.average.total	I|10|1000	1	0	3			100|100|9.000|900
+allocate.average.total	I|10|1000	1	2	1			100.00|100|9.000|900
+allocate.average.total	I|10|1000	0.5	0	1			100|50|9.500|950
+allocate.average.total	I|10|1000	0.5	0	3			100|50|9.500|950
+allocate.average.total	I|10|1000	0.5	2	1			100.00|50|9.500|950
+allocate.average.total	I|10|1000	10	0	1			100|1000|0.000|0
+allocate.average.total	I|10|1000	10	0	3			100|1000|0.000|0
+allocate.average.total	I|10|1000	10	2	1			100.00|1000|0.000|0
+allocate.average.total	I|10|1000	11	0	1			!INVALID
+allocate.average.total	I|10|1000	11	0	3			!INVALID
+allocate.average.total	I|10|1000	11	2	1			!INVALID
+allocate.average.total	I|10|1000	2.5	0	1			100|250|7.500|750
+allocate.average.total	I|10|1000	2.5	0	3			100|250|7.500|750
+allocate.average.total	I|10|1000	2.5	2	1			100.00|250|7.500|750
+allocate.average.total	I|3|100	0	0	1			33|0|3.000|100
+allocate.average.total	I|3|100	0	0	3			33|0|3.000|100
+allocate.average.total	I|3|100	0	2	1			33.33|0|3.000|100
+allocate.average.total	I|3|100	1	0	1			33|33|2.000|67
+allocate.average.total	I|3|100	1	0	3			33|33|2.000|67
+allocate.average.total	I|3|100	1	2	1			33.33|33|2.000|67
+allocate.average.total	I|3|100	0.5	0	1			33|17|2.500|83
+allocate.average.total	I|3|100	0.5	0	3			33|16|2.500|84
+allocate.average.total	I|3|100	0.5	2	1			33.33|17|2.500|83
+allocate.average.total	I|3|100	3	0	1			33|100|0.000|0
+allocate.average.total	I|3|100	3	0	3			33|100|0.000|0
+allocate.average.total	I|3|100	3	2	1			33.33|100|0.000|0
+allocate.average.total	I|3|100	4	0	1			!INVALID
+allocate.average.total	I|3|100	4	0	3			!INVALID
+allocate.average.total	I|3|100	4	2	1			!INVALID
+allocate.average.total	I|3|100	2.5	0	1			33|83|0.500|17
+allocate.average.total	I|3|100	2.5	0	3			33|82|0.500|18
+allocate.average.total	I|3|100	2.5	2	1			33.33|83|0.500|17
+allocate.average.total	I|1|1;I|2|2;I|3|3	0	0	1			1|0|6.000|6
+allocate.average.total	I|1|1;I|2|2;I|3|3	0	0	3			1|0|6.000|6
+allocate.average.total	I|1|1;I|2|2;I|3|3	0	2	1			1.00|0|6.000|6
+allocate.average.total	I|1|1;I|2|2;I|3|3	1	0	1			1|1|5.000|5
+allocate.average.total	I|1|1;I|2|2;I|3|3	1	0	3			1|1|5.000|5
+allocate.average.total	I|1|1;I|2|2;I|3|3	1	2	1			1.00|1|5.000|5
+allocate.average.total	I|1|1;I|2|2;I|3|3	0.5	0	1			1|1|5.500|5
+allocate.average.total	I|1|1;I|2|2;I|3|3	0.5	0	3			1|0|5.500|6
+allocate.average.total	I|1|1;I|2|2;I|3|3	0.5	2	1			1.00|1|5.500|5
+allocate.average.total	I|1|1;I|2|2;I|3|3	6	0	1			1|6|0.000|0
+allocate.average.total	I|1|1;I|2|2;I|3|3	6	0	3			1|6|0.000|0
+allocate.average.total	I|1|1;I|2|2;I|3|3	6	2	1			1.00|6|0.000|0
+allocate.average.total	I|1|1;I|2|2;I|3|3	7	0	1			!INVALID
+allocate.average.total	I|1|1;I|2|2;I|3|3	7	0	3			!INVALID
+allocate.average.total	I|1|1;I|2|2;I|3|3	7	2	1			!INVALID
+allocate.average.total	I|1|1;I|2|2;I|3|3	2.5	0	1			1|3|3.500|3
+allocate.average.total	I|1|1;I|2|2;I|3|3	2.5	0	3			1|2|3.500|4
+allocate.average.total	I|1|1;I|2|2;I|3|3	2.5	2	1			1.00|3|3.500|3
+allocate.average.total	I|7|100;I|3|50	0	0	1			15|0|10.000|150
+allocate.average.total	I|7|100;I|3|50	0	0	3			15|0|10.000|150
+allocate.average.total	I|7|100;I|3|50	0	2	1			15.00|0|10.000|150
+allocate.average.total	I|7|100;I|3|50	1	0	1			15|15|9.000|135
+allocate.average.total	I|7|100;I|3|50	1	0	3			15|15|9.000|135
+allocate.average.total	I|7|100;I|3|50	1	2	1			15.00|15|9.000|135
+allocate.average.total	I|7|100;I|3|50	0.5	0	1			15|8|9.500|142
+allocate.average.total	I|7|100;I|3|50	0.5	0	3			15|8|9.500|142
+allocate.average.total	I|7|100;I|3|50	0.5	2	1			15.00|8|9.500|142
+allocate.average.total	I|7|100;I|3|50	10	0	1			15|150|0.000|0
+allocate.average.total	I|7|100;I|3|50	10	0	3			15|150|0.000|0
+allocate.average.total	I|7|100;I|3|50	10	2	1			15.00|150|0.000|0
+allocate.average.total	I|7|100;I|3|50	11	0	1			!INVALID
+allocate.average.total	I|7|100;I|3|50	11	0	3			!INVALID
+allocate.average.total	I|7|100;I|3|50	11	2	1			!INVALID
+allocate.average.total	I|7|100;I|3|50	2.5	0	1			15|38|7.500|112
+allocate.average.total	I|7|100;I|3|50	2.5	0	3			15|38|7.500|112
+allocate.average.total	I|7|100;I|3|50	2.5	2	1			15.00|38|7.500|112
+allocate.average.total	I|0.5|100;I|0.25|50	0	0	1			200|0|0.750|150
+allocate.average.total	I|0.5|100;I|0.25|50	0	0	3			200|0|0.750|150
+allocate.average.total	I|0.5|100;I|0.25|50	0	2	1			200.00|0|0.750|150
+allocate.average.total	I|0.5|100;I|0.25|50	1	0	1			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	1	0	3			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	1	2	1			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	0.5	0	1			200|100|0.250|50
+allocate.average.total	I|0.5|100;I|0.25|50	0.5	0	3			200|100|0.250|50
+allocate.average.total	I|0.5|100;I|0.25|50	0.5	2	1			200.00|100|0.250|50
+allocate.average.total	I|0.5|100;I|0.25|50	0.75	0	1			200|150|0.000|0
+allocate.average.total	I|0.5|100;I|0.25|50	0.75	0	3			200|150|0.000|0
+allocate.average.total	I|0.5|100;I|0.25|50	0.75	2	1			200.00|150|0.000|0
+allocate.average.total	I|0.5|100;I|0.25|50	1.75	0	1			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	1.75	0	3			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	1.75	2	1			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	2.5	0	1			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	2.5	0	3			!INVALID
+allocate.average.total	I|0.5|100;I|0.25|50	2.5	2	1			!INVALID
+allocate.average.total	I|1000|999999999999999	0	0	1			1000000000000|0|1000.000|999999999999999
+allocate.average.total	I|1000|999999999999999	0	0	3			1000000000000|0|1000.000|999999999999999
+allocate.average.total	I|1000|999999999999999	0	2	1			1000000000000.00|0|1000.000|999999999999999
+allocate.average.total	I|1000|999999999999999	1	0	1			1000000000000|1000000000000|999.000|998999999999999
+allocate.average.total	I|1000|999999999999999	1	0	3			1000000000000|1000000000000|999.000|998999999999999
+allocate.average.total	I|1000|999999999999999	1	2	1			1000000000000.00|1000000000000|999.000|998999999999999
+allocate.average.total	I|1000|999999999999999	0.001	0	1			1000000000000|1000000000|999.999|999998999999999
+allocate.average.total	I|1000|999999999999999	0.001	0	3			1000000000000|1000000000|999.999|999998999999999
+allocate.average.total	I|1000|999999999999999	0.001	2	1			1000000000000.00|1000000000|999.999|999998999999999
+allocate.average.total	I|1000|999999999999999	5	0	1			1000000000000|5000000000000|995.000|994999999999999
+allocate.average.total	I|1000|999999999999999	5	0	3			1000000000000|5000000000000|995.000|994999999999999
+allocate.average.total	I|1000|999999999999999	5	2	1			1000000000000.00|5000000000000|995.000|994999999999999
+allocate.average.total	I|1000|999999999999999	10	0	1			1000000000000|10000000000000|990.000|989999999999999
+allocate.average.total	I|1000|999999999999999	10	0	3			1000000000000|10000000000000|990.000|989999999999999
+allocate.average.total	I|1000|999999999999999	10	2	1			1000000000000.00|10000000000000|990.000|989999999999999
+allocate.average.total	I|1|999999999999999;I|1|1	0	0	1			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	0	0	3			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	0	2	1			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	1	0	1			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	1	0	3			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	1	2	1			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	0.001	0	1			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	0.001	0	3			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	0.001	2	1			!RANGE
+allocate.average.total	I|1|999999999999999;I|1|1	5	0	1			!INVALID
+allocate.average.total	I|1|999999999999999;I|1|1	5	0	3			!INVALID
+allocate.average.total	I|1|999999999999999;I|1|1	5	2	1			!INVALID
+allocate.average.total	I|1|999999999999999;I|1|1	10	0	1			!INVALID
+allocate.average.total	I|1|999999999999999;I|1|1	10	0	3			!INVALID
+allocate.average.total	I|1|999999999999999;I|1|1	10	2	1			!INVALID
+allocate.average.total	O|1|1	0	0	1			!INVALID
+allocate.average.total	O|1|1	0	0	3			!INVALID
+allocate.average.total	O|1|1	0	2	1			!INVALID
+allocate.average.total	O|1|1	1	0	1			!INVALID
+allocate.average.total	O|1|1	1	0	3			!INVALID
+allocate.average.total	O|1|1	1	2	1			!INVALID
+allocate.average.total	O|1|1	0.001	0	1			!INVALID
+allocate.average.total	O|1|1	0.001	0	3			!INVALID
+allocate.average.total	O|1|1	0.001	2	1			!INVALID
+allocate.average.total	O|1|1	5	0	1			!INVALID
+allocate.average.total	O|1|1	5	0	3			!INVALID
+allocate.average.total	O|1|1	5	2	1			!INVALID
+allocate.average.total	O|1|1	10	0	1			!INVALID
+allocate.average.total	O|1|1	10	0	3			!INVALID
+allocate.average.total	O|1|1	10	2	1			!INVALID
+allocate.average.total	I|1|1;O|1	0	0	1			!INVALID
+allocate.average.total	I|1|1;O|1	0	0	3			!INVALID
+allocate.average.total	I|1|1;O|1	0	2	1			!INVALID
+allocate.average.total	I|1|1;O|1	1	0	1			!INVALID
+allocate.average.total	I|1|1;O|1	1	0	3			!INVALID
+allocate.average.total	I|1|1;O|1	1	2	1			!INVALID
+allocate.average.total	I|1|1;O|1	0.001	0	1			!INVALID
+allocate.average.total	I|1|1;O|1	0.001	0	3			!INVALID
+allocate.average.total	I|1|1;O|1	0.001	2	1			!INVALID
+allocate.average.total	I|1|1;O|1	5	0	1			!INVALID
+allocate.average.total	I|1|1;O|1	5	0	3			!INVALID
+allocate.average.total	I|1|1;O|1	5	2	1			!INVALID
+allocate.average.total	I|1|1;O|1	10	0	1			!INVALID
+allocate.average.total	I|1|1;O|1	10	0	3			!INVALID
+allocate.average.total	I|1|1;O|1	10	2	1			!INVALID
+allocate.average.total		0	0	1			!INVALID
+allocate.average.total		0	0	3			!INVALID
+allocate.average.total		0	2	1			!INVALID
+allocate.average.total		1	0	1			!INVALID
+allocate.average.total		1	0	3			!INVALID
+allocate.average.total		1	2	1			!INVALID
+allocate.average.total		0.001	0	1			!INVALID
+allocate.average.total		0.001	0	3			!INVALID
+allocate.average.total		0.001	2	1			!INVALID
+allocate.average.total		5	0	1			!INVALID
+allocate.average.total		5	0	3			!INVALID
+allocate.average.total		5	2	1			!INVALID
+allocate.average.total		10	0	1			!INVALID
+allocate.average.total		10	0	3			!INVALID
+allocate.average.total		10	2	1			!INVALID
+allocate.average.total	I|1|x	0	0	1			!INVALID
+allocate.average.total	I|1|x	0	0	3			!INVALID
+allocate.average.total	I|1|x	0	2	1			!INVALID
+allocate.average.total	I|1|x	1	0	1			!INVALID
+allocate.average.total	I|1|x	1	0	3			!INVALID
+allocate.average.total	I|1|x	1	2	1			!INVALID
+allocate.average.total	I|1|x	0.001	0	1			!INVALID
+allocate.average.total	I|1|x	0.001	0	3			!INVALID
+allocate.average.total	I|1|x	0.001	2	1			!INVALID
+allocate.average.total	I|1|x	5	0	1			!INVALID
+allocate.average.total	I|1|x	5	0	3			!INVALID
+allocate.average.total	I|1|x	5	2	1			!INVALID
+allocate.average.total	I|1|x	10	0	1			!INVALID
+allocate.average.total	I|1|x	10	0	3			!INVALID
+allocate.average.total	I|1|x	10	2	1			!INVALID
+allocate.average.total	I|10|1000	5	7	1			!INVALID
+allocate.average.total	I|10|1000	5	-1	1			!INVALID
+allocate.average.total	I|10|1000	5	2	4			!INVALID
+allocate.average.total	I|10|1000	-1	2	1			!INVALID
+allocate.average.total	I|10|1000	5.0001	2	1			!INVALID
+allocate.average.total	I|10|1000	x	2	1			!INVALID
+allocate.average.total	I|3|10	1	0	0			3|3|2.000|7
+allocate.average.total	I|3|10	1	0	2			4|4|2.000|6
+allocate.average.total	I|3|10	2	0	2			4|8|1.000|2
+allocate.average.total	I|3|10	2	0	0			3|6|1.000|4
+allocate.average.total	I|3|10	3	0	2			4|10|0.000|0
+allocate.average.total	I|100|1	99	0	2			1|1|1.000|0
+allocate.average.total	I|100|1	50	0	2			1|1|50.000|0
+allocate.average.total	I|12.8|54006;I|10.8|72862	9.2	2	1			5375.76|49457|14.400|77411
+allocate.average.total	I|15.9|48756;I|37.0|78938	9.1	3	0			2413.875|21966|43.800|105728
+allocate.average.total	I|45.2|5941;I|91.3|74364;I|90.9|85297;I|35.0|92530;I|29.1|22557	10.9	4	2			962.9126|10496|280.600|270193
+allocate.average.total	I|94.0|10387	9.4	4	1			110.5000|1039|84.600|9348
+allocate.average.total	I|67.6|30463;I|31.7|55423;I|42.2|39158	9.5	0	3			884|8398|132.000|116646
+allocate.average.total	I|1.3|23591;I|69.8|93770	7.1	4	0			1650.6469|11719|64.000|105642
+allocate.average.total	I|54.3|16962;I|21.4|97058;I|84.3|22848;I|57.6|44298	6.6	2	2			832.57|5495|211.000|175671
+allocate.average.total	I|77.9|46051	3.0	4	2			591.1554|1774|74.900|44277
+allocate.average.total	I|67.9|10989;I|32.0|24293	5.8	0	1			353|2047|94.100|33235
+allocate.average.total	I|92.5|37770;I|43.9|54551	17.3	0	2			677|11713|119.100|80608
+allocate.average.total	I|60.2|67427;I|45.6|43707;I|60.4|23429	9.8	4	2			809.6451|7935|156.400|126628
+allocate.average.total	I|50.9|57649;I|23.2|10996;I|82.6|11596;I|40.5|71537	14.2	4	0			769.6653|10929|183.000|140849
+allocate.average.total	I|29.7|14813;I|96.8|10934;I|83.3|83483	17.6	1	0			520.6|9162|192.200|100068
+allocate.average.total	I|97.3|81531;I|34.0|4010	7.6	1	3			651.5|4951|123.700|80590
+allocate.average.total	I|7.8|47071;I|29.4|55028;I|96.5|86457	14.6	4	3			1410.2917|20590|119.100|167966
+allocate.average.total	I|87.4|95580;I|98.3|59985;I|56.9|44037;I|72.4|91784	4.4	1	1			925.0|4070|310.600|287316
+allocate.average.total	I|3.0|31989;I|76.7|90925	18.2	3	3			1542.208|28068|61.500|94846
+allocate.average.total	I|13.4|80642	12.8	2	3			6018.06|77031|0.600|3611
+allocate.average.total	I|88.6|46091;I|55.1|43752;I|5.4|9848;I|67.6|79277	4.3	3	2			825.880|3552|212.400|175416
+allocate.average.total	I|12.6|9863	14.0	2	1			!INVALID
+allocate.average.total	I|84.4|88798	12.5	2	1			1052.11|13151|71.900|75647
+allocate.average.total	I|93.3|73753	4.9	2	0			790.49|3873|88.400|69880
+allocate.average.total	I|52.5|601;I|25.2|20758;I|14.1|3871	2.5	1	0			274.8|687|89.300|24543
+allocate.average.total	I|60.3|85326;I|97.6|48149;I|66.1|27278;I|39.4|56074	16.0	0	0			823|13168|247.400|203659
+allocate.average.total	I|58.9|83702;I|76.2|32799;I|56.2|168;I|4.1|31614;I|7.4|63377	19.4	4	3			1043.6884|20248|183.400|191412
+allocate.average.total	I|2.3|79632;I|81.0|94746;I|78.1|53947;I|54.9|7998;I|23.3|89128	17.9	2	2			1358.31|24314|221.700|301137
+allocate.average.total	I|90.3|63820;I|2.6|13504	3.5	3	2			832.336|2914|89.400|74410
+allocate.average.total	I|58.9|70670	11.6	1	2			1199.9|13919|47.300|56751
+allocate.average.total	I|60.4|40147;I|28.9|19441;I|6.6|17955;I|78.4|33863;I|91.7|51911	20.0	2	1			613.97|12279|246.000|151038
+allocate.average.total	I|32.5|78259;I|40.7|21922;I|32.7|43577	1.8	0	3			1357|2443|104.100|141315
+allocate.average.weighted	1\|2|3	1|1	2	1			!INVALID
+allocate.average.weighted	1|2	1|1\t	2	1			!INVALID
+allocate.average.weighted	10|20	1|1	2	1			15.00
+allocate.average.moving	I|1|1\;O|1	2	1				!INVALID
+allocate.average.moving	I|1|1\|2;O|1	2	1				!INVALID
+allocate.average.moving	I|1\t|1	2	1				!INVALID
+allocate.average.moving	I|10|1000;O|5\\	2	1				!INVALID
+allocate.average.moving	I|10|1000;O|5	2	1				10.000|1000|100.00|0;5.000|500|100.00|500
+allocate.average.total	I|10|1000\;I|10|1200	5	2	1			!INVALID
+allocate.average.total	I|10|1000;I|10|1200	5\n	2	1			!INVALID

@@ -1,0 +1,21 @@
+[package]
+name = "hikarikit-wasm"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.70"
+description = "JP Hikari Kit WebAssembly 版: Rust 版（../rust）を wasm32-unknown-unknown 向けにビルドする薄い窓口"
+license-file = "../LICENSE.md"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hikarikit = { path = "../rust" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

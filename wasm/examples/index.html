@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>JP Hikari Kit WebAssembly 版のブラウザ例</title>
+<pre id="out">読み込み中…</pre>
+<script type="module">
+  // wasm/ を静的ファイルとして配り（例: python3 -m http.server -d wasm）、/examples/ を開く。
+  // init() を引数なしで呼ぶと、index.mjs と同じ場所の hikarikit.wasm を fetch で読む。
+  import { init, dates, money, text, HikariKitError } from '../dist/index.mjs';
+  const out = document.getElementById('out');
+  try {
+    await init();
+    const lines = [
+      dates.wareki.format('2026-12-09', 0),
+      money.tax.taxOfNet(1000n, 10, 0).toString(),
+      money.kanjiNumbers.toDaiji(12345n),
+      text.zengin.toZengin('ヤマダ タロウ', false),
+    ];
+    try { dates.wareki.format('1800-01-01', 0); } catch (e) { lines.push(e instanceof HikariKitError ? e.code : String(e)); }
+    out.textContent = lines.join('\n');
+    document.title = 'OK';
+  } catch (e) {
+    out.textContent = 'ERROR ' + e;
+    document.title = 'NG';
+  }
+</script>
