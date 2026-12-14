@@ -128,6 +128,22 @@ int uf_calc_era_year(uf_ymd d, long long *out);
 int uf_calc_eras(uf_table *out);
 /* 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は UF_ERR_INVALID、1873〜2099 年の外は UF_ERR_RANGE */
 int uf_calc_to_seireki(const char *era, long long year, long long *out);
+/* ---- 元号の番号つきの和暦と、元号の切り替わりのルール ----
+ * 元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり（改元の日に切り替え）・
+ * 1 年度で切り替え（4 月 1 日始まりの年度の初日の元号を使い、年はふつうの年で数える。令和は 2 年 4 月 1 日から）。
+ * 判定の順: year_from_code・from_code は けたと文字（半角数字以外は UF_ERR_PARSE）→ 番号と年 → rule → その元号に無い年
+ * → 1873〜2099 年（UF_ERR_RANGE）→ 存在しない日 → その元号にならない日（これらの誤りは UF_ERR_INVALID）。
+ * to_code・format_with_rule は 1873〜2099 年の外の UF_ERR_RANGE が先で、そのあと style・rule（範囲外は UF_ERR_INVALID）。
+ * text は NULL にしない（ほかの文字列の引数と同じ約束）。 */
+/* 元号の番号つきの年 GYY（"504" = 令和 4 年）→ 西暦の年 */
+int uf_calc_year_from_code(const char *text, int rule, long long *out);
+/* 元号の番号つきの日付 GYYMMDD（"5040401" = 令和 4 年 4 月 1 日）→ 日付 */
+int uf_calc_from_code(const char *text, int rule, uf_ymd *out);
+/* 日付 → 元号の番号つきの 7 けた GYYMMDD（2022-04-01 → "5040401"。buf は 8 バイト以上） */
+int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size);
+/* ルールを選んだ和暦の文字列。style は 0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01。
+ * rule 0 は和暦の書式化と同じ答え。rule 1 では 2020-01-15 が 平成32年1月15日 */
+int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t size);
 int uf_calc_eto_of_year(long long year, char *buf, size_t size);
 int uf_calc_eto_of_day(uf_ymd d, char *buf, size_t size);
 /* 基準日の学年。0 未就学・1〜6 小・7〜9 中・10〜12 高・13 それより後 */

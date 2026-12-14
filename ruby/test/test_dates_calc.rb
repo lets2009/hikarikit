@@ -53,13 +53,17 @@ class TestDatesCalc < Minitest::Test
     'dates.wareki.era_year' => ->(a, *) { C.era_year(D[a]) },
     'dates.wareki.eras' => ->(*) { C.eras },
     'dates.wareki.to_seireki' => ->(a, b, *) { C.to_seireki(a, b.to_i) },
+    'dates.wareki.year_from_code' => ->(a, b, *) { C.year_from_code(a, b.to_i) },
+    'dates.wareki.from_code' => ->(a, b, *) { C.from_code(a, b.to_i) },
+    'dates.wareki.to_code' => ->(a, b, *) { C.to_code(D[a], b.to_i) },
+    'dates.wareki.format_with_rule' => ->(a, b, c, *) { C.format_with_rule(D[a], b.to_i, c.to_i) },
     'dates.calc.eto_of_year' => ->(a, *) { C.eto_of_year(a.to_i) },
     'dates.calc.eto_of_day' => ->(a, *) { C.eto_of_day(D[a]) },
     'dates.ages.school_grade' => ->(a, b, *) { C.school_grade(D[a], D[b]) }
   }.freeze
 
   def test_all_vectors
-    assert_equal 47, FNS.size
+    assert_equal 51, FNS.size
     n = Vectors.check_functions(self, TABLES, FNS)
     assert_operator n, :>, 4000
   end

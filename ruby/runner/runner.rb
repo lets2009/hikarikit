@@ -379,6 +379,10 @@ module HikariKitRunner
       'dates.wareki.era_year' => ['date', 'int', ->(d) { c.era_year(d) }],
       'dates.wareki.eras' => ['', 'table', -> { c.eras }],
       'dates.wareki.to_seireki' => ['string int', 'int', ->(e, y) { c.to_seireki(e, y) }],
+      'dates.wareki.year_from_code' => ['string enum', 'int', ->(t, r) { c.year_from_code(t, r) }],
+      'dates.wareki.from_code' => ['string enum', 'date', ->(t, r) { c.from_code(t, r) }],
+      'dates.wareki.to_code' => ['date enum', 'string', ->(d, r) { c.to_code(d, r) }],
+      'dates.wareki.format_with_rule' => ['date enum enum', 'string', ->(d, s, r) { c.format_with_rule(d, s, r) }],
       'dates.calc.eto_of_year' => ['int', 'string', ->(y) { c.eto_of_year(y) }],
       'dates.calc.eto_of_day' => ['date', 'string', ->(d) { c.eto_of_day(d) }],
       'dates.ages.school_grade' => ['date date', 'int', ->(b, o) { c.school_grade(b, o) }]

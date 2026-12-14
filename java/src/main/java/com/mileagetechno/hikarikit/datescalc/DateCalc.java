@@ -7,11 +7,13 @@ import static com.mileagetechno.hikarikit.datescalc.DateCore.dateOf;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.dim;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.fromOrd;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.invalid;
+import static com.mileagetechno.hikarikit.datescalc.DateCore.isDig;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.isLeap;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.isoWd;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.needMonth;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.needYear;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.ordOf;
+import static com.mileagetechno.hikarikit.datescalc.DateCore.parseError;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.rangeError;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.toOrd;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.ymAdd;
@@ -544,6 +546,166 @@ public final class DateCalc {
             throw rangeError("和暦は 1873〜2099 年だけです");
         }
         return (int) gy;
+    }
+
+    /** 元号の切り替わりのルール: 法律どおり、改元の日に切り替える */
+    public static final int ERA_RULE_LAW = 0;
+    /** 元号の切り替わりのルール: 年度（4 月 1 日始まり）で切り替える */
+    public static final int ERA_RULE_FISCAL = 1;
+
+    /** 半角数字 width けたを確かめ、{元号の番号, 年} を返す（元号の番号は ERAS の並び順 + 1）。 */
+    private static int[] splitCode(String text, int width) {
+        if (text == null || text.length() != width || !isDig(text)) {
+            throw parseError();
+        }
+        int g = Integer.parseInt(text.substring(0, 1));
+        int yy = Integer.parseInt(text.substring(1, 3));
+        if (g < 1 || g > 5 || yy < 1) {
+            throw invalid("元号の番号（1〜5）か年が不正です");
+        }
+        return new int[] {g, yy};
+    }
+
+    private static int needRule(int rule) {
+        if (rule != 0 && rule != 1) {
+            throw invalid("rule は 0（法律どおり）か 1（年度で切り替え）です");
+        }
+        return rule;
+    }
+
+    /** 改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）。 */
+    private static int fiscalFirstYear(int start) {
+        int[] v = fromOrd(start);
+        return (v[1] < 4 || (v[1] == 4 && v[2] <= 1)) ? v[0] : v[0] + 1;
+    }
+
+    /** 元号 g の、ルールでの {最初の年, 最後の年}（最後が無ければ 0）。 */
+    private static int[] eraYears(int g, int rule) {
+        EraRow e = DateCore.ERAS[g - 1];
+        if (rule == 0) {
+            return new int[] {fromOrd(e.first)[0], e.hasLast() ? fromOrd(e.last)[0] : 0};
+        }
+        return new int[] {fiscalFirstYear(e.first), g == DateCore.ERAS.length ? 0 : fiscalFirstYear(DateCore.ERAS[g].first)};
+    }
+
+    private static int codeYear(int g, int yy, int rule) {
+        int[] fl = eraYears(g, rule);
+        int gy = fromOrd(DateCore.ERAS[g - 1].first)[0] + yy - 1;
+        if (gy < fl[0] || (fl[1] != 0 && gy > fl[1])) {
+            throw invalid("その元号にない年です");
+        }
+        if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) {
+            throw rangeError("和暦は 1873〜2099 年だけです");
+        }
+        return gy;
+    }
+
+    /** 通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE。 */
+    private static int eraIndex(int n, int rule) {
+        DateCore.eraOfOrd(n); // 範囲の確かめ
+        int k = n;
+        if (rule == 1) {
+            int[] v = fromOrd(n);
+            k = toOrd(v[1] >= 4 ? v[0] : v[0] - 1, 4, 1); // 年度の初日
+        }
+        int g = 1;
+        for (int i = 0; i < DateCore.ERAS.length; i++) {
+            if (k >= DateCore.ERAS[i].first) {
+                g = i + 1;
+            }
+        }
+        return g;
+    }
+
+    /** {元号の番号, 元号の年} */
+    private static int[] eraIndexYear(int n, int rule) {
+        int g = eraIndex(n, rule);
+        return new int[] {g, fromOrd(n)[0] - fromOrd(DateCore.ERAS[g - 1].first)[0] + 1};
+    }
+
+    /**
+     * 元号の番号つきの年 {@code GYY}（例 {@code "504"} = 令和 4 年）から西暦の年。
+     * 元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え
+     * （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・
+     * 年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+     */
+    public static int yearFromCode(String text, int rule) {
+        int[] gy = splitCode(text, 3);
+        return codeYear(gy[0], gy[1], needRule(rule));
+    }
+
+    /** {@link #yearFromCode(String, int)} を法律どおり（rule 0）で。 */
+    public static int yearFromCode(String text) {
+        return yearFromCode(text, ERA_RULE_LAW);
+    }
+
+    /**
+     * 元号の番号つきの日付 {@code GYYMMDD}（例 {@code "5040401"} = 令和 4 年 4 月 1 日）を日付にする。
+     * 年までは yearFromCode と同じ決まり。存在しない日や、そのルールでその元号にならない日
+     * （rule 0 の {@code "4310501"} = 平成 31 年 5 月 1 日 など）は INVALID。
+     */
+    public static LocalDate fromCode(String text, int rule) {
+        int[] gy = splitCode(text, 7);
+        int r = needRule(rule);
+        int y = codeYear(gy[0], gy[1], r);
+        int m = Integer.parseInt(text.substring(3, 5));
+        int d = Integer.parseInt(text.substring(5, 7));
+        if (m < 1 || m > 12 || d < 1 || d > dim(y, m)) {
+            throw invalid("存在しない日です");
+        }
+        int n = toOrd(y, m, d);
+        if (eraIndex(n, r) != gy[0]) {
+            throw invalid("その元号の期間にない日です");
+        }
+        return dateOf(n);
+    }
+
+    /** {@link #fromCode(String, int)} を法律どおり（rule 0）で。 */
+    public static LocalDate fromCode(String text) {
+        return fromCode(text, ERA_RULE_LAW);
+    }
+
+    /** 日付を元号の番号つきの 7 けた {@code GYYMMDD} にする（例 2022-04-01 → {@code "5040401"}）。1873-01-01〜2099-12-31 の外は RANGE。 */
+    public static String toCode(LocalDate date, int rule) {
+        int n = ordOf(date);
+        DateCore.eraOfOrd(n); // 1873〜2099 年の外は RANGE（rule より先）
+        int r = needRule(rule);
+        int[] gy = eraIndexYear(n, r);
+        int[] v = fromOrd(n);
+        return gy[0] + DateCore.zpad(gy[1], 2) + DateCore.zpad(v[1], 2) + DateCore.zpad(v[2], 2);
+    }
+
+    /** {@link #toCode(LocalDate, int)} を法律どおり（rule 0）で。 */
+    public static String toCode(LocalDate date) {
+        return toCode(date, ERA_RULE_LAW);
+    }
+
+    /**
+     * 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
+     * （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。
+     * rule 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。style・rule の範囲外は INVALID。
+     */
+    public static String formatWithRule(LocalDate date, int style, int rule) {
+        int n = ordOf(date);
+        DateCore.eraOfOrd(n); // 1873〜2099 年の外は RANGE（style・rule より先）
+        if (style < 0 || style > 3) {
+            throw invalid("style は 0〜3 です");
+        }
+        int r = needRule(rule);
+        int[] gy = eraIndexYear(n, r);
+        int[] v = fromOrd(n);
+        EraRow e = DateCore.ERAS[gy[0] - 1];
+        int ey = gy[1];
+        switch (style) {
+            case 0:
+                return e.name + (ey == 1 ? "元" : String.valueOf(ey)) + "年" + v[1] + "月" + v[2] + "日";
+            case 1:
+                return e.name + ey + "年" + v[1] + "月" + v[2] + "日";
+            case 2:
+                return e.abbr + ey + "." + v[1] + "." + v[2];
+            default:
+                return e.abbr + DateCore.zpad(ey, 2) + "." + DateCore.zpad(v[1], 2) + "." + DateCore.zpad(v[2], 2);
+        }
     }
 
     /** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */

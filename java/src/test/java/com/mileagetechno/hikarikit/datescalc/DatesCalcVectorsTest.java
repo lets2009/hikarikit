@@ -66,6 +66,10 @@ class DatesCalcVectorsTest {
         f.put("dates.wareki.era_year", (a, b, c, d, e) -> DateCalc.eraYear(date(a)));
         f.put("dates.wareki.eras", (a, b, c, d, e) -> DateCalc.eras());
         f.put("dates.wareki.to_seireki", (a, b, c, d, e) -> DateCalc.toSeireki(a, i(b)));
+        f.put("dates.wareki.year_from_code", (a, b, c, d, e) -> DateCalc.yearFromCode(a, i(b)));
+        f.put("dates.wareki.from_code", (a, b, c, d, e) -> DateCalc.fromCode(a, i(b)));
+        f.put("dates.wareki.to_code", (a, b, c, d, e) -> DateCalc.toCode(date(a), i(b)));
+        f.put("dates.wareki.format_with_rule", (a, b, c, d, e) -> DateCalc.formatWithRule(date(a), i(b), i(c)));
         f.put("dates.calc.eto_of_year", (a, b, c, d, e) -> DateCalc.etoOfYear(i(a)));
         f.put("dates.calc.eto_of_day", (a, b, c, d, e) -> DateCalc.etoOfDay(date(a)));
         f.put("dates.ages.school_grade", (a, b, c, d, e) -> DateCalc.schoolGrade(date(a), date(b)));
@@ -75,12 +79,12 @@ class DatesCalcVectorsTest {
     @Test
     void 全関数の正解表() throws Exception {
         Map<String, Call> f = fns();
-        assertEquals(47, f.size());
+        assertEquals(51, f.size());
         int n = check(f, "dates_ext_calc_weekday.tsv", "dates_ext_calc_add.tsv", "dates_ext_calc_diff.tsv",
                 "dates_ext_calc_month.tsv", "dates_ext_calc_week.tsv", "dates_ext_calc_fiscal.tsv",
                 "dates_ext_calc_period.tsv", "dates_ext_calc_era.tsv");
         assertTrue(n > 3000, "照合した行数: " + n);
-        System.out.println("dates_calc: 47 関数・" + n + " 行を照合");
+        System.out.println("dates_calc: 51 関数・" + n + " 行を照合");
     }
 
     @Test

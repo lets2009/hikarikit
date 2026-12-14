@@ -230,7 +230,7 @@ nayose::standard_kanji("髙橋");                                 // "高橋"
 
 ## 日付の拡充・旧暦（`dates_calc`・`dates_text`・`dates_calendar`・`koyomi`）
 
-76 関数（日付の計算 47・読み書き 5・会社のカレンダー 18・旧暦 6）。日付は `Date`（年月日だけ）で受け渡し、範囲は 0001-01-01〜9999-12-31 です。
+80 関数（日付の計算 51・読み書き 5・会社のカレンダー 18・旧暦 6）。日付は `Date`（年月日だけ）で受け渡し、範囲は 0001-01-01〜9999-12-31 です。
 計算は 0001-01-01 を 1 とする通日の整数（`i64`）で行い、浮動小数点は使いません。エラーは日付モジュールと同じ `DateError`
 （`kind()` が RANGE・INVALID・PARSE）。カレンダーの定義の誤りだけ `CalendarError`（`location()` に場所。実行役では `!INVALID@yearly:2`）です。
 `dates_calc::base` は、ほかの 3 つのモジュールが使う部品（通日の計算・元号・祝日の引き口）です。
@@ -247,6 +247,9 @@ dates_text::format_date(Date::new(2026, 12, 10)?, "ggge年m月d日(aaa)")?; // �
 dates_calendar::add_business_days(Date::new(2026, 12, 25)?, 3, "base=std")?; // 2026-12-30
 dates_calendar::closed_reason(Date::new(2026, 12, 12)?, "base=std")?;       // Some("土曜")
 koyomi::rokuyo(Date::new(2026, 12, 10)?)?;                         // "赤口"
+dates_calc::year_from_code("504", 0)?;                            // 2022（元号の番号 5 令和 + 年 04）
+dates_calc::to_code(Date::new(2022, 4, 1)?, 0)?;                  // "5040401"（from_code は逆。rule 1 は年度で切り替え）
+dates_calc::format_with_rule(Date::new(2020, 1, 15)?, 0, 1)?;     // "平成32年1月15日"
 ```
 
 - 一覧は `Vec<Date>`・`Vec<i64>`・`Vec<String>`、表は `Vec<Vec<String>>`。3,700 個を超える一覧は RANGE。値が無い戻り値（休みの理由・節気）は `Option`。

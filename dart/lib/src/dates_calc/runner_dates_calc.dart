@@ -81,6 +81,11 @@ Map<String, _F> datesCalcFunctions() => {
       'dates.wareki.era_year': _f('date', 'int', (a) => DateCalc.eraYear(_d(a[0]))),
       'dates.wareki.eras': _f('', 'table', (a) => DateCalc.eras()),
       'dates.wareki.to_seireki': _f('string int', 'int', (a) => DateCalc.toSeireki(_s(a[0]), _i(a[1]))),
+      'dates.wareki.year_from_code': _f('string enum', 'int', (a) => DateCalc.yearFromCode(_s(a[0]), _i(a[1]))),
+      'dates.wareki.from_code': _f('string enum', 'date', (a) => DateCalc.fromCode(_s(a[0]), _i(a[1])).toString()),
+      'dates.wareki.to_code': _f('date enum', 'string', (a) => DateCalc.toCode(_d(a[0]), _i(a[1]))),
+      'dates.wareki.format_with_rule':
+          _f('date enum enum', 'string', (a) => DateCalc.formatWithRule(_d(a[0]), _i(a[1]), _i(a[2]))),
       'dates.calc.eto_of_year': _f('int', 'string', (a) => DateCalc.etoOfYear(_i(a[0]))),
       'dates.calc.eto_of_day': _f('date', 'string', (a) => DateCalc.etoOfDay(_d(a[0]))),
       'dates.ages.school_grade': _f('date date', 'int', (a) => DateCalc.schoolGrade(_d(a[0]), _d(a[1]))),

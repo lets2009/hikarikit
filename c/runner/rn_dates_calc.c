@@ -386,6 +386,40 @@ static int f_to_seireki(const rn_val *a, rn_buf *o, rn_err *e)
     return 0;
 }
 
+static int f_year_from_code(const rn_val *a, rn_buf *o, rn_err *e)
+{
+    long long v;
+    RC(uf_calc_year_from_code(a[0].s, rn_int(&a[1]), &v));
+    rn_put_ll(o, v);
+    return 0;
+}
+
+static int f_from_code(const rn_val *a, rn_buf *o, rn_err *e)
+{
+    uf_ymd r;
+    RC(uf_calc_from_code(a[0].s, rn_int(&a[1]), &r));
+    OUT_DATE(r);
+    return 0;
+}
+
+static int f_to_code(const rn_val *a, rn_buf *o, rn_err *e)
+{
+    char b[32];
+    DATE(x, 0);
+    RC(uf_calc_to_code(x, rn_int(&a[1]), b, sizeof b));
+    rn_put_str(o, b);
+    return 0;
+}
+
+static int f_format_with_rule(const rn_val *a, rn_buf *o, rn_err *e)
+{
+    char b[64];
+    DATE(x, 0);
+    RC(uf_calc_format_with_rule(x, rn_int(&a[1]), rn_int(&a[2]), b, sizeof b));
+    rn_put_str(o, b);
+    return 0;
+}
+
 static int f_eto_of_year(const rn_val *a, rn_buf *o, rn_err *e)
 {
     char b[32];
@@ -460,6 +494,10 @@ void rn_register_dates_calc(void)
         {"dates.wareki.era_year", "d", f_era_year},
         {"dates.wareki.eras", "", f_eras},
         {"dates.wareki.to_seireki", "si", f_to_seireki},
+        {"dates.wareki.year_from_code", "se", f_year_from_code},
+        {"dates.wareki.from_code", "se", f_from_code},
+        {"dates.wareki.to_code", "de", f_to_code},
+        {"dates.wareki.format_with_rule", "dee", f_format_with_rule},
         {"dates.calc.eto_of_year", "i", f_eto_of_year},
         {"dates.calc.eto_of_day", "d", f_eto_of_day},
         {"dates.ages.school_grade", "dd", f_school_grade},

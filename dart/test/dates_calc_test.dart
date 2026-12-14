@@ -135,6 +135,10 @@ final Map<String, ExtCall> _fns = {
   'dates.wareki.era_year': (a) => '${DateCalc.eraYear(extDate(a[0]))}',
   'dates.wareki.eras': (a) => extWireTable(DateCalc.eras()),
   'dates.wareki.to_seireki': (a) => '${DateCalc.toSeireki(a[0], extInt(a[1]))}',
+  'dates.wareki.year_from_code': (a) => '${DateCalc.yearFromCode(a[0], extInt(a[1]))}',
+  'dates.wareki.from_code': (a) => DateCalc.fromCode(a[0], extInt(a[1])).toString(),
+  'dates.wareki.to_code': (a) => DateCalc.toCode(extDate(a[0]), extInt(a[1])),
+  'dates.wareki.format_with_rule': (a) => DateCalc.formatWithRule(extDate(a[0]), extInt(a[1]), extInt(a[2])),
   'dates.calc.eto_of_year': (a) => DateCalc.etoOfYear(extInt(a[0])),
   'dates.calc.eto_of_day': (a) => DateCalc.etoOfDay(extDate(a[0])),
   'dates.ages.school_grade': (a) => '${DateCalc.schoolGrade(extDate(a[0]), extDate(a[1]))}',
@@ -150,8 +154,8 @@ String _kind(void Function() f) {
 }
 
 void main() {
-  test('全関数の正解表（47 関数）', () {
-    expect(_fns.length, 47);
+  test('全関数の正解表（51 関数）', () {
+    expect(_fns.length, 51);
     final n = extCheckFunctions(_tables, _fns);
     expect(n, greaterThan(3000));
   });

@@ -1,5 +1,5 @@
 # 日付の拡充（docs/dates-ext-design.md）の正解表。暦の周辺。和暦は 1873-01-01〜2099-12-31 だけ（外は !RANGE）。eto_of_year は 1 月 1 日で切り替える（立春ではない）。school_grade は 0 未就学・1〜6 小・7〜9 中・10〜12 高・13 それより後（学年は 4/1 に上がる。4/1 生まれは早生まれ）
-# era_of/era_year/eto_of_day は a=日付。eras は引数なし。to_seireki は a=元号 b=年。eto_of_year は a=年。school_grade は a=生年月日 b=基準日
+# era_of/era_year/eto_of_day は a=日付。eras は引数なし。to_seireki は a=元号 b=年。year_from_code・from_code は a=元号の番号つきの文字列（GYY・GYYMMDD。1 明治〜5 令和）b=ルール（0 法律どおり・1 年度で切り替え）、to_code は a=日付 b=ルール、format_with_rule は a=日付 b=書式 c=ルール。eto_of_year は a=年。school_grade は a=生年月日 b=基準日
 # tools/gen_dates_ext_vectors.py で生成（手本は tools/dates_ext_ref.py）。手で編集しない。エラーは !RANGE !INVALID !PARSE !INVALID@位置、値なしは !NULL。
 fn	a	b	c	d	e	expected
 dates.wareki.era_of	1872-12-31					!RANGE
@@ -197,6 +197,1300 @@ dates.wareki.to_seireki	RR	1				!INVALID
 dates.wareki.to_seireki	reiwa	1				!INVALID
 dates.wareki.to_seireki	Reiwa	1				!INVALID
 dates.wareki.to_seireki	令和年	1				!INVALID
+dates.wareki.year_from_code	000	0				!INVALID
+dates.wareki.year_from_code	001	0				!INVALID
+dates.wareki.year_from_code	002	0				!INVALID
+dates.wareki.year_from_code	004	0				!INVALID
+dates.wareki.year_from_code	005	0				!INVALID
+dates.wareki.year_from_code	006	0				!INVALID
+dates.wareki.year_from_code	008	0				!INVALID
+dates.wareki.year_from_code	014	0				!INVALID
+dates.wareki.year_from_code	015	0				!INVALID
+dates.wareki.year_from_code	016	0				!INVALID
+dates.wareki.year_from_code	031	0				!INVALID
+dates.wareki.year_from_code	032	0				!INVALID
+dates.wareki.year_from_code	033	0				!INVALID
+dates.wareki.year_from_code	045	0				!INVALID
+dates.wareki.year_from_code	046	0				!INVALID
+dates.wareki.year_from_code	047	0				!INVALID
+dates.wareki.year_from_code	063	0				!INVALID
+dates.wareki.year_from_code	064	0				!INVALID
+dates.wareki.year_from_code	065	0				!INVALID
+dates.wareki.year_from_code	081	0				!INVALID
+dates.wareki.year_from_code	082	0				!INVALID
+dates.wareki.year_from_code	099	0				!INVALID
+dates.wareki.year_from_code	100	0				!INVALID
+dates.wareki.year_from_code	101	0				!RANGE
+dates.wareki.year_from_code	102	0				!RANGE
+dates.wareki.year_from_code	104	0				!RANGE
+dates.wareki.year_from_code	105	0				!RANGE
+dates.wareki.year_from_code	106	0				1873
+dates.wareki.year_from_code	108	0				1875
+dates.wareki.year_from_code	114	0				1881
+dates.wareki.year_from_code	115	0				1882
+dates.wareki.year_from_code	116	0				1883
+dates.wareki.year_from_code	131	0				1898
+dates.wareki.year_from_code	132	0				1899
+dates.wareki.year_from_code	133	0				1900
+dates.wareki.year_from_code	145	0				1912
+dates.wareki.year_from_code	146	0				!INVALID
+dates.wareki.year_from_code	147	0				!INVALID
+dates.wareki.year_from_code	163	0				!INVALID
+dates.wareki.year_from_code	164	0				!INVALID
+dates.wareki.year_from_code	165	0				!INVALID
+dates.wareki.year_from_code	181	0				!INVALID
+dates.wareki.year_from_code	182	0				!INVALID
+dates.wareki.year_from_code	199	0				!INVALID
+dates.wareki.year_from_code	200	0				!INVALID
+dates.wareki.year_from_code	201	0				1912
+dates.wareki.year_from_code	202	0				1913
+dates.wareki.year_from_code	204	0				1915
+dates.wareki.year_from_code	205	0				1916
+dates.wareki.year_from_code	206	0				1917
+dates.wareki.year_from_code	208	0				1919
+dates.wareki.year_from_code	214	0				1925
+dates.wareki.year_from_code	215	0				1926
+dates.wareki.year_from_code	216	0				!INVALID
+dates.wareki.year_from_code	231	0				!INVALID
+dates.wareki.year_from_code	232	0				!INVALID
+dates.wareki.year_from_code	233	0				!INVALID
+dates.wareki.year_from_code	245	0				!INVALID
+dates.wareki.year_from_code	246	0				!INVALID
+dates.wareki.year_from_code	247	0				!INVALID
+dates.wareki.year_from_code	263	0				!INVALID
+dates.wareki.year_from_code	264	0				!INVALID
+dates.wareki.year_from_code	265	0				!INVALID
+dates.wareki.year_from_code	281	0				!INVALID
+dates.wareki.year_from_code	282	0				!INVALID
+dates.wareki.year_from_code	299	0				!INVALID
+dates.wareki.year_from_code	300	0				!INVALID
+dates.wareki.year_from_code	301	0				1926
+dates.wareki.year_from_code	302	0				1927
+dates.wareki.year_from_code	304	0				1929
+dates.wareki.year_from_code	305	0				1930
+dates.wareki.year_from_code	306	0				1931
+dates.wareki.year_from_code	308	0				1933
+dates.wareki.year_from_code	314	0				1939
+dates.wareki.year_from_code	315	0				1940
+dates.wareki.year_from_code	316	0				1941
+dates.wareki.year_from_code	331	0				1956
+dates.wareki.year_from_code	332	0				1957
+dates.wareki.year_from_code	333	0				1958
+dates.wareki.year_from_code	345	0				1970
+dates.wareki.year_from_code	346	0				1971
+dates.wareki.year_from_code	347	0				1972
+dates.wareki.year_from_code	363	0				1988
+dates.wareki.year_from_code	364	0				1989
+dates.wareki.year_from_code	365	0				!INVALID
+dates.wareki.year_from_code	381	0				!INVALID
+dates.wareki.year_from_code	382	0				!INVALID
+dates.wareki.year_from_code	399	0				!INVALID
+dates.wareki.year_from_code	400	0				!INVALID
+dates.wareki.year_from_code	401	0				1989
+dates.wareki.year_from_code	402	0				1990
+dates.wareki.year_from_code	404	0				1992
+dates.wareki.year_from_code	405	0				1993
+dates.wareki.year_from_code	406	0				1994
+dates.wareki.year_from_code	408	0				1996
+dates.wareki.year_from_code	414	0				2002
+dates.wareki.year_from_code	415	0				2003
+dates.wareki.year_from_code	416	0				2004
+dates.wareki.year_from_code	431	0				2019
+dates.wareki.year_from_code	432	0				!INVALID
+dates.wareki.year_from_code	433	0				!INVALID
+dates.wareki.year_from_code	445	0				!INVALID
+dates.wareki.year_from_code	446	0				!INVALID
+dates.wareki.year_from_code	447	0				!INVALID
+dates.wareki.year_from_code	463	0				!INVALID
+dates.wareki.year_from_code	464	0				!INVALID
+dates.wareki.year_from_code	465	0				!INVALID
+dates.wareki.year_from_code	481	0				!INVALID
+dates.wareki.year_from_code	482	0				!INVALID
+dates.wareki.year_from_code	499	0				!INVALID
+dates.wareki.year_from_code	500	0				!INVALID
+dates.wareki.year_from_code	501	0				2019
+dates.wareki.year_from_code	502	0				2020
+dates.wareki.year_from_code	504	0				2022
+dates.wareki.year_from_code	505	0				2023
+dates.wareki.year_from_code	506	0				2024
+dates.wareki.year_from_code	508	0				2026
+dates.wareki.year_from_code	514	0				2032
+dates.wareki.year_from_code	515	0				2033
+dates.wareki.year_from_code	516	0				2034
+dates.wareki.year_from_code	531	0				2049
+dates.wareki.year_from_code	532	0				2050
+dates.wareki.year_from_code	533	0				2051
+dates.wareki.year_from_code	545	0				2063
+dates.wareki.year_from_code	546	0				2064
+dates.wareki.year_from_code	547	0				2065
+dates.wareki.year_from_code	563	0				2081
+dates.wareki.year_from_code	564	0				2082
+dates.wareki.year_from_code	565	0				2083
+dates.wareki.year_from_code	581	0				2099
+dates.wareki.year_from_code	582	0				!RANGE
+dates.wareki.year_from_code	599	0				!RANGE
+dates.wareki.year_from_code	600	0				!INVALID
+dates.wareki.year_from_code	601	0				!INVALID
+dates.wareki.year_from_code	602	0				!INVALID
+dates.wareki.year_from_code	604	0				!INVALID
+dates.wareki.year_from_code	605	0				!INVALID
+dates.wareki.year_from_code	606	0				!INVALID
+dates.wareki.year_from_code	608	0				!INVALID
+dates.wareki.year_from_code	614	0				!INVALID
+dates.wareki.year_from_code	615	0				!INVALID
+dates.wareki.year_from_code	616	0				!INVALID
+dates.wareki.year_from_code	631	0				!INVALID
+dates.wareki.year_from_code	632	0				!INVALID
+dates.wareki.year_from_code	633	0				!INVALID
+dates.wareki.year_from_code	645	0				!INVALID
+dates.wareki.year_from_code	646	0				!INVALID
+dates.wareki.year_from_code	647	0				!INVALID
+dates.wareki.year_from_code	663	0				!INVALID
+dates.wareki.year_from_code	664	0				!INVALID
+dates.wareki.year_from_code	665	0				!INVALID
+dates.wareki.year_from_code	681	0				!INVALID
+dates.wareki.year_from_code	682	0				!INVALID
+dates.wareki.year_from_code	699	0				!INVALID
+dates.wareki.year_from_code	700	0				!INVALID
+dates.wareki.year_from_code	701	0				!INVALID
+dates.wareki.year_from_code	702	0				!INVALID
+dates.wareki.year_from_code	704	0				!INVALID
+dates.wareki.year_from_code	705	0				!INVALID
+dates.wareki.year_from_code	706	0				!INVALID
+dates.wareki.year_from_code	708	0				!INVALID
+dates.wareki.year_from_code	714	0				!INVALID
+dates.wareki.year_from_code	715	0				!INVALID
+dates.wareki.year_from_code	716	0				!INVALID
+dates.wareki.year_from_code	731	0				!INVALID
+dates.wareki.year_from_code	732	0				!INVALID
+dates.wareki.year_from_code	733	0				!INVALID
+dates.wareki.year_from_code	745	0				!INVALID
+dates.wareki.year_from_code	746	0				!INVALID
+dates.wareki.year_from_code	747	0				!INVALID
+dates.wareki.year_from_code	763	0				!INVALID
+dates.wareki.year_from_code	764	0				!INVALID
+dates.wareki.year_from_code	765	0				!INVALID
+dates.wareki.year_from_code	781	0				!INVALID
+dates.wareki.year_from_code	782	0				!INVALID
+dates.wareki.year_from_code	799	0				!INVALID
+dates.wareki.year_from_code	800	0				!INVALID
+dates.wareki.year_from_code	801	0				!INVALID
+dates.wareki.year_from_code	802	0				!INVALID
+dates.wareki.year_from_code	804	0				!INVALID
+dates.wareki.year_from_code	805	0				!INVALID
+dates.wareki.year_from_code	806	0				!INVALID
+dates.wareki.year_from_code	808	0				!INVALID
+dates.wareki.year_from_code	814	0				!INVALID
+dates.wareki.year_from_code	815	0				!INVALID
+dates.wareki.year_from_code	816	0				!INVALID
+dates.wareki.year_from_code	831	0				!INVALID
+dates.wareki.year_from_code	832	0				!INVALID
+dates.wareki.year_from_code	833	0				!INVALID
+dates.wareki.year_from_code	845	0				!INVALID
+dates.wareki.year_from_code	846	0				!INVALID
+dates.wareki.year_from_code	847	0				!INVALID
+dates.wareki.year_from_code	863	0				!INVALID
+dates.wareki.year_from_code	864	0				!INVALID
+dates.wareki.year_from_code	865	0				!INVALID
+dates.wareki.year_from_code	881	0				!INVALID
+dates.wareki.year_from_code	882	0				!INVALID
+dates.wareki.year_from_code	899	0				!INVALID
+dates.wareki.year_from_code	900	0				!INVALID
+dates.wareki.year_from_code	901	0				!INVALID
+dates.wareki.year_from_code	902	0				!INVALID
+dates.wareki.year_from_code	904	0				!INVALID
+dates.wareki.year_from_code	905	0				!INVALID
+dates.wareki.year_from_code	906	0				!INVALID
+dates.wareki.year_from_code	908	0				!INVALID
+dates.wareki.year_from_code	914	0				!INVALID
+dates.wareki.year_from_code	915	0				!INVALID
+dates.wareki.year_from_code	916	0				!INVALID
+dates.wareki.year_from_code	931	0				!INVALID
+dates.wareki.year_from_code	932	0				!INVALID
+dates.wareki.year_from_code	933	0				!INVALID
+dates.wareki.year_from_code	945	0				!INVALID
+dates.wareki.year_from_code	946	0				!INVALID
+dates.wareki.year_from_code	947	0				!INVALID
+dates.wareki.year_from_code	963	0				!INVALID
+dates.wareki.year_from_code	964	0				!INVALID
+dates.wareki.year_from_code	965	0				!INVALID
+dates.wareki.year_from_code	981	0				!INVALID
+dates.wareki.year_from_code	982	0				!INVALID
+dates.wareki.year_from_code	999	0				!INVALID
+dates.wareki.year_from_code	000	1				!INVALID
+dates.wareki.year_from_code	001	1				!INVALID
+dates.wareki.year_from_code	002	1				!INVALID
+dates.wareki.year_from_code	004	1				!INVALID
+dates.wareki.year_from_code	005	1				!INVALID
+dates.wareki.year_from_code	006	1				!INVALID
+dates.wareki.year_from_code	008	1				!INVALID
+dates.wareki.year_from_code	014	1				!INVALID
+dates.wareki.year_from_code	015	1				!INVALID
+dates.wareki.year_from_code	016	1				!INVALID
+dates.wareki.year_from_code	031	1				!INVALID
+dates.wareki.year_from_code	032	1				!INVALID
+dates.wareki.year_from_code	033	1				!INVALID
+dates.wareki.year_from_code	045	1				!INVALID
+dates.wareki.year_from_code	046	1				!INVALID
+dates.wareki.year_from_code	047	1				!INVALID
+dates.wareki.year_from_code	063	1				!INVALID
+dates.wareki.year_from_code	064	1				!INVALID
+dates.wareki.year_from_code	065	1				!INVALID
+dates.wareki.year_from_code	081	1				!INVALID
+dates.wareki.year_from_code	082	1				!INVALID
+dates.wareki.year_from_code	099	1				!INVALID
+dates.wareki.year_from_code	100	1				!INVALID
+dates.wareki.year_from_code	101	1				!RANGE
+dates.wareki.year_from_code	102	1				!RANGE
+dates.wareki.year_from_code	104	1				!RANGE
+dates.wareki.year_from_code	105	1				!RANGE
+dates.wareki.year_from_code	106	1				1873
+dates.wareki.year_from_code	108	1				1875
+dates.wareki.year_from_code	114	1				1881
+dates.wareki.year_from_code	115	1				1882
+dates.wareki.year_from_code	116	1				1883
+dates.wareki.year_from_code	131	1				1898
+dates.wareki.year_from_code	132	1				1899
+dates.wareki.year_from_code	133	1				1900
+dates.wareki.year_from_code	145	1				1912
+dates.wareki.year_from_code	146	1				1913
+dates.wareki.year_from_code	147	1				!INVALID
+dates.wareki.year_from_code	163	1				!INVALID
+dates.wareki.year_from_code	164	1				!INVALID
+dates.wareki.year_from_code	165	1				!INVALID
+dates.wareki.year_from_code	181	1				!INVALID
+dates.wareki.year_from_code	182	1				!INVALID
+dates.wareki.year_from_code	199	1				!INVALID
+dates.wareki.year_from_code	200	1				!INVALID
+dates.wareki.year_from_code	201	1				!INVALID
+dates.wareki.year_from_code	202	1				1913
+dates.wareki.year_from_code	204	1				1915
+dates.wareki.year_from_code	205	1				1916
+dates.wareki.year_from_code	206	1				1917
+dates.wareki.year_from_code	208	1				1919
+dates.wareki.year_from_code	214	1				1925
+dates.wareki.year_from_code	215	1				1926
+dates.wareki.year_from_code	216	1				1927
+dates.wareki.year_from_code	231	1				!INVALID
+dates.wareki.year_from_code	232	1				!INVALID
+dates.wareki.year_from_code	233	1				!INVALID
+dates.wareki.year_from_code	245	1				!INVALID
+dates.wareki.year_from_code	246	1				!INVALID
+dates.wareki.year_from_code	247	1				!INVALID
+dates.wareki.year_from_code	263	1				!INVALID
+dates.wareki.year_from_code	264	1				!INVALID
+dates.wareki.year_from_code	265	1				!INVALID
+dates.wareki.year_from_code	281	1				!INVALID
+dates.wareki.year_from_code	282	1				!INVALID
+dates.wareki.year_from_code	299	1				!INVALID
+dates.wareki.year_from_code	300	1				!INVALID
+dates.wareki.year_from_code	301	1				!INVALID
+dates.wareki.year_from_code	302	1				1927
+dates.wareki.year_from_code	304	1				1929
+dates.wareki.year_from_code	305	1				1930
+dates.wareki.year_from_code	306	1				1931
+dates.wareki.year_from_code	308	1				1933
+dates.wareki.year_from_code	314	1				1939
+dates.wareki.year_from_code	315	1				1940
+dates.wareki.year_from_code	316	1				1941
+dates.wareki.year_from_code	331	1				1956
+dates.wareki.year_from_code	332	1				1957
+dates.wareki.year_from_code	333	1				1958
+dates.wareki.year_from_code	345	1				1970
+dates.wareki.year_from_code	346	1				1971
+dates.wareki.year_from_code	347	1				1972
+dates.wareki.year_from_code	363	1				1988
+dates.wareki.year_from_code	364	1				1989
+dates.wareki.year_from_code	365	1				!INVALID
+dates.wareki.year_from_code	381	1				!INVALID
+dates.wareki.year_from_code	382	1				!INVALID
+dates.wareki.year_from_code	399	1				!INVALID
+dates.wareki.year_from_code	400	1				!INVALID
+dates.wareki.year_from_code	401	1				1989
+dates.wareki.year_from_code	402	1				1990
+dates.wareki.year_from_code	404	1				1992
+dates.wareki.year_from_code	405	1				1993
+dates.wareki.year_from_code	406	1				1994
+dates.wareki.year_from_code	408	1				1996
+dates.wareki.year_from_code	414	1				2002
+dates.wareki.year_from_code	415	1				2003
+dates.wareki.year_from_code	416	1				2004
+dates.wareki.year_from_code	431	1				2019
+dates.wareki.year_from_code	432	1				2020
+dates.wareki.year_from_code	433	1				!INVALID
+dates.wareki.year_from_code	445	1				!INVALID
+dates.wareki.year_from_code	446	1				!INVALID
+dates.wareki.year_from_code	447	1				!INVALID
+dates.wareki.year_from_code	463	1				!INVALID
+dates.wareki.year_from_code	464	1				!INVALID
+dates.wareki.year_from_code	465	1				!INVALID
+dates.wareki.year_from_code	481	1				!INVALID
+dates.wareki.year_from_code	482	1				!INVALID
+dates.wareki.year_from_code	499	1				!INVALID
+dates.wareki.year_from_code	500	1				!INVALID
+dates.wareki.year_from_code	501	1				!INVALID
+dates.wareki.year_from_code	502	1				2020
+dates.wareki.year_from_code	504	1				2022
+dates.wareki.year_from_code	505	1				2023
+dates.wareki.year_from_code	506	1				2024
+dates.wareki.year_from_code	508	1				2026
+dates.wareki.year_from_code	514	1				2032
+dates.wareki.year_from_code	515	1				2033
+dates.wareki.year_from_code	516	1				2034
+dates.wareki.year_from_code	531	1				2049
+dates.wareki.year_from_code	532	1				2050
+dates.wareki.year_from_code	533	1				2051
+dates.wareki.year_from_code	545	1				2063
+dates.wareki.year_from_code	546	1				2064
+dates.wareki.year_from_code	547	1				2065
+dates.wareki.year_from_code	563	1				2081
+dates.wareki.year_from_code	564	1				2082
+dates.wareki.year_from_code	565	1				2083
+dates.wareki.year_from_code	581	1				2099
+dates.wareki.year_from_code	582	1				!RANGE
+dates.wareki.year_from_code	599	1				!RANGE
+dates.wareki.year_from_code	600	1				!INVALID
+dates.wareki.year_from_code	601	1				!INVALID
+dates.wareki.year_from_code	602	1				!INVALID
+dates.wareki.year_from_code	604	1				!INVALID
+dates.wareki.year_from_code	605	1				!INVALID
+dates.wareki.year_from_code	606	1				!INVALID
+dates.wareki.year_from_code	608	1				!INVALID
+dates.wareki.year_from_code	614	1				!INVALID
+dates.wareki.year_from_code	615	1				!INVALID
+dates.wareki.year_from_code	616	1				!INVALID
+dates.wareki.year_from_code	631	1				!INVALID
+dates.wareki.year_from_code	632	1				!INVALID
+dates.wareki.year_from_code	633	1				!INVALID
+dates.wareki.year_from_code	645	1				!INVALID
+dates.wareki.year_from_code	646	1				!INVALID
+dates.wareki.year_from_code	647	1				!INVALID
+dates.wareki.year_from_code	663	1				!INVALID
+dates.wareki.year_from_code	664	1				!INVALID
+dates.wareki.year_from_code	665	1				!INVALID
+dates.wareki.year_from_code	681	1				!INVALID
+dates.wareki.year_from_code	682	1				!INVALID
+dates.wareki.year_from_code	699	1				!INVALID
+dates.wareki.year_from_code	700	1				!INVALID
+dates.wareki.year_from_code	701	1				!INVALID
+dates.wareki.year_from_code	702	1				!INVALID
+dates.wareki.year_from_code	704	1				!INVALID
+dates.wareki.year_from_code	705	1				!INVALID
+dates.wareki.year_from_code	706	1				!INVALID
+dates.wareki.year_from_code	708	1				!INVALID
+dates.wareki.year_from_code	714	1				!INVALID
+dates.wareki.year_from_code	715	1				!INVALID
+dates.wareki.year_from_code	716	1				!INVALID
+dates.wareki.year_from_code	731	1				!INVALID
+dates.wareki.year_from_code	732	1				!INVALID
+dates.wareki.year_from_code	733	1				!INVALID
+dates.wareki.year_from_code	745	1				!INVALID
+dates.wareki.year_from_code	746	1				!INVALID
+dates.wareki.year_from_code	747	1				!INVALID
+dates.wareki.year_from_code	763	1				!INVALID
+dates.wareki.year_from_code	764	1				!INVALID
+dates.wareki.year_from_code	765	1				!INVALID
+dates.wareki.year_from_code	781	1				!INVALID
+dates.wareki.year_from_code	782	1				!INVALID
+dates.wareki.year_from_code	799	1				!INVALID
+dates.wareki.year_from_code	800	1				!INVALID
+dates.wareki.year_from_code	801	1				!INVALID
+dates.wareki.year_from_code	802	1				!INVALID
+dates.wareki.year_from_code	804	1				!INVALID
+dates.wareki.year_from_code	805	1				!INVALID
+dates.wareki.year_from_code	806	1				!INVALID
+dates.wareki.year_from_code	808	1				!INVALID
+dates.wareki.year_from_code	814	1				!INVALID
+dates.wareki.year_from_code	815	1				!INVALID
+dates.wareki.year_from_code	816	1				!INVALID
+dates.wareki.year_from_code	831	1				!INVALID
+dates.wareki.year_from_code	832	1				!INVALID
+dates.wareki.year_from_code	833	1				!INVALID
+dates.wareki.year_from_code	845	1				!INVALID
+dates.wareki.year_from_code	846	1				!INVALID
+dates.wareki.year_from_code	847	1				!INVALID
+dates.wareki.year_from_code	863	1				!INVALID
+dates.wareki.year_from_code	864	1				!INVALID
+dates.wareki.year_from_code	865	1				!INVALID
+dates.wareki.year_from_code	881	1				!INVALID
+dates.wareki.year_from_code	882	1				!INVALID
+dates.wareki.year_from_code	899	1				!INVALID
+dates.wareki.year_from_code	900	1				!INVALID
+dates.wareki.year_from_code	901	1				!INVALID
+dates.wareki.year_from_code	902	1				!INVALID
+dates.wareki.year_from_code	904	1				!INVALID
+dates.wareki.year_from_code	905	1				!INVALID
+dates.wareki.year_from_code	906	1				!INVALID
+dates.wareki.year_from_code	908	1				!INVALID
+dates.wareki.year_from_code	914	1				!INVALID
+dates.wareki.year_from_code	915	1				!INVALID
+dates.wareki.year_from_code	916	1				!INVALID
+dates.wareki.year_from_code	931	1				!INVALID
+dates.wareki.year_from_code	932	1				!INVALID
+dates.wareki.year_from_code	933	1				!INVALID
+dates.wareki.year_from_code	945	1				!INVALID
+dates.wareki.year_from_code	946	1				!INVALID
+dates.wareki.year_from_code	947	1				!INVALID
+dates.wareki.year_from_code	963	1				!INVALID
+dates.wareki.year_from_code	964	1				!INVALID
+dates.wareki.year_from_code	965	1				!INVALID
+dates.wareki.year_from_code	981	1				!INVALID
+dates.wareki.year_from_code	982	1				!INVALID
+dates.wareki.year_from_code	999	1				!INVALID
+dates.wareki.year_from_code		0				!PARSE
+dates.wareki.year_from_code	5	0				!PARSE
+dates.wareki.year_from_code	50	0				!PARSE
+dates.wareki.year_from_code	5040	0				!PARSE
+dates.wareki.year_from_code	504 	0				!PARSE
+dates.wareki.year_from_code	 504	0				!PARSE
+dates.wareki.year_from_code	５04	0				!PARSE
+dates.wareki.year_from_code	5０4	0				!PARSE
+dates.wareki.year_from_code	R04	0				!PARSE
+dates.wareki.year_from_code	r04	0				!PARSE
+dates.wareki.year_from_code	+04	0				!PARSE
+dates.wareki.year_from_code	-04	0				!PARSE
+dates.wareki.year_from_code	5.4	0				!PARSE
+dates.wareki.year_from_code	5 4	0				!PARSE
+dates.wareki.year_from_code	05	0				!PARSE
+dates.wareki.year_from_code	0504	0				!PARSE
+dates.wareki.year_from_code	abc	0				!PARSE
+dates.wareki.year_from_code	令04	0				!PARSE
+dates.wareki.year_from_code	504	-1				!INVALID
+dates.wareki.year_from_code	x	-1				!PARSE
+dates.wareki.from_code	5040401	-1				!INVALID
+dates.wareki.to_code	2022-04-01	-1				!INVALID
+dates.wareki.to_code	1872-12-31	-1				!RANGE
+dates.wareki.format_with_rule	2022-04-01	0	-1			!INVALID
+dates.wareki.year_from_code	504	2				!INVALID
+dates.wareki.year_from_code	x	2				!PARSE
+dates.wareki.from_code	5040401	2				!INVALID
+dates.wareki.to_code	2022-04-01	2				!INVALID
+dates.wareki.to_code	1872-12-31	2				!RANGE
+dates.wareki.format_with_rule	2022-04-01	0	2			!INVALID
+dates.wareki.year_from_code	504	9				!INVALID
+dates.wareki.year_from_code	x	9				!PARSE
+dates.wareki.from_code	5040401	9				!INVALID
+dates.wareki.to_code	2022-04-01	9				!INVALID
+dates.wareki.to_code	1872-12-31	9				!RANGE
+dates.wareki.format_with_rule	2022-04-01	0	9			!INVALID
+dates.wareki.to_code	1872-12-31	0				!RANGE
+dates.wareki.to_code	1873-01-01	0				1060101
+dates.wareki.to_code	1873-01-02	0				1060102
+dates.wareki.to_code	1912-07-29	0				1450729
+dates.wareki.to_code	1912-07-30	0				2010730
+dates.wareki.to_code	1926-12-24	0				2151224
+dates.wareki.to_code	1926-12-25	0				3011225
+dates.wareki.to_code	1989-01-07	0				3640107
+dates.wareki.to_code	1989-01-08	0				4010108
+dates.wareki.to_code	2019-04-30	0				4310430
+dates.wareki.to_code	2019-05-01	0				5010501
+dates.wareki.to_code	2026-12-09	0				5081209
+dates.wareki.to_code	2099-12-31	0				5811231
+dates.wareki.to_code	2100-01-01	0				!RANGE
+dates.wareki.to_code	0001-01-01	0				!RANGE
+dates.wareki.to_code	9999-12-31	0				!RANGE
+dates.wareki.to_code	1900-01-01	0				1330101
+dates.wareki.to_code	1999-12-31	0				4111231
+dates.wareki.to_code	2000-01-01	0				4120101
+dates.wareki.to_code	2020-02-29	0				5020229
+dates.wareki.to_code	1945-08-15	0				3200815
+dates.wareki.to_code	1964-10-10	0				3391010
+dates.wareki.to_code	2026-01-01	0				5080101
+dates.wareki.to_code	1912-07-31	0				2010731
+dates.wareki.to_code	1912-03-31	0				1450331
+dates.wareki.to_code	1912-04-01	0				1450401
+dates.wareki.to_code	1913-03-31	0				2020331
+dates.wareki.to_code	1913-04-01	0				2020401
+dates.wareki.to_code	1912-12-31	0				2011231
+dates.wareki.to_code	1913-01-01	0				2020101
+dates.wareki.to_code	1926-12-26	0				3011226
+dates.wareki.to_code	1926-03-31	0				2150331
+dates.wareki.to_code	1926-04-01	0				2150401
+dates.wareki.to_code	1927-03-31	0				3020331
+dates.wareki.to_code	1927-04-01	0				3020401
+dates.wareki.to_code	1926-12-31	0				3011231
+dates.wareki.to_code	1927-01-01	0				3020101
+dates.wareki.to_code	1989-01-09	0				4010109
+dates.wareki.to_code	1989-03-31	0				4010331
+dates.wareki.to_code	1989-04-01	0				4010401
+dates.wareki.to_code	1990-03-31	0				4020331
+dates.wareki.to_code	1990-04-01	0				4020401
+dates.wareki.to_code	1989-12-31	0				4011231
+dates.wareki.to_code	1990-01-01	0				4020101
+dates.wareki.to_code	2019-05-02	0				5010502
+dates.wareki.to_code	2019-03-31	0				4310331
+dates.wareki.to_code	2019-04-01	0				4310401
+dates.wareki.to_code	2020-03-31	0				5020331
+dates.wareki.to_code	2020-04-01	0				5020401
+dates.wareki.to_code	2019-12-31	0				5011231
+dates.wareki.to_code	2020-01-01	0				5020101
+dates.wareki.to_code	2071-11-07	0				5531107
+dates.wareki.to_code	1883-09-01	0				1160901
+dates.wareki.to_code	1980-05-23	0				3550523
+dates.wareki.to_code	2011-11-26	0				4231126
+dates.wareki.to_code	2089-01-23	0				5710123
+dates.wareki.to_code	1960-12-28	0				3351228
+dates.wareki.to_code	2044-03-15	0				5260315
+dates.wareki.to_code	2053-06-27	0				5350627
+dates.wareki.to_code	2092-09-23	0				5740923
+dates.wareki.to_code	1896-02-29	0				1290229
+dates.wareki.to_code	1948-08-02	0				3230802
+dates.wareki.to_code	2099-10-21	0				5811021
+dates.wareki.to_code	2027-04-06	0				5090406
+dates.wareki.to_code	1898-04-07	0				1310407
+dates.wareki.to_code	1876-05-03	0				1090503
+dates.wareki.to_code	1948-04-12	0				3230412
+dates.wareki.to_code	1883-01-30	0				1160130
+dates.wareki.to_code	1987-07-12	0				3620712
+dates.wareki.to_code	1997-02-17	0				4090217
+dates.wareki.to_code	1898-12-27	0				1311227
+dates.wareki.to_code	1962-02-01	0				3370201
+dates.wareki.to_code	2053-05-16	0				5350516
+dates.wareki.to_code	2062-09-08	0				5440908
+dates.wareki.to_code	2020-09-17	0				5020917
+dates.wareki.to_code	1985-05-24	0				3600524
+dates.wareki.to_code	1999-07-26	0				4110726
+dates.wareki.to_code	1895-06-05	0				1280605
+dates.wareki.to_code	2046-03-20	0				5280320
+dates.wareki.to_code	1927-08-30	0				3020830
+dates.wareki.to_code	2030-10-27	0				5121027
+dates.wareki.format_with_rule	1872-12-31	0	0			!RANGE
+dates.wareki.format_with_rule	1872-12-31	1	0			!RANGE
+dates.wareki.format_with_rule	1872-12-31	2	0			!RANGE
+dates.wareki.format_with_rule	1872-12-31	3	0			!RANGE
+dates.wareki.format_with_rule	1873-01-01	0	0			明治6年1月1日
+dates.wareki.format_with_rule	1873-01-01	1	0			明治6年1月1日
+dates.wareki.format_with_rule	1873-01-01	2	0			M6.1.1
+dates.wareki.format_with_rule	1873-01-01	3	0			M06.01.01
+dates.wareki.format_with_rule	1873-01-02	0	0			明治6年1月2日
+dates.wareki.format_with_rule	1873-01-02	1	0			明治6年1月2日
+dates.wareki.format_with_rule	1873-01-02	2	0			M6.1.2
+dates.wareki.format_with_rule	1873-01-02	3	0			M06.01.02
+dates.wareki.format_with_rule	1912-07-29	0	0			明治45年7月29日
+dates.wareki.format_with_rule	1912-07-29	1	0			明治45年7月29日
+dates.wareki.format_with_rule	1912-07-29	2	0			M45.7.29
+dates.wareki.format_with_rule	1912-07-29	3	0			M45.07.29
+dates.wareki.format_with_rule	1912-07-30	0	0			大正元年7月30日
+dates.wareki.format_with_rule	1912-07-30	1	0			大正1年7月30日
+dates.wareki.format_with_rule	1912-07-30	2	0			T1.7.30
+dates.wareki.format_with_rule	1912-07-30	3	0			T01.07.30
+dates.wareki.format_with_rule	1926-12-24	0	0			大正15年12月24日
+dates.wareki.format_with_rule	1926-12-24	1	0			大正15年12月24日
+dates.wareki.format_with_rule	1926-12-24	2	0			T15.12.24
+dates.wareki.format_with_rule	1926-12-24	3	0			T15.12.24
+dates.wareki.format_with_rule	1926-12-25	0	0			昭和元年12月25日
+dates.wareki.format_with_rule	1926-12-25	1	0			昭和1年12月25日
+dates.wareki.format_with_rule	1926-12-25	2	0			S1.12.25
+dates.wareki.format_with_rule	1926-12-25	3	0			S01.12.25
+dates.wareki.format_with_rule	1989-01-07	0	0			昭和64年1月7日
+dates.wareki.format_with_rule	1989-01-07	1	0			昭和64年1月7日
+dates.wareki.format_with_rule	1989-01-07	2	0			S64.1.7
+dates.wareki.format_with_rule	1989-01-07	3	0			S64.01.07
+dates.wareki.format_with_rule	1989-01-08	0	0			平成元年1月8日
+dates.wareki.format_with_rule	1989-01-08	1	0			平成1年1月8日
+dates.wareki.format_with_rule	1989-01-08	2	0			H1.1.8
+dates.wareki.format_with_rule	1989-01-08	3	0			H01.01.08
+dates.wareki.format_with_rule	2019-04-30	0	0			平成31年4月30日
+dates.wareki.format_with_rule	2019-04-30	1	0			平成31年4月30日
+dates.wareki.format_with_rule	2019-04-30	2	0			H31.4.30
+dates.wareki.format_with_rule	2019-04-30	3	0			H31.04.30
+dates.wareki.format_with_rule	2019-05-01	0	0			令和元年5月1日
+dates.wareki.format_with_rule	2019-05-01	1	0			令和1年5月1日
+dates.wareki.format_with_rule	2019-05-01	2	0			R1.5.1
+dates.wareki.format_with_rule	2019-05-01	3	0			R01.05.01
+dates.wareki.format_with_rule	2026-12-09	0	0			令和8年12月9日
+dates.wareki.format_with_rule	2026-12-09	1	0			令和8年12月9日
+dates.wareki.format_with_rule	2026-12-09	2	0			R8.12.9
+dates.wareki.format_with_rule	2026-12-09	3	0			R08.12.09
+dates.wareki.format_with_rule	2099-12-31	0	0			令和81年12月31日
+dates.wareki.format_with_rule	2099-12-31	1	0			令和81年12月31日
+dates.wareki.format_with_rule	2099-12-31	2	0			R81.12.31
+dates.wareki.format_with_rule	2099-12-31	3	0			R81.12.31
+dates.wareki.format_with_rule	2100-01-01	0	0			!RANGE
+dates.wareki.format_with_rule	2100-01-01	1	0			!RANGE
+dates.wareki.format_with_rule	2100-01-01	2	0			!RANGE
+dates.wareki.format_with_rule	2100-01-01	3	0			!RANGE
+dates.wareki.format_with_rule	0001-01-01	0	0			!RANGE
+dates.wareki.format_with_rule	0001-01-01	1	0			!RANGE
+dates.wareki.format_with_rule	0001-01-01	2	0			!RANGE
+dates.wareki.format_with_rule	0001-01-01	3	0			!RANGE
+dates.wareki.format_with_rule	9999-12-31	0	0			!RANGE
+dates.wareki.format_with_rule	9999-12-31	1	0			!RANGE
+dates.wareki.format_with_rule	9999-12-31	2	0			!RANGE
+dates.wareki.format_with_rule	9999-12-31	3	0			!RANGE
+dates.wareki.format_with_rule	1900-01-01	0	0			明治33年1月1日
+dates.wareki.format_with_rule	1900-01-01	1	0			明治33年1月1日
+dates.wareki.format_with_rule	1900-01-01	2	0			M33.1.1
+dates.wareki.format_with_rule	1900-01-01	3	0			M33.01.01
+dates.wareki.format_with_rule	1999-12-31	0	0			平成11年12月31日
+dates.wareki.format_with_rule	1999-12-31	1	0			平成11年12月31日
+dates.wareki.format_with_rule	1999-12-31	2	0			H11.12.31
+dates.wareki.format_with_rule	1999-12-31	3	0			H11.12.31
+dates.wareki.format_with_rule	2000-01-01	0	0			平成12年1月1日
+dates.wareki.format_with_rule	2000-01-01	1	0			平成12年1月1日
+dates.wareki.format_with_rule	2000-01-01	2	0			H12.1.1
+dates.wareki.format_with_rule	2000-01-01	3	0			H12.01.01
+dates.wareki.format_with_rule	2020-02-29	0	0			令和2年2月29日
+dates.wareki.format_with_rule	2020-02-29	1	0			令和2年2月29日
+dates.wareki.format_with_rule	2020-02-29	2	0			R2.2.29
+dates.wareki.format_with_rule	2020-02-29	3	0			R02.02.29
+dates.wareki.format_with_rule	1945-08-15	0	0			昭和20年8月15日
+dates.wareki.format_with_rule	1945-08-15	1	0			昭和20年8月15日
+dates.wareki.format_with_rule	1945-08-15	2	0			S20.8.15
+dates.wareki.format_with_rule	1945-08-15	3	0			S20.08.15
+dates.wareki.format_with_rule	1964-10-10	0	0			昭和39年10月10日
+dates.wareki.format_with_rule	1964-10-10	1	0			昭和39年10月10日
+dates.wareki.format_with_rule	1964-10-10	2	0			S39.10.10
+dates.wareki.format_with_rule	1964-10-10	3	0			S39.10.10
+dates.wareki.format_with_rule	2026-01-01	0	0			令和8年1月1日
+dates.wareki.format_with_rule	2026-01-01	1	0			令和8年1月1日
+dates.wareki.format_with_rule	2026-01-01	2	0			R8.1.1
+dates.wareki.format_with_rule	2026-01-01	3	0			R08.01.01
+dates.wareki.format_with_rule	1912-07-31	0	0			大正元年7月31日
+dates.wareki.format_with_rule	1912-07-31	1	0			大正1年7月31日
+dates.wareki.format_with_rule	1912-07-31	2	0			T1.7.31
+dates.wareki.format_with_rule	1912-07-31	3	0			T01.07.31
+dates.wareki.format_with_rule	1912-03-31	0	0			明治45年3月31日
+dates.wareki.format_with_rule	1912-03-31	1	0			明治45年3月31日
+dates.wareki.format_with_rule	1912-03-31	2	0			M45.3.31
+dates.wareki.format_with_rule	1912-03-31	3	0			M45.03.31
+dates.wareki.format_with_rule	1912-04-01	0	0			明治45年4月1日
+dates.wareki.format_with_rule	1912-04-01	1	0			明治45年4月1日
+dates.wareki.format_with_rule	1912-04-01	2	0			M45.4.1
+dates.wareki.format_with_rule	1912-04-01	3	0			M45.04.01
+dates.wareki.format_with_rule	1913-03-31	0	0			大正2年3月31日
+dates.wareki.format_with_rule	1913-03-31	1	0			大正2年3月31日
+dates.wareki.format_with_rule	1913-03-31	2	0			T2.3.31
+dates.wareki.format_with_rule	1913-03-31	3	0			T02.03.31
+dates.wareki.format_with_rule	1913-04-01	0	0			大正2年4月1日
+dates.wareki.format_with_rule	1913-04-01	1	0			大正2年4月1日
+dates.wareki.format_with_rule	1913-04-01	2	0			T2.4.1
+dates.wareki.format_with_rule	1913-04-01	3	0			T02.04.01
+dates.wareki.format_with_rule	1912-12-31	0	0			大正元年12月31日
+dates.wareki.format_with_rule	1912-12-31	1	0			大正1年12月31日
+dates.wareki.format_with_rule	1912-12-31	2	0			T1.12.31
+dates.wareki.format_with_rule	1912-12-31	3	0			T01.12.31
+dates.wareki.format_with_rule	1913-01-01	0	0			大正2年1月1日
+dates.wareki.format_with_rule	1913-01-01	1	0			大正2年1月1日
+dates.wareki.format_with_rule	1913-01-01	2	0			T2.1.1
+dates.wareki.format_with_rule	1913-01-01	3	0			T02.01.01
+dates.wareki.format_with_rule	1926-12-26	0	0			昭和元年12月26日
+dates.wareki.format_with_rule	1926-12-26	1	0			昭和1年12月26日
+dates.wareki.format_with_rule	1926-12-26	2	0			S1.12.26
+dates.wareki.format_with_rule	1926-12-26	3	0			S01.12.26
+dates.wareki.format_with_rule	1926-03-31	0	0			大正15年3月31日
+dates.wareki.format_with_rule	1926-03-31	1	0			大正15年3月31日
+dates.wareki.format_with_rule	1926-03-31	2	0			T15.3.31
+dates.wareki.format_with_rule	1926-03-31	3	0			T15.03.31
+dates.wareki.format_with_rule	1926-04-01	0	0			大正15年4月1日
+dates.wareki.format_with_rule	1926-04-01	1	0			大正15年4月1日
+dates.wareki.format_with_rule	1926-04-01	2	0			T15.4.1
+dates.wareki.format_with_rule	1926-04-01	3	0			T15.04.01
+dates.wareki.format_with_rule	1927-03-31	0	0			昭和2年3月31日
+dates.wareki.format_with_rule	1927-03-31	1	0			昭和2年3月31日
+dates.wareki.format_with_rule	1927-03-31	2	0			S2.3.31
+dates.wareki.format_with_rule	1927-03-31	3	0			S02.03.31
+dates.wareki.format_with_rule	1927-04-01	0	0			昭和2年4月1日
+dates.wareki.format_with_rule	1927-04-01	1	0			昭和2年4月1日
+dates.wareki.format_with_rule	1927-04-01	2	0			S2.4.1
+dates.wareki.format_with_rule	1927-04-01	3	0			S02.04.01
+dates.wareki.format_with_rule	1926-12-31	0	0			昭和元年12月31日
+dates.wareki.format_with_rule	1926-12-31	1	0			昭和1年12月31日
+dates.wareki.format_with_rule	1926-12-31	2	0			S1.12.31
+dates.wareki.format_with_rule	1926-12-31	3	0			S01.12.31
+dates.wareki.format_with_rule	1927-01-01	0	0			昭和2年1月1日
+dates.wareki.format_with_rule	1927-01-01	1	0			昭和2年1月1日
+dates.wareki.format_with_rule	1927-01-01	2	0			S2.1.1
+dates.wareki.format_with_rule	1927-01-01	3	0			S02.01.01
+dates.wareki.format_with_rule	1989-01-09	0	0			平成元年1月9日
+dates.wareki.format_with_rule	1989-01-09	1	0			平成1年1月9日
+dates.wareki.format_with_rule	1989-01-09	2	0			H1.1.9
+dates.wareki.format_with_rule	1989-01-09	3	0			H01.01.09
+dates.wareki.format_with_rule	1989-03-31	0	0			平成元年3月31日
+dates.wareki.format_with_rule	1989-03-31	1	0			平成1年3月31日
+dates.wareki.format_with_rule	1989-03-31	2	0			H1.3.31
+dates.wareki.format_with_rule	1989-03-31	3	0			H01.03.31
+dates.wareki.format_with_rule	1989-04-01	0	0			平成元年4月1日
+dates.wareki.format_with_rule	1989-04-01	1	0			平成1年4月1日
+dates.wareki.format_with_rule	1989-04-01	2	0			H1.4.1
+dates.wareki.format_with_rule	1989-04-01	3	0			H01.04.01
+dates.wareki.format_with_rule	1990-03-31	0	0			平成2年3月31日
+dates.wareki.format_with_rule	1990-03-31	1	0			平成2年3月31日
+dates.wareki.format_with_rule	1990-03-31	2	0			H2.3.31
+dates.wareki.format_with_rule	1990-03-31	3	0			H02.03.31
+dates.wareki.format_with_rule	1990-04-01	0	0			平成2年4月1日
+dates.wareki.format_with_rule	1990-04-01	1	0			平成2年4月1日
+dates.wareki.format_with_rule	1990-04-01	2	0			H2.4.1
+dates.wareki.format_with_rule	1990-04-01	3	0			H02.04.01
+dates.wareki.format_with_rule	1989-12-31	0	0			平成元年12月31日
+dates.wareki.format_with_rule	1989-12-31	1	0			平成1年12月31日
+dates.wareki.format_with_rule	1989-12-31	2	0			H1.12.31
+dates.wareki.format_with_rule	1989-12-31	3	0			H01.12.31
+dates.wareki.format_with_rule	1990-01-01	0	0			平成2年1月1日
+dates.wareki.format_with_rule	1990-01-01	1	0			平成2年1月1日
+dates.wareki.format_with_rule	1990-01-01	2	0			H2.1.1
+dates.wareki.format_with_rule	1990-01-01	3	0			H02.01.01
+dates.wareki.format_with_rule	2019-05-02	0	0			令和元年5月2日
+dates.wareki.format_with_rule	2019-05-02	1	0			令和1年5月2日
+dates.wareki.format_with_rule	2019-05-02	2	0			R1.5.2
+dates.wareki.format_with_rule	2019-05-02	3	0			R01.05.02
+dates.wareki.format_with_rule	2019-03-31	0	0			平成31年3月31日
+dates.wareki.format_with_rule	2019-03-31	1	0			平成31年3月31日
+dates.wareki.format_with_rule	2019-03-31	2	0			H31.3.31
+dates.wareki.format_with_rule	2019-03-31	3	0			H31.03.31
+dates.wareki.format_with_rule	2019-04-01	0	0			平成31年4月1日
+dates.wareki.format_with_rule	2019-04-01	1	0			平成31年4月1日
+dates.wareki.format_with_rule	2019-04-01	2	0			H31.4.1
+dates.wareki.format_with_rule	2019-04-01	3	0			H31.04.01
+dates.wareki.format_with_rule	2020-03-31	0	0			令和2年3月31日
+dates.wareki.format_with_rule	2020-03-31	1	0			令和2年3月31日
+dates.wareki.format_with_rule	2020-03-31	2	0			R2.3.31
+dates.wareki.format_with_rule	2020-03-31	3	0			R02.03.31
+dates.wareki.format_with_rule	2020-04-01	0	0			令和2年4月1日
+dates.wareki.format_with_rule	2020-04-01	1	0			令和2年4月1日
+dates.wareki.format_with_rule	2020-04-01	2	0			R2.4.1
+dates.wareki.format_with_rule	2020-04-01	3	0			R02.04.01
+dates.wareki.format_with_rule	2019-12-31	0	0			令和元年12月31日
+dates.wareki.format_with_rule	2019-12-31	1	0			令和1年12月31日
+dates.wareki.format_with_rule	2019-12-31	2	0			R1.12.31
+dates.wareki.format_with_rule	2019-12-31	3	0			R01.12.31
+dates.wareki.format_with_rule	2020-01-01	0	0			令和2年1月1日
+dates.wareki.format_with_rule	2020-01-01	1	0			令和2年1月1日
+dates.wareki.format_with_rule	2020-01-01	2	0			R2.1.1
+dates.wareki.format_with_rule	2020-01-01	3	0			R02.01.01
+dates.wareki.format_with_rule	2039-05-21	2	0			R21.5.21
+dates.wareki.format_with_rule	2088-11-21	1	0			令和70年11月21日
+dates.wareki.format_with_rule	1939-06-09	2	0			S14.6.9
+dates.wareki.format_with_rule	1916-05-25	3	0			T05.05.25
+dates.wareki.format_with_rule	1899-09-24	1	0			明治32年9月24日
+dates.wareki.format_with_rule	1984-09-14	3	0			S59.09.14
+dates.wareki.format_with_rule	1976-05-10	2	0			S51.5.10
+dates.wareki.format_with_rule	2007-10-29	2	0			H19.10.29
+dates.wareki.format_with_rule	1895-08-11	0	0			明治28年8月11日
+dates.wareki.format_with_rule	2045-02-06	1	0			令和27年2月6日
+dates.wareki.format_with_rule	2074-12-30	2	0			R56.12.30
+dates.wareki.format_with_rule	2049-02-25	3	0			R31.02.25
+dates.wareki.format_with_rule	1964-02-08	1	0			昭和39年2月8日
+dates.wareki.format_with_rule	1937-05-27	1	0			昭和12年5月27日
+dates.wareki.format_with_rule	2072-12-29	0	0			令和54年12月29日
+dates.wareki.format_with_rule	1926-09-10	2	0			T15.9.10
+dates.wareki.format_with_rule	2018-04-16	3	0			H30.04.16
+dates.wareki.format_with_rule	1896-10-17	1	0			明治29年10月17日
+dates.wareki.format_with_rule	2047-12-29	3	0			R29.12.29
+dates.wareki.format_with_rule	2005-08-25	1	0			平成17年8月25日
+dates.wareki.to_code	1872-12-31	1				!RANGE
+dates.wareki.to_code	1873-01-01	1				1060101
+dates.wareki.to_code	1873-01-02	1				1060102
+dates.wareki.to_code	1912-07-29	1				1450729
+dates.wareki.to_code	1912-07-30	1				1450730
+dates.wareki.to_code	1926-12-24	1				2151224
+dates.wareki.to_code	1926-12-25	1				2151225
+dates.wareki.to_code	1989-01-07	1				3640107
+dates.wareki.to_code	1989-01-08	1				3640108
+dates.wareki.to_code	2019-04-30	1				4310430
+dates.wareki.to_code	2019-05-01	1				4310501
+dates.wareki.to_code	2026-12-09	1				5081209
+dates.wareki.to_code	2099-12-31	1				5811231
+dates.wareki.to_code	2100-01-01	1				!RANGE
+dates.wareki.to_code	0001-01-01	1				!RANGE
+dates.wareki.to_code	9999-12-31	1				!RANGE
+dates.wareki.to_code	1900-01-01	1				1330101
+dates.wareki.to_code	1999-12-31	1				4111231
+dates.wareki.to_code	2000-01-01	1				4120101
+dates.wareki.to_code	2020-02-29	1				4320229
+dates.wareki.to_code	1945-08-15	1				3200815
+dates.wareki.to_code	1964-10-10	1				3391010
+dates.wareki.to_code	2026-01-01	1				5080101
+dates.wareki.to_code	1912-07-31	1				1450731
+dates.wareki.to_code	1912-03-31	1				1450331
+dates.wareki.to_code	1912-04-01	1				1450401
+dates.wareki.to_code	1913-03-31	1				1460331
+dates.wareki.to_code	1913-04-01	1				2020401
+dates.wareki.to_code	1912-12-31	1				1451231
+dates.wareki.to_code	1913-01-01	1				1460101
+dates.wareki.to_code	1926-12-26	1				2151226
+dates.wareki.to_code	1926-03-31	1				2150331
+dates.wareki.to_code	1926-04-01	1				2150401
+dates.wareki.to_code	1927-03-31	1				2160331
+dates.wareki.to_code	1927-04-01	1				3020401
+dates.wareki.to_code	1926-12-31	1				2151231
+dates.wareki.to_code	1927-01-01	1				2160101
+dates.wareki.to_code	1989-01-09	1				3640109
+dates.wareki.to_code	1989-03-31	1				3640331
+dates.wareki.to_code	1989-04-01	1				4010401
+dates.wareki.to_code	1990-03-31	1				4020331
+dates.wareki.to_code	1990-04-01	1				4020401
+dates.wareki.to_code	1989-12-31	1				4011231
+dates.wareki.to_code	1990-01-01	1				4020101
+dates.wareki.to_code	2019-05-02	1				4310502
+dates.wareki.to_code	2019-03-31	1				4310331
+dates.wareki.to_code	2019-04-01	1				4310401
+dates.wareki.to_code	2020-03-31	1				4320331
+dates.wareki.to_code	2020-04-01	1				5020401
+dates.wareki.to_code	2019-12-31	1				4311231
+dates.wareki.to_code	2020-01-01	1				4320101
+dates.wareki.to_code	2033-08-22	1				5150822
+dates.wareki.to_code	2075-04-28	1				5570428
+dates.wareki.to_code	2018-09-25	1				4300925
+dates.wareki.to_code	2001-09-01	1				4130901
+dates.wareki.to_code	2060-08-01	1				5420801
+dates.wareki.to_code	2067-08-18	1				5490818
+dates.wareki.to_code	1907-10-24	1				1401024
+dates.wareki.to_code	1941-10-03	1				3161003
+dates.wareki.to_code	2003-08-02	1				4150802
+dates.wareki.to_code	1873-09-24	1				1060924
+dates.wareki.to_code	2096-05-12	1				5780512
+dates.wareki.to_code	1936-09-19	1				3110919
+dates.wareki.to_code	2040-11-25	1				5221125
+dates.wareki.to_code	2054-08-12	1				5360812
+dates.wareki.to_code	1973-02-12	1				3480212
+dates.wareki.to_code	2093-07-05	1				5750705
+dates.wareki.to_code	2045-03-12	1				5270312
+dates.wareki.to_code	1963-01-07	1				3380107
+dates.wareki.to_code	2011-09-07	1				4230907
+dates.wareki.to_code	2036-05-08	1				5180508
+dates.wareki.to_code	1927-06-02	1				3020602
+dates.wareki.to_code	1929-12-30	1				3041230
+dates.wareki.to_code	1939-11-15	1				3141115
+dates.wareki.to_code	2003-06-30	1				4150630
+dates.wareki.to_code	2042-11-10	1				5241110
+dates.wareki.to_code	1940-05-25	1				3150525
+dates.wareki.to_code	1985-11-07	1				3601107
+dates.wareki.to_code	1892-05-12	1				1250512
+dates.wareki.to_code	2060-01-01	1				5420101
+dates.wareki.to_code	1893-09-24	1				1260924
+dates.wareki.format_with_rule	1872-12-31	0	1			!RANGE
+dates.wareki.format_with_rule	1872-12-31	1	1			!RANGE
+dates.wareki.format_with_rule	1872-12-31	2	1			!RANGE
+dates.wareki.format_with_rule	1872-12-31	3	1			!RANGE
+dates.wareki.format_with_rule	1873-01-01	0	1			明治6年1月1日
+dates.wareki.format_with_rule	1873-01-01	1	1			明治6年1月1日
+dates.wareki.format_with_rule	1873-01-01	2	1			M6.1.1
+dates.wareki.format_with_rule	1873-01-01	3	1			M06.01.01
+dates.wareki.format_with_rule	1873-01-02	0	1			明治6年1月2日
+dates.wareki.format_with_rule	1873-01-02	1	1			明治6年1月2日
+dates.wareki.format_with_rule	1873-01-02	2	1			M6.1.2
+dates.wareki.format_with_rule	1873-01-02	3	1			M06.01.02
+dates.wareki.format_with_rule	1912-07-29	0	1			明治45年7月29日
+dates.wareki.format_with_rule	1912-07-29	1	1			明治45年7月29日
+dates.wareki.format_with_rule	1912-07-29	2	1			M45.7.29
+dates.wareki.format_with_rule	1912-07-29	3	1			M45.07.29
+dates.wareki.format_with_rule	1912-07-30	0	1			明治45年7月30日
+dates.wareki.format_with_rule	1912-07-30	1	1			明治45年7月30日
+dates.wareki.format_with_rule	1912-07-30	2	1			M45.7.30
+dates.wareki.format_with_rule	1912-07-30	3	1			M45.07.30
+dates.wareki.format_with_rule	1926-12-24	0	1			大正15年12月24日
+dates.wareki.format_with_rule	1926-12-24	1	1			大正15年12月24日
+dates.wareki.format_with_rule	1926-12-24	2	1			T15.12.24
+dates.wareki.format_with_rule	1926-12-24	3	1			T15.12.24
+dates.wareki.format_with_rule	1926-12-25	0	1			大正15年12月25日
+dates.wareki.format_with_rule	1926-12-25	1	1			大正15年12月25日
+dates.wareki.format_with_rule	1926-12-25	2	1			T15.12.25
+dates.wareki.format_with_rule	1926-12-25	3	1			T15.12.25
+dates.wareki.format_with_rule	1989-01-07	0	1			昭和64年1月7日
+dates.wareki.format_with_rule	1989-01-07	1	1			昭和64年1月7日
+dates.wareki.format_with_rule	1989-01-07	2	1			S64.1.7
+dates.wareki.format_with_rule	1989-01-07	3	1			S64.01.07
+dates.wareki.format_with_rule	1989-01-08	0	1			昭和64年1月8日
+dates.wareki.format_with_rule	1989-01-08	1	1			昭和64年1月8日
+dates.wareki.format_with_rule	1989-01-08	2	1			S64.1.8
+dates.wareki.format_with_rule	1989-01-08	3	1			S64.01.08
+dates.wareki.format_with_rule	2019-04-30	0	1			平成31年4月30日
+dates.wareki.format_with_rule	2019-04-30	1	1			平成31年4月30日
+dates.wareki.format_with_rule	2019-04-30	2	1			H31.4.30
+dates.wareki.format_with_rule	2019-04-30	3	1			H31.04.30
+dates.wareki.format_with_rule	2019-05-01	0	1			平成31年5月1日
+dates.wareki.format_with_rule	2019-05-01	1	1			平成31年5月1日
+dates.wareki.format_with_rule	2019-05-01	2	1			H31.5.1
+dates.wareki.format_with_rule	2019-05-01	3	1			H31.05.01
+dates.wareki.format_with_rule	2026-12-09	0	1			令和8年12月9日
+dates.wareki.format_with_rule	2026-12-09	1	1			令和8年12月9日
+dates.wareki.format_with_rule	2026-12-09	2	1			R8.12.9
+dates.wareki.format_with_rule	2026-12-09	3	1			R08.12.09
+dates.wareki.format_with_rule	2099-12-31	0	1			令和81年12月31日
+dates.wareki.format_with_rule	2099-12-31	1	1			令和81年12月31日
+dates.wareki.format_with_rule	2099-12-31	2	1			R81.12.31
+dates.wareki.format_with_rule	2099-12-31	3	1			R81.12.31
+dates.wareki.format_with_rule	2100-01-01	0	1			!RANGE
+dates.wareki.format_with_rule	2100-01-01	1	1			!RANGE
+dates.wareki.format_with_rule	2100-01-01	2	1			!RANGE
+dates.wareki.format_with_rule	2100-01-01	3	1			!RANGE
+dates.wareki.format_with_rule	0001-01-01	0	1			!RANGE
+dates.wareki.format_with_rule	0001-01-01	1	1			!RANGE
+dates.wareki.format_with_rule	0001-01-01	2	1			!RANGE
+dates.wareki.format_with_rule	0001-01-01	3	1			!RANGE
+dates.wareki.format_with_rule	9999-12-31	0	1			!RANGE
+dates.wareki.format_with_rule	9999-12-31	1	1			!RANGE
+dates.wareki.format_with_rule	9999-12-31	2	1			!RANGE
+dates.wareki.format_with_rule	9999-12-31	3	1			!RANGE
+dates.wareki.format_with_rule	1900-01-01	0	1			明治33年1月1日
+dates.wareki.format_with_rule	1900-01-01	1	1			明治33年1月1日
+dates.wareki.format_with_rule	1900-01-01	2	1			M33.1.1
+dates.wareki.format_with_rule	1900-01-01	3	1			M33.01.01
+dates.wareki.format_with_rule	1999-12-31	0	1			平成11年12月31日
+dates.wareki.format_with_rule	1999-12-31	1	1			平成11年12月31日
+dates.wareki.format_with_rule	1999-12-31	2	1			H11.12.31
+dates.wareki.format_with_rule	1999-12-31	3	1			H11.12.31
+dates.wareki.format_with_rule	2000-01-01	0	1			平成12年1月1日
+dates.wareki.format_with_rule	2000-01-01	1	1			平成12年1月1日
+dates.wareki.format_with_rule	2000-01-01	2	1			H12.1.1
+dates.wareki.format_with_rule	2000-01-01	3	1			H12.01.01
+dates.wareki.format_with_rule	2020-02-29	0	1			平成32年2月29日
+dates.wareki.format_with_rule	2020-02-29	1	1			平成32年2月29日
+dates.wareki.format_with_rule	2020-02-29	2	1			H32.2.29
+dates.wareki.format_with_rule	2020-02-29	3	1			H32.02.29
+dates.wareki.format_with_rule	1945-08-15	0	1			昭和20年8月15日
+dates.wareki.format_with_rule	1945-08-15	1	1			昭和20年8月15日
+dates.wareki.format_with_rule	1945-08-15	2	1			S20.8.15
+dates.wareki.format_with_rule	1945-08-15	3	1			S20.08.15
+dates.wareki.format_with_rule	1964-10-10	0	1			昭和39年10月10日
+dates.wareki.format_with_rule	1964-10-10	1	1			昭和39年10月10日
+dates.wareki.format_with_rule	1964-10-10	2	1			S39.10.10
+dates.wareki.format_with_rule	1964-10-10	3	1			S39.10.10
+dates.wareki.format_with_rule	2026-01-01	0	1			令和8年1月1日
+dates.wareki.format_with_rule	2026-01-01	1	1			令和8年1月1日
+dates.wareki.format_with_rule	2026-01-01	2	1			R8.1.1
+dates.wareki.format_with_rule	2026-01-01	3	1			R08.01.01
+dates.wareki.format_with_rule	1912-07-31	0	1			明治45年7月31日
+dates.wareki.format_with_rule	1912-07-31	1	1			明治45年7月31日
+dates.wareki.format_with_rule	1912-07-31	2	1			M45.7.31
+dates.wareki.format_with_rule	1912-07-31	3	1			M45.07.31
+dates.wareki.format_with_rule	1912-03-31	0	1			明治45年3月31日
+dates.wareki.format_with_rule	1912-03-31	1	1			明治45年3月31日
+dates.wareki.format_with_rule	1912-03-31	2	1			M45.3.31
+dates.wareki.format_with_rule	1912-03-31	3	1			M45.03.31
+dates.wareki.format_with_rule	1912-04-01	0	1			明治45年4月1日
+dates.wareki.format_with_rule	1912-04-01	1	1			明治45年4月1日
+dates.wareki.format_with_rule	1912-04-01	2	1			M45.4.1
+dates.wareki.format_with_rule	1912-04-01	3	1			M45.04.01
+dates.wareki.format_with_rule	1913-03-31	0	1			明治46年3月31日
+dates.wareki.format_with_rule	1913-03-31	1	1			明治46年3月31日
+dates.wareki.format_with_rule	1913-03-31	2	1			M46.3.31
+dates.wareki.format_with_rule	1913-03-31	3	1			M46.03.31
+dates.wareki.format_with_rule	1913-04-01	0	1			大正2年4月1日
+dates.wareki.format_with_rule	1913-04-01	1	1			大正2年4月1日
+dates.wareki.format_with_rule	1913-04-01	2	1			T2.4.1
+dates.wareki.format_with_rule	1913-04-01	3	1			T02.04.01
+dates.wareki.format_with_rule	1912-12-31	0	1			明治45年12月31日
+dates.wareki.format_with_rule	1912-12-31	1	1			明治45年12月31日
+dates.wareki.format_with_rule	1912-12-31	2	1			M45.12.31
+dates.wareki.format_with_rule	1912-12-31	3	1			M45.12.31
+dates.wareki.format_with_rule	1913-01-01	0	1			明治46年1月1日
+dates.wareki.format_with_rule	1913-01-01	1	1			明治46年1月1日
+dates.wareki.format_with_rule	1913-01-01	2	1			M46.1.1
+dates.wareki.format_with_rule	1913-01-01	3	1			M46.01.01
+dates.wareki.format_with_rule	1926-12-26	0	1			大正15年12月26日
+dates.wareki.format_with_rule	1926-12-26	1	1			大正15年12月26日
+dates.wareki.format_with_rule	1926-12-26	2	1			T15.12.26
+dates.wareki.format_with_rule	1926-12-26	3	1			T15.12.26
+dates.wareki.format_with_rule	1926-03-31	0	1			大正15年3月31日
+dates.wareki.format_with_rule	1926-03-31	1	1			大正15年3月31日
+dates.wareki.format_with_rule	1926-03-31	2	1			T15.3.31
+dates.wareki.format_with_rule	1926-03-31	3	1			T15.03.31
+dates.wareki.format_with_rule	1926-04-01	0	1			大正15年4月1日
+dates.wareki.format_with_rule	1926-04-01	1	1			大正15年4月1日
+dates.wareki.format_with_rule	1926-04-01	2	1			T15.4.1
+dates.wareki.format_with_rule	1926-04-01	3	1			T15.04.01
+dates.wareki.format_with_rule	1927-03-31	0	1			大正16年3月31日
+dates.wareki.format_with_rule	1927-03-31	1	1			大正16年3月31日
+dates.wareki.format_with_rule	1927-03-31	2	1			T16.3.31
+dates.wareki.format_with_rule	1927-03-31	3	1			T16.03.31
+dates.wareki.format_with_rule	1927-04-01	0	1			昭和2年4月1日
+dates.wareki.format_with_rule	1927-04-01	1	1			昭和2年4月1日
+dates.wareki.format_with_rule	1927-04-01	2	1			S2.4.1
+dates.wareki.format_with_rule	1927-04-01	3	1			S02.04.01
+dates.wareki.format_with_rule	1926-12-31	0	1			大正15年12月31日
+dates.wareki.format_with_rule	1926-12-31	1	1			大正15年12月31日
+dates.wareki.format_with_rule	1926-12-31	2	1			T15.12.31
+dates.wareki.format_with_rule	1926-12-31	3	1			T15.12.31
+dates.wareki.format_with_rule	1927-01-01	0	1			大正16年1月1日
+dates.wareki.format_with_rule	1927-01-01	1	1			大正16年1月1日
+dates.wareki.format_with_rule	1927-01-01	2	1			T16.1.1
+dates.wareki.format_with_rule	1927-01-01	3	1			T16.01.01
+dates.wareki.format_with_rule	1989-01-09	0	1			昭和64年1月9日
+dates.wareki.format_with_rule	1989-01-09	1	1			昭和64年1月9日
+dates.wareki.format_with_rule	1989-01-09	2	1			S64.1.9
+dates.wareki.format_with_rule	1989-01-09	3	1			S64.01.09
+dates.wareki.format_with_rule	1989-03-31	0	1			昭和64年3月31日
+dates.wareki.format_with_rule	1989-03-31	1	1			昭和64年3月31日
+dates.wareki.format_with_rule	1989-03-31	2	1			S64.3.31
+dates.wareki.format_with_rule	1989-03-31	3	1			S64.03.31
+dates.wareki.format_with_rule	1989-04-01	0	1			平成元年4月1日
+dates.wareki.format_with_rule	1989-04-01	1	1			平成1年4月1日
+dates.wareki.format_with_rule	1989-04-01	2	1			H1.4.1
+dates.wareki.format_with_rule	1989-04-01	3	1			H01.04.01
+dates.wareki.format_with_rule	1990-03-31	0	1			平成2年3月31日
+dates.wareki.format_with_rule	1990-03-31	1	1			平成2年3月31日
+dates.wareki.format_with_rule	1990-03-31	2	1			H2.3.31
+dates.wareki.format_with_rule	1990-03-31	3	1			H02.03.31
+dates.wareki.format_with_rule	1990-04-01	0	1			平成2年4月1日
+dates.wareki.format_with_rule	1990-04-01	1	1			平成2年4月1日
+dates.wareki.format_with_rule	1990-04-01	2	1			H2.4.1
+dates.wareki.format_with_rule	1990-04-01	3	1			H02.04.01
+dates.wareki.format_with_rule	1989-12-31	0	1			平成元年12月31日
+dates.wareki.format_with_rule	1989-12-31	1	1			平成1年12月31日
+dates.wareki.format_with_rule	1989-12-31	2	1			H1.12.31
+dates.wareki.format_with_rule	1989-12-31	3	1			H01.12.31
+dates.wareki.format_with_rule	1990-01-01	0	1			平成2年1月1日
+dates.wareki.format_with_rule	1990-01-01	1	1			平成2年1月1日
+dates.wareki.format_with_rule	1990-01-01	2	1			H2.1.1
+dates.wareki.format_with_rule	1990-01-01	3	1			H02.01.01
+dates.wareki.format_with_rule	2019-05-02	0	1			平成31年5月2日
+dates.wareki.format_with_rule	2019-05-02	1	1			平成31年5月2日
+dates.wareki.format_with_rule	2019-05-02	2	1			H31.5.2
+dates.wareki.format_with_rule	2019-05-02	3	1			H31.05.02
+dates.wareki.format_with_rule	2019-03-31	0	1			平成31年3月31日
+dates.wareki.format_with_rule	2019-03-31	1	1			平成31年3月31日
+dates.wareki.format_with_rule	2019-03-31	2	1			H31.3.31
+dates.wareki.format_with_rule	2019-03-31	3	1			H31.03.31
+dates.wareki.format_with_rule	2019-04-01	0	1			平成31年4月1日
+dates.wareki.format_with_rule	2019-04-01	1	1			平成31年4月1日
+dates.wareki.format_with_rule	2019-04-01	2	1			H31.4.1
+dates.wareki.format_with_rule	2019-04-01	3	1			H31.04.01
+dates.wareki.format_with_rule	2020-03-31	0	1			平成32年3月31日
+dates.wareki.format_with_rule	2020-03-31	1	1			平成32年3月31日
+dates.wareki.format_with_rule	2020-03-31	2	1			H32.3.31
+dates.wareki.format_with_rule	2020-03-31	3	1			H32.03.31
+dates.wareki.format_with_rule	2020-04-01	0	1			令和2年4月1日
+dates.wareki.format_with_rule	2020-04-01	1	1			令和2年4月1日
+dates.wareki.format_with_rule	2020-04-01	2	1			R2.4.1
+dates.wareki.format_with_rule	2020-04-01	3	1			R02.04.01
+dates.wareki.format_with_rule	2019-12-31	0	1			平成31年12月31日
+dates.wareki.format_with_rule	2019-12-31	1	1			平成31年12月31日
+dates.wareki.format_with_rule	2019-12-31	2	1			H31.12.31
+dates.wareki.format_with_rule	2019-12-31	3	1			H31.12.31
+dates.wareki.format_with_rule	2020-01-01	0	1			平成32年1月1日
+dates.wareki.format_with_rule	2020-01-01	1	1			平成32年1月1日
+dates.wareki.format_with_rule	2020-01-01	2	1			H32.1.1
+dates.wareki.format_with_rule	2020-01-01	3	1			H32.01.01
+dates.wareki.format_with_rule	1981-11-06	2	1			S56.11.6
+dates.wareki.format_with_rule	1984-06-28	1	1			昭和59年6月28日
+dates.wareki.format_with_rule	2058-07-26	2	1			R40.7.26
+dates.wareki.format_with_rule	2084-07-09	3	1			R66.07.09
+dates.wareki.format_with_rule	2040-08-12	2	1			R22.8.12
+dates.wareki.format_with_rule	2025-03-10	2	1			R7.3.10
+dates.wareki.format_with_rule	2054-01-26	0	1			令和36年1月26日
+dates.wareki.format_with_rule	2039-06-06	3	1			R21.06.06
+dates.wareki.format_with_rule	1898-02-17	0	1			明治31年2月17日
+dates.wareki.format_with_rule	2002-04-04	1	1			平成14年4月4日
+dates.wareki.format_with_rule	2004-06-13	2	1			H16.6.13
+dates.wareki.format_with_rule	2091-01-02	0	1			令和73年1月2日
+dates.wareki.format_with_rule	1917-11-05	0	1			大正6年11月5日
+dates.wareki.format_with_rule	2016-07-30	1	1			平成28年7月30日
+dates.wareki.format_with_rule	2024-03-24	0	1			令和6年3月24日
+dates.wareki.format_with_rule	1965-12-08	1	1			昭和40年12月8日
+dates.wareki.format_with_rule	1981-02-15	3	1			S56.02.15
+dates.wareki.format_with_rule	2094-03-14	2	1			R76.3.14
+dates.wareki.format_with_rule	1947-12-15	3	1			S22.12.15
+dates.wareki.format_with_rule	1899-08-07	1	1			明治32年8月7日
+dates.wareki.format_with_rule	2026-12-09	-1	0			!INVALID
+dates.wareki.format_with_rule	2100-01-01	-1	5			!RANGE
+dates.wareki.format_with_rule	2026-12-09	4	0			!INVALID
+dates.wareki.format_with_rule	2100-01-01	4	5			!RANGE
+dates.wareki.format_with_rule	2026-12-09	9	0			!INVALID
+dates.wareki.format_with_rule	2100-01-01	9	5			!RANGE
+dates.wareki.from_code	5040401	0				2022-04-01
+dates.wareki.from_code	5081209	0				2026-12-09
+dates.wareki.from_code	5010501	0				2019-05-01
+dates.wareki.from_code	5010430	0				!INVALID
+dates.wareki.from_code	4310430	0				2019-04-30
+dates.wareki.from_code	4310501	0				!INVALID
+dates.wareki.from_code	4010108	0				1989-01-08
+dates.wareki.from_code	4010107	0				!INVALID
+dates.wareki.from_code	3640107	0				1989-01-07
+dates.wareki.from_code	3640108	0				!INVALID
+dates.wareki.from_code	3011225	0				1926-12-25
+dates.wareki.from_code	3011224	0				!INVALID
+dates.wareki.from_code	2151224	0				1926-12-24
+dates.wareki.from_code	2151225	0				!INVALID
+dates.wareki.from_code	2010730	0				1912-07-30
+dates.wareki.from_code	2010729	0				!INVALID
+dates.wareki.from_code	1450729	0				1912-07-29
+dates.wareki.from_code	1450730	0				!INVALID
+dates.wareki.from_code	1060101	0				1873-01-01
+dates.wareki.from_code	1051231	0				!RANGE
+dates.wareki.from_code	1010101	0				!RANGE
+dates.wareki.from_code	1011231	0				!RANGE
+dates.wareki.from_code	5811231	0				2099-12-31
+dates.wareki.from_code	5820101	0				!RANGE
+dates.wareki.from_code	5990101	0				!RANGE
+dates.wareki.from_code	4320101	0				!INVALID
+dates.wareki.from_code	4990101	0				!INVALID
+dates.wareki.from_code	3650101	0				!INVALID
+dates.wareki.from_code	2160101	0				!INVALID
+dates.wareki.from_code	1460101	0				!INVALID
+dates.wareki.from_code	5040229	0				!INVALID
+dates.wareki.from_code	5060229	0				2024-02-29
+dates.wareki.from_code	4120229	0				2000-02-29
+dates.wareki.from_code	3590229	0				1984-02-29
+dates.wareki.from_code	4110229	0				!INVALID
+dates.wareki.from_code	5040230	0				!INVALID
+dates.wareki.from_code	5040431	0				!INVALID
+dates.wareki.from_code	5041301	0				!INVALID
+dates.wareki.from_code	5040001	0				!INVALID
+dates.wareki.from_code	5040100	0				!INVALID
+dates.wareki.from_code	5000401	0				!INVALID
+dates.wareki.from_code	0040401	0				!INVALID
+dates.wareki.from_code	6040401	0				!INVALID
+dates.wareki.from_code	9990101	0				!INVALID
+dates.wareki.from_code	0000000	0				!INVALID
+dates.wareki.from_code	5049999	0				!INVALID
+dates.wareki.from_code	5041232	0				!INVALID
+dates.wareki.from_code	1450101	0				1912-01-01
+dates.wareki.from_code	3200815	0				1945-08-15
+dates.wareki.from_code	3391010	0				1964-10-10
+dates.wareki.from_code	4320115	0				!INVALID
+dates.wareki.from_code	4320331	0				!INVALID
+dates.wareki.from_code	4320401	0				!INVALID
+dates.wareki.from_code	5020331	0				2020-03-31
+dates.wareki.from_code	5020401	0				2020-04-01
+dates.wareki.from_code	5011231	0				2019-12-31
+dates.wareki.from_code	3640201	0				!INVALID
+dates.wareki.from_code	3640331	0				!INVALID
+dates.wareki.from_code	4010331	0				1989-03-31
+dates.wareki.from_code	4010401	0				1989-04-01
+dates.wareki.from_code	2151230	0				!INVALID
+dates.wareki.from_code	3011230	0				1926-12-30
+dates.wareki.from_code	3020331	0				1927-03-31
+dates.wareki.from_code	3020401	0				1927-04-01
+dates.wareki.from_code	1450801	0				!INVALID
+dates.wareki.from_code	1460331	0				!INVALID
+dates.wareki.from_code	2010801	0				1912-08-01
+dates.wareki.from_code	2020401	0				1913-04-01
+dates.wareki.from_code	4330101	0				!INVALID
+dates.wareki.from_code	3511226	0				1976-12-26
+dates.wareki.from_code	5400908	0				2058-09-08
+dates.wareki.from_code	5251204	0				2043-12-04
+dates.wareki.from_code	3360422	0				1961-04-22
+dates.wareki.from_code	3141014	0				1939-10-14
+dates.wareki.from_code	3590217	0				1984-02-17
+dates.wareki.from_code	5200118	0				2038-01-18
+dates.wareki.from_code	3231109	0				1948-11-09
+dates.wareki.from_code	5140326	0				2032-03-26
+dates.wareki.from_code	5210710	0				2039-07-10
+dates.wareki.from_code	3550726	0				1980-07-26
+dates.wareki.from_code	1191214	0				1886-12-14
+dates.wareki.from_code	5061119	0				2024-11-19
+dates.wareki.from_code	5240624	0				2042-06-24
+dates.wareki.from_code	5640804	0				2082-08-04
+dates.wareki.from_code	5050105	0				2023-01-05
+dates.wareki.from_code	4291002	0				2017-10-02
+dates.wareki.from_code	5401001	0				2058-10-01
+dates.wareki.from_code	1100924	0				1877-09-24
+dates.wareki.from_code	4061230	0				1994-12-30
+dates.wareki.from_code	1171130	0				1884-11-30
+dates.wareki.from_code	1411105	0				1908-11-05
+dates.wareki.from_code	5270925	0				2045-09-25
+dates.wareki.from_code	5311122	0				2049-11-22
+dates.wareki.from_code	1120906	0				1879-09-06
+dates.wareki.from_code	5040401	1				2022-04-01
+dates.wareki.from_code	5081209	1				2026-12-09
+dates.wareki.from_code	5010501	1				!INVALID
+dates.wareki.from_code	5010430	1				!INVALID
+dates.wareki.from_code	4310430	1				2019-04-30
+dates.wareki.from_code	4310501	1				2019-05-01
+dates.wareki.from_code	4010108	1				!INVALID
+dates.wareki.from_code	4010107	1				!INVALID
+dates.wareki.from_code	3640107	1				1989-01-07
+dates.wareki.from_code	3640108	1				1989-01-08
+dates.wareki.from_code	3011225	1				!INVALID
+dates.wareki.from_code	3011224	1				!INVALID
+dates.wareki.from_code	2151224	1				1926-12-24
+dates.wareki.from_code	2151225	1				1926-12-25
+dates.wareki.from_code	2010730	1				!INVALID
+dates.wareki.from_code	2010729	1				!INVALID
+dates.wareki.from_code	1450729	1				1912-07-29
+dates.wareki.from_code	1450730	1				1912-07-30
+dates.wareki.from_code	1060101	1				1873-01-01
+dates.wareki.from_code	1051231	1				!RANGE
+dates.wareki.from_code	1010101	1				!RANGE
+dates.wareki.from_code	1011231	1				!RANGE
+dates.wareki.from_code	5811231	1				2099-12-31
+dates.wareki.from_code	5820101	1				!RANGE
+dates.wareki.from_code	5990101	1				!RANGE
+dates.wareki.from_code	4320101	1				2020-01-01
+dates.wareki.from_code	4990101	1				!INVALID
+dates.wareki.from_code	3650101	1				!INVALID
+dates.wareki.from_code	2160101	1				1927-01-01
+dates.wareki.from_code	1460101	1				1913-01-01
+dates.wareki.from_code	5040229	1				!INVALID
+dates.wareki.from_code	5060229	1				2024-02-29
+dates.wareki.from_code	4120229	1				2000-02-29
+dates.wareki.from_code	3590229	1				1984-02-29
+dates.wareki.from_code	4110229	1				!INVALID
+dates.wareki.from_code	5040230	1				!INVALID
+dates.wareki.from_code	5040431	1				!INVALID
+dates.wareki.from_code	5041301	1				!INVALID
+dates.wareki.from_code	5040001	1				!INVALID
+dates.wareki.from_code	5040100	1				!INVALID
+dates.wareki.from_code	5000401	1				!INVALID
+dates.wareki.from_code	0040401	1				!INVALID
+dates.wareki.from_code	6040401	1				!INVALID
+dates.wareki.from_code	9990101	1				!INVALID
+dates.wareki.from_code	0000000	1				!INVALID
+dates.wareki.from_code	5049999	1				!INVALID
+dates.wareki.from_code	5041232	1				!INVALID
+dates.wareki.from_code	1450101	1				1912-01-01
+dates.wareki.from_code	3200815	1				1945-08-15
+dates.wareki.from_code	3391010	1				1964-10-10
+dates.wareki.from_code	4320115	1				2020-01-15
+dates.wareki.from_code	4320331	1				2020-03-31
+dates.wareki.from_code	4320401	1				!INVALID
+dates.wareki.from_code	5020331	1				!INVALID
+dates.wareki.from_code	5020401	1				2020-04-01
+dates.wareki.from_code	5011231	1				!INVALID
+dates.wareki.from_code	3640201	1				1989-02-01
+dates.wareki.from_code	3640331	1				1989-03-31
+dates.wareki.from_code	4010331	1				!INVALID
+dates.wareki.from_code	4010401	1				1989-04-01
+dates.wareki.from_code	2151230	1				1926-12-30
+dates.wareki.from_code	3011230	1				!INVALID
+dates.wareki.from_code	3020331	1				!INVALID
+dates.wareki.from_code	3020401	1				1927-04-01
+dates.wareki.from_code	1450801	1				1912-08-01
+dates.wareki.from_code	1460331	1				1913-03-31
+dates.wareki.from_code	2010801	1				!INVALID
+dates.wareki.from_code	2020401	1				1913-04-01
+dates.wareki.from_code	4330101	1				!INVALID
+dates.wareki.from_code	3490611	1				1974-06-11
+dates.wareki.from_code	5731210	1				2091-12-10
+dates.wareki.from_code	5560930	1				2074-09-30
+dates.wareki.from_code	3080726	1				1933-07-26
+dates.wareki.from_code	3210514	1				1946-05-14
+dates.wareki.from_code	5460210	1				2064-02-10
+dates.wareki.from_code	3420619	1				1967-06-19
+dates.wareki.from_code	5230906	1				2041-09-06
+dates.wareki.from_code	1130418	1				1880-04-18
+dates.wareki.from_code	1080225	1				1875-02-25
+dates.wareki.from_code	4251001	1				2013-10-01
+dates.wareki.from_code	3340810	1				1959-08-10
+dates.wareki.from_code	3190926	1				1944-09-26
+dates.wareki.from_code	4050513	1				1993-05-13
+dates.wareki.from_code	1070808	1				1874-08-08
+dates.wareki.from_code	4090711	1				1997-07-11
+dates.wareki.from_code	5290518	1				2047-05-18
+dates.wareki.from_code	4181007	1				2006-10-07
+dates.wareki.from_code	1070423	1				1874-04-23
+dates.wareki.from_code	2040902	1				1915-09-02
+dates.wareki.from_code	5720314	1				2090-03-14
+dates.wareki.from_code	1151119	1				1882-11-19
+dates.wareki.from_code	2140103	1				1925-01-03
+dates.wareki.from_code	5081203	1				2026-12-03
+dates.wareki.from_code	3290920	1				1954-09-20
+dates.wareki.from_code		0				!PARSE
+dates.wareki.from_code	504040	0				!PARSE
+dates.wareki.from_code	50404010	0				!PARSE
+dates.wareki.from_code	5040401 	0				!PARSE
+dates.wareki.from_code	 5040401	0				!PARSE
+dates.wareki.from_code	5-04-04	0				!PARSE
+dates.wareki.from_code	R040401	0				!PARSE
+dates.wareki.from_code	５040401	0				!PARSE
+dates.wareki.from_code	504040１	0				!PARSE
+dates.wareki.from_code	5,04,04	0				!PARSE
+dates.wareki.from_code	50404.1	0				!PARSE
+dates.wareki.from_code	+040401	0				!PARSE
+dates.wareki.from_code	-040401	0				!PARSE
+dates.wareki.from_code	令和040401	0				!PARSE
 dates.calc.eto_of_year	4					甲子
 dates.calc.eto_of_year	1984					甲子
 dates.calc.eto_of_year	1924					甲子
@@ -392,6 +1686,10 @@ dates.wareki.era_of	2026-02-30					!INVALID
 dates.wareki.era_of	2026-04-31					!INVALID
 dates.wareki.era_year	2026-02-30					!INVALID
 dates.wareki.era_year	2026-04-31					!INVALID
+dates.wareki.format_with_rule	2026-02-30	1	1			!INVALID
+dates.wareki.format_with_rule	2026-04-31	1	1			!INVALID
+dates.wareki.to_code	2026-02-30	1				!INVALID
+dates.wareki.to_code	2026-04-31	1				!INVALID
 dates.wareki.to_seireki	{	1				!INVALID
 dates.wareki.to_seireki	[	1				!INVALID
 dates.wareki.to_seireki	~	1				!INVALID

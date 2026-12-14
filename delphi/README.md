@@ -17,7 +17,7 @@
 | 医療 | `HikariKit.Medical` | `TCopayment`・`THighCostMedical`・`TMedicalCodes` |
 | 金融 | `HikariKit.Finance` | `TDepositTax`・`TDailyInterest`・`TLoan` |
 | 名寄せ | `HikariKit.Nayose` | `TNayose`（表は `HikariKit.Nayose.Tables`。生成物） |
-| 日付の計算 | `HikariKit.DatesCalc` | `TDateCalc`（曜日・足し引き・差・週・年度・期間・元号・干支・学年。47 関数） |
+| 日付の計算 | `HikariKit.DatesCalc` | `TDateCalc`（曜日・足し引き・差・週・年度・期間・元号・元号の番号つきの和暦・干支・学年。51 関数） |
 | 日付の読み書き | `HikariKit.DatesText` | `TDateText`（いろいろな書き方の日付を読む・Excel の書式で書く。5 関数） |
 | 会社のカレンダー | `HikariKit.DatesCalendar` | `TCompanyCalendar`・`THolidayList`（文字で書いた定義・営業日・営業時間・祝日の一覧。18 関数） |
 | 旧暦・六曜 | `HikariKit.Koyomi` | `TKoyomi`（旧暦・六曜・二十四節気・雑節。6 関数。表は `HikariKit.Koyomi.Tables`。生成物） |
@@ -258,6 +258,8 @@ begin
   Writeln(TDateText.FormatDate(D, 'ggge年m月d日(aaa)'));                   // 令和8年1月5日(月)
   D := TCompanyCalendar.AddBusinessDays(UniDate(2026, 12, 25), 3, 'base=std;weekly=wed');
   if TCompanyCalendar.ClosedReason(UniDate(2026, 12, 12), 'base=std', Reason) then Writeln(Reason);   // 土曜
+  Writeln(TDateCalc.ToCode(UniDate(2022, 4, 1), TDateCalc.ERA_RULE_LAW));         // 5040401（令和 4 年 4 月 1 日）
+  Writeln(TDateCalc.FormatWithRule(UniDate(2020, 1, 15), 0, TDateCalc.ERA_RULE_FISCAL));   // 平成32年1月15日（年度で切り替え）
   Writeln(TKoyomi.Rokuyo(UniDate(2026, 12, 10)));                         // 赤口
   if TKoyomi.SolarTerm(UniDate(2026, 2, 4), Term) then Writeln(Term);     // 立春
 end;

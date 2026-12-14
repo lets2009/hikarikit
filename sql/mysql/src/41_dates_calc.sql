@@ -932,6 +932,181 @@ BEGIN
   RETURN v_gy;
 END$$
 
+-- ---- 元号の番号つきの和暦（1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え）----
+
+-- 半角数字 p_w けたの文字を確かめ、元号の番号 * 100 + 年 を返す。けた・文字の誤りは PARSE、番号が 1〜5 の外・年が 00 は INVALID
+DROP FUNCTION IF EXISTS _dx_code_split$$
+CREATE FUNCTION _dx_code_split(p_text TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_w INT) RETURNS INT
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_g INT;
+  DECLARE v_yy INT;
+  IF CHAR_LENGTH(p_text) <> p_w OR p_text REGEXP '[^0-9]' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 半角数字で決まったけた数で書いてください';
+  END IF;
+  SET v_g = CAST(SUBSTRING(p_text, 1, 1) AS UNSIGNED);
+  SET v_yy = CAST(SUBSTRING(p_text, 2, 2) AS UNSIGNED);
+  IF v_g < 1 OR v_g > 5 OR v_yy < 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 元号の番号（1〜5）か年が不正です';
+  END IF;
+  RETURN v_g * 100 + v_yy;
+END$$
+
+DROP FUNCTION IF EXISTS _dx_need_era_rule$$
+CREATE FUNCTION _dx_need_era_rule(p_rule INT) RETURNS INT
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  IF p_rule NOT IN (0, 1) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: rule は 0（法律どおり）か 1（年度で切り替え）です';
+  END IF;
+  RETURN 0;
+END$$
+
+-- 元号の初日（1=明治 … 5=令和）
+DROP FUNCTION IF EXISTS _dx_era_start$$
+CREATE FUNCTION _dx_era_start(p_e INT) RETURNS DATE
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  RETURN CAST(ELT(p_e, '1868-01-25', '1912-07-30', '1926-12-25', '1989-01-08', '2019-05-01') AS DATE);
+END$$
+
+-- 改元の日 p_d 以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）
+DROP FUNCTION IF EXISTS _dx_fiscal_first_year$$
+CREATE FUNCTION _dx_fiscal_first_year(p_d DATE) RETURNS INT
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  RETURN CASE WHEN MONTH(p_d) * 100 + DAY(p_d) <= 401 THEN YEAR(p_d) ELSE YEAR(p_d) + 1 END;
+END$$
+
+-- 元号 p_g（1〜5）の年 p_yy がルールで何年か。その元号に無い年は INVALID、1873〜2099 年の外は RANGE
+DROP FUNCTION IF EXISTS _dx_code_year$$
+CREATE FUNCTION _dx_code_year(p_g INT, p_yy INT, p_rule INT) RETURNS INT
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_first INT;
+  DECLARE v_last INT;
+  DECLARE v_gy INT;
+  IF p_rule = 0 THEN
+    SET v_first = YEAR(_dx_era_start(p_g));
+    SET v_last = IF(p_g < 5, YEAR(DATE_SUB(_dx_era_start(p_g + 1), INTERVAL 1 DAY)), NULL);
+  ELSE
+    SET v_first = _dx_fiscal_first_year(_dx_era_start(p_g));
+    SET v_last = IF(p_g < 5, _dx_fiscal_first_year(_dx_era_start(p_g + 1)), NULL);
+  END IF;
+  SET v_gy = YEAR(_dx_era_start(p_g)) + p_yy - 1;
+  IF v_gy < v_first OR (v_last IS NOT NULL AND v_gy > v_last) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その元号にない年です';
+  END IF;
+  IF v_gy < 1873 OR v_gy > 2099 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 和暦は 1873〜2099 年だけです';
+  END IF;
+  RETURN v_gy;
+END$$
+
+-- 日付 p_d の元号の番号（1〜5）。rule が 1 なら年度の初日の元号。1873-01-01〜2099-12-31 の外は RANGE
+DROP FUNCTION IF EXISTS _dx_era_idx_rule$$
+CREATE FUNCTION _dx_era_idx_rule(p_d DATE, p_rule INT) RETURNS INT
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_k DATE;
+  DECLARE v_i INT;
+  SET v_i = _dx_era_idx(p_d);
+  SET v_k = p_d;
+  IF p_rule = 1 THEN
+    SET v_k = CAST(CONCAT(IF(MONTH(p_d) >= 4, YEAR(p_d), YEAR(p_d) - 1), '-04-01') AS DATE);
+  END IF;
+  SET v_i = 5;
+  WHILE v_i > 1 DO
+    IF v_k >= _dx_era_start(v_i) THEN RETURN v_i; END IF;
+    SET v_i = v_i - 1;
+  END WHILE;
+  RETURN 1;
+END$$
+
+-- 元号の番号つきの年 GYY（"504" = 令和 4 年）から西暦の年
+DROP FUNCTION IF EXISTS dates_wareki_year_from_code$$
+CREATE FUNCTION dates_wareki_year_from_code(p_text TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_rule INT) RETURNS INT
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_gy INT;
+  IF p_text IS NULL OR p_rule IS NULL THEN RETURN NULL; END IF;
+  SET v_gy = _dx_code_split(p_text, 3);
+  DO _dx_need_era_rule(p_rule);
+  RETURN _dx_code_year(v_gy DIV 100, v_gy MOD 100, p_rule);
+END$$
+
+-- 元号の番号つきの日付 GYYMMDD（"5040401" = 令和 4 年 4 月 1 日）を日付にする
+DROP FUNCTION IF EXISTS dates_wareki_from_code$$
+CREATE FUNCTION dates_wareki_from_code(p_text TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_rule INT) RETURNS DATE
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_gy INT;
+  DECLARE v_g INT;
+  DECLARE v_y INT;
+  DECLARE v_m INT;
+  DECLARE v_d INT;
+  DECLARE v_date DATE;
+  IF p_text IS NULL OR p_rule IS NULL THEN RETURN NULL; END IF;
+  SET v_gy = _dx_code_split(p_text, 7);
+  DO _dx_need_era_rule(p_rule);
+  SET v_g = v_gy DIV 100;
+  SET v_y = _dx_code_year(v_g, v_gy MOD 100, p_rule);
+  SET v_m = CAST(SUBSTRING(p_text, 4, 2) AS UNSIGNED);
+  SET v_d = CAST(SUBSTRING(p_text, 6, 2) AS UNSIGNED);
+  IF v_m < 1 OR v_m > 12 OR v_d < 1 OR v_d > _dx_dim(v_y, v_m) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 存在しない日です';
+  END IF;
+  SET v_date = CAST(CONCAT(v_y, '-', v_m, '-', v_d) AS DATE);
+  IF _dx_era_idx_rule(v_date, p_rule) <> v_g THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その元号の期間にない日です';
+  END IF;
+  RETURN v_date;
+END$$
+
+-- 日付を元号の番号つきの 7 けた GYYMMDD にする。1873-01-01〜2099-12-31 の外は RANGE（rule より先）
+DROP FUNCTION IF EXISTS dates_wareki_to_code$$
+CREATE FUNCTION dates_wareki_to_code(p_date DATE, p_rule INT) RETURNS VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_g INT;
+  IF p_date IS NULL OR p_rule IS NULL THEN RETURN NULL; END IF;
+  SET v_g = _dx_era_idx(p_date);
+  DO _dx_need_era_rule(p_rule);
+  SET v_g = _dx_era_idx_rule(p_date, p_rule);
+  RETURN CONCAT(v_g, LPAD(YEAR(p_date) - YEAR(_dx_era_start(v_g)) + 1, 2, '0'), LPAD(MONTH(p_date), 2, '0'), LPAD(DAY(p_date), 2, '0'));
+END$$
+
+-- 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates_wareki_format と同じ（0〜3）。範囲外は INVALID
+DROP FUNCTION IF EXISTS dates_wareki_format_with_rule$$
+CREATE FUNCTION dates_wareki_format_with_rule(p_date DATE, p_style INT, p_rule INT) RETURNS VARCHAR(40) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_g INT;
+  DECLARE v_ey INT;
+  DECLARE v_nm VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
+  DECLARE v_lt VARCHAR(2) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
+  IF p_date IS NULL OR p_style IS NULL OR p_rule IS NULL THEN RETURN NULL; END IF;
+  SET v_g = _dx_era_idx(p_date);
+  IF p_style < 0 OR p_style > 3 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: style は 0〜3 です';
+  END IF;
+  DO _dx_need_era_rule(p_rule);
+  SET v_g = _dx_era_idx_rule(p_date, p_rule);
+  SET v_ey = YEAR(p_date) - YEAR(_dx_era_start(v_g)) + 1;
+  SET v_nm = ELT(v_g, '明治', '大正', '昭和', '平成', '令和');
+  SET v_lt = SUBSTRING('MTSHR', v_g, 1);
+  IF p_style = 0 THEN
+    RETURN CONCAT(v_nm, IF(v_ey = 1, '元', v_ey), '年', MONTH(p_date), '月', DAY(p_date), '日');
+  END IF;
+  IF p_style = 1 THEN
+    RETURN CONCAT(v_nm, v_ey, '年', MONTH(p_date), '月', DAY(p_date), '日');
+  END IF;
+  IF p_style = 2 THEN
+    RETURN CONCAT(v_lt, v_ey, '.', MONTH(p_date), '.', DAY(p_date));
+  END IF;
+  RETURN CONCAT(v_lt, LPAD(v_ey, 2, '0'), '.', LPAD(MONTH(p_date), 2, '0'), '.', LPAD(DAY(p_date), 2, '0'));
+END$$
+
 -- 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）
 DROP FUNCTION IF EXISTS dates_calc_eto_of_year$$
 CREATE FUNCTION dates_calc_eto_of_year(p_year INT) RETURNS VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin

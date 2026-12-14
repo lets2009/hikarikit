@@ -69,6 +69,10 @@ Namespace MileageTechno.HikariKit.DatesCalc.Tests
             f("dates.wareki.era_year") = Function(r) DateCalc.EraYear(Vectors.D(r(0)))
             f("dates.wareki.eras") = Function(r) DateCalc.Eras()
             f("dates.wareki.to_seireki") = Function(r) DateCalc.ToSeireki(r(0), Vectors.I(r(1)))
+            f("dates.wareki.year_from_code") = Function(r) DateCalc.YearFromCode(r(0), Vectors.I(r(1)))
+            f("dates.wareki.from_code") = Function(r) DateCalc.FromCode(r(0), Vectors.I(r(1)))
+            f("dates.wareki.to_code") = Function(r) DateCalc.ToCode(Vectors.D(r(0)), Vectors.I(r(1)))
+            f("dates.wareki.format_with_rule") = Function(r) DateCalc.FormatWithRule(Vectors.D(r(0)), Vectors.I(r(1)), Vectors.I(r(2)))
             f("dates.calc.eto_of_year") = Function(r) DateCalc.EtoOfYear(Vectors.I(r(0)))
             f("dates.calc.eto_of_day") = Function(r) DateCalc.EtoOfDay(Vectors.D(r(0)))
             f("dates.ages.school_grade") = Function(r) DateCalc.SchoolGrade(Vectors.D(r(0)), Vectors.D(r(1)))
@@ -78,7 +82,7 @@ Namespace MileageTechno.HikariKit.DatesCalc.Tests
         <Fact>
         Public Sub 全関数の正解表()
             Dim fns As SortedDictionary(Of String, Func(Of String(), Object)) = BuildFns()
-            Assert.Equal(47, fns.Count)
+            Assert.Equal(51, fns.Count)
             Dim n As Integer = Vectors.Check(Tables, fns)
             Assert.True(n > 3000, "照合した行数: " & n)
         End Sub

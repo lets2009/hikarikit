@@ -274,6 +274,26 @@ begin
   Result := RvInt(TDateCalc.SchoolGrade(UD(A, 0), UD(A, 1)));
 end;
 
+function F47(const A: TRunArgs): TRunValue;
+begin
+  Result := RvInt(TDateCalc.YearFromCode(ArgStr(A, 0), ArgLong(A, 1)));
+end;
+
+function F48(const A: TRunArgs): TRunValue;
+begin
+  Result := RvUDate(TDateCalc.FromCode(ArgStr(A, 0), ArgLong(A, 1)));
+end;
+
+function F49(const A: TRunArgs): TRunValue;
+begin
+  Result := RvStr(TDateCalc.ToCode(UD(A, 0), ArgLong(A, 1)));
+end;
+
+function F50(const A: TRunArgs): TRunValue;
+begin
+  Result := RvStr(TDateCalc.FormatWithRule(UD(A, 0), ArgLong(A, 1), ArgLong(A, 2)));
+end;
+
 initialization
   RegisterFn('dates.calc.weekday', 'date enum', 'int', F0);
   RegisterFn('dates.calc.weekday_name', 'date enum', 'string', F1);
@@ -322,5 +342,9 @@ initialization
   RegisterFn('dates.calc.eto_of_year', 'int', 'string', F44);
   RegisterFn('dates.calc.eto_of_day', 'date', 'string', F45);
   RegisterFn('dates.ages.school_grade', 'date date', 'int', F46);
+  RegisterFn('dates.wareki.year_from_code', 'string enum', 'int', F47);
+  RegisterFn('dates.wareki.from_code', 'string enum', 'date', F48);
+  RegisterFn('dates.wareki.to_code', 'date enum', 'string', F49);
+  RegisterFn('dates.wareki.format_with_rule', 'date enum enum', 'string', F50);
 
 end.

@@ -112,6 +112,85 @@ final class DateCalc
         return null;
     }
 
+    // 元号の番号（1 明治〜5 令和）は Core::eras() の並び順 + 1。
+
+    /** 半角数字 width けたを確かめ、[元号の番号, 年] を返す */
+    private static function splitCode(string $text, int $width): array
+    {
+        if (strlen($text) !== $width || !Core::isDig($text)) {
+            throw Core::parseError('半角数字 ' . $width . ' けたで書いてください');
+        }
+        $g = (int) $text[0];
+        $yy = (int) substr($text, 1, 2);
+        if ($g < 1 || $g > 5 || $yy < 1) {
+            throw Core::invalid('元号の番号（1〜5）か年が不正です');
+        }
+        return [$g, $yy];
+    }
+
+    private static function needRule(int $rule): int
+    {
+        if ($rule !== 0 && $rule !== 1) {
+            throw Core::invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+        }
+        return $rule;
+    }
+
+    /** 改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年） */
+    private static function fiscalFirstYear(int $start): int
+    {
+        list($y, $m, $d) = Core::fromOrd($start);
+        return ($m * 100 + $d) <= 401 ? $y : $y + 1;
+    }
+
+    /** 元号 g の、ルールでの [最初の年, 最後の年（無ければ null）] */
+    private static function eraYears(int $g, int $rule): array
+    {
+        $eras = Core::eras();
+        $e = $eras[$g - 1];
+        if ($rule === 0) {
+            return [Core::fromOrd($e[3])[0], $e[4] === null ? null : Core::fromOrd($e[4])[0]];
+        }
+        return [self::fiscalFirstYear($e[3]), $g === count($eras) ? null : self::fiscalFirstYear($eras[$g][3])];
+    }
+
+    private static function codeYear(int $g, int $yy, int $rule): int
+    {
+        list($first, $last) = self::eraYears($g, $rule);
+        $gy = Core::fromOrd(Core::eras()[$g - 1][3])[0] + $yy - 1;
+        if ($gy < $first || ($last !== null && $gy > $last)) {
+            throw Core::invalid('その元号にない年です');
+        }
+        if ($gy < Core::WAREKI_MIN_YEAR || $gy > Core::WAREKI_MAX_YEAR) {
+            throw Core::rangeError('和暦は 1873〜2099 年だけです');
+        }
+        return $gy;
+    }
+
+    /** 通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE */
+    private static function eraIndex(int $n, int $rule): int
+    {
+        Core::eraOfOrd($n);                                   // 範囲の確かめ
+        if ($rule === 1) {
+            list($y, $m) = Core::fromOrd($n);
+            $n = Core::toOrd($m >= 4 ? $y : $y - 1, 4, 1);    // 年度の初日
+        }
+        $g = 1;
+        foreach (Core::eras() as $k => $e) {
+            if ($n >= $e[3]) {
+                $g = $k + 1;
+            }
+        }
+        return $g;
+    }
+
+    /** [元号の番号, 元号の年] */
+    private static function eraIndexYear(int $n, int $rule): array
+    {
+        $g = self::eraIndex($n, $rule);
+        return [$g, Core::fromOrd($n)[0] - Core::fromOrd(Core::eras()[$g - 1][3])[0] + 1];
+    }
+
     // ---------------------------------------------------------------- 曜日
     /** 曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土。 */
     public static function weekday(DateTimeInterface $date, int $style = 0): int
@@ -540,6 +619,83 @@ final class DateCalc
             throw Core::rangeError('和暦は 1873〜2099 年だけです');
         }
         return $gy;
+    }
+
+    /** 元号の切り替わりのルール: 法律どおり（改元の日に切り替える） */
+    const ERA_RULE_LAW = 0;
+    /** 元号の切り替わりのルール: 年度（4 月 1 日始まり）で切り替える。年度の初日の元号を使い、年の数え方はふつうの年のまま */
+    const ERA_RULE_FISCAL = 1;
+
+    /**
+     * 元号の番号つきの年 `GYY`（例 `"504"` = 令和 4 年）から西暦の年。元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。
+     * rule は 0 法律どおり・1 年度で切り替え（1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、
+     * 番号が 1〜5 の外・年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+     */
+    public static function yearFromCode(string $text, int $rule = 0): int
+    {
+        list($g, $yy) = self::splitCode($text, 3);
+        return self::codeYear($g, $yy, self::needRule($rule));
+    }
+
+    /**
+     * 元号の番号つきの日付 `GYYMMDD`（例 `"5040401"` = 令和 4 年 4 月 1 日）を日付にする。年までは yearFromCode と同じ決まり。
+     * 存在しない日や、そのルールでその元号にならない日（rule 0 の `"4310501"` など）は INVALID。
+     */
+    public static function fromCode(string $text, int $rule = 0): DateTimeImmutable
+    {
+        list($g, $yy) = self::splitCode($text, 7);
+        $r = self::needRule($rule);
+        $gy = self::codeYear($g, $yy, $r);
+        $m = (int) substr($text, 3, 2);
+        $d = (int) substr($text, 5, 2);
+        if ($m < 1 || $m > 12 || $d < 1 || $d > Core::dim($gy, $m)) {
+            throw Core::invalid('存在しない日です');
+        }
+        $n = Core::toOrd($gy, $m, $d);
+        if (self::eraIndex($n, $r) !== $g) {
+            throw Core::invalid('その元号の期間にない日です');
+        }
+        return Core::dateOf($n);
+    }
+
+    /** 日付を元号の番号つきの 7 けた `GYYMMDD` にする（例 2022-04-01 → `"5040401"`）。1873-01-01〜2099-12-31 の外は RANGE。 */
+    public static function toCode(DateTimeInterface $date, int $rule = 0): string
+    {
+        $n = Core::ordOf($date);
+        Core::eraOfOrd($n);                                   // 1873〜2099 年の外は RANGE（rule より先）
+        $r = self::needRule($rule);
+        list($g, $yy) = self::eraIndexYear($n, $r);
+        list(, $m, $d) = Core::fromOrd($n);
+        return sprintf('%d%02d%02d%02d', $g, $yy, $m, $d);
+    }
+
+    /**
+     * 元号の切り替わりのルールを選んで和暦の文字列にする。style は Wareki::format と同じ
+     * （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は Wareki::format と同じ答え。
+     * 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。
+     * 1873-01-01〜2099-12-31 の外は RANGE、style・rule の範囲外は INVALID。
+     */
+    public static function formatWithRule(DateTimeInterface $date, int $style, int $rule): string
+    {
+        $n = Core::ordOf($date);
+        Core::eraOfOrd($n);                                   // 1873〜2099 年の外は RANGE（style・rule より先）
+        if ($style < 0 || $style > 3) {
+            throw Core::invalid('style は 0〜3 です');
+        }
+        $r = self::needRule($rule);
+        list($g, $ey) = self::eraIndexYear($n, $r);
+        list(, $m, $d) = Core::fromOrd($n);
+        $e = Core::eras()[$g - 1];
+        if ($style === 0) {
+            return sprintf('%s%s年%d月%d日', $e[0], $ey === 1 ? '元' : (string) $ey, $m, $d);
+        }
+        if ($style === 1) {
+            return sprintf('%s%d年%d月%d日', $e[0], $ey, $m, $d);
+        }
+        if ($style === 2) {
+            return sprintf('%s%d.%d.%d', $e[1], $ey, $m, $d);
+        }
+        return sprintf('%s%02d.%02d.%02d', $e[1], $ey, $m, $d);
     }
 
     /** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */

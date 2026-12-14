@@ -87,7 +87,7 @@ select * from hikarikit.money_tax_invoice(array[row(10, 1000), row(8, 500)]::hik
 | `dates_ages_age` | `(birth date, on_date date)` | int | 満年齢（2/29 生まれは平年なら 3/1 に加算） |
 | `dates_ages_school_entry_year` | `(birth date)` | int | 小学校に入学する年 |
 
-### 日付の拡充（`dates_calc_`・`dates_text_`・`dates_calendar_`・`dates_koyomi_` ほか 76 関数）
+### 日付の拡充（`dates_calc_`・`dates_text_`・`dates_calendar_`・`dates_koyomi_` ほか 80 関数）
 
 日付の計算（曜日・足し引き・差・週・年度・期間・干支・学年）、読み書き（和暦・漢数字・曜日つきの日付を読む／Excel の表示形式で書く）、
 会社のカレンダー（`base=std;weekly=wed;dates=…` の文字列の定義で営業日・営業時間を扱う）、旧暦・六曜・二十四節気・雑節。
@@ -96,6 +96,8 @@ select * from hikarikit.money_tax_invoice(array[row(10, 1000), row(8, 500)]::hik
 - カレンダー定義の誤りは場所つき: `INVALID@yearly:2: …`（場所の無い誤りは `INVALID: …`）。種類は `split_part(message, ': ', 1)` で取り出す。
 - 祝日は表 `hikarikit.calendar_holiday`（1955〜2099 年）、旧暦は表 `hikarikit.koyomi_*` を引く（データは `93_data_dates_calendar.sql`・`94_data_koyomi.sql`。`tools/sql/gen_dates_ext.py` が作る）。
   営業日の祝日は、既存の `dates_holidays_name_of` と全日同じであることをテスト（`calendar_holiday_table`）で確かめている。
+- 元号の番号（1 明治〜5 令和）で書く和暦は `dates_wareki_year_from_code(text, rule = 0)`・`from_code(text, rule = 0)`・`to_code(d, rule = 0)`・`format_with_rule(d, style, rule)`。
+  rule は 0 法律どおり・1 年度で切り替え（2020-01-15 は `平成32年1月15日`）。仕様は `docs/dates-ext.md`。
 - すべての関数に対応（外した関数なし）。
 
 ### 文字（`text_`）

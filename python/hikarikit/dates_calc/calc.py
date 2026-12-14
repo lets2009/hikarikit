@@ -6,7 +6,7 @@
 
 from ._core import (
     ERAS, LIST_LIMIT, WAREKI_MAX_YEAR, WAREKI_MIN_YEAR, WD_EN, WD_EN3, WD_KANJI, date_of, dim, era_of_ord,
-    era_parts, fmt_date, fmt_ym, from_ord, invalid, is_leap, iso_wd, need_month, need_year, ord_of, parse_iso,
+    era_parts, fmt_date, fmt_ym, from_ord, invalid, is_leap, isdig, iso_wd, need_month, need_year, ord_of, parse_error, parse_iso,
     parse_ym, range_error, to_ord, ym_add)
 from ..dates.errors import HikariKitDateError
 
@@ -67,6 +67,67 @@ def _era_by_name(tok):
                                           and "A" <= tok.upper() <= "Z"):
             return e
     return None
+
+
+# 元号の番号（1 明治〜5 令和）は ERAS の並び順 + 1。
+def _split_code(text, width):
+    """半角数字 width けたを確かめ、(元号の番号, 年) を返す。"""
+    if not isinstance(text, str) or len(text) != width or not isdig(text):
+        raise parse_error("半角数字 %d けたで書いてください" % width)
+    g, yy = int(text[0]), int(text[1:3])
+    if g < 1 or g > 5 or yy < 1:
+        raise invalid("元号の番号（1〜5）か年が不正です")
+    return g, yy
+
+
+def _need_rule(rule):
+    if not isinstance(rule, int) or isinstance(rule, bool) or rule not in (0, 1):
+        raise invalid("rule は 0（法律どおり）か 1（年度で切り替え）です")
+    return rule
+
+
+def _fiscal_first_year(start):
+    """改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）。"""
+    y, m, d = from_ord(start)
+    return y if (m, d) <= (4, 1) else y + 1
+
+
+def _era_years(g, rule):
+    """元号 g の、ルールでの (最初の年, 最後の年 or None)。"""
+    e = ERAS[g - 1]
+    if rule == 0:
+        return from_ord(e[3])[0], (None if e[4] is None else from_ord(e[4])[0])
+    first = _fiscal_first_year(e[3])
+    last = None if g == len(ERAS) else _fiscal_first_year(ERAS[g][3])
+    return first, last
+
+
+def _code_year(g, yy, rule):
+    first, last = _era_years(g, rule)
+    gy = from_ord(ERAS[g - 1][3])[0] + yy - 1
+    if gy < first or (last is not None and gy > last):
+        raise invalid("その元号にない年です")
+    if gy < WAREKI_MIN_YEAR or gy > WAREKI_MAX_YEAR:
+        raise range_error("和暦は 1873〜2099 年だけです")
+    return gy
+
+
+def _era_index(n, rule):
+    """通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE。"""
+    era_of_ord(n)                                    # 範囲の確かめ
+    if rule == 1:
+        y, m, _ = from_ord(n)
+        n = to_ord(y if m >= 4 else y - 1, 4, 1)     # 年度の初日
+    g = 1
+    for k, e in enumerate(ERAS):
+        if n >= e[3]:
+            g = k + 1
+    return g
+
+
+def _era_index_year(n, rule):
+    g = _era_index(n, rule)
+    return g, from_ord(n)[0] - from_ord(ERAS[g - 1][3])[0] + 1
 
 
 class DateCalc:
@@ -413,6 +474,70 @@ class DateCalc:
         if gy < WAREKI_MIN_YEAR or gy > WAREKI_MAX_YEAR:
             raise range_error("和暦は 1873〜2099 年だけです")
         return gy
+
+    #: 元号の切り替わりのルール
+    ERA_RULE_LAW = 0      # 法律どおり、改元の日に切り替える
+    ERA_RULE_FISCAL = 1   # 年度（4 月 1 日始まり）で切り替える。年度の初日の元号を使い、年の数え方はふつうの年のまま
+
+    @staticmethod
+    def year_from_code(text, rule=0):
+        """元号の番号つきの年 ``GYY``（例 ``"504"`` = 令和 4 年）から西暦の年。
+
+        元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え
+        （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・
+        年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+        """
+        g, yy = _split_code(text, 3)
+        return _code_year(g, yy, _need_rule(rule))
+
+    @staticmethod
+    def from_code(text, rule=0):
+        """元号の番号つきの日付 ``GYYMMDD``（例 ``"5040401"`` = 令和 4 年 4 月 1 日）を日付にする。
+
+        年までは year_from_code と同じ決まり。存在しない日や、そのルールでその元号にならない日
+        （rule 0 の ``"4310501"`` = 平成 31 年 5 月 1 日 など）は INVALID。
+        """
+        g, yy = _split_code(text, 7)
+        r = _need_rule(rule)
+        gy = _code_year(g, yy, r)
+        m, d = int(text[3:5]), int(text[5:7])
+        if m < 1 or m > 12 or d < 1 or d > dim(gy, m):
+            raise invalid("存在しない日です")
+        n = to_ord(gy, m, d)
+        if _era_index(n, r) != g:
+            raise invalid("その元号の期間にない日です")
+        return date_of(n)
+
+    @staticmethod
+    def to_code(date, rule=0):
+        """日付を元号の番号つきの 7 けた ``GYYMMDD`` にする（例 2022-04-01 → ``"5040401"``）。1873-01-01〜2099-12-31 の外は RANGE。"""
+        n = ord_of(date)
+        era_of_ord(n)                                    # 1873〜2099 年の外は RANGE（rule より先）
+        r = _need_rule(rule)
+        g, yy = _era_index_year(n, r)
+        _, m, d = from_ord(n)
+        return "%d%02d%02d%02d" % (g, yy, m, d)
+
+    @staticmethod
+    def format_with_rule(date, style, rule):
+        """元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
+        （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。
+        1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。style・rule の範囲外は INVALID。"""
+        n = ord_of(date)
+        era_of_ord(n)                                    # 1873〜2099 年の外は RANGE（style・rule より先）
+        if not isinstance(style, int) or isinstance(style, bool) or style < 0 or style > 3:
+            raise invalid("style は 0〜3 です")
+        r = _need_rule(rule)
+        g, ey = _era_index_year(n, r)
+        _, m, d = from_ord(n)
+        kanji, letter = ERAS[g - 1][0], ERAS[g - 1][1]
+        if style == 0:
+            return "%s%s年%d月%d日" % (kanji, "元" if ey == 1 else str(ey), m, d)
+        if style == 1:
+            return "%s%d年%d月%d日" % (kanji, ey, m, d)
+        if style == 2:
+            return "%s%d.%d.%d" % (letter, ey, m, d)
+        return "%s%02d.%02d.%02d" % (letter, ey, m, d)
 
     @staticmethod
     def eto_of_year(year):

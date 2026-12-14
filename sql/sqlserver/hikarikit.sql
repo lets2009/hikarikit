@@ -1684,6 +1684,197 @@ BEGIN
 END;
 GO
 
+-- ---- 元号の番号つきの和暦（1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え）----
+
+-- 半角数字 @w けたの文字を確かめ、元号の番号 * 100 + 年 を返す。けた・文字の誤りは PARSE、番号が 1〜5 の外・年が 00 は INVALID
+CREATE OR ALTER FUNCTION hikarikit._code_split(@text nvarchar(max), @w int) RETURNS int
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int, @g int, @yy int;
+    -- LEN は末尾の空白を数えないので、バイト数から数える
+    IF DATALENGTH(@text) <> @w * 2 OR @text COLLATE Latin1_General_100_BIN2 LIKE N'%[^0-9]%'
+    BEGIN
+        SET @e = hikarikit._raise(N'PARSE: 半角数字で決まったけた数で書いてください');
+        RETURN NULL;
+    END;
+    SET @g = CAST(SUBSTRING(@text, 1, 1) AS int);
+    SET @yy = CAST(SUBSTRING(@text, 2, 2) AS int);
+    IF @g < 1 OR @g > 5 OR @yy < 1
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: 元号の番号（1〜5）か年が不正です');
+        RETURN NULL;
+    END;
+    RETURN @g * 100 + @yy;
+END;
+GO
+
+CREATE OR ALTER FUNCTION hikarikit._need_era_rule(@rule int) RETURNS int
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int;
+    IF @rule NOT IN (0, 1)
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: rule は 0（法律どおり）か 1（年度で切り替え）です');
+        RETURN NULL;
+    END;
+    RETURN 0;
+END;
+GO
+
+-- 改元の日 @d 以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）
+CREATE OR ALTER FUNCTION hikarikit._fiscal_first_year(@d date) RETURNS int
+WITH INLINE = OFF
+AS
+BEGIN
+    RETURN CASE WHEN MONTH(@d) * 100 + DAY(@d) <= 401 THEN YEAR(@d) ELSE YEAR(@d) + 1 END;
+END;
+GO
+
+-- 元号 @g（1〜5）の年 @yy がルールで何年か。その元号に無い年は INVALID、1873〜2099 年の外は RANGE
+CREATE OR ALTER FUNCTION hikarikit._code_year(@g int, @yy int, @rule int) RETURNS int
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int, @first int, @last int, @gy int;
+    IF @rule = 0
+    BEGIN
+        SET @first = YEAR(hikarikit._era_start(@g));
+        SET @last = CASE WHEN @g < 5 THEN YEAR(DATEADD(day, -1, hikarikit._era_start(@g + 1))) ELSE NULL END;
+    END
+    ELSE
+    BEGIN
+        SET @first = hikarikit._fiscal_first_year(hikarikit._era_start(@g));
+        SET @last = CASE WHEN @g < 5 THEN hikarikit._fiscal_first_year(hikarikit._era_start(@g + 1)) ELSE NULL END;
+    END;
+    SET @gy = YEAR(hikarikit._era_start(@g)) + @yy - 1;
+    IF @gy < @first OR (@last IS NOT NULL AND @gy > @last)
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: その元号にない年です');
+        RETURN NULL;
+    END;
+    IF @gy < 1873 OR @gy > 2099
+    BEGIN
+        SET @e = hikarikit._raise(N'RANGE: 和暦は 1873〜2099 年だけです');
+        RETURN NULL;
+    END;
+    RETURN @gy;
+END;
+GO
+
+-- 日付 @d の元号の番号（1〜5）。rule が 1 なら年度の初日の元号。1873-01-01〜2099-12-31 の外は RANGE
+CREATE OR ALTER FUNCTION hikarikit._era_idx_rule(@d date, @rule int) RETURNS int
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @i int, @k date;
+    SET @i = hikarikit._era_idx(@d);
+    SET @k = @d;
+    IF @rule = 1
+        SET @k = DATEFROMPARTS(CASE WHEN MONTH(@d) >= 4 THEN YEAR(@d) ELSE YEAR(@d) - 1 END, 4, 1);
+    SET @i = 5;
+    WHILE @i > 1
+    BEGIN
+        IF @k >= hikarikit._era_start(@i) RETURN @i;
+        SET @i -= 1;
+    END;
+    RETURN 1;
+END;
+GO
+
+-- 元号の番号つきの年 GYY（"504" = 令和 4 年）から西暦の年
+CREATE OR ALTER FUNCTION hikarikit.dates_wareki_year_from_code(@text nvarchar(max), @rule int = 0) RETURNS int
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int, @gy int;
+    IF @text IS NULL OR @rule IS NULL RETURN NULL;
+    SET @gy = hikarikit._code_split(@text, 3);
+    SET @e = hikarikit._need_era_rule(@rule);
+    RETURN hikarikit._code_year(@gy / 100, @gy % 100, @rule);
+END;
+GO
+
+-- 元号の番号つきの日付 GYYMMDD（"5040401" = 令和 4 年 4 月 1 日）を日付にする
+CREATE OR ALTER FUNCTION hikarikit.dates_wareki_from_code(@text nvarchar(max), @rule int = 0) RETURNS date
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int, @gy int, @g int, @y int, @m int, @d int, @date date;
+    IF @text IS NULL OR @rule IS NULL RETURN NULL;
+    SET @gy = hikarikit._code_split(@text, 7);
+    SET @e = hikarikit._need_era_rule(@rule);
+    SET @g = @gy / 100;
+    SET @y = hikarikit._code_year(@g, @gy % 100, @rule);
+    SET @m = CAST(SUBSTRING(@text, 4, 2) AS int);
+    SET @d = CAST(SUBSTRING(@text, 6, 2) AS int);
+    IF @m < 1 OR @m > 12
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        RETURN NULL;
+    END;
+    IF @d < 1 OR @d > hikarikit._dim(@y, @m)
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        RETURN NULL;
+    END;
+    SET @date = DATEFROMPARTS(@y, @m, @d);
+    IF hikarikit._era_idx_rule(@date, @rule) <> @g
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: その元号の期間にない日です');
+        RETURN NULL;
+    END;
+    RETURN @date;
+END;
+GO
+
+-- 日付を元号の番号つきの 7 けた GYYMMDD にする。1873-01-01〜2099-12-31 の外は RANGE（rule より先）
+CREATE OR ALTER FUNCTION hikarikit.dates_wareki_to_code(@d date, @rule int = 0) RETURNS nvarchar(10)
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int, @g int;
+    IF @d IS NULL OR @rule IS NULL RETURN NULL;
+    SET @g = hikarikit._era_idx(@d);
+    SET @e = hikarikit._need_era_rule(@rule);
+    SET @g = hikarikit._era_idx_rule(@d, @rule);
+    RETURN CAST(@g AS nvarchar(1))
+        + RIGHT(N'0' + CAST(YEAR(@d) - YEAR(hikarikit._era_start(@g)) + 1 AS nvarchar(4)), 2)
+        + RIGHT(N'0' + CAST(MONTH(@d) AS nvarchar(2)), 2) + RIGHT(N'0' + CAST(DAY(@d) AS nvarchar(2)), 2);
+END;
+GO
+
+-- 元号の切り替わりのルールを選んで和暦の文字列にする。@style は dates_wareki_format と同じ（0〜3）。範囲外は INVALID
+CREATE OR ALTER FUNCTION hikarikit.dates_wareki_format_with_rule(@d date, @style int, @rule int) RETURNS nvarchar(40)
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int, @g int, @ey int, @m int, @dd int, @nm nvarchar(10), @lt nvarchar(1);
+    IF @d IS NULL OR @style IS NULL OR @rule IS NULL RETURN NULL;
+    SET @g = hikarikit._era_idx(@d);
+    IF @style < 0 OR @style > 3
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: style は 0〜3 です');
+        RETURN NULL;
+    END;
+    SET @e = hikarikit._need_era_rule(@rule);
+    SET @g = hikarikit._era_idx_rule(@d, @rule);
+    SET @ey = YEAR(@d) - YEAR(hikarikit._era_start(@g)) + 1;
+    SET @m = MONTH(@d);
+    SET @dd = DAY(@d);
+    SET @nm = CHOOSE(@g, N'明治', N'大正', N'昭和', N'平成', N'令和');
+    SET @lt = CHOOSE(@g, N'M', N'T', N'S', N'H', N'R');
+    IF @style = 0
+        RETURN @nm + CASE WHEN @ey = 1 THEN N'元' ELSE CAST(@ey AS nvarchar(10)) END + N'年' + CAST(@m AS nvarchar(2)) + N'月' + CAST(@dd AS nvarchar(2)) + N'日';
+    IF @style = 1
+        RETURN @nm + CAST(@ey AS nvarchar(10)) + N'年' + CAST(@m AS nvarchar(2)) + N'月' + CAST(@dd AS nvarchar(2)) + N'日';
+    IF @style = 2
+        RETURN @lt + CAST(@ey AS nvarchar(10)) + N'.' + CAST(@m AS nvarchar(2)) + N'.' + CAST(@dd AS nvarchar(2));
+    RETURN @lt + RIGHT(N'0' + CAST(@ey AS nvarchar(10)), 2) + N'.' + RIGHT(N'0' + CAST(@m AS nvarchar(2)), 2) + N'.' + RIGHT(N'0' + CAST(@dd AS nvarchar(2)), 2);
+END;
+GO
+
 -- 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）
 CREATE OR ALTER FUNCTION hikarikit.dates_calc_eto_of_year(@year int) RETURNS nvarchar(10)
 WITH RETURNS NULL ON NULL INPUT, INLINE = OFF

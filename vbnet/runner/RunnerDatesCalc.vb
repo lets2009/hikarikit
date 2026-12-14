@@ -99,6 +99,14 @@ Namespace HikariKitRunner
                 Function(a) DateCalc.Eras())
             Add(t, "dates.wareki.to_seireki", "string int", "int",
                 Function(a) DateCalc.ToSeireki(CStr(a(0)), CInt(a(1))))
+            Add(t, "dates.wareki.year_from_code", "string enum", "int",
+                Function(a) DateCalc.YearFromCode(CStr(a(0)), CInt(a(1))))
+            Add(t, "dates.wareki.from_code", "string enum", "date",
+                Function(a) DateCalc.FromCode(CStr(a(0)), CInt(a(1))))
+            Add(t, "dates.wareki.to_code", "date enum", "string",
+                Function(a) DateCalc.ToCode(CDate(a(0)), CInt(a(1))))
+            Add(t, "dates.wareki.format_with_rule", "date enum enum", "string",
+                Function(a) DateCalc.FormatWithRule(CDate(a(0)), CInt(a(1)), CInt(a(2))))
             Add(t, "dates.calc.eto_of_year", "int", "string",
                 Function(a) DateCalc.EtoOfYear(CInt(a(0))))
             Add(t, "dates.calc.eto_of_day", "date", "string",

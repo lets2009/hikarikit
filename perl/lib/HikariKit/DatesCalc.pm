@@ -10,7 +10,7 @@ use HikariKit::Dates;
 use HikariKit::DatesCalc::Core qw(
     LIST_LIMIT MIN_ORD MAX_ORD JDN_OFFSET WAREKI_MIN_YEAR WAREKI_MAX_YEAR @ERAS $WD_KANJI @WD_EN3 @WD_EN
     range_error invalid is_leap dim to_ord from_ord iso_wd ord_of date_of fmt_date parse_iso parse_ym fmt_ym ym_add
-    need_year need_month fdiv idiv era_of_ord era_parts
+    need_year need_month fdiv idiv era_of_ord era_parts isdig parse_error
 );
 
 our $VERSION = '0.1.0';
@@ -46,6 +46,7 @@ use constant {
     END_CLAMP => 0, END_OVERFLOW => 1, END_KEEP => 2,
     LEAP_FEB28 => 0, LEAP_MAR1 => 1,
     WEEK_MON => 0, WEEK_SUN => 1,
+    ERA_RULE_LAW => 0, ERA_RULE_FISCAL => 1,
 };
 
 my $STEMS = '甲乙丙丁戊己庚辛壬癸';
@@ -436,6 +437,120 @@ sub to_seireki {
     invalid('その元号にない年です') if defined $e->[4] && $gy > (from_ord($e->[4]))[0];
     range_error('和暦は 1873〜2099 年だけです') if $gy < WAREKI_MIN_YEAR || $gy > WAREKI_MAX_YEAR;
     return $gy;
+}
+
+# ---- 元号の番号つきの和暦（元号の番号は ERAS の並び順 + 1。1 明治・2 大正・3 昭和・4 平成・5 令和）
+
+# 半角数字 $width けたを確かめ、(元号の番号, 年) を返す。
+sub _split_code {
+    my ($text, $width) = @_;
+    parse_error("半角数字 $width けたで書いてください")
+        unless defined $text && !ref $text && length($text) == $width && isdig($text);
+    my ($g, $yy) = (substr($text, 0, 1) + 0, substr($text, 1, 2) + 0);
+    invalid('元号の番号（1〜5）か年が不正です') if $g < 1 || $g > 5 || $yy < 1;
+    return ($g, $yy);
+}
+
+sub _need_rule {
+    my ($rule) = @_;
+    invalid('rule は 0（法律どおり）か 1（年度で切り替え）です')
+        unless defined $rule && !ref $rule && $rule =~ /\A[01]\z/;
+    return $rule + 0;
+}
+
+# 改元の日 $start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）。
+sub _fiscal_first_year {
+    my ($y, $m, $d) = from_ord($_[0]);
+    return ($m < 4 || ($m == 4 && $d == 1)) ? $y : $y + 1;
+}
+
+# 元号 $g の、ルールでの (最初の年, 最後の年 or undef)。
+sub _era_years {
+    my ($g, $rule) = @_;
+    my $e = $ERAS[$g - 1];
+    return ((from_ord($e->[3]))[0], defined $e->[4] ? (from_ord($e->[4]))[0] : undef) if $rule == 0;
+    return (_fiscal_first_year($e->[3]), $g == @ERAS ? undef : _fiscal_first_year($ERAS[$g]->[3]));
+}
+
+sub _code_year {
+    my ($g, $yy, $rule) = @_;
+    my ($first, $last) = _era_years($g, $rule);
+    my $gy = (from_ord($ERAS[$g - 1]->[3]))[0] + $yy - 1;
+    invalid('その元号にない年です') if $gy < $first || (defined $last && $gy > $last);
+    range_error('和暦は 1873〜2099 年だけです') if $gy < WAREKI_MIN_YEAR || $gy > WAREKI_MAX_YEAR;
+    return $gy;
+}
+
+# 通日 $n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE。
+sub _era_index {
+    my ($n, $rule) = @_;
+    era_of_ord($n);    # 範囲の確かめ
+    if ($rule == 1) {
+        my ($y, $m) = from_ord($n);
+        $n = to_ord($m >= 4 ? $y : $y - 1, 4, 1);    # 年度の初日
+    }
+    my $g = 1;
+    for my $k (0 .. $#ERAS) { $g = $k + 1 if $n >= $ERAS[$k]->[3] }
+    return $g;
+}
+
+sub _era_index_year {
+    my ($n, $rule) = @_;
+    my $g = _era_index($n, $rule);
+    return ($g, (from_ord($n))[0] - (from_ord($ERAS[$g - 1]->[3]))[0] + 1);
+}
+
+# 元号の番号つきの年 GYY（例 "504" = 令和 4 年）から西暦の年。rule は 0 法律どおり・1 年度で切り替え
+# （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・年が 00・
+# その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+sub year_from_code {
+    my ($text, $rule) = @_;
+    my ($g, $yy) = _split_code($text, 3);
+    return _code_year($g, $yy, _need_rule(_def($rule, 0)));
+}
+
+# 元号の番号つきの日付 GYYMMDD（例 "5040401" = 令和 4 年 4 月 1 日）を日付にする。
+# 年までは year_from_code と同じ決まり。存在しない日や、そのルールでその元号にならない日
+# （rule 0 の "4310501" = 平成 31 年 5 月 1 日 など）は INVALID。
+sub from_code {
+    my ($text, $rule) = @_;
+    my ($g, $yy) = _split_code($text, 7);
+    my $r = _need_rule(_def($rule, 0));
+    my $gy = _code_year($g, $yy, $r);
+    my ($m, $d) = (substr($text, 3, 2) + 0, substr($text, 5, 2) + 0);
+    invalid('存在しない日です') if $m < 1 || $m > 12 || $d < 1 || $d > dim($gy, $m);
+    my $n = to_ord($gy, $m, $d);
+    invalid('その元号の期間にない日です') if _era_index($n, $r) != $g;
+    return date_of($n);
+}
+
+# 日付を元号の番号つきの 7 けた GYYMMDD にする（例 2022-04-01 → "5040401"）。1873-01-01〜2099-12-31 の外は RANGE。
+sub to_code {
+    my ($date, $rule) = @_;
+    my $n = ord_of($date);
+    era_of_ord($n);    # 1873〜2099 年の外は RANGE（rule より先）
+    my $r = _need_rule(_def($rule, 0));
+    my ($g, $yy) = _era_index_year($n, $r);
+    my (undef, $m, $d) = from_ord($n);
+    return sprintf('%d%02d%02d%02d', $g, $yy, $m, $d);
+}
+
+# 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
+# （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。
+# 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。style・rule の範囲外は INVALID。
+sub format_with_rule {
+    my ($date, $style, $rule) = @_;
+    my $n = ord_of($date);
+    era_of_ord($n);    # 1873〜2099 年の外は RANGE（style・rule より先）
+    invalid('style は 0〜3 です') unless defined $style && !ref $style && $style =~ /\A[0-3]\z/;
+    my $r = _need_rule($rule);
+    my ($g, $ey) = _era_index_year($n, $r);
+    my (undef, $m, $d) = from_ord($n);
+    my ($kanji, $letter) = @{ $ERAS[$g - 1] }[0, 1];
+    return $kanji . ($ey == 1 ? '元' : $ey) . "年${m}月${d}日" if $style == 0;
+    return "$kanji${ey}年${m}月${d}日" if $style == 1;
+    return "$letter$ey.$m.$d" if $style == 2;
+    return sprintf('%s%02d.%02d.%02d', $letter, $ey, $m, $d);
 }
 
 # 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。

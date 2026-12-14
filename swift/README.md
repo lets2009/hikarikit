@@ -104,7 +104,7 @@ Java の例外の種類に対応します。いずれも `Error` に適合した
 
 ## 日付の拡充（日付の計算・日付の読み書き・会社のカレンダー・旧暦）
 
-日付の拡充の 4 モジュール（76 関数。仕様は `docs/dates-ext.md`・`docs/koyomi.md`）も持ちます。日付は `CalendarDate`（`DatesDate` はその別名）で受け渡し、
+日付の拡充の 4 モジュール（80 関数。仕様は `docs/dates-ext.md`・`docs/koyomi.md`）も持ちます。日付は `CalendarDate`（`DatesDate` はその別名）で受け渡し、
 範囲は 0001-01-01〜9999-12-31（外は `.range`）。内部では 0001-01-01 を 1 とする通日の整数で計算し、浮動小数点も Foundation も使いません。
 列挙の番号（曜日の番号・月末の扱いなど）は `Int` で渡し、定数は `DateCalc.endClamp` のように持ちます。誤りは `HikariKitDateError`（会社のカレンダーの定義の誤りだけ、場所つきの `HikariKitCalendarError`）。
 
@@ -115,6 +115,8 @@ try DateCalc.addMonths(CalendarDate.of(2026, 1, 31), 1, endMode: DateCalc.endOve
 try DateCalc.diffYmd(CalendarDate.of(2026, 1, 31), CalendarDate.of(2027, 3, 1))  // [1, 1, 1]
 try DateCalc.fiscalYear(CalendarDate.of(2027, 3, 31))                            // 2026（4 月始まり）
 try DateCalc.etoOfDay(CalendarDate.of(2000, 1, 1))                               // "戊午"
+try DateCalc.yearFromCode("504")                                                 // 2022（元号の番号つき。令和 4 年）
+try DateCalc.toCode(CalendarDate.of(2020, 1, 15), rule: DateCalc.eraRuleFiscal)  // "4320115"（年度で切り替え。fromCode・formatWithRule もある）
 
 // 日付の読み書き（DateText）
 try DateText.parseDate("令和8年1月5日（月）")                                     // 2026-01-05
@@ -151,7 +153,7 @@ swift/
   Sources/HikariKit/Medical/       Copayment・HighCostMedical・MedicalCodes
   Sources/HikariKit/Finance/       Loan・DailyInterest・DepositTax
   Sources/HikariKit/Nayose/        Nayose・CompanyParts（NayoseTables は生成物。Unicode スカラー単位・Foundation なし）
-  Sources/HikariKit/DatesCalc/     DateCalc（日付の計算 47 関数）・DatesCore（内部の部品）
+  Sources/HikariKit/DatesCalc/     DateCalc（日付の計算 51 関数）・DatesCore（内部の部品）
   Sources/HikariKit/DatesText/     DateText（日付・年月の読み書き 5 関数）
   Sources/HikariKit/DatesCalendar/ CompanyCalendar・HolidayList・HikariKitCalendarError（会社のカレンダーと祝日の一覧 18 関数）
   Sources/HikariKit/Koyomi/        Koyomi（旧暦・六曜・二十四節気・雑節 6 関数。KoyomiTables は生成物）

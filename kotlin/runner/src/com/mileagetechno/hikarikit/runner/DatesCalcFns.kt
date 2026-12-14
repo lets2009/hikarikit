@@ -50,6 +50,10 @@ object DatesCalcFns {
         r.add("dates.wareki.era_year", "date", "int") { a -> DateCalc.eraYear(argD(a, 0)) }
         r.add("dates.wareki.eras", "", "table") { _ -> DateCalc.eras() }
         r.add("dates.wareki.to_seireki", "string int", "int") { a -> DateCalc.toSeireki(argS(a, 0), argI(a, 1)) }
+        r.add("dates.wareki.year_from_code", "string enum", "int") { a -> DateCalc.yearFromCode(argS(a, 0), argI(a, 1)) }
+        r.add("dates.wareki.from_code", "string enum", "date") { a -> DateCalc.fromCode(argS(a, 0), argI(a, 1)) }
+        r.add("dates.wareki.to_code", "date enum", "string") { a -> DateCalc.toCode(argD(a, 0), argI(a, 1)) }
+        r.add("dates.wareki.format_with_rule", "date enum enum", "string") { a -> DateCalc.formatWithRule(argD(a, 0), argI(a, 1), argI(a, 2)) }
         r.add("dates.calc.eto_of_year", "int", "string") { a -> DateCalc.etoOfYear(argI(a, 0)) }
         r.add("dates.calc.eto_of_day", "date", "string") { a -> DateCalc.etoOfDay(argD(a, 0)) }
         r.add("dates.ages.school_grade", "date date", "int") { a -> DateCalc.schoolGrade(argD(a, 0), argD(a, 1)) }

@@ -63,6 +63,15 @@ create or replace package uf_dc as
     function era_idx(n number) return number;
     function era_start_year(e number) return number;
     function era_name(e number) return varchar2;
+    -- 元号の番号つきの和暦（rule は 0 法律どおり・1 年度で切り替え）
+    -- 半角数字 w けたの文字を確かめ、元号の番号 g と年 yy にする。けた・文字の誤りは PARSE、番号・年の誤りは INVALID
+    procedure code_split(p_text varchar2, w number, g out number, yy out number);
+    procedure need_era_rule(p_rule number);
+    function era_start_n(e number) return number;
+    -- 元号 g の年 yy がルールで何年か。その元号に無い年は INVALID、1873〜2099 年の外は RANGE
+    function code_year(g number, yy number, p_rule number) return number;
+    -- 通日 n の元号の番号（rule が 1 なら年度の初日の元号）。1873-01-01〜2099-12-31 の外は RANGE
+    function era_idx_rule(n number, p_rule number) return number;
     function pick(p_list varchar2, p_i number) return varchar2;
 end uf_dc;
 /
@@ -327,6 +336,78 @@ create or replace package body uf_dc as
     function era_name(e number) return varchar2 is
     begin
         return substr('明治大正昭和平成令和', (e - 1) * 2 + 1, 2);
+    end;
+
+    procedure code_split(p_text varchar2, w number, g out number, yy out number) is
+    begin
+        if nvl(length(p_text), 0) <> w or regexp_like(p_text, '[^0-9]') then
+            e_parse('半角数字で決まったけた数で書いてください');
+        end if;
+        g := to_number(substr(p_text, 1, 1));
+        yy := to_number(substr(p_text, 2, 2));
+        if g < 1 or g > 5 or yy < 1 then
+            e_invalid('元号の番号（1〜5）か年が不正です');
+        end if;
+    end;
+
+    procedure need_era_rule(p_rule number) is
+    begin
+        if p_rule not in (0, 1) then
+            e_invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+        end if;
+    end;
+
+    -- 元号 e の初日の通日
+    function era_start_n(e number) return number is
+    begin
+        return case e when 1 then to_ord(1868, 1, 25) when 2 then to_ord(1912, 7, 30) when 3 then to_ord(1926, 12, 25)
+                      when 4 then to_ord(1989, 1, 8) else to_ord(2019, 5, 1) end;
+    end;
+
+    -- 通日 n 以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）
+    function fiscal_first_year(n number) return number is
+        y number; m number; d number;
+    begin
+        from_ord(n, y, m, d);
+        return case when m * 100 + d <= 401 then y else y + 1 end;
+    end;
+
+    function code_year(g number, yy number, p_rule number) return number is
+        first_y number;
+        last_y  number;
+        gy      number;
+    begin
+        if p_rule = 0 then
+            first_y := era_start_year(g);
+            if g < 5 then last_y := era_start_year(g + 1); end if;
+        else
+            first_y := fiscal_first_year(era_start_n(g));
+            if g < 5 then last_y := fiscal_first_year(era_start_n(g + 1)); end if;
+        end if;
+        gy := era_start_year(g) + yy - 1;
+        if gy < first_y or (last_y is not null and gy > last_y) then
+            e_invalid('その元号にない年です');
+        end if;
+        if gy < 1873 or gy > 2099 then
+            e_range('和暦は 1873〜2099 年だけです');
+        end if;
+        return gy;
+    end;
+
+    function era_idx_rule(n number, p_rule number) return number is
+        y number; m number; d number; k number; i number;
+    begin
+        i := era_idx(n);
+        k := n;
+        if p_rule = 1 then
+            from_ord(n, y, m, d);
+            if m < 4 then y := y - 1; end if;
+            k := to_ord(y, 4, 1);
+        end if;
+        for j in reverse 2 .. 5 loop
+            if k >= era_start_n(j) then return j; end if;
+        end loop;
+        return 1;
     end;
 
     -- '|' 区切りの一覧の p_i 番目（1 始まり）
@@ -857,6 +938,75 @@ begin
     if e < 5 and gy > uf_dc.era_start_year(e + 1) then uf_dc.e_invalid('その元号にない年です'); end if;
     if gy < 1873 or gy > 2099 then uf_dc.e_range('和暦は 1873〜2099 年だけです'); end if;
     return gy;
+end;
+/
+
+-- 元号の番号つきの年 GYY（"504" = 令和 4 年）から西暦の年（元号の番号は 1 明治〜5 令和。rule は 0 法律どおり・1 年度で切り替え）
+-- 空文字は Oracle では NULL。text の NULL は空文字として PARSE にする
+create or replace function dates_wareki_year_from_code(p_text in varchar2, p_rule in number default 0) return number is
+    g number; yy number;
+begin
+    uf_dc.code_split(p_text, 3, g, yy);
+    if p_rule is null then return null; end if;
+    uf_dc.need_era_rule(p_rule);
+    return uf_dc.code_year(g, yy, p_rule);
+end;
+/
+
+-- 元号の番号つきの日付 GYYMMDD（"5040401" = 令和 4 年 4 月 1 日）を日付にする
+create or replace function dates_wareki_from_code(p_text in varchar2, p_rule in number default 0) return date is
+    g number; yy number; y number; m number; d number; n number;
+begin
+    uf_dc.code_split(p_text, 7, g, yy);
+    if p_rule is null then return null; end if;
+    uf_dc.need_era_rule(p_rule);
+    y := uf_dc.code_year(g, yy, p_rule);
+    m := to_number(substr(p_text, 4, 2));
+    d := to_number(substr(p_text, 6, 2));
+    if m < 1 or m > 12 then uf_dc.e_invalid('存在しない日です'); end if;
+    if d < 1 or d > uf_dc.dim(y, m) then uf_dc.e_invalid('存在しない日です'); end if;
+    n := uf_dc.to_ord(y, m, d);
+    if uf_dc.era_idx_rule(n, p_rule) <> g then uf_dc.e_invalid('その元号の期間にない日です'); end if;
+    return uf_dc.dt(n);
+end;
+/
+
+-- 日付を元号の番号つきの 7 けた GYYMMDD にする。1873-01-01〜2099-12-31 の外は RANGE（rule より先）
+create or replace function dates_wareki_to_code(d in date, p_rule in number default 0) return varchar2 is
+    y number; m number; dd number; n number; g number;
+begin
+    if d is null or p_rule is null then return null; end if;
+    n := uf_dc.ymd(d, y, m, dd);
+    g := uf_dc.era_idx(n);
+    uf_dc.need_era_rule(p_rule);
+    g := uf_dc.era_idx_rule(n, p_rule);
+    return to_char(g) || to_char(y - uf_dc.era_start_year(g) + 1, 'FM00') || to_char(m, 'FM00') || to_char(dd, 'FM00');
+end;
+/
+
+-- 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates_wareki_format と同じ（0〜3）。範囲外は INVALID
+create or replace function dates_wareki_format_with_rule(d in date, p_style in number, p_rule in number) return varchar2 is
+    y number; m number; dd number; n number; g number; ey number;
+    nm varchar2(10 char);
+    lt varchar2(1);
+begin
+    if d is null or p_style is null or p_rule is null then return null; end if;
+    n := uf_dc.ymd(d, y, m, dd);
+    g := uf_dc.era_idx(n);
+    if p_style < 0 or p_style > 3 then uf_dc.e_invalid('style は 0〜3 です'); end if;
+    uf_dc.need_era_rule(p_rule);
+    g := uf_dc.era_idx_rule(n, p_rule);
+    ey := y - uf_dc.era_start_year(g) + 1;
+    nm := uf_dc.era_name(g);
+    lt := substr('MTSHR', g, 1);
+    if p_style = 0 then
+        return nm || case when ey = 1 then '元' else to_char(ey) end || '年' || m || '月' || dd || '日';
+    elsif p_style = 1 then
+        return nm || ey || '年' || m || '月' || dd || '日';
+    elsif p_style = 2 then
+        return lt || ey || '.' || m || '.' || dd;
+    end if;
+    return lt || to_char(ey, 'FM00') || '.' || to_char(m, 'FM00') || '.' || to_char(dd, 'FM00');
 end;
 /
 

@@ -1412,6 +1412,167 @@ begin
 end
 $$;
 
+-- ---- 元号の番号つきの和暦（1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え）----
+
+-- 半角数字 w けたの文字を確かめ、元号の番号 g と年 yy にする。けた・文字の誤りは PARSE、番号が 1〜5 の外・年が 00 は INVALID
+create or replace function hikarikit._split_code(t text, w int, out g int, out yy int)
+language plpgsql immutable as $$
+begin
+    if length(t) <> w or t !~ '^[0-9]+$' then
+        perform hikarikit._e_parse('半角数字 ' || w || ' けたで書いてください');
+    end if;
+    g := substr(t, 1, 1)::int;
+    yy := substr(t, 2, 2)::int;
+    if g < 1 or g > 5 or yy < 1 then
+        perform hikarikit._e_invalid('元号の番号（1〜5）か年が不正です');
+    end if;
+end
+$$;
+
+create or replace function hikarikit._need_era_rule(rule_ int) returns void
+language plpgsql immutable as $$
+begin
+    if rule_ is null or rule_ not in (0, 1) then
+        perform hikarikit._e_invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+    end if;
+end
+$$;
+
+-- 改元の日 start 以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）
+create or replace function hikarikit._fiscal_first_year(start date) returns int
+language sql immutable as $$
+    select case when hikarikit._mi(start) * 100 + hikarikit._di(start) <= 401 then hikarikit._yi(start) else hikarikit._yi(start) + 1 end
+$$;
+
+-- 元号 g（1〜5）の年 yy がルールで何年か。その元号に無い年は INVALID、1873〜2099 年の外は RANGE
+create or replace function hikarikit._code_year(g int, yy int, rule_ int) returns int
+language plpgsql immutable as $$
+declare
+    first_y int;
+    last_y int;
+    gy int;
+begin
+    if rule_ = 0 then
+        first_y := hikarikit._yi(hikarikit._era_start(g));
+        last_y := case when g < 5 then hikarikit._yi(hikarikit._era_start(g + 1) - 1) else null end;
+    else
+        first_y := hikarikit._fiscal_first_year(hikarikit._era_start(g));
+        last_y := case when g < 5 then hikarikit._fiscal_first_year(hikarikit._era_start(g + 1)) else null end;
+    end if;
+    gy := hikarikit._yi(hikarikit._era_start(g)) + yy - 1;
+    if gy < first_y or (last_y is not null and gy > last_y) then
+        perform hikarikit._e_invalid('その元号にない年です');
+    end if;
+    if gy < 1873 or gy > 2099 then
+        perform hikarikit._e_range('和暦は 1873〜2099 年だけです');
+    end if;
+    return gy;
+end
+$$;
+
+-- 日付 d の元号の番号（1〜5）。rule が 1 なら年度の初日の元号。1873-01-01〜2099-12-31 の外は RANGE
+create or replace function hikarikit._era_idx_rule(d date, rule_ int) returns int
+language plpgsql immutable as $$
+declare
+    k date := d;
+    i int;
+begin
+    perform hikarikit._era_idx(d);
+    if rule_ = 1 then
+        k := make_date(case when hikarikit._mi(d) >= 4 then hikarikit._yi(d) else hikarikit._yi(d) - 1 end, 4, 1);
+    end if;
+    for i in reverse 5..1 loop
+        if k >= hikarikit._era_start(i) then return i; end if;
+    end loop;
+    return 1;
+end
+$$;
+
+-- 元号の番号つきの年 GYY（"504" = 令和 4 年）から西暦の年
+create or replace function hikarikit.dates_wareki_year_from_code(text_ text, rule_ int default 0) returns int
+language plpgsql immutable strict as $$
+declare
+    g int;
+    yy int;
+begin
+    select s.g, s.yy into g, yy from hikarikit._split_code(text_, 3) s;
+    perform hikarikit._need_era_rule(rule_);
+    return hikarikit._code_year(g, yy, rule_);
+end
+$$;
+
+-- 元号の番号つきの日付 GYYMMDD（"5040401" = 令和 4 年 4 月 1 日）を日付にする
+create or replace function hikarikit.dates_wareki_from_code(text_ text, rule_ int default 0) returns date
+language plpgsql immutable strict as $$
+declare
+    g int;
+    yy int;
+    gy int;
+    m int;
+    dd int;
+    d date;
+begin
+    select s.g, s.yy into g, yy from hikarikit._split_code(text_, 7) s;
+    perform hikarikit._need_era_rule(rule_);
+    gy := hikarikit._code_year(g, yy, rule_);
+    m := substr(text_, 4, 2)::int;
+    dd := substr(text_, 6, 2)::int;
+    if m < 1 or m > 12 or dd < 1 or dd > hikarikit._dim(gy, m) then
+        perform hikarikit._e_invalid('存在しない日です');
+    end if;
+    d := make_date(gy, m, dd);
+    if hikarikit._era_idx_rule(d, rule_) <> g then
+        perform hikarikit._e_invalid('その元号の期間にない日です');
+    end if;
+    return d;
+end
+$$;
+
+-- 日付を元号の番号つきの 7 けた GYYMMDD にする。1873-01-01〜2099-12-31 の外は RANGE（rule より先）
+create or replace function hikarikit.dates_wareki_to_code(d date, rule_ int default 0) returns text
+language plpgsql immutable strict as $$
+declare
+    g int;
+begin
+    perform hikarikit._era_idx(d);
+    perform hikarikit._need_era_rule(rule_);
+    g := hikarikit._era_idx_rule(d, rule_);
+    return g::text || lpad((hikarikit._yi(d) - hikarikit._yi(hikarikit._era_start(g)) + 1)::text, 2, '0')
+        || lpad(hikarikit._mi(d)::text, 2, '0') || lpad(hikarikit._di(d)::text, 2, '0');
+end
+$$;
+
+-- 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates_wareki_format と同じ（0〜3）。範囲外は INVALID
+create or replace function hikarikit.dates_wareki_format_with_rule(d date, style int, rule_ int) returns text
+language plpgsql immutable strict as $$
+declare
+    g int;
+    ey int;
+    m int;
+    dd int;
+    nm text;
+    lt text;
+begin
+    perform hikarikit._era_idx(d);
+    if style < 0 or style > 3 then perform hikarikit._e_invalid('style は 0〜3 です'); end if;
+    perform hikarikit._need_era_rule(rule_);
+    g := hikarikit._era_idx_rule(d, rule_);
+    ey := hikarikit._yi(d) - hikarikit._yi(hikarikit._era_start(g)) + 1;
+    m := hikarikit._mi(d);
+    dd := hikarikit._di(d);
+    nm := (array['明治', '大正', '昭和', '平成', '令和'])[g];
+    lt := substr('MTSHR', g, 1);
+    if style = 0 then
+        return nm || case when ey = 1 then '元' else ey::text end || '年' || m || '月' || dd || '日';
+    elsif style = 1 then
+        return nm || ey || '年' || m || '月' || dd || '日';
+    elsif style = 2 then
+        return lt || ey || '.' || m || '.' || dd;
+    end if;
+    return lt || lpad(ey::text, 2, '0') || '.' || lpad(m::text, 2, '0') || '.' || lpad(dd::text, 2, '0');
+end
+$$;
+
 -- 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）
 create or replace function hikarikit.dates_calc_eto_of_year(year int) returns text
 language plpgsql immutable strict as $$

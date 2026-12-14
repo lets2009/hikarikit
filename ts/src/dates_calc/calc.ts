@@ -8,7 +8,7 @@
 import {
   ERAS, HikariKitDateError, LIST_LIMIT, WAREKI_MAX_YEAR, WAREKI_MIN_YEAR, WD_EN, WD_EN3, WD_KANJI, dateOf, dim,
   eraOfOrd, eraParts, fdiv, fmtDate, fmtYm, fromOrd, invalid, isLeap, isoWd, mod, needMonth, needYear, ordOf,
-  parseIso, parseYm, rangeError, tdiv, toOrd, ymAdd,
+  parseError, parseIso, parseYm, rangeError, tdiv, toOrd, ymAdd,
 } from './core.js';
 import type { DateInput, EraRow } from './core.js';
 
@@ -80,6 +80,63 @@ function eraByName(tok: string): EraRow | null {
     }
   }
   return null;
+}
+
+/** 半角数字 width けたを確かめ、[元号の番号, 年] を返す（元号の番号は ERAS の並び順 + 1） */
+function splitCode(text: unknown, width: number): [number, number] {
+  if (typeof text !== 'string' || text.length !== width || !/^[0-9]+$/.test(text)) {
+    throw parseError(`半角数字 ${width} けたで書いてください`);
+  }
+  const g = Number(text.slice(0, 1));
+  const yy = Number(text.slice(1, 3));
+  if (g < 1 || g > 5 || yy < 1) throw invalid('元号の番号（1〜5）か年が不正です');
+  return [g, yy];
+}
+
+function needRule(rule: number): number {
+  if (rule !== 0 && rule !== 1) throw invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+  return rule;
+}
+
+/** 改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年） */
+function fiscalFirstYear(start: number): number {
+  const [y, m, d] = fromOrd(start);
+  return m < 4 || (m === 4 && d <= 1) ? y : y + 1;
+}
+
+/** 元号 g の、ルールでの [最初の年, 最後の年 or null] */
+function eraYears(g: number, rule: number): [number, number | null] {
+  const e = ERAS[g - 1]!;
+  if (rule === 0) return [fromOrd(e.first)[0], e.last === null ? null : fromOrd(e.last)[0]];
+  return [fiscalFirstYear(e.first), g === ERAS.length ? null : fiscalFirstYear(ERAS[g]!.first)];
+}
+
+function codeYear(g: number, yy: number, rule: number): number {
+  const [first, last] = eraYears(g, rule);
+  const gy = fromOrd(ERAS[g - 1]!.first)[0] + yy - 1;
+  if (gy < first || (last !== null && gy > last)) throw invalid('その元号にない年です');
+  if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError('和暦は 1873〜2099 年だけです');
+  return gy;
+}
+
+/** 通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE */
+function eraIndex(n: number, rule: number): number {
+  eraOfOrd(n); // 範囲の確かめ
+  let k = n;
+  if (rule === 1) {
+    const [y, m] = fromOrd(n);
+    k = toOrd(m >= 4 ? y : y - 1, 4, 1); // 年度の初日
+  }
+  let g = 1;
+  ERAS.forEach((e, i) => {
+    if (k >= e.first) g = i + 1;
+  });
+  return g;
+}
+
+function eraIndexYear(n: number, rule: number): [number, number] {
+  const g = eraIndex(n, rule);
+  return [g, fromOrd(n)[0] - fromOrd(ERAS[g - 1]!.first)[0] + 1];
 }
 
 // ---------------------------------------------------------------- 曜日
@@ -397,6 +454,65 @@ export function toSeireki(era: string, year: number): number {
   if (e.last !== null && gy > fromOrd(e.last)[0]) throw invalid('その元号にない年です');
   if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError('和暦は 1873〜2099 年だけです');
   return gy;
+}
+
+/** 元号の切り替わりのルール */
+export const ERA_RULE_LAW = 0; // 法律どおり、改元の日に切り替える
+export const ERA_RULE_FISCAL = 1; // 年度（4 月 1 日始まり）で切り替える
+
+/**
+ * 元号の番号つきの年 `GYY`（例 `"504"` = 令和 4 年）から西暦の年。
+ * 元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え。
+ * 半角数字 3 けた以外は PARSE、番号が 1〜5 の外・年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+ */
+export function yearFromCode(text: string, rule: number = 0): number {
+  const [g, yy] = splitCode(text, 3);
+  return codeYear(g, yy, needRule(rule));
+}
+
+/**
+ * 元号の番号つきの日付 `GYYMMDD`（例 `"5040401"` = 令和 4 年 4 月 1 日）を日付にする。
+ * 年までは yearFromCode と同じ決まり。存在しない日や、そのルールでその元号にならない日は INVALID。
+ */
+export function fromCode(text: string, rule: number = 0): string {
+  const [g, yy] = splitCode(text, 7);
+  const r = needRule(rule);
+  const gy = codeYear(g, yy, r);
+  const m = Number(text.slice(3, 5));
+  const d = Number(text.slice(5, 7));
+  if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) throw invalid('存在しない日です');
+  const n = toOrd(gy, m, d);
+  if (eraIndex(n, r) !== g) throw invalid('その元号の期間にない日です');
+  return dateOf(n);
+}
+
+/** 日付を元号の番号つきの 7 けた `GYYMMDD` にする（例 2022-04-01 → `"5040401"`）。1873-01-01〜2099-12-31 の外は RANGE。 */
+export function toCode(date: DateInput, rule: number = 0): string {
+  const n = ordOf(date);
+  eraOfOrd(n); // 1873〜2099 年の外は RANGE（rule より先）
+  const r = needRule(rule);
+  const [g, yy] = eraIndexYear(n, r);
+  const [, m, d] = fromOrd(n);
+  return `${g}${String(yy).padStart(2, '0')}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`;
+}
+
+/**
+ * 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
+ * （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。style・rule の範囲外は INVALID。
+ */
+export function formatWithRule(date: DateInput, style: number, rule: number): string {
+  const n = ordOf(date);
+  eraOfOrd(n); // 1873〜2099 年の外は RANGE（style・rule より先）
+  if (!Number.isInteger(style) || style < 0 || style > 3) throw invalid('style は 0〜3 です');
+  const r = needRule(rule);
+  const [g, ey] = eraIndexYear(n, r);
+  const [, m, d] = fromOrd(n);
+  const e = ERAS[g - 1]!;
+  const p2 = (v: number): string => String(v).padStart(2, '0');
+  if (style === 0) return `${e.name}${ey === 1 ? '元' : ey}年${m}月${d}日`;
+  if (style === 1) return `${e.name}${ey}年${m}月${d}日`;
+  if (style === 2) return `${e.abbr}${ey}.${m}.${d}`;
+  return `${e.abbr}${p2(ey)}.${p2(m)}.${p2(d)}`;
 }
 
 /** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */

@@ -100,6 +100,77 @@ namespace MileageTechno.HikariKit.DatesCalc
             return null;
         }
 
+        // 元号の番号（1 明治〜5 令和）は EraTable の並び順 + 1。
+
+        /// <summary>半角数字 width けたを確かめ、元号の番号と年を返す</summary>
+        private static void SplitCode(string text, int width, out int g, out int yy)
+        {
+            if (text == null || text.Length != width || !DateCore.IsDig(text)) throw DateCore.ParseError("半角数字 " + width + " けたで書いてください");
+            g = text[0] - '0';
+            yy = (text[1] - '0') * 10 + (text[2] - '0');
+            if (g < 1 || g > 5 || yy < 1) throw DateCore.InvalidError("元号の番号（1〜5）か年が不正です");
+        }
+
+        private static int NeedRule(int rule)
+        {
+            if (rule != 0 && rule != 1) throw DateCore.InvalidError("rule は 0（法律どおり）か 1（年度で切り替え）です");
+            return rule;
+        }
+
+        /// <summary>改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）</summary>
+        private static int FiscalFirstYear(int start)
+        {
+            Ymd p = DateCore.FromOrd(start);
+            return (p.Month * 100 + p.Day) <= 401 ? p.Year : p.Year + 1;
+        }
+
+        /// <summary>元号 g の、ルールでの最初の年と最後の年（最後が無ければ int.MaxValue）</summary>
+        private static void EraYears(int g, int rule, out int first, out int last)
+        {
+            EraRow e = DateCore.EraTable[g - 1];
+            if (rule == 0)
+            {
+                first = DateCore.FromOrd(e.Start).Year;
+                last = e.End == EraRow.NoEnd ? int.MaxValue : DateCore.FromOrd(e.End).Year;
+                return;
+            }
+            first = FiscalFirstYear(e.Start);
+            last = g == DateCore.EraTable.Length ? int.MaxValue : FiscalFirstYear(DateCore.EraTable[g].Start);
+        }
+
+        private static int CodeYear(int g, int yy, int rule)
+        {
+            int first, last;
+            EraYears(g, rule, out first, out last);
+            int gy = DateCore.FromOrd(DateCore.EraTable[g - 1].Start).Year + yy - 1;
+            if (gy < first || gy > last) throw DateCore.InvalidError("その元号にない年です");
+            if (gy < DateCore.WarekiMinYear || gy > DateCore.WarekiMaxYear) throw DateCore.RangeError("和暦は 1873〜2099 年だけです");
+            return gy;
+        }
+
+        /// <summary>通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は Range</summary>
+        private static int EraIndex(int n, int rule)
+        {
+            DateCore.EraOfOrd(n);                                 // 範囲の確かめ
+            if (rule == 1)
+            {
+                Ymd p = DateCore.FromOrd(n);
+                n = (int)DateCore.ToOrd(p.Month >= 4 ? p.Year : p.Year - 1, 4, 1);   // 年度の初日
+            }
+            int g = 1;
+            for (int k = 0; k < DateCore.EraTable.Length; k++)
+            {
+                if (n >= DateCore.EraTable[k].Start) g = k + 1;
+            }
+            return g;
+        }
+
+        private static void EraIndexYear(int n, int rule, out int g, out int ey)
+        {
+            g = EraIndex(n, rule);
+            ey = DateCore.FromOrd(n).Year - DateCore.FromOrd(DateCore.EraTable[g - 1].Start).Year + 1;
+        }
+
         // ---------------------------------------------------------------- 曜日
 
         /// <summary>曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土</summary>
@@ -489,6 +560,74 @@ namespace MileageTechno.HikariKit.DatesCalc
             if (e.End != EraRow.NoEnd && gy > DateCore.FromOrd(e.End).Year) throw DateCore.InvalidError("その元号にない年です");
             if (gy < DateCore.WarekiMinYear || gy > DateCore.WarekiMaxYear) throw DateCore.RangeError("和暦は 1873〜2099 年だけです");
             return (int)gy;
+        }
+
+        /// <summary>元号の切り替わりのルール: 法律どおり（改元の日に切り替える）</summary>
+        public const int EraRuleLaw = 0;
+        /// <summary>元号の切り替わりのルール: 年度（4 月 1 日始まり）で切り替える。年度の初日の元号を使い、年の数え方はふつうの年のまま</summary>
+        public const int EraRuleFiscal = 1;
+
+        /// <summary>
+        /// 元号の番号つきの年 <c>GYY</c>（例 <c>"504"</c> = 令和 4 年）から西暦の年。元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。
+        /// rule は 0 法律どおり・1 年度で切り替え（1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は Parse、
+        /// 番号が 1〜5 の外・年が 00・その元号に無い年・rule が 0/1 以外は Invalid、1873〜2099 年の外は Range
+        /// </summary>
+        public static int YearFromCode(string text, int rule = 0)
+        {
+            int g, yy;
+            SplitCode(text, 3, out g, out yy);
+            return CodeYear(g, yy, NeedRule(rule));
+        }
+
+        /// <summary>
+        /// 元号の番号つきの日付 <c>GYYMMDD</c>（例 <c>"5040401"</c> = 令和 4 年 4 月 1 日）を日付にする。年までは <see cref="YearFromCode"/> と同じ決まり。
+        /// 存在しない日や、そのルールでその元号にならない日（rule 0 の <c>"4310501"</c> など）は Invalid
+        /// </summary>
+        public static DateTime FromCode(string text, int rule = 0)
+        {
+            int g, yy;
+            SplitCode(text, 7, out g, out yy);
+            int r = NeedRule(rule);
+            int gy = CodeYear(g, yy, r);
+            int m = (text[3] - '0') * 10 + (text[4] - '0'), d = (text[5] - '0') * 10 + (text[6] - '0');
+            if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(gy, m)) throw DateCore.InvalidError("存在しない日です");
+            int n = (int)DateCore.ToOrd(gy, m, d);
+            if (EraIndex(n, r) != g) throw DateCore.InvalidError("その元号の期間にない日です");
+            return DateCore.DateOf(n);
+        }
+
+        /// <summary>日付を元号の番号つきの 7 けた <c>GYYMMDD</c> にする（例 2022-04-01 → <c>"5040401"</c>）。1873-01-01〜2099-12-31 の外は Range</summary>
+        public static string ToCode(DateTime date, int rule = 0)
+        {
+            int n = DateCore.OrdOf(date);
+            DateCore.EraOfOrd(n);                                 // 1873〜2099 年の外は Range（rule より先）
+            int r = NeedRule(rule);
+            int g, yy;
+            EraIndexYear(n, r, out g, out yy);
+            Ymd p = DateCore.FromOrd(n);
+            return DateCore.Str(g) + DateCore.Pad(yy, 2) + DateCore.Pad(p.Month, 2) + DateCore.Pad(p.Day, 2);
+        }
+
+        /// <summary>
+        /// 元号の切り替わりのルールを選んで和暦の文字列にする。style は <c>Dates.Wareki.Format</c> と同じ
+        /// （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は <c>Wareki.Format</c> と同じ答え。
+        /// 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。1873-01-01〜2099-12-31 の外は Range、style・rule の範囲外は Invalid
+        /// </summary>
+        public static string FormatWithRule(DateTime date, int style, int rule)
+        {
+            int n = DateCore.OrdOf(date);
+            DateCore.EraOfOrd(n);                                 // 1873〜2099 年の外は Range（style・rule より先）
+            if (style < 0 || style > 3) throw DateCore.InvalidError("style は 0〜3 です");
+            int r = NeedRule(rule);
+            int g, ey;
+            EraIndexYear(n, r, out g, out ey);
+            Ymd p = DateCore.FromOrd(n);
+            EraRow e = DateCore.EraTable[g - 1];
+            string md = DateCore.Str(p.Month) + "月" + DateCore.Str(p.Day) + "日";
+            if (style == 0) return e.Name + (ey == 1 ? "元" : DateCore.Str(ey)) + "年" + md;
+            if (style == 1) return e.Name + DateCore.Str(ey) + "年" + md;
+            if (style == 2) return e.Letter + DateCore.Str(ey) + "." + DateCore.Str(p.Month) + "." + DateCore.Str(p.Day);
+            return e.Letter + DateCore.Pad(ey, 2) + "." + DateCore.Pad(p.Month, 2) + "." + DateCore.Pad(p.Day, 2);
         }
 
         /// <summary>年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）</summary>

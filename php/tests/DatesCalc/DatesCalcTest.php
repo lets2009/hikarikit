@@ -68,11 +68,15 @@ class DatesCalcTest extends TestCase
             'dates.wareki.era_year' => function ($a) use ($D) { return C::eraYear($D($a)); },
             'dates.wareki.eras' => function () { return C::eras(); },
             'dates.wareki.to_seireki' => function ($a, $b) { return C::toSeireki($a, (int) $b); },
+            'dates.wareki.year_from_code' => function ($a, $b) { return C::yearFromCode($a, (int) $b); },
+            'dates.wareki.from_code' => function ($a, $b) { return C::fromCode($a, (int) $b); },
+            'dates.wareki.to_code' => function ($a, $b) use ($D) { return C::toCode($D($a), (int) $b); },
+            'dates.wareki.format_with_rule' => function ($a, $b, $c) use ($D) { return C::formatWithRule($D($a), (int) $b, (int) $c); },
             'dates.calc.eto_of_year' => function ($a) { return C::etoOfYear((int) $a); },
             'dates.calc.eto_of_day' => function ($a) use ($D) { return C::etoOfDay($D($a)); },
             'dates.ages.school_grade' => function ($a, $b) use ($D) { return C::schoolGrade($D($a), $D($b)); },
         ];
-        $this->assertCount(47, $fns);
+        $this->assertCount(51, $fns);
         $tables = [];
         foreach (['weekday', 'add', 'diff', 'month', 'week', 'fiscal', 'period', 'era'] as $n) {
             $tables[] = 'dates_ext_calc_' . $n . '.tsv';

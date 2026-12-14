@@ -435,6 +435,128 @@ public enum DateCalc {
         return gy
     }
 
+    // ---- 元号の番号つきの和暦（元号の番号は DatesCore.eras の並び順 + 1。1 明治・2 大正・3 昭和・4 平成・5 令和）
+    /// 元号の切り替わりのルール: 法律どおり、改元の日に切り替える。
+    public static let eraRuleLaw = 0
+    /// 元号の切り替わりのルール: 年度（4 月 1 日始まり）で切り替える。年度の初日の元号を使い、年の数え方はふつうの年のまま。
+    public static let eraRuleFiscal = 1
+
+    /// 半角数字 `width` けたを確かめ、(元号の番号, 年) を返す。
+    private static func splitCode(_ text: String, _ width: Int) throws -> (Int, Int) {
+        let u = Array(text.unicodeScalars)
+        if u.count != width || !u.allSatisfy({ $0.value >= 48 && $0.value <= 57 }) {
+            throw DatesCore.parseError("半角数字 \(width) けたで書いてください")
+        }
+        let g = Int(u[0].value) - 48
+        let yy = (Int(u[1].value) - 48) * 10 + Int(u[2].value) - 48
+        if g < 1 || g > 5 || yy < 1 { throw DatesCore.invalid("元号の番号（1〜5）か年が不正です") }
+        return (g, yy)
+    }
+
+    private static func needRule(_ rule: Int) throws -> Int {
+        if rule != 0 && rule != 1 { throw DatesCore.invalid("rule は 0（法律どおり）か 1（年度で切り替え）です") }
+        return rule
+    }
+
+    /// 改元の日 `start`（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）。
+    private static func fiscalFirstYear(_ start: Int) -> Int {
+        let (y, m, d) = DatesCore.fromOrd(start)
+        return (m < 4 || (m == 4 && d == 1)) ? y : y + 1
+    }
+
+    /// 元号 `g` の、ルールでの (最初の年, 最後の年 or nil)。
+    private static func eraYears(_ g: Int, _ rule: Int) -> (Int, Int?) {
+        let e = DatesCore.eras[g - 1]
+        if rule == 0 { return (DatesCore.fromOrd(e.start).0, e.end.map { DatesCore.fromOrd($0).0 }) }
+        return (fiscalFirstYear(e.start), g == DatesCore.eras.count ? nil : fiscalFirstYear(DatesCore.eras[g].start))
+    }
+
+    private static func codeYear(_ g: Int, _ yy: Int, _ rule: Int) throws -> Int {
+        let (first, last) = eraYears(g, rule)
+        let gy = DatesCore.fromOrd(DatesCore.eras[g - 1].start).0 + yy - 1
+        if gy < first || (last != nil && gy > last!) { throw DatesCore.invalid("その元号にない年です") }
+        if gy < DatesCore.warekiMinYear || gy > DatesCore.warekiMaxYear {
+            throw DatesCore.rangeError("和暦は 1873〜2099 年だけです")
+        }
+        return gy
+    }
+
+    /// 通日 `n` の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE。
+    private static func eraIndex(_ n: Int, _ rule: Int) throws -> Int {
+        _ = try DatesCore.eraOfOrd(n)                              // 範囲の確かめ
+        var n = n
+        if rule == 1 {
+            let (y, m, _) = DatesCore.fromOrd(n)
+            n = DatesCore.toOrd(m >= 4 ? y : y - 1, 4, 1)         // 年度の初日
+        }
+        var g = 1
+        for (k, e) in DatesCore.eras.enumerated() where n >= e.start { g = k + 1 }
+        return g
+    }
+
+    private static func eraIndexYear(_ n: Int, _ rule: Int) throws -> (Int, Int) {
+        let g = try eraIndex(n, rule)
+        return (g, DatesCore.fromOrd(n).0 - DatesCore.fromOrd(DatesCore.eras[g - 1].start).0 + 1)
+    }
+
+    private static func pad2(_ v: Int) -> String { v < 10 ? "0\(v)" : "\(v)" }
+
+    /// 元号の番号つきの年 `GYY`（例 `"504"` = 令和 4 年）から西暦の年。
+    ///
+    /// 元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。`rule` は 0 法律どおり・1 年度で切り替え
+    /// （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・
+    /// 年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+    public static func yearFromCode(_ text: String, rule: Int = 0) throws -> Int {
+        let (g, yy) = try splitCode(text, 3)
+        return try codeYear(g, yy, try needRule(rule))
+    }
+
+    /// 元号の番号つきの日付 `GYYMMDD`（例 `"5040401"` = 令和 4 年 4 月 1 日）を日付にする。
+    ///
+    /// 年までは `yearFromCode` と同じ決まり。存在しない日や、そのルールでその元号にならない日
+    /// （rule 0 の `"4310501"` = 平成 31 年 5 月 1 日 など）は INVALID。
+    public static func fromCode(_ text: String, rule: Int = 0) throws -> CalendarDate {
+        let (g, yy) = try splitCode(text, 7)
+        let r = try needRule(rule)
+        let gy = try codeYear(g, yy, r)
+        let u = Array(text.unicodeScalars).map { Int($0.value) - 48 }
+        let m = u[3] * 10 + u[4], d = u[5] * 10 + u[6]
+        if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m) { throw DatesCore.invalid("存在しない日です") }
+        let n = DatesCore.toOrd(gy, m, d)
+        if try eraIndex(n, r) != g { throw DatesCore.invalid("その元号の期間にない日です") }
+        return try DatesCore.dateOf(n)
+    }
+
+    /// 日付を元号の番号つきの 7 けた `GYYMMDD` にする（例 2022-04-01 → `"5040401"`）。
+    /// 1873-01-01〜2099-12-31 の外は RANGE（`rule` より先）。
+    public static func toCode(_ date: CalendarDate, rule: Int = 0) throws -> String {
+        let n = try DatesCore.ordOf(date)
+        _ = try DatesCore.eraOfOrd(n)                              // 1873〜2099 年の外は RANGE（rule より先）
+        let r = try needRule(rule)
+        let (g, yy) = try eraIndexYear(n, r)
+        let (_, m, d) = DatesCore.fromOrd(n)
+        return "\(g)\(pad2(yy))\(pad2(m))\(pad2(d))"
+    }
+
+    /// 元号の切り替わりのルールを選んで和暦の文字列にする。`style` は `dates.wareki.format` と同じ
+    /// （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は `dates.wareki.format` と同じ答え。
+    /// 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。style・rule の範囲外は INVALID。
+    public static func formatWithRule(_ date: CalendarDate, style: Int, rule: Int) throws -> String {
+        let n = try DatesCore.ordOf(date)
+        _ = try DatesCore.eraOfOrd(n)                              // 1873〜2099 年の外は RANGE（style・rule より先）
+        if style < 0 || style > 3 { throw DatesCore.invalid("style は 0〜3 です") }
+        let r = try needRule(rule)
+        let (g, ey) = try eraIndexYear(n, r)
+        let (_, m, d) = DatesCore.fromOrd(n)
+        let kanji = DatesCore.eras[g - 1].name, letter = String(DatesCore.eras[g - 1].abbr)
+        switch style {
+        case 0: return "\(kanji)\(ey == 1 ? "元" : String(ey))年\(m)月\(d)日"
+        case 1: return "\(kanji)\(ey)年\(m)月\(d)日"
+        case 2: return "\(letter)\(ey).\(m).\(d)"
+        default: return "\(letter)\(pad2(ey)).\(pad2(m)).\(pad2(d))"
+        }
+    }
+
     /// 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。
     public static func etoOfYear(_ year: Int) throws -> String {
         try DatesCore.needYear(year)

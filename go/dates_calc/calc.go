@@ -1,6 +1,8 @@
 package datescalc
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -791,6 +793,204 @@ func ToSeireki(era string, year int) (int, error) {
 		return 0, RangeErr("和暦は 1873〜2099 年だけです")
 	}
 	return gy, nil
+}
+
+// 元号の番号（1 明治〜5 令和）は Eras の並び順 + 1。
+
+// splitCode は半角数字 width けたを確かめ、(元号の番号, 年) を返す。
+func splitCode(text string, width int) (int, int, error) {
+	if len(text) != width || !IsDig(text) {
+		return 0, 0, ParseErr(fmt.Sprintf("半角数字 %d けたで書いてください", width))
+	}
+	g, yy := atoi(text[:1]), atoi(text[1:3])
+	if g < 1 || g > 5 || yy < 1 {
+		return 0, 0, InvalidErr("元号の番号（1〜5）か年が不正です")
+	}
+	return g, yy, nil
+}
+
+func needRule(rule int) error {
+	if rule != 0 && rule != 1 {
+		return InvalidErr("rule は 0（法律どおり）か 1（年度で切り替え）です")
+	}
+	return nil
+}
+
+// fiscalFirstYear は改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）。
+func fiscalFirstYear(start int) int {
+	y, m, d := FromOrd(start)
+	if m < 4 || (m == 4 && d <= 1) {
+		return y
+	}
+	return y + 1
+}
+
+// eraYears は元号 g の、ルールでの (最初の年, 最後の年)。最後の年が無い（令和）なら hasLast は false。
+func eraYears(g, rule int) (first, last int, hasLast bool) {
+	e := Eras[g-1]
+	if rule == 0 {
+		first, _, _ = FromOrd(e.Start)
+		if e.HasEnd {
+			last, _, _ = FromOrd(e.End)
+		}
+		return first, last, e.HasEnd
+	}
+	first = fiscalFirstYear(e.Start)
+	if g == len(Eras) {
+		return first, 0, false
+	}
+	return first, fiscalFirstYear(Eras[g].Start), true
+}
+
+func codeYear(g, yy, rule int) (int, error) {
+	first, last, hasLast := eraYears(g, rule)
+	sy, _, _ := FromOrd(Eras[g-1].Start)
+	gy := sy + yy - 1
+	if gy < first || (hasLast && gy > last) {
+		return 0, InvalidErr("その元号にない年です")
+	}
+	if gy < WarekiMinYear || gy > WarekiMaxYear {
+		return 0, RangeErr("和暦は 1873〜2099 年だけです")
+	}
+	return gy, nil
+}
+
+// eraIndex は通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE。
+func eraIndex(n, rule int) (int, error) {
+	if _, err := EraOfOrd(n); err != nil { // 範囲の確かめ
+		return 0, err
+	}
+	if rule == 1 {
+		y, m, _ := FromOrd(n)
+		if m < 4 {
+			y--
+		}
+		n = ToOrd(y, 4, 1) // 年度の初日
+	}
+	g := 1
+	for k, e := range Eras {
+		if n >= e.Start {
+			g = k + 1
+		}
+	}
+	return g, nil
+}
+
+func eraIndexYear(n, rule int) (int, int, error) {
+	g, err := eraIndex(n, rule)
+	if err != nil {
+		return 0, 0, err
+	}
+	y, _, _ := FromOrd(n)
+	sy, _, _ := FromOrd(Eras[g-1].Start)
+	return g, y - sy + 1, nil
+}
+
+// YearFromCode は元号の番号つきの年 GYY（例 "504" = 令和 4 年）から西暦の年。
+//
+// 元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え
+// （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・
+// 年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+func YearFromCode(text string, rule int) (int, error) {
+	g, yy, err := splitCode(text, 3)
+	if err != nil {
+		return 0, err
+	}
+	if err := needRule(rule); err != nil {
+		return 0, err
+	}
+	return codeYear(g, yy, rule)
+}
+
+// FromCode は元号の番号つきの日付 GYYMMDD（例 "5040401" = 令和 4 年 4 月 1 日）を日付にする。
+//
+// 年までは YearFromCode と同じ決まり。存在しない日や、そのルールでその元号にならない日
+// （rule 0 の "4310501" = 平成 31 年 5 月 1 日 など）は INVALID。
+func FromCode(text string, rule int) (time.Time, error) {
+	g, yy, err := splitCode(text, 7)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := needRule(rule); err != nil {
+		return time.Time{}, err
+	}
+	gy, err := codeYear(g, yy, rule)
+	if err != nil {
+		return time.Time{}, err
+	}
+	m, d := atoi(text[3:5]), atoi(text[5:7])
+	if m < 1 || m > 12 || d < 1 || d > Dim(gy, m) {
+		return time.Time{}, InvalidErr("存在しない日です")
+	}
+	n := ToOrd(gy, m, d)
+	got, err := eraIndex(n, rule)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if got != g {
+		return time.Time{}, InvalidErr("その元号の期間にない日です")
+	}
+	return dateRes(n)
+}
+
+// ToCode は日付を元号の番号つきの 7 けた GYYMMDD にする（例 2022-04-01 → "5040401"）。
+// 1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+func ToCode(date time.Time, rule int) (string, error) {
+	n, err := ord(date)
+	if err != nil {
+		return "", err
+	}
+	if _, err := EraOfOrd(n); err != nil {
+		return "", err
+	}
+	if err := needRule(rule); err != nil {
+		return "", err
+	}
+	g, yy, err := eraIndexYear(n, rule)
+	if err != nil {
+		return "", err
+	}
+	_, m, d := FromOrd(n)
+	return fmt.Sprintf("%d%02d%02d%02d", g, yy, m, d), nil
+}
+
+// FormatWithRule は元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
+// （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。
+// 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。
+// 1873-01-01〜2099-12-31 の外は RANGE（style・rule より先）。style・rule の範囲外は INVALID。
+func FormatWithRule(date time.Time, style, rule int) (string, error) {
+	n, err := ord(date)
+	if err != nil {
+		return "", err
+	}
+	if _, err := EraOfOrd(n); err != nil {
+		return "", err
+	}
+	if style < 0 || style > 3 {
+		return "", InvalidErr("style は 0〜3 です")
+	}
+	if err := needRule(rule); err != nil {
+		return "", err
+	}
+	g, ey, err := eraIndexYear(n, rule)
+	if err != nil {
+		return "", err
+	}
+	_, m, d := FromOrd(n)
+	kanji, letter := Eras[g-1].Name, Eras[g-1].Abbr
+	switch style {
+	case 0:
+		ys := strconv.Itoa(ey)
+		if ey == 1 {
+			ys = "元"
+		}
+		return fmt.Sprintf("%s%s年%d月%d日", kanji, ys, m, d), nil
+	case 1:
+		return fmt.Sprintf("%s%d年%d月%d日", kanji, ey, m, d), nil
+	case 2:
+		return fmt.Sprintf("%s%d.%d.%d", letter, ey, m, d), nil
+	}
+	return fmt.Sprintf("%s%02d.%02d.%02d", letter, ey, m, d), nil
 }
 
 func eto(i int) string {

@@ -89,6 +89,12 @@ pub fn entries() -> Vec<Entry> {
         e("dates.wareki.era_year", "date", |a| Ok(c::era_year(d(&a[0])?)?.to_string())),
         e("dates.wareki.eras", "", |_| Ok(crate::proto::format_table(&c::eras()))),
         e("dates.wareki.to_seireki", "string int", |a| Ok(c::to_seireki(a[0].str(), a[1].int())?.to_string())),
+        e("dates.wareki.year_from_code", "string enum", |a| Ok(c::year_from_code(a[0].str(), a[1].int())?.to_string())),
+        e("dates.wareki.from_code", "string enum", |a| Ok(fmt_date(c::from_code(a[0].str(), a[1].int())?))),
+        e("dates.wareki.to_code", "date enum", |a| Ok(escape(&c::to_code(d(&a[0])?, a[1].int())?))),
+        e("dates.wareki.format_with_rule", "date enum enum", |a| {
+            Ok(escape(&c::format_with_rule(d(&a[0])?, a[1].int(), a[2].int())?))
+        }),
         e("dates.calc.eto_of_year", "int", |a| Ok(escape(&c::eto_of_year(a[0].int())?))),
         e("dates.calc.eto_of_day", "date", |a| Ok(escape(&c::eto_of_day(d(&a[0])?)?))),
         e("dates.ages.school_grade", "date date", |a| Ok(c::school_grade(d(&a[0])?, d(&a[1])?)?.to_string())),

@@ -829,6 +829,147 @@ int uf_calc_to_seireki(const char *era, ll year, ll *out)
     return UF_OK;
 }
 
+/* ---- 元号の番号つきの和暦（1 明治〜5 令和は ERAS の並び順 + 1）と、元号の切り替わりのルール ---- */
+
+/* 半角数字 width けたを確かめ、元号の番号と年を返す */
+static int split_code(const char *text, size_t width, int *g, int *yy)
+{
+    size_t i;
+    if (strlen(text) != width) return UF_ERR_PARSE;
+    for (i = 0; i < width; i++) {
+        if (text[i] < '0' || text[i] > '9') return UF_ERR_PARSE;
+    }
+    *g = text[0] - '0';
+    *yy = (text[1] - '0') * 10 + (text[2] - '0');
+    if (*g < 1 || *g > 5 || *yy < 1) return UF_ERR_INVALID;
+    return UF_OK;
+}
+
+static int need_rule(int rule) { return (rule == 0 || rule == 1) ? UF_OK : UF_ERR_INVALID; }
+
+/* 改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年） */
+static ll fiscal_first_year(long start)
+{
+    ll y;
+    int m, d;
+    uf_calc_from_ord(start, &y, &m, &d);
+    return (m < 4 || (m == 4 && d <= 1)) ? y : y + 1;
+}
+
+/* 元号 g のルールでの最初の年と最後の年。最後の年が無い（令和）なら *has_last は 0 */
+static void era_years(int g, int rule, ll *first, ll *last, int *has_last)
+{
+    const uf_calc_era_row *e = &ERAS[g - 1];
+    int m, d;
+    *last = 0;
+    if (rule == 0) {
+        uf_calc_from_ord(e->first, first, &m, &d);
+        *has_last = e->last != 0;
+        if (*has_last) uf_calc_from_ord(e->last, last, &m, &d);
+        return;
+    }
+    *first = fiscal_first_year(e->first);
+    *has_last = g != 5;
+    if (*has_last) *last = fiscal_first_year(ERAS[g].first);
+}
+
+static int code_year(int g, int yy, int rule, ll *out)
+{
+    ll first, last, fy, gy;
+    int has_last, m, d;
+    era_years(g, rule, &first, &last, &has_last);
+    uf_calc_from_ord(ERAS[g - 1].first, &fy, &m, &d);
+    gy = fy + yy - 1;
+    if (gy < first || (has_last && gy > last)) return UF_ERR_INVALID;
+    if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) return UF_ERR_RANGE;
+    *out = gy;
+    return UF_OK;
+}
+
+/* 通日 n の元号の番号（1〜5）と元号の年。1873-01-01〜2099-12-31 の外は RANGE */
+static int era_index_year(long n, int rule, int *g, ll *ey)
+{
+    ll y, fy;
+    int m, d, k;
+    long key = n;
+    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return UF_ERR_RANGE;
+    uf_calc_from_ord(n, &y, &m, &d);
+    if (rule == 1) key = uf_calc_to_ord(m >= 4 ? y : y - 1, 4, 1);   /* 年度の初日 */
+    *g = 1;
+    for (k = 0; k < 5; k++) {
+        if (key >= ERAS[k].first) *g = k + 1;
+    }
+    uf_calc_from_ord(ERAS[*g - 1].first, &fy, &m, &d);
+    *ey = y - fy + 1;
+    return UF_OK;
+}
+
+int uf_calc_year_from_code(const char *text, int rule, ll *out)
+{
+    int rc, g, yy;
+    if ((rc = split_code(text, 3, &g, &yy)) != 0) return rc;
+    if ((rc = need_rule(rule)) != 0) return rc;
+    return code_year(g, yy, rule, out);
+}
+
+int uf_calc_from_code(const char *text, int rule, uf_ymd *out)
+{
+    int rc, g, yy, m, d, got;
+    ll gy, ey;
+    long n;
+    if ((rc = split_code(text, 7, &g, &yy)) != 0) return rc;
+    if ((rc = need_rule(rule)) != 0) return rc;
+    if ((rc = code_year(g, yy, rule, &gy)) != 0) return rc;
+    m = (text[3] - '0') * 10 + (text[4] - '0');
+    d = (text[5] - '0') * 10 + (text[6] - '0');
+    if (m < 1 || m > 12 || d < 1 || d > uf_calc_dim(gy, m)) return UF_ERR_INVALID;
+    n = uf_calc_to_ord(gy, m, d);
+    if ((rc = era_index_year(n, rule, &got, &ey)) != 0) return rc;
+    if (got != g) return UF_ERR_INVALID;
+    return uf_calc_date_of(n, out);
+}
+
+int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size)
+{
+    char t[32];
+    int rc, g, m, dd;
+    ll y, ey;
+    ORD_OF(d, n);
+    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return UF_ERR_RANGE;   /* rule より先 */
+    if ((rc = need_rule(rule)) != 0) return rc;
+    if ((rc = era_index_year(n, rule, &g, &ey)) != 0) return rc;
+    uf_calc_from_ord(n, &y, &m, &dd);
+    sprintf(t, "%d%02d%02d%02d", g, (int)ey, m, dd);
+    return uf_calc_put(buf, size, t);
+}
+
+int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t size)
+{
+    char t[64];
+    int rc, g, m, dd;
+    ll y, ey;
+    const char *kanji, *letter;
+    ORD_OF(d, n);
+    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return UF_ERR_RANGE;   /* style・rule より先 */
+    if (style < 0 || style > 3) return UF_ERR_INVALID;
+    if ((rc = need_rule(rule)) != 0) return rc;
+    if ((rc = era_index_year(n, rule, &g, &ey)) != 0) return rc;
+    uf_calc_from_ord(n, &y, &m, &dd);
+    kanji = ERAS[g - 1].name;
+    letter = ERAS[g - 1].letter;
+    if (style == 0) {
+        if (ey == 1) sprintf(t, "%s元年%d月%d日", kanji, m, dd);
+        else sprintf(t, "%s%d年%d月%d日", kanji, (int)ey, m, dd);
+    } else if (style == 1) {
+        sprintf(t, "%s%d年%d月%d日", kanji, (int)ey, m, dd);
+    } else if (style == 2) {
+        sprintf(t, "%s%d.%d.%d", letter, (int)ey, m, dd);
+    } else {
+        sprintf(t, "%s%02d.%02d.%02d", letter, (int)ey, m, dd);
+    }
+    return uf_calc_put(buf, size, t);
+}
+
 static const char *const STEMS[10] = {"甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"};
 static const char *const BRANCHES[12] = {"子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"};
 

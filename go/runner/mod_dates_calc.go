@@ -97,6 +97,16 @@ func init() {
 	add("dates.wareki.era_year", "date", "int", func(a args) (any, error) { return cal.EraYear(a.d(0)) })
 	add("dates.wareki.eras", "", "table", func(a args) (any, error) { return cal.EraRows(), nil })
 	add("dates.wareki.to_seireki", "string int", "int", func(a args) (any, error) { return cal.ToSeireki(a.s(0), a.i(1)) })
+	add("dates.wareki.year_from_code", "string enum", "int", func(a args) (any, error) {
+		return cal.YearFromCode(a.s(0), a.i(1))
+	})
+	add("dates.wareki.from_code", "string enum", "date", func(a args) (any, error) {
+		return cal.FromCode(a.s(0), a.i(1))
+	})
+	add("dates.wareki.to_code", "date enum", "string", func(a args) (any, error) { return cal.ToCode(a.d(0), a.i(1)) })
+	add("dates.wareki.format_with_rule", "date enum enum", "string", func(a args) (any, error) {
+		return cal.FormatWithRule(a.d(0), a.i(1), a.i(2))
+	})
 	add("dates.calc.eto_of_year", "int", "string", func(a args) (any, error) { return cal.EtoOfYear(a.i(0)) })
 	add("dates.calc.eto_of_day", "date", "string", func(a args) (any, error) { return cal.EtoOfDay(a.d(0)) })
 	add("dates.ages.school_grade", "date date", "int", func(a args) (any, error) {

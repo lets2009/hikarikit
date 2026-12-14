@@ -101,6 +101,69 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Return Nothing
         End Function
 
+        ' 元号の番号（1 明治〜5 令和）は EraTable の並び順 + 1。
+
+        ''' <summary>半角数字 width けたを確かめ、元号の番号と年を返す</summary>
+        Private Shared Sub SplitCode(text As String, width As Integer, ByRef g As Integer, ByRef yy As Integer)
+            If text Is Nothing OrElse text.Length <> width OrElse Not DateCore.IsDig(text) Then
+                Throw DateCore.ParseError("半角数字 " & width.ToString() & " けたで書いてください")
+            End If
+            g = AscW(text(0)) - AscW("0"c)
+            yy = (AscW(text(1)) - AscW("0"c)) * 10 + (AscW(text(2)) - AscW("0"c))
+            If g < 1 OrElse g > 5 OrElse yy < 1 Then Throw DateCore.InvalidError("元号の番号（1〜5）か年が不正です")
+        End Sub
+
+        Private Shared Function NeedRule(rule As Integer) As Integer
+            If rule <> 0 AndAlso rule <> 1 Then Throw DateCore.InvalidError("rule は 0（法律どおり）か 1（年度で切り替え）です")
+            Return rule
+        End Function
+
+        ''' <summary>改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）</summary>
+        Private Shared Function FiscalFirstYear(start As Integer) As Integer
+            Dim p As Ymd = DateCore.FromOrd(start)
+            Return If(p.Month * 100 + p.Day <= 401, p.Year, p.Year + 1)
+        End Function
+
+        ''' <summary>元号 g の、ルールでの最初の年と最後の年（最後が無ければ Integer.MaxValue）</summary>
+        Private Shared Sub EraYears(g As Integer, rule As Integer, ByRef first As Integer, ByRef last As Integer)
+            Dim e As EraRow = DateCore.EraTable(g - 1)
+            If rule = 0 Then
+                first = DateCore.FromOrd(e.Start).Year
+                last = If(e.End = EraRow.NoEnd, Integer.MaxValue, DateCore.FromOrd(e.End).Year)
+                Return
+            End If
+            first = FiscalFirstYear(e.Start)
+            last = If(g = DateCore.EraTable.Length, Integer.MaxValue, FiscalFirstYear(DateCore.EraTable(g).Start))
+        End Sub
+
+        Private Shared Function CodeYear(g As Integer, yy As Integer, rule As Integer) As Integer
+            Dim first, last As Integer
+            EraYears(g, rule, first, last)
+            Dim gy As Integer = DateCore.FromOrd(DateCore.EraTable(g - 1).Start).Year + yy - 1
+            If gy < first OrElse gy > last Then Throw DateCore.InvalidError("その元号にない年です")
+            If gy < DateCore.WarekiMinYear OrElse gy > DateCore.WarekiMaxYear Then Throw DateCore.RangeError("和暦は 1873〜2099 年だけです")
+            Return gy
+        End Function
+
+        ''' <summary>通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は Range</summary>
+        Private Shared Function EraIndex(n As Integer, rule As Integer) As Integer
+            DateCore.EraOfOrd(n)                                  ' 範囲の確かめ
+            If rule = 1 Then
+                Dim p As Ymd = DateCore.FromOrd(n)
+                n = CInt(DateCore.ToOrd(If(p.Month >= 4, p.Year, p.Year - 1), 4, 1))   ' 年度の初日
+            End If
+            Dim g As Integer = 1
+            For k As Integer = 0 To DateCore.EraTable.Length - 1
+                If n >= DateCore.EraTable(k).Start Then g = k + 1
+            Next
+            Return g
+        End Function
+
+        Private Shared Sub EraIndexYear(n As Integer, rule As Integer, ByRef g As Integer, ByRef ey As Integer)
+            g = EraIndex(n, rule)
+            ey = DateCore.FromOrd(n).Year - DateCore.FromOrd(DateCore.EraTable(g - 1).Start).Year + 1
+        End Sub
+
         ' ---------------------------------------------------------------- 曜日
 
         ''' <summary>曜日の番号。style 0: ISO（1=月〜7=日）、1: 0=日〜6=土</summary>
@@ -456,6 +519,71 @@ Namespace MileageTechno.HikariKit.DatesCalc
             If e.End <> EraRow.NoEnd AndAlso gy > DateCore.FromOrd(e.End).Year Then Throw DateCore.InvalidError("その元号にない年です")
             If gy < DateCore.WarekiMinYear OrElse gy > DateCore.WarekiMaxYear Then Throw DateCore.RangeError("和暦は 1873〜2099 年だけです")
             Return CInt(gy)
+        End Function
+
+        ''' <summary>元号の切り替わりのルール: 法律どおり（改元の日に切り替える）</summary>
+        Public Const EraRuleLaw As Integer = 0
+        ''' <summary>元号の切り替わりのルール: 年度（4 月 1 日始まり）で切り替える。年度の初日の元号を使い、年の数え方はふつうの年のまま</summary>
+        Public Const EraRuleFiscal As Integer = 1
+
+        ''' <summary>
+        ''' 元号の番号つきの年 <c>GYY</c>（例 <c>"504"</c> = 令和 4 年）から西暦の年。元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。
+        ''' rule は 0 法律どおり・1 年度で切り替え（1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は Parse、
+        ''' 番号が 1〜5 の外・年が 00・その元号に無い年・rule が 0/1 以外は Invalid、1873〜2099 年の外は Range
+        ''' </summary>
+        Public Shared Function YearFromCode(text As String, Optional rule As Integer = 0) As Integer
+            Dim g, yy As Integer
+            SplitCode(text, 3, g, yy)
+            Return CodeYear(g, yy, NeedRule(rule))
+        End Function
+
+        ''' <summary>
+        ''' 元号の番号つきの日付 <c>GYYMMDD</c>（例 <c>"5040401"</c> = 令和 4 年 4 月 1 日）を日付にする。年までは <see cref="YearFromCode"/> と同じ決まり。
+        ''' 存在しない日や、そのルールでその元号にならない日（rule 0 の <c>"4310501"</c> など）は Invalid
+        ''' </summary>
+        Public Shared Function FromCode(text As String, Optional rule As Integer = 0) As DateTime
+            Dim g, yy As Integer
+            SplitCode(text, 7, g, yy)
+            Dim r As Integer = NeedRule(rule)
+            Dim gy As Integer = CodeYear(g, yy, r)
+            Dim m As Integer = (AscW(text(3)) - AscW("0"c)) * 10 + (AscW(text(4)) - AscW("0"c))
+            Dim d As Integer = (AscW(text(5)) - AscW("0"c)) * 10 + (AscW(text(6)) - AscW("0"c))
+            If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](gy, m) Then Throw DateCore.InvalidError("存在しない日です")
+            Dim n As Integer = CInt(DateCore.ToOrd(gy, m, d))
+            If EraIndex(n, r) <> g Then Throw DateCore.InvalidError("その元号の期間にない日です")
+            Return DateCore.DateOf(n)
+        End Function
+
+        ''' <summary>日付を元号の番号つきの 7 けた <c>GYYMMDD</c> にする（例 2022-04-01 → <c>"5040401"</c>）。1873-01-01〜2099-12-31 の外は Range</summary>
+        Public Shared Function ToCode([date] As DateTime, Optional rule As Integer = 0) As String
+            Dim n As Integer = DateCore.OrdOf([date])
+            DateCore.EraOfOrd(n)                                  ' 1873〜2099 年の外は Range（rule より先）
+            Dim r As Integer = NeedRule(rule)
+            Dim g, yy As Integer
+            EraIndexYear(n, r, g, yy)
+            Dim p As Ymd = DateCore.FromOrd(n)
+            Return DateCore.Str(g) & DateCore.Pad(yy, 2) & DateCore.Pad(p.Month, 2) & DateCore.Pad(p.Day, 2)
+        End Function
+
+        ''' <summary>
+        ''' 元号の切り替わりのルールを選んで和暦の文字列にする。style は <c>Dates.Wareki.Format</c> と同じ
+        ''' （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は <c>Wareki.Format</c> と同じ答え。
+        ''' 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。1873-01-01〜2099-12-31 の外は Range、style・rule の範囲外は Invalid
+        ''' </summary>
+        Public Shared Function FormatWithRule([date] As DateTime, style As Integer, rule As Integer) As String
+            Dim n As Integer = DateCore.OrdOf([date])
+            DateCore.EraOfOrd(n)                                  ' 1873〜2099 年の外は Range（style・rule より先）
+            If style < 0 OrElse style > 3 Then Throw DateCore.InvalidError("style は 0〜3 です")
+            Dim r As Integer = NeedRule(rule)
+            Dim g, ey As Integer
+            EraIndexYear(n, r, g, ey)
+            Dim p As Ymd = DateCore.FromOrd(n)
+            Dim e As EraRow = DateCore.EraTable(g - 1)
+            Dim md As String = DateCore.Str(p.Month) & "月" & DateCore.Str(p.Day) & "日"
+            If style = 0 Then Return e.Name & If(ey = 1, "元", DateCore.Str(ey)) & "年" & md
+            If style = 1 Then Return e.Name & DateCore.Str(ey) & "年" & md
+            If style = 2 Then Return e.Letter & DateCore.Str(ey) & "." & DateCore.Str(p.Month) & "." & DateCore.Str(p.Day)
+            Return e.Letter & DateCore.Pad(ey, 2) & "." & DateCore.Pad(p.Month, 2) & "." & DateCore.Pad(p.Day, 2)
         End Function
 
         ''' <summary>年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）</summary>

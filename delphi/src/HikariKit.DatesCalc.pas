@@ -145,6 +145,18 @@ type
     class function EraOf(const ADate: TUniDate): UnicodeString;
     { 元号の年（元年は 1） }
     class function EraYear(const ADate: TUniDate): Int64;
+    { 元号の切り替わりのルール }
+    const ERA_RULE_LAW = 0;      // 法律どおり、改元の日に切り替える
+    const ERA_RULE_FISCAL = 1;   // 年度（4 月 1 日始まり）で切り替える。年度の初日の元号を使い、年の数え方はふつうの年のまま
+    { 元号の番号つきの年 GYY（"504" = 令和 4 年）から西暦の年。番号は 1 明治〜5 令和。半角数字 3 けた以外は PARSE、
+      番号が 1〜5 の外・年が 00・その元号に無い年・Rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE }
+    class function YearFromCode(const Text: UnicodeString; Rule: Int64 = 0): Int64;
+    { 元号の番号つきの日付 GYYMMDD（"5040401" = 令和 4 年 4 月 1 日）を日付にする。存在しない日・そのルールでその元号にならない日は INVALID }
+    class function FromCode(const Text: UnicodeString; Rule: Int64 = 0): TUniDate;
+    { 日付を元号の番号つきの 7 けた GYYMMDD にする。1873-01-01〜2099-12-31 の外は RANGE（Rule より先） }
+    class function ToCode(const ADate: TUniDate; Rule: Int64 = 0): UnicodeString;
+    { ルールを選んで和暦の文字列にする。Style は 0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01。範囲外は INVALID }
+    class function FormatWithRule(const ADate: TUniDate; Style, Rule: Int64): UnicodeString;
     { 元号の表 [[元号, 略記, 初日, 末日], ...]（末日の無い令和は空文字） }
     class function Eras: TCalcTable;
     { 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE }
@@ -1170,6 +1182,89 @@ begin
   end;
 end;
 
+{ 元号の番号つきの文字列（半角数字 Width けた）を確かめ、元号の番号（1〜5）と年を返す }
+procedure SplitCode(const Text: UnicodeString; Width: Integer; out G: Integer; out YY: Integer);
+begin
+  if (Length(Text) <> Width) or not DxIsDig(Text) then
+    DxRaiseParse('半角数字 ' + IntStr(Width) + ' けたで書いてください');
+  G := Ord(Text[1]) - Ord('0');
+  YY := (Ord(Text[2]) - Ord('0')) * 10 + (Ord(Text[3]) - Ord('0'));
+  if (G < 1) or (G > 5) or (YY < 1) then
+    DxRaiseInvalid('元号の番号（1〜5）か年が不正です');
+end;
+
+procedure NeedRule(Rule: Int64);
+begin
+  if (Rule <> 0) and (Rule <> 1) then
+    DxRaiseInvalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+end;
+
+{ 改元の日 Start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年） }
+function FiscalFirstYear(Start: Int64): Int64;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  DxFromOrd(Start, Y, M, D);
+  if (M < 4) or ((M = 4) and (D <= 1)) then
+    Result := Y
+  else
+    Result := Y + 1;
+end;
+
+{ 元号 G（1〜5）の、ルールでの西暦の年 YY 年 }
+function CodeYear(G, YY: Integer; Rule: Int64): Int64;
+var
+  First, Last: Int64;
+  HasLast: Boolean;
+  E: TDxEra;
+begin
+  E := DxEra(G - 1);
+  if Rule = 0 then
+  begin
+    First := DxYearOf(E.First);
+    HasLast := E.HasLast;
+    if HasLast then
+      Last := DxYearOf(E.Last)
+    else
+      Last := 0;
+  end
+  else
+  begin
+    First := FiscalFirstYear(E.First);
+    HasLast := G < DX_ERA_COUNT;
+    if HasLast then
+      Last := FiscalFirstYear(DxEra(G).First)
+    else
+      Last := 0;
+  end;
+  Result := DxYearOf(E.First) + YY - 1;
+  if (Result < First) or (HasLast and (Result > Last)) then
+    DxRaiseInvalid('その元号にない年です');
+  if (Result < DX_WAREKI_MIN_YEAR) or (Result > DX_WAREKI_MAX_YEAR) then
+    DxRaiseRange('和暦は 1873〜2099 年だけです');
+end;
+
+{ 通日 N の元号の番号（0〜4）。1873-01-01〜2099-12-31 の外は RANGE。ルール 1 は年度の初日の元号 }
+function CodeEraIndex(N: Int64; Rule: Int64): Integer;
+var
+  Y: Int64;
+  M, D, I: Integer;
+begin
+  DxEraIndexOfOrd(N);                              // 範囲の確かめ
+  if Rule = 1 then
+  begin
+    DxFromOrd(N, Y, M, D);
+    if M < 4 then
+      Dec(Y);
+    N := DxToOrd(Y, 4, 1);                         // 年度の初日（1872 年になっても明治）
+  end;
+  Result := 0;
+  for I := 0 to DX_ERA_COUNT - 1 do
+    if N >= DxEra(I).First then
+      Result := I;
+end;
+
 class function TDateCalc.EraOf(const ADate: TUniDate): UnicodeString;
 begin
   Result := DxEra(DxEraIndexOfOrd(DxOrdOf(ADate))).Name;
@@ -1180,6 +1275,74 @@ var
   Idx: Integer;
 begin
   DxEraParts(DxOrdOf(ADate), Idx, Result);
+end;
+
+class function TDateCalc.YearFromCode(const Text: UnicodeString; Rule: Int64): Int64;
+var
+  G, YY: Integer;
+begin
+  SplitCode(Text, 3, G, YY);
+  NeedRule(Rule);
+  Result := CodeYear(G, YY, Rule);
+end;
+
+class function TDateCalc.FromCode(const Text: UnicodeString; Rule: Int64): TUniDate;
+var
+  G, YY, M, D: Integer;
+  Y, N: Int64;
+begin
+  SplitCode(Text, 7, G, YY);
+  NeedRule(Rule);
+  Y := CodeYear(G, YY, Rule);
+  M := (Ord(Text[4]) - Ord('0')) * 10 + (Ord(Text[5]) - Ord('0'));
+  D := (Ord(Text[6]) - Ord('0')) * 10 + (Ord(Text[7]) - Ord('0'));
+  if (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
+    DxRaiseInvalid('存在しない日です');
+  N := DxToOrd(Y, M, D);
+  if CodeEraIndex(N, Rule) <> G - 1 then
+    DxRaiseInvalid('その元号の期間にない日です');
+  Result := DxDateOf(N);
+end;
+
+class function TDateCalc.ToCode(const ADate: TUniDate; Rule: Int64): UnicodeString;
+var
+  N, Y: Int64;
+  G, M, D: Integer;
+begin
+  N := DxOrdOf(ADate);
+  DxEraIndexOfOrd(N);                              // 1873〜2099 年の外は RANGE（Rule より先）
+  NeedRule(Rule);
+  G := CodeEraIndex(N, Rule);
+  DxFromOrd(N, Y, M, D);
+  Result := IntStr(G + 1) + PadInt(Y - DxYearOf(DxEra(G).First) + 1, 2) + PadInt(M, 2) + PadInt(D, 2);
+end;
+
+class function TDateCalc.FormatWithRule(const ADate: TUniDate; Style, Rule: Int64): UnicodeString;
+var
+  N, Y, EY: Int64;
+  G, M, D: Integer;
+  E: TDxEra;
+begin
+  N := DxOrdOf(ADate);
+  DxEraIndexOfOrd(N);                              // 1873〜2099 年の外は RANGE（Style・Rule より先）
+  if (Style < 0) or (Style > 3) then
+    DxRaiseInvalid('style は 0〜3 です');
+  NeedRule(Rule);
+  G := CodeEraIndex(N, Rule);
+  E := DxEra(G);
+  DxFromOrd(N, Y, M, D);
+  EY := Y - DxYearOf(E.First) + 1;
+  case Style of
+    0:
+      if EY = 1 then
+        Result := E.Name + '元年' + IntStr(M) + '月' + IntStr(D) + '日'
+      else
+        Result := E.Name + IntStr(EY) + '年' + IntStr(M) + '月' + IntStr(D) + '日';
+    1: Result := E.Name + IntStr(EY) + '年' + IntStr(M) + '月' + IntStr(D) + '日';
+    2: Result := E.Letter + IntStr(EY) + '.' + IntStr(M) + '.' + IntStr(D);
+  else
+    Result := E.Letter + PadInt(EY, 2) + '.' + PadInt(M, 2) + '.' + PadInt(D, 2);
+  end;
 end;
 
 class function TDateCalc.Eras: TCalcTable;

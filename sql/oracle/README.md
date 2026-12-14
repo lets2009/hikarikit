@@ -86,6 +86,7 @@ select * from table(hikarikit.money_tax_invoice(
 - 引数が NULL（＝空文字）のとき、多くの関数は NULL を返します。例外は次のとおりです。
   - `is_valid_*`・`number_phone_numbers_is_valid_phone` は 0（偽）。
   - `dates_wareki_parse`・`number_phone_numbers_format_phone`・`number_phone_numbers_format_postal_code` は、NULL・空文字を「読めない」として PARSE / INVALID にします。
+  - `dates_wareki_year_from_code`・`dates_wareki_from_code` は、文字が NULL・空文字なら PARSE にします（けたの検査が先）。
   - `text_cp932_find_non_cp932` は **-1**、`text_cp932_is_cp932` は **1**（空の文字列は全部 CP932 で表せる、という意味に統一）。
   - `number_check_digits_normalize(NULL)` と `text_zengin_abbreviation(NULL)` は NULL。
   - `*_check_digit(NULL)` は INVALID（桁数の指定違い）。

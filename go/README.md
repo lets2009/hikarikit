@@ -121,7 +121,7 @@ Go は `PATH` に通しておいてください（`GOCACHE`・`GOMODCACHE` は�
 
 ## 日付の拡充・旧暦（dates_calc・dates_text・dates_calendar・koyomi）
 
-76 関数（日付の計算 47・読み書き 5・会社のカレンダー 18・旧暦 6）。ディレクトリは `dates_calc` などで、Go のパッケージ名は `datescalc`・`datestext`・`datescalendar`・`koyomi`（import は別名をつけると読みやすい）。
+80 関数（日付の計算 51・読み書き 5・会社のカレンダー 18・旧暦 6）。ディレクトリは `dates_calc` などで、Go のパッケージ名は `datescalc`・`datestext`・`datescalendar`・`koyomi`（import は別名をつけると読みやすい）。
 日付は `time.Time` で受け渡し（年月日だけを見る。時刻・タイムゾーンは見ない。戻り値は UTC の 0 時）、範囲は 0001-01-01〜9999-12-31 です。浮動小数点は使いません。
 計算は 0001-01-01 を 1 とする通日の整数で行い、境目だけで `time.Time` と変換します（`datescalc.ToOrd`・`FromOrd` などは、ほかの 3 つのモジュールが使う部品です）。
 
@@ -140,8 +140,12 @@ s, _ := datestext.FormatDate(t, `ggge年m月d日(aaa)`)        // 令和8年12�
 n, _ := cc.AddBusinessDays(date(2026, 12, 25), 3, "base=std") // 2026-12-30
 r, ok, _ := cc.ClosedReason(date(2026, 12, 12), "base=std")  // "土曜", true（営業日なら ok=false）
 y, _ := koyomi.Rokuyo(date(2026, 12, 10))                    // "赤口"
+y2, _ := cal.YearFromCode("504", 0)                          // 2022（元号の番号 5 令和 + 年 04）
+c, _ := cal.ToCode(date(2022, 4, 1), 0)                      // "5040401"（FromCode は逆。rule 1 は年度で切り替え）
+w, _ := cal.FormatWithRule(date(2020, 1, 15), 0, 1)          // "平成32年1月15日"
 ```
 
+- 元号の番号つきの和暦（`YearFromCode`・`FromCode`・`ToCode`・`FormatWithRule`）の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。`rule` は 0 法律どおり（改元の日に切り替え）・1 年度で切り替え（令和は 2 年 4 月 1 日から）。
 - エラーは日付モジュールと同じ `*dates.Error`（`dates.KindOf(err)` で RANGE・INVALID・PARSE）。カレンダーの定義の誤りだけ `*datescalendar.CalendarError`（`Where` に場所。実行役では `!INVALID@yearly:2`）。
 - 一覧は `[]time.Time`・`[]int`・`[]string`、表は `[][]string`。3,700 個を超える一覧は RANGE。値が無い戻り値（休みの理由・節気）は `ok` が false。
 - 旧暦の表は `koyomi/tables.go`（`tools/embed_koyomi.py --lang go` が生成。手で直さない）。初回の呼び出しで 1 回だけ読みます。

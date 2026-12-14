@@ -58,6 +58,11 @@ namespace HikariKitRunner
             Program.Add(t, "dates.wareki.era_year", "date", "int", a => DateCalc.EraYear((DateTime)a[0]));
             Program.Add(t, "dates.wareki.eras", "", "table", a => DateCalc.Eras());
             Program.Add(t, "dates.wareki.to_seireki", "string int", "int", a => DateCalc.ToSeireki((string)a[0], (int)a[1]));
+            Program.Add(t, "dates.wareki.year_from_code", "string enum", "int", a => DateCalc.YearFromCode((string)a[0], (int)a[1]));
+            Program.Add(t, "dates.wareki.from_code", "string enum", "date", a => DateCalc.FromCode((string)a[0], (int)a[1]));
+            Program.Add(t, "dates.wareki.to_code", "date enum", "string", a => DateCalc.ToCode((DateTime)a[0], (int)a[1]));
+            Program.Add(t, "dates.wareki.format_with_rule", "date enum enum", "string",
+                a => DateCalc.FormatWithRule((DateTime)a[0], (int)a[1], (int)a[2]));
             Program.Add(t, "dates.calc.eto_of_year", "int", "string", a => DateCalc.EtoOfYear((int)a[0]));
             Program.Add(t, "dates.calc.eto_of_day", "date", "string", a => DateCalc.EtoOfDay((DateTime)a[0]));
             Program.Add(t, "dates.ages.school_grade", "date date", "int", a => DateCalc.SchoolGrade((DateTime)a[0], (DateTime)a[1]));

@@ -8,11 +8,13 @@ import com.mileagetechno.hikarikit.datescalc.DateCore.dateOf
 import com.mileagetechno.hikarikit.datescalc.DateCore.dim
 import com.mileagetechno.hikarikit.datescalc.DateCore.fromOrd
 import com.mileagetechno.hikarikit.datescalc.DateCore.invalid
+import com.mileagetechno.hikarikit.datescalc.DateCore.isDig
 import com.mileagetechno.hikarikit.datescalc.DateCore.isLeap
 import com.mileagetechno.hikarikit.datescalc.DateCore.isoWd
 import com.mileagetechno.hikarikit.datescalc.DateCore.needMonth
 import com.mileagetechno.hikarikit.datescalc.DateCore.needYear
 import com.mileagetechno.hikarikit.datescalc.DateCore.ordOf
+import com.mileagetechno.hikarikit.datescalc.DateCore.parseError
 import com.mileagetechno.hikarikit.datescalc.DateCore.rangeError
 import com.mileagetechno.hikarikit.datescalc.DateCore.toOrd
 import com.mileagetechno.hikarikit.datescalc.DateCore.ymAdd
@@ -519,6 +521,133 @@ object DateCalc {
         if (e.hasLast() && gy > fromOrd(e.last)[0]) throw invalid("その元号にない年です")
         if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError("和暦は 1873〜2099 年だけです")
         return gy.toInt()
+    }
+
+    /** 元号の切り替わりのルール: 法律どおり、改元の日に切り替える */
+    const val ERA_RULE_LAW = 0
+
+    /** 元号の切り替わりのルール: 年度（4 月 1 日始まり）で切り替える */
+    const val ERA_RULE_FISCAL = 1
+
+    /** 半角数字 width けたを確かめ、(元号の番号, 年) を返す（元号の番号は ERAS の並び順 + 1）。 */
+    private fun splitCode(text: String, width: Int): IntArray {
+        if (text.length != width || !isDig(text)) throw parseError()
+        val g = text.substring(0, 1).toInt()
+        val yy = text.substring(1, 3).toInt()
+        if (g < 1 || g > 5 || yy < 1) throw invalid("元号の番号（1〜5）か年が不正です")
+        return intArrayOf(g, yy)
+    }
+
+    private fun needRule(rule: Int): Int {
+        if (rule != 0 && rule != 1) throw invalid("rule は 0（法律どおり）か 1（年度で切り替え）です")
+        return rule
+    }
+
+    /** 改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）。 */
+    private fun fiscalFirstYear(start: Int): Int {
+        val v = fromOrd(start)
+        return if (v[1] < 4 || (v[1] == 4 && v[2] <= 1)) v[0] else v[0] + 1
+    }
+
+    /** 元号 g の、ルールでの (最初の年, 最後の年)。最後が無ければ 0。 */
+    private fun eraYears(g: Int, rule: Int): IntArray {
+        val e = DateCore.ERAS[g - 1]
+        if (rule == 0) return intArrayOf(fromOrd(e.first)[0], if (e.hasLast()) fromOrd(e.last)[0] else 0)
+        return intArrayOf(fiscalFirstYear(e.first), if (g == DateCore.ERAS.size) 0 else fiscalFirstYear(DateCore.ERAS[g].first))
+    }
+
+    private fun codeYear(g: Int, yy: Int, rule: Int): Int {
+        val fl = eraYears(g, rule)
+        val gy = fromOrd(DateCore.ERAS[g - 1].first)[0] + yy - 1
+        if (gy < fl[0] || (fl[1] != 0 && gy > fl[1])) throw invalid("その元号にない年です")
+        if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError("和暦は 1873〜2099 年だけです")
+        return gy
+    }
+
+    /** 通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE。 */
+    private fun eraIndex(n: Int, rule: Int): Int {
+        DateCore.eraOfOrd(n) // 範囲の確かめ
+        var k = n
+        if (rule == 1) {
+            val v = fromOrd(n)
+            k = toOrd(if (v[1] >= 4) v[0] else v[0] - 1, 4, 1) // 年度の初日
+        }
+        var g = 1
+        for (i in DateCore.ERAS.indices) if (k >= DateCore.ERAS[i].first) g = i + 1
+        return g
+    }
+
+    /** (元号の番号, 元号の年) */
+    private fun eraIndexYear(n: Int, rule: Int): IntArray {
+        val g = eraIndex(n, rule)
+        return intArrayOf(g, fromOrd(n)[0] - fromOrd(DateCore.ERAS[g - 1].first)[0] + 1)
+    }
+
+    /**
+     * 元号の番号つきの年 `GYY`（例 `"504"` = 令和 4 年）から西暦の年。
+     * 元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え
+     * （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・
+     * 年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun yearFromCode(text: String, rule: Int = ERA_RULE_LAW): Int {
+        val gy = splitCode(text, 3)
+        return codeYear(gy[0], gy[1], needRule(rule))
+    }
+
+    /**
+     * 元号の番号つきの日付 `GYYMMDD`（例 `"5040401"` = 令和 4 年 4 月 1 日）を日付にする。
+     * 年までは yearFromCode と同じ決まり。存在しない日や、そのルールでその元号にならない日
+     * （rule 0 の `"4310501"` = 平成 31 年 5 月 1 日 など）は INVALID。
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun fromCode(text: String, rule: Int = ERA_RULE_LAW): LocalDate {
+        val gy = splitCode(text, 7)
+        val r = needRule(rule)
+        val y = codeYear(gy[0], gy[1], r)
+        val m = text.substring(3, 5).toInt()
+        val d = text.substring(5, 7).toInt()
+        if (m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid("存在しない日です")
+        val n = toOrd(y, m, d)
+        if (eraIndex(n, r) != gy[0]) throw invalid("その元号の期間にない日です")
+        return dateOf(n.toLong())
+    }
+
+    /** 日付を元号の番号つきの 7 けた `GYYMMDD` にする（例 2022-04-01 → `"5040401"`）。1873-01-01〜2099-12-31 の外は RANGE。 */
+    @JvmStatic
+    @JvmOverloads
+    fun toCode(date: LocalDate, rule: Int = ERA_RULE_LAW): String {
+        val n = ordOf(date)
+        DateCore.eraOfOrd(n) // 1873〜2099 年の外は RANGE（rule より先）
+        val r = needRule(rule)
+        val gy = eraIndexYear(n, r)
+        val v = fromOrd(n)
+        return gy[0].toString() + DateCore.zpad(gy[1].toLong(), 2) + DateCore.zpad(v[1].toLong(), 2) + DateCore.zpad(v[2].toLong(), 2)
+    }
+
+    /**
+     * 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
+     * （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。
+     * rule 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。style・rule の範囲外は INVALID。
+     */
+    @JvmStatic
+    fun formatWithRule(date: LocalDate, style: Int, rule: Int): String {
+        val n = ordOf(date)
+        DateCore.eraOfOrd(n) // 1873〜2099 年の外は RANGE（style・rule より先）
+        if (style < 0 || style > 3) throw invalid("style は 0〜3 です")
+        val r = needRule(rule)
+        val gy = eraIndexYear(n, r)
+        val v = fromOrd(n)
+        val e = DateCore.ERAS[gy[0] - 1]
+        val ey = gy[1]
+        return when (style) {
+            0 -> e.name + (if (ey == 1) "元" else ey.toString()) + "年" + v[1] + "月" + v[2] + "日"
+            1 -> e.name + ey + "年" + v[1] + "月" + v[2] + "日"
+            2 -> e.abbr + ey + "." + v[1] + "." + v[2]
+            else -> e.abbr + DateCore.zpad(ey.toLong(), 2) + "." + DateCore.zpad(v[1].toLong(), 2) + "." + DateCore.zpad(v[2].toLong(), 2)
+        }
     }
 
     /** 年の干支（十干十二支。年の切り替わりは 1 月 1 日で、立春ではない）。 */

@@ -44,6 +44,11 @@
       *    45 eto_of_year           I1                   RS
       *    46 eto_of_day            D1                   RS
       *    47 school_grade          D1(生年月日) D2(基準日) RI1
+      *    48 year_from_code        S1(GYY) I1(rule)      RI1
+      *    49 from_code             S1(GYYMMDD) I1(rule)  RD
+      *    50 to_code               D1 I1(rule)           RS
+      *    51 format_with_rule      D1 I1(style) I2(rule) RS
+      *   元号の番号は 1 明治~5 令和。rule は 0 法律どおり・1 年度で切り替え。
       *   日付は 0001-01-01~9999-12-31（外は -1）。存在しない日は -2。
       *   列挙の番号の誤りは -2。文字は CP932。
       *****************************************************************
@@ -112,6 +117,23 @@
        01  WS-TRAIL            PIC 9(3).
        01  WS-EY               PIC S9(9).
        01  WS-ERA-IDX          PIC 9.
+       01  WS-G                PIC 9.
+       01  WS-GI               PIC 9.
+       01  WS-YY               PIC 9(2).
+       01  WS-RULE             PIC 9.
+       01  WS-W                PIC 9.
+       01  WS-FIRST            PIC S9(9).
+       01  WS-LAST             PIC S9(9).
+       01  WS-HASLAST          PIC 9.
+       01  WS-GY               PIC S9(9).
+       01  WS-FFY              PIC S9(9).
+       01  WS-SAVN             PIC S9(9).
+       01  WS-STYLE            PIC 9.
+       01  WS-PN               PIC S9(9).
+       01  WS-PADF             PIC 9.
+       01  WS-DG               PIC 9.
+       01  WS-DGX REDEFINES WS-DG PIC X.
+       01  WS-PR               PIC 9.
        01  WS-ERA-T.
            05  FILLER          PIC S9(9) VALUE 681932.
            05  FILLER          PIC S9(9) VALUE 698189.
@@ -190,7 +212,7 @@
                  F-11 F-12 F-13 F-14 F-15 F-16 F-17 F-18 F-19 F-20
                  F-21 F-22 F-23 F-24 F-25 F-26 F-27 F-28 F-29 F-30
                  F-31 F-32 F-33 F-34 F-35 F-36 F-37 F-38 F-39 F-40
-                 F-41 F-42 F-43 F-44 F-45 F-46 F-47
+                 F-41 F-42 F-43 F-44 F-45 F-46 F-47 F-48 F-49 F-50 F-51
                  DEPENDING ON DCP-FN
            MOVE -9 TO DCP-RC
            GOBACK.
@@ -876,6 +898,119 @@
            END-IF
            GOBACK.
 
+      *---------------------------------------------------------------
+      * 元号の番号つきの和暦
+      *---------------------------------------------------------------
+       F-48.
+           MOVE 3 TO WS-W
+           PERFORM P-SPLITCODE
+           PERFORM P-NEEDRULE1
+           PERFORM P-CODEYEAR
+           MOVE WS-GY TO DCP-RI (1)
+           GOBACK.
+
+       F-49.
+           MOVE 7 TO WS-W
+           PERFORM P-SPLITCODE
+           PERFORM P-NEEDRULE1
+           PERFORM P-CODEYEAR
+           MOVE WS-GY TO WS-Y
+           MOVE DCP-S1 (4:2) TO WS-M
+           MOVE DCP-S1 (6:2) TO WS-D
+           IF WS-M < 1 OR WS-M > 12
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           PERFORM P-DIM
+           IF WS-D < 1 OR WS-D > WS-DM
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           PERFORM P-TOORD
+           PERFORM P-ERAIDX
+           IF WS-GI NOT = WS-G
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           PERFORM P-OUTORD
+           GOBACK.
+
+       F-50.
+           PERFORM P-ORD1
+           PERFORM P-ERARANGE
+           PERFORM P-NEEDRULE1
+           MOVE WS-N1 TO WS-NN
+           PERFORM P-ERAIDX
+           PERFORM P-ERAYEAR
+           MOVE WS-GI TO WS-DG
+           MOVE WS-DGX TO DCP-RS (1:1)
+           MOVE 1 TO DCP-RSL
+           MOVE 1 TO WS-PADF
+           MOVE WS-EY TO WS-PN
+           PERFORM P-PUTNUM
+           MOVE WS-FM TO WS-PN
+           PERFORM P-PUTNUM
+           MOVE WS-FD TO WS-PN
+           PERFORM P-PUTNUM
+           GOBACK.
+
+       F-51.
+           PERFORM P-ORD1
+           PERFORM P-ERARANGE
+           IF DCP-I (1) < 0 OR DCP-I (1) > 3
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           MOVE DCP-I (1) TO WS-STYLE
+           IF DCP-I (2) NOT = 0 AND DCP-I (2) NOT = 1
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           MOVE DCP-I (2) TO WS-RULE
+           MOVE WS-N1 TO WS-NN
+           PERFORM P-ERAIDX
+           PERFORM P-ERAYEAR
+           MOVE 0 TO DCP-RSL
+           MOVE 0 TO WS-PADF
+           IF WS-STYLE < 2
+               MOVE KS-ERA-E (WS-GI) (1:4) TO DCP-RS (1:4)
+               MOVE 4 TO DCP-RSL
+               IF WS-STYLE = 0 AND WS-EY = 1
+                   MOVE KJ-GAN TO WS-CODE
+                   PERFORM P-PUTCODE
+               ELSE
+                   MOVE WS-EY TO WS-PN
+                   PERFORM P-PUTNUM
+               END-IF
+               MOVE KJ-NEN TO WS-CODE
+               PERFORM P-PUTCODE
+               MOVE WS-FM TO WS-PN
+               PERFORM P-PUTNUM
+               MOVE KJ-GATSU TO WS-CODE
+               PERFORM P-PUTCODE
+               MOVE WS-FD TO WS-PN
+               PERFORM P-PUTNUM
+               MOVE KJ-NICHI TO WS-CODE
+               PERFORM P-PUTCODE
+           ELSE
+               MOVE WS-ERA-LET (WS-GI:1) TO DCP-RS (1:1)
+               MOVE 1 TO DCP-RSL
+               IF WS-STYLE = 3
+                   MOVE 1 TO WS-PADF
+               END-IF
+               MOVE WS-EY TO WS-PN
+               PERFORM P-PUTNUM
+               MOVE "." TO DCP-RS (DCP-RSL + 1:1)
+               ADD 1 TO DCP-RSL
+               MOVE WS-FM TO WS-PN
+               PERFORM P-PUTNUM
+               MOVE "." TO DCP-RS (DCP-RSL + 1:1)
+               ADD 1 TO DCP-RSL
+               MOVE WS-FD TO WS-PN
+               PERFORM P-PUTNUM
+           END-IF
+           GOBACK.
+
       *===============================================================
       * 部品
       *===============================================================
@@ -1183,6 +1318,126 @@
                    MOVE 6 TO WS-I
                END-IF
            END-PERFORM.
+
+      *    S1（長さ S1L）が半角数字 WS-W けたか確かめ、WS-G（元号の番号）・
+      *    WS-YY（年）に入れる。けた・文字の誤りは -4、番号・年の誤りは -2
+       P-SPLITCODE.
+           IF DCP-S1L NOT = WS-W
+               MOVE -4 TO DCP-RC
+               GOBACK
+           END-IF
+           IF DCP-S1 (1:WS-W) IS NOT NUMERIC
+               MOVE -4 TO DCP-RC
+               GOBACK
+           END-IF
+           MOVE DCP-S1 (1:1) TO WS-G
+           MOVE DCP-S1 (2:2) TO WS-YY
+           IF WS-G < 1 OR WS-G > 5 OR WS-YY < 1
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF.
+
+      *    I1 が rule（0 か 1）か確かめ、WS-RULE に入れる
+       P-NEEDRULE1.
+           IF DCP-I (1) NOT = 0 AND DCP-I (1) NOT = 1
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           MOVE DCP-I (1) TO WS-RULE.
+
+      *    WS-NN（通日）→ WS-FFY（それ以後に始まる最初の年度の年）
+       P-FFY.
+           PERFORM P-FROM
+           IF WS-FM < 4 OR (WS-FM = 4 AND WS-FD <= 1)
+               MOVE WS-FY TO WS-FFY
+           ELSE
+               COMPUTE WS-FFY = WS-FY + 1
+           END-IF.
+
+      *    WS-G・WS-YY・WS-RULE → WS-GY（西暦の年）。
+      *    その元号に無い年は -2、1873~2099 年の外は -1
+       P-CODEYEAR.
+           MOVE WS-ERA-SYR (WS-G) TO WS-FIRST
+           MOVE 0 TO WS-HASLAST
+           IF WS-RULE = 0
+               IF WS-ERA-L (WS-G) > 0
+                   MOVE 1 TO WS-HASLAST
+                   MOVE WS-ERA-EYR (WS-G) TO WS-LAST
+               END-IF
+           ELSE
+               MOVE WS-ERA-S (WS-G) TO WS-NN
+               PERFORM P-FFY
+               MOVE WS-FFY TO WS-FIRST
+               IF WS-G < 5
+                   MOVE 1 TO WS-HASLAST
+                   MOVE WS-ERA-S (WS-G + 1) TO WS-NN
+                   PERFORM P-FFY
+                   MOVE WS-FFY TO WS-LAST
+               END-IF
+           END-IF
+           COMPUTE WS-GY = WS-ERA-SYR (WS-G) + WS-YY - 1
+           IF WS-GY < WS-FIRST
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           IF WS-HASLAST = 1 AND WS-GY > WS-LAST
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           IF WS-GY < 1873 OR WS-GY > 2099
+               MOVE -1 TO DCP-RC
+               GOBACK
+           END-IF.
+
+      *    WS-N1（通日）が 1873-01-01~2099-12-31 の外なら -1
+       P-ERARANGE.
+           IF WS-N1 < 683735 OR WS-N1 > 766644
+               MOVE -1 TO DCP-RC
+               GOBACK
+           END-IF.
+
+      *    WS-NN（通日）→ WS-GI（元号の番号 1~5）。WS-RULE が 1 なら年度の初日の元号。
+      *    WS-NN は変えない
+       P-ERAIDX.
+           MOVE WS-NN TO WS-SAVN
+           IF WS-RULE = 1
+               PERFORM P-FROM
+               MOVE WS-FY TO WS-Y
+               IF WS-FM < 4
+                   SUBTRACT 1 FROM WS-Y
+               END-IF
+               MOVE 4 TO WS-M
+               MOVE 1 TO WS-D
+               PERFORM P-TOORD
+           END-IF
+           MOVE 5 TO WS-GI
+           PERFORM UNTIL WS-GI = 1 OR WS-NN >= WS-ERA-S (WS-GI)
+               SUBTRACT 1 FROM WS-GI
+           END-PERFORM
+           MOVE WS-SAVN TO WS-NN.
+
+      *    WS-NN（通日）と WS-GI → WS-FY・WS-FM・WS-FD と元号の年 WS-EY
+       P-ERAYEAR.
+           PERFORM P-FROM
+           COMPUTE WS-EY = WS-FY - WS-ERA-SYR (WS-GI) + 1.
+
+      *    WS-PN（0~99）の数字を結果の文字列 RS の後ろに足す。
+      *    WS-PADF が 1 なら 2 けたにそろえる
+       P-PUTNUM.
+           IF WS-PN > 9
+               DIVIDE WS-PN BY 10 GIVING WS-DG REMAINDER WS-PR
+               MOVE WS-DGX TO DCP-RS (DCP-RSL + 1:1)
+               ADD 1 TO DCP-RSL
+               MOVE WS-PR TO WS-DG
+           ELSE
+               IF WS-PADF = 1
+                   MOVE "0" TO DCP-RS (DCP-RSL + 1:1)
+                   ADD 1 TO DCP-RSL
+               END-IF
+               MOVE WS-PN TO WS-DG
+           END-IF
+           MOVE WS-DGX TO DCP-RS (DCP-RSL + 1:1)
+           ADD 1 TO DCP-RSL.
 
       *    干支（WS-A = 0~59 番目）を結果の文字列に
        P-PUTETO.

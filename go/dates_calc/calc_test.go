@@ -85,18 +85,24 @@ func TestDatesCalcVectors(t *testing.T) {
 		"dates.calc.overlap_days": func(a [5]string) any {
 			return vectors.Must(OverlapDays(D(a[0]), D(a[1]), D(a[2]), D(a[3])))
 		},
-		"dates.calc.list_days":     func(a [5]string) any { return vectors.Must(ListDays(D(a[0]), D(a[1]), I(a[2]))) },
-		"dates.calc.is_valid_date": func(a [5]string) any { return IsValidDate(a[0]) },
-		"dates.wareki.era_of":      func(a [5]string) any { return vectors.Must(EraOf(D(a[0]))) },
-		"dates.wareki.era_year":    func(a [5]string) any { return vectors.Must(EraYear(D(a[0]))) },
-		"dates.wareki.eras":        func(a [5]string) any { return EraRows() },
-		"dates.wareki.to_seireki":  func(a [5]string) any { return vectors.Must(ToSeireki(a[0], I(a[1]))) },
-		"dates.calc.eto_of_year":   func(a [5]string) any { return vectors.Must(EtoOfYear(I(a[0]))) },
-		"dates.calc.eto_of_day":    func(a [5]string) any { return vectors.Must(EtoOfDay(D(a[0]))) },
-		"dates.ages.school_grade":  func(a [5]string) any { return vectors.Must(SchoolGrade(D(a[0]), D(a[1]))) },
+		"dates.calc.list_days":        func(a [5]string) any { return vectors.Must(ListDays(D(a[0]), D(a[1]), I(a[2]))) },
+		"dates.calc.is_valid_date":    func(a [5]string) any { return IsValidDate(a[0]) },
+		"dates.wareki.era_of":         func(a [5]string) any { return vectors.Must(EraOf(D(a[0]))) },
+		"dates.wareki.era_year":       func(a [5]string) any { return vectors.Must(EraYear(D(a[0]))) },
+		"dates.wareki.eras":           func(a [5]string) any { return EraRows() },
+		"dates.wareki.to_seireki":     func(a [5]string) any { return vectors.Must(ToSeireki(a[0], I(a[1]))) },
+		"dates.wareki.year_from_code": func(a [5]string) any { return vectors.Must(YearFromCode(a[0], I(a[1]))) },
+		"dates.wareki.from_code":      func(a [5]string) any { return vectors.Must(FromCode(a[0], I(a[1]))) },
+		"dates.wareki.to_code":        func(a [5]string) any { return vectors.Must(ToCode(D(a[0]), I(a[1]))) },
+		"dates.wareki.format_with_rule": func(a [5]string) any {
+			return vectors.Must(FormatWithRule(D(a[0]), I(a[1]), I(a[2])))
+		},
+		"dates.calc.eto_of_year":  func(a [5]string) any { return vectors.Must(EtoOfYear(I(a[0]))) },
+		"dates.calc.eto_of_day":   func(a [5]string) any { return vectors.Must(EtoOfDay(D(a[0]))) },
+		"dates.ages.school_grade": func(a [5]string) any { return vectors.Must(SchoolGrade(D(a[0]), D(a[1]))) },
 	}
-	if len(fns) != 47 {
-		t.Fatalf("関数の数 %d（47 のはず）", len(fns))
+	if len(fns) != 51 {
+		t.Fatalf("関数の数 %d（51 のはず）", len(fns))
 	}
 	n := vectors.RunFunctions(t, tables, fns, classify)
 	if n < 3000 {

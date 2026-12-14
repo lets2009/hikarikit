@@ -1,8 +1,8 @@
 //! 日付の計算（関数 id `dates.calc.*`・`dates.wareki.era_*`・`dates.ages.school_grade`）。
 
 use super::base::{
-    date_of, dim, era_of_ord, era_parts, fmt_date, fmt_ym, from_ord, guard, invalid, is_leap, iso_wd,
-    need_month, need_year, ord_of, parse_iso, parse_ym, range_error, to_ord, ym_add, ERAS, LIST_LIMIT,
+    atoi, date_of, dim, era_of_ord, era_parts, fmt_date, fmt_ym, from_ord, guard, invalid, is_dig, is_leap, iso_wd,
+    need_month, need_year, ord_of, parse_error, parse_iso, parse_ym, range_error, to_ord, ym_add, ERAS, LIST_LIMIT,
     WAREKI_MAX_YEAR, WAREKI_MIN_YEAR, WD_EN, WD_EN3, WD_KANJI,
 };
 use crate::dates::{Date, DateError};
@@ -509,6 +509,144 @@ pub fn to_seireki(era: &str, year: i64) -> R<i64> {
         return Err(range_error("和暦は 1873〜2099 年だけです"));
     }
     Ok(gy)
+}
+
+// 元号の番号（1 明治〜5 令和）は ERAS の並び順 + 1。
+
+/// 半角数字 width けたを確かめ、(元号の番号, 年) を返す
+fn split_code(text: &str, width: usize) -> R<(usize, i64)> {
+    if text.len() != width || !is_dig(text) {
+        return Err(parse_error(&format!("半角数字 {} けたで書いてください", width)));
+    }
+    let (g, yy) = (atoi(&text[..1]), atoi(&text[1..3]));
+    if !(1..=5).contains(&g) || yy < 1 {
+        return Err(invalid("元号の番号（1〜5）か年が不正です"));
+    }
+    Ok((g as usize, yy))
+}
+
+fn need_rule(rule: i64) -> R<()> {
+    if rule != 0 && rule != 1 {
+        return Err(invalid("rule は 0（法律どおり）か 1（年度で切り替え）です"));
+    }
+    Ok(())
+}
+
+/// 改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年）
+fn fiscal_first_year(start: i64) -> i64 {
+    let (y, m, d) = from_ord(start);
+    if (m, d) <= (4, 1) {
+        y
+    } else {
+        y + 1
+    }
+}
+
+/// 元号 g の、ルールでの (最初の年, 最後の年。無ければ None)
+fn era_years(g: usize, rule: i64) -> (i64, Option<i64>) {
+    let e = &ERAS[g - 1];
+    if rule == 0 {
+        return (from_ord(e.start).0, e.end.map(|end| from_ord(end).0));
+    }
+    let last = if g == ERAS.len() { None } else { Some(fiscal_first_year(ERAS[g].start)) };
+    (fiscal_first_year(e.start), last)
+}
+
+fn code_year(g: usize, yy: i64, rule: i64) -> R<i64> {
+    let (first, last) = era_years(g, rule);
+    let gy = from_ord(ERAS[g - 1].start).0 + yy - 1;
+    if gy < first || last.is_some_and(|l| gy > l) {
+        return Err(invalid("その元号にない年です"));
+    }
+    if !(WAREKI_MIN_YEAR..=WAREKI_MAX_YEAR).contains(&gy) {
+        return Err(range_error("和暦は 1873〜2099 年だけです"));
+    }
+    Ok(gy)
+}
+
+/// 通日 n の元号の番号（1〜5）。1873-01-01〜2099-12-31 の外は RANGE
+fn era_index(n: i64, rule: i64) -> R<usize> {
+    era_of_ord(n)?; // 範囲の確かめ
+    let mut n = n;
+    if rule == 1 {
+        let (y, m, _) = from_ord(n);
+        n = to_ord(if m >= 4 { y } else { y - 1 }, 4, 1); // 年度の初日
+    }
+    let mut g = 1;
+    for (k, e) in ERAS.iter().enumerate() {
+        if n >= e.start {
+            g = k + 1;
+        }
+    }
+    Ok(g)
+}
+
+fn era_index_year(n: i64, rule: i64) -> R<(usize, i64)> {
+    let g = era_index(n, rule)?;
+    Ok((g, from_ord(n).0 - from_ord(ERAS[g - 1].start).0 + 1))
+}
+
+/// 元号の番号つきの年 `GYY`（例 `"504"` = 令和 4 年）から西暦の年。
+///
+/// 元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和。rule は 0 法律どおり・1 年度で切り替え
+/// （1 では平成 32 年がある・令和元年は無い）。半角数字 3 けた以外は PARSE、番号が 1〜5 の外・
+/// 年が 00・その元号に無い年・rule が 0/1 以外は INVALID、1873〜2099 年の外は RANGE。
+pub fn year_from_code(text: &str, rule: i64) -> R<i64> {
+    let (g, yy) = split_code(text, 3)?;
+    need_rule(rule)?;
+    code_year(g, yy, rule)
+}
+
+/// 元号の番号つきの日付 `GYYMMDD`（例 `"5040401"` = 令和 4 年 4 月 1 日）を日付にする。
+///
+/// 年までは [`year_from_code`] と同じ決まり。存在しない日や、そのルールでその元号にならない日
+/// （rule 0 の `"4310501"` = 平成 31 年 5 月 1 日 など）は INVALID。
+pub fn from_code(text: &str, rule: i64) -> R<Date> {
+    let (g, yy) = split_code(text, 7)?;
+    need_rule(rule)?;
+    let gy = code_year(g, yy, rule)?;
+    let (m, d) = (atoi(&text[3..5]), atoi(&text[5..7]));
+    if !(1..=12).contains(&m) || d < 1 || d > dim(gy, m) {
+        return Err(invalid("存在しない日です"));
+    }
+    let n = to_ord(gy, m, d);
+    if era_index(n, rule)? != g {
+        return Err(invalid("その元号の期間にない日です"));
+    }
+    date_of(n)
+}
+
+/// 日付を元号の番号つきの 7 けた `GYYMMDD` にする（例 2022-04-01 → `"5040401"`）。
+/// 1873-01-01〜2099-12-31 の外は RANGE（rule より先）
+pub fn to_code(date: Date, rule: i64) -> R<String> {
+    let n = ord_of(date);
+    era_of_ord(n)?; // 1873〜2099 年の外は RANGE（rule より先）
+    need_rule(rule)?;
+    let (g, yy) = era_index_year(n, rule)?;
+    let (_, m, d) = from_ord(n);
+    Ok(format!("{}{:02}{:02}{:02}", g, yy, m, d))
+}
+
+/// 元号の切り替わりのルールを選んで和暦の文字列にする。style は `dates.wareki.format` と同じ
+/// （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は `dates.wareki.format` と同じ答え。
+/// 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。
+/// 1873-01-01〜2099-12-31 の外は RANGE（style・rule より先）。style・rule の範囲外は INVALID
+pub fn format_with_rule(date: Date, style: i64, rule: i64) -> R<String> {
+    let n = ord_of(date);
+    era_of_ord(n)?; // 1873〜2099 年の外は RANGE（style・rule より先）
+    if !(0..=3).contains(&style) {
+        return Err(invalid("style は 0〜3 です"));
+    }
+    need_rule(rule)?;
+    let (g, ey) = era_index_year(n, rule)?;
+    let (_, m, d) = from_ord(n);
+    let (kanji, letter) = (ERAS[g - 1].name, ERAS[g - 1].abbr);
+    Ok(match style {
+        0 => format!("{}{}年{}月{}日", kanji, if ey == 1 { "元".to_string() } else { ey.to_string() }, m, d),
+        1 => format!("{}{}年{}月{}日", kanji, ey, m, d),
+        2 => format!("{}{}.{}.{}", letter, ey, m, d),
+        _ => format!("{}{:02}.{:02}.{:02}", letter, ey, m, d),
+    })
 }
 
 fn eto(i: i64) -> String {

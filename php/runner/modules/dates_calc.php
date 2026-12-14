@@ -137,6 +137,18 @@ return [
     'dates.wareki.to_seireki' => ['string int', 'int', function ($e, $y) {
         return C::toSeireki($e, $y);
     }],
+    'dates.wareki.year_from_code' => ['string enum', 'int', function ($t, $r) {
+        return C::yearFromCode($t, $r);
+    }],
+    'dates.wareki.from_code' => ['string enum', 'date', function ($t, $r) {
+        return C::fromCode($t, $r);
+    }],
+    'dates.wareki.to_code' => ['date enum', 'string', function ($d, $r) {
+        return C::toCode($d, $r);
+    }],
+    'dates.wareki.format_with_rule' => ['date enum enum', 'string', function ($d, $s, $r) {
+        return C::formatWithRule($d, $s, $r);
+    }],
     'dates.calc.eto_of_year' => ['int', 'string', function ($y) {
         return C::etoOfYear($y);
     }],

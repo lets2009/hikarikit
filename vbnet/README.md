@@ -19,7 +19,7 @@
 | 医療 | `HikariKit.Medical.dll` | `MileageTechno.HikariKit.Medical` | 自己負担割合・窓口負担（`Copayment`）、高額療養費（`HighCostMedical`）、医療機関コード・公費の番号（`MedicalCodes`） | `../docs/medical.md` |
 | 金融 | `HikariKit.Finance.dll` | `MileageTechno.HikariKit.Finance` | 預金利息の税（`DepositTax`）、日割り利息（`DailyInterest`）、返済予定表（`Loan`） | `../docs/finance.md` |
 | 名寄せ | `HikariKit.Nayose.dll` | `MileageTechno.HikariKit.Nayose` | 会社名・氏名・カナ・住所のゆれをそろえる（`Nayose`）、法人格の分解（`CompanyParts`） | `../docs/nayose.md` |
-| 日付の計算 | `HikariKit.DatesCalc.dll` | `MileageTechno.HikariKit.DatesCalc` | 曜日・足し引き・差・月と年・週・年度と四半期・期間・元号・干支・学年（`DateCalc`）。`HikariKit.Dates.dll` が必要 | `../docs/dates-ext.md` |
+| 日付の計算 | `HikariKit.DatesCalc.dll` | `MileageTechno.HikariKit.DatesCalc` | 曜日・足し引き・差・月と年・週・年度と四半期・期間・元号（元号の番号つきの和暦と、法律どおり／年度で切り替えるルールを選べる書式を含む）・干支・学年（`DateCalc`）。`HikariKit.Dates.dll` が必要 | `../docs/dates-ext.md` |
 | 日付の読み書き | `HikariKit.DatesText.dll` | `MileageTechno.HikariKit.DatesText` | いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間を文字にする（`DateText`）。`HikariKit.DatesCalc.dll` が必要 | `../docs/dates-ext.md` |
 | 会社のカレンダー | `HikariKit.DatesCalendar.dll` | `MileageTechno.HikariKit.DatesCalendar` | 文字で書いた定義から営業日を数える・探す・動かす／営業時間で期限を求める（`CompanyCalendar`）、祝日の一覧（`HolidayList`）。`HikariKit.DatesCalc.dll` が必要 | `../docs/dates-ext.md` |
 | 旧暦 | `HikariKit.Koyomi.dll` | `MileageTechno.HikariKit.Koyomi` | 旧暦の年月日・六曜・二十四節気・雑節（`Koyomi`。埋め込みの表を引くだけ）。`HikariKit.DatesCalc.dll` が必要 | `../docs/koyomi.md` |

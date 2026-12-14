@@ -290,8 +290,32 @@
            05  FILLER          PIC 9(3) VALUE 47.
            05  FILLER          PIC X(8) VALUE "dd".
            05  FILLER          PIC X(2) VALUE "I".
+           05  FILLER          PIC X(64)
+               VALUE "dates.wareki.year_from_code".
+           05  FILLER          PIC 9 VALUE 1.
+           05  FILLER          PIC 9(3) VALUE 48.
+           05  FILLER          PIC X(8) VALUE "se".
+           05  FILLER          PIC X(2) VALUE "I".
+           05  FILLER          PIC X(64)
+               VALUE "dates.wareki.from_code".
+           05  FILLER          PIC 9 VALUE 1.
+           05  FILLER          PIC 9(3) VALUE 49.
+           05  FILLER          PIC X(8) VALUE "se".
+           05  FILLER          PIC X(2) VALUE "D".
+           05  FILLER          PIC X(64)
+               VALUE "dates.wareki.to_code".
+           05  FILLER          PIC 9 VALUE 1.
+           05  FILLER          PIC 9(3) VALUE 50.
+           05  FILLER          PIC X(8) VALUE "de".
+           05  FILLER          PIC X(2) VALUE "S".
+           05  FILLER          PIC X(64)
+               VALUE "dates.wareki.format_with_rule".
+           05  FILLER          PIC 9 VALUE 1.
+           05  FILLER          PIC 9(3) VALUE 51.
+           05  FILLER          PIC X(8) VALUE "dee".
+           05  FILLER          PIC X(2) VALUE "S".
        01  WS-T REDEFINES WS-T-V.
-           05  WS-E            OCCURS 47 TIMES.
+           05  WS-E            OCCURS 51 TIMES.
                10  WS-E-ID     PIC X(64).
                10  WS-E-MOD    PIC 9.
                10  WS-E-FN     PIC 9(3).
@@ -304,13 +328,13 @@
        PROCEDURE DIVISION USING RN-CTX.
        MAIN-PARA.
            IF RN-OP = "L"
-               PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 47
+               PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 51
                    CALL 'RNLID' USING RN-CTX WS-E-ID (WS-I)
                END-PERFORM
                GOBACK
            END-IF
            MOVE "N" TO RN-FOUND
-           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 47
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 51
                IF RN-FN = WS-E-ID (WS-I)
                    MOVE "Y" TO RN-FOUND
                    CALL 'RNDARG' USING RN-CTX UF-DCP

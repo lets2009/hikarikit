@@ -28,7 +28,7 @@ CommonJS は `const { init, dates } = require('hikarikit-wasm');`（`init` は�
 
 `hikarikit.<モジュール>.<クラス>.<関数>(…)`。名前は `catalog/functions.json` の id を camelCase にしたものです
 （`money.tax.tax_of_net` → `money.tax.taxOfNet`、`dates.business_calendar.add_business_days` → `dates.businessCalendar.addBusinessDays`）。
-モジュールは `dates`・`text`・`number`・`money`・`file`・`tax`・`law`・`medical`・`finance`・`nayose`・`tsugo`・`shokomi`・`doitsu` と、日付の拡充の `dates_calc`・`dates_text`・`dates_calendar`・`koyomi` ほか拡充の全モジュールの 62 個（811 関数）。引数の並びは目録（`functions.json`）の `params` どおりで、
+モジュールは `dates`・`text`・`number`・`money`・`file`・`tax`・`law`・`medical`・`finance`・`nayose`・`tsugo`・`shokomi`・`doitsu` と、日付の拡充の `dates_calc`・`dates_text`・`dates_calendar`・`koyomi` ほか拡充の全モジュールの 62 個（815 関数）。引数の並びは目録（`functions.json`）の `params` どおりで、
 型定義（`dist/index.d.ts`）に日本語の説明・列挙の番号・フラグのビットを書いてあります。TypeScript 版（`ts/`）と違い、営業日カレンダーなどはオブジェクトではなく
 「フラグ（足し合わせの整数）と休業日の配列を毎回渡す」関数です。
 

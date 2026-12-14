@@ -72,6 +72,12 @@ func datesCalcFunctions() -> [String: Entry] {
         "dates.wareki.era_year": entry("date", "int") { a in .int(try DateCalc.eraYear(try d(a, 0))) },
         "dates.wareki.eras": entry("", "table") { _ in .table(DateCalc.eras()) },
         "dates.wareki.to_seireki": entry("string int", "int") { a in .int(try DateCalc.toSeireki(try a.string(0), try a.int(1))) },
+        "dates.wareki.year_from_code": entry("string enum", "int") { a in .int(try DateCalc.yearFromCode(try a.string(0), rule: try a.int(1))) },
+        "dates.wareki.from_code": entry("string enum", "date") { a in dv(try DateCalc.fromCode(try a.string(0), rule: try a.int(1))) },
+        "dates.wareki.to_code": entry("date enum", "string") { a in .string(try DateCalc.toCode(try d(a, 0), rule: try a.int(1))) },
+        "dates.wareki.format_with_rule": entry("date enum enum", "string") { a in
+            .string(try DateCalc.formatWithRule(try d(a, 0), style: try a.int(1), rule: try a.int(2)))
+        },
         "dates.calc.eto_of_year": entry("int", "string") { a in .string(try DateCalc.etoOfYear(try a.int(0))) },
         "dates.calc.eto_of_day": entry("date", "string") { a in .string(try DateCalc.etoOfDay(try d(a, 0))) },
         "dates.ages.school_grade": entry("date date", "int") { a in

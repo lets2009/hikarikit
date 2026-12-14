@@ -13,7 +13,7 @@ uses
 
 const
   TABLES: array[0..7] of UnicodeString = ('weekday', 'add', 'diff', 'month', 'week', 'fiscal', 'period', 'era');
-  FN_COUNT = 47;
+  FN_COUNT = 51;
   FNS: array[0..FN_COUNT - 1] of UnicodeString = (
     'dates.calc.weekday',
     'dates.calc.weekday_name',
@@ -59,6 +59,10 @@ const
     'dates.wareki.era_year',
     'dates.wareki.eras',
     'dates.wareki.to_seireki',
+    'dates.wareki.year_from_code',
+    'dates.wareki.from_code',
+    'dates.wareki.to_code',
+    'dates.wareki.format_with_rule',
     'dates.calc.eto_of_year',
     'dates.calc.eto_of_day',
     'dates.ages.school_grade'
@@ -263,6 +267,14 @@ begin
     Result := WTable(TDateCalc.Eras)
   else if F = 'dates.wareki.to_seireki' then
     Result := IntStr(TDateCalc.ToSeireki(A, ToI(B)))
+  else if F = 'dates.wareki.year_from_code' then
+    Result := IntStr(TDateCalc.YearFromCode(A, ToI(B)))
+  else if F = 'dates.wareki.from_code' then
+    Result := WDate(TDateCalc.FromCode(A, ToI(B)))
+  else if F = 'dates.wareki.to_code' then
+    Result := TDateCalc.ToCode(DateArg(A), ToI(B))
+  else if F = 'dates.wareki.format_with_rule' then
+    Result := TDateCalc.FormatWithRule(DateArg(A), ToI(B), ToI(C))
   else if F = 'dates.calc.eto_of_year' then
     Result := TDateCalc.EtoOfYear(ToI(A))
   else if F = 'dates.calc.eto_of_day' then
@@ -291,7 +303,7 @@ var
   Got: UnicodeString;
   Idx: Integer;
 begin
-  Check(Length(FNS) = 47, 'dates_calc の関数は 47 個');
+  Check(Length(FNS) = 51, 'dates_calc の関数は 51 個');
   for I := 0 to FN_COUNT - 1 do
     Counts[I] := 0;
   for T := 0 to High(TABLES) do
