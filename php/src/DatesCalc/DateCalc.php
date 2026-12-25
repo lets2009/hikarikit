@@ -669,6 +669,31 @@ final class DateCalc
         return sprintf('%d%02d%02d%02d', $g, $yy, $m, $d);
     }
 
+    /** 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは fromCode と同じ。 */
+    public static function codeToYmd(string $text, int $rule = 0): string
+    {
+        list($y, $m, $d) = Core::fromOrd(Core::ordOf(self::fromCode($text, $rule)));
+        return sprintf('%04d%02d%02d', $y, $m, $d);
+    }
+
+    /**
+     * 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+     * 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+     */
+    public static function ymdToCode(string $text, int $rule = 0): string
+    {
+        if (strlen($text) !== 8 || !Core::isDig($text)) {
+            throw Core::parseError('半角数字 8 けたで書いてください');
+        }
+        $y = (int) substr($text, 0, 4);
+        $m = (int) substr($text, 4, 2);
+        $d = (int) substr($text, 6, 2);
+        if ($y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > Core::dim($y, $m)) {
+            throw Core::invalid('存在しない日です');
+        }
+        return self::toCode(Core::dateOf(Core::toOrd($y, $m, $d)), $rule);
+    }
+
     /**
      * 元号の切り替わりのルールを選んで和暦の文字列にする。style は Wareki::format と同じ
      * （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は Wareki::format と同じ答え。

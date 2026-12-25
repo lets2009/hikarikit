@@ -982,6 +982,47 @@ BEGIN
 END;
 GO
 
+-- 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは dates_wareki_from_code と同じ
+CREATE OR ALTER FUNCTION hikarikit.dates_wareki_code_to_ymd(@text nvarchar(max), @rule int = 0) RETURNS nvarchar(10)
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @d date;
+    SET @d = hikarikit.dates_wareki_from_code(@text, @rule);
+    RETURN CONVERT(nvarchar(8), @d, 112);
+END;
+GO
+
+-- 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+-- 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+CREATE OR ALTER FUNCTION hikarikit.dates_wareki_ymd_to_code(@text nvarchar(max), @rule int = 0) RETURNS nvarchar(10)
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int, @y int, @m int, @d int;
+    IF @text IS NULL OR @rule IS NULL RETURN NULL;
+    IF DATALENGTH(@text) <> 16 OR @text COLLATE Latin1_General_100_BIN2 LIKE N'%[^0-9]%'
+    BEGIN
+        SET @e = hikarikit._raise(N'PARSE: 半角数字 8 けたで書いてください');
+        RETURN NULL;
+    END;
+    SET @y = CAST(SUBSTRING(@text, 1, 4) AS int);
+    SET @m = CAST(SUBSTRING(@text, 5, 2) AS int);
+    SET @d = CAST(SUBSTRING(@text, 7, 2) AS int);
+    IF @y < 1 OR @m < 1 OR @m > 12
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        RETURN NULL;
+    END;
+    IF @d < 1 OR @d > hikarikit._dim(@y, @m)
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        RETURN NULL;
+    END;
+    RETURN hikarikit.dates_wareki_to_code(DATEFROMPARTS(@y, @m, @d), @rule);
+END;
+GO
+
 -- 元号の切り替わりのルールを選んで和暦の文字列にする。@style は dates_wareki_format と同じ（0〜3）。範囲外は INVALID
 CREATE OR ALTER FUNCTION hikarikit.dates_wareki_format_with_rule(@d date, @style int, @rule int) RETURNS nvarchar(40)
 WITH INLINE = OFF

@@ -137,6 +137,8 @@ private let fns: [String: ([String]) throws -> String] = [
     "dates.wareki.year_from_code": { a in String(try DateCalc.yearFromCode(a[0], rule: I(a[1]))) },
     "dates.wareki.from_code": { a in try DateCalc.fromCode(a[0], rule: I(a[1])).description },
     "dates.wareki.to_code": { a in try DateCalc.toCode(try D(a[0]), rule: I(a[1])) },
+    "dates.wareki.code_to_ymd": { a in try DateCalc.codeToYmd(a[0], rule: I(a[1])) },
+    "dates.wareki.ymd_to_code": { a in try DateCalc.ymdToCode(a[0], rule: I(a[1])) },
     "dates.wareki.format_with_rule": { a in try DateCalc.formatWithRule(try D(a[0]), style: I(a[1]), rule: I(a[2])) },
     "dates.calc.eto_of_year": { a in try DateCalc.etoOfYear(I(a[0])) },
     "dates.calc.eto_of_day": { a in try DateCalc.etoOfDay(try D(a[0])) },
@@ -146,7 +148,7 @@ private let fns: [String: ([String]) throws -> String] = [
 final class DatesCalcTests: XCTestCase {
 
     func test全関数の正解表() throws {
-        XCTAssertEqual(51, fns.count)
+        XCTAssertEqual(53, fns.count)
         let n = try extCheckFunctions(tables, fns)
         XCTAssertTrue(n > 3000, "照合した行が少なすぎます: \(n)")
     }

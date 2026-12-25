@@ -5,6 +5,7 @@
       *     令和元年5月1日 / 令和1年5月1日 / 令和 1 年 5 月 1 日
       *     R1.5.1 / r01/05/01 / R1-5-1 / 令1.5.1
       *     全角の数字・英字・記号（Ｒ１．５．１）、空白は無視。
+      *     5080401（元号の番号 1~5 と年月日の 7 けた）
       *   元号の期間外は -2（INVALID）、読めない形は -4（PARSE）。
       *   文字列は UTF-8 前提（全角英数の半角化を 3 バイト列で行う）。
       *****************************************************************
@@ -57,6 +58,7 @@
        01  WS-SEP1             PIC 9.
        01  WS-SEP2             PIC 9.
        01  WS-SEP              PIC 9.
+       01  WS-CODE             PIC X(7).
        LINKAGE SECTION.
        01  LK-STR              PIC X(128).
        01  LK-OUT              PIC 9(8).
@@ -85,6 +87,17 @@
            PERFORM NORMALIZE-INPUT
            IF WS-OK NOT = "Y"
                GOBACK
+           END-IF
+      *    元号の番号つきの 7 けたは英字の書き方（R08.04.01）に読み替える
+           IF WS-LEN = 7 AND WS-BUF (1:7) IS NUMERIC
+              AND WS-BUF (1:1) >= "1" AND WS-BUF (1:1) <= "5"
+               MOVE WS-BUF (1:7) TO WS-CODE
+               MOVE WS-CODE (1:1) TO WS-E
+               MOVE SPACES TO WS-BUF
+               STRING UF-ERA-LETTER (WS-E) WS-CODE (2:2) "."
+                      WS-CODE (4:2) "." WS-CODE (6:2)
+                      DELIMITED BY SIZE INTO WS-BUF
+               MOVE 9 TO WS-LEN
            END-IF
            MOVE 1 TO WS-P
 

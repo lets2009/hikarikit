@@ -118,6 +118,10 @@ Namespace MileageTechno.HikariKit.Dates
                 Throw ParseError(Nothing)
             End If
             Dim s As String = Normalize(text)
+            If System.Text.RegularExpressions.Regex.IsMatch(s, "\A[1-5][0-9]{6}\z") Then
+                ' 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+                s = CType(AscW(s(0)) - AscW("0"c), Era).Letter() & s.Substring(1, 2) & "." & s.Substring(3, 2) & "." & s.Substring(5, 2)
+            End If
             Dim pos As Integer = 0
             Dim era As Era? = Nothing
 

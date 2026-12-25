@@ -110,7 +110,11 @@ export function parse(text: string): string {
   if (typeof text !== 'string') {
     throw parseError(text);
   }
-  const s = normalize(text);
+  let s = normalize(text);
+  if (/^[1-5][0-9]{6}$/.test(s)) {
+    // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+    s = `${ERAS[Number(s[0]) - 1]!.letter}${s.slice(1, 3)}.${s.slice(3, 5)}.${s.slice(5, 7)}`;
+  }
   const pos = { p: 0 };
 
   let era: Era | null = null;

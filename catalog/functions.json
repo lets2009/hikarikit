@@ -103,7 +103,7 @@
     ],
     "result": "令和8年12月9日"
    },
-   "note": "1873-01-01 より前や 2100 年以降は !RANGE"
+   "note": "1873-01-01 より前や 2100 年以降は !RANGE。元号を番号で出すとき（令和 = 5）は dates.wareki.to_code、20260401 を 5080401 にするときは dates.wareki.ymd_to_code"
   },
   {
    "id": "dates.wareki.parse",
@@ -114,7 +114,8 @@
     {
      "name": "text",
      "label": "和暦の文字列",
-     "type": "string"
+     "type": "string",
+     "note": "令和8年4月1日・R8.4.1・5080401（元号の番号 1 明治〜5 令和 ＋ 年月日の 7 けた）など"
     }
    ],
    "returns": "date",
@@ -133,7 +134,7 @@
     ],
     "result": "2026-12-09"
    },
-   "note": "読めない形は !PARSE、元号の期間外や存在しない日は !INVALID"
+   "note": "元号の番号つきの 7 けた（5080401 = 令和 8 年 4 月 1 日）も読める。読めない形は !PARSE、元号の期間外や存在しない日は !INVALID"
   },
   {
    "id": "dates.holidays.name_of",
@@ -4718,6 +4719,96 @@
     "result": "5040401"
    },
    "note": "GYYMMDD（2022-04-01 は 5040401）。年度で切り替えるルールでは 2020-01-15 は 4320115。1873-01-01〜2099-12-31 の外は !RANGE"
+  },
+  {
+   "id": "dates.wareki.code_to_ymd",
+   "module": "dates_calc",
+   "pack": "core",
+   "label": "元号の番号つきの 7 けた（5080401）を西暦の 8 けた（20260401）にする",
+   "params": [
+    {
+     "name": "text",
+     "label": "元号の番号つきの日付",
+     "type": "string",
+     "note": "GYYMMDD の 7 けた。元号の番号は 1 明治・2 大正・3 昭和・4 平成・5 令和"
+    },
+    {
+     "name": "rule",
+     "label": "元号の切り替わり",
+     "type": "enum",
+     "enum": {
+      "0": "法律どおり（改元の日に切り替え）",
+      "1": "年度で切り替え（4 月 1 日始まりの年度の初日の元号）"
+     }
+    }
+   ],
+   "returns": "string",
+   "vectors": [
+    {
+     "file": "dates_ext_calc_era.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.wareki.code_to_ymd"
+     }
+    }
+   ],
+   "example": {
+    "args": [
+     "5080401",
+     "0"
+    ],
+    "result": "20260401"
+   },
+   "note": "5080401 は 20260401。決まりは dates.wareki.from_code と同じ。半角数字 7 けた以外は !PARSE、存在しない日・その元号にならない日は !INVALID、1873〜2099 年の外は !RANGE"
+  },
+  {
+   "id": "dates.wareki.ymd_to_code",
+   "module": "dates_calc",
+   "pack": "core",
+   "label": "西暦の 8 けた（20260401）を元号の番号つきの 7 けた（5080401）にする",
+   "params": [
+    {
+     "name": "text",
+     "label": "西暦の日付",
+     "type": "string",
+     "note": "YYYYMMDD の 8 けた"
+    },
+    {
+     "name": "rule",
+     "label": "元号の切り替わり",
+     "type": "enum",
+     "enum": {
+      "0": "法律どおり（改元の日に切り替え）",
+      "1": "年度で切り替え（4 月 1 日始まりの年度の初日の元号）"
+     }
+    }
+   ],
+   "returns": "string",
+   "vectors": [
+    {
+     "file": "dates_ext_calc_era.tsv",
+     "args": [
+      "{a}",
+      "{b}"
+     ],
+     "expect": "{expected}",
+     "when": {
+      "fn": "dates.wareki.ymd_to_code"
+     }
+    }
+   ],
+   "example": {
+    "args": [
+     "20260401",
+     "0"
+    ],
+    "result": "5080401"
+   },
+   "note": "20260401 は 5080401。半角数字 8 けた以外は !PARSE、存在しない日は !INVALID、1873-01-01〜2099-12-31 の外は !RANGE"
   },
   {
    "id": "dates.wareki.format_with_rule",

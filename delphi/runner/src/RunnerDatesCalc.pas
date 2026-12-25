@@ -294,6 +294,16 @@ begin
   Result := RvStr(TDateCalc.FormatWithRule(UD(A, 0), ArgLong(A, 1), ArgLong(A, 2)));
 end;
 
+function F51(const A: TRunArgs): TRunValue;
+begin
+  Result := RvStr(TDateCalc.CodeToYmd(ArgStr(A, 0), ArgLong(A, 1)));
+end;
+
+function F52(const A: TRunArgs): TRunValue;
+begin
+  Result := RvStr(TDateCalc.YmdToCode(ArgStr(A, 0), ArgLong(A, 1)));
+end;
+
 initialization
   RegisterFn('dates.calc.weekday', 'date enum', 'int', F0);
   RegisterFn('dates.calc.weekday_name', 'date enum', 'string', F1);
@@ -346,5 +356,7 @@ initialization
   RegisterFn('dates.wareki.from_code', 'string enum', 'date', F48);
   RegisterFn('dates.wareki.to_code', 'date enum', 'string', F49);
   RegisterFn('dates.wareki.format_with_rule', 'date enum enum', 'string', F50);
+  RegisterFn('dates.wareki.code_to_ymd', 'string enum', 'string', F51);
+  RegisterFn('dates.wareki.ymd_to_code', 'string enum', 'string', F52);
 
 end.

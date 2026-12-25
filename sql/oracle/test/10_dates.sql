@@ -294,15 +294,61 @@ begin
   exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111１'')'); end;
   begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('令和1年5月1日１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１'), 'YYYY-MM-DD'), 'dates.wareki.parse(''令和1年5月1日１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１'')');
   exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''令和1年5月1日１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１１'')'); end;
+  begin t.chk('wareki_parse', '2026-04-01', to_char(hikarikit.dates_wareki_parse('5080401'), 'YYYY-MM-DD'), 'dates.wareki.parse(''5080401'')');
+  exception when others then t.err('wareki_parse', '2026-04-01', sqlcode, sqlerrm, 'dates.wareki.parse(''5080401'')'); end;
+  begin t.chk('wareki_parse', '2026-04-01', to_char(hikarikit.dates_wareki_parse('５０８０４０１'), 'YYYY-MM-DD'), 'dates.wareki.parse(''５０８０４０１'')');
+  exception when others then t.err('wareki_parse', '2026-04-01', sqlcode, sqlerrm, 'dates.wareki.parse(''５０８０４０１'')'); end;
+  begin t.chk('wareki_parse', '2026-04-01', to_char(hikarikit.dates_wareki_parse('508 04 01'), 'YYYY-MM-DD'), 'dates.wareki.parse(''508 04 01'')');
+  exception when others then t.err('wareki_parse', '2026-04-01', sqlcode, sqlerrm, 'dates.wareki.parse(''508 04 01'')'); end;
+end;
+/
+begin
+  begin t.chk('wareki_parse', '2019-05-01', to_char(hikarikit.dates_wareki_parse('5010501'), 'YYYY-MM-DD'), 'dates.wareki.parse(''5010501'')');
+  exception when others then t.err('wareki_parse', '2019-05-01', sqlcode, sqlerrm, 'dates.wareki.parse(''5010501'')'); end;
+  begin t.chk('wareki_parse', '!INVALID', to_char(hikarikit.dates_wareki_parse('5010430'), 'YYYY-MM-DD'), 'dates.wareki.parse(''5010430'')');
+  exception when others then t.err('wareki_parse', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.parse(''5010430'')'); end;
+  begin t.chk('wareki_parse', '2019-04-30', to_char(hikarikit.dates_wareki_parse('4310430'), 'YYYY-MM-DD'), 'dates.wareki.parse(''4310430'')');
+  exception when others then t.err('wareki_parse', '2019-04-30', sqlcode, sqlerrm, 'dates.wareki.parse(''4310430'')'); end;
+  begin t.chk('wareki_parse', '!INVALID', to_char(hikarikit.dates_wareki_parse('4310501'), 'YYYY-MM-DD'), 'dates.wareki.parse(''4310501'')');
+  exception when others then t.err('wareki_parse', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.parse(''4310501'')'); end;
+  begin t.chk('wareki_parse', '1989-01-07', to_char(hikarikit.dates_wareki_parse('3640107'), 'YYYY-MM-DD'), 'dates.wareki.parse(''3640107'')');
+  exception when others then t.err('wareki_parse', '1989-01-07', sqlcode, sqlerrm, 'dates.wareki.parse(''3640107'')'); end;
+  begin t.chk('wareki_parse', '1912-07-30', to_char(hikarikit.dates_wareki_parse('2010730'), 'YYYY-MM-DD'), 'dates.wareki.parse(''2010730'')');
+  exception when others then t.err('wareki_parse', '1912-07-30', sqlcode, sqlerrm, 'dates.wareki.parse(''2010730'')'); end;
+  begin t.chk('wareki_parse', '1912-07-29', to_char(hikarikit.dates_wareki_parse('1450729'), 'YYYY-MM-DD'), 'dates.wareki.parse(''1450729'')');
+  exception when others then t.err('wareki_parse', '1912-07-29', sqlcode, sqlerrm, 'dates.wareki.parse(''1450729'')'); end;
+  begin t.chk('wareki_parse', '1873-01-01', to_char(hikarikit.dates_wareki_parse('1060101'), 'YYYY-MM-DD'), 'dates.wareki.parse(''1060101'')');
+  exception when others then t.err('wareki_parse', '1873-01-01', sqlcode, sqlerrm, 'dates.wareki.parse(''1060101'')'); end;
+  begin t.chk('wareki_parse', '!RANGE', to_char(hikarikit.dates_wareki_parse('1051231'), 'YYYY-MM-DD'), 'dates.wareki.parse(''1051231'')');
+  exception when others then t.err('wareki_parse', '!RANGE', sqlcode, sqlerrm, 'dates.wareki.parse(''1051231'')'); end;
+  begin t.chk('wareki_parse', '!INVALID', to_char(hikarikit.dates_wareki_parse('5080230'), 'YYYY-MM-DD'), 'dates.wareki.parse(''5080230'')');
+  exception when others then t.err('wareki_parse', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.parse(''5080230'')'); end;
+  begin t.chk('wareki_parse', '!INVALID', to_char(hikarikit.dates_wareki_parse('5081301'), 'YYYY-MM-DD'), 'dates.wareki.parse(''5081301'')');
+  exception when others then t.err('wareki_parse', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.parse(''5081301'')'); end;
+  begin t.chk('wareki_parse', '!INVALID', to_char(hikarikit.dates_wareki_parse('5080001'), 'YYYY-MM-DD'), 'dates.wareki.parse(''5080001'')');
+  exception when others then t.err('wareki_parse', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.parse(''5080001'')'); end;
+  begin t.chk('wareki_parse', '!INVALID', to_char(hikarikit.dates_wareki_parse('5000401'), 'YYYY-MM-DD'), 'dates.wareki.parse(''5000401'')');
+  exception when others then t.err('wareki_parse', '!INVALID', sqlcode, sqlerrm, 'dates.wareki.parse(''5000401'')'); end;
+  begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('0080401'), 'YYYY-MM-DD'), 'dates.wareki.parse(''0080401'')');
+  exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''0080401'')'); end;
+  begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('6080401'), 'YYYY-MM-DD'), 'dates.wareki.parse(''6080401'')');
+  exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''6080401'')'); end;
+  begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('508040'), 'YYYY-MM-DD'), 'dates.wareki.parse(''508040'')');
+  exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''508040'')'); end;
+  begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('50804010'), 'YYYY-MM-DD'), 'dates.wareki.parse(''50804010'')');
+  exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''50804010'')'); end;
+  begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('20260401'), 'YYYY-MM-DD'), 'dates.wareki.parse(''20260401'')');
+  exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''20260401'')'); end;
+  begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('508040a'), 'YYYY-MM-DD'), 'dates.wareki.parse(''508040a'')');
+  exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''508040a'')'); end;
+  begin t.chk('wareki_parse', '!PARSE', to_char(hikarikit.dates_wareki_parse('R080401'), 'YYYY-MM-DD'), 'dates.wareki.parse(''R080401'')');
+  exception when others then t.err('wareki_parse', '!PARSE', sqlcode, sqlerrm, 'dates.wareki.parse(''R080401'')'); end;
   begin t.chk('age', '26', to_char(hikarikit.dates_ages_age(date '2000-12-08', date '2026-12-08')), 'dates.ages.age(''2000-12-08'', ''2026-12-08'')');
   exception when others then t.err('age', '26', sqlcode, sqlerrm, 'dates.ages.age(''2000-12-08'', ''2026-12-08'')'); end;
   begin t.chk('age', '25', to_char(hikarikit.dates_ages_age(date '2000-12-09', date '2026-12-08')), 'dates.ages.age(''2000-12-09'', ''2026-12-08'')');
   exception when others then t.err('age', '25', sqlcode, sqlerrm, 'dates.ages.age(''2000-12-09'', ''2026-12-08'')'); end;
   begin t.chk('age', '26', to_char(hikarikit.dates_ages_age(date '2000-12-07', date '2026-12-08')), 'dates.ages.age(''2000-12-07'', ''2026-12-08'')');
   exception when others then t.err('age', '26', sqlcode, sqlerrm, 'dates.ages.age(''2000-12-07'', ''2026-12-08'')'); end;
-end;
-/
-begin
   begin t.chk('age', '25', to_char(hikarikit.dates_ages_age(date '2000-02-29', date '2026-02-28')), 'dates.ages.age(''2000-02-29'', ''2026-02-28'')');
   exception when others then t.err('age', '25', sqlcode, sqlerrm, 'dates.ages.age(''2000-02-29'', ''2026-02-28'')'); end;
   begin t.chk('age', '26', to_char(hikarikit.dates_ages_age(date '2000-02-29', date '2026-03-01')), 'dates.ages.age(''2000-02-29'', ''2026-03-01'')');
@@ -337,6 +383,9 @@ begin
   exception when others then t.err('school_entry', '2022', sqlcode, sqlerrm, 'dates.ages.school_entry_year(''2016-02-29'')'); end;
   begin t.chk('school_entry', '7', to_char(hikarikit.dates_ages_school_entry_year(date '0001-01-01')), 'dates.ages.school_entry_year(''0001-01-01'')');
   exception when others then t.err('school_entry', '7', sqlcode, sqlerrm, 'dates.ages.school_entry_year(''0001-01-01'')'); end;
+end;
+/
+begin
   begin t.chk('school_entry', '10006', to_char(hikarikit.dates_ages_school_entry_year(date '9999-12-31')), 'dates.ages.school_entry_year(''9999-12-31'')');
   exception when others then t.err('school_entry', '10006', sqlcode, sqlerrm, 'dates.ages.school_entry_year(''9999-12-31'')'); end;
   begin t.chk('bd_is', '1', to_char(hikarikit.dates_business_calendar_is_business_day(date '2026-12-08', 7, hikarikit.date_list())), 'dates.business_calendar.is_business_day(''2026-12-08'', 7, [])');
@@ -383,9 +432,6 @@ begin
   exception when others then t.err('bd_is', '0', sqlcode, sqlerrm, 'dates.business_calendar.is_business_day(''2100-01-02'', 7, [])'); end;
   begin t.chk('bd_is', '!RANGE', to_char(hikarikit.dates_business_calendar_is_business_day(date '2100-01-04', 7, hikarikit.date_list())), 'dates.business_calendar.is_business_day(''2100-01-04'', 7, [])');
   exception when others then t.err('bd_is', '!RANGE', sqlcode, sqlerrm, 'dates.business_calendar.is_business_day(''2100-01-04'', 7, [])'); end;
-end;
-/
-begin
   begin t.chk('bd_is', '1', to_char(hikarikit.dates_business_calendar_is_business_day(date '2100-01-04', 3, hikarikit.date_list())), 'dates.business_calendar.is_business_day(''2100-01-04'', 3, [])');
   exception when others then t.err('bd_is', '1', sqlcode, sqlerrm, 'dates.business_calendar.is_business_day(''2100-01-04'', 3, [])'); end;
   begin t.chk('bd_add', '2026-12-08', to_char(hikarikit.dates_business_calendar_add_business_days(date '2026-12-08', 0, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.add_business_days(''2026-12-08'', 0, 7, [])');
@@ -420,6 +466,9 @@ begin
   exception when others then t.err('bd_add', '2026-09-24', sqlcode, sqlerrm, 'dates.business_calendar.add_business_days(''2026-09-18'', 1, 7, [])'); end;
   begin t.chk('bd_add', '2026-09-25', to_char(hikarikit.dates_business_calendar_add_business_days(date '2026-09-18', 2, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.add_business_days(''2026-09-18'', 2, 7, [])');
   exception when others then t.err('bd_add', '2026-09-25', sqlcode, sqlerrm, 'dates.business_calendar.add_business_days(''2026-09-18'', 2, 7, [])'); end;
+end;
+/
+begin
   begin t.chk('bd_add', '2026-08-17', to_char(hikarikit.dates_business_calendar_add_business_days(date '2026-08-12', 1, 7, hikarikit.date_list(date '2026-08-13', date '2026-08-14', date '2026-12-28')), 'YYYY-MM-DD'), 'dates.business_calendar.add_business_days(''2026-08-12'', 1, 7, [(''date'', ''2026-08-13''), (''date'', ''2026-08-14''), (''date'', ''2026-12-28'')])');
   exception when others then t.err('bd_add', '2026-08-17', sqlcode, sqlerrm, 'dates.business_calendar.add_business_days(''2026-08-12'', 1, 7, [(''date'', ''2026-08-13''), (''date'', ''2026-08-14''), (''date'', ''2026-12-28'')])'); end;
   begin t.chk('bd_add', '2026-08-18', to_char(hikarikit.dates_business_calendar_add_business_days(date '2026-08-10', 3, 7, hikarikit.date_list(date '2026-08-13', date '2026-08-14', date '2026-12-28')), 'YYYY-MM-DD'), 'dates.business_calendar.add_business_days(''2026-08-10'', 3, 7, [(''date'', ''2026-08-13''), (''date'', ''2026-08-14''), (''date'', ''2026-12-28'')])');
@@ -466,9 +515,6 @@ begin
   exception when others then t.err('bd_adjust', '2026-01-30', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''2026-02-01'', 2, 7, [])'); end;
   begin t.chk('bd_adjust', '2026-05-07', to_char(hikarikit.dates_business_calendar_adjust(date '2026-05-03', 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''2026-05-03'', 1, 7, [])');
   exception when others then t.err('bd_adjust', '2026-05-07', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''2026-05-03'', 1, 7, [])'); end;
-end;
-/
-begin
   begin t.chk('bd_adjust', '2026-05-01', to_char(hikarikit.dates_business_calendar_adjust(date '2026-05-03', 2, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''2026-05-03'', 2, 7, [])');
   exception when others then t.err('bd_adjust', '2026-05-01', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''2026-05-03'', 2, 7, [])'); end;
   begin t.chk('bd_adjust', '2026-01-30', to_char(hikarikit.dates_business_calendar_adjust(date '2026-01-31', 3, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''2026-01-31'', 3, 7, [])');
@@ -503,6 +549,9 @@ begin
   exception when others then t.err('bd_adjust', '!RANGE', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''1896-04-18'', 1, 7, [])'); end;
   begin t.chk('bd_adjust', '9999-12-31', to_char(hikarikit.dates_business_calendar_adjust(date '9999-12-31', 1, 3, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''9999-12-31'', 1, 3, [])');
   exception when others then t.err('bd_adjust', '9999-12-31', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''9999-12-31'', 1, 3, [])'); end;
+end;
+/
+begin
   begin t.chk('bd_adjust', '!RANGE', to_char(hikarikit.dates_business_calendar_adjust(date '9999-12-31', 1, 3, hikarikit.date_list(date '9999-12-31')), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''9999-12-31'', 1, 3, [(''date'', ''9999-12-31'')])');
   exception when others then t.err('bd_adjust', '!RANGE', sqlcode, sqlerrm, 'dates.business_calendar.adjust(''9999-12-31'', 1, 3, [(''date'', ''9999-12-31'')])'); end;
   begin t.chk('bd_adjust', '9999-12-30', to_char(hikarikit.dates_business_calendar_adjust(date '9999-12-31', 2, 3, hikarikit.date_list(date '9999-12-31')), 'YYYY-MM-DD'), 'dates.business_calendar.adjust(''9999-12-31'', 2, 3, [(''date'', ''9999-12-31'')])');
@@ -549,9 +598,6 @@ begin
   exception when others then t.err('payment', '2027-01-29', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 0, 2, 7, [])'); end;
   begin t.chk('payment', '2027-02-01', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 0, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 0, 1, 7, [])');
   exception when others then t.err('payment', '2027-02-01', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 0, 1, 7, [])'); end;
-end;
-/
-begin
   begin t.chk('payment', '2027-01-29', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-08', 0, 1, 0, 3, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 0, 3, 7, [])');
   exception when others then t.err('payment', '2027-01-29', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-08'', 0, 1, 0, 3, 7, [])'); end;
   begin t.chk('payment', '2027-01-12', to_char(hikarikit.dates_business_calendar_payment_date(date '2026-12-20', 20, 1, 10, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2026-12-20'', 20, 1, 10, 1, 7, [])');
@@ -586,6 +632,9 @@ begin
   exception when others then t.err('payment', '2027-01-04', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2026-12-01'', 0, 0, 31, 1, 23, [])'); end;
   begin t.chk('payment', '2102-03-06', to_char(hikarikit.dates_business_calendar_payment_date(date '2101-04-04', 25, 11, 6, 0, 6, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2101-04-04'', 25, 11, 6, 0, 6, [])');
   exception when others then t.err('payment', '2102-03-06', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2101-04-04'', 25, 11, 6, 0, 6, [])'); end;
+end;
+/
+begin
   begin t.chk('payment', '!RANGE', to_char(hikarikit.dates_business_calendar_payment_date(date '2101-04-04', 25, 11, 6, 1, 6, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''2101-04-04'', 25, 11, 6, 1, 6, [])');
   exception when others then t.err('payment', '!RANGE', sqlcode, sqlerrm, 'dates.business_calendar.payment_date(''2101-04-04'', 25, 11, 6, 1, 6, [])'); end;
   begin t.chk('payment', '!RANGE', to_char(hikarikit.dates_business_calendar_payment_date(date '9999-12-01', 0, 1, 0, 0, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.payment_date(''9999-12-01'', 0, 1, 0, 0, 0, [])');
@@ -632,9 +681,6 @@ begin
   exception when others then t.err('bd_nth', '2026-08-19', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 8, 10, 7, [(''date'', ''2026-08-13''), (''date'', ''2026-08-14''), (''date'', ''2026-12-28'')])'); end;
   begin t.chk('bd_nth', '2026-08-17', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 8, 10, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 8, 10, 7, [])');
   exception when others then t.err('bd_nth', '2026-08-17', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 8, 10, 7, [])'); end;
-end;
-/
-begin
   begin t.chk('bd_nth', '2026-09-24', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 9, 15, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 9, 15, 7, [])');
   exception when others then t.err('bd_nth', '2026-09-24', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 9, 15, 7, [])'); end;
   begin t.chk('bd_nth', '2026-12-29', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2026, 12, 21, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2026, 12, 21, 7, [])');
@@ -669,6 +715,9 @@ begin
   exception when others then t.err('bd_nth', '!INVALID', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(0, 1, 0, 0, [])'); end;
   begin t.chk('bd_nth', '0001-01-01', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(1, 1, 1, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(1, 1, 1, 0, [])');
   exception when others then t.err('bd_nth', '0001-01-01', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(1, 1, 1, 0, [])'); end;
+end;
+/
+begin
   begin t.chk('bd_nth', '9999-12-31', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(9999, 12, -1, 0, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(9999, 12, -1, 0, [])');
   exception when others then t.err('bd_nth', '9999-12-31', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(9999, 12, -1, 0, [])'); end;
   begin t.chk('bd_nth', '!RANGE', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(1954, 12, 1, 7, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(1954, 12, 1, 7, [])');
@@ -715,9 +764,6 @@ begin
   exception when others then t.err('date_misc', '2026-12-28', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2026, 12, -1, 15, [])'); end;
   begin t.chk('date_misc', '2027-01-04', to_char(hikarikit.dates_business_calendar_nth_business_day_of_month(2027, 1, 1, 15, hikarikit.date_list()), 'YYYY-MM-DD'), 'dates.business_calendar.nth_business_day_of_month(2027, 1, 1, 15, [])');
   exception when others then t.err('date_misc', '2027-01-04', sqlcode, sqlerrm, 'dates.business_calendar.nth_business_day_of_month(2027, 1, 1, 15, [])'); end;
-end;
-/
-begin
   begin t.chk('date_misc', '!INVALID', to_char(hikarikit.dates_ages_age(date '2026-12-09', date '2026-12-08')), 'dates.ages.age(''2026-12-09'', ''2026-12-08'')');
   exception when others then t.err('date_misc', '!INVALID', sqlcode, sqlerrm, 'dates.ages.age(''2026-12-09'', ''2026-12-08'')'); end;
 end;

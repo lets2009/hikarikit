@@ -538,6 +538,24 @@ public enum DateCalc {
         return "\(g)\(pad2(yy))\(pad2(m))\(pad2(d))"
     }
 
+    /// 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。
+    /// 決まりは `fromCode` と同じ。
+    public static func codeToYmd(_ text: String, rule: Int = 0) throws -> String {
+        let (y, m, d) = DatesCore.fromOrd(try DatesCore.ordOf(try fromCode(text, rule: rule)))
+        return "\(pad2(y / 100))\(pad2(y % 100))\(pad2(m))\(pad2(d))"
+    }
+
+    /// 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+    /// 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+    public static func ymdToCode(_ text: String, rule: Int = 0) throws -> String {
+        let u = Array(text.unicodeScalars).map { Int($0.value) - 48 }
+        if u.count != 8 || !u.allSatisfy({ $0 >= 0 && $0 <= 9 }) { throw DatesCore.parseError("半角数字 8 けたで書いてください") }
+        let y = u[0] * 1000 + u[1] * 100 + u[2] * 10 + u[3]
+        let m = u[4] * 10 + u[5], d = u[6] * 10 + u[7]
+        if y < 1 || m < 1 || m > 12 || d < 1 || d > DatesCore.dim(y, m) { throw DatesCore.invalid("存在しない日です") }
+        return try toCode(try DatesCore.dateOf(DatesCore.toOrd(y, m, d)), rule: rule)
+    }
+
     /// 元号の切り替わりのルールを選んで和暦の文字列にする。`style` は `dates.wareki.format` と同じ
     /// （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は `dates.wareki.format` と同じ答え。
     /// 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。style・rule の範囲外は INVALID。

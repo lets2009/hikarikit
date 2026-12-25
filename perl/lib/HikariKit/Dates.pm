@@ -366,6 +366,8 @@ sub wareki_parse {
     my ($text) = @_;
     _parse_error($text) unless defined $text;
     my $s = _wareki_normalize($text);
+    # 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+    $s = "$ERAS[$1 - 1]{letter}$2.$3.$4" if $s =~ /\A([1-5])([0-9]{2})([0-9]{2})([0-9]{2})\z/;
     my $pos = 0;
     my $era;
     for my $i (0 .. $#ERAS) {

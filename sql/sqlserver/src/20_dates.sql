@@ -170,6 +170,12 @@ BEGIN
         SET @s += NCHAR(@c);
     END;
     SET @len = DATALENGTH(@s) / 2;
+    -- 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+    IF @len = 7 AND @s COLLATE Latin1_General_100_BIN2 LIKE N'[1-5][0-9][0-9][0-9][0-9][0-9][0-9]'
+    BEGIN
+        SET @s = SUBSTRING(N'MTSHR', CAST(LEFT(@s, 1) AS int), 1) + SUBSTRING(@s, 2, 2) + N'.' + SUBSTRING(@s, 4, 2) + N'.' + SUBSTRING(@s, 6, 2);
+        SET @len = DATALENGTH(@s) / 2;
+    END;
 
     SET @h = LEFT(@s COLLATE Latin1_General_100_BIN2, 2);
     SET @era = CASE WHEN @h COLLATE Latin1_General_100_BIN2 = N'明治' THEN 1 WHEN @h COLLATE Latin1_General_100_BIN2 = N'大正' THEN 2

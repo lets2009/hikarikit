@@ -161,6 +161,11 @@ BEGIN
     SET i = i + 1;
   END WHILE;
 
+  -- 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+  IF CHAR_LENGTH(s) = 7 AND s REGEXP '^[1-5][0-9]+$' THEN
+    SET s = CONCAT(SUBSTRING('MTSHR', CAST(LEFT(s, 1) AS UNSIGNED), 1), SUBSTRING(s, 2, 2), '.', SUBSTRING(s, 4, 2), '.', SUBSTRING(s, 6, 2));
+  END IF;
+
   -- 元号（漢字 2 文字 → 漢字 1 文字 → 英字）
   SET head2 = LEFT(s, 2);
   SET head1 = LEFT(s, 1);

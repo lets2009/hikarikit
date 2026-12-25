@@ -65,6 +65,8 @@ public final class DatesCalcFns {
         r.add("dates.wareki.year_from_code", "string enum", "int", a -> DateCalc.yearFromCode(s(a, 0), i(a, 1)));
         r.add("dates.wareki.from_code", "string enum", "date", a -> DateCalc.fromCode(s(a, 0), i(a, 1)));
         r.add("dates.wareki.to_code", "date enum", "string", a -> DateCalc.toCode(d(a, 0), i(a, 1)));
+        r.add("dates.wareki.code_to_ymd", "string enum", "string", a -> DateCalc.codeToYmd(s(a, 0), i(a, 1)));
+        r.add("dates.wareki.ymd_to_code", "string enum", "string", a -> DateCalc.ymdToCode(s(a, 0), i(a, 1)));
         r.add("dates.wareki.format_with_rule", "date enum enum", "string", a -> DateCalc.formatWithRule(d(a, 0), i(a, 1), i(a, 2)));
         r.add("dates.calc.eto_of_year", "int", "string", a -> DateCalc.etoOfYear(i(a, 0)));
         r.add("dates.calc.eto_of_day", "date", "string", a -> DateCalc.etoOfDay(d(a, 0)));

@@ -519,6 +519,25 @@ class DateCalc:
         return "%d%02d%02d%02d" % (g, yy, m, d)
 
     @staticmethod
+    def code_to_ymd(text, rule=0):
+        """元号の番号つきの 7 けた GYYMMDD（例 ``5080401`` = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（``20260401``）にする。決まりは from_code と同じ。"""
+        y, m, d = from_ord(ord_of(DateCalc.from_code(text, rule)))
+        return "%04d%02d%02d" % (y, m, d)
+
+    @staticmethod
+    def ymd_to_code(text, rule=0):
+        """西暦の 8 けた YYYYMMDD（例 ``20260401``）を元号の番号つきの 7 けた GYYMMDD（``5080401``）にする。
+
+        半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+        """
+        if not isinstance(text, str) or len(text) != 8 or not isdig(text):
+            raise parse_error("半角数字 8 けたで書いてください")
+        y, m, d = int(text[:4]), int(text[4:6]), int(text[6:])
+        if y < 1 or m < 1 or m > 12 or d < 1 or d > dim(y, m):
+            raise invalid("存在しない日です")
+        return DateCalc.to_code(date_of(to_ord(y, m, d)), rule)
+
+    @staticmethod
     def format_with_rule(date, style, rule):
         """元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
         （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。

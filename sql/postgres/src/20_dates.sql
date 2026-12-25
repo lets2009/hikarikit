@@ -153,6 +153,10 @@ begin
         end if;
         s := s || ch;
     end loop;
+    -- 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+    if s ~ '^[1-5][0-9]{6}$' then
+        s := substr(letters, left(s, 1)::int, 1) || substr(s, 2, 2) || '.' || substr(s, 4, 2) || '.' || substr(s, 6, 2);
+    end if;
 
     for i in 1 .. 5 loop
         if left(s, 2) = kanji[i] then

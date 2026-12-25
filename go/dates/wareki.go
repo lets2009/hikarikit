@@ -117,6 +117,10 @@ func Format(date time.Time) (string, error) { return FormatStyle(date, StyleKanj
 // 読めない形は PARSE、元号の期間外・存在しない日付は INVALID、範囲外は RANGE。
 func Parse(text string) (time.Time, error) {
 	s := normalize(text)
+	if len(s) == 7 && s[0] >= '1' && s[0] <= '5' && allDigits(s) {
+		// 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+		s = []rune{eras[s[0]-'1'].letter, s[1], s[2], '.', s[3], s[4], '.', s[5], s[6]}
+	}
 	pos := 0
 	hasEra := false
 	var era Era
@@ -184,6 +188,15 @@ func hasPrefix(s []rune, at int, p []rune) bool {
 	}
 	for i, r := range p {
 		if s[at+i] != r {
+			return false
+		}
+	}
+	return true
+}
+
+func allDigits(s []rune) bool {
+	for _, c := range s {
+		if c < '0' || c > '9' {
 			return false
 		}
 	}

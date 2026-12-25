@@ -496,6 +496,25 @@ export function toCode(date: DateInput, rule: number = 0): string {
   return `${g}${String(yy).padStart(2, '0')}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`;
 }
 
+/** 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは fromCode と同じ。 */
+export function codeToYmd(text: string, rule: number = 0): string {
+  const [y, m, d] = fromOrd(ordOf(fromCode(text, rule)));
+  return `${String(y).padStart(4, '0')}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`;
+}
+
+/**
+ * 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+ * 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+ */
+export function ymdToCode(text: string, rule: number = 0): string {
+  if (typeof text !== 'string' || !/^[0-9]{8}$/.test(text)) throw parseError('半角数字 8 けたで書いてください');
+  const y = Number(text.slice(0, 4));
+  const m = Number(text.slice(4, 6));
+  const d = Number(text.slice(6, 8));
+  if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid('存在しない日です');
+  return toCode(dateOf(toOrd(y, m, d)), rule);
+}
+
 /**
  * 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
  * （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。style・rule の範囲外は INVALID。

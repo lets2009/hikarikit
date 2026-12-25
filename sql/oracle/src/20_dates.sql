@@ -412,6 +412,10 @@ begin
     if s is null then
         bad;
     end if;
+    -- 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+    if length(s) = 7 and substr(s, 1, 1) in ('1', '2', '3', '4', '5') and not regexp_like(s, '[^0-9]') then
+        s := substr('MTSHR', to_number(substr(s, 1, 1)), 1) || substr(s, 2, 2) || '.' || substr(s, 4, 2) || '.' || substr(s, 6, 2);
+    end if;
     slen := length(s);
 
     for i in 1 .. 5 loop

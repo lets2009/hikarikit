@@ -78,12 +78,14 @@ fn 全関数の正解表() {
         ("dates.wareki.year_from_code", Box::new(|a| ok(year_from_code(&a[0], i(&a[1]))?))),
         ("dates.wareki.from_code", Box::new(|a| ok(from_code(&a[0], i(&a[1]))?))),
         ("dates.wareki.to_code", Box::new(|a| ok(to_code(d(&a[0])?, i(&a[1]))?))),
+        ("dates.wareki.code_to_ymd", Box::new(|a| ok(code_to_ymd(&a[0], i(&a[1]))?))),
+        ("dates.wareki.ymd_to_code", Box::new(|a| ok(ymd_to_code(&a[0], i(&a[1]))?))),
         ("dates.wareki.format_with_rule", Box::new(|a| ok(format_with_rule(d(&a[0])?, i(&a[1]), i(&a[2]))?))),
         ("dates.calc.eto_of_year", Box::new(|a| ok(eto_of_year(i(&a[0]))?))),
         ("dates.calc.eto_of_day", Box::new(|a| ok(eto_of_day(d(&a[0])?)?))),
         ("dates.ages.school_grade", Box::new(|a| ok(school_grade(d(&a[0])?, d(&a[1])?)?))),
     ];
-    assert_eq!(51, fns.len());
+    assert_eq!(53, fns.len());
     let n = run_functions(&tables, fns);
     assert!(n > 3000, "照合した行が少なすぎます: {}", n);
     println!("日付の計算 {} 件", n);

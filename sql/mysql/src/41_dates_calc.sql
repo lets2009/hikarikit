@@ -1076,6 +1076,38 @@ BEGIN
   RETURN CONCAT(v_g, LPAD(YEAR(p_date) - YEAR(_dx_era_start(v_g)) + 1, 2, '0'), LPAD(MONTH(p_date), 2, '0'), LPAD(DAY(p_date), 2, '0'));
 END$$
 
+-- 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは dates_wareki_from_code と同じ
+DROP FUNCTION IF EXISTS dates_wareki_code_to_ymd$$
+CREATE FUNCTION dates_wareki_code_to_ymd(p_text TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_rule INT) RETURNS VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_date DATE;
+  SET v_date = dates_wareki_from_code(p_text, p_rule);
+  RETURN CONCAT(LPAD(YEAR(v_date), 4, '0'), LPAD(MONTH(v_date), 2, '0'), LPAD(DAY(v_date), 2, '0'));
+END$$
+
+-- 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+-- 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+DROP FUNCTION IF EXISTS dates_wareki_ymd_to_code$$
+CREATE FUNCTION dates_wareki_ymd_to_code(p_text TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_rule INT) RETURNS VARCHAR(10) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_y INT;
+  DECLARE v_m INT;
+  DECLARE v_d INT;
+  IF p_text IS NULL OR p_rule IS NULL THEN RETURN NULL; END IF;
+  IF CHAR_LENGTH(p_text) <> 8 OR p_text REGEXP '[^0-9]' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 半角数字 8 けたで書いてください';
+  END IF;
+  SET v_y = CAST(SUBSTRING(p_text, 1, 4) AS UNSIGNED);
+  SET v_m = CAST(SUBSTRING(p_text, 5, 2) AS UNSIGNED);
+  SET v_d = CAST(SUBSTRING(p_text, 7, 2) AS UNSIGNED);
+  IF v_y < 1 OR v_m < 1 OR v_m > 12 OR v_d < 1 OR v_d > _dx_dim(v_y, v_m) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 存在しない日です';
+  END IF;
+  RETURN dates_wareki_to_code(CAST(CONCAT(LPAD(v_y, 4, '0'), '-', v_m, '-', v_d) AS DATE), p_rule);
+END$$
+
 -- 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates_wareki_format と同じ（0〜3）。範囲外は INVALID
 DROP FUNCTION IF EXISTS dates_wareki_format_with_rule$$
 CREATE FUNCTION dates_wareki_format_with_rule(p_date DATE, p_style INT, p_rule INT) RETURNS VARCHAR(40) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin

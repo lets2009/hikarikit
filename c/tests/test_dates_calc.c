@@ -336,6 +336,12 @@ static void call(const char *fn, char **a)
         DATE_ARG(x, a[0]);
         if ((rc = uf_calc_to_code(x, (int)arg_int(a[1]), buf, sizeof buf)) != 0) FAIL(rc);
         put(buf);
+    } else if (strcmp(fn, "dates.wareki.code_to_ymd") == 0) {
+        if ((rc = uf_calc_code_to_ymd(a[0], (int)arg_int(a[1]), buf, sizeof buf)) != 0) FAIL(rc);
+        put(buf);
+    } else if (strcmp(fn, "dates.wareki.ymd_to_code") == 0) {
+        if ((rc = uf_calc_ymd_to_code(a[0], (int)arg_int(a[1]), buf, sizeof buf)) != 0) FAIL(rc);
+        put(buf);
     } else if (strcmp(fn, "dates.wareki.format_with_rule") == 0) {
         DATE_ARG(x, a[0]);
         if ((rc = uf_calc_format_with_rule(x, (int)arg_int(a[1]), (int)arg_int(a[2]), buf, sizeof buf)) != 0) FAIL(rc);
@@ -370,7 +376,8 @@ static const char *const FNS[] = {
     "dates.calc.quarter_start", "dates.calc.quarter_end", "dates.calc.fiscal_half", "dates.calc.overlaps",
     "dates.calc.overlap_days", "dates.calc.list_days", "dates.calc.is_valid_date", "dates.wareki.era_of",
     "dates.wareki.era_year", "dates.wareki.eras", "dates.wareki.to_seireki", "dates.wareki.year_from_code",
-    "dates.wareki.from_code", "dates.wareki.to_code", "dates.wareki.format_with_rule", "dates.calc.eto_of_year",
+    "dates.wareki.from_code", "dates.wareki.to_code", "dates.wareki.code_to_ymd",
+    "dates.wareki.ymd_to_code", "dates.wareki.format_with_rule", "dates.calc.eto_of_year",
     "dates.calc.eto_of_day", "dates.ages.school_grade",
 };
 #define NFNS (sizeof FNS / sizeof FNS[0])
@@ -383,7 +390,7 @@ static void test_vectors(void)
     int per_fn[NFNS];
     int total = 0;
     memset(per_fn, 0, sizeof per_fn);
-    CHECK(NFNS == 51, "関数の数 %lu", (unsigned long)NFNS);
+    CHECK(NFNS == 53, "関数の数 %lu", (unsigned long)NFNS);
     for (t = 0; t < sizeof TABLES / sizeof TABLES[0]; t++) {
         tsv_reader r;
         char name[64];

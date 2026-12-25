@@ -92,6 +92,8 @@ pub fn entries() -> Vec<Entry> {
         e("dates.wareki.year_from_code", "string enum", |a| Ok(c::year_from_code(a[0].str(), a[1].int())?.to_string())),
         e("dates.wareki.from_code", "string enum", |a| Ok(fmt_date(c::from_code(a[0].str(), a[1].int())?))),
         e("dates.wareki.to_code", "date enum", |a| Ok(escape(&c::to_code(d(&a[0])?, a[1].int())?))),
+        e("dates.wareki.code_to_ymd", "string enum", |a| Ok(escape(&c::code_to_ymd(a[0].str(), a[1].int())?))),
+        e("dates.wareki.ymd_to_code", "string enum", |a| Ok(escape(&c::ymd_to_code(a[0].str(), a[1].int())?))),
         e("dates.wareki.format_with_rule", "date enum enum", |a| {
             Ok(escape(&c::format_with_rule(d(&a[0])?, a[1].int(), a[2].int())?))
         }),

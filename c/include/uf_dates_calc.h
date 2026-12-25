@@ -141,6 +141,12 @@ int uf_calc_year_from_code(const char *text, int rule, long long *out);
 int uf_calc_from_code(const char *text, int rule, uf_ymd *out);
 /* 日付 → 元号の番号つきの 7 けた GYYMMDD（2022-04-01 → "5040401"。buf は 8 バイト以上） */
 int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size);
+/* 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。
+ * 決まりは uf_calc_from_code と同じ。buf は 9 バイト以上 */
+int uf_calc_code_to_ymd(const char *text, int rule, char *buf, size_t size);
+/* 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+ * 半角数字 8 けた以外は UF_ERR_PARSE、存在しない日は UF_ERR_INVALID、1873〜2099 年の外は UF_ERR_RANGE（rule より先）。buf は 8 バイト以上 */
+int uf_calc_ymd_to_code(const char *text, int rule, char *buf, size_t size);
 /* ルールを選んだ和暦の文字列。style は 0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01。
  * rule 0 は和暦の書式化と同じ答え。rule 1 では 2020-01-15 が 平成32年1月15日 */
 int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t size);

@@ -112,6 +112,10 @@ public final class Wareki {
             throw parseError(null);
         }
         String s = normalize(text);
+        if (s.matches("[1-5][0-9]{6}")) {
+            // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+            s = ERAS[s.charAt(0) - '1'].letter() + s.substring(1, 3) + "." + s.substring(3, 5) + "." + s.substring(5, 7);
+        }
         int[] pos = {0};
 
         Era era = null;

@@ -121,7 +121,7 @@ Go は `PATH` に通しておいてください（`GOCACHE`・`GOMODCACHE` は�
 
 ## 日付の拡充・旧暦（dates_calc・dates_text・dates_calendar・koyomi）
 
-80 関数（日付の計算 51・読み書き 5・会社のカレンダー 18・旧暦 6）。ディレクトリは `dates_calc` などで、Go のパッケージ名は `datescalc`・`datestext`・`datescalendar`・`koyomi`（import は別名をつけると読みやすい）。
+82 関数（日付の計算 53・読み書き 5・会社のカレンダー 18・旧暦 6）。ディレクトリは `dates_calc` などで、Go のパッケージ名は `datescalc`・`datestext`・`datescalendar`・`koyomi`（import は別名をつけると読みやすい）。
 日付は `time.Time` で受け渡し（年月日だけを見る。時刻・タイムゾーンは見ない。戻り値は UTC の 0 時）、範囲は 0001-01-01〜9999-12-31 です。浮動小数点は使いません。
 計算は 0001-01-01 を 1 とする通日の整数で行い、境目だけで `time.Time` と変換します（`datescalc.ToOrd`・`FromOrd` などは、ほかの 3 つのモジュールが使う部品です）。
 
@@ -142,6 +142,7 @@ r, ok, _ := cc.ClosedReason(date(2026, 12, 12), "base=std")  // "土曜", true�
 y, _ := koyomi.Rokuyo(date(2026, 12, 10))                    // "赤口"
 y2, _ := cal.YearFromCode("504", 0)                          // 2022（元号の番号 5 令和 + 年 04）
 c, _ := cal.ToCode(date(2022, 4, 1), 0)                      // "5040401"（FromCode は逆。rule 1 は年度で切り替え）
+ymd, _ := cal.CodeToYmd("5080401", 0)                        // "20260401"（YmdToCode は逆）
 w, _ := cal.FormatWithRule(date(2020, 1, 15), 0, 1)          // "平成32年1月15日"
 ```
 

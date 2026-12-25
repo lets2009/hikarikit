@@ -64,6 +64,8 @@ namespace MileageTechno.HikariKit.DatesCalc.Tests
             f["dates.wareki.year_from_code"] = r => DateCalc.YearFromCode(r[0], I(r[1]));
             f["dates.wareki.from_code"] = r => DateCalc.FromCode(r[0], I(r[1]));
             f["dates.wareki.to_code"] = r => DateCalc.ToCode(D(r[0]), I(r[1]));
+            f["dates.wareki.code_to_ymd"] = r => DateCalc.CodeToYmd(r[0], I(r[1]));
+            f["dates.wareki.ymd_to_code"] = r => DateCalc.YmdToCode(r[0], I(r[1]));
             f["dates.wareki.format_with_rule"] = r => DateCalc.FormatWithRule(D(r[0]), I(r[1]), I(r[2]));
             f["dates.calc.eto_of_year"] = r => DateCalc.EtoOfYear(I(r[0]));
             f["dates.calc.eto_of_day"] = r => DateCalc.EtoOfDay(D(r[0]));
@@ -75,7 +77,7 @@ namespace MileageTechno.HikariKit.DatesCalc.Tests
         public void 全関数の正解表()
         {
             var fns = Fns();
-            Assert.Equal(51, fns.Count);
+            Assert.Equal(53, fns.Count);
             int n = Check(Tables, fns);
             Assert.True(n > 3000, "照合した行数: " + n);
         }

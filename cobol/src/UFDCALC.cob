@@ -48,6 +48,8 @@
       *    49 from_code             S1(GYYMMDD) I1(rule)  RD
       *    50 to_code               D1 I1(rule)           RS
       *    51 format_with_rule      D1 I1(style) I2(rule) RS
+      *    52 code_to_ymd           S1(GYYMMDD) I1(rule)  RS(8)
+      *    53 ymd_to_code           S1(YYYYMMDD) I1(rule) RS(7)
       *   元号の番号は 1 明治~5 令和。rule は 0 法律どおり・1 年度で切り替え。
       *   日付は 0001-01-01~9999-12-31（外は -1）。存在しない日は -2。
       *   列挙の番号の誤りは -2。文字は CP932。
@@ -213,6 +215,7 @@
                  F-21 F-22 F-23 F-24 F-25 F-26 F-27 F-28 F-29 F-30
                  F-31 F-32 F-33 F-34 F-35 F-36 F-37 F-38 F-39 F-40
                  F-41 F-42 F-43 F-44 F-45 F-46 F-47 F-48 F-49 F-50 F-51
+                 F-52 F-53
                  DEPENDING ON DCP-FN
            MOVE -9 TO DCP-RC
            GOBACK.
@@ -910,48 +913,11 @@
            GOBACK.
 
        F-49.
-           MOVE 7 TO WS-W
-           PERFORM P-SPLITCODE
-           PERFORM P-NEEDRULE1
-           PERFORM P-CODEYEAR
-           MOVE WS-GY TO WS-Y
-           MOVE DCP-S1 (4:2) TO WS-M
-           MOVE DCP-S1 (6:2) TO WS-D
-           IF WS-M < 1 OR WS-M > 12
-               MOVE -2 TO DCP-RC
-               GOBACK
-           END-IF
-           PERFORM P-DIM
-           IF WS-D < 1 OR WS-D > WS-DM
-               MOVE -2 TO DCP-RC
-               GOBACK
-           END-IF
-           PERFORM P-TOORD
-           PERFORM P-ERAIDX
-           IF WS-GI NOT = WS-G
-               MOVE -2 TO DCP-RC
-               GOBACK
-           END-IF
-           PERFORM P-OUTORD
+           PERFORM P-FROMCODE
            GOBACK.
 
        F-50.
-           PERFORM P-ORD1
-           PERFORM P-ERARANGE
-           PERFORM P-NEEDRULE1
-           MOVE WS-N1 TO WS-NN
-           PERFORM P-ERAIDX
-           PERFORM P-ERAYEAR
-           MOVE WS-GI TO WS-DG
-           MOVE WS-DGX TO DCP-RS (1:1)
-           MOVE 1 TO DCP-RSL
-           MOVE 1 TO WS-PADF
-           MOVE WS-EY TO WS-PN
-           PERFORM P-PUTNUM
-           MOVE WS-FM TO WS-PN
-           PERFORM P-PUTNUM
-           MOVE WS-FD TO WS-PN
-           PERFORM P-PUTNUM
+           PERFORM P-TOCODE
            GOBACK.
 
        F-51.
@@ -1009,6 +975,37 @@
                MOVE WS-FD TO WS-PN
                PERFORM P-PUTNUM
            END-IF
+           GOBACK.
+
+       F-52.
+           PERFORM P-FROMCODE
+           MOVE DCP-RD TO DCP-RS (1:8)
+           MOVE 8 TO DCP-RSL
+           GOBACK.
+
+       F-53.
+           IF DCP-S1L NOT = 8
+               MOVE -4 TO DCP-RC
+               GOBACK
+           END-IF
+           IF DCP-S1 (1:8) IS NOT NUMERIC
+               MOVE -4 TO DCP-RC
+               GOBACK
+           END-IF
+           MOVE DCP-S1 (1:4) TO WS-Y
+           MOVE DCP-S1 (5:2) TO WS-M
+           MOVE DCP-S1 (7:2) TO WS-D
+           IF WS-Y < 1 OR WS-M < 1 OR WS-M > 12
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           PERFORM P-DIM
+           IF WS-D < 1 OR WS-D > WS-DM
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           COMPUTE DCP-D (1) = WS-Y * 10000 + WS-M * 100 + WS-D
+           PERFORM P-TOCODE
            GOBACK.
 
       *===============================================================
@@ -1318,6 +1315,51 @@
                    MOVE 6 TO WS-I
                END-IF
            END-PERFORM.
+
+      *    S1（GYYMMDD）と I1（rule）→ 日付 RD
+       P-FROMCODE.
+           MOVE 7 TO WS-W
+           PERFORM P-SPLITCODE
+           PERFORM P-NEEDRULE1
+           PERFORM P-CODEYEAR
+           MOVE WS-GY TO WS-Y
+           MOVE DCP-S1 (4:2) TO WS-M
+           MOVE DCP-S1 (6:2) TO WS-D
+           IF WS-M < 1 OR WS-M > 12
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           PERFORM P-DIM
+           IF WS-D < 1 OR WS-D > WS-DM
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           PERFORM P-TOORD
+           PERFORM P-ERAIDX
+           IF WS-GI NOT = WS-G
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           PERFORM P-OUTORD.
+
+      *    D(1) と I1（rule）→ 7 けた GYYMMDD を RS に
+       P-TOCODE.
+           PERFORM P-ORD1
+           PERFORM P-ERARANGE
+           PERFORM P-NEEDRULE1
+           MOVE WS-N1 TO WS-NN
+           PERFORM P-ERAIDX
+           PERFORM P-ERAYEAR
+           MOVE WS-GI TO WS-DG
+           MOVE WS-DGX TO DCP-RS (1:1)
+           MOVE 1 TO DCP-RSL
+           MOVE 1 TO WS-PADF
+           MOVE WS-EY TO WS-PN
+           PERFORM P-PUTNUM
+           MOVE WS-FM TO WS-PN
+           PERFORM P-PUTNUM
+           MOVE WS-FD TO WS-PN
+           PERFORM P-PUTNUM.
 
       *    S1（長さ S1L）が半角数字 WS-W けたか確かめ、WS-G（元号の番号）・
       *    WS-YY（年）に入れる。けた・文字の誤りは -4、番号・年の誤りは -2

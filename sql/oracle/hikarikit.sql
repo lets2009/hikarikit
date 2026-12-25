@@ -599,6 +599,10 @@ begin
     if s is null then
         bad;
     end if;
+    -- 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+    if length(s) = 7 and substr(s, 1, 1) in ('1', '2', '3', '4', '5') and not regexp_like(s, '[^0-9]') then
+        s := substr('MTSHR', to_number(substr(s, 1, 1)), 1) || substr(s, 2, 2) || '.' || substr(s, 4, 2) || '.' || substr(s, 6, 2);
+    end if;
     slen := length(s);
 
     for i in 1 .. 5 loop
@@ -1893,6 +1897,34 @@ begin
     uf_dc.need_era_rule(p_rule);
     g := uf_dc.era_idx_rule(n, p_rule);
     return to_char(g) || to_char(y - uf_dc.era_start_year(g) + 1, 'FM00') || to_char(m, 'FM00') || to_char(dd, 'FM00');
+end;
+/
+
+-- 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは dates_wareki_from_code と同じ
+create or replace function dates_wareki_code_to_ymd(p_text in varchar2, p_rule in number default 0) return varchar2 is
+    y number; m number; dd number; n number; v date;
+begin
+    v := dates_wareki_from_code(p_text, p_rule);
+    if v is null then return null; end if;
+    n := uf_dc.ymd(v, y, m, dd);
+    return to_char(y, 'FM0000') || to_char(m, 'FM00') || to_char(dd, 'FM00');
+end;
+/
+
+-- 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+-- 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+create or replace function dates_wareki_ymd_to_code(p_text in varchar2, p_rule in number default 0) return varchar2 is
+    y number; m number; d number;
+begin
+    if nvl(length(p_text), 0) <> 8 or regexp_like(p_text, '[^0-9]') then
+        uf_dc.e_parse('半角数字 8 けたで書いてください');
+    end if;
+    y := to_number(substr(p_text, 1, 4));
+    m := to_number(substr(p_text, 5, 2));
+    d := to_number(substr(p_text, 7, 2));
+    if y < 1 or m < 1 or m > 12 then uf_dc.e_invalid('存在しない日です'); end if;
+    if d < 1 or d > uf_dc.dim(y, m) then uf_dc.e_invalid('存在しない日です'); end if;
+    return dates_wareki_to_code(uf_dc.dt(uf_dc.to_ord(y, m, d)), p_rule);
 end;
 /
 

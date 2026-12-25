@@ -48,6 +48,8 @@ export default function datesCalc({ DateCalc: C }) {
     'dates.wareki.year_from_code': ['string enum', 'int', (t, r) => C.yearFromCode(t, r)],
     'dates.wareki.from_code': ['string enum', 'date', (t, r) => C.fromCode(t, r)],
     'dates.wareki.to_code': ['date enum', 'string', (d, r) => C.toCode(d, r)],
+    'dates.wareki.code_to_ymd': ['string enum', 'string', (t, r) => C.codeToYmd(t, r)],
+    'dates.wareki.ymd_to_code': ['string enum', 'string', (t, r) => C.ymdToCode(t, r)],
     'dates.wareki.format_with_rule': ['date enum enum', 'string', (d, s, r) => C.formatWithRule(d, s, r)],
     'dates.calc.eto_of_year': ['int', 'string', (y) => C.etoOfYear(y)],
     'dates.calc.eto_of_day': ['date', 'string', (d) => C.etoOfDay(d)],

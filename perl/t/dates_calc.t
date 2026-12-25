@@ -64,13 +64,15 @@ my %FNS = (
     'dates.wareki.year_from_code' => ['int',   sub { HikariKit::DatesCalc::year_from_code($_[0], $_[1]) }],
     'dates.wareki.from_code'     => ['date',   sub { HikariKit::DatesCalc::from_code($_[0], $_[1]) }],
     'dates.wareki.to_code'       => ['string', sub { HikariKit::DatesCalc::to_code(D($_[0]), $_[1]) }],
+    'dates.wareki.code_to_ymd'   => ['string', sub { HikariKit::DatesCalc::code_to_ymd($_[0], $_[1]) }],
+    'dates.wareki.ymd_to_code'   => ['string', sub { HikariKit::DatesCalc::ymd_to_code($_[0], $_[1]) }],
     'dates.wareki.format_with_rule' => ['string', sub { HikariKit::DatesCalc::format_with_rule(D($_[0]), $_[1], $_[2]) }],
     'dates.calc.eto_of_year'     => ['string', sub { HikariKit::DatesCalc::eto_of_year($_[0]) }],
     'dates.calc.eto_of_day'      => ['string', sub { HikariKit::DatesCalc::eto_of_day(D($_[0])) }],
     'dates.ages.school_grade'    => ['int',    sub { HikariKit::DatesCalc::school_grade(D($_[0]), D($_[1])) }],
 );
 
-is(scalar(keys %FNS), 51, '関数は 51 個');
+is(scalar(keys %FNS), 53, '関数は 53 個');
 my $n = Vectors::check_functions(\@TABLES, \%FNS);
 cmp_ok($n, '>', 4000, "正解表 $n 件を全件照合");
 diag("照合 $n 件");

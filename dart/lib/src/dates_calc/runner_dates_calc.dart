@@ -84,6 +84,8 @@ Map<String, _F> datesCalcFunctions() => {
       'dates.wareki.year_from_code': _f('string enum', 'int', (a) => DateCalc.yearFromCode(_s(a[0]), _i(a[1]))),
       'dates.wareki.from_code': _f('string enum', 'date', (a) => DateCalc.fromCode(_s(a[0]), _i(a[1])).toString()),
       'dates.wareki.to_code': _f('date enum', 'string', (a) => DateCalc.toCode(_d(a[0]), _i(a[1]))),
+      'dates.wareki.code_to_ymd': _f('string enum', 'string', (a) => DateCalc.codeToYmd(_s(a[0]), _i(a[1]))),
+      'dates.wareki.ymd_to_code': _f('string enum', 'string', (a) => DateCalc.ymdToCode(_s(a[0]), _i(a[1]))),
       'dates.wareki.format_with_rule':
           _f('date enum enum', 'string', (a) => DateCalc.formatWithRule(_d(a[0]), _i(a[1]), _i(a[2]))),
       'dates.calc.eto_of_year': _f('int', 'string', (a) => DateCalc.etoOfYear(_i(a[0]))),

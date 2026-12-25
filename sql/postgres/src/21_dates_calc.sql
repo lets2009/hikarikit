@@ -802,6 +802,39 @@ begin
 end
 $$;
 
+-- 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは dates_wareki_from_code と同じ
+create or replace function hikarikit.dates_wareki_code_to_ymd(text_ text, rule_ int default 0) returns text
+language plpgsql immutable strict as $$
+declare
+    d date;
+begin
+    d := hikarikit.dates_wareki_from_code(text_, rule_);
+    return lpad(hikarikit._yi(d)::text, 4, '0') || lpad(hikarikit._mi(d)::text, 2, '0') || lpad(hikarikit._di(d)::text, 2, '0');
+end
+$$;
+
+-- 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+-- 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+create or replace function hikarikit.dates_wareki_ymd_to_code(text_ text, rule_ int default 0) returns text
+language plpgsql immutable strict as $$
+declare
+    y int;
+    m int;
+    dd int;
+begin
+    if length(text_) <> 8 or text_ !~ '^[0-9]+$' then
+        perform hikarikit._e_parse('半角数字 8 けたで書いてください');
+    end if;
+    y := substr(text_, 1, 4)::int;
+    m := substr(text_, 5, 2)::int;
+    dd := substr(text_, 7, 2)::int;
+    if y < 1 or m < 1 or m > 12 or dd < 1 or dd > hikarikit._dim(y, m) then
+        perform hikarikit._e_invalid('存在しない日です');
+    end if;
+    return hikarikit.dates_wareki_to_code(make_date(y, m, dd), rule_);
+end
+$$;
+
 -- 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates_wareki_format と同じ（0〜3）。範囲外は INVALID
 create or replace function hikarikit.dates_wareki_format_with_rule(d date, style int, rule_ int) returns text
 language plpgsql immutable strict as $$

@@ -55,6 +55,8 @@ const FNS: Record<string, VectorFn> = {
   'dates.wareki.year_from_code': (a, b) => C.yearFromCode(a, Number(b)),
   'dates.wareki.from_code': (a, b) => C.fromCode(a, Number(b)),
   'dates.wareki.to_code': (a, b) => C.toCode(D(a), Number(b)),
+  'dates.wareki.code_to_ymd': (a, b) => C.codeToYmd(a, Number(b)),
+  'dates.wareki.ymd_to_code': (a, b) => C.ymdToCode(a, Number(b)),
   'dates.wareki.format_with_rule': (a, b, c) => C.formatWithRule(D(a), Number(b), Number(c)),
   'dates.calc.eto_of_year': (a) => C.etoOfYear(Number(a)),
   'dates.calc.eto_of_day': (a) => C.etoOfDay(D(a)),
@@ -62,7 +64,7 @@ const FNS: Record<string, VectorFn> = {
 };
 
 test('全関数の正解表（dates_calc）', () => {
-  assert.equal(Object.keys(FNS).length, 51);
+  assert.equal(Object.keys(FNS).length, 53);
   const r = checkFunctions(TABLES, FNS);
   assert.deepEqual(r.list.slice(0, 10), [], r.list.length + ' 件の不一致');
   assert.ok(r.count > 3000);

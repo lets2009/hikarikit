@@ -680,6 +680,39 @@ public final class DateCalc {
         return toCode(date, ERA_RULE_LAW);
     }
 
+    /** 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは {@link #fromCode(String, int)} と同じ。 */
+    public static String codeToYmd(String text, int rule) {
+        int[] v = fromOrd(ordOf(fromCode(text, rule)));
+        return DateCore.zpad(v[0], 4) + DateCore.zpad(v[1], 2) + DateCore.zpad(v[2], 2);
+    }
+
+    /** {@link #codeToYmd(String, int)} を法律どおり（rule 0）で。 */
+    public static String codeToYmd(String text) {
+        return codeToYmd(text, ERA_RULE_LAW);
+    }
+
+    /**
+     * 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+     * 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+     */
+    public static String ymdToCode(String text, int rule) {
+        if (text == null || text.length() != 8 || !isDig(text)) {
+            throw parseError();
+        }
+        int y = Integer.parseInt(text.substring(0, 4));
+        int m = Integer.parseInt(text.substring(4, 6));
+        int d = Integer.parseInt(text.substring(6, 8));
+        if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) {
+            throw invalid("存在しない日です");
+        }
+        return toCode(dateOf(toOrd(y, m, d)), rule);
+    }
+
+    /** {@link #ymdToCode(String, int)} を法律どおり（rule 0）で。 */
+    public static String ymdToCode(String text) {
+        return ymdToCode(text, ERA_RULE_LAW);
+    }
+
     /**
      * 元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
      * （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。

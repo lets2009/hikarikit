@@ -565,6 +565,27 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Return DateCore.Str(g) & DateCore.Pad(yy, 2) & DateCore.Pad(p.Month, 2) & DateCore.Pad(p.Day, 2)
         End Function
 
+        ''' <summary>元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは <see cref="FromCode"/> と同じ</summary>
+        Public Shared Function CodeToYmd(text As String, Optional rule As Integer = 0) As String
+            Dim p As Ymd = DateCore.FromOrd(DateCore.OrdOf(FromCode(text, rule)))
+            Return DateCore.Pad(p.Year, 4) & DateCore.Pad(p.Month, 2) & DateCore.Pad(p.Day, 2)
+        End Function
+
+        ''' <summary>
+        ''' 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+        ''' 半角数字 8 けた以外は Parse、存在しない日は Invalid、1873-01-01〜2099-12-31 の外は Range（rule より先）
+        ''' </summary>
+        Public Shared Function YmdToCode(text As String, Optional rule As Integer = 0) As String
+            If text Is Nothing OrElse text.Length <> 8 OrElse Not DateCore.IsDig(text) Then Throw DateCore.ParseError("半角数字 8 けたで書いてください")
+            Dim v As Integer = 0
+            For Each c As Char In text
+                v = v * 10 + (AscW(c) - AscW("0"c))
+            Next
+            Dim y As Integer = v \ 10000, m As Integer = (v \ 100) Mod 100, d As Integer = v Mod 100
+            If y < 1 OrElse m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](y, m) Then Throw DateCore.InvalidError("存在しない日です")
+            Return ToCode(DateCore.DateOf(CInt(DateCore.ToOrd(y, m, d))), rule)
+        End Function
+
         ''' <summary>
         ''' 元号の切り替わりのルールを選んで和暦の文字列にする。style は <c>Dates.Wareki.Format</c> と同じ
         ''' （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は <c>Wareki.Format</c> と同じ答え。

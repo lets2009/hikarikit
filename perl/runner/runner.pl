@@ -408,6 +408,8 @@ sub load_dates_calc {
         'dates.wareki.year_from_code' => ['string enum', 'int', sub { HikariKit::DatesCalc::year_from_code($_[0], $_[1]) }],
         'dates.wareki.from_code' => ['string enum', 'date', sub { HikariKit::DatesCalc::from_code($_[0], $_[1]) }],
         'dates.wareki.to_code' => ['date enum', 'string', sub { HikariKit::DatesCalc::to_code($_[0], $_[1]) }],
+        'dates.wareki.code_to_ymd' => ['string enum', 'string', sub { HikariKit::DatesCalc::code_to_ymd($_[0], $_[1]) }],
+        'dates.wareki.ymd_to_code' => ['string enum', 'string', sub { HikariKit::DatesCalc::ymd_to_code($_[0], $_[1]) }],
         'dates.wareki.format_with_rule' => ['date enum enum', 'string', sub { HikariKit::DatesCalc::format_with_rule($_[0], $_[1], $_[2]) }],
         'dates.calc.eto_of_year' => ['int', 'string', sub { HikariKit::DatesCalc::eto_of_year($_[0]) }],
         'dates.calc.eto_of_day' => ['date', 'string', sub { HikariKit::DatesCalc::eto_of_day($_[0]) }],

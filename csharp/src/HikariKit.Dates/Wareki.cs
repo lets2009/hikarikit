@@ -129,6 +129,11 @@ namespace MileageTechno.HikariKit.Dates
                 throw ParseError(null);
             }
             string s = Normalize(text);
+            if (System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[1-5][0-9]{6}\z"))
+            {
+                // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+                s = ((Era)(s[0] - '0')).Letter() + s.Substring(1, 2) + "." + s.Substring(3, 2) + "." + s.Substring(5, 2);
+            }
             int pos = 0;
             Era? era = null;
 

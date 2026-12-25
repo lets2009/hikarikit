@@ -146,6 +146,12 @@ return [
     'dates.wareki.to_code' => ['date enum', 'string', function ($d, $r) {
         return C::toCode($d, $r);
     }],
+    'dates.wareki.code_to_ymd' => ['string enum', 'string', function ($t, $r) {
+        return C::codeToYmd($t, $r);
+    }],
+    'dates.wareki.ymd_to_code' => ['string enum', 'string', function ($t, $r) {
+        return C::ymdToCode($t, $r);
+    }],
     'dates.wareki.format_with_rule' => ['date enum enum', 'string', function ($d, $s, $r) {
         return C::formatWithRule($d, $s, $r);
     }],

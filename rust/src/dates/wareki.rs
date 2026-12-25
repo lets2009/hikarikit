@@ -112,7 +112,12 @@ pub fn format(date: Date) -> Result<String, DateError> {
 ///
 /// 読めない形は PARSE、元号の期間外・存在しない日付は INVALID、範囲外は RANGE。
 pub fn parse(text: &str) -> Result<Date, DateError> {
-    let s = normalize(text);
+    let mut s = normalize(text);
+    if s.len() == 7 && ('1'..='5').contains(&s[0]) && s.iter().all(|c| c.is_ascii_digit()) {
+        // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+        let e = Era::ALL[s[0] as usize - '1' as usize];
+        s = vec![e.letter(), s[1], s[2], '.', s[3], s[4], '.', s[5], s[6]];
+    }
     let mut pos = 0usize;
 
     let mut era: Option<Era> = None;

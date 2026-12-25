@@ -88,6 +88,10 @@ module HikariKit
         raise parse_error(text) if text.nil?
 
         s = normalize(text)
+        if s.match?(/\A[1-5][0-9]{6}\z/)
+          # 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+          s = "#{Era.values[s[0].to_i - 1].letter}#{s[1, 2]}.#{s[3, 2]}.#{s[5, 2]}"
+        end
         pos = [0]
 
         era = nil

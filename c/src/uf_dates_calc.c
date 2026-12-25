@@ -943,6 +943,39 @@ int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size)
     return uf_calc_put(buf, size, t);
 }
 
+int uf_calc_code_to_ymd(const char *text, int rule, char *buf, size_t size)
+{
+    char t[32];
+    int rc, m, dd;
+    ll y;
+    uf_ymd d;
+    if ((rc = uf_calc_from_code(text, rule, &d)) != 0) return rc;
+    {
+        ORD_OF(d, n);
+        uf_calc_from_ord(n, &y, &m, &dd);
+    }
+    sprintf(t, "%04d%02d%02d", (int)y, m, dd);
+    return uf_calc_put(buf, size, t);
+}
+
+int uf_calc_ymd_to_code(const char *text, int rule, char *buf, size_t size)
+{
+    size_t i;
+    int rc, m, dd;
+    ll y;
+    uf_ymd d;
+    if (strlen(text) != 8) return UF_ERR_PARSE;
+    for (i = 0; i < 8; i++) {
+        if (text[i] < '0' || text[i] > '9') return UF_ERR_PARSE;
+    }
+    y = (text[0] - '0') * 1000 + (text[1] - '0') * 100 + (text[2] - '0') * 10 + (text[3] - '0');
+    m = (text[4] - '0') * 10 + (text[5] - '0');
+    dd = (text[6] - '0') * 10 + (text[7] - '0');
+    if (y < 1 || m < 1 || m > 12 || dd < 1 || dd > uf_calc_dim(y, m)) return UF_ERR_INVALID;
+    if ((rc = uf_calc_date_of(uf_calc_to_ord(y, m, dd), &d)) != 0) return rc;
+    return uf_calc_to_code(d, rule, buf, size);
+}
+
 int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t size)
 {
     char t[64];

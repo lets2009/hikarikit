@@ -17,7 +17,7 @@
 | 医療 | `HikariKit.Medical` | `TCopayment`・`THighCostMedical`・`TMedicalCodes` |
 | 金融 | `HikariKit.Finance` | `TDepositTax`・`TDailyInterest`・`TLoan` |
 | 名寄せ | `HikariKit.Nayose` | `TNayose`（表は `HikariKit.Nayose.Tables`。生成物） |
-| 日付の計算 | `HikariKit.DatesCalc` | `TDateCalc`（曜日・足し引き・差・週・年度・期間・元号・元号の番号つきの和暦・干支・学年。51 関数） |
+| 日付の計算 | `HikariKit.DatesCalc` | `TDateCalc`（曜日・足し引き・差・週・年度・期間・元号・元号の番号つきの和暦・干支・学年。53 関数） |
 | 日付の読み書き | `HikariKit.DatesText` | `TDateText`（いろいろな書き方の日付を読む・Excel の書式で書く。5 関数） |
 | 会社のカレンダー | `HikariKit.DatesCalendar` | `TCompanyCalendar`・`THolidayList`（文字で書いた定義・営業日・営業時間・祝日の一覧。18 関数） |
 | 旧暦・六曜 | `HikariKit.Koyomi` | `TKoyomi`（旧暦・六曜・二十四節気・雑節。6 関数。表は `HikariKit.Koyomi.Tables`。生成物） |

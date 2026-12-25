@@ -258,6 +258,12 @@ int uf_wareki_parse(const char *s, int *oy, int *om, int *od)
 
     if (s == NULL) return UF_ERR_PARSE;
     if (normalize_input(s, buf, sizeof buf) != UF_OK) return UF_ERR_PARSE;
+    if (strlen(buf) == 7 && strspn(buf, "0123456789") == 7 && buf[0] >= '1' && buf[0] <= '5') {
+        /* 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える */
+        char t[16];
+        sprintf(t, "%c%.2s.%.2s.%.2s", ERAS[buf[0] - '0'].letter, buf + 1, buf + 3, buf + 5);
+        strcpy(buf, t);
+    }
     p = buf;
 
     /* 元号 */

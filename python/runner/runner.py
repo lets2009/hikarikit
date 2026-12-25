@@ -416,6 +416,8 @@ def _dates_calc():
         "dates.wareki.year_from_code": ("string enum", "int", lambda t, r: C.year_from_code(t, r)),
         "dates.wareki.from_code": ("string enum", "date", lambda t, r: C.from_code(t, r)),
         "dates.wareki.to_code": ("date enum", "string", lambda d, r: C.to_code(d, r)),
+        "dates.wareki.code_to_ymd": ("string enum", "string", lambda t, r: C.code_to_ymd(t, r)),
+        "dates.wareki.ymd_to_code": ("string enum", "string", lambda t, r: C.ymd_to_code(t, r)),
         "dates.wareki.format_with_rule": ("date enum enum", "string", lambda d, s, r: C.format_with_rule(d, s, r)),
         "dates.calc.eto_of_year": ("int", "string", lambda y: C.eto_of_year(y)),
         "dates.calc.eto_of_day": ("date", "string", lambda d: C.eto_of_day(d)),

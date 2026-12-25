@@ -94,6 +94,8 @@ func TestDatesCalcVectors(t *testing.T) {
 		"dates.wareki.year_from_code": func(a [5]string) any { return vectors.Must(YearFromCode(a[0], I(a[1]))) },
 		"dates.wareki.from_code":      func(a [5]string) any { return vectors.Must(FromCode(a[0], I(a[1]))) },
 		"dates.wareki.to_code":        func(a [5]string) any { return vectors.Must(ToCode(D(a[0]), I(a[1]))) },
+		"dates.wareki.code_to_ymd":    func(a [5]string) any { return vectors.Must(CodeToYmd(a[0], I(a[1]))) },
+		"dates.wareki.ymd_to_code":    func(a [5]string) any { return vectors.Must(YmdToCode(a[0], I(a[1]))) },
 		"dates.wareki.format_with_rule": func(a [5]string) any {
 			return vectors.Must(FormatWithRule(D(a[0]), I(a[1]), I(a[2])))
 		},
@@ -101,8 +103,8 @@ func TestDatesCalcVectors(t *testing.T) {
 		"dates.calc.eto_of_day":   func(a [5]string) any { return vectors.Must(EtoOfDay(D(a[0]))) },
 		"dates.ages.school_grade": func(a [5]string) any { return vectors.Must(SchoolGrade(D(a[0]), D(a[1]))) },
 	}
-	if len(fns) != 51 {
-		t.Fatalf("関数の数 %d（51 のはず）", len(fns))
+	if len(fns) != 53 {
+		t.Fatalf("関数の数 %d（53 のはず）", len(fns))
 	}
 	n := vectors.RunFunctions(t, tables, fns, classify)
 	if n < 3000 {

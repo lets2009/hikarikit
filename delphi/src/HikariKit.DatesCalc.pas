@@ -155,6 +155,11 @@ type
     class function FromCode(const Text: UnicodeString; Rule: Int64 = 0): TUniDate;
     { 日付を元号の番号つきの 7 けた GYYMMDD にする。1873-01-01〜2099-12-31 の外は RANGE（Rule より先） }
     class function ToCode(const ADate: TUniDate; Rule: Int64 = 0): UnicodeString;
+    { 元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは FromCode と同じ }
+    class function CodeToYmd(const Text: UnicodeString; Rule: Int64 = 0): UnicodeString;
+    { 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+      半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（Rule より先） }
+    class function YmdToCode(const Text: UnicodeString; Rule: Int64 = 0): UnicodeString;
     { ルールを選んで和暦の文字列にする。Style は 0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01。範囲外は INVALID }
     class function FormatWithRule(const ADate: TUniDate; Style, Rule: Int64): UnicodeString;
     { 元号の表 [[元号, 略記, 初日, 末日], ...]（末日の無い令和は空文字） }
@@ -1315,6 +1320,31 @@ begin
   G := CodeEraIndex(N, Rule);
   DxFromOrd(N, Y, M, D);
   Result := IntStr(G + 1) + PadInt(Y - DxYearOf(DxEra(G).First) + 1, 2) + PadInt(M, 2) + PadInt(D, 2);
+end;
+
+class function TDateCalc.CodeToYmd(const Text: UnicodeString; Rule: Int64): UnicodeString;
+var
+  Y: Int64;
+  M, D: Integer;
+begin
+  DxFromOrd(DxOrdOf(FromCode(Text, Rule)), Y, M, D);
+  Result := PadInt(Y, 4) + PadInt(M, 2) + PadInt(D, 2);
+end;
+
+class function TDateCalc.YmdToCode(const Text: UnicodeString; Rule: Int64): UnicodeString;
+var
+  Y, M, D, I: Integer;
+begin
+  if (Length(Text) <> 8) or not DxIsDig(Text) then
+    DxRaiseParse('半角数字 8 けたで書いてください');
+  Y := 0;
+  for I := 1 to 4 do
+    Y := Y * 10 + (Ord(Text[I]) - Ord('0'));
+  M := (Ord(Text[5]) - Ord('0')) * 10 + (Ord(Text[6]) - Ord('0'));
+  D := (Ord(Text[7]) - Ord('0')) * 10 + (Ord(Text[8]) - Ord('0'));
+  if (Y < 1) or (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
+    DxRaiseInvalid('存在しない日です');
+  Result := ToCode(DxDateOf(DxToOrd(Y, M, D)), Rule);
 end;
 
 class function TDateCalc.FormatWithRule(const ADate: TUniDate; Style, Rule: Int64): UnicodeString;

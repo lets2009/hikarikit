@@ -82,7 +82,13 @@ public enum Wareki {
     ///
     /// 読めない形は PARSE、元号の期間外・存在しない日付は INVALID、範囲外は RANGE。
     public static func parse(_ text: String) throws -> CalendarDate {
-        let s = normalize(text)
+        var s = normalize(text)
+        if s.count == 7, s[0].value >= 0x31, s[0].value <= 0x35, s.allSatisfy({ $0.value >= 0x30 && $0.value <= 0x39 }) {
+            // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+            let letter = Array(String(Era.allCases[Int(s[0].value) - 0x31].letter).unicodeScalars)
+            let dot: [Unicode.Scalar] = ["."]
+            s = letter + s[1...2] + dot + s[3...4] + dot + s[5...6]
+        }
         var pos = 0
 
         var era: Era?

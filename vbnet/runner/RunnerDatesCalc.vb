@@ -105,6 +105,10 @@ Namespace HikariKitRunner
                 Function(a) DateCalc.FromCode(CStr(a(0)), CInt(a(1))))
             Add(t, "dates.wareki.to_code", "date enum", "string",
                 Function(a) DateCalc.ToCode(CDate(a(0)), CInt(a(1))))
+            Add(t, "dates.wareki.code_to_ymd", "string enum", "string",
+                Function(a) DateCalc.CodeToYmd(CStr(a(0)), CInt(a(1))))
+            Add(t, "dates.wareki.ymd_to_code", "string enum", "string",
+                Function(a) DateCalc.YmdToCode(CStr(a(0)), CInt(a(1))))
             Add(t, "dates.wareki.format_with_rule", "date enum enum", "string",
                 Function(a) DateCalc.FormatWithRule(CDate(a(0)), CInt(a(1)), CInt(a(2))))
             Add(t, "dates.calc.eto_of_year", "int", "string",

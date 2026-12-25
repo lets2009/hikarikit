@@ -238,7 +238,7 @@ const result = Match.apply(deposits, invoices, 'fee=110,550');    // 請求は [
 
 ## 日付の拡充・旧暦（`dates_calc`・`dates_text`・`dates_calendar`・`koyomi`）
 
-日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（80 関数）は `src/dates_calc/`・`src/dates_text/`・`src/dates_calendar/`・`src/koyomi/` にあります（仕様は `docs/dates-ext.md`・`docs/koyomi.md`、Python 版と同じ仕様・同じ正解表）。
+日付の計算・読み書き・会社のカレンダー・旧暦の 4 モジュール（82 関数）は `src/dates_calc/`・`src/dates_text/`・`src/dates_calendar/`・`src/koyomi/` にあります（仕様は `docs/dates-ext.md`・`docs/koyomi.md`、Python 版と同じ仕様・同じ正解表）。
 日付は `'YYYY-MM-DD'` か `{ year, month, day }` で渡し、結果は `'YYYY-MM-DD'`（`Date` は使わない）。内部では 0001-01-01 を 1 とする通日の整数で計算します（範囲 0001-01-01〜9999-12-31。外は `RANGE`）。
 `dates_calendar` と `koyomi` は `dates_calc` だけに依存します。エラーはすべて `HikariKitDateError`（`kind` が `RANGE`・`INVALID`・`PARSE`）で、カレンダーの定義の誤りは場所つきの `HikariKitCalendarError`（`where`）です。
 
@@ -261,7 +261,7 @@ Koyomi.rokuyo('2026-12-10');                                          // '赤口
 
 | モジュール | 公開する名前 |
 |---|---|
-| `dates_calc`（51 関数） | `DateCalc.weekday`・`weekdayName`・`isWeekend`・`nextWeekday`・`prevWeekday`・`nthWeekday`・`addDays`・`addWeeks`・`addMonths`・`addYears`・`addYmd`・`diffDays`・`diffWeeks`・`diffMonths`・`diffYears`・`diffYmd`・`firstOfMonth`・`endOfMonth`・`daysInMonth`・`isLeapYear`・`dayOfYear`・`addYearMonth`・`diffYearMonth`・`listYearMonths`・`weekStart`・`weekEnd`・`isoWeek`・`isoWeekYear`・`weekOfMonth`・`fiscalYear`・`fiscalYearStart`・`fiscalYearEnd`・`fiscalQuarter`・`quarterStart`・`quarterEnd`・`fiscalHalf`・`overlaps`・`overlapDays`・`listDays`・`isValidDate`・`eraOf`・`eraYear`・`eras`・`toSeireki`・`yearFromCode`・`fromCode`・`toCode`・`formatWithRule`・`etoOfYear`・`etoOfDay`・`schoolGrade` |
+| `dates_calc`（53 関数） | `DateCalc.weekday`・`weekdayName`・`isWeekend`・`nextWeekday`・`prevWeekday`・`nthWeekday`・`addDays`・`addWeeks`・`addMonths`・`addYears`・`addYmd`・`diffDays`・`diffWeeks`・`diffMonths`・`diffYears`・`diffYmd`・`firstOfMonth`・`endOfMonth`・`daysInMonth`・`isLeapYear`・`dayOfYear`・`addYearMonth`・`diffYearMonth`・`listYearMonths`・`weekStart`・`weekEnd`・`isoWeek`・`isoWeekYear`・`weekOfMonth`・`fiscalYear`・`fiscalYearStart`・`fiscalYearEnd`・`fiscalQuarter`・`quarterStart`・`quarterEnd`・`fiscalHalf`・`overlaps`・`overlapDays`・`listDays`・`isValidDate`・`eraOf`・`eraYear`・`eras`・`toSeireki`・`yearFromCode`・`fromCode`・`toCode`・`codeToYmd`・`ymdToCode`・`formatWithRule`・`etoOfYear`・`etoOfDay`・`schoolGrade` |
 | `dates_text`（5 関数） | `DateText.parseDate`・`formatDate`・`formatRange`・`parseYearMonth`・`formatYearMonth` |
 | `dates_calendar`（18 関数） | `CompanyCalendar.normalize`・`isBusinessDay`・`closedReason`・`nextBusinessDay`・`prevBusinessDay`・`addBusinessDays`・`adjust`・`countBusinessDays`・`listBusinessDays`・`listClosedDays`・`businessDaysInMonth`・`nthBusinessDay`・`lastBusinessDay`・`addBusinessMinutes`・`businessMinutesBetween`、`HolidayList.listYear`・`listRange`・`nextHoliday`、例外 `HikariKitCalendarError` |
 | `koyomi`（6 関数） | `Koyomi.lunarDate`・`rokuyo`・`lunarMonthName`・`solarTerm`・`solarTermsOfYear`・`zassetsuOfYear` |

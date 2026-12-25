@@ -60,6 +60,8 @@ class DatesCalcTest {
         f["dates.wareki.year_from_code"] = Vectors.Call { a, b, c, d, e -> DateCalc.yearFromCode(a, b.toInt()) }
         f["dates.wareki.from_code"] = Vectors.Call { a, b, c, d, e -> DateCalc.fromCode(a, b.toInt()) }
         f["dates.wareki.to_code"] = Vectors.Call { a, b, c, d, e -> DateCalc.toCode(Vectors.date(a), b.toInt()) }
+        f["dates.wareki.code_to_ymd"] = Vectors.Call { a, b, c, d, e -> DateCalc.codeToYmd(a, b.toInt()) }
+        f["dates.wareki.ymd_to_code"] = Vectors.Call { a, b, c, d, e -> DateCalc.ymdToCode(a, b.toInt()) }
         f["dates.wareki.format_with_rule"] = Vectors.Call { a, b, c, d, e -> DateCalc.formatWithRule(Vectors.date(a), b.toInt(), c.toInt()) }
         f["dates.calc.eto_of_year"] = Vectors.Call { a, b, c, d, e -> DateCalc.etoOfYear(a.toInt()) }
         f["dates.calc.eto_of_day"] = Vectors.Call { a, b, c, d, e -> DateCalc.etoOfDay(Vectors.date(a)) }
@@ -70,14 +72,14 @@ class DatesCalcTest {
     @Test
     fun 全関数の正解表() {
         val f = fns()
-        assertEquals(51, f.size)
+        assertEquals(53, f.size)
         val n = Vectors.checkExt(
             f, "dates_ext_calc_weekday.tsv", "dates_ext_calc_add.tsv", "dates_ext_calc_diff.tsv",
             "dates_ext_calc_month.tsv", "dates_ext_calc_week.tsv", "dates_ext_calc_fiscal.tsv",
             "dates_ext_calc_period.tsv", "dates_ext_calc_era.tsv",
         )
         assertTrue(n > 3000, "照合した行数: $n")
-        println("dates_calc: 51 関数・$n 行を照合")
+        println("dates_calc: 53 関数・$n 行を照合")
     }
 
     @Test

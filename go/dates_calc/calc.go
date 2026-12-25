@@ -954,6 +954,33 @@ func ToCode(date time.Time, rule int) (string, error) {
 	return fmt.Sprintf("%d%02d%02d%02d", g, yy, m, d), nil
 }
 
+// CodeToYmd は元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。
+// 決まりは FromCode と同じ。
+func CodeToYmd(text string, rule int) (string, error) {
+	t, err := FromCode(text, rule)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%04d%02d%02d", t.Year(), int(t.Month()), t.Day()), nil
+}
+
+// YmdToCode は西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+// 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
+func YmdToCode(text string, rule int) (string, error) {
+	if len(text) != 8 || !IsDig(text) {
+		return "", ParseErr("半角数字 8 けたで書いてください")
+	}
+	y, m, d := atoi(text[:4]), atoi(text[4:6]), atoi(text[6:])
+	if y < 1 || m < 1 || m > 12 || d < 1 || d > Dim(y, m) {
+		return "", InvalidErr("存在しない日です")
+	}
+	t, err := dateRes(ToOrd(y, m, d))
+	if err != nil {
+		return "", err
+	}
+	return ToCode(t, rule)
+}
+
 // FormatWithRule は元号の切り替わりのルールを選んで和暦の文字列にする。style は dates.wareki.format と同じ
 // （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は dates.wareki.format と同じ答え。
 // 1 では 2020-01-15 が 平成32年1月15日、令和は 2 年 4 月 1 日から。

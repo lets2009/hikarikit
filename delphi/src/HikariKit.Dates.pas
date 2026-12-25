@@ -547,6 +547,12 @@ var
   C: WideChar;
 begin
   S := NormalizeWareki(Text);
+  { 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える }
+  Found := (Length(S) = 7) and (S[1] >= '1') and (S[1] <= '5');
+  for P := 2 to Length(S) do
+    Found := Found and (S[P] >= '0') and (S[P] <= '9');
+  if Found then
+    S := EraLetter(TEra(Ord(Low(TEra)) + Ord(S[1]) - Ord('1'))) + Copy(S, 2, 2) + '.' + Copy(S, 4, 2) + '.' + Copy(S, 6, 2);
   P := 0;
   Found := False;
   EraFound := eraMeiji;

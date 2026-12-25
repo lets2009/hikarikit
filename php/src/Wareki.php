@@ -136,6 +136,10 @@ final class Wareki
         if ($s === null) {
             throw self::parseError($text);
         }
+        if (preg_match('/\A([1-5])([0-9]{2})([0-9]{2})([0-9]{2})\z/', $s, $mt) === 1) {
+            // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+            $s = Era::values()[(int) $mt[1] - 1]->letter() . $mt[2] . '.' . $mt[3] . '.' . $mt[4];
+        }
         $pos = 0;
         $eras = Era::values();
 

@@ -608,6 +608,26 @@ namespace MileageTechno.HikariKit.DatesCalc
             return DateCore.Str(g) + DateCore.Pad(yy, 2) + DateCore.Pad(p.Month, 2) + DateCore.Pad(p.Day, 2);
         }
 
+        /// <summary>元号の番号つきの 7 けた GYYMMDD（例 "5080401" = 令和 8 年 4 月 1 日）を西暦の 8 けた YYYYMMDD（"20260401"）にする。決まりは <see cref="FromCode"/> と同じ</summary>
+        public static string CodeToYmd(string text, int rule = 0)
+        {
+            Ymd p = DateCore.FromOrd(DateCore.OrdOf(FromCode(text, rule)));
+            return DateCore.Pad(p.Year, 4) + DateCore.Pad(p.Month, 2) + DateCore.Pad(p.Day, 2);
+        }
+
+        /// <summary>
+        /// 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
+        /// 半角数字 8 けた以外は Parse、存在しない日は Invalid、1873-01-01〜2099-12-31 の外は Range（rule より先）
+        /// </summary>
+        public static string YmdToCode(string text, int rule = 0)
+        {
+            if (text == null || text.Length != 8 || !DateCore.IsDig(text)) throw DateCore.ParseError("半角数字 8 けたで書いてください");
+            int y = (text[0] - '0') * 1000 + (text[1] - '0') * 100 + (text[2] - '0') * 10 + (text[3] - '0');
+            int m = (text[4] - '0') * 10 + (text[5] - '0'), d = (text[6] - '0') * 10 + (text[7] - '0');
+            if (y < 1 || m < 1 || m > 12 || d < 1 || d > DateCore.Dim(y, m)) throw DateCore.InvalidError("存在しない日です");
+            return ToCode(DateCore.DateOf((int)DateCore.ToOrd(y, m, d)), rule);
+        }
+
         /// <summary>
         /// 元号の切り替わりのルールを選んで和暦の文字列にする。style は <c>Dates.Wareki.Format</c> と同じ
         /// （0 令和元年5月1日・1 令和1年5月1日・2 R1.5.1・3 R01.05.01）。rule 0 は <c>Wareki.Format</c> と同じ答え。

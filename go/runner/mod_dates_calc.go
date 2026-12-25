@@ -104,6 +104,12 @@ func init() {
 		return cal.FromCode(a.s(0), a.i(1))
 	})
 	add("dates.wareki.to_code", "date enum", "string", func(a args) (any, error) { return cal.ToCode(a.d(0), a.i(1)) })
+	add("dates.wareki.code_to_ymd", "string enum", "string", func(a args) (any, error) {
+		return cal.CodeToYmd(a.s(0), a.i(1))
+	})
+	add("dates.wareki.ymd_to_code", "string enum", "string", func(a args) (any, error) {
+		return cal.YmdToCode(a.s(0), a.i(1))
+	})
 	add("dates.wareki.format_with_rule", "date enum enum", "string", func(a args) (any, error) {
 		return cal.FormatWithRule(a.d(0), a.i(1), a.i(2))
 	})

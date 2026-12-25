@@ -95,7 +95,11 @@ abstract final class Wareki {
   /// [DateErrorKind.invalid]、範囲外は [DateErrorKind.range]。
   static Ymd parse(String? text) {
     if (text == null) throw _parseError(null);
-    final s = _normalize(text);
+    var s = _normalize(text);
+    if (RegExp(r'^[1-5][0-9]{6}$').hasMatch(s)) {
+      // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+      s = '${Era.values[int.parse(s[0]) - 1].letter}${s.substring(1, 3)}.${s.substring(3, 5)}.${s.substring(5, 7)}';
+    }
     var pos = 0;
 
     Era? era;

@@ -2,7 +2,7 @@
 
 日本の業務ロジック（和暦・祝日・営業日、全角半角、番号の検査、端数処理と税額、名寄せ、データ移行、集計など）を、
 **16 言語で、同じ仕様・同じテストで同じ答え**になるようにそろえた部品集です。
-このリポジトリには**中核（core）424 関数**のソースコードとテストが入っています。
+このリポジトリには**中核（core）426 関数**のソースコードとテストが入っています。
 
 [English summary](#english-summary) / 問い合わせ・追加パック: https://hikarikit.mileage-techno.com/
 
@@ -80,7 +80,7 @@ python3 tools/runner_conformance.py --strict --cwd python -- python3 runner/runn
 **JP Hikari Kit** is a collection of Japanese business-logic functions (Japanese-era dates and holidays, business days,
 full-width/half-width text conversion, ID and check-digit validation, rounding and tax, name matching, data migration, aggregation, and more),
 implemented in 16 languages (plus WebAssembly and SQL stored functions) so that every language gives the **same answer** for the same input.
-This repository contains the source code and tests of the **core (424 functions)**.
+This repository contains the source code and tests of the **core (426 functions)**.
 
 - **License:** free for personal, non-commercial use (learning, research, hobby). Commercial use requires a paid license. See [`LICENSE.md`](LICENSE.md) (Japanese).
 - **Add-on packs** (391 more functions: banking, public sector, commerce, payroll, tax/legal/medical/finance, extras) are not published and are paid. See [`PACKS.md`](PACKS.md) for the list of functions only.

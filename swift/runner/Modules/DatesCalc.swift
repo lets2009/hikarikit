@@ -75,6 +75,8 @@ func datesCalcFunctions() -> [String: Entry] {
         "dates.wareki.year_from_code": entry("string enum", "int") { a in .int(try DateCalc.yearFromCode(try a.string(0), rule: try a.int(1))) },
         "dates.wareki.from_code": entry("string enum", "date") { a in dv(try DateCalc.fromCode(try a.string(0), rule: try a.int(1))) },
         "dates.wareki.to_code": entry("date enum", "string") { a in .string(try DateCalc.toCode(try d(a, 0), rule: try a.int(1))) },
+        "dates.wareki.code_to_ymd": entry("string enum", "string") { a in .string(try DateCalc.codeToYmd(try a.string(0), rule: try a.int(1))) },
+        "dates.wareki.ymd_to_code": entry("string enum", "string") { a in .string(try DateCalc.ymdToCode(try a.string(0), rule: try a.int(1))) },
         "dates.wareki.format_with_rule": entry("date enum enum", "string") { a in
             .string(try DateCalc.formatWithRule(try d(a, 0), style: try a.int(1), rule: try a.int(2)))
         },

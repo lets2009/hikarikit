@@ -53,6 +53,8 @@ object DatesCalcFns {
         r.add("dates.wareki.year_from_code", "string enum", "int") { a -> DateCalc.yearFromCode(argS(a, 0), argI(a, 1)) }
         r.add("dates.wareki.from_code", "string enum", "date") { a -> DateCalc.fromCode(argS(a, 0), argI(a, 1)) }
         r.add("dates.wareki.to_code", "date enum", "string") { a -> DateCalc.toCode(argD(a, 0), argI(a, 1)) }
+        r.add("dates.wareki.code_to_ymd", "string enum", "string") { a -> DateCalc.codeToYmd(argS(a, 0), argI(a, 1)) }
+        r.add("dates.wareki.ymd_to_code", "string enum", "string") { a -> DateCalc.ymdToCode(argS(a, 0), argI(a, 1)) }
         r.add("dates.wareki.format_with_rule", "date enum enum", "string") { a -> DateCalc.formatWithRule(argD(a, 0), argI(a, 1), argI(a, 2)) }
         r.add("dates.calc.eto_of_year", "int", "string") { a -> DateCalc.etoOfYear(argI(a, 0)) }
         r.add("dates.calc.eto_of_day", "date", "string") { a -> DateCalc.etoOfDay(argD(a, 0)) }

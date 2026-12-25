@@ -56,6 +56,8 @@ class TestDatesCalc < Minitest::Test
     'dates.wareki.year_from_code' => ->(a, b, *) { C.year_from_code(a, b.to_i) },
     'dates.wareki.from_code' => ->(a, b, *) { C.from_code(a, b.to_i) },
     'dates.wareki.to_code' => ->(a, b, *) { C.to_code(D[a], b.to_i) },
+    'dates.wareki.code_to_ymd' => ->(a, b, *) { C.code_to_ymd(a, b.to_i) },
+    'dates.wareki.ymd_to_code' => ->(a, b, *) { C.ymd_to_code(a, b.to_i) },
     'dates.wareki.format_with_rule' => ->(a, b, c, *) { C.format_with_rule(D[a], b.to_i, c.to_i) },
     'dates.calc.eto_of_year' => ->(a, *) { C.eto_of_year(a.to_i) },
     'dates.calc.eto_of_day' => ->(a, *) { C.eto_of_day(D[a]) },
@@ -63,7 +65,7 @@ class TestDatesCalc < Minitest::Test
   }.freeze
 
   def test_all_vectors
-    assert_equal 51, FNS.size
+    assert_equal 53, FNS.size
     n = Vectors.check_functions(self, TABLES, FNS)
     assert_operator n, :>, 4000
   end

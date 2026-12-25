@@ -201,7 +201,7 @@ CPAN 形式でも置けます（`perl Makefile.PL && make test`）。
 
 | モジュール | 使い方の例 |
 |---|---|
-| `HikariKit::DatesCalc`（日付の計算。依存: `Dates`） | `HikariKit::DatesCalc::add_months('2026-01-31', 1)`（→ 2026-02-28）・`fiscal_year($date, 4)`・`diff_ymd($a, $b)`（→ `[年, 月, 日]`）・`list_days($a, $b, 31)`・`era_of($date)`・`year_from_code('504', 0)`（→ 2022）・`from_code('5040401', 0)`・`to_code($date, 1)`・`format_with_rule($date, 0, 1)`（元号の番号つきの和暦。切り替えは 0 法律どおり・1 年度）・`eto_of_year(2026)`・`school_grade($birth, $on)` |
+| `HikariKit::DatesCalc`（日付の計算。依存: `Dates`） | `HikariKit::DatesCalc::add_months('2026-01-31', 1)`（→ 2026-02-28）・`fiscal_year($date, 4)`・`diff_ymd($a, $b)`（→ `[年, 月, 日]`）・`list_days($a, $b, 31)`・`era_of($date)`・`year_from_code('504', 0)`（→ 2022）・`from_code('5040401', 0)`・`to_code($date, 1)`・`code_to_ymd('5080401')`（→ '20260401'。逆は `ymd_to_code`）・`format_with_rule($date, 0, 1)`（元号の番号つきの和暦。切り替えは 0 法律どおり・1 年度）・`eto_of_year(2026)`・`school_grade($birth, $on)` |
 | `HikariKit::DatesText`（日付の読み書き。依存: `DatesCalc`） | `parse_date('令和8年1月5日（月）')`・`format_date($date, 'ggge年m月d日(aaa)')`・`format_range($a, $b, 1)`・`parse_year_month`・`format_year_month` |
 | `HikariKit::DatesCalendar`（会社のカレンダー。依存: `DatesCalc`） | `add_business_days($date, 3, 'base=std;weekly=wed')`・`is_business_day`・`closed_reason`・`count_business_days`・`add_business_minutes('2026-12-10 16:30', 90, '09:00-12:00,13:00-18:00', 'base=std')`・`holiday_list_year(2026)`・`holiday_list_range`・`next_holiday`。定義の誤りは INVALID で、例外の `where` に場所 |
 | `HikariKit::Koyomi`（旧暦・六曜・二十四節気・雑節。依存: `DatesCalc`） | `lunar_date($date)`（→ `[年, 月, 閏, 日]`）・`rokuyo`・`solar_term`・`solar_terms_of_year(2026)`・`zassetsu_of_year(2026)`。範囲は 1873-01-01〜2099-12-31 |

@@ -104,7 +104,11 @@ object Wareki {
         if (text == null) {
             throw parseError(null)
         }
-        val s = normalize(text)
+        var s = normalize(text)
+        if (s.length == 7 && s[0] in '1'..'5' && s.all { it in '0'..'9' }) {
+            // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
+            s = ERAS[s[0] - '1'].letter.toString() + s.substring(1, 3) + "." + s.substring(3, 5) + "." + s.substring(5, 7)
+        }
         val pos = intArrayOf(0)
 
         var era: Era? = null

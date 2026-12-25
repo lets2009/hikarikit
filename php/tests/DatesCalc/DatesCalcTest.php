@@ -71,12 +71,14 @@ class DatesCalcTest extends TestCase
             'dates.wareki.year_from_code' => function ($a, $b) { return C::yearFromCode($a, (int) $b); },
             'dates.wareki.from_code' => function ($a, $b) { return C::fromCode($a, (int) $b); },
             'dates.wareki.to_code' => function ($a, $b) use ($D) { return C::toCode($D($a), (int) $b); },
+            'dates.wareki.code_to_ymd' => function ($a, $b) { return C::codeToYmd($a, (int) $b); },
+            'dates.wareki.ymd_to_code' => function ($a, $b) { return C::ymdToCode($a, (int) $b); },
             'dates.wareki.format_with_rule' => function ($a, $b, $c) use ($D) { return C::formatWithRule($D($a), (int) $b, (int) $c); },
             'dates.calc.eto_of_year' => function ($a) { return C::etoOfYear((int) $a); },
             'dates.calc.eto_of_day' => function ($a) use ($D) { return C::etoOfDay($D($a)); },
             'dates.ages.school_grade' => function ($a, $b) use ($D) { return C::schoolGrade($D($a), $D($b)); },
         ];
-        $this->assertCount(51, $fns);
+        $this->assertCount(53, $fns);
         $tables = [];
         foreach (['weekday', 'add', 'diff', 'month', 'week', 'fiscal', 'period', 'era'] as $n) {
             $tables[] = 'dates_ext_calc_' . $n . '.tsv';

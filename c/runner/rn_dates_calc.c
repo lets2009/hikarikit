@@ -411,6 +411,22 @@ static int f_to_code(const rn_val *a, rn_buf *o, rn_err *e)
     return 0;
 }
 
+static int f_code_to_ymd(const rn_val *a, rn_buf *o, rn_err *e)
+{
+    char b[32];
+    RC(uf_calc_code_to_ymd(a[0].s, rn_int(&a[1]), b, sizeof b));
+    rn_put_str(o, b);
+    return 0;
+}
+
+static int f_ymd_to_code(const rn_val *a, rn_buf *o, rn_err *e)
+{
+    char b[32];
+    RC(uf_calc_ymd_to_code(a[0].s, rn_int(&a[1]), b, sizeof b));
+    rn_put_str(o, b);
+    return 0;
+}
+
 static int f_format_with_rule(const rn_val *a, rn_buf *o, rn_err *e)
 {
     char b[64];
@@ -497,6 +513,8 @@ void rn_register_dates_calc(void)
         {"dates.wareki.year_from_code", "se", f_year_from_code},
         {"dates.wareki.from_code", "se", f_from_code},
         {"dates.wareki.to_code", "de", f_to_code},
+        {"dates.wareki.code_to_ymd", "se", f_code_to_ymd},
+        {"dates.wareki.ymd_to_code", "se", f_ymd_to_code},
         {"dates.wareki.format_with_rule", "dee", f_format_with_rule},
         {"dates.calc.eto_of_year", "i", f_eto_of_year},
         {"dates.calc.eto_of_day", "d", f_eto_of_day},
