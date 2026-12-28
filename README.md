@@ -26,6 +26,12 @@
 
 問い合わせ先: https://hikarikit.mileage-techno.com/
 
+## エラー番号を調べる
+
+[エラー番号の一覧](https://lets2009.github.io/hikarikit/errors/)で、エラーの文に付く `[HK-DATE-0001]` のような番号から、原因と直し方を調べられます。言葉や関数名でも探せます。
+同じ内容は [`docs/error-codes.md`](docs/error-codes.md) にもあります。
+番号は、次の公開版からエラーの文に付きます。いま公開している版のエラーには、まだ番号が出ません。
+
 ## 改修の提案・不具合の報告
 
 新しい関数の提案、改善の要望、不具合の報告は、[GitHub の Issue](https://github.com/lets2009/hikarikit/issues/new/choose) で受け付けています。
@@ -96,6 +102,7 @@ This repository contains the source code and tests of the **core (426 functions)
 - **Add-on packs** (391 more functions: banking, public sector, commerce, payroll, tax/legal/medical/finance, extras) are not published and are paid. See [`PACKS.md`](PACKS.md) for the list of functions only.
 - COBOL and SQL do not implement every core module (see each folder's README).
 - **Build and test:** run `./build.sh` in a language folder (`make -C c test` for C, `make -C cobol test` for COBOL). Each language is verified against the shared test vectors in `tests/vectors/`.
+- **Error codes:** look up `[HK-DATE-0001]`-style codes in the [searchable list](https://lets2009.github.io/hikarikit/errors/) (Japanese). Codes appear in error messages from the next release.
 - **Feature requests and bug reports:** open a [GitHub issue](https://github.com/lets2009/hikarikit/issues/new/choose). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - **Using JP Hikari Kit?** Tell us about your project with a [Showcase issue](https://github.com/lets2009/hikarikit/issues/new?template=3-showcase.yml) so we can feature it.
 - **Contact / licensing:** https://hikarikit.mileage-techno.com/
