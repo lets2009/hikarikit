@@ -26,6 +26,11 @@
 
 問い合わせ先: https://hikarikit.mileage-techno.com/
 
+## 改修の提案・不具合の報告
+
+新しい関数の提案、改善の要望、不具合の報告は、[GitHub の Issue](https://github.com/lets2009/hikarikit/issues/new/choose) で受け付けています。
+だれでも読める場所なので、個人情報や会社の内部の情報は書かないでください。プルリクエストはそのままでは取り込めないため、まず Issue でご提案ください。詳しくは [`CONTRIBUTING.md`](CONTRIBUTING.md) にあります。
+
 ## ビルドとテスト
 
 各言語のフォルダの中で、次のコマンドを実行すると、ビルドと、正解表の全件照合を含むテストが走ります。
@@ -86,4 +91,5 @@ This repository contains the source code and tests of the **core (426 functions)
 - **Add-on packs** (391 more functions: banking, public sector, commerce, payroll, tax/legal/medical/finance, extras) are not published and are paid. See [`PACKS.md`](PACKS.md) for the list of functions only.
 - COBOL and SQL do not implement every core module (see each folder's README).
 - **Build and test:** run `./build.sh` in a language folder (`make -C c test` for C, `make -C cobol test` for COBOL). Each language is verified against the shared test vectors in `tests/vectors/`.
+- **Feature requests and bug reports:** open a [GitHub issue](https://github.com/lets2009/hikarikit/issues/new/choose). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - **Contact / licensing:** https://hikarikit.mileage-techno.com/

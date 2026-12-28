@@ -1,0 +1,54 @@
+name: 不具合の報告（Bug report）
+description: 答えが違う、言語によって結果が違う、ビルドできないなど
+title: "[不具合] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ご報告ありがとうございます。English is welcome.
+        **ここに書いた内容は誰でも読めます。** 個人情報、顧客や会社の内部の情報は書かないでください。例には架空の値を使ってください。
+        悪用されるおそれのある弱点は、ここに書かず [問い合わせ先](https://hikarikit.mileage-techno.com/) へお知らせください。
+  - type: input
+    id: function
+    attributes:
+      label: 関数
+      placeholder: 例）dates.wareki.format
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 言語と版・OS
+      placeholder: 例）Java 21、Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: 入力
+      description: 渡した値を、そのまま再現できる形で書いてください。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の結果
+      description: エラーのときは、エラーの文も貼ってください。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 正しいと思う結果とその理由
+    validations:
+      required: true
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: 確認
+      options:
+        - label: 個人情報・会社の内部の情報を書いていません。
+          required: true
+        - label: "[CONTRIBUTING.md](https://github.com/lets2009/hikarikit/blob/main/CONTRIBUTING.md) の「提案の取り扱い」に同意します。"
+          required: true

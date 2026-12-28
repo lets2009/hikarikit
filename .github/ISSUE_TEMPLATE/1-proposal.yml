@@ -1,0 +1,59 @@
+name: 改修・機能の提案（Feature request）
+description: 新しい関数、今の関数の改善、対応言語、説明書の直しなどの提案
+title: "[提案] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ご提案ありがとうございます。分かる所だけで構いません。English is welcome.
+        **ここに書いた内容は誰でも読めます。** 個人情報（氏名・口座・マイナンバーなど）、顧客や会社の内部の情報は書かないでください。例には架空の値を使ってください。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 提案の種類
+      options:
+        - 新しい関数がほしい
+        - 今ある関数を直してほしい・広げてほしい
+        - エラーの返し方・メッセージ
+        - 対応する言語・版
+        - 説明書・使用例
+        - その他
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること・使いたい場面
+      placeholder: 例）締め日が 20 日と月末の取引先が混ざっていて、支払日をまとめて出せない
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: こうなってほしい
+      description: 入力と、返ってほしい答えの例があると、とても助かります。
+      placeholder: |
+        入力: 2026-12-28、20 日締め・翌月末払い（休日の調整なし）
+        答え: 2027-02-28
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: 対象の関数・言語
+      placeholder: 例）dates.business_calendar.payment_date、Java
+  - type: textarea
+    id: basis
+    attributes:
+      label: 根拠になる資料
+      description: 法令・公的機関の資料・規格などがあれば、その URL や名前。
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: 確認
+      options:
+        - label: 個人情報・会社の内部の情報を書いていません。
+          required: true
+        - label: "[CONTRIBUTING.md](https://github.com/lets2009/hikarikit/blob/main/CONTRIBUTING.md) の「提案の取り扱い」に同意します。"
+          required: true
