@@ -31,6 +31,11 @@
 新しい関数の提案、改善の要望、不具合の報告は、[GitHub の Issue](https://github.com/lets2009/hikarikit/issues/new/choose) で受け付けています。
 だれでも読める場所なので、個人情報や会社の内部の情報は書かないでください。プルリクエストはそのままでは取り込めないため、まず Issue でご提案ください。詳しくは [`CONTRIBUTING.md`](CONTRIBUTING.md) にあります。
 
+## 事例紹介のお願い
+
+JP Hikari Kit を使っているプロジェクトを、ぜひ紹介させてください。個人の作品、学習用、作りかけのものも歓迎します。
+[Issue の「事例紹介」](https://github.com/lets2009/hikarikit/issues/new?template=3-showcase.yml)から、プロジェクトの名前と、使っている所を教えてください。
+
 ## ビルドとテスト
 
 各言語のフォルダの中で、次のコマンドを実行すると、ビルドと、正解表の全件照合を含むテストが走ります。
@@ -92,4 +97,5 @@ This repository contains the source code and tests of the **core (426 functions)
 - COBOL and SQL do not implement every core module (see each folder's README).
 - **Build and test:** run `./build.sh` in a language folder (`make -C c test` for C, `make -C cobol test` for COBOL). Each language is verified against the shared test vectors in `tests/vectors/`.
 - **Feature requests and bug reports:** open a [GitHub issue](https://github.com/lets2009/hikarikit/issues/new/choose). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- **Using JP Hikari Kit?** Tell us about your project with a [Showcase issue](https://github.com/lets2009/hikarikit/issues/new?template=3-showcase.yml) so we can feature it.
 - **Contact / licensing:** https://hikarikit.mileage-techno.com/

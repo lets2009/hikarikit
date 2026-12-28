@@ -1,0 +1,58 @@
+name: 事例紹介（Showcase）
+description: JP Hikari Kit を使っているプロジェクトを、事例として紹介させてください
+title: "[事例] "
+labels: ["showcase"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        JP Hikari Kit をお使いいただき、ありがとうございます。ご利用のプロジェクトを、ぜひ紹介させてください。English is welcome.
+        個人の作品、学習用、作りかけのものも歓迎します。
+        **ここに書いた内容は誰でも読めます。** 個人情報や、公開していない会社・顧客の情報は書かないでください。公開の場に書けない場合は [問い合わせ先](https://hikarikit.mileage-techno.com/) へお知らせください。
+  - type: input
+    id: project
+    attributes:
+      label: プロジェクトの名前
+      placeholder: 例）請求書かんたん作成
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: どんなプロジェクトですか
+      placeholder: 例）小さな会社向けに、請求書の作成と支払日の計算をする Web サービスです。
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: JP Hikari Kit を使っている所
+      description: 使っている機能（関数や分野）と言語を教えてください。
+      placeholder: 例）PHP 版。支払日の計算と、和暦の表示に使っています。
+    validations:
+      required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: 使ってよかったこと・ひとこと
+      description: 紹介のときに、そのまま載せることがあります。改善してほしいことも歓迎します。
+  - type: input
+    id: url
+    attributes:
+      label: プロジェクトの URL
+      description: サイト・リポジトリ・アプリのページなど、公開しているものがあれば。
+      placeholder: https://
+  - type: input
+    id: credit
+    attributes:
+      label: 紹介に載せるお名前
+      description: 個人名・ハンドルネーム・会社名など。空欄なら、名前は載せません。
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: 確認
+      options:
+        - label: このプロジェクトを紹介してよい立場にあり、公開していない情報を書いていません。
+          required: true
+        - label: "[CONTRIBUTING.md](https://github.com/lets2009/hikarikit/blob/main/CONTRIBUTING.md) の「事例の取り扱い」に同意します。"
+          required: true
