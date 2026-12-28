@@ -55,7 +55,7 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
     <input id="q" type="search" aria-label="エラー番号・言葉・関数名" placeholder="例）HK-DATE-0001、存在しない日付" autocomplete="off" spellcheck="false">
   </div>
   <div class="fields" id="fields"><button type="button" data-field="" aria-pressed="true">すべて</button><button type="button" data-field="com" aria-pressed="false">共通</button><button type="button" data-field="dates" aria-pressed="false">日付・暦</button><button type="button" data-field="text" aria-pressed="false">文字</button><button type="button" data-field="number" aria-pressed="false">番号</button><button type="button" data-field="money" aria-pressed="false">金額</button><button type="button" data-field="nayose" aria-pressed="false">名寄せ</button><button type="button" data-field="tsugo" aria-pressed="false">突合</button><button type="button" data-field="doitsu" aria-pressed="false">同一判定</button><button type="button" data-field="dates_calc" aria-pressed="false">日付の計算</button><button type="button" data-field="dates_text" aria-pressed="false">日付の読み書き</button><button type="button" data-field="dates_calendar" aria-pressed="false">会社のカレンダー</button><button type="button" data-field="bizcore" aria-pressed="false">共通の部品</button><button type="button" data-field="time" aria-pressed="false">時刻</button><button type="button" data-field="dates_terms" aria-pressed="false">締め・支払い・契約の期間</button><button type="button" data-field="encoding" aria-pressed="false">文字コード</button><button type="button" data-field="text_check" aria-pressed="false">文字の検査</button><button type="button" data-field="fixed" aria-pressed="false">固定長</button><button type="button" data-field="csv" aria-pressed="false">CSV・TSV</button><button type="button" data-field="numtext" aria-pressed="false">数の書き方</button><button type="button" data-field="allocate" aria-pressed="false">按分・単価</button><button type="button" data-field="decimal_format" aria-pressed="false">10 進の形式（パック・ゾーン）</button><button type="button" data-field="migrate" aria-pressed="false">データ移行の変換</button><button type="button" data-field="codemap" aria-pressed="false">コード変換表</button><button type="button" data-field="reconcile_totals" aria-pressed="false">移行の照合</button><button type="button" data-field="delta" aria-pressed="false">差分の抽出</button><button type="button" data-field="validate" aria-pressed="false">入力の検査</button><button type="button" data-field="stats" aria-pressed="false">統計</button><button type="button" data-field="ranking" aria-pressed="false">順位・ABC 分析</button><button type="button" data-field="aggregate" aria-pressed="false">期間・分類の集計</button><button type="button" data-field="ratio" aria-pressed="false">比率・伸び率</button><button type="button" data-field="tree" aria-pressed="false">階層（ツリー）</button><button type="button" data-field="hiercode" aria-pressed="false">階層コード</button><button type="button" data-field="report" aria-pressed="false">帳票の組み立て</button></div>
-  <p class="count" id="count" aria-live="polite">337 件</p>
+  <p class="count" id="count" aria-live="polite">338 件</p>
   <div id="list">
 <article id="HK-COM-0001" data-field="com">
 <h2><a class="no" href="#HK-COM-0001">HK-COM-0001</a>区分の番号が表にありません</h2>
@@ -94,6 +94,14 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 <dl><dt>種類</dt><dd>不正な値（<code>INVALID</code>）</dd></dl>
 <dl><dt>起きる所</dt><dd>64 ビットの整数を受け取る関数</dd></dl>
 <dl><dt>C の戻り値</dt><dd><code>UF_ERR_RANGE</code></dd></dl>
+</article>
+<article id="HK-COM-0006" data-field="com">
+<h2><a class="no" href="#HK-COM-0006">HK-COM-0006</a>UTF-8 として読めない文字列です</h2>
+<dl><dt>原因</dt><dd>渡した文字列に、UTF-8 の規則に合わないバイトの並び（途中で切れた文字・別の文字コードのままのデータなど）があります。</dd></dl>
+<dl class="fix"><dt>直し方</dt><dd>データの文字コードを確かめ、Shift_JIS などなら UTF-8 に直してから渡してください。途中で切っているなら、文字の切れ目で切ってください。</dd></dl>
+<dl><dt>種類</dt><dd>読み取れない（<code>PARSE</code>）</dd></dl>
+<dl><dt>起きる所</dt><dd>文字列をバイトの並びで受け取る言語で、文字列を受け取る関数</dd></dl>
+<dl><dt>出る言語</dt><dd>C・PHP</dd></dl>
 </article>
 <article id="HK-DATE-0001" data-field="dates">
 <h2><a class="no" href="#HK-DATE-0001">HK-DATE-0001</a>祝日の表にない年です</h2>
@@ -1667,7 +1675,7 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 <dl class="fix"><dt>直し方</dt><dd>元の文字列の文字化けを直してください。</dd></dl>
 <dl><dt>種類</dt><dd>不正な値（<code>INVALID</code>）</dd></dl>
 <dl><dt>起きる所</dt><dd>文字列に単独のサロゲートが含まれるとき</dd></dl>
-<dl><dt>出ない言語</dt><dd>Go・Rust・C・WebAssembly</dd></dl>
+<dl><dt>出ない言語</dt><dd>Go・Rust・C・WebAssembly・Swift</dd></dl>
 </article>
 <article id="HK-MIG-0011" data-field="migrate">
 <h2><a class="no" href="#HK-MIG-0011">HK-MIG-0011</a>小数点以下の桁数が多すぎます</h2>
