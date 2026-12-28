@@ -6,6 +6,7 @@ import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.rescale;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec;
 import java.math.BigInteger;
@@ -95,7 +96,7 @@ public final class Tree {
                     nn = n.num + "." + (i + 1);
                     used += nn.length();
                     if (used > OUTLINE_CHARS) {
-                        throw HikariKitError.range("番号が長すぎます");
+                        throw HikariKitError.range("番号が長すぎます", TreeErrorCodes.OUTLINE_TOO_LONG);
                     }
                 }
                 stack.add(new Node(ch.get(i), n.dep + 1, nn));
@@ -106,7 +107,7 @@ public final class Tree {
 
     private static void need(Load t, String k) {
         if (!t.row.containsKey(k)) {
-            throw HikariKitError.invalidMsg("表に無い id です");
+            throw HikariKitError.invalidMsg("表に無い id です", TreeErrorCodes.UNKNOWN_ID);
         }
     }
 
@@ -146,7 +147,7 @@ public final class Tree {
 
     private static int need01(int v) {
         if (v < 0 || v > 1) {
-            throw HikariKitError.invalidMsg("0 か 1 です");
+            throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
         return v;
     }
@@ -338,7 +339,7 @@ public final class Tree {
     public static List<List<String>> rollup(List<List<String>> table, int agg) {
         List<List<String>> rows = needRows(table);
         if (agg < 0 || agg > 3) {
-            throw HikariKitError.invalidMsg("集計は 0〜3 です");
+            throw HikariKitError.invalidMsg("集計は 0〜3 です", ComErrorCodes.BAD_ENUM);
         }
         Load t = Load.load(rows);
         List<String> pk = new ArrayList<String>();

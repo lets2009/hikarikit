@@ -5,7 +5,11 @@ COBOL・汎用機のデータとの変換。値は 64 ビットの整数で、**
 依存: bizcore（エラー）だけ。エラーは bizcore の HikariKitError（!RANGE・!INVALID・!PARSE）。
 """
 
+from hikarikit import com_error_codes as com
 from hikarikit.bizcore import HikariKitError, check_long_arg, invalid, parse_error, range_error
+from hikarikit.bizcore import error_codes as bec
+
+from . import error_codes as ec
 
 MAX_DIGITS = 18          # 桁数（PICTURE の 9 の数）の上限。値は 64 ビットの整数に入る
 MAX_PACKED_BYTES = 16    # パック 10 進の読み取りで受けるバイト数（31 桁＋符号）
@@ -14,12 +18,12 @@ MAX_ZONED_BYTES = 31
 
 def _check_digits(digits):
     if digits < 1 or digits > MAX_DIGITS:
-        raise invalid(message="桁数が 1〜18 の外です")
+        raise invalid(message="桁数が 1〜18 の外です", code=ec.BAD_DIGIT_COUNT)
 
 
 def _check_enum(v, n):
     if isinstance(v, bool) or not isinstance(v, int) or v < 0 or v >= n:
-        raise invalid(message="番号が不正です")
+        raise invalid(message="番号が不正です", code=com.BAD_ENUM)
 
 
 def _store_magnitude(value, digits, signed, overflow):
@@ -29,7 +33,7 @@ def _store_magnitude(value, digits, signed, overflow):
     a = abs(value)
     if overflow == 0:
         if a >= lim or (neg and not signed):
-            raise range_error("桁があふれます")
+            raise range_error("桁があふれます", ec.DIGITS_OVERFLOW)
         return a, neg
     a %= lim
     if not signed:
@@ -54,13 +58,13 @@ def _packed_sign(sign, style, signed):
 def _packed_read(h, style, signed):
     """(絶対値の桁の文字列, 負か)。形が読めなければ !PARSE。"""
     if h == "":
-        raise parse_error("空です")
+        raise parse_error("空です", code=ec.EMPTY_DATA)
     nib = [int(c, 16) for c in h]
     if any(d > 9 for d in nib[:-1]):
-        raise parse_error("桁に 0〜9 以外があります")
+        raise parse_error("桁に 0〜9 以外があります", code=ec.BAD_DIGIT_BYTE)
     neg = _packed_sign(nib[-1], style, signed)
     if neg is None:
-        raise parse_error("符号の半バイトが不正です")
+        raise parse_error("符号の半バイトが不正です", code=ec.BAD_SIGN)
     return "".join(str(d) for d in nib[:-1]), neg
 
 
@@ -95,10 +99,10 @@ class Packed(object):
         h = bytes(data).hex()
         digits, neg = _packed_read(h, style, signed)
         if len(h) // 2 > MAX_PACKED_BYTES:
-            raise range_error("バイト数が多すぎます")
+            raise range_error("バイト数が多すぎます", ec.TOO_MANY_BYTES)
         v = int(digits) if digits else 0
         if v >= 10 ** 18:
-            raise range_error("18 桁を超えます")
+            raise range_error("18 桁を超えます", ec.VALUE_TOO_MANY_DIGITS)
         return -v if neg else v
 
     @staticmethod
@@ -119,7 +123,7 @@ _NEG_LETTERS = "}JKLMNOPQR"
 
 def _zoned_read(h, style, signed):
     if h == "":
-        raise parse_error("空です")
+        raise parse_error("空です", code=ec.EMPTY_DATA)
     bs = [int(h[i:i + 2], 16) for i in range(0, len(h), 2)]
     digs = []
     neg = False
@@ -128,15 +132,15 @@ def _zoned_read(h, style, signed):
         if style in (0, 1):
             z, d = b >> 4, b & 15
             if d > 9:
-                raise parse_error("桁に 0〜9 以外があります")
+                raise parse_error("桁に 0〜9 以外があります", code=ec.BAD_DIGIT_BYTE)
             if not last or not signed:
                 if z != 0xF:
-                    raise parse_error("ゾーンが F ではありません")
+                    raise parse_error("ゾーンが F ではありません", code=ec.BAD_DIGIT_BYTE)
             else:
                 allowed = {0xC: False, 0xD: True, 0xF: False} if style == 0 else \
                     {0xA: False, 0xB: True, 0xC: False, 0xD: True, 0xE: False, 0xF: False}
                 if z not in allowed:
-                    raise parse_error("符号のゾーンが不正です")
+                    raise parse_error("符号のゾーンが不正です", code=ec.BAD_SIGN)
                 neg = allowed[z]
         elif style == 2:
             if 0x30 <= b <= 0x39:
@@ -144,7 +148,7 @@ def _zoned_read(h, style, signed):
             elif last and signed and 0x70 <= b <= 0x79:
                 d, neg = b - 0x70, True
             else:
-                raise parse_error("桁が不正です")
+                raise parse_error("桁が不正です", code=ec.BAD_DIGIT_BYTE)
         else:
             if last and signed:
                 ch = chr(b) if b < 128 else ""
@@ -153,11 +157,11 @@ def _zoned_read(h, style, signed):
                 elif ch and ch in _NEG_LETTERS:
                     d, neg = _NEG_LETTERS.index(ch), True
                 else:
-                    raise parse_error("符号の文字が不正です")
+                    raise parse_error("符号の文字が不正です", code=ec.BAD_SIGN)
             elif 0x30 <= b <= 0x39:
                 d = b - 0x30
             else:
-                raise parse_error("桁が不正です")
+                raise parse_error("桁が不正です", code=ec.BAD_DIGIT_BYTE)
         digs.append(d)
     return "".join(str(d) for d in digs), neg
 
@@ -201,10 +205,10 @@ class Zoned(object):
         h = bytes(data).hex()
         digits, neg = _zoned_read(h, style, signed)
         if len(h) // 2 > MAX_ZONED_BYTES:
-            raise range_error("バイト数が多すぎます")
+            raise range_error("バイト数が多すぎます", ec.TOO_MANY_BYTES)
         v = int(digits)
         if v >= 10 ** 18:
-            raise range_error("18 桁を超えます")
+            raise range_error("18 桁を超えます", ec.VALUE_TOO_MANY_DIGITS)
         return -v if neg else v
 
     @staticmethod
@@ -261,14 +265,14 @@ class Binary(object):
         size = _bin_size(digits, table)
         raw = bytes(data)
         if len(raw) != size:
-            raise parse_error("バイト数が合いません")
+            raise parse_error("バイト数が合いません", code=ec.BYTE_LENGTH_MISMATCH)
         v = int.from_bytes(raw, "big" if endian == 0 else "little")
         if signed and v >= 1 << (size * 8 - 1):
             v -= 1 << (size * 8)
         if abs(v) > (1 << 63) - 1:
-            raise range_error("64 ビットに入りません")
+            raise range_error("64 ビットに入りません", bec.INT64_OVERFLOW)
         if check and abs(v) >= 10 ** digits:
-            raise range_error("PICTURE の桁数に収まりません")
+            raise range_error("PICTURE の桁数に収まりません", ec.PICTURE_OVERFLOW)
         return v
 
 

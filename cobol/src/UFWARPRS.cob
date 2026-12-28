@@ -8,11 +8,16 @@
       *     5080401（元号の番号 1~5 と年月日の 7 けた）
       *   元号の期間外は -2（INVALID）、読めない形は -4（PARSE）。
       *   文字列は UTF-8 前提（全角英数の半角化を 3 バイト列で行う）。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -4 : HK-DATE-0006
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFWARPRS.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
+       01  WS-SAVE-ERR         PIC X(16).
        COPY UFERA.
        01  WS-BUF              PIC X(160).
        01  WS-LEN              PIC 9(3).
@@ -66,6 +71,8 @@
        PROCEDURE DIVISION USING LK-STR LK-OUT LK-RC.
        MAIN-PARA.
            MOVE 0 TO LK-OUT
+           MOVE UF-LAST-ERROR-CODE TO WS-SAVE-ERR
+           MOVE "HK-DATE-0006" TO UF-LAST-ERROR-CODE
            MOVE -4 TO LK-RC
            MOVE "元" TO WS-TK-GEN
            MOVE "年" TO WS-TK-NEN
@@ -186,6 +193,9 @@
            END-IF
 
            CALL 'UFWARTOD' USING WS-ERA WS-EY WS-M WS-D LK-OUT LK-RC
+           IF LK-RC = 0
+               MOVE WS-SAVE-ERR TO UF-LAST-ERROR-CODE
+           END-IF
            GOBACK.
 
       *    WS-TOK の長さ（後ろの空白を除く）→ WS-TL

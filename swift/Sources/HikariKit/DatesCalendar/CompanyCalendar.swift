@@ -106,26 +106,26 @@ public enum CompanyCalendar {
 
     private static func parseMd(_ t: S, _ name: String, _ idx: Int) throws -> MD {
         if t.count != 5 || t[2] != "-" || !DatesCore.isdig(t[0..<2]) || !DatesCore.isdig(t[3..<5]) {
-            throw HikariKitCalendarError.invalidAt("\(name):\(idx)")
+            throw HikariKitCalendarError.invalidAt("\(name):\(idx)", errorCode: DatesCalendarErrorCodes.badYearlyItem)
         }
         let m = DatesCore.digVal(t[0..<2]), d = DatesCore.digVal(t[3..<5])
         if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(2000, m) {      // 2/29 は書いてよい（うるう年だけ休み）
-            throw HikariKitCalendarError.invalidAt("\(name):\(idx)")
+            throw HikariKitCalendarError.invalidAt("\(name):\(idx)", errorCode: DatesCalendarErrorCodes.badYearlyItem)
         }
         return MD(m: m, d: d)
     }
 
     private static func parseDateItem(_ t: S, _ name: String, _ idx: Int) throws -> Range2 {
         let parts = splitDots(t)
-        if parts.count > 2 { throw HikariKitCalendarError.invalidAt("\(name):\(idx)") }
+        if parts.count > 2 { throw HikariKitCalendarError.invalidAt("\(name):\(idx)", errorCode: DatesCalendarErrorCodes.badDateItem) }
         let a: Int, b: Int
         do {
             a = try DatesCore.parseIso(parts[0])
             b = parts.count == 1 ? a : try DatesCore.parseIso(parts[1])
         } catch {
-            throw HikariKitCalendarError.invalidAt("\(name):\(idx)")
+            throw HikariKitCalendarError.invalidAt("\(name):\(idx)", errorCode: DatesCalendarErrorCodes.badDateItem)
         }
-        if a > b { throw HikariKitCalendarError.invalidAt("\(name):\(idx)") }
+        if a > b { throw HikariKitCalendarError.invalidAt("\(name):\(idx)", errorCode: DatesCalendarErrorCodes.badDateItem) }
         return Range2(a: a, b: b)
     }
 
@@ -147,22 +147,22 @@ public enum CompanyCalendar {
             let eq = seg.firstIndex(of: "=")
             let name = str(eq == nil ? seg : Array(seg[0..<eq!]))
             let value: S = eq == nil ? [] : Array(seg[(eq! + 1)...])
-            if !calNames.contains(name) { throw HikariKitCalendarError.invalidAt(name) }
-            if seen.contains(name) { throw HikariKitCalendarError.invalidAt(name) }
+            if !calNames.contains(name) { throw HikariKitCalendarError.invalidAt(name, errorCode: DatesCalendarErrorCodes.unknownOrDuplicateName) }
+            if seen.contains(name) { throw HikariKitCalendarError.invalidAt(name, errorCode: DatesCalendarErrorCodes.unknownOrDuplicateName) }
             seen.insert(name)
-            if eq == nil { throw HikariKitCalendarError.invalidAt(name) }
+            if eq == nil { throw HikariKitCalendarError.invalidAt(name, errorCode: DatesCalendarErrorCodes.missingEquals) }
             let v = str(value)
             switch name {
             case "base":
-                if !calBases.contains(v) { throw HikariKitCalendarError.invalidAt(name) }
+                if !calBases.contains(v) { throw HikariKitCalendarError.invalidAt(name, errorCode: DatesCalendarErrorCodes.badBaseOrHoliday) }
                 cal.base = v
             case "holiday":
-                if v != "jp" && v != "none" { throw HikariKitCalendarError.invalidAt(name) }
+                if v != "jp" && v != "none" { throw HikariKitCalendarError.invalidAt(name, errorCode: DatesCalendarErrorCodes.badBaseOrHoliday) }
                 cal.holiday = v
             case "weekly":
                 var got = Set<Int>()
                 for (k, t) in items(value).enumerated() {
-                    guard let w = calWd.firstIndex(of: str(t)) else { throw HikariKitCalendarError.invalidAt("weekly:\(k + 1)") }
+                    guard let w = calWd.firstIndex(of: str(t)) else { throw HikariKitCalendarError.invalidAt("weekly:\(k + 1)", errorCode: DatesCalendarErrorCodes.badWeeklyOrNth) }
                     got.insert(w + 1)
                 }
                 cal.weekly = got.sorted()
@@ -172,7 +172,7 @@ public enum CompanyCalendar {
                     let w = t.count >= 3 ? str(Array(t[(t.count - 3)...])) : str(t)
                     let head = t.count >= 3 ? str(Array(t[0..<(t.count - 3)])) : ""
                     guard let wi = calWd.firstIndex(of: w), nthHeads.contains(head) else {
-                        throw HikariKitCalendarError.invalidAt("nth:\(k + 1)")
+                        throw HikariKitCalendarError.invalidAt("nth:\(k + 1)", errorCode: DatesCalendarErrorCodes.badWeeklyOrNth)
                     }
                     got.insert(Range2(a: wi + 1, b: Int(head)!))
                 }
@@ -181,7 +181,7 @@ public enum CompanyCalendar {
                 var got = Set<YRange>()
                 for (k, t) in items(value).enumerated() {
                     let parts = splitDots(t)
-                    if parts.count > 2 { throw HikariKitCalendarError.invalidAt("yearly:\(k + 1)") }
+                    if parts.count > 2 { throw HikariKitCalendarError.invalidAt("yearly:\(k + 1)", errorCode: DatesCalendarErrorCodes.badYearlyItem) }
                     let a = try parseMd(parts[0], "yearly", k + 1)
                     let b = parts.count == 1 ? a : try parseMd(parts[1], "yearly", k + 1)
                     got.insert(YRange(a: a, b: b))
@@ -221,7 +221,7 @@ public enum CompanyCalendar {
     private static func closedReason(_ cal: Cal, _ n: Int) throws -> String? {
         if inRanges(n, cal.work) { return nil }                 // 決め: work に当たれば祝日の範囲も見ずに営業日
         let (y, m, d) = DatesCore.fromOrd(n)
-        if cal.usesHoliday && (y < DatesCore.holMin || y > DatesCore.holMax) { throw DatesCore.rangeError() }
+        if cal.usesHoliday && (y < DatesCore.holMin || y > DatesCore.holMax) { throw DatesCore.rangeError(errorCode: DatesErrorCodes.holidayYearOutOfRange) }
         let w = DatesCore.isoWd(n)
         if cal.base != "none" {
             if w == 6 { return "土曜" }
@@ -261,7 +261,7 @@ public enum CompanyCalendar {
             if c < DatesCore.minOrd || c > DatesCore.maxOrd { throw DatesCore.rangeError() }
             if try isBd(cal, c) { return c }
         }
-        throw DatesCore.rangeError()
+        throw DatesCore.rangeError(errorCode: DatesCalendarErrorCodes.noBusinessDayInLimit)
     }
 
     static func monthRange(_ y: Int, _ m: Int) throws -> (Int, Int) {
@@ -272,7 +272,7 @@ public enum CompanyCalendar {
     }
 
     static func nthBd(_ cal: Cal, _ y: Int, _ m: Int, _ k: Int) throws -> Int {
-        if k == 0 { throw HikariKitCalendarError.invalidAt() }
+        if k == 0 { throw HikariKitCalendarError.invalidAt(errorCode: DatesErrorCodes.badNthOrMonth) }
         let (first, last) = try monthRange(y, m)
         var c = 0
         var n = k > 0 ? first : last
@@ -285,7 +285,7 @@ public enum CompanyCalendar {
             }
             n += stepBy
         }
-        throw HikariKitCalendarError.invalidAt()
+        throw HikariKitCalendarError.invalidAt(errorCode: DatesErrorCodes.notEnoughBusinessDays)
     }
 
     // ---------------------------------------------------------------- 営業時間
@@ -293,32 +293,32 @@ public enum CompanyCalendar {
     /// 決め: 空白は許さない（空白があれば INVALID）。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
     static func parseHours(_ text: String) throws -> [(Int, Int)] {
         let t = Array(text.unicodeScalars)
-        if t.isEmpty { throw HikariKitCalendarError.invalidAt() }
+        if t.isEmpty { throw HikariKitCalendarError.invalidAt(errorCode: DatesCalendarErrorCodes.badHours) }
         var out: [(Int, Int)] = []
         for part in split(t, ",") {
-            if part.count != 11 || part[5] != "-" { throw HikariKitCalendarError.invalidAt() }
-            let a = try hm(Array(part[0..<5]), false), b = try hm(Array(part[6...]), true)
-            if a >= b || (!out.isEmpty && a < out[out.count - 1].1) { throw HikariKitCalendarError.invalidAt() }
+            if part.count != 11 || part[5] != "-" { throw HikariKitCalendarError.invalidAt(errorCode: DatesCalendarErrorCodes.badHours) }
+            let a = try hm(Array(part[0..<5]), false, DatesCalendarErrorCodes.badHours), b = try hm(Array(part[6...]), true, DatesCalendarErrorCodes.badHours)
+            if a >= b || (!out.isEmpty && a < out[out.count - 1].1) { throw HikariKitCalendarError.invalidAt(errorCode: DatesCalendarErrorCodes.badHours) }
             out.append((a, b))
         }
         return out
     }
 
-    static func hm(_ t: S, _ allow24: Bool) throws -> Int {
+    static func hm(_ t: S, _ allow24: Bool, _ code: String) throws -> Int {
         if t.count != 5 || t[2] != ":" || !DatesCore.isdig(t[0..<2]) || !DatesCore.isdig(t[3..<5]) {
-            throw HikariKitCalendarError.invalidAt()
+            throw HikariKitCalendarError.invalidAt(errorCode: code)
         }
         let h = DatesCore.digVal(t[0..<2]), mi = DatesCore.digVal(t[3..<5])
-        if mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24)) { throw HikariKitCalendarError.invalidAt() }
+        if mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24)) { throw HikariKitCalendarError.invalidAt(errorCode: code) }
         return h * 60 + mi
     }
 
     /// `YYYY-MM-DD HH:MM` → (通日, 0 時からの分)。形の誤りは INVALID
     static func parseDt(_ text: String) throws -> (Int, Int) {
         let s = Array(text.unicodeScalars)
-        if s.count != 16 || s[10] != " " { throw HikariKitCalendarError.invalidAt() }
+        if s.count != 16 || s[10] != " " { throw HikariKitCalendarError.invalidAt(errorCode: DatesCalendarErrorCodes.badDatetime) }
         let n = try DatesCore.parseIso(Array(s[0..<10]))
-        return (n, try hm(Array(s[11...]), false))
+        return (n, try hm(Array(s[11...]), false, DatesCalendarErrorCodes.badDatetime))
     }
 
     static func fmtDt(_ n0: Int, _ hm0: Int) throws -> String {
@@ -373,7 +373,7 @@ public enum CompanyCalendar {
     /// 休みの日を営業日に寄せる（mode は 0〜4。`adjustNone` ほか）。
     public static func adjust(_ date: DatesDate, _ mode: Int, _ calendar: String) throws -> DatesDate {
         let n = try DatesCore.ordOf(date)
-        if mode < 0 || mode > 4 { throw HikariKitCalendarError.invalidAt() }        // 列挙の番号の誤りは、定義の誤りより先
+        if mode < 0 || mode > 4 { throw HikariKitCalendarError.invalidAt(errorCode: ComErrorCodes.badEnum) }        // 列挙の番号の誤りは、定義の誤りより先
         let cal = try parseCalendar(calendar)
         if mode == 0 { return date }
         if try isBd(cal, n) { return date }
@@ -417,7 +417,7 @@ public enum CompanyCalendar {
         while n <= b {
             if try isBd(cal, n) {
                 out.append(try DatesCore.dateOf(n))
-                if out.count > DatesCore.listLimit { throw DatesCore.rangeError() }
+                if out.count > DatesCore.listLimit { throw DatesCore.rangeError(errorCode: DatesCalcErrorCodes.listTooLong) }
             }
             n += 1
         }
@@ -433,7 +433,7 @@ public enum CompanyCalendar {
         while n <= b {
             if let r = try closedReason(cal, n) {
                 out.append([DatesCore.fmtDate(n), r])
-                if out.count > DatesCore.listLimit { throw DatesCore.rangeError() }
+                if out.count > DatesCore.listLimit { throw DatesCore.rangeError(errorCode: DatesCalcErrorCodes.listTooLong) }
             }
             n += 1
         }
@@ -464,7 +464,7 @@ public enum CompanyCalendar {
     /// 営業時間だけを数えて minutes 分後の日時（`YYYY-MM-DD HH:MM`）。hours は `09:00-12:00,13:00-18:00` の形。
     public static func addBusinessMinutes(_ datetime: String, _ minutes: Int, _ hours: String, _ calendar: String) throws -> String {
         let (n, t0) = try parseDt(datetime)
-        if minutes < 0 { throw HikariKitCalendarError.invalidAt() }
+        if minutes < 0 { throw HikariKitCalendarError.invalidAt(errorCode: DatesCalendarErrorCodes.negativeMinutes) }
         let periods = try parseHours(hours)
         let cal = try parseCalendar(calendar)
         var day = n

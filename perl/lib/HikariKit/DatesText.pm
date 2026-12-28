@@ -3,6 +3,10 @@ package HikariKit::DatesText;
 # 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は docs/dates-ext.md。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Dates::ErrorCodes;
+use HikariKit::DatesCalc::ErrorCodes;
+use HikariKit::DatesText::ErrorCodes;
 use utf8;
 
 use HikariKit::Error;
@@ -105,7 +109,7 @@ sub _squeeze_ws {
                 my $j = $i + 1;
                 $j++ while $j < $len && _is_ws(substr($s, $j, 1));
                 my $pb = $j < $len ? substr($s, $j, 1) : '';
-                parse_error() if _is_num_char($pa) && _is_num_char($pb);
+                parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if _is_num_char($pa) && _is_num_char($pb);
             }
             next;
         }
@@ -177,7 +181,7 @@ sub _read_num {
         my $j = $i;
         $j++ while $j < $len && index($KALL, substr($s, $j, 1)) >= 0;
         my $r = _kanji_value(substr($s, $i, $j - $i));
-        parse_error() unless defined $r;
+        parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) unless defined $r;
         return ['k', $r->[0], [$r->[1], $r->[2]], $j];
     }
     return undef;
@@ -219,16 +223,16 @@ sub _scan {
             $i += 1;
         } else {
             $t = _read_num($s, $i);
-            parse_error() unless defined $t;
-            parse_error() if $t->[0] eq 'a' && $t->[2] > 3;
+            parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) unless defined $t;
+            parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if $t->[0] eq 'a' && $t->[2] > 3;
             ($ykind, $yv, $i) = ($t->[0], $t->[1], $t->[3]);
         }
     } else {
         $t = _read_num($s, $i);
-        parse_error() if !defined $t || !_greg_year_ok($t);
+        parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if !defined $t || !_greg_year_ok($t);
         ($ykind, $yv, $i) = ($t->[0], $t->[1], $t->[3]);
     }
-    parse_error() if $i >= length($s);
+    parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if $i >= length($s);
     my $sep = substr($s, $i, 1);
     my $marker;
     if ($sep eq '年') {
@@ -236,48 +240,48 @@ sub _scan {
     } elsif (index('./-', $sep) >= 0 && !$gan && $ykind eq 'a') {
         $marker = 0;    # 記号の区切りは半角の数だけ
     } else {
-        parse_error();
+        parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE);
     }
     $i += 1;
     $t = _read_num($s, $i);
-    parse_error() if !defined $t || ($t->[0] eq 'a' && $t->[2] > 2) || (!$marker && $t->[0] ne 'a');
+    parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if !defined $t || ($t->[0] eq 'a' && $t->[2] > 2) || (!$marker && $t->[0] ne 'a');
     my $mv = $t->[1];
     $i = $t->[3];
     my $dv;
     if ($marker) {
-        parse_error() unless _at($s, $i, '月');
+        parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) unless _at($s, $i, '月');
         $i += 1;
         if ($with_day) {
             $t = _read_num($s, $i);
-            parse_error() if !defined $t || ($t->[0] eq 'a' && $t->[2] > 2);
+            parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if !defined $t || ($t->[0] eq 'a' && $t->[2] > 2);
             ($dv, $i) = ($t->[1], $t->[3]);
-            parse_error() unless _at($s, $i, '日');
+            parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) unless _at($s, $i, '日');
             $i += 1;
         }
     } elsif ($with_day) {
-        parse_error() unless _at($s, $i, $sep);
+        parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) unless _at($s, $i, $sep);
         $t = _read_num($s, $i + 1);
-        parse_error() if !defined $t || $t->[0] ne 'a' || $t->[2] > 2;
+        parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if !defined $t || $t->[0] ne 'a' || $t->[2] > 2;
         ($dv, $i) = ($t->[1], $t->[3]);
     }
-    parse_error() if $i != length($s);
+    parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if $i != length($s);
     return ($era, $yv, $mv, $dv);
 }
 
 sub _resolve_date {
     my ($era, $yv, $m, $d) = @_;
     if (!defined $era) {
-        invalid() if $m < 1 || $m > 12 || $d < 1 || $d > dim($yv, $m);
-        range_error() if $yv < 1 || $yv > 9999;
+        invalid(undef, HikariKit::ComErrorCodes::NO_SUCH_DATE) if $m < 1 || $m > 12 || $d < 1 || $d > dim($yv, $m);
+        range_error(undef, HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if $yv < 1 || $yv > 9999;
         return to_ord($yv, $m, $d);
     }
-    invalid() if $yv < 1;
+    invalid(undef, HikariKit::Dates::ErrorCodes::BAD_ERA_YEAR) if $yv < 1;
     my $gy = (from_ord($era->[3]))[0] + $yv - 1;
-    invalid() if $m < 1 || $m > 12 || $d < 1 || $d > dim($gy, $m);
+    invalid(undef, HikariKit::ComErrorCodes::NO_SUCH_DATE) if $m < 1 || $m > 12 || $d < 1 || $d > dim($gy, $m);
     my $n = to_ord($gy, $m, $d);
-    range_error() if $n < $WAREKI_MIN_ORD;
-    invalid() if $n < $era->[3] || (defined $era->[4] && $n > $era->[4]);
-    range_error() if $n > $WAREKI_MAX_ORD;
+    range_error(undef, HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $n < $WAREKI_MIN_ORD;
+    invalid(undef, HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if $n < $era->[3] || (defined $era->[4] && $n > $era->[4]);
+    range_error(undef, HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $n > $WAREKI_MAX_ORD;
     return $n;
 }
 
@@ -287,11 +291,11 @@ sub _parse_date_ord {
     my $s = _strip_ws(_norm($text));
     my $wd;
     ($s, $wd) = _strip_weekday($s);
-    parse_error() if $s eq '';
+    parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if $s eq '';
     $s = _squeeze_ws($s);
     my ($era, $yv, $m, $d) = _scan($s, 1);
     my $n = _resolve_date($era, $yv, $m, $d);
-    invalid() if defined $wd && iso_wd($n) != $wd;    # 曜日が日付と合わない
+    invalid(undef, HikariKit::DatesText::ErrorCodes::WEEKDAY_MISMATCH) if defined $wd && iso_wd($n) != $wd;    # 曜日が日付と合わない
     return $n;
 }
 
@@ -311,7 +315,7 @@ sub _format_date_ord {
         if ($c eq '"') {
             my $j = $i + 1;
             $j++ while $j < $plen && $p[$j] ne '"';
-            invalid() if $j >= $plen;    # 決め: 閉じていない引用符は INVALID
+            invalid(undef, HikariKit::DatesText::ErrorCodes::UNCLOSED_QUOTE) if $j >= $plen;    # 決め: 閉じていない引用符は INVALID
             $out .= join('', @p[$i + 1 .. $j - 1]);
             $i = $j + 1;
             next;
@@ -353,8 +357,8 @@ sub _format_date_ord {
 
 sub _format_range_ord {
     my ($a, $b, $style) = @_;
-    invalid() unless $style == 0 || $style == 1 || $style == 2 || $style == 3;
-    invalid() if $a > $b;
+    invalid(undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $style == 0 || $style == 1 || $style == 2 || $style == 3;
+    invalid(undef, HikariKit::DatesCalc::ErrorCodes::END_BEFORE_START) if $a > $b;
     if ($style <= 1) {
         my ($ay, $am, $ad) = from_ord($a);
         my ($by, $bm, $bd) = from_ord($b);
@@ -404,20 +408,20 @@ sub parse_year_month {
     parse_error() unless defined $text && !ref $text;
     my $s = _squeeze_ws(_strip_ws(_norm($text)));
     $s = substr($s, 0, length($s) - 1) if length($s) > 1 && index('分度', substr($s, -1)) >= 0;    # 決め: `分` `度` はどの書き方の後ろにもつけてよい
-    parse_error() if $s eq '';
+    parse_error(undef, HikariKit::DatesText::ErrorCodes::UNREADABLE) if $s eq '';
     my ($era, $yv, $m) = _scan($s, 0);
-    invalid() if $m < 1 || $m > 12;
+    invalid(undef, HikariKit::DatesCalc::ErrorCodes::BAD_MONTH) if $m < 1 || $m > 12;
     if (!defined $era) {
-        range_error() if $yv < 1 || $yv > 9999;
+        range_error(undef, HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if $yv < 1 || $yv > 9999;
         return fmt_ym($yv, $m);
     }
-    invalid() if $yv < 1;
+    invalid(undef, HikariKit::Dates::ErrorCodes::BAD_ERA_YEAR) if $yv < 1;
     my $gy = (from_ord($era->[3]))[0] + $yv - 1;
     my ($first, $last) = (to_ord($gy, $m, 1), to_ord($gy, $m, dim($gy, $m)));
-    range_error() if $last < $WAREKI_MIN_ORD;
+    range_error(undef, HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $last < $WAREKI_MIN_ORD;
     # 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
-    invalid() if $last < $era->[3] || (defined $era->[4] && $first > $era->[4]);
-    range_error() if $first > $WAREKI_MAX_ORD;
+    invalid(undef, HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if $last < $era->[3] || (defined $era->[4] && $first > $era->[4]);
+    range_error(undef, HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $first > $WAREKI_MAX_ORD;
     return fmt_ym($gy, $m);
 }
 
@@ -427,7 +431,7 @@ sub format_year_month {
     $style = 0 unless defined $style;
     my ($y, $m) = parse_ym($ym);
     return "${y}年${m}月" if $style == 0;
-    invalid() unless $style == 1 || $style == 2 || $style == 3;
+    invalid(undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $style == 1 || $style == 2 || $style == 3;
     my $last = to_ord($y, $m, dim($y, $m));    # 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
     my ($e, $ey) = era_parts($last);
     return $e->[0] . _fmt_era_year($ey) . "年${m}月" if $style == 1;

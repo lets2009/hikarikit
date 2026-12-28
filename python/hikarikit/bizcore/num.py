@@ -11,6 +11,8 @@
 
 import re
 
+from .. import com_error_codes as com
+from . import error_codes as ec
 from .errors import invalid, range_error
 
 INT64_MAX = (1 << 63) - 1
@@ -35,28 +37,28 @@ def is_ascii_digits(s):
 def check_i64(x, error=None):
     """|x| が 2^63−1 を超えたら !RANGE（64 ビットの最小値 −2^63 も使わない）。x を返す。"""
     if x > INT64_MAX or x < -INT64_MAX:
-        raise error if error is not None else range_error("64 ビットの整数に入りません")
+        raise error if error is not None else range_error("64 ビットの整数に入りません", ec.INT64_OVERFLOW)
     return x
 
 
 def check_long_arg(x):
     """long の引数の −2^63 はどの関数でも受けない（!INVALID。docs/boundary-rules.md §3.1）。"""
     if x == INT64_MIN:
-        raise invalid(message="64 ビットの最小値は受けません")
+        raise invalid(message="64 ビットの最小値は受けません", code=com.INT64_MIN)
     return x
 
 
 def check_round_mode(mode, allow_half_down=False):
     """端数処理の番号が 0〜3（allow_half_down なら 0〜4）でなければ !INVALID。"""
     if not isinstance(mode, int) or isinstance(mode, bool) or not (0 <= mode <= (4 if allow_half_down else 3)):
-        raise invalid(message="端数処理の番号が不正です")
+        raise invalid(message="端数処理の番号が不正です", code=com.BAD_ENUM)
     return mode
 
 
 def round_div(n, d, mode):
     """n ÷ d（d > 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す（0 を中心に対称）。"""
     if d <= 0:
-        raise invalid(message="割る数が 0 以下です")
+        raise invalid(message="割る数が 0 以下です", code=ec.BAD_DIVISOR)
     a = -n if n < 0 else n
     q, r = divmod(a, d)
     if r == 0 or mode == ROUND_DOWN:
@@ -74,9 +76,9 @@ def round_div(n, d, mode):
         elif mode == HALF_DOWN:
             up = False
         else:
-            raise invalid(message="端数処理の番号が不正です")
+            raise invalid(message="端数処理の番号が不正です", code=com.BAD_ENUM)
     if mode not in (ROUND_DOWN, HALF_UP, ROUND_UP, HALF_EVEN, HALF_DOWN):
-        raise invalid(message="端数処理の番号が不正です")
+        raise invalid(message="端数処理の番号が不正です", code=com.BAD_ENUM)
     v = q + 1 if up else q
     return -v if n < 0 else v
 
@@ -85,14 +87,14 @@ def muldiv(a, b, c, mode, limit=INT64_MAX):
     """a × b ÷ c（c > 0）を端数処理した整数。答えの絶対値が limit（既定 2^63−1）を超えたら !RANGE。"""
     v = round_div(a * b, c, mode)
     if v > limit or v < -limit:
-        raise range_error("答えが範囲に入りません")
+        raise range_error("答えが範囲に入りません", ec.ANSWER_OUT_OF_RANGE)
     return v
 
 
 def isqrt(n):
     """n（0 以上）の平方根の整数部（ニュートン法。浮動小数点を使わない）。"""
     if n < 0:
-        raise invalid(message="負の数の平方根です")
+        raise invalid(message="負の数の平方根です", code=ec.NEGATIVE_SQRT)
     if n == 0:
         return 0
     x = 1 << ((n.bit_length() + 1) // 2)
@@ -107,12 +109,12 @@ def parse_ascii_int(s, lo=None, hi=None, where=None, range_is_error=False):
     """文字列の中の整数（spec・表の欄など）。形は ``-?[0-9]+``（ASCII だけ。``+``・空白・全角は不可）で 18 桁まで。
     形の誤り・18 桁を超える・lo 未満は !INVALID@where。hi を超えると !INVALID@where（range_is_error なら !RANGE）。"""
     if not isinstance(s, str) or not _INT.match(s) or len(s.lstrip("-")) > 18:
-        raise invalid(where, "整数ではありません")
+        raise invalid(where, "整数ではありません", ec.NOT_INTEGER)
     v = int(s)
     if lo is not None and v < lo:
-        raise invalid(where, "範囲の外です")
+        raise invalid(where, "範囲の外です", ec.INTEGER_NOT_ALLOWED)
     if hi is not None and v > hi:
         if range_is_error:
-            raise range_error("範囲の外です")
-        raise invalid(where, "範囲の外です")
+            raise range_error("範囲の外です", ec.INTEGER_TOO_LARGE)
+        raise invalid(where, "範囲の外です", ec.INTEGER_NOT_ALLOWED)
     return v

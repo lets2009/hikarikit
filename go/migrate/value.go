@@ -5,11 +5,12 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 func needMode4(m int) {
 	if m < 0 || m > 3 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 }
 
@@ -29,7 +30,7 @@ func ValueParseBool(t string) (r *bool, err error) {
 func ValueParseNumber(t string, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	if mode < 0 || mode > 2 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	d := ReadNumber(t, mode)
 	return FmtDec(d.V, d.S), nil
@@ -43,13 +44,13 @@ func ValueSetScale(t string, scale, mode int) (r string, err error) {
 
 func setScale(t string, scale, mode int) string {
 	if scale < 0 || scale > 18 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	needMode4(mode)
 	d := ReadNumber(t, 0)
 	r := Rescale(d.V, d.S, scale, mode)
 	if NDigits(r) > MaxDigits {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeNumberTooLong))
 	}
 	return FmtDec(r, scale)
 }
@@ -62,7 +63,7 @@ func ValueFitDecimal(t string, prec, scale, mode int) (r string, err error) {
 
 func fitDecimal(t string, prec, scale, mode int) string {
 	if prec < 1 || prec > MaxDigits || scale < 0 || scale > prec {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	needMode4(mode)
 	d := ReadNumber(t, 0)
@@ -73,7 +74,7 @@ func fitDecimal(t string, prec, scale, mode int) string {
 		n = len(ip.String())
 	}
 	if n > prec-scale {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeDecimalOverflow))
 	}
 	return FmtDec(r, scale)
 }
@@ -86,7 +87,7 @@ func ValueFitInt(t string, bits int, signed bool) (r string, err error) {
 
 func fitInt(t string, bits int, signed bool) string {
 	if bits != 8 && bits != 16 && bits != 32 && bits != 64 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	d := ReadNumber(t, 1)
 	var lo, hi *big.Int
@@ -98,7 +99,7 @@ func fitInt(t string, bits int, signed bool) string {
 		hi = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), uint(bits)), big.NewInt(1))
 	}
 	if d.V.Cmp(lo) < 0 || d.V.Cmp(hi) > 0 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeIntOverflow))
 	}
 	return d.V.String()
 }
@@ -107,7 +108,7 @@ func fitInt(t string, bits int, signed bool) string {
 func ValueLength(t string, unit int) (r int, err error) {
 	defer bz.Catch(&err)
 	if unit < 0 || unit > 2 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	return TextLength(t, unit), nil
 }
@@ -120,13 +121,13 @@ func ValueFitText(t string, mx, unit, mode int) (r string, err error) {
 
 func fitText(t string, mx, unit, mode int) string {
 	if mx < 1 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	if mx > MaxLen {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueTooLarge))
 	}
 	if unit < 0 || unit > 2 || (mode != 0 && mode != 1) {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	rs := []rune(t)
 	lens := make([]int, len(rs)) // CP932 で表せない文字があれば、長さの判定より先に !INVALID
@@ -139,7 +140,7 @@ func fitText(t string, mx, unit, mode int) string {
 		k++
 	}
 	if k < len(rs) && mode == 1 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeTextTooLong))
 	}
 	return string(rs[:k])
 }
@@ -152,13 +153,13 @@ func ValuePad(t string, w int, fill string, side int) (r string, err error) {
 
 func pad(t string, w int, fill string, side int) string {
 	if w < 0 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	if w > MaxLen {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueTooLarge))
 	}
 	if RuneLen(fill) != 1 || (side != 0 && side != 1) {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	n := RuneLen(t)
 	if n >= w {
@@ -178,10 +179,10 @@ func ValueSubstr(t string, start, ln int) (r string, err error) {
 
 func substr(t string, start, ln int) string {
 	if start < 1 || ln < 0 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	if start > MaxLen || ln > MaxLen {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueTooLarge))
 	}
 	rs := []rune(t)
 	a := start - 1
@@ -203,10 +204,10 @@ func ValueSplitPart(t, delim string, idx int) (r string, err error) {
 
 func splitPart(t, delim string, idx int) string {
 	if delim == "" || idx < 1 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	if idx > MaxLen {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueTooLarge))
 	}
 	parts := strings.Split(t, delim)
 	if idx <= len(parts) {

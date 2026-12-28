@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.runner
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import java.time.DateTimeException
 import java.time.LocalDate
 
@@ -82,8 +83,10 @@ object Codec {
 
     /** インボイスの欄の整数（税率・金額）。ASCII の -?[0-9]+ で 64 ビットに入るものだけ。外は !INVALID。 */
     fun cellLong(s: String): Long {
-        if (!isInt(s)) throw Err("!INVALID", "税率・金額が整数ではありません: $s")
-        return s.toLongOrNull() ?: throw Err("!INVALID", "税率・金額が 64 ビットに入りません: $s")
+        // 共通の部品なので、money の番号は文字列で書く（分野を絞った組み立てでも動くように）
+        val head = if (s.codePointCount(0, s.length) > 40) s.substring(0, s.offsetByCodePoints(0, 40)) else s
+        if (!isInt(s)) throw Err("!INVALID", "[HK-MONEY-0006] 税率・金額が整数ではありません: $head")
+        return s.toLongOrNull() ?: throw Err("!INVALID", "[HK-MONEY-0006] 税率・金額が整数ではありません: $head")
     }
 
     private fun isInt(s: String): Boolean {
@@ -131,11 +134,11 @@ object Codec {
                 if (!isDateShape(s)) throw ProtocolException("日付（YYYY-MM-DD）ではありません: $s")
                 try {
                     val d = LocalDate.parse(s)
-                    if (d.year < 1) throw Err("!INVALID", "存在しない日付です: $s")
+                    if (d.year < 1) throw Err("!INVALID", "[${ComErrorCodes.NO_SUCH_DATE}] 存在しない日付です: $s")
                     return d
                 } catch (e: DateTimeException) {
                     // 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29 など）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-                    throw Err("!INVALID", "存在しない日付です: $s")
+                    throw Err("!INVALID", "[${ComErrorCodes.NO_SUCH_DATE}] 存在しない日付です: $s")
                 }
             }
             "bytes" -> {

@@ -13,9 +13,10 @@
 #include "uf_nayose.h"
 #include "uf_number.h"
 #include "uf_text.h"
+#include "uf_migrate_errors.h"
 
 /* 既存のモジュール（text・nayose・number）の失敗は、すべて !INVALID にする（Python 版の lib()） */
-#define LIB(c, rc) do { if ((rc) < 0) uf_invalid((c), NULL); } while (0)
+#define LIB(c, rc) do { if ((rc) < 0) uf_invalid_code((c), uf_last_error_code(), NULL); } while (0)
 
 /* ======================================================================
  * 変換の種類
@@ -157,7 +158,7 @@ static int norm_params_rc(const kind_def *kd, char *const *params, size_t np, pv
 
 static void norm_params(uf_ctx *c, const kind_def *kd, char *const *params, size_t np, pv *out)
 {
-    if (!norm_params_rc(kd, params, np, out)) uf_invalid(c, NULL);
+    if (!norm_params_rc(kd, params, np, out)) uf_invalid_code(c, UF_MIGRATE_E_BAD_PARAM, NULL);
 }
 
 static int cand_index(const char *const *cands, const char *s)
@@ -324,9 +325,9 @@ static const char *convert_value(uf_ctx *c, const char *text, const char *kind, 
 {
     const kind_def *kd = find_kind(kind);
     pv p[3];
-    if (!kd) uf_invalid(c, NULL);
+    if (!kd) uf_invalid_code(c, UF_MIGRATE_E_BAD_PARAM, NULL);
     norm_params(c, kd, params, np, p);
-    if (kd->id == K_CONCAT) uf_invalid(c, NULL);
+    if (kd->id == K_CONCAT) uf_invalid_code(c, UF_MIGRATE_E_CONCAT_NEEDS_TABLE, NULL);
     if (kd->blank && uf_mg_is_blank(c, text)) return "";
     return run_kind(c, kd->id, text, p);
 }
@@ -361,8 +362,8 @@ static rule *prep_defs(uf_ctx *c, const uf_rows *defs, int ncols, size_t *nrules
 {
     rule *rules;
     size_t i;
-    if (defs->n > UF_MG_MAX_COLS) uf_range(c);
-    if (defs->n == 0) uf_invalid(c, "defs:0");
+    if (defs->n > UF_MG_MAX_COLS) uf_range_code(c, UF_MIGRATE_E_TOO_MANY_RULES);
+    if (defs->n == 0) uf_invalid_code(c, UF_MIGRATE_E_EMPTY_DEFS, "defs:0");
     rules = (rule *)uf_alloc(c, defs->n * sizeof *rules);
     for (i = 0; i < defs->n; i++) {
         const uf_row *r = &defs->rows[i];
@@ -370,39 +371,39 @@ static rule *prep_defs(uf_ctx *c, const uf_rows *defs, int ncols, size_t *nrules
         const char *name, *src, *kind;
         const kind_def *kd;
         rule *ru = &rules[i];
-        if (r->n < 3) uf_invalid(c, w);
+        if (r->n < 3) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_ROW, w);
         name = r->cells[0];
         src = r->cells[1];
         kind = r->cells[2];
         kd = find_kind(kind);
-        if (!kd) uf_invalid(c, w);
+        if (!kd) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_ROW, w);
         ru->srcs = NULL;
         ru->nsrcs = 0;
         if (strcmp(src, "0") == 0) {
-            if (kd->id != K_CONST) uf_invalid(c, w);
+            if (kd->id != K_CONST) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_ROW, w);
         } else {
             size_t parts = 1, k = 0;
             const char *p = src;
             for (; *p; p++)
                 if (*p == '+') parts++;
-            if (parts > 1 && kd->id != K_CONCAT) uf_invalid(c, w);
+            if (parts > 1 && kd->id != K_CONCAT) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_ROW, w);
             ru->srcs = (int *)uf_alloc(c, parts * sizeof(int));
             p = src;
             for (;;) {
                 const char *e = strchr(p, '+');
                 size_t len = e ? (size_t)(e - p) : strlen(p);
                 int x;
-                if (!parse_src_num(p, len, &x)) uf_invalid(c, w);
-                if (ncols > 0 && x > ncols) uf_invalid(c, w);
+                if (!parse_src_num(p, len, &x)) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_SOURCE, w);
+                if (ncols > 0 && x > ncols) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_SOURCE, w);
                 ru->srcs[k++] = x;
                 if (!e) break;
                 p = e + 1;
             }
             ru->nsrcs = k;
-            if (parts > UF_MG_MAX_LEN) uf_invalid(c, w);
+            if (parts > UF_MG_MAX_LEN) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_SOURCE, w);
         }
-        if (kd->id == K_CONST && strcmp(src, "0") != 0 && ru->nsrcs != 1) uf_invalid(c, w);
-        if (!norm_params_rc(kd, r->cells + 3, r->n - 3, ru->p)) uf_invalid(c, w);
+        if (kd->id == K_CONST && strcmp(src, "0") != 0 && ru->nsrcs != 1) uf_invalid_code(c, UF_MIGRATE_E_BAD_DEF_ROW, w);
+        if (!norm_params_rc(kd, r->cells + 3, r->n - 3, ru->p)) uf_invalid_code(c, UF_MIGRATE_E_BAD_PARAM, w);
         ru->name = name;
         ru->kd = kd;
     }
@@ -547,7 +548,7 @@ int uf_migrate_convert_check_defs(uf_err *err, const uf_rows *defs, int ncols, i
     UF_BEGIN(c, err);
     size_t nr;
     *out = 0;
-    if (ncols < 0) uf_invalid(&c, NULL);
+    if (ncols < 0) uf_invalid_code(&c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
     (void)prep_defs(&c, defs, ncols, &nr);
     *out = (int)nr;
     return UF_END(c, err);
@@ -592,9 +593,9 @@ int uf_migrate_convert_apply_column(uf_err *err, const uf_rows *table, int col, 
     conv_opts(&c, options, &header, &on_error);
     uf_mg_need_col(&c, col);
     kd = find_kind(kind);
-    if (!kd) uf_invalid(&c, NULL);
+    if (!kd) uf_invalid_code(&c, UF_MIGRATE_E_BAD_PARAM, NULL);
     norm_params(&c, kd, params, np, p);
-    if (kd->id == K_CONCAT) uf_invalid(&c, NULL);
+    if (kd->id == K_CONCAT) uf_invalid_code(&c, UF_MIGRATE_E_CONCAT_NEEDS_TABLE, NULL);
     uf_mg_check_table(&c, table);
     uf_tb_init(&tb);
     for (ri = 1; ri <= table->n; ri++) {
@@ -636,7 +637,7 @@ static limit *prep_limits(uf_ctx *c, const uf_rows *limits, size_t *nl)
 {
     limit *out;
     size_t i, j;
-    if (limits->n > UF_MG_MAX_COLS) uf_range(c);
+    if (limits->n > UF_MG_MAX_COLS) uf_range_code(c, UF_MIGRATE_E_TOO_MANY_RULES);
     out = (limit *)uf_alloc(c, (limits->n + 1) * sizeof *out);
     for (i = 0; i < limits->n; i++) {
         const uf_row *r = &limits->rows[i];
@@ -644,31 +645,31 @@ static limit *prep_limits(uf_ctx *c, const uf_rows *limits, size_t *nl)
         const char *k;
         int x, nargs, kind;
         limit *l = &out[i];
-        if (r->n < 3 || !parse_src_num(r->cells[0], strlen(r->cells[0]), &x)) uf_invalid(c, w);
+        if (r->n < 3 || !parse_src_num(r->cells[0], strlen(r->cells[0]), &x)) uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
         k = r->cells[1];
         if (strcmp(k, "chars") == 0) { kind = L_CHARS; nargs = 1; }
         else if (strcmp(k, "cp932") == 0) { kind = L_CP932; nargs = 1; }
         else if (strcmp(k, "utf8") == 0) { kind = L_UTF8; nargs = 1; }
         else if (strcmp(k, "decimal") == 0) { kind = L_DECIMAL; nargs = 2; }
         else if (strcmp(k, "int") == 0) { kind = L_INT; nargs = 2; }
-        else uf_invalid(c, w);
-        if (r->n != (size_t)(2 + nargs)) uf_invalid(c, w);
+        else uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
+        if (r->n != (size_t)(2 + nargs)) uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
         l->a[0] = l->a[1] = 0;
         for (j = 0; j < (size_t)nargs; j++) {
             const char *s = r->cells[2 + j];
             size_t n = strlen(s), q;
             long long v = 0;
-            if (n == 0 || n > 9) uf_invalid(c, w);
+            if (n == 0 || n > 9) uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
             for (q = 0; q < n; q++) {
-                if (s[q] < '0' || s[q] > '9') uf_invalid(c, w);
+                if (s[q] < '0' || s[q] > '9') uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
                 v = v * 10 + (s[q] - '0');
             }
             l->a[j] = v;
         }
-        if (kind <= L_UTF8 && !(l->a[0] >= 1 && l->a[0] <= UF_MG_MAX_LEN)) uf_invalid(c, w);
-        if (kind == L_DECIMAL && !(l->a[0] >= 1 && l->a[0] <= 38 && l->a[1] >= 0 && l->a[1] <= l->a[0])) uf_invalid(c, w);
+        if (kind <= L_UTF8 && !(l->a[0] >= 1 && l->a[0] <= UF_MG_MAX_LEN)) uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
+        if (kind == L_DECIMAL && !(l->a[0] >= 1 && l->a[0] <= 38 && l->a[1] >= 0 && l->a[1] <= l->a[0])) uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
         if (kind == L_INT && !((l->a[0] == 8 || l->a[0] == 16 || l->a[0] == 32 || l->a[0] == 64) && (l->a[1] == 0 || l->a[1] == 1)))
-            uf_invalid(c, w);
+            uf_invalid_code(c, UF_MIGRATE_E_BAD_LIMIT_ROW, w);
         l->col = x;
         l->kind = kind;
         l->kname = k;

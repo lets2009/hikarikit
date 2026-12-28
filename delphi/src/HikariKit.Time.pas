@@ -54,7 +54,7 @@ function FmtClock(T: Int64): UnicodeString;
 implementation
 
 uses
-  HikariKit.DatesCalc;
+  HikariKit.DatesCalc, HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes, HikariKit.Time.ErrorCodes;
 
 const
   CLOCK_ADD_LIMIT = 10000000;
@@ -94,13 +94,13 @@ var
 begin
   if (Length(Text) <> 5) or (Text[3] <> ':') or (not IsAsciiDigits(Copy(Text, 1, 2))) or
     (not IsAsciiDigits(Copy(Text, 4, 2))) then
-    RaiseInvalid('HH:MM の形ではありません');
+    RaiseInvalid('HH:MM の形ではありません', TIME_E_CLOCK_FORMAT);
   H := DigitsToInt(Copy(Text, 1, 2));
   M := DigitsToInt(Copy(Text, 4, 2));
   if M > 59 then
-    RaiseInvalid('分は 00〜59 です');
+    RaiseInvalid('分は 00〜59 です', TIME_E_MINUTE_OVER_59);
   if H > 47 then
-    RaiseRange('時は 00〜47 です');
+    RaiseRange('時は 00〜47 です', TIME_E_CLOCK_HOUR_OUT_OF_RANGE);
   Result := H * 60 + M;
 end;
 
@@ -132,7 +132,7 @@ begin
     H := Copy(S, 1, P - 1);
     MM := Copy(S, P + 1, MaxInt);
     if not ((Length(H) >= 1) and (Length(H) <= 2) and IsAsciiDigits(H) and (Length(MM) = 2) and IsAsciiDigits(MM)) then
-      RaiseParse;
+      RaiseParse('読み取れません', TIME_E_UNREADABLE);
     HH := DigitsToInt(H);
     M := DigitsToInt(MM);
   end
@@ -144,7 +144,7 @@ begin
       H := Copy(S, 1, P - 1);
       Rest := Copy(S, P + 1, MaxInt);
       if not ((Length(H) >= 1) and (Length(H) <= 2) and IsAsciiDigits(H)) then
-        RaiseParse;
+        RaiseParse('読み取れません', TIME_E_UNREADABLE);
       HH := DigitsToInt(H);
       if Rest = '' then
         M := 0
@@ -154,7 +154,7 @@ begin
         IsAsciiDigits(Copy(Rest, 1, Length(Rest) - 1)) then
         M := DigitsToInt(Copy(Rest, 1, Length(Rest) - 1))
       else
-        RaiseParse;
+        RaiseParse('読み取れません', TIME_E_UNREADABLE);
     end
     else if (Length(S) = 4) and IsAsciiDigits(S) and (AmPm < 0) then
     begin
@@ -162,18 +162,18 @@ begin
       M := DigitsToInt(Copy(S, 3, 2));
     end
     else
-      RaiseParse;
+      RaiseParse('読み取れません', TIME_E_UNREADABLE);
   end;
   if M > 59 then
-    RaiseInvalid('分は 00〜59 です');
+    RaiseInvalid('分は 00〜59 です', TIME_E_MINUTE_OVER_59);
   if AmPm >= 0 then
   begin
     if HH > 11 then
-      RaiseInvalid('午前・午後は 0〜11 時です');
+      RaiseInvalid('午前・午後は 0〜11 時です', TIME_E_BAD_AMPM_HOUR);
     HH := HH + 12 * AmPm;
   end
   else if HH > 47 then
-    RaiseRange('時は 00〜47 です');
+    RaiseRange('時は 00〜47 です', TIME_E_CLOCK_HOUR_OUT_OF_RANGE);
   Result := FmtClock(HH * 60 + M);
 end;
 
@@ -182,7 +182,7 @@ var
   T, H, M: Int64;
 begin
   if (Style < 0) or (Style > 4) then
-    RaiseInvalid('書き方の番号が不正です');
+    RaiseInvalid('書き方の番号が不正です', COM_E_BAD_ENUM);
   T := ClockMinutes(Time);
   H := T div 60;
   M := T mod 60;
@@ -200,7 +200,7 @@ begin
   else
     begin
       if H >= 24 then
-        RaiseRange('午前・午後は 24 時未満だけです');
+        RaiseRange('午前・午後は 24 時未満だけです', TIME_E_AMPM_NOT_ALLOWED);
       if H < 12 then
         Result := '午前'
       else
@@ -218,7 +218,7 @@ end;
 class function TClock.FromMinutes(Minutes: Int64): UnicodeString;
 begin
   if (Minutes < 0) or (Minutes > CLOCK_MAX) then
-    RaiseRange('分は 0〜2879 です');
+    RaiseRange('分は 0〜2879 です', TIME_E_CLOCK_RESULT_OUT_OF_RANGE);
   Result := FmtClock(Minutes);
 end;
 
@@ -231,7 +231,7 @@ begin
   if Y < X then
   begin
     if not Overnight then
-      RaiseInvalid('終了が開始より前です');
+      RaiseInvalid('終了が開始より前です', TIME_E_TIME_PERIOD_REVERSED);
     Result := Y + 1440 - X;
   end
   else
@@ -244,10 +244,10 @@ var
 begin
   T := ClockMinutes(Time);
   if (Minutes > CLOCK_ADD_LIMIT) or (Minutes < -CLOCK_ADD_LIMIT) then
-    RaiseRange('分が大きすぎます');
+    RaiseRange('分が大きすぎます', TIME_E_ADD_MINUTES_TOO_LARGE);
   R := T + Minutes;
   if (R < 0) or (R > CLOCK_MAX) then
-    RaiseRange('結果が 00:00〜47:59 の外です');
+    RaiseRange('結果が 00:00〜47:59 の外です', TIME_E_CLOCK_RESULT_OUT_OF_RANGE);
   Result := FmtClock(R);
 end;
 
@@ -260,7 +260,7 @@ begin
   Y1 := ClockMinutes(BFrom);
   Y2 := ClockMinutes(BTo);
   if (X1 > X2) or (Y1 > Y2) then
-    RaiseInvalid('開始が終了より後です');
+    RaiseInvalid('開始が終了より後です', TIME_E_TIME_PERIOD_REVERSED);
   if X2 < Y2 then
     A := X2
   else
@@ -289,9 +289,9 @@ begin
     H := Copy(S, 1, P - 1);
     MM := Copy(S, P + 1, MaxInt);
     if not ((Length(H) >= 1) and (Length(H) <= 5) and IsAsciiDigits(H) and (Length(MM) = 2) and IsAsciiDigits(MM)) then
-      RaiseParse;
+      RaiseParse('読み取れません', TIME_E_UNREADABLE);
     if DigitsToInt(MM) > 59 then
-      RaiseInvalid('分は 00〜59 です');
+      RaiseInvalid('分は 00〜59 です', TIME_E_MINUTE_OVER_59);
     Result := DigitsToInt(H) * 60 + DigitsToInt(MM);
     Exit;
   end;
@@ -306,18 +306,18 @@ begin
       IP := Copy(HP, 1, Q - 1);
       FP := Copy(HP, Q + 1, MaxInt);
       if (Rest <> '') or (not IsAsciiDigits(IP)) or (Length(IP) > 5) or (not IsAsciiDigits(FP)) then
-        RaiseParse;
+        RaiseParse('読み取れません', TIME_E_UNREADABLE);
       if Length(FP) > 4 then
-        RaiseInvalid('小数点以下は 4 桁までです');
+        RaiseInvalid('小数点以下は 4 桁までです', BIZCORE_E_TOO_MANY_DECIMALS);
       D := Pow10(Length(FP));
       Mi := (DigitsToInt(IP) * D + DigitsToInt(FP)) * 60;
       if Mi mod D <> 0 then
-        RaiseInvalid('分で割り切れません（丸めるなら from_decimal）');
+        RaiseInvalid('分で割り切れません（丸めるなら from_decimal）', TIME_E_NOT_WHOLE_MINUTE);
       Result := Mi div D;
       Exit;
     end;
     if not (IsAsciiDigits(HP) and (Length(HP) <= 5)) then
-      RaiseParse;
+      RaiseParse('読み取れません', TIME_E_UNREADABLE);
     Hh := DigitsToInt(HP);
     if Rest = '' then
     begin
@@ -334,23 +334,23 @@ begin
     begin
       Mi := DigitsToInt(Copy(Rest, 1, Length(Rest) - 1));
       if Mi > 59 then
-        RaiseInvalid('分は 0〜59 です');
+        RaiseInvalid('分は 0〜59 です', TIME_E_MINUTE_OVER_59);
       Result := Hh * 60 + Mi;
       Exit;
     end;
-    RaiseParse;
+    RaiseParse('読み取れません', TIME_E_UNREADABLE);
   end;
   if StrEnds(S, '分') and (Length(S) - 1 >= 1) and (Length(S) - 1 <= 7) and
     IsAsciiDigits(Copy(S, 1, Length(S) - 1)) then
   begin
     V := DigitsToInt(Copy(S, 1, Length(S) - 1));
     if V > DUR_MAX then
-      RaiseRange('時間が大きすぎます');
+      RaiseRange('時間が大きすぎます', TIME_E_DURATION_OUT_OF_RANGE);
     Result := V;
     Exit;
   end;
   Num := '';
-  RaiseParse;
+  RaiseParse('読み取れません', TIME_E_UNREADABLE);
   Result := 0;
 end;
 
@@ -358,7 +358,7 @@ class function TDuration.Parse(const Text: UnicodeString): Int64;
 begin
   Result := DurationMinutes(Text);
   if Result > DUR_MAX then
-    RaiseRange('時間が大きすぎます');
+    RaiseRange('時間が大きすぎます', TIME_E_DURATION_OUT_OF_RANGE);
 end;
 
 class function TDuration.Format(Minutes, Style: Int64): UnicodeString;
@@ -366,9 +366,9 @@ var
   H, M: Int64;
 begin
   if (Style < 0) or (Style > 3) then
-    RaiseInvalid('書き方の番号が不正です');
+    RaiseInvalid('書き方の番号が不正です', COM_E_BAD_ENUM);
   if (Minutes < 0) or (Minutes > DUR_MAX) then
-    RaiseRange('分は 0〜5999999 です');
+    RaiseRange('分は 0〜5999999 です', TIME_E_DURATION_OUT_OF_RANGE);
   H := Minutes div 60;
   M := Minutes mod 60;
   case Style of
@@ -391,9 +391,9 @@ var
 begin
   CheckRoundMode(Mode);
   if (Digits < 0) or (Digits > 4) then
-    RaiseInvalid('桁数は 0〜4 です');
+    RaiseInvalid('桁数は 0〜4 です', TIME_E_BAD_DECIMAL_DIGITS);
   if (Minutes < 0) or (Minutes > DUR_MAX) then
-    RaiseRange('分は 0〜5999999 です');
+    RaiseRange('分は 0〜5999999 です', TIME_E_DURATION_OUT_OF_RANGE);
   D := Pow10(Integer(Digits));
   V := RoundDiv(Minutes * D, 60, Integer(Mode));
   if Digits = 0 then
@@ -424,11 +424,11 @@ begin
     FP := '';
   end;
   if (not IsAsciiDigits(IP)) or (HasDot and (not IsAsciiDigits(FP))) then
-    RaiseParse;
+    RaiseParse('読み取れません', TIME_E_UNREADABLE);
   if Length(FP) > 4 then
-    RaiseInvalid('小数点以下は 4 桁までです');
+    RaiseInvalid('小数点以下は 4 桁までです', BIZCORE_E_TOO_MANY_DECIMALS);
   if Length(IP) > 5 then
-    RaiseRange('時間が大きすぎます');
+    RaiseRange('時間が大きすぎます', TIME_E_DURATION_OUT_OF_RANGE);
   D := Pow10(Length(FP));
   FV := 0;
   if HasDot then
@@ -444,28 +444,28 @@ begin
   S := ReadText(Text);
   P := Pos(':', S);
   if P = 0 then
-    RaiseParse;
+    RaiseParse('読み取れません', TIME_E_UNREADABLE);
   H := Copy(S, 1, P - 1);
   Rest := Copy(S, P + 1, MaxInt);
   P := Pos(':', Rest);
   if P = 0 then
-    RaiseParse;
+    RaiseParse('読み取れません', TIME_E_UNREADABLE);
   M := Copy(Rest, 1, P - 1);
   Sec := Copy(Rest, P + 1, MaxInt);
   if Pos(':', Sec) > 0 then
-    RaiseParse;
+    RaiseParse('読み取れません', TIME_E_UNREADABLE);
   if not ((Length(H) >= 1) and (Length(H) <= 5) and IsAsciiDigits(H) and (Length(M) = 2) and IsAsciiDigits(M) and
     (Length(Sec) = 2) and IsAsciiDigits(Sec)) then
-    RaiseParse;
+    RaiseParse('読み取れません', TIME_E_UNREADABLE);
   if (DigitsToInt(M) > 59) or (DigitsToInt(Sec) > 59) then
-    RaiseInvalid('分・秒は 00〜59 です');
+    RaiseInvalid('分・秒は 00〜59 です', TIME_E_MINUTE_OVER_59);
   Result := DigitsToInt(H) * 3600 + DigitsToInt(M) * 60 + DigitsToInt(Sec);
 end;
 
 class function TDuration.SecondsToHms(Seconds: Int64): UnicodeString;
 begin
   if (Seconds < 0) or (Seconds > SEC_MAX) then
-    RaiseRange('秒は 0〜359999999 です');
+    RaiseRange('秒は 0〜359999999 です', TIME_E_DURATION_OUT_OF_RANGE);
   Result := IntStr(Seconds div 3600) + ':' + PadInt((Seconds div 60) mod 60, 2) + ':' + PadInt(Seconds mod 60, 2);
 end;
 
@@ -473,9 +473,9 @@ class function TDuration.RoundMinutes(Minutes, Unit_, Mode: Int64): Int64;
 begin
   CheckRoundMode(Mode);
   if (Unit_ < 1) or (Unit_ > 1440) then
-    RaiseInvalid('単位は 1〜1440 分です');
+    RaiseInvalid('単位は 1〜1440 分です', TIME_E_BAD_ROUND_UNIT);
   if (Minutes < 0) or (Minutes > DUR_MAX) then
-    RaiseRange('分は 0〜5999999 です');
+    RaiseRange('分は 0〜5999999 です', TIME_E_DURATION_OUT_OF_RANGE);
   Result := RoundDiv(Minutes, Unit_, Integer(Mode)) * Unit_;
 end;
 
@@ -485,15 +485,17 @@ end;
 function ParseDt(const S: UnicodeString): Int64;
 var
   N, H, M: Int64;
+  Cps: TUniCodePoints;
 begin
-  if (Length(S) <> 16) or (S[11] <> ' ') or (S[14] <> ':') or (not IsAsciiDigits(Copy(S, 12, 2))) or
-    (not IsAsciiDigits(Copy(S, 15, 2))) then
-    RaiseInvalid('YYYY-MM-DD HH:MM の形ではありません');
-  N := DxParseIso(Copy(S, 1, 10));
-  H := DigitsToInt(Copy(S, 12, 2));
-  M := DigitsToInt(Copy(S, 15, 2));
+  Cps := ToCodePoints(S);   // 長さはコードポイントで数える（手本と同じ）
+  if (Length(Cps) <> 16) or (Cps[10] <> 32) or (Cps[13] <> 58) or (not IsAsciiDigits(FromCodePoints(Cps, 11, 13))) or
+    (not IsAsciiDigits(FromCodePoints(Cps, 14, 16))) then
+    RaiseInvalid('YYYY-MM-DD HH:MM の形ではありません', TIME_E_DATETIME_FORMAT);
+  N := DxParseIso(FromCodePoints(Cps, 0, 10));
+  H := DigitsToInt(FromCodePoints(Cps, 11, 13));
+  M := DigitsToInt(FromCodePoints(Cps, 14, 16));
   if (H > 23) or (M > 59) then
-    RaiseInvalid('時刻が不正です');
+    RaiseInvalid('時刻が不正です', TIME_E_BAD_DATETIME_TIME);
   Result := N * 1440 + H * 60 + M;
 end;
 
@@ -503,18 +505,22 @@ var
 begin
   T := ParseDt(DateTimeText);
   if (Minutes > DT_ADD_LIMIT) or (Minutes < -DT_ADD_LIMIT) then
-    RaiseRange('分が大きすぎます');
+    RaiseRange('分が大きすぎます', TIME_E_ADD_MINUTES_TOO_LARGE);
   T := T + Minutes;
   N := FloorDiv(T, 1440);
   HM := FloorMod(T, 1440);
   if (N < DX_MIN_ORD) or (N > DX_MAX_ORD) then
-    RaiseRange('日時が範囲の外です');
+    RaiseRange('日時が範囲の外です', TIME_E_DATETIME_OUT_OF_RANGE);
   Result := DxFmtDate(N) + ' ' + PadInt(HM div 60, 2) + ':' + PadInt(HM mod 60, 2);
 end;
 
 class function TDateTimeCalc.DiffMinutes(const FromDateTime, ToDateTime: UnicodeString): Int64;
+var
+  A, B: Int64;
 begin
-  Result := ParseDt(ToDateTime) - ParseDt(FromDateTime);
+  A := ParseDt(FromDateTime);   // 先に開始を読む（誤りがどちらにもあるとき、開始の番号を返す）
+  B := ParseDt(ToDateTime);
+  Result := B - A;
 end;
 
 end.

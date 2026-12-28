@@ -23,4 +23,8 @@
   <ItemGroup>
     <ProjectReference Include="../HikariKit.Dates/HikariKit.Dates.vbproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 共通のエラー番号（Friend）。ドメインごとの DLL に 1 つずつ取り込む。公開すると、複数の DLL を参照した側で型がぶつかる -->
+    <Compile Include="../Common/ComErrorCodes.vb" Link="ComErrorCodes.vb" />
+  </ItemGroup>
 </Project>

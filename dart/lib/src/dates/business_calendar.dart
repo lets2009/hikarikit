@@ -2,6 +2,7 @@ import 'adjust.dart';
 import 'holidays.dart';
 import 'hikarikit_date_exception.dart';
 import 'ymd.dart';
+import 'error_codes.dart';
 
 /// 営業日のカレンダー。変更できない。
 ///
@@ -80,12 +81,12 @@ final class BusinessCalendar {
     for (var i = 0; i < _maxConsecutiveOff; i++) {
       d = d.plusDays(step);
       if (d.year < 1 || d.year > 9999) {
-        throw HikariKitDateException(DateErrorKind.range, '日付が範囲外になりました');
+        throw HikariKitDateException(DateErrorKind.range, '日付が範囲外になりました', DatesErrorCodes.dateOutOfRange);
       }
       if (isBusinessDay(d)) return d;
     }
     throw HikariKitDateException(
-        DateErrorKind.invalid, '営業日が見つかりません（休みが続きすぎます）');
+        DateErrorKind.invalid, '営業日が見つかりません（休みが続きすぎます）', DatesErrorCodes.noBusinessDay);
   }
 
   /// n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）
@@ -147,7 +148,7 @@ final class BusinessCalendar {
   Ymd paymentDate(Ymd date, int closingDay, int monthsAfter, int payDay,
       Adjust mode) {
     if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
-      throw HikariKitDateException(DateErrorKind.invalid, '締め日・支払日の指定が不正です');
+      throw HikariKitDateException(DateErrorKind.invalid, '締め日・支払日の指定が不正です', DatesErrorCodes.badPaymentTerms);
     }
     var y = date.year;
     var m = date.month;
@@ -159,7 +160,7 @@ final class BusinessCalendar {
     y = total ~/ 12;
     m = total % 12 + 1;
     if (y > 9999) {
-      throw HikariKitDateException(DateErrorKind.range, '日付が範囲外になりました');
+      throw HikariKitDateException(DateErrorKind.range, '日付が範囲外になりました', DatesErrorCodes.dateOutOfRange);
     }
     final plen = Ymd.daysInMonth(y, m);
     final pd = (payDay == 0 || payDay > plen) ? plen : payDay;
@@ -170,10 +171,10 @@ final class BusinessCalendar {
   /// n=0 や、その月の営業日の数を超える n は [DateErrorKind.invalid]。
   Ymd nthBusinessDayOfMonth(int year, int month, int n) {
     if (n == 0 || month < 1 || month > 12) {
-      throw HikariKitDateException(DateErrorKind.invalid, 'n または月が不正です');
+      throw HikariKitDateException(DateErrorKind.invalid, 'n または月が不正です', DatesErrorCodes.badNthOrMonth);
     }
     if (year < 1 || year > 9999) {
-      throw HikariKitDateException(DateErrorKind.range, '年が範囲（1〜9999）の外です: $year');
+      throw HikariKitDateException(DateErrorKind.range, '年が範囲（1〜9999）の外です: $year', DatesErrorCodes.yearOutOfRange);
     }
     final len = Ymd.daysInMonth(year, month);
     var count = 0;
@@ -183,7 +184,7 @@ final class BusinessCalendar {
       if (isBusinessDay(d) && ++count == target) return d;
     }
     throw HikariKitDateException(
-        DateErrorKind.invalid, '$year年$month月の営業日は $count 日しかありません');
+        DateErrorKind.invalid, '$year年$month月の営業日は $count 日しかありません', DatesErrorCodes.notEnoughBusinessDays);
   }
 
   /// その月の最初の営業日

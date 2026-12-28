@@ -8,6 +8,7 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
+use MileageTechno\HikariKit\Aggregate\ErrorCodes as AggregateErrorCodes;
 
 /**
  * キーごとの集計（aggregate.group.*）。手本は Python 版 hikarikit/aggregate/aggregate.py の Group。仕様は docs/analytics.md。
@@ -34,7 +35,7 @@ final class Group
         $d = Spec::int($sp, 'digits', 0, Scaled::DIG_FRAC, 2);
         $m = Spec::int($sp, 'mode', 0, 3, 1);
         if ($order !== 'first' && $order !== 'asc') {
-            throw Err::invalid('order', 'order は first か asc です');
+            throw Err::invalid('order', 'order は first か asc です', AggregateErrorCodes::BAD_ORDER);
         }
         [$xs, $S] = Util::colDec($rows, 1);
         if (count($rows) === 0) {

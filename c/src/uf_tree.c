@@ -5,6 +5,8 @@
 #include <string.h>
 
 #include "uf_tree_load.h"
+#include "uf_com_errors.h"
+#include "uf_tree_errors.h"
 
 #define OUTLINE_CHARS 10000000L   /* dfs_order の番号の長さの合計の上限 */
 
@@ -79,7 +81,7 @@ static pre_t preorder(uf_ctx *c, const uf_tree_t *t, int sort, int nums)
             if (nums) {
                 nn = uf_sprintf(c, "%s.%lu", num, (unsigned long)i);
                 used += (long)strlen(nn);
-                if (used > OUTLINE_CHARS) uf_range(c);
+                if (used > OUTLINE_CHARS) uf_range_code(c, UF_TREE_E_OUTLINE_TOO_LONG);
             }
             st_k[sp] = klist[b + i - 1];
             st_d[sp] = dep + 1;
@@ -99,7 +101,7 @@ static uf_tree_t *load_tree(uf_ctx *c, const uf_rows *table)
 static size_t need_id(uf_ctx *c, const uf_tree_t *t, const char *id)
 {
     long long k = uf_tree_find(t, id);
-    if (k < 0) uf_invalid(c, NULL);
+    if (k < 0) uf_invalid_code(c, UF_TREE_E_UNKNOWN_ID, NULL);
     return (size_t)k;
 }
 
@@ -285,7 +287,7 @@ int uf_tree_depth(uf_err *err, const uf_rows *table, const char *id, long long b
     uf_tree_t *t;
     size_t k, n;
     t = load_tree(c, table);
-    if (base < 0 || base > 1) uf_invalid(c, NULL);
+    if (base < 0 || base > 1) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     k = need_id(c, t, id);
     (void)up(c, t, k, &n);
     *out = (long long)n + base;
@@ -404,7 +406,7 @@ int uf_tree_dfs_order(uf_err *err, const uf_rows *table, long long sort, uf_rows
     size_t i;
     rows_init(out);
     t = load_tree(c, table);
-    if (sort < 0 || sort > 1) uf_invalid(c, NULL);
+    if (sort < 0 || sort > 1) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     p = preorder(c, t, (int)sort, 1);
     uf_tb_init(&tb);
     for (i = 0; i < p.n; i++)
@@ -427,7 +429,7 @@ int uf_tree_rollup(uf_err *err, const uf_rows *table, long long agg, uf_rows *ou
     uf_big **tot;
     rows_init(out);
     uf_sc_need_rows(c, table->n, 0);
-    if (agg < 0 || agg > 3) uf_invalid(c, NULL);
+    if (agg < 0 || agg > 3) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     t = uf_tree_load(c, table, 0);
     n = t->n;
     vals = (long long *)uf_alloc(c, (n ? n : 1) * sizeof *vals);

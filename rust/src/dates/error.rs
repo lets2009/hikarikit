@@ -27,6 +27,7 @@ impl DateErrorKind {
 pub struct DateError {
     kind: DateErrorKind,
     message: String,
+    code: Option<&'static str>,
 }
 
 impl DateError {
@@ -35,6 +36,7 @@ impl DateError {
         DateError {
             kind,
             message: message.into(),
+            code: None,
         }
     }
 
@@ -46,6 +48,20 @@ impl DateError {
     /// 説明文
     pub fn message(&self) -> &str {
         &self.message
+    }
+
+    /// エラー番号（`HK-…`。番号の無い作り方では None）。文面の先頭にも `[番号] ` が付く
+    pub fn error_code(&self) -> Option<&'static str> {
+        self.code
+    }
+
+    /// エラー番号を付ける（文面の先頭に `[番号] ` を足す）
+    pub fn with_code(mut self, code: &'static str) -> Self {
+        if self.code.is_none() {
+            self.message = format!("[{}] {}", code, self.message);
+        }
+        self.code = Some(code);
+        self
     }
 
     pub(crate) fn range(message: impl Into<String>) -> Self {

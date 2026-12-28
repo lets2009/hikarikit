@@ -42,7 +42,7 @@ module HikariKit
           return w if style == 0
           return w % 7 if style == 1
 
-          raise C.invalid('style は 0 か 1 です')
+          raise C.invalid('style は 0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
         end
 
         # 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。
@@ -53,7 +53,7 @@ module HikariKit
           when 1 then "#{C::WD_KANJI[w]}曜日"
           when 2 then C::WD_EN3[w]
           when 3 then C::WD_EN[w]
-          else raise C.invalid('style は 0〜3 です')
+          else raise C.invalid('style は 0〜3 です', error_code: ComErrorCodes::BAD_ENUM)
           end
         end
 
@@ -64,7 +64,7 @@ module HikariKit
         # その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。
         def next_weekday(date, weekday, include = false)
           n = C.ord_of(date)
-          raise C.invalid('曜日は 1〜7 です') if weekday < 1 || weekday > 7
+          raise C.invalid('曜日は 1〜7 です', error_code: ComErrorCodes::BAD_ENUM) if weekday < 1 || weekday > 7
 
           delta = (weekday - C.iso_wd(n)) % 7
           delta = 7 if delta.zero? && !include
@@ -73,7 +73,7 @@ module HikariKit
 
         def prev_weekday(date, weekday, include = false)
           n = C.ord_of(date)
-          raise C.invalid('曜日は 1〜7 です') if weekday < 1 || weekday > 7
+          raise C.invalid('曜日は 1〜7 です', error_code: ComErrorCodes::BAD_ENUM) if weekday < 1 || weekday > 7
 
           delta = (C.iso_wd(n) - weekday) % 7
           delta = 7 if delta.zero? && !include
@@ -83,7 +83,7 @@ module HikariKit
         # 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。
         def nth_weekday(year, month, n, weekday)
           C.need_month(month)
-          raise C.invalid('n か曜日が範囲外です') if weekday < 1 || weekday > 7 || n.zero? || n > 5 || n < -5
+          raise C.invalid('n か曜日が範囲外です', error_code: ErrorCodes::BAD_NTH_OR_WEEKDAY) if weekday < 1 || weekday > 7 || n.zero? || n > 5 || n < -5
 
           C.need_year(year)
           first = C.to_ord(year, month, 1)
@@ -93,7 +93,7 @@ module HikariKit
                 else
                   dm - (C.iso_wd(first + dm - 1) - weekday) % 7 - 7 * (-n - 1)
                 end
-          raise C.invalid('その月に該当の日がありません') if day < 1 || day > dm
+          raise C.invalid('その月に該当の日がありません', error_code: ErrorCodes::NO_SUCH_WEEKDAY_IN_MONTH) if day < 1 || day > dm
 
           C.date_of(first + day - 1)
         end
@@ -114,7 +114,7 @@ module HikariKit
 
         # 年を足す。2/29 だけ leap_mode（0: 2/28、1: 3/1）で扱う。
         def add_years(date, n, leap_mode = 0)
-          raise C.invalid('leap_mode は 0 か 1 です') unless [0, 1].include?(leap_mode)
+          raise C.invalid('leap_mode は 0 か 1 です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1].include?(leap_mode)
 
           y, m, d = C.from_ord(C.ord_of(date))
           y2 = y + n
@@ -152,7 +152,7 @@ module HikariKit
         def diff_ymd(from_date, to_date)
           a = C.ord_of(from_date, 'from')
           b = C.ord_of(to_date, 'to')
-          raise C.invalid('終了日が開始日より前です') if b < a
+          raise C.invalid('終了日が開始日より前です', error_code: ErrorCodes::END_BEFORE_START) if b < a
 
           m = diff_months_ord(a, b)
           base = add_months_ord(a, m, 0)
@@ -206,7 +206,7 @@ module HikariKit
           ty, tm = C.parse_ym(to_ym)
           cnt = (ty * 12 + tm) - (fy * 12 + fm) + 1
           return [] if cnt <= 0
-          raise C.range_error('一覧が 3,700 個を超えます') if cnt > C::LIST_LIMIT
+          raise C.range_error('一覧が 3,700 個を超えます', error_code: ErrorCodes::LIST_TOO_LONG) if cnt > C::LIST_LIMIT
 
           (0...cnt).map { |i| C.fmt_ym(*C.ym_add(fy, fm, i)) }
         end
@@ -295,14 +295,14 @@ module HikariKit
 
         def overlaps?(a_from, a_to, b_from, b_to)
           af, at, bf, bt = [a_from, a_to, b_from, b_to].map { |x| C.ord_of(x) }
-          raise C.invalid('期間の始めが終わりより後です') if af > at || bf > bt
+          raise C.invalid('期間の始めが終わりより後です', error_code: ErrorCodes::PERIOD_REVERSED) if af > at || bf > bt
 
           [af, bf].max <= [at, bt].min
         end
 
         def overlap_days(a_from, a_to, b_from, b_to)
           af, at, bf, bt = [a_from, a_to, b_from, b_to].map { |x| C.ord_of(x) }
-          raise C.invalid('期間の始めが終わりより後です') if af > at || bf > bt
+          raise C.invalid('期間の始めが終わりより後です', error_code: ErrorCodes::PERIOD_REVERSED) if af > at || bf > bt
 
           [0, [at, bt].min - [af, bf].max + 1].max
         end
@@ -311,14 +311,14 @@ module HikariKit
         def list_days(from_date, to_date, weekdays = 127)
           f = C.ord_of(from_date, 'from')
           t = C.ord_of(to_date, 'to')
-          raise C.invalid('weekdays は 1〜127 です') if weekdays < 1 || weekdays > 127
+          raise C.invalid('weekdays は 1〜127 です', error_code: ErrorCodes::BAD_WEEKDAY_MASK) if weekdays < 1 || weekdays > 127
 
           out = []
           (f..t).each do |n|
             next if (weekdays & (1 << (C.iso_wd(n) - 1))).zero?
 
             out << C.date_of(n)
-            raise C.range_error('一覧が 3,700 個を超えます') if out.length > C::LIST_LIMIT
+            raise C.range_error('一覧が 3,700 個を超えます', error_code: ErrorCodes::LIST_TOO_LONG) if out.length > C::LIST_LIMIT
           end
           out
         end
@@ -353,11 +353,11 @@ module HikariKit
         # 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。
         def to_seireki(era, year)
           e = era.is_a?(String) ? era_by_name(era) : nil
-          raise C.invalid('元号か年が不正です') if e.nil? || year < 1
+          raise C.invalid('元号か年が不正です', error_code: ErrorCodes::BAD_ERA_NAME_OR_YEAR) if e.nil? || year < 1
 
           gy = C.from_ord(e[3])[0] + year - 1
-          raise C.invalid('その元号にない年です') if !e[4].nil? && gy > C.from_ord(e[4])[0]
-          raise C.range_error('和暦は 1873〜2099 年だけです') if gy < C::WAREKI_MIN_YEAR || gy > C::WAREKI_MAX_YEAR
+          raise C.invalid('その元号にない年です', error_code: ErrorCodes::NO_SUCH_ERA_YEAR) if !e[4].nil? && gy > C.from_ord(e[4])[0]
+          raise C.range_error('和暦は 1873〜2099 年だけです', error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if gy < C::WAREKI_MIN_YEAR || gy > C::WAREKI_MAX_YEAR
 
           gy
         end
@@ -384,10 +384,10 @@ module HikariKit
           gy = code_year(g, yy, r)
           m = text[3, 2].to_i
           d = text[5, 2].to_i
-          raise C.invalid('存在しない日です') if m < 1 || m > 12 || d < 1 || d > C.dim(gy, m)
+          raise C.invalid('存在しない日です', error_code: ComErrorCodes::NO_SUCH_DATE) if m < 1 || m > 12 || d < 1 || d > C.dim(gy, m)
 
           n = C.to_ord(gy, m, d)
-          raise C.invalid('その元号の期間にない日です') if era_index(n, r) != g
+          raise C.invalid('その元号の期間にない日です', error_code: HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if era_index(n, r) != g
 
           C.date_of(n)
         end
@@ -413,12 +413,12 @@ module HikariKit
         # 西暦の 8 けた YYYYMMDD（例 "20260401"）を元号の番号つきの 7 けた GYYMMDD（"5080401"）にする。
         # 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
         def ymd_to_code(text, rule = 0)
-          raise C.parse_error('半角数字 8 けたで書いてください') unless text.is_a?(String) && text.length == 8 && C.isdig(text)
+          raise C.parse_error('半角数字 8 けたで書いてください', error_code: ErrorCodes::CODE_DIGITS) unless text.is_a?(String) && text.length == 8 && C.isdig(text)
 
           y = text[0, 4].to_i
           m = text[4, 2].to_i
           d = text[6, 2].to_i
-          raise C.invalid('存在しない日です') if y < 1 || m < 1 || m > 12 || d < 1 || d > C.dim(y, m)
+          raise C.invalid('存在しない日です', error_code: ComErrorCodes::NO_SUCH_DATE) if y < 1 || m < 1 || m > 12 || d < 1 || d > C.dim(y, m)
 
           to_code(C.date_of(C.to_ord(y, m, d)), rule)
         end
@@ -429,7 +429,7 @@ module HikariKit
         def format_with_rule(date, style, rule)
           n = C.ord_of(date)
           C.era_of_ord(n) # 1873〜2099 年の外は RANGE（style・rule より先）
-          raise C.invalid('style は 0〜3 です') unless style.is_a?(Integer) && style.between?(0, 3)
+          raise C.invalid('style は 0〜3 です', error_code: ComErrorCodes::BAD_ENUM) unless style.is_a?(Integer) && style.between?(0, 3)
 
           r = need_rule(rule)
           g, ey = era_index_year(n, r)
@@ -462,7 +462,7 @@ module HikariKit
         def school_grade(birth, on)
           b = C.ord_of(birth, 'birth')
           o = C.ord_of(on, 'on')
-          raise C.invalid('基準日が生年月日より前です') if o < b
+          raise C.invalid('基準日が生年月日より前です', error_code: HikariKit::Dates::ErrorCodes::BASE_BEFORE_BIRTH) if o < b
 
           by, bm, bd = C.from_ord(b)
           oy, om, = C.from_ord(o)
@@ -478,17 +478,17 @@ module HikariKit
 
         # 半角数字 width けたを確かめ、[元号の番号, 年] を返す。
         def split_code(text, width)
-          raise C.parse_error("半角数字 #{width} けたで書いてください") unless text.is_a?(String) && text.length == width && C.isdig(text)
+          raise C.parse_error("半角数字 #{width} けたで書いてください", error_code: ErrorCodes::CODE_DIGITS) unless text.is_a?(String) && text.length == width && C.isdig(text)
 
           g = text[0].to_i
           yy = text[1, 2].to_i
-          raise C.invalid('元号の番号（1〜5）か年が不正です') if g < 1 || g > 5 || yy < 1
+          raise C.invalid('元号の番号（1〜5）か年が不正です', error_code: ErrorCodes::BAD_ERA_NUMBER_OR_YEAR) if g < 1 || g > 5 || yy < 1
 
           [g, yy]
         end
 
         def need_rule(rule)
-          raise C.invalid('rule は 0（法律どおり）か 1（年度で切り替え）です') unless rule.is_a?(Integer) && [0, 1].include?(rule)
+          raise C.invalid('rule は 0（法律どおり）か 1（年度で切り替え）です', error_code: ComErrorCodes::BAD_ENUM) unless rule.is_a?(Integer) && [0, 1].include?(rule)
 
           rule
         end
@@ -510,8 +510,8 @@ module HikariKit
         def code_year(g, yy, rule)
           first, last = era_years(g, rule)
           gy = C.from_ord(C::ERAS[g - 1][3])[0] + yy - 1
-          raise C.invalid('その元号にない年です') if gy < first || (!last.nil? && gy > last)
-          raise C.range_error('和暦は 1873〜2099 年だけです') if gy < C::WAREKI_MIN_YEAR || gy > C::WAREKI_MAX_YEAR
+          raise C.invalid('その元号にない年です', error_code: ErrorCodes::NO_SUCH_ERA_YEAR) if gy < first || (!last.nil? && gy > last)
+          raise C.range_error('和暦は 1873〜2099 年だけです', error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if gy < C::WAREKI_MIN_YEAR || gy > C::WAREKI_MAX_YEAR
 
           gy
         end
@@ -540,7 +540,7 @@ module HikariKit
         end
 
         def add_months_ord(n, k, mode)
-          raise C.invalid('月末の扱いは 0・1・2 です') unless [0, 1, 2].include?(mode)
+          raise C.invalid('月末の扱いは 0・1・2 です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(mode)
 
           y, m, d = C.from_ord(n)
           y2, m2 = C.ym_add(y, m, k)
@@ -566,11 +566,11 @@ module HikariKit
           return C.iso_wd(n) - 1 if start == 0
           return C.iso_wd(n) % 7 if start == 1
 
-          raise C.invalid('週の始まりは 0（月曜）か 1（日曜）です')
+          raise C.invalid('週の始まりは 0（月曜）か 1（日曜）です', error_code: ComErrorCodes::BAD_ENUM)
         end
 
         def need_start(sm)
-          raise C.invalid('年度の始まりの月は 1〜12 です') if sm < 1 || sm > 12
+          raise C.invalid('年度の始まりの月は 1〜12 です', error_code: ErrorCodes::BAD_FISCAL_START_MONTH) if sm < 1 || sm > 12
         end
 
         # [年, 月, 年度の最初の月から何か月目か（0〜11）]

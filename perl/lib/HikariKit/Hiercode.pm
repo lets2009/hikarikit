@@ -2,6 +2,8 @@ package HikariKit::Hiercode;
 # 階層コード（hiercode.code.*）。コードの定義は spec（widths・sep・pad・chars）。Python 版 hikarikit/hiercode の Perl 版。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Hiercode::ErrorCodes;
 use utf8;
 use HikariKit::Bizcore qw(invalid range_error parse_spec spec_int);
 use HikariKit::Bizcore::Scaled qw(need_list need_rows);
@@ -16,16 +18,16 @@ sub _cfg {
     my $sp = parse_spec($spec, [qw(widths sep pad chars)], ['widths']);
     my %c;
     my @ws = $sp->{widths} eq q() ? (q()) : split(/,/, $sp->{widths}, -1);
-    invalid('widths', 'widths の書き方が不正です') if (grep { !/\A[0-9]\z/ } @ws) || @ws > LEVEL_MAX;
+    invalid('widths', 'widths の書き方が不正です', HikariKit::Hiercode::ErrorCodes::BAD_WIDTHS) if (grep { !/\A[0-9]\z/ } @ws) || @ws > LEVEL_MAX;
     $c{w} = [ map { 0 + $_ } @ws ];
     my ($mn, $mx, $sum) = ($c{w}[0], $c{w}[0], 0);
     for my $w (@{ $c{w} }) { $mn = $w if $w < $mn; $mx = $w if $w > $mx; $sum += $w }
-    invalid('widths', 'widths の範囲が不正です') if $mn < 1 || $mx > WIDTH_MAX || $sum > TOTAL_MAX;
+    invalid('widths', 'widths の範囲が不正です', HikariKit::Hiercode::ErrorCodes::BAD_WIDTHS) if $mn < 1 || $mx > WIDTH_MAX || $sum > TOTAL_MAX;
     $c{sep} = exists $sp->{sep} ? $sp->{sep} : '';
-    invalid('sep', 'sep が不正です') unless $SEPS{ $c{sep} };
+    invalid('sep', 'sep が不正です', HikariKit::Hiercode::ErrorCodes::BAD_SEP) unless $SEPS{ $c{sep} };
     $c{pad} = spec_int($sp, 'pad', 0, 1, [0]);
     my $ch = exists $sp->{chars} ? $sp->{chars} : 'digit';
-    invalid('chars', 'chars は digit か alnum です') if $ch ne 'digit' && $ch ne 'alnum';
+    invalid('chars', 'chars は digit か alnum です', HikariKit::Hiercode::ErrorCodes::BAD_CHARS) if $ch ne 'digit' && $ch ne 'alnum';
     $c{alnum} = $ch eq 'alnum' ? 1 : 0;
     $c{K} = scalar @{ $c{w} };
     return \%c;
@@ -40,7 +42,7 @@ sub _okseg {
 # コード → 段ごとの文字列の配列。誤りは !INVALID
 sub _parse_code {
     my ($code, $c) = @_;
-    invalid(undef, 'コードが空です') if $code eq '';
+    invalid(undef, 'コードが空です', HikariKit::Hiercode::ErrorCodes::CODE_EMPTY) if $code eq '';
     my @parts;
     if ($c->{sep} ne '') {
         @parts = split /\Q$c->{sep}\E/, $code, -1;
@@ -51,11 +53,11 @@ sub _parse_code {
         for my $w (@{ $c->{w} }) { $tot += $w; push @cuts, $tot }
         my $L;
         if ($c->{pad} == 1) {
-            invalid(undef, 'コードの長さが不正です') if $n != $tot;
+            invalid(undef, 'コードの長さが不正です', HikariKit::Hiercode::ErrorCodes::BAD_CODE_LENGTH) if $n != $tot;
             $L = $c->{K};
         } else {
             my ($ix) = grep { $cuts[$_] == $n } 0 .. $#cuts;
-            invalid(undef, 'コードの長さが不正です') unless defined $ix;
+            invalid(undef, 'コードの長さが不正です', HikariKit::Hiercode::ErrorCodes::BAD_CODE_LENGTH) unless defined $ix;
             $L = $ix + 1;
         }
         my $pos = 0;
@@ -65,21 +67,21 @@ sub _parse_code {
         }
     }
     if ($c->{pad} == 1) {
-        invalid(undef, '段の数が不正です') if @parts != $c->{K};
+        invalid(undef, '段の数が不正です', HikariKit::Hiercode::ErrorCodes::BAD_LEVEL_COUNT) if @parts != $c->{K};
     } elsif (@parts > $c->{K}) {
-        invalid(undef, '段の数が不正です');
+        invalid(undef, '段の数が不正です', HikariKit::Hiercode::ErrorCodes::BAD_LEVEL_COUNT);
     }
     for my $i (0 .. $#parts) {
-        invalid(undef, '段の書き方が不正です') unless _okseg($parts[$i], $c->{w}[$i], $c);
+        invalid(undef, '段の書き方が不正です', HikariKit::Hiercode::ErrorCodes::BAD_SEGMENT) unless _okseg($parts[$i], $c->{w}[$i], $c);
     }
     my @zero = map { '0' x $_ } @{ $c->{w} };
     my @segs = @parts;
     if ($c->{pad} == 1) {
         pop @segs while @segs && $segs[-1] eq $zero[$#segs];
     }
-    invalid(undef, 'コードが全部 0 です') unless @segs;
+    invalid(undef, 'コードが全部 0 です', HikariKit::Hiercode::ErrorCodes::ZERO_SEGMENT) unless @segs;
     for my $i (0 .. $#segs) {
-        invalid(undef, '段が 0 です') if $segs[$i] eq $zero[$i];
+        invalid(undef, '段が 0 です', HikariKit::Hiercode::ErrorCodes::ZERO_SEGMENT) if $segs[$i] eq $zero[$i];
     }
     return \@segs;
 }
@@ -116,7 +118,7 @@ sub _segstr {
     } else {
         $s = '' . $v;
     }
-    range_error('段の桁数に入りません') if length($s) > $w;
+    range_error('段の桁数に入りません', HikariKit::Hiercode::ErrorCodes::SEGMENT_OVERFLOW) if length($s) > $w;
     return ('0' x ($w - length $s)) . $s;
 }
 
@@ -157,10 +159,10 @@ sub join_ {
     my ($segments, $spec) = @_;
     my $c = _cfg($spec);
     my $segs = need_list($segments);
-    invalid(undef, '段の数が不正です') if !@$segs || @$segs > $c->{K};
+    invalid(undef, '段の数が不正です', HikariKit::Hiercode::ErrorCodes::BAD_LEVEL_COUNT) if !@$segs || @$segs > $c->{K};
     for my $i (0 .. $#$segs) {
         my $s = $segs->[$i];
-        invalid(undef, '段の書き方が不正です') if !_okseg($s, $c->{w}[$i], $c) || $s eq '0' x $c->{w}[$i];
+        invalid(undef, '段の書き方が不正です', HikariKit::Hiercode::ErrorCodes::BAD_SEGMENT) if !_okseg($s, $c->{w}[$i], $c) || $s eq '0' x $c->{w}[$i];
     }
     return _fmt_code($segs, $c);
 }
@@ -221,7 +223,7 @@ sub from_table {
     while (@stack) {
         my ($k, $no, $psegs) = @{ pop @stack };
         my $L = @$psegs + 1;
-        range_error('段の数が多すぎます') if $L > $c->{K};
+        range_error('段の数が多すぎます', HikariKit::Hiercode::ErrorCodes::TOO_MANY_LEVELS) if $L > $c->{K};
         my $segs = [ @$psegs, _segstr($no, $c->{w}[$L - 1], $c) ];
         push @out, [ $k, _fmt_code($segs, $c) ];
         my $ch = $t->{kids}{$k};
@@ -235,11 +237,11 @@ sub from_table {
 sub next_sibling {
     my ($codes, $parent, $spec, $fill) = @_;
     my $c = _cfg($spec);
-    invalid(undef, 'fill は 0 か 1 です') if $fill < 0 || $fill > 1;
+    invalid(undef, 'fill は 0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM) if $fill < 0 || $fill > 1;
     my @cs = map { _parse_code($_, $c) } @{ need_list($codes) };
     my $psegs = $parent eq '' ? [] : _parse_code($parent, $c);
     my $L = @$psegs + 1;
-    range_error('段の数が多すぎます') if $L > $c->{K};
+    range_error('段の数が多すぎます', HikariKit::Hiercode::ErrorCodes::TOO_MANY_LEVELS) if $L > $c->{K};
     my %used;
     for my $s (@cs) {
         next unless @$s == $L;

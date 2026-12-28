@@ -1,5 +1,6 @@
 import 'hikarikit_date_exception.dart';
 import 'ymd.dart';
+import 'error_codes.dart';
 
 /// 年齢・学年
 abstract final class Ages {
@@ -7,7 +8,7 @@ abstract final class Ages {
   /// 基準日が生年月日より前なら [DateErrorKind.invalid]。
   static int age(Ymd birth, Ymd on) {
     if (on.isBefore(birth)) {
-      throw HikariKitDateException(DateErrorKind.invalid, '基準日が生年月日より前です');
+      throw HikariKitDateException(DateErrorKind.invalid, '基準日が生年月日より前です', DatesErrorCodes.baseBeforeBirth);
     }
     var age = on.year - birth.year;
     if (on.month * 100 + on.day < birth.month * 100 + birth.day) {

@@ -9,6 +9,7 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
+use MileageTechno\HikariKit\Ranking\ErrorCodes as RankingErrorCodes;
 
 /**
  * ABC 分析（ranking.abc.*。分類・集計・パレート）。手本は Python 版 hikarikit/ranking/rank.py の Abc。仕様は docs/analytics.md。
@@ -30,7 +31,7 @@ final class Abc
     {
         [$mm, $sc] = Scaled::sDec($sp, $name);
         if ($sc > 2) {
-            throw Err::invalid($name, '小数点以下は 2 桁までです');
+            throw Err::invalid($name, '小数点以下は 2 桁までです', RankingErrorCodes::PERCENT_TOO_MANY_DECIMALS);
         }
         return $mm * Arith::POW10[2 - $sc];
     }
@@ -39,7 +40,7 @@ final class Abc
     {
         [$mm, $sc] = Scaled::parseDec($s);
         if ($sc > 2) {
-            throw Err::invalid(null, '小数点以下は 2 桁までです');
+            throw Err::invalid(null, '小数点以下は 2 桁までです', RankingErrorCodes::PERCENT_TOO_MANY_DECIMALS);
         }
         return $mm * Arith::POW10[2 - $sc];
     }
@@ -57,7 +58,7 @@ final class Abc
         $a100 = self::pct2($sp, 'a');
         $b100 = self::pct2($sp, 'b');
         if (!(0 < $a100 && $a100 < $b100 && $b100 <= 10000)) {
-            throw Err::invalid('b', '境目は 0 < a < b <= 100 です');
+            throw Err::invalid('b', '境目は 0 < a < b <= 100 です', RankingErrorCodes::BAD_ABC_BOUNDARY);
         }
         $edge = Spec::int($sp, 'edge', 0, 1, 0);
         $d = Spec::int($sp, 'digits', 0, Scaled::DIG_FRAC, 2);
@@ -65,7 +66,7 @@ final class Abc
         [$xs, $S] = Util::colDec($rows, 1);
         foreach ($xs as $x) {
             if ($x < 0) {
-                throw Err::invalid(null, '金額が負です');
+                throw Err::invalid(null, '金額が負です', RankingErrorCodes::NEGATIVE_AMOUNT);
             }
         }
         if (count($rows) === 0) {
@@ -73,7 +74,7 @@ final class Abc
         }
         $total = N::sum($xs);
         if (N::sign($total) === 0) {
-            throw Err::invalid(null, '合計が 0 です');
+            throw Err::invalid(null, '合計が 0 です', RankingErrorCodes::TOTAL_ZERO);
         }
         $idx = Util::orderIdx($xs, 0);
         $out = [];
@@ -113,7 +114,7 @@ final class Abc
         [$xs, $S] = Util::colDec($rows, 2);
         foreach ($rows as $r) {
             if (count($r) < 6 || !in_array($r[5], ['A', 'B', 'C'], true)) {
-                throw Err::invalid(null, 'classify の結果の形ではありません');
+                throw Err::invalid(null, 'classify の結果の形ではありません', RankingErrorCodes::BAD_CLASSIFY_RESULT);
             }
         }
         $cnt = ['A' => 0, 'B' => 0, 'C' => 0];
@@ -146,11 +147,11 @@ final class Abc
         [$xs] = Scaled::parseDlist($values);
         $p = self::pct2Arg($pct);
         if (!(0 < $p && $p <= 10000)) {
-            throw Err::invalid(null, '累積構成比は 0 より大きく 100 以下です');
+            throw Err::invalid(null, '累積構成比は 0 より大きく 100 以下です', RankingErrorCodes::BAD_PARETO_PERCENT);
         }
         foreach ($xs as $x) {
             if ($x < 0) {
-                throw Err::invalid(null, '金額が負です');
+                throw Err::invalid(null, '金額が負です', RankingErrorCodes::NEGATIVE_AMOUNT);
             }
         }
         $total = N::sum($xs);

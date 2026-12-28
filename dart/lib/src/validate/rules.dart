@@ -5,6 +5,7 @@ import '../migrate/migrate_core.dart';
 import '../number/check_digits.dart';
 import '../number/phone_numbers.dart';
 import 'value_check.dart';
+import 'error_codes.dart';
 
 const Map<int, String> reasons = {
   101: '必須項目が空です',
@@ -163,13 +164,13 @@ extension on Rule {
 /// 規則の引数を検査して型つきの並びにする。
 List<Object> normRuleParams(String kind, List<String> params) {
   final rule = rules[kind];
-  if (rule == null) throw invalid();
+  if (rule == null) throw invalid(null, '不正な値です', ValidateErrorCodes.unknownRule);
   if (rule.isList) {
-    if (params.isEmpty) throw invalid();
+    if (params.isEmpty) throw invalid(null, '不正な値です', ValidateErrorCodes.badRuleParam);
     return List<Object>.of(params);
   }
   final spec = rule.spec;
-  if (params.length > spec.length) throw invalid();
+  if (params.length > spec.length) throw invalid(null, '不正な値です', ValidateErrorCodes.badRuleParam);
   final out = <Object>[];
   for (var i = 0; i < spec.length; i++) {
     final sp = spec[i];
@@ -178,27 +179,27 @@ List<Object> normRuleParams(String kind, List<String> params) {
         out.add(sp.def!);
         continue;
       }
-      throw invalid();
+      throw invalid(null, '不正な値です', ValidateErrorCodes.badRuleParam);
     }
     final p = params[i];
     if (sp.type == 'dec') {
       out.add(readNumber(p, 0));
     } else if (sp.type == 'date') {
-      if (dateParts(p, '-') == null) throw invalid();
+      if (dateParts(p, '-') == null) throw invalid(null, '不正な値です', ValidateErrorCodes.badRuleParam);
       out.add(p);
     } else if (sp.type == 'mask') {
       maskParse(p);
-      if (p == '') throw invalid();
+      if (p == '') throw invalid(null, '不正な値です', ValidateErrorCodes.badMask);
       out.add(p);
     } else if (sp.type == 'int') {
-      if (!isDig(p) || p.length > 9 || !(sp.lo <= int.parse(p) && int.parse(p) <= sp.hi)) throw invalid();
+      if (!isDig(p) || p.length > 9 || !(sp.lo <= int.parse(p) && int.parse(p) <= sp.hi)) throw invalid(null, '不正な値です', ValidateErrorCodes.badRuleParam);
       out.add(int.parse(p));
     } else {
-      if (p == '' && !sp.allowEmpty) throw invalid();
+      if (p == '' && !sp.allowEmpty) throw invalid(null, '不正な値です', ValidateErrorCodes.badRuleParam);
       out.add(p);
     }
   }
-  if (kind == 'decimal' && (out[1] as int) > (out[0] as int)) throw invalid();
+  if (kind == 'decimal' && (out[1] as int) > (out[0] as int)) throw invalid(null, '不正な値です', ValidateErrorCodes.badRuleParam);
   return out;
 }
 
@@ -206,17 +207,18 @@ bool runRule(String kind, String v, List<Object> p) => rules[kind]!.fn!(v, p);
 
 /// 列番号 → [(種類, 引数)]
 Map<int, List<(String, List<Object>)>> prepRules(List<List<String>> rs) {
-  if (rs.length > 10000) throw rangeError();
+  if (rs.length > 10000) throw rangeError('範囲の外です', ValidateErrorCodes.tooManyRules);
   final cols = <int, List<(String, List<Object>)>>{};
   for (var i = 1; i <= rs.length; i++) {
     final r = rs[i - 1];
     final w = 'rules:$i';
-    if (r.length < 2 || !isDig(r[0]) || r[0].length > 4 || r[0][0] == '0' || int.parse(r[0]) > maxCols) throw invalid(w);
+    if (r.length < 2 || !isDig(r[0]) || r[0].length > 4 || r[0][0] == '0' || int.parse(r[0]) > maxCols) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
     List<Object> p;
     try {
       p = normRuleParams(r[1], r.sublist(2));
     } catch (e) {
-      if (isCatch(e)) throw invalid(w);
+      // !INVALID の誤りは番号を引き継ぐ。!RANGE・!PARSE（数の読み取り）は種類が変わるので、この行の番号にする
+      if (isCatch(e)) throw invalid(w, '不正な値です', kindOf(e) == ErrorKind.invalid ? errorCodeOf(e) : ValidateErrorCodes.badRuleRow);
       rethrow;
     }
     cols.putIfAbsent(int.parse(r[0]), () => []).add((r[1], p));

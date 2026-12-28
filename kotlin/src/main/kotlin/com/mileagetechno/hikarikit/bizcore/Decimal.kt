@@ -37,7 +37,7 @@ object Decimal {
     /** 小数の文字列 → (符号つきの整数, 小数点以下の桁数)。形の誤りは !INVALID@where。 */
     fun parseDecimalParts(s: String?, where: String?): Parts {
         val pos = IntArray(3)
-        if (!shapeOk(s, pos)) throw HikariKitError.invalid(where, "小数ではありません")
+        if (!shapeOk(s, pos)) throw HikariKitError.invalid(where, "小数ではありません", BizcoreErrorCodes.NOT_DECIMAL)
         val str = s!!
         val ip = str.substring(pos[0], pos[1])
         val fp = if (pos[2] < 0) "" else str.substring(pos[2])
@@ -51,15 +51,15 @@ object Decimal {
      */
     fun parseDecimalBig(s: String?, scale: Int, allowNeg: Boolean, where: String?, maxIntDigits: Int?): BigInteger {
         val pos = IntArray(3)
-        if (!shapeOk(s, pos) || (pos[0] == 1 && !allowNeg)) throw HikariKitError.invalid(where, "小数ではありません")
+        if (!shapeOk(s, pos) || (pos[0] == 1 && !allowNeg)) throw HikariKitError.invalid(where, "小数ではありません", BizcoreErrorCodes.NOT_DECIMAL)
         val str = s!!
         val ip = str.substring(pos[0], pos[1])
         val fp = if (pos[2] < 0) "" else str.substring(pos[2])
-        if (fp.length > scale) throw HikariKitError.invalid(where, "小数点以下の桁が多すぎます")
+        if (fp.length > scale) throw HikariKitError.invalid(where, "小数点以下の桁が多すぎます", BizcoreErrorCodes.TOO_MANY_DECIMALS)
         if (maxIntDigits != null) {
             var z = 0
             while (z < ip.length && ip[z] == '0') z++
-            if (ip.length - z > maxIntDigits) throw HikariKitError.invalid(where, "桁が多すぎます")
+            if (ip.length - z > maxIntDigits) throw HikariKitError.invalid(where, "桁が多すぎます", BizcoreErrorCodes.TOO_MANY_INT_DIGITS)
         }
         val sb = StringBuilder(ip).append(fp)
         for (i in fp.length until scale) sb.append('0')

@@ -4,6 +4,8 @@
 #
 # 仕様は ``docs/hierarchy.md``・``docs/hierarchy-design.md``。依存: ``hikarikit.tree``（親子の表の読み込み）。
 
+require_relative 'hiercode/error_codes'
+require_relative 'com_error_codes'
 require_relative 'hiercode/code'
 
 module HikariKit

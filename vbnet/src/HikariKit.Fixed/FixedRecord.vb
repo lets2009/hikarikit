@@ -56,25 +56,25 @@ Namespace MileageTechno.HikariKit.Fixed
 
         ''' <summary>→ 項目の並び。誤りは !INVALID@何番目（1 始まり）、大きすぎるのは !RANGE</summary>
         Private Shared Function ParseSpec(spec As String) As List(Of Field)
-            If spec.Length = 0 Then Throw Fail.Invalid("1")
+            If spec.Length = 0 Then Throw Fail.Invalid("1", "1", FixedErrorCodes.SpecEmpty)
             Dim items As String() = spec.Split(","c)
-            If items.Length > Limits.MaxFields Then Throw Fail.Range("項目が多すぎます")
+            If items.Length > Limits.MaxFields Then Throw Fail.Range("項目が多すぎます", FixedErrorCodes.TooManyFields)
             Dim o As New List(Of Field)()
             Dim names As New HashSet(Of String)()
             For n As Integer = 1 To items.Length
                 Dim p As String() = items(n - 1).Split(":"c)
                 Dim wh As String = Num.Str(n)
                 If p.Length <> 4 OrElse Not IsName(p(0)) OrElse (p(3) <> "X" AndAlso p(3) <> "M" AndAlso p(3) <> "C" AndAlso p(3) <> "9" AndAlso p(3) <> "S") Then
-                    Throw Fail.Invalid(wh)
+                    Throw Fail.Invalid(wh, "不正な値です", FixedErrorCodes.BadFieldDefinition)
                 End If
-                If Not Digits(p(1)) OrElse p(1).Length > 9 OrElse Not Digits(p(2)) OrElse p(2).Length > 9 Then Throw Fail.Invalid(wh)
+                If Not Digits(p(1)) OrElse p(1).Length > 9 OrElse Not Digits(p(2)) OrElse p(2).Length > 9 Then Throw Fail.Invalid(wh, "不正な値です", FixedErrorCodes.BadFieldDefinition)
                 Dim pos As Integer = Integer.Parse(p(1), System.Globalization.CultureInfo.InvariantCulture)
                 Dim ln As Integer = Integer.Parse(p(2), System.Globalization.CultureInfo.InvariantCulture)
-                If pos < 1 OrElse ln < 1 Then Throw Fail.Invalid(wh)
-                If CLng(pos) + ln - 1 > Limits.MaxWidth Then Throw Fail.Range("レコードが長すぎます")
-                If p(3) = "M" AndAlso ln Mod 2 <> 0 Then Throw Fail.Invalid(wh)
+                If pos < 1 OrElse ln < 1 Then Throw Fail.Invalid(wh, "不正な値です", FixedErrorCodes.BadFieldDefinition)
+                If CLng(pos) + ln - 1 > Limits.MaxWidth Then Throw Fail.Range("レコードが長すぎます", FixedErrorCodes.RecordTooLong)
+                If p(3) = "M" AndAlso ln Mod 2 <> 0 Then Throw Fail.Invalid(wh, "不正な値です", FixedErrorCodes.BadFieldDefinition)
                 If p(0)(0) <> "_"c Then
-                    If names.Contains(p(0)) Then Throw Fail.Invalid(wh)
+                    If names.Contains(p(0)) Then Throw Fail.Invalid(wh, "不正な値です", FixedErrorCodes.BadFieldDefinition)
                     names.Add(p(0))
                 End If
                 Dim fld As New Field()
@@ -92,7 +92,7 @@ Namespace MileageTechno.HikariKit.Fixed
             For i As Integer = 0 To order.Count - 2
                 Dim a As Field = o(order(i))
                 Dim b As Field = o(order(i + 1))
-                If b.Pos <= a.Pos + a.Len - 1 Then Throw Fail.Invalid(Num.Str(Math.Max(order(i), order(i + 1)) + 1))
+                If b.Pos <= a.Pos + a.Len - 1 Then Throw Fail.Invalid(Num.Str(Math.Max(order(i), order(i + 1)) + 1), "不正な値です", FixedErrorCodes.BadFieldDefinition)
             Next
             Return o
         End Function
@@ -122,23 +122,23 @@ Namespace MileageTechno.HikariKit.Fixed
             While i < raw.Length
                 Dim n As Integer
                 Dim c As Integer = DecodeOne(raw, i, n)
-                If c < 0 Then Throw Fail.Parse("CP932 として読めません")
+                If c < 0 Then Throw Fail.Parse("CP932 として読めません", Nothing, FixedErrorCodes.BadCp932Bytes)
                 If n <> 1 Then anyNot1 = True
                 If n <> 2 Then anyNot2 = True
                 sb.Append(ChrW(c))
                 i += n
             End While
             If kind = "X"c Then
-                If anyNot1 Then Throw Fail.Parse("半角の項目に全角があります")
+                If anyNot1 Then Throw Fail.Parse("半角の項目に全角があります", Nothing, FixedErrorCodes.FieldKindMismatch)
                 Return TrimEndChar(sb.ToString(), " "c)
             End If
             If kind = "M"c Then
-                If anyNot2 Then Throw Fail.Parse("全角の項目に半角があります")
+                If anyNot2 Then Throw Fail.Parse("全角の項目に半角があります", Nothing, FixedErrorCodes.FieldKindMismatch)
                 Return TrimEndChar(sb.ToString(), ChrW(&H3000))
             End If
             If kind = "C"c Then Return TrimEndChar(sb.ToString(), " "c)
             For Each b As Byte In raw
-                If b >= &H80 Then Throw Fail.Parse("数字の項目に半角英数以外があります")
+                If b >= &H80 Then Throw Fail.Parse("数字の項目に半角英数以外があります", Nothing, FixedErrorCodes.NotANumber)
             Next
             Dim t As String = AsciiString(raw)
             If t.Trim(" "c).Length = 0 Then Return ""
@@ -148,7 +148,7 @@ Namespace MileageTechno.HikariKit.Fixed
                 neg = t(0) = "-"c
                 t = t.Substring(1)
             End If
-            If Not Digits(t) Then Throw Fail.Parse("数字の項目が数字ではありません")
+            If Not Digits(t) Then Throw Fail.Parse("数字の項目が数字ではありません", Nothing, FixedErrorCodes.NotANumber)
             t = t.TrimStart("0"c)
             If t.Length = 0 Then t = "0"
             Return If(neg AndAlso t <> "0", "-" & t, t)
@@ -170,7 +170,7 @@ Namespace MileageTechno.HikariKit.Fixed
 
         Private Shared Function SplitBytes(data As Byte(), spec As String) As List(Of String())
             Dim fields As List(Of Field) = ParseSpec(spec)
-            If data.Length <> RecLen(fields) Then Throw Fail.Parse("レコードの長さが定義と違います")
+            If data.Length <> RecLen(fields) Then Throw Fail.Parse("レコードの長さが定義と違います", Nothing, FixedErrorCodes.RecordLengthMismatch)
             Dim o As New List(Of String())()
             For Each f As Field In fields
                 If f.Name(0) = "_"c Then Continue For
@@ -186,7 +186,7 @@ Namespace MileageTechno.HikariKit.Fixed
             Dim cps As Integer() = CodePoints.ToArray(line)
             For i As Integer = 0 To cps.Length - 1
                 Dim b As Byte() = Cp932.EncodeChar(cps(i))
-                If b Is Nothing Then Throw Fail.Invalid(Num.Str(i))
+                If b Is Nothing Then Throw Fail.Invalid(Num.Str(i), "不正な値です", FixedErrorCodes.CharNotInCp932)
                 o.AddRange(b)
             Next
             Return o.ToArray()
@@ -206,17 +206,17 @@ Namespace MileageTechno.HikariKit.Fixed
             Try
                 b = LineBytes(value)
             Catch ex As HikariKitException
-                Throw Fail.Invalid(name)
+                Throw Fail.Invalid(name, errorCode:=ex.ErrorCode)
             End Try
             Dim nch As Integer = CodePoints.Length(value)
             Dim padding As Byte() = Nothing
             If kind = "X"c Then
                 For Each x As Byte In b
-                    If x >= &H80 AndAlso Not (x >= &HA1 AndAlso x <= &HDF) Then Throw Fail.Invalid(name)
+                    If x >= &H80 AndAlso Not (x >= &HA1 AndAlso x <= &HDF) Then Throw Fail.Invalid(name, "不正な値です", FixedErrorCodes.ValueKindMismatch)
                 Next
                 padding = New Byte() {&H20}
             ElseIf kind = "M"c Then
-                If b.Length <> 2 * nch Then Throw Fail.Invalid(name)
+                If b.Length <> 2 * nch Then Throw Fail.Invalid(name, "不正な値です", FixedErrorCodes.ValueKindMismatch)
                 padding = Cp932.EncodeChar(&H3000)
             ElseIf kind = "C"c Then
                 padding = New Byte() {&H20}
@@ -234,16 +234,16 @@ Namespace MileageTechno.HikariKit.Fixed
                     neg = True
                     t = t.Substring(1)
                 End If
-                If Not Digits(t) Then Throw Fail.Invalid(name)
+                If Not Digits(t) Then Throw Fail.Invalid(name, "不正な値です", FixedErrorCodes.ValueNotANumber)
                 t = t.TrimStart("0"c)
                 If t.Length = 0 Then t = "0"
                 If t = "0" Then neg = False
                 Dim dlen As Integer = If(neg, 1, 0) + t.Length
-                If dlen > ln Then Throw Fail.Range("桁があふれます")
+                If dlen > ln Then Throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow)
                 Dim zeros As String = New String("0"c, ln - dlen)
                 Return AsciiBytes(If(neg, "-" & zeros & t, zeros & t))
             End If
-            If b.Length > ln Then Throw Fail.Range("項目の長さを超えています")
+            If b.Length > ln Then Throw Fail.Range("項目の長さを超えています", FixedErrorCodes.ValueTooLong)
             Dim o(ln - ((ln - b.Length) Mod padding.Length) - 1) As Byte
             System.Array.Copy(b, o, b.Length)
             Dim k As Integer = b.Length
@@ -260,7 +260,7 @@ Namespace MileageTechno.HikariKit.Fixed
             Dim vals As New Dictionary(Of String, String)()
             Dim order As New List(Of String)()
             For Each row As String() In table
-                If vals.ContainsKey(row(0)) Then Throw Fail.Invalid(row(0))
+                If vals.ContainsKey(row(0)) Then Throw Fail.Invalid(row(0), "不正な値です", FixedErrorCodes.FieldNameMismatch)
                 vals(row(0)) = row(1)
                 order.Add(row(0))
             Next
@@ -269,7 +269,7 @@ Namespace MileageTechno.HikariKit.Fixed
                 If f.Name(0) <> "_"c Then names.Add(f.Name)
             Next
             For Each k As String In order
-                If Not names.Contains(k) Then Throw Fail.Invalid(k)
+                If Not names.Contains(k) Then Throw Fail.Invalid(k, "不正な値です", FixedErrorCodes.FieldNameMismatch)
             Next
             Dim buf(RecLen(fields) - 1) As Byte
             For i As Integer = 0 To buf.Length - 1
@@ -278,7 +278,7 @@ Namespace MileageTechno.HikariKit.Fixed
             For Each f As Field In fields
                 If f.Name(0) = "_"c Then Continue For
                 Dim v As String = Nothing
-                If Not vals.TryGetValue(f.Name, v) Then Throw Fail.Invalid(f.Name)
+                If Not vals.TryGetValue(f.Name, v) Then Throw Fail.Invalid(f.Name, "不正な値です", FixedErrorCodes.FieldNameMismatch)
                 Dim enc As Byte() = EncodeField(f.Name, v, f.Len, f.Kind)
                 System.Array.Copy(enc, 0, buf, f.Pos - 1, enc.Length)
             Next

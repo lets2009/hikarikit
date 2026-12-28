@@ -49,7 +49,7 @@ func parseSpec(s string, allowed ...string) (*spec, error) {
 	for _, part := range strings.Split(s, ";") {
 		i := strings.Index(part, "=")
 		if i < 0 {
-			return nil, invalid("spec は 名前=値 を ; でつなぐ")
+			return nil, invalid("spec は 名前=値 を ; でつなぐ", CodeSpecSyntax)
 		}
 		name, value := part[:i], part[i+1:]
 		ok := false
@@ -59,34 +59,34 @@ func parseSpec(s string, allowed ...string) (*spec, error) {
 			}
 		}
 		if _, dup := seen[name]; !ok || dup {
-			return nil, invalid("spec の名前が不正です: " + name)
+			return nil, invalid("spec の名前が不正です: "+name, CodeBadSpecName)
 		}
 		seen[name] = value
 	}
 	fv, ok := seen["fields"]
 	if !ok {
-		return nil, invalid("spec に fields がありません")
+		return nil, invalid("spec に fields がありません", CodeMissingFields)
 	}
 	sp := &spec{threshold: defaultThreshold, maxPairs: defaultMaxPairs}
 	for _, x := range strings.Split(fv, ",") {
 		m := reField.FindStringSubmatch(x)
 		if m == nil || !kinds[m[2]] {
-			return nil, invalid("fields は 列:種類:重み を , でつなぐ")
+			return nil, invalid("fields は 列:種類:重み を , でつなぐ", CodeBadFields)
 		}
 		c, _ := strconv.Atoi(m[1])
 		w, _ := strconv.Atoi(m[3])
 		if w > maxWeight {
-			return nil, invalid("fields は 列:種類:重み を , でつなぐ")
+			return nil, invalid("fields は 列:種類:重み を , でつなぐ", CodeBadFields)
 		}
 		sp.fields = append(sp.fields, field{c, m[2], w})
 	}
 	if len(sp.fields) > maxFields {
-		return nil, invalid("fields が多すぎます")
+		return nil, invalid("fields が多すぎます", CodeTooManyFields)
 	}
 	if v, ok := seen["threshold"]; ok {
 		t, _ := strconv.Atoi(v)
 		if !reThreshold.MatchString(v) || t > 100 {
-			return nil, invalid("threshold は 1〜100")
+			return nil, invalid("threshold は 1〜100", CodeBadThreshold)
 		}
 		sp.threshold = t
 	}
@@ -94,23 +94,23 @@ func parseSpec(s string, allowed ...string) (*spec, error) {
 		for _, x := range strings.Split(v, ",") {
 			m := reBlock.FindStringSubmatch(x)
 			if m == nil || !kinds[m[2]] {
-				return nil, invalid("block は 列:種類:長さ を , でつなぐ")
+				return nil, invalid("block は 列:種類:長さ を , でつなぐ", CodeBadBlock)
 			}
 			c, _ := strconv.Atoi(m[1])
 			l, _ := strconv.Atoi(m[3])
 			if l > maxBlockLen {
-				return nil, invalid("block は 列:種類:長さ を , でつなぐ")
+				return nil, invalid("block は 列:種類:長さ を , でつなぐ", CodeBadBlock)
 			}
 			sp.block = append(sp.block, field{c, m[2], l})
 		}
 		if len(sp.block) > maxBlocks {
-			return nil, invalid("block が多すぎます")
+			return nil, invalid("block が多すぎます", CodeTooManyBlocks)
 		}
 	}
 	if v, ok := seen["max_pairs"]; ok {
 		m, _ := strconv.Atoi(v)
 		if !reMaxPairs.MatchString(v) || m > maxPairsLimit {
-			return nil, invalid("max_pairs は 1〜10000000")
+			return nil, invalid("max_pairs は 1〜10000000", CodeBadMaxPairs)
 		}
 		sp.maxPairs = m
 	}
@@ -323,7 +323,7 @@ func candidates(rows [][]string, sp *spec) ([]pairIdx, error) {
 	n := len(rows)
 	if len(sp.block) == 0 {
 		if n*(n-1)/2 > sp.maxPairs {
-			return nil, invalid("比べる組の数が max_pairs を超えています")
+			return nil, invalid("比べる組の数が max_pairs を超えています", CodeTooManyPairs)
 		}
 		out := make([]pairIdx, 0, n*(n-1)/2)
 		for i := 0; i < n; i++ {
@@ -347,7 +347,7 @@ func candidates(rows [][]string, sp *spec) ([]pairIdx, error) {
 				for y := x + 1; y < len(idx); y++ {
 					seen[pairIdx{idx[x], idx[y]}] = struct{}{}
 					if len(seen) > sp.maxPairs {
-						return nil, invalid("比べる組の数が max_pairs を超えています")
+						return nil, invalid("比べる組の数が max_pairs を超えています", CodeTooManyPairs)
 					}
 				}
 			}
@@ -385,7 +385,7 @@ func prepare(rows [][]string, s string) (*spec, [][]string, []edge, error) {
 		}
 		for _, f := range append(append([]field{}, sp.fields...), sp.block...) {
 			if f.col > w {
-				return nil, nil, nil, invalid("列の番号が表の幅を超えています")
+				return nil, nil, nil, invalid("列の番号が表の幅を超えています", CodeColumnBeyondWidth)
 			}
 		}
 	}

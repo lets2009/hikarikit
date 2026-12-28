@@ -198,7 +198,7 @@ namespace MileageTechno.HikariKit.ReconcileTotals
                 string c = MigrateCore.Cell(r.Row, col);
                 if (MigrateCore.Strip(c).Length == 0)
                 {
-                    if (blankMode == 1) throw Fail.Invalid(S(r.Index));
+                    if (blankMode == 1) throw Fail.Invalid(S(r.Index), "不正な値です", ReconcileTotalsErrorCodes.BlankNumber);
                     continue;
                 }
                 try
@@ -228,7 +228,7 @@ namespace MileageTechno.HikariKit.ReconcileTotals
             if (o.Has("cols"))
             {
                 string[] parts = o.Get("cols").Split(',');
-                if (parts.Length > MigrateCore.MaxCols) throw Fail.Invalid("cols");
+                if (parts.Length > MigrateCore.MaxCols) throw Fail.Invalid("cols", "cols", ReconcileTotalsErrorCodes.BadControlSpec);
                 foreach (string p in parts)
                 {
                     int colon = p.IndexOf(':');
@@ -236,12 +236,12 @@ namespace MileageTechno.HikariKit.ReconcileTotals
                     string k = colon >= 0 ? p.Substring(colon + 1) : "";
                     if (!MigrateCore.IsDig(c) || c.Length > 4 || c[0] == '0' || int.Parse(c, CultureInfo.InvariantCulture) > MigrateCore.MaxCols
                         || Array.IndexOf(CtKinds, k) < 0)
-                        throw Fail.Invalid("cols");
+                        throw Fail.Invalid("cols", "cols", ReconcileTotalsErrorCodes.BadControlSpec);
                     items.Add(new CtItem { Col = int.Parse(c, CultureInfo.InvariantCulture), Kind = k });
                 }
             }
             tk = o.Get("table");
-            if (tk != null && tk != "hash" && tk != "ordhash") throw Fail.Invalid("table");
+            if (tk != null && tk != "hash" && tk != "ordhash") throw Fail.Invalid("table", "table", ReconcileTotalsErrorCodes.BadControlSpec);
             return items;
         }
 
@@ -302,7 +302,7 @@ namespace MileageTechno.HikariKit.ReconcileTotals
             Spec o = MigrateCore.ParseOpts(options, new[] { "trim", "num" });
             bool t = MigrateCore.OptInt(o, "trim", 0, 1, 0) != 0;
             List<int> num = MigrateCore.OptCols(o, "num", MigrateCore.MaxCols) ?? new List<int>();
-            if (cells.Count > MigrateCore.MaxCols) throw Fail.Range();
+            if (cells.Count > MigrateCore.MaxCols) throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.RowTooWide);
             var row = new string[cells.Count];
             cells.CopyTo(row, 0);
             return Hex(RowDigest(RowCells(row, null, row.Length, t, num, 1)), 16);
@@ -373,7 +373,7 @@ namespace MileageTechno.HikariKit.ReconcileTotals
                     if (v.S > sc) sc = v.S;
                 }
             }
-            if (sc > MigrateCore.MaxScaleSum) throw Fail.Range();
+            if (sc > MigrateCore.MaxScaleSum) throw Fail.Range("範囲の外です", MigrateErrorCodes.ScaleTooLarge);
             var output = new List<string[]>();
             foreach (string k in MigrateCore.SortedCp(groups.Keys))
             {
@@ -439,7 +439,7 @@ namespace MileageTechno.HikariKit.ReconcileTotals
             var all = new List<string[]>(a);
             all.AddRange(b);
             foreach (string[] r in all) if (r.Length != 3) throw Fail.Shape();
-            foreach (string[] r in all) if (!MigrateCore.IsDig(r[0])) throw Fail.Invalid();
+            foreach (string[] r in all) if (!MigrateCore.IsDig(r[0])) throw Fail.Invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BadTotalColumn);
             var da = new Dictionary<string, string>(StringComparer.Ordinal);
             var db = new Dictionary<string, string>(StringComparer.Ordinal);
             var keys = new Dictionary<string, TotKey>(StringComparer.Ordinal);
@@ -554,8 +554,8 @@ namespace MileageTechno.HikariKit.ReconcileTotals
         /// <summary>行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）。先頭の行|最後の行|ハッシュ</summary>
         public static List<string[]> BlockHashes(IList<string[]> table, int size, string options)
         {
-            if (size < 1) throw Fail.Invalid();
-            if (size > MigrateCore.MaxLen * 10) throw Fail.Range();
+            if (size < 1) throw Fail.Invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BadBlockSize);
+            if (size > MigrateCore.MaxLen * 10) throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.BlockSizeTooLarge);
             RowOpts o = ReadRowOpts(options, RowAllowed);
             List<NumberedRow> rows = MigrateCore.DataRows(table, o.Header);
             int w = MigrateCore.Width(table);

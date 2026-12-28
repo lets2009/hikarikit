@@ -2,6 +2,7 @@ package HikariKit::Number;
 # JP Hikari Kit 番号モジュール（Java 版 number パッケージ: CheckDigits・PhoneNumbers・PublicCodes の Perl 版）。
 use strict;
 use warnings;
+use HikariKit::Number::ErrorCodes;
 use utf8;
 
 use HikariKit::Error;
@@ -23,7 +24,7 @@ C<*_check_digit> は検査用数字を除いた部分から検査用数字（0�
 
 =cut
 
-sub _invalid { HikariKit::Error->throw(kind => 'INVALID', message => $_[0]) }
+sub _invalid { HikariKit::Error->throw(kind => 'INVALID', message => $_[0], error_code => $_[1]) }
 sub _s { defined $_[0] ? $_[0] : 'undef' }
 
 # 半角数字だけで、len 桁（len < 0 なら 1 桁以上）
@@ -36,7 +37,7 @@ sub _is_digits {
 
 sub _require_digits {
     my ($s, $len, $what) = @_;
-    _invalid($what . 'は半角数字' . ($len >= 0 ? "$len 桁" : '') . 'で指定してください: ' . _s($s))
+    _invalid($what . 'は半角数字' . ($len >= 0 ? "$len 桁" : '') . 'で指定してください: ' . _s($s), HikariKit::Number::ErrorCodes::BAD_DIGITS)
         unless _is_digits($s, $len);
 }
 
@@ -126,7 +127,7 @@ sub gtin_check_digit {
     my ($body) = @_;
     _require_digits($body, -1, 'GTIN');
     my $len = length $body;
-    _invalid("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: $len")
+    _invalid("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: $len", HikariKit::Number::ErrorCodes::BAD_GTIN_LENGTH)
         unless $len == 7 || $len == 11 || $len == 12 || $len == 13;
     my $sum = 0;
     for my $n (1 .. $len) {
@@ -261,7 +262,7 @@ sub _phone_digits {
 sub format_phone {
     my ($s) = @_;
     my $d = _phone_digits($s);
-    _invalid('整形できない番号です: ' . _s($s)) if !defined $d || index($d, '0') != 0;
+    _invalid('整形できない番号です: ' . _s($s), HikariKit::Number::ErrorCodes::CANNOT_FORMAT_PHONE) if !defined $d || index($d, '0') != 0;
     my $n = length $d;
     if ($n == 11 && index($d, '0800') == 0) {
         return substr($d, 0, 4) . '-' . substr($d, 4, 3) . '-' . substr($d, 7);
@@ -286,7 +287,7 @@ sub format_phone {
             }
         }
     }
-    _invalid('整形できない番号です: ' . _s($s));
+    _invalid('整形できない番号です: ' . _s($s), HikariKit::Number::ErrorCodes::CANNOT_FORMAT_PHONE);
 }
 
 sub is_valid_phone {
@@ -303,13 +304,13 @@ sub is_valid_phone {
 
 sub format_postal_code {
     my ($s) = @_;
-    _invalid('整形できない番号です: undef') unless defined $s;
+    _invalid('整形できない番号です: undef', HikariKit::Number::ErrorCodes::CANNOT_FORMAT_POSTAL) unless defined $s;
     my $t = $s;
     $t =~ s/\A[ \x{3000}]+//;
     $t =~ s/[ \x{3000}]+\z//;
     $t = substr($t, 1) if index($t, "\x{3012}") == 0;
     $t = normalize($t);
-    _invalid("整形できない番号です: $s") unless $t =~ /\A[0-9]{7}\z/;
+    _invalid("整形できない番号です: $s", HikariKit::Number::ErrorCodes::CANNOT_FORMAT_POSTAL) unless $t =~ /\A[0-9]{7}\z/;
     return substr($t, 0, 3) . '-' . substr($t, 3);
 }
 
@@ -348,7 +349,7 @@ sub prefecture_name {
 
 sub local_government_code_check_digit {
     my ($body) = @_;
-    _invalid('地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' . _s($body)) unless _is_digits($body, 5);
+    _invalid('地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' . _s($body), HikariKit::Number::ErrorCodes::BAD_PUBLIC_CODE_BODY) unless _is_digits($body, 5);
     my @w = (6, 5, 4, 3, 2);
     my $sum = 0;
     $sum += substr($body, $_, 1) * $w[$_] for 0 .. 4;
@@ -399,7 +400,7 @@ sub _school_cd {
 
 sub school_code_check_digit {
     my ($body) = @_;
-    _invalid('学校コードの先頭 12 桁が不正です: ' . _s($body))
+    _invalid('学校コードの先頭 12 桁が不正です: ' . _s($body), HikariKit::Number::ErrorCodes::BAD_PUBLIC_CODE_BODY)
         unless defined $body && $body =~ /\A[A-H][0-9]{11}\z/;
     return _school_cd($body, 1);
 }
@@ -425,7 +426,7 @@ sub is_valid_school_code {
 
 sub insurer_number_check_digit {
     my ($body) = @_;
-    _invalid('保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' . _s($body))
+    _invalid('保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' . _s($body), HikariKit::Number::ErrorCodes::BAD_PUBLIC_CODE_BODY)
         unless _is_digits($body, 7) || _is_digits($body, 5);
     my $sum = 0;
     my $len = length $body;

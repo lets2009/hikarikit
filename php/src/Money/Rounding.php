@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Money;
 
+use MileageTechno\HikariKit\ComErrorCodes;
+
 /**
  * 端数処理の方法。数値（code）は Java 版・C 版・COBOL 版などと同じ。
  * PHP 7.4 には enum が無いので、整数の定数で表す。
@@ -27,7 +29,7 @@ final class Rounding
     public static function ofCode(int $code): int
     {
         if ($code < self::DOWN || $code > self::HALF_EVEN) {
-            throw new HikariKitMoneyException('端数処理の番号が不正です: ' . $code);
+            throw new HikariKitMoneyException('端数処理の番号が不正です: ' . $code, ComErrorCodes::BAD_ENUM);
         }
         return $code;
     }

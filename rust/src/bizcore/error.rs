@@ -33,6 +33,7 @@ pub struct Error {
     kind: Kind,
     message: String,
     location: Option<String>,
+    code: Option<&'static str>,
 }
 
 /// 結果の型
@@ -52,6 +53,38 @@ impl Error {
     /// 場所（無ければ None）
     pub fn location(&self) -> Option<&str> {
         self.location.as_deref()
+    }
+
+    /// エラー番号（`HK-…`。番号の無い作り方では None）。文面の先頭にも `[番号] ` が付く。
+    /// （`code()` は実行役の書き方の `!RANGE@場所` を返す別のもの）
+    pub fn error_code(&self) -> Option<&'static str> {
+        self.code
+    }
+
+    /// 別のエラー `from` の番号を引き継ぐ（種類・場所・文面は自分のまま。包み直すときに使う）
+    pub fn inherit(mut self, from: &Error) -> Error {
+        if let (None, Some(c)) = (self.code, from.code) {
+            self.message = format!("[{}] {}", c, self.message);
+            self.code = Some(c);
+        }
+        self
+    }
+
+    /// 別の型のエラーの番号（あれば）を引き継ぐ
+    pub fn inherit_code(self, code: Option<&'static str>) -> Error {
+        match code {
+            Some(c) => self.with_code(c),
+            None => self,
+        }
+    }
+
+    /// エラー番号を付ける（文面の先頭に `[番号] ` を足す）
+    pub fn with_code(mut self, code: &'static str) -> Error {
+        if self.code.is_none() {
+            self.message = format!("[{}] {}", code, self.message);
+        }
+        self.code = Some(code);
+        self
     }
 
     /// 実行役の書き方（`!RANGE`・`!INVALID@spec` など）
@@ -86,11 +119,14 @@ impl<E: std::error::Error> From<E> for Error {
 impl Error {
     /// 種類・説明文・場所から作る（日付の部品のエラーを種類を変えずに通すときなどに使う。
     /// bizcore は日付のモジュールに依存しないので、`DateError` からの変換は使う側のモジュールが書く）
+    ///
+    /// 文面の先頭が `[HK-…-0000] ` なら、その番号を持つエラーにする（番号つきのエラーの文面を通すとき、番号を引き継ぐ）。
     pub fn new(kind: Kind, message: &str, location: Option<&str>) -> Error {
         Error {
             kind,
             message: message.to_string(),
             location: location.map(String::from),
+            code: leading_code(message),
         }
     }
 
@@ -112,6 +148,7 @@ pub fn range_msg(msg: &str) -> Error {
         kind: Kind::Range,
         message: msg.to_string(),
         location: None,
+        code: leading_code(msg),
     }
 }
 
@@ -126,6 +163,7 @@ pub fn invalid(msg: &str) -> Error {
         kind: Kind::Invalid,
         message: msg.to_string(),
         location: None,
+        code: leading_code(msg),
     }
 }
 
@@ -139,6 +177,7 @@ pub fn invalid_at(location: Option<&str>, msg: &str) -> Error {
     }
     Error {
         kind: Kind::Invalid,
+        code: leading_code(&message),
         message,
         location: location.map(String::from),
     }
@@ -155,6 +194,7 @@ pub fn parse_err(msg: &str) -> Error {
         kind: Kind::Parse,
         message: msg.to_string(),
         location: None,
+        code: leading_code(msg),
     }
 }
 
@@ -164,5 +204,31 @@ pub fn shape_err(msg: &str) -> Error {
         kind: Kind::Protocol,
         message: msg.to_string(),
         location: None,
+        code: leading_code(msg),
     }
+}
+
+/// 文面の先頭の `[HK-記号-0000] ` から番号を読む。番号は高々数百種類なので、読んだものは `'static` の表に 1 度だけ入れて使い回す
+fn leading_code(message: &str) -> Option<&'static str> {
+    use std::sync::Mutex;
+    static SEEN: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    let rest = message.strip_prefix("[HK-")?;
+    let end = rest.find("] ")?;
+    let body = &rest[..end];
+    let (mark, num) = body.rsplit_once('-')?;
+    let ok = !mark.is_empty()
+        && mark.bytes().all(|b| b.is_ascii_uppercase())
+        && num.len() == 4
+        && num.bytes().all(|b| b.is_ascii_digit());
+    if !ok {
+        return None;
+    }
+    let code = &message[1..end + 4];
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(c) = seen.iter().find(|c| **c == code) {
+        return Some(c);
+    }
+    let leaked: &'static str = Box::leak(code.to_string().into_boxed_str());
+    seen.push(leaked);
+    Some(leaked)
 }

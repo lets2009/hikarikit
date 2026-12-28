@@ -1,6 +1,9 @@
 """ranking.rank・ranking.abc。"""
 
 from hikarikit.bizcore import invalid, parse_spec, spec_int
+
+from .. import com_error_codes as com
+from . import error_codes as ec
 from ..bizcore.scaled import (DIG_FRAC, N_MAX, fmt_dec, fmt_ans, p_digits, p_mode, parse_dec, parse_dlist,
                                     pow10, realign, rescale, s_dec, scaled_div, sqrt_ratio_round, need_rows)
 
@@ -10,7 +13,7 @@ def _col_dec(rows, c):
     ps = []
     for r in rows:
         if len(r) <= c:
-            raise invalid(message="行の列が足りません")
+            raise invalid(message="行の列が足りません", code=ec.ROW_TOO_SHORT)
         ps.append(parse_dec(r[c]))
     if not ps:
         return [], 0
@@ -20,13 +23,13 @@ def _col_dec(rows, c):
 
 def _need01(v):
     if v < 0 or v > 1:
-        raise invalid(message="0 か 1 です")
+        raise invalid(message="0 か 1 です", code=com.BAD_ENUM)
     return v
 
 
 def _need_ties(v):
     if v < 0 or v > 3:
-        raise invalid(message="同順位の付け方は 0〜3 です")
+        raise invalid(message="同順位の付け方は 0〜3 です", code=com.BAD_ENUM)
     return v
 
 
@@ -96,10 +99,10 @@ class Rank(object):
     def top_n(table, n, order, with_ties):
         rows = need_rows(table)
         if n < 0:
-            raise invalid(message="件数が負です")
+            raise invalid(message="件数が負です", code=ec.TOP_N_NEGATIVE)
         if n > N_MAX:
             from hikarikit.bizcore import range_error
-            raise range_error("件数が多すぎます")
+            raise range_error("件数が多すぎます", ec.TOP_N_TOO_LARGE)
         o = _need01(order)
         xs, _ = _col_dec(rows, 1)
         rk, idx = _ranks(xs, o, 0)
@@ -149,14 +152,14 @@ def _pct2(sp, name):
     """spec の百分率（小数点以下 2 桁まで）→ 1/100 % 単位の整数。誤りは !INVALID@名前。"""
     mm, sc = s_dec(sp, name)
     if sc > 2:
-        raise invalid(name, "小数点以下は 2 桁までです")
+        raise invalid(name, "小数点以下は 2 桁までです", code=ec.PERCENT_TOO_MANY_DECIMALS)
     return mm * 10 ** (2 - sc)
 
 
 def _pct2_arg(s):
     mm, sc = parse_dec(s)
     if sc > 2:
-        raise invalid(message="小数点以下は 2 桁までです")
+        raise invalid(message="小数点以下は 2 桁までです", code=ec.PERCENT_TOO_MANY_DECIMALS)
     return mm * 10 ** (2 - sc)
 
 
@@ -173,18 +176,18 @@ class Abc(object):
         a100 = _pct2(sp, "a")         # 境目は会社・業界ごとに違うので既定値を持たない
         b100 = _pct2(sp, "b")
         if not (0 < a100 < b100 <= 10000):
-            raise invalid("b", "境目は 0 < a < b <= 100 です")
+            raise invalid("b", "境目は 0 < a < b <= 100 です", code=ec.BAD_ABC_BOUNDARY)
         edge = spec_int(sp, "edge", 0, 1, default=0)
         d = spec_int(sp, "digits", 0, DIG_FRAC, default=2)
         m = spec_int(sp, "mode", 0, 3, default=1)
         xs, S = _col_dec(rows, 1)
         if any(x < 0 for x in xs):
-            raise invalid(message="金額が負です")
+            raise invalid(message="金額が負です", code=ec.NEGATIVE_AMOUNT)
         if not rows:
             return []
         total = sum(xs)
         if total == 0:
-            raise invalid(message="合計が 0 です")
+            raise invalid(message="合計が 0 です", code=ec.TOTAL_ZERO)
         idx = sorted(range(len(xs)), key=lambda i: (-xs[i], i))
         out = []
         cum = 0
@@ -209,7 +212,7 @@ class Abc(object):
         xs, S = _col_dec(rows, 2)
         for r in rows:
             if len(r) < 6 or r[5] not in ("A", "B", "C"):
-                raise invalid(message="classify の結果の形ではありません")
+                raise invalid(message="classify の結果の形ではありません", code=ec.BAD_CLASSIFY_RESULT)
         cnt = {"A": 0, "B": 0, "C": 0}
         amt = {"A": 0, "B": 0, "C": 0}
         total = 0
@@ -226,9 +229,9 @@ class Abc(object):
         xs, _ = parse_dlist(values)
         p = _pct2_arg(pct)
         if not (0 < p <= 10000):
-            raise invalid(message="累積構成比は 0 より大きく 100 以下です")
+            raise invalid(message="累積構成比は 0 より大きく 100 以下です", code=ec.BAD_PARETO_PERCENT)
         if any(x < 0 for x in xs):
-            raise invalid(message="金額が負です")
+            raise invalid(message="金額が負です", code=ec.NEGATIVE_AMOUNT)
         total = sum(xs)
         if total == 0:
             return None

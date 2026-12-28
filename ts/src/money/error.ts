@@ -9,10 +9,13 @@ export type MoneyErrorKind =
 export class HikariKitMoneyError extends Error {
   /** 原因の種類 */
   readonly kind: MoneyErrorKind;
+  /** エラー番号（`HK-LAW-0012` など。一覧は docs/error-codes.md）。無ければ null。文面の先頭にも付く */
+  readonly errorCode: string | null;
 
-  constructor(kind: MoneyErrorKind, message: string) {
-    super(message);
+  constructor(kind: MoneyErrorKind, message: string, errorCode: string | null = null) {
+    super(errorCode !== null ? `[${errorCode}] ${message}` : message);
     this.name = 'HikariKitMoneyError';
     this.kind = kind;
+    this.errorCode = errorCode;
   }
 }

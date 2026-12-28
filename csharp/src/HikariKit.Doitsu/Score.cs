@@ -20,9 +20,9 @@ namespace MileageTechno.HikariKit.Doitsu
         internal const int DefaultThreshold = 80;
         internal const int DefaultMaxPairs = 1000000;
 
-        internal static HikariKitDoitsuException Bad(string msg)
+        internal static HikariKitDoitsuException Bad(string msg, string errorCode = null)
         {
-            return new HikariKitDoitsuException(msg);
+            return new HikariKitDoitsuException(msg, errorCode);
         }
 
         /// <summary>fields・block の 1 項目</summary>
@@ -67,30 +67,30 @@ namespace MileageTechno.HikariKit.Doitsu
 
         internal static Spec ParseSpec(string spec, params string[] allowed)
         {
-            if (spec == null) throw Bad("spec が null です");
+            if (spec == null) throw Bad("spec が null です", DoitsuErrorCodes.SpecSyntax);
             var seen = new Dictionary<string, string>();
             foreach (string part in spec.Split(';'))
             {
                 int i = part.IndexOf('=');
-                if (i < 0) throw Bad("spec は 名前=値 を ; でつなぐ");
+                if (i < 0) throw Bad("spec は 名前=値 を ; でつなぐ", DoitsuErrorCodes.SpecSyntax);
                 string name = part.Substring(0, i);
-                if (Array.IndexOf(allowed, name) < 0 || seen.ContainsKey(name)) throw Bad("spec の名前が不正です: " + name);
+                if (Array.IndexOf(allowed, name) < 0 || seen.ContainsKey(name)) throw Bad("spec の名前が不正です: " + name, DoitsuErrorCodes.BadSpecName);
                 seen[name] = part.Substring(i + 1);
             }
-            if (!seen.ContainsKey("fields")) throw Bad("spec に fields がありません");
+            if (!seen.ContainsKey("fields")) throw Bad("spec に fields がありません", DoitsuErrorCodes.MissingFields);
             var s = new Spec();
             foreach (string x in seen["fields"].Split(','))
             {
                 Fld f = ParseFld(x, 4, MaxWeight);
-                if (f == null) throw Bad("fields は 列:種類:重み を , でつなぐ");
+                if (f == null) throw Bad("fields は 列:種類:重み を , でつなぐ", DoitsuErrorCodes.BadFields);
                 s.Fields.Add(f);
             }
-            if (s.Fields.Count > MaxFields) throw Bad("fields が多すぎます");
+            if (s.Fields.Count > MaxFields) throw Bad("fields が多すぎます", DoitsuErrorCodes.TooManyFields);
             string v;
             if (seen.TryGetValue("threshold", out v))
             {
                 int t = ParseUint(v, 3);
-                if (t < 1 || t > 100) throw Bad("threshold は 1〜100");
+                if (t < 1 || t > 100) throw Bad("threshold は 1〜100", DoitsuErrorCodes.BadThreshold);
                 s.Threshold = t;
             }
             if (seen.TryGetValue("block", out v))
@@ -98,15 +98,15 @@ namespace MileageTechno.HikariKit.Doitsu
                 foreach (string x in v.Split(','))
                 {
                     Fld f = ParseFld(x, 2, MaxBlockLen);
-                    if (f == null) throw Bad("block は 列:種類:長さ を , でつなぐ");
+                    if (f == null) throw Bad("block は 列:種類:長さ を , でつなぐ", DoitsuErrorCodes.BadBlock);
                     s.Block.Add(f);
                 }
-                if (s.Block.Count > MaxBlocks) throw Bad("block が多すぎます");
+                if (s.Block.Count > MaxBlocks) throw Bad("block が多すぎます", DoitsuErrorCodes.TooManyBlocks);
             }
             if (seen.TryGetValue("max_pairs", out v))
             {
                 int m = ParseUint(v, 8);
-                if (m < 1 || m > MaxPairsLimit) throw Bad("max_pairs は 1〜10000000");
+                if (m < 1 || m > MaxPairsLimit) throw Bad("max_pairs は 1〜10000000", DoitsuErrorCodes.BadMaxPairs);
                 s.MaxPairs = m;
             }
             return s;

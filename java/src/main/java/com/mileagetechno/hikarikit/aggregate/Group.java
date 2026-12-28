@@ -36,7 +36,7 @@ public final class Group {
         int d = (int) Spec.specInt(sp, "digits", 0L, (long) DIG_FRAC, 2L);
         int m = (int) Spec.specInt(sp, "mode", 0L, 3L, 1L);
         if (!order.equals("first") && !order.equals("asc")) {
-            throw HikariKitError.invalid("order", "order は first か asc です");
+            throw HikariKitError.invalid("order", "order は first か asc です", AggregateErrorCodes.BAD_ORDER);
         }
         DList l = colDec(rows, 1);
         List<List<String>> out = new ArrayList<List<String>>();

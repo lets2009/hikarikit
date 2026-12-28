@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../error_coded'
+
 module HikariKit
   module Dates
     # 日付モジュールの例外。{#kind} で原因の種類が分かる（Java の HikariKitDateException.Kind に対応）。
@@ -12,8 +14,10 @@ module HikariKit
       # 原因の種類（:range / :invalid / :parse）
       attr_reader :kind
 
-      def initialize(kind, message)
-        super(message)
+      include ErrorCoded
+
+      def initialize(kind, message, error_code: nil)
+        super(message, error_code: error_code)
         @kind = kind
       end
     end

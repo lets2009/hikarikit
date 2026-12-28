@@ -146,37 +146,37 @@ public enum MigrateConvert {
     private static func kindDef(_ kind: String) -> KindDef? { kindTable[kind] }
 
     private static func normParams(_ kind: String, _ params: [String]) throws -> [Pv] {
-        guard let kd = kindDef(kind) else { throw BizError.invalid("不正な値です") }
-        if params.count > kd.spec.count { throw BizError.invalid("不正な値です") }
+        guard let kd = kindDef(kind) else { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
+        if params.count > kd.spec.count { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
         var out: [Pv] = []
         for (i, sp) in kd.spec.enumerated() {
             if i < params.count {
                 let p = params[i]
                 switch sp.typ {
                 case "int":
-                    if !M.isDig(p) || p.utf8.count > 9 { throw BizError.invalid("不正な値です") }
+                    if !M.isDig(p) || p.utf8.count > 9 { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
                     let n = M.atoi(p)
-                    if n < sp.lo || n > sp.hi { throw BizError.invalid("不正な値です") }
+                    if n < sp.lo || n > sp.hi { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
                     out.append(Pv(i: n, s: ""))
                 case "enum":
-                    if !sp.cands.contains(where: { same($0, p) }) { throw BizError.invalid("不正な値です") }
+                    if !sp.cands.contains(where: { same($0, p) }) { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
                     out.append(Pv(i: 0, s: p))
                 default:
-                    if p.isEmpty && !sp.allowEmpty { throw BizError.invalid("不正な値です") }
+                    if p.isEmpty && !sp.allowEmpty { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
                     out.append(Pv(i: 0, s: p))
                 }
             } else {
-                if !sp.hasDef { throw BizError.invalid("不正な値です") }
+                if !sp.hasDef { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
                 out.append(sp.typ == "int" ? Pv(i: sp.defI, s: "") : Pv(i: 0, s: sp.defS))
             }
         }
-        if same(kind, "decimal") && out[1].i > out[0].i { throw BizError.invalid("不正な値です") }
+        if same(kind, "decimal") && out[1].i > out[0].i { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
         return out
     }
 
     private static func convertValue(_ text: String, _ kind: String, _ params: [String]) throws -> String {
         let p = try normParams(kind, params)
-        guard let kd = kindDef(kind), let f = kd.f else { throw BizError.invalid("不正な値です") }
+        guard let kd = kindDef(kind), let f = kd.f else { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.concatNeedsTable) }
         if kd.blank && M.isBlank(text) { return "" }
         return try f(text, p)
     }
@@ -189,30 +189,30 @@ public enum MigrateConvert {
     }
 
     private static func prepDefs(_ defs: [[String]], _ ncols: Int) throws -> [Rule] {
-        if defs.count > M.maxCols { throw BizError.range() }
-        if defs.isEmpty { throw BizError.invalid(at: "defs:0", "") }
+        if defs.count > M.maxCols { throw BizError.range(errorCode: MigrateErrorCodes.tooManyRules) }
+        if defs.isEmpty { throw BizError.invalid(at: "defs:0", "", errorCode: MigrateErrorCodes.emptyDefs) }
         var rules: [Rule] = []
         for (idx, r) in defs.enumerated() {
-            let bad = BizError.invalid(at: "defs:\(idx + 1)", "")
-            if r.count < 3 { throw bad }
+            func bad(_ c: String? = MigrateErrorCodes.badDefRow) -> BizError { BizError.invalid(at: "defs:\(idx + 1)", "", errorCode: c) }
+            if r.count < 3 { throw bad() }
             let name = r[0], src = r[1], kind = r[2]
-            if kindDef(kind) == nil { throw bad }
+            if kindDef(kind) == nil { throw bad() }
             var srcs: [Int] = []
             if same(src, "0") {
-                if !same(kind, "const") { throw bad }
+                if !same(kind, "const") { throw bad() }
             } else {
                 let parts = cps(src).splitBy(cps("+"))
-                if parts.count > 1 && !same(kind, "concat") { throw bad }
+                if parts.count > 1 && !same(kind, "concat") { throw bad() }
                 for p in parts {
-                    if !p.isAsciiDigits || p.count > 4 || p[0] == "0" || p.atoi > M.maxCols { throw bad }
-                    if ncols > 0 && p.atoi > ncols { throw bad }
+                    if !p.isAsciiDigits || p.count > 4 || p[0] == "0" || p.atoi > M.maxCols { throw bad(MigrateErrorCodes.badDefSource) }
+                    if ncols > 0 && p.atoi > ncols { throw bad(MigrateErrorCodes.badDefSource) }
                     srcs.append(p.atoi)
                 }
-                if parts.count > M.maxLen { throw bad }
+                if parts.count > M.maxLen { throw bad(MigrateErrorCodes.badDefSource) }
             }
-            if same(kind, "const") && !same(src, "0") && srcs.count != 1 { throw bad }
+            if same(kind, "const") && !same(src, "0") && srcs.count != 1 { throw bad() }
             let params: [Pv]
-            do { params = try normParams(kind, Array(r[3...])) } catch { throw bad }
+            do { params = try normParams(kind, Array(r[3...])) } catch { throw bad(M.errorCodeOf(error)) }
             rules.append(Rule(name: name, srcs: srcs, kind: kind, params: params))
         }
         return rules
@@ -229,9 +229,9 @@ public enum MigrateConvert {
             return str(out)
         }
         let t = r.srcs.isEmpty ? "" : M.cell(row, r.srcs[0])
-        guard let kd = kindDef(r.kind) else { throw BizError.invalid("不正な値です") }
+        guard let kd = kindDef(r.kind) else { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badParam) }
         if kd.blank && M.isBlank(t) { return "" }
-        guard let f = kd.f else { throw BizError.invalid("不正な値です") }
+        guard let f = kd.f else { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.concatNeedsTable) }
         return try f(t, r.params)
     }
 
@@ -281,10 +281,10 @@ public enum MigrateConvert {
     }
 
     private static func prepLimits(_ limits: [[String]]) throws -> [Limit] {
-        if limits.count > M.maxCols { throw BizError.range() }
+        if limits.count > M.maxCols { throw BizError.range(errorCode: MigrateErrorCodes.tooManyRules) }
         var out: [Limit] = []
         for (idx, r) in limits.enumerated() {
-            let bad = BizError.invalid(at: "limits:\(idx + 1)", "")
+            let bad = BizError.invalid(at: "limits:\(idx + 1)", "", errorCode: MigrateErrorCodes.badLimitRow)
             if r.count < 3 || !M.isDig(r[0]) || r[0].utf8.count > 4 || r[0].utf8.first == 0x30 || M.atoi(r[0]) > M.maxCols { throw bad }
             let k = r[1]
             guard let n = limitArity(k) else { throw bad }
@@ -316,7 +316,7 @@ public enum MigrateConvert {
     }
 
     public static func checkDefs(_ defs: [[String]], _ ncols: Int) throws -> Int {
-        if ncols < 0 { throw BizError.invalid("不正な値です") }
+        if ncols < 0 { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badArgument) }
         return try prepDefs(defs, ncols).count
     }
 
@@ -330,7 +330,7 @@ public enum MigrateConvert {
         let (header, onError) = try convOpts(options)
         _ = try M.needCol(col)
         _ = try normParams(kind, params)
-        if kindDef(kind)?.f == nil { throw BizError.invalid("不正な値です") }
+        if kindDef(kind)?.f == nil { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.concatNeedsTable) }
         try M.checkTable(table)
         var out: [[String]] = []
         for (idx, src) in table.enumerated() {

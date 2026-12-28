@@ -1,5 +1,6 @@
 //! 照合の合計・ハッシュ（`reconcile_totals.total.*`）。
 
+use crate::reconcile_totals::error_codes as ec;
 use super::sha256::{hex, sha256};
 use crate::bizcore::{invalid, invalid_w, range, shape_err, Big, Res};
 use crate::migrate::{
@@ -132,7 +133,7 @@ fn read_col_nums(rows: &[Row], col: i64, blank_mode: i64) -> Res<Vec<Dec>> {
         let c = cell(r.row, col);
         if strip(c).is_empty() {
             if blank_mode == 1 {
-                return Err(invalid_w(&r.n.to_string(), ""));
+                return Err(invalid_w(&r.n.to_string(), "").with_code(ec::BLANK_NUMBER));
             }
             continue;
         }
@@ -155,7 +156,7 @@ fn parse_ct_spec(text: &str) -> Res<CtSpec> {
     if let Some(v) = o.get("cols") {
         let parts: Vec<&str> = v.split(',').collect();
         if parts.len() as i64 > MAX_COLS {
-            return Err(invalid_w("cols", ""));
+            return Err(invalid_w("cols", "").with_code(ec::BAD_CONTROL_SPEC));
         }
         for p in parts {
             let (c, k) = match p.find(':') {
@@ -164,7 +165,7 @@ fn parse_ct_spec(text: &str) -> Res<CtSpec> {
             };
             let ok = is_dig(c) && c.len() <= 4 && !c.starts_with('0') && crate::migrate::atoi(c) <= MAX_COLS && CT_KINDS.contains(&k);
             if !ok {
-                return Err(invalid_w("cols", ""));
+                return Err(invalid_w("cols", "").with_code(ec::BAD_CONTROL_SPEC));
             }
             items.push((crate::migrate::atoi(c), k.to_string()));
         }
@@ -172,7 +173,7 @@ fn parse_ct_spec(text: &str) -> Res<CtSpec> {
     let tk = o.get("table").map(|s| s.to_string());
     if let Some(t) = &tk {
         if t != "hash" && t != "ordhash" {
-            return Err(invalid_w("table", ""));
+            return Err(invalid_w("table", "").with_code(ec::BAD_CONTROL_SPEC));
         }
     }
     Ok((items, tk))
@@ -209,7 +210,7 @@ pub fn row_hash(cells: &[String], options: &str) -> Res<String> {
     let t = opt_int(&o, "trim", 0, 1, Some(0))? == 1;
     let num = opt_cols(&o, "num", MAX_COLS as usize)?.unwrap_or_default();
     if cells.len() as i64 > MAX_COLS {
-        return Err(range());
+        return Err(range().with_code(ec::ROW_TOO_WIDE));
     }
     let d = row_digest(&row_cells(cells, &None, cells.len(), t, &num, 1)?);
     Ok(hex(&d)[..32].to_string())
@@ -266,7 +267,7 @@ pub fn group_totals(table: &[Vec<String>], kcol: i64, vcol: i64, options: &str) 
     }
     let sc = allv.iter().map(|d| d.s).max().unwrap_or(0);
     if sc > crate::migrate::MAX_SCALE_SUM {
-        return Err(range());
+        return Err(range().with_code(crate::migrate::error_codes::SCALE_TOO_LARGE));
     }
     let mut out = Vec::new();
     for (k, (n, vs)) in &groups {
@@ -338,7 +339,7 @@ pub fn compare_totals(a: &[Vec<String>], b: &[Vec<String>]) -> Res<Vec<Vec<Strin
     }
     for row in a.iter().chain(b.iter()) {
         if !is_dig(&row[0]) {
-            return Err(invalid("不正な値です"));
+            return Err(invalid("不正な値です").with_code(ec::BAD_TOTAL_COLUMN));
         }
     }
     let mut da: HashMap<TotKey, &str> = HashMap::new();
@@ -443,10 +444,10 @@ pub fn unmatched_rows(before: &[Vec<String>], after: &[Vec<String>], options: &s
 /// 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）
 pub fn block_hashes(table: &[Vec<String>], size: i64, options: &str) -> Res<Vec<Vec<String>>> {
     if size < 1 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_BLOCK_SIZE));
     }
     if size > MAX_LEN * 10 {
-        return Err(range());
+        return Err(range().with_code(ec::BLOCK_SIZE_TOO_LARGE));
     }
     let ro = row_opts(options, &ROW_ALLOWED)?;
     let rows = data_rows(table, ro.header)?;

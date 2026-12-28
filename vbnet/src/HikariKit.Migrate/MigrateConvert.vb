@@ -195,28 +195,28 @@ Namespace MileageTechno.HikariKit.Migrate
         ''' <summary>引数の並びを検査して、既定値を補った型つきの並び（整数は int・ほかは string）にする。誤りは !INVALID</summary>
         Friend Shared Function NormParams(kind As String, parameters As IList(Of String)) As Object()
             Dim kd As KindDef = FindKind(kind)
-            If kd Is Nothing Then Throw Fail.Invalid()
+            If kd Is Nothing Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
             Dim spec As PSpec() = kd.Spec
-            If parameters.Count > spec.Length Then Throw Fail.Invalid()
+            If parameters.Count > spec.Length Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
             Dim output As Object() = New Object(spec.Length - 1) {}
             For i As Integer = 0 To spec.Length - 1
                 Dim sp As PSpec = spec(i)
                 If i < parameters.Count Then
                     Dim p As String = parameters(i)
                     If sp.Type = 0 Then
-                        If Not MigrateCore.IsDig(p) OrElse p.Length > 9 Then Throw Fail.Invalid()
+                        If Not MigrateCore.IsDig(p) OrElse p.Length > 9 Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
                         Dim v As Long = Long.Parse(p, CultureInfo.InvariantCulture)
-                        If v < sp.Lo OrElse v > sp.Hi Then Throw Fail.Invalid()
+                        If v < sp.Lo OrElse v > sp.Hi Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
                         output(i) = CInt(v)
                     ElseIf sp.Type = 2 Then
-                        If Array.IndexOf(sp.Cands, p) < 0 Then Throw Fail.Invalid()
+                        If Array.IndexOf(sp.Cands, p) < 0 Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
                         output(i) = p
                     Else
-                        If p.Length = 0 AndAlso Not sp.AllowEmpty Then Throw Fail.Invalid()
+                        If p.Length = 0 AndAlso Not sp.AllowEmpty Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
                         output(i) = p
                     End If
                 Else
-                    If Not sp.HasDefault Then Throw Fail.Invalid()
+                    If Not sp.HasDefault Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
                     If sp.Type = 0 Then
                         output(i) = CInt(sp.IntDefault)
                     Else
@@ -224,7 +224,7 @@ Namespace MileageTechno.HikariKit.Migrate
                     End If
                 End If
             Next
-            If kind = "decimal" AndAlso CInt(output(1)) > CInt(output(0)) Then Throw Fail.Invalid()
+            If kind = "decimal" AndAlso CInt(output(1)) > CInt(output(0)) Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadParam)
             Return output
         End Function
 
@@ -232,7 +232,7 @@ Namespace MileageTechno.HikariKit.Migrate
         Friend Shared Function ConvertValue(text As String, kind As String, parameters As IList(Of String)) As String
             Dim p As Object() = NormParams(kind, parameters)
             Dim kd As KindDef = FindKind(kind)
-            If kd.Fn Is Nothing Then Throw Fail.Invalid()
+            If kd.Fn Is Nothing Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.ConcatNeedsTable)
             If kd.Reads AndAlso MigrateCore.IsBlank(text) Then Return ""
             MigrateCore.SurrogateFree(text)
             Return kd.Fn(text, p)
@@ -248,34 +248,34 @@ Namespace MileageTechno.HikariKit.Migrate
 
         ' ---- 定義の表 `新しい列の名前|元の列|種類|引数…`
         Friend Shared Function PrepDefs(defs As IList(Of String()), ncols As Integer) As List(Of Rule)
-            If defs.Count > MigrateCore.MaxCols Then Throw Fail.Range()
-            If defs.Count = 0 Then Throw Fail.Invalid("defs:0")
+            If defs.Count > MigrateCore.MaxCols Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.TooManyRules)
+            If defs.Count = 0 Then Throw Fail.Invalid("defs:0", "不正な値です", MigrateErrorCodes.EmptyDefs)
             Dim rules As New List(Of Rule)()
             For i As Integer = 1 To defs.Count
                 Dim r As String() = defs(i - 1)
                 Dim w As String = "defs:" & i.ToString(CultureInfo.InvariantCulture)
-                If r.Length < 3 Then Throw Fail.Invalid(w)
+                If r.Length < 3 Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow)
                 Dim name As String = r(0)
                 Dim src As String = r(1)
                 Dim kind As String = r(2)
-                If FindKind(kind) Is Nothing Then Throw Fail.Invalid(w)
+                If FindKind(kind) Is Nothing Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow)
                 Dim srcs As New List(Of Integer)()
                 If src = "0" Then
-                    If kind <> "const" Then Throw Fail.Invalid(w)
+                    If kind <> "const" Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow)
                 Else
                     Dim parts As String() = src.Split("+"c)
-                    If parts.Length > 1 AndAlso kind <> "concat" Then Throw Fail.Invalid(w)
+                    If parts.Length > 1 AndAlso kind <> "concat" Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow)
                     For Each p As String In parts
                         If Not MigrateCore.IsDig(p) OrElse p.Length > 4 OrElse p(0) = "0"c OrElse Integer.Parse(p, CultureInfo.InvariantCulture) > MigrateCore.MaxCols Then
-                            Throw Fail.Invalid(w)
+                            Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefSource)
                         End If
                         Dim n As Integer = Integer.Parse(p, CultureInfo.InvariantCulture)
-                        If ncols <> 0 AndAlso n > ncols Then Throw Fail.Invalid(w)
+                        If ncols <> 0 AndAlso n > ncols Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefSource)
                         srcs.Add(n)
                     Next
-                    If parts.Length > MigrateCore.MaxLen Then Throw Fail.Invalid(w)
+                    If parts.Length > MigrateCore.MaxLen Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefSource)
                 End If
-                If kind = "const" AndAlso src <> "0" AndAlso srcs.Count <> 1 Then Throw Fail.Invalid(w)
+                If kind = "const" AndAlso src <> "0" AndAlso srcs.Count <> 1 Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow)
                 Dim prm As Object() = Nothing
                 Try
                     Dim rest As New List(Of String)()
@@ -284,7 +284,7 @@ Namespace MileageTechno.HikariKit.Migrate
                     Next
                     prm = NormParams(kind, rest)
                 Catch e As Exception When MigrateCore.IsCaught(e)
-                    Throw Fail.Invalid(w)
+                    Throw Fail.Invalid(w, errorCode:=MigrateCore.ErrorCodeOf(e))
                 End Try
                 Dim rule As New Rule()
                 rule.Name = name
@@ -377,7 +377,7 @@ Namespace MileageTechno.HikariKit.Migrate
 
         ''' <summary>変換の定義の誤りを調べる（規則の数を返す）</summary>
         Public Shared Function CheckDefs(defs As IList(Of String()), ncols As Integer) As Integer
-            If ncols < 0 Then Throw Fail.Invalid()
+            If ncols < 0 Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadArgument)
             Return PrepDefs(defs, ncols).Count
         End Function
 
@@ -399,7 +399,7 @@ Namespace MileageTechno.HikariKit.Migrate
             ConvOpts(options, header, onError)
             MigrateCore.NeedCol(col)
             NormParams(kind, parameters)
-            If FindKind(kind).Fn Is Nothing Then Throw Fail.Invalid()
+            If FindKind(kind).Fn Is Nothing Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.ConcatNeedsTable)
             MigrateCore.CheckTable(table)
             Dim output As New List(Of String())()
             For ri As Integer = 1 To table.Count
@@ -442,28 +442,28 @@ Namespace MileageTechno.HikariKit.Migrate
         End Class
 
         Private Shared Function PrepLimits(limits As IList(Of String())) As List(Of Limit)
-            If limits.Count > MigrateCore.MaxCols Then Throw Fail.Range()
+            If limits.Count > MigrateCore.MaxCols Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.TooManyRules)
             Dim output As New List(Of Limit)()
             For i As Integer = 1 To limits.Count
                 Dim r As String() = limits(i - 1)
                 Dim w As String = "limits:" & i.ToString(CultureInfo.InvariantCulture)
                 If r.Length < 3 OrElse Not MigrateCore.IsDig(r(0)) OrElse r(0).Length > 4 OrElse r(0)(0) = "0"c _
                     OrElse Integer.Parse(r(0), CultureInfo.InvariantCulture) > MigrateCore.MaxCols Then
-                    Throw Fail.Invalid(w)
+                    Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow)
                 End If
                 Dim k As String = r(1)
                 Dim arity As Integer = LimitArity(k)
-                If arity < 0 OrElse r.Length <> 2 + arity Then Throw Fail.Invalid(w)
+                If arity < 0 OrElse r.Length <> 2 + arity Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow)
                 For x As Integer = 2 To r.Length - 1
-                    If Not MigrateCore.IsDig(r(x)) OrElse r(x).Length > 9 Then Throw Fail.Invalid(w)
+                    If Not MigrateCore.IsDig(r(x)) OrElse r(x).Length > 9 Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow)
                 Next
                 Dim a As Integer() = New Integer(r.Length - 3) {}
                 For x As Integer = 0 To a.Length - 1
                     a(x) = Integer.Parse(r(x + 2), CultureInfo.InvariantCulture)
                 Next
-                If arity = 1 AndAlso Not (a(0) >= 1 AndAlso a(0) <= MigrateCore.MaxLen) Then Throw Fail.Invalid(w)
-                If k = "decimal" AndAlso Not (a(0) >= 1 AndAlso a(0) <= 38 AndAlso a(1) >= 0 AndAlso a(1) <= a(0)) Then Throw Fail.Invalid(w)
-                If k = "int" AndAlso Not ((a(0) = 8 OrElse a(0) = 16 OrElse a(0) = 32 OrElse a(0) = 64) AndAlso (a(1) = 0 OrElse a(1) = 1)) Then Throw Fail.Invalid(w)
+                If arity = 1 AndAlso Not (a(0) >= 1 AndAlso a(0) <= MigrateCore.MaxLen) Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow)
+                If k = "decimal" AndAlso Not (a(0) >= 1 AndAlso a(0) <= 38 AndAlso a(1) >= 0 AndAlso a(1) <= a(0)) Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow)
+                If k = "int" AndAlso Not ((a(0) = 8 OrElse a(0) = 16 OrElse a(0) = 32 OrElse a(0) = 64) AndAlso (a(1) = 0 OrElse a(1) = 1)) Then Throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow)
                 Dim lm As New Limit()
                 lm.Col = Integer.Parse(r(0), CultureInfo.InvariantCulture)
                 lm.Kind = k

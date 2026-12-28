@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Hiercode;
 
 use MileageTechno\HikariKit\Bizcore\Err;
+use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Bizcore\HikariKitError;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
 use MileageTechno\HikariKit\Tree\Loader;
+use MileageTechno\HikariKit\Hiercode\ErrorCodes as HiercodeErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 階層コード（hiercode.code.*）。コードの定義は spec（widths・sep・pad・chars）。
@@ -47,23 +50,23 @@ final class Hiercode
             }
         }
         if (!$okw) {
-            throw Err::invalid('widths', 'widths の書き方が不正です');
+            throw Err::invalid('widths', 'widths の書き方が不正です', HiercodeErrorCodes::BAD_WIDTHS);
         }
         $w = [];
         foreach ($ws as $x) {
             $w[] = (int) $x;
         }
         if (min($w) < 1 || max($w) > self::WIDTH_MAX || array_sum($w) > self::TOTAL_MAX) {
-            throw Err::invalid('widths', 'widths の範囲が不正です');
+            throw Err::invalid('widths', 'widths の範囲が不正です', HiercodeErrorCodes::BAD_WIDTHS);
         }
         $sep = $sp['sep'] ?? '';
         if (!in_array($sep, self::SEPS, true)) {
-            throw Err::invalid('sep', 'sep が不正です');
+            throw Err::invalid('sep', 'sep が不正です', HiercodeErrorCodes::BAD_SEP);
         }
         $pad = Spec::int($sp, 'pad', 0, 1, 0);
         $ch = $sp['chars'] ?? 'digit';
         if ($ch !== 'digit' && $ch !== 'alnum') {
-            throw Err::invalid('chars', 'chars は digit か alnum です');
+            throw Err::invalid('chars', 'chars は digit か alnum です', HiercodeErrorCodes::BAD_CHARS);
         }
         return ['w' => $w, 'sep' => $sep, 'pad' => $pad, 'alnum' => $ch === 'alnum', 'K' => count($w)];
     }
@@ -95,8 +98,9 @@ final class Hiercode
      */
     private static function parseCode(string $code, array $c): array
     {
+        $code = Str::cpFold($code);
         if ($code === '') {
-            throw Err::invalid(null, 'コードが空です');
+            throw Err::invalid(null, 'コードが空です', HiercodeErrorCodes::CODE_EMPTY);
         }
         if ($c['sep'] !== '') {
             $parts = explode($c['sep'], $code);
@@ -110,13 +114,13 @@ final class Hiercode
             }
             if ($c['pad'] === 1) {
                 if ($n !== $tot) {
-                    throw Err::invalid(null, 'コードの長さが不正です');
+                    throw Err::invalid(null, 'コードの長さが不正です', HiercodeErrorCodes::BAD_CODE_LENGTH);
                 }
                 $L = $c['K'];
             } else {
                 $idx = array_search($n, $cuts, true);
                 if ($idx === false) {
-                    throw Err::invalid(null, 'コードの長さが不正です');
+                    throw Err::invalid(null, 'コードの長さが不正です', HiercodeErrorCodes::BAD_CODE_LENGTH);
                 }
                 $L = $idx + 1;
             }
@@ -129,14 +133,14 @@ final class Hiercode
         }
         if ($c['pad'] === 1) {
             if (count($parts) !== $c['K']) {
-                throw Err::invalid(null, '段の数が不正です');
+                throw Err::invalid(null, '段の数が不正です', HiercodeErrorCodes::BAD_LEVEL_COUNT);
             }
         } elseif (count($parts) > $c['K']) {
-            throw Err::invalid(null, '段の数が不正です');
+            throw Err::invalid(null, '段の数が不正です', HiercodeErrorCodes::BAD_LEVEL_COUNT);
         }
         foreach ($parts as $i => $s) {
             if (!self::okseg($s, $c['w'][$i], $c)) {
-                throw Err::invalid(null, '段の書き方が不正です');
+                throw Err::invalid(null, '段の書き方が不正です', HiercodeErrorCodes::BAD_SEGMENT);
             }
         }
         $segs = $parts;
@@ -146,11 +150,11 @@ final class Hiercode
             }
         }
         if (count($segs) === 0) {
-            throw Err::invalid(null, 'コードが全部 0 です');
+            throw Err::invalid(null, 'コードが全部 0 です', HiercodeErrorCodes::ZERO_SEGMENT);
         }
         foreach ($segs as $i => $s) {
             if ($s === str_repeat('0', $c['w'][$i])) {
-                throw Err::invalid(null, '段が 0 です');
+                throw Err::invalid(null, '段が 0 です', HiercodeErrorCodes::ZERO_SEGMENT);
             }
         }
         return $segs;
@@ -181,7 +185,7 @@ final class Hiercode
     private static function segstr(int $v, int $w, array $c): string
     {
         if ($v < 1) {
-            throw Err::invalid(null, '段の番号は 1 以上です');
+            throw Err::invalid(null, '段の番号は 1 以上です', HiercodeErrorCodes::ZERO_SEGMENT);
         }
         if ($c['alnum']) {
             $s = '';
@@ -194,7 +198,7 @@ final class Hiercode
             $s = (string) $v;
         }
         if (strlen($s) > $w) {
-            throw Err::range('段の桁数に入りません');
+            throw Err::range('段の桁数に入りません', HiercodeErrorCodes::SEGMENT_OVERFLOW);
         }
         return str_pad($s, $w, '0', STR_PAD_LEFT);
     }
@@ -242,11 +246,11 @@ final class Hiercode
         $c = self::cfg($spec);
         $segs = Scaled::needList($segments);
         if (count($segs) === 0 || count($segs) > $c['K']) {
-            throw Err::invalid(null, '段の数が不正です');
+            throw Err::invalid(null, '段の数が不正です', HiercodeErrorCodes::BAD_LEVEL_COUNT);
         }
         foreach (array_values($segs) as $i => $s) {
             if (!self::okseg($s, $c['w'][$i], $c) || $s === str_repeat('0', $c['w'][$i])) {
-                throw Err::invalid(null, '段の書き方が不正です');
+                throw Err::invalid(null, '段の書き方が不正です', HiercodeErrorCodes::BAD_SEGMENT);
             }
         }
         return self::fmtCode(array_values($segs), $c);
@@ -368,7 +372,7 @@ final class Hiercode
             [$k, $no, $psegs] = array_pop($stack);
             $L = count($psegs) + 1;
             if ($L > $c['K']) {
-                throw Err::range('段の数が多すぎます');
+                throw Err::range('段の数が多すぎます', HiercodeErrorCodes::TOO_MANY_LEVELS);
             }
             $segs = $psegs;
             $segs[] = self::segstr($no, $c['w'][$L - 1], $c);
@@ -390,7 +394,7 @@ final class Hiercode
     {
         $c = self::cfg($spec);
         if ($fill < 0 || $fill > 1) {
-            throw Err::invalid(null, 'fill は 0 か 1 です');
+            throw Err::invalid(null, 'fill は 0 か 1 です', ComErrorCodes::BAD_ENUM);
         }
         $cs = [];
         foreach (Scaled::needList($codes) as $x) {
@@ -399,7 +403,7 @@ final class Hiercode
         $psegs = $parent === '' ? [] : self::parseCode($parent, $c);
         $L = count($psegs) + 1;
         if ($L > $c['K']) {
-            throw Err::range('段の数が多すぎます');
+            throw Err::range('段の数が多すぎます', HiercodeErrorCodes::TOO_MANY_LEVELS);
         }
         $used = [];
         $max = 0;

@@ -8,6 +8,7 @@
 import { normalize } from './checkDigits.js';
 import { HikariKitNumberError } from './error.js';
 import { RULES as RULES_TEXT } from './phoneAreaTable.js';
+import * as ec from './error_codes.js';
 
 const RULES: Map<string, number> = new Map();
 for (const r of RULES_TEXT.split(';')) {
@@ -29,7 +30,7 @@ for (const r of RULES_TEXT.split(';')) {
 export function formatPhone(s: string): string {
   const d = phoneDigits(s);
   if (d === null || !d.startsWith('0')) {
-    throw invalid(s);
+    throw invalid(s, ec.CANNOT_FORMAT_PHONE);
   }
   const n = d.length;
   if (n === 11 && d.startsWith('0800')) {
@@ -55,7 +56,7 @@ export function formatPhone(s: string): string {
       }
     }
   }
-  throw invalid(s);
+  throw invalid(s, ec.CANNOT_FORMAT_PHONE);
 }
 
 /** 電話番号として整形できれば true（null・undefined は false） */
@@ -105,7 +106,7 @@ function phoneDigits(s: unknown): string | null {
  */
 export function formatPostalCode(s: string): string {
   if (typeof s !== 'string') {
-    throw invalid(s);
+    throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
   }
   let a = 0;
   let b = s.length;
@@ -121,16 +122,16 @@ export function formatPostalCode(s: string): string {
   }
   t = normalize(t);
   if (t.length !== 7) {
-    throw invalid(s);
+    throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
   }
   for (let i = 0; i < 7; i++) {
     if (t.charAt(i) < '0' || t.charAt(i) > '9') {
-      throw invalid(s);
+      throw invalid(s, ec.CANNOT_FORMAT_POSTAL);
     }
   }
   return t.substring(0, 3) + '-' + t.substring(3);
 }
 
-function invalid(s: unknown): HikariKitNumberError {
-  return new HikariKitNumberError('整形できない番号です: ' + String(s));
+function invalid(s: unknown, errorCode: string | null = null): HikariKitNumberError {
+  return new HikariKitNumberError('整形できない番号です: ' + String(s), errorCode);
 }

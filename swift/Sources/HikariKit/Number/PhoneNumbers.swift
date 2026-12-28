@@ -27,7 +27,7 @@ public enum PhoneNumbers {
     ///
     /// 上のどれにも当たらないものは `HikariKitNumberError`。
     public static func formatPhone(_ s: String) throws -> String {
-        guard let d = phoneDigits(s), d.first == "0" else { throw invalid(s) }
+        guard let d = phoneDigits(s), d.first == "0" else { throw invalid(s, errorCode: NumberErrorCodes.cannotFormatPhone) }
         let b = Array(d.utf8)
         let n = b.count
         func sub(_ a: Int, _ e: Int) -> String { String(decoding: b[a..<e], as: UTF8.self) }
@@ -53,7 +53,7 @@ public enum PhoneNumbers {
                 }
             }
         }
-        throw invalid(s)
+        throw invalid(s, errorCode: NumberErrorCodes.cannotFormatPhone)
     }
 
     /// 電話番号として整形できれば true
@@ -99,12 +99,12 @@ public enum PhoneNumbers {
             cps.removeFirst()
         }
         let t = CheckDigits.normalize(string(fromCodePoints: cps))
-        if !isAsciiDigits(t, 7) { throw invalid(s) }
+        if !isAsciiDigits(t, 7) { throw invalid(s, errorCode: NumberErrorCodes.cannotFormatPostal) }
         let u = Array(t.utf8)
         return String(decoding: u[0..<3], as: UTF8.self) + "-" + String(decoding: u[3..<7], as: UTF8.self)
     }
 
-    private static func invalid(_ s: String) -> HikariKitNumberError {
-        HikariKitNumberError("整形できない番号です: \(s)")
+    private static func invalid(_ s: String, errorCode: String) -> HikariKitNumberError {
+        HikariKitNumberError("整形できない番号です: \(s)", errorCode: errorCode)
     }
 }

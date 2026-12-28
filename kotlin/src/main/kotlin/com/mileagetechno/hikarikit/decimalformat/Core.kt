@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
 /** decimal_format の内部の部品（引数の確かめ・値の書き込み）。公開しない。 */
@@ -14,11 +15,11 @@ internal object Core {
     const val MAX_ZONED_BYTES = 31
 
     fun checkDigits(digits: Int) {
-        if (digits < 1 || digits > MAX_DIGITS) throw HikariKitError.invalidMsg("桁数が 1〜18 の外です")
+        if (digits < 1 || digits > MAX_DIGITS) throw HikariKitError.invalidMsg("桁数が 1〜18 の外です", DecimalFormatErrorCodes.BAD_DIGIT_COUNT)
     }
 
     fun checkEnum(v: Int, n: Int) {
-        if (v < 0 || v >= n) throw HikariKitError.invalidMsg("番号が不正です")
+        if (v < 0 || v >= n) throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM)
     }
 
     fun pow10(k: Int): Long {
@@ -34,7 +35,7 @@ internal object Core {
         var neg = value < 0
         var a = Math.abs(value)
         if (overflow == 0) {
-            if (a >= lim || (neg && !signed)) throw HikariKitError.range("桁があふれます")
+            if (a >= lim || (neg && !signed)) throw HikariKitError.range("桁があふれます", DecimalFormatErrorCodes.DIGITS_OVERFLOW)
             return a to neg
         }
         a %= lim

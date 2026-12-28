@@ -9,6 +9,9 @@
 import '../dates/holidays.dart';
 import '../dates/ymd.dart';
 import '../dates/hikarikit_date_exception.dart';
+import '../com_error_codes.dart';
+import '../dates/error_codes.dart';
+import 'error_codes.dart';
 
 export '../dates/hikarikit_date_exception.dart' show DateErrorKind, HikariKitDateException;
 export '../dates/ymd.dart' show Ymd;
@@ -69,14 +72,14 @@ abstract final class DatesCore {
   static const List<int> _cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 
   // ---- エラー
-  static HikariKitDateException rangeError([String message = '日付が範囲外です']) =>
-      HikariKitDateException(DateErrorKind.range, message);
+  static HikariKitDateException rangeError([String message = '日付が範囲外です', String? errorCode = DatesErrorCodes.dateOutOfRange]) =>
+      HikariKitDateException(DateErrorKind.range, message, errorCode);
 
-  static HikariKitDateException invalid([String message = '不正な値です']) =>
-      HikariKitDateException(DateErrorKind.invalid, message);
+  static HikariKitDateException invalid([String message = '不正な値です', String? errorCode]) =>
+      HikariKitDateException(DateErrorKind.invalid, message, errorCode);
 
-  static HikariKitDateException parseError([String message = '読み取れません']) =>
-      HikariKitDateException(DateErrorKind.parse, message);
+  static HikariKitDateException parseError([String message = '読み取れません', String? errorCode]) =>
+      HikariKitDateException(DateErrorKind.parse, message, errorCode);
 
   // ---- 整数の割り算（切り下げ・割る数が正のときの余り）
   /// 切り下げの割り算
@@ -197,11 +200,11 @@ abstract final class DatesCore {
   /// `YYYY-MM-DD`（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID。
   static int parseIso(List<int> s) {
     if (s.length != 10 || s[4] != 0x2D || s[7] != 0x2D || !isdig(s, 0, 4) || !isdig(s, 5, 7) || !isdig(s, 8, 10)) {
-      throw invalid('YYYY-MM-DD の形ではありません');
+      throw invalid('YYYY-MM-DD の形ではありません', DatesCalcErrorCodes.dateFormat);
     }
     final y = digVal(s, 0, 4), m = digVal(s, 5, 7), d = digVal(s, 8, 10);
     if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) {
-      throw invalid('存在しない日付です');
+      throw invalid('存在しない日付です', ComErrorCodes.noSuchDate);
     }
     return toOrd(y, m, d);
   }
@@ -212,10 +215,10 @@ abstract final class DatesCore {
   static (int, int) parseYm(String text) {
     final s = text.runes.toList();
     if (s.length != 7 || s[4] != 0x2D || !isdig(s, 0, 4) || !isdig(s, 5, 7)) {
-      throw invalid('YYYY-MM の形ではありません');
+      throw invalid('YYYY-MM の形ではありません', DatesCalcErrorCodes.yearMonthFormat);
     }
     final y = digVal(s, 0, 4), m = digVal(s, 5, 7);
-    if (m < 1 || m > 12) throw invalid('月は 1〜12 です');
+    if (m < 1 || m > 12) throw invalid('月は 1〜12 です', DatesCalcErrorCodes.badMonth);
     if (y < 1) throw rangeError();
     return (y, m);
   }
@@ -228,11 +231,11 @@ abstract final class DatesCore {
   }
 
   static void needYear(int y) {
-    if (y < 1 || y > 9999) throw rangeError('年は 1〜9999 です');
+    if (y < 1 || y > 9999) throw rangeError('年は 1〜9999 です', DatesErrorCodes.yearOutOfRange);
   }
 
   static void needMonth(int m) {
-    if (m < 1 || m > 12) throw invalid('月は 1〜12 です');
+    if (m < 1 || m > 12) throw invalid('月は 1〜12 です', DatesCalcErrorCodes.badMonth);
   }
 
   // ---- 曜日の名前
@@ -255,12 +258,12 @@ abstract final class DatesCore {
   /// 通日の元号の行（1873-01-01〜2099-12-31 の外は RANGE）
   static EraRow eraOfOrd(int n) {
     if (n < warekiMinOrd || n > warekiMaxOrd) {
-      throw rangeError('和暦は 1873-01-01〜2099-12-31 だけです');
+      throw rangeError('和暦は 1873-01-01〜2099-12-31 だけです', DatesErrorCodes.warekiOutOfRange);
     }
     for (final e in eras.reversed) {
       if (n >= e.start) return e;
     }
-    throw rangeError('和暦は 1873-01-01〜2099-12-31 だけです'); // 到達しない
+    throw rangeError('和暦は 1873-01-01〜2099-12-31 だけです', DatesErrorCodes.warekiOutOfRange); // 到達しない
   }
 
   /// (元号の行, 元号の年)
@@ -273,7 +276,7 @@ abstract final class DatesCore {
   /// 祝日の名前。祝日でなければ null。1955〜2099 年の外は RANGE。
   static String? holidayName(int n) {
     final (y, m, d) = fromOrd(n);
-    if (y < holMin || y > holMax) throw rangeError('祝日は 1955〜2099 年だけです');
+    if (y < holMin || y > holMax) throw rangeError('祝日は 1955〜2099 年だけです', DatesErrorCodes.holidayYearOutOfRange);
     return Holidays.nameOf(Ymd(y, m, d));
   }
 }

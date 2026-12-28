@@ -23,14 +23,14 @@ namespace MileageTechno.HikariKit.TextCheck
         {
             if (scope == 0) return WsSpaces;
             if (scope == 1) return WsAll;
-            throw Fail.Invalid(null, "空白の範囲の番号が不正です");
+            throw Fail.Invalid(null, "空白の範囲の番号が不正です", ComErrorCodes.BadEnum);
         }
 
         /// <summary>前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ</summary>
         public static string Trim(string s, int scope, int mode)
         {
             HashSet<int> ws = Ws(scope);
-            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "取り除く側の番号が不正です");
+            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "取り除く側の番号が不正です", ComErrorCodes.BadEnum);
             int a = 0, b = s.Length;
             if (mode == 0 || mode == 1)
             {
@@ -47,7 +47,7 @@ namespace MileageTechno.HikariKit.TextCheck
         public static string SqueezeSpaces(string s, int scope, int keep)
         {
             HashSet<int> ws = Ws(scope);
-            if (keep != 0 && keep != 1) throw Fail.Invalid(null, "残し方の番号が不正です");
+            if (keep != 0 && keep != 1) throw Fail.Invalid(null, "残し方の番号が不正です", ComErrorCodes.BadEnum);
             var o = new StringBuilder();
             int i = 0;
             while (i < s.Length)
@@ -71,7 +71,7 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない</summary>
         public static string NormalizeNewline(string s, int style)
         {
-            if (style < 0 || style > 2) throw Fail.Invalid(null, "改行の番号が不正です");
+            if (style < 0 || style > 2) throw Fail.Invalid(null, "改行の番号が不正です", ComErrorCodes.BadEnum);
             string nl = style == 0 ? "\r\n" : style == 1 ? "\n" : "\r";
             var o = new StringBuilder();
             int i = 0;

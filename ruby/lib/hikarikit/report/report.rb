@@ -27,11 +27,11 @@ module HikariKit
         out = []
         for p_ in Bz::Py.split(s, ',')
           if !ReportLib._digits(p_) || p_.length > 4 || Bz::Py.int(p_) < 1
-            raise Bz.invalid(what, '列番号が不正です')
+            raise Bz.invalid(what, '列番号が不正です', error_code: ErrorCodes::BAD_COLUMN_LIST)
           end
           v = Bz::Py.int(p_)
           if out.include?(v)
-            raise Bz.invalid(what, '列番号が重複しています')
+            raise Bz.invalid(what, '列番号が重複しています', error_code: ErrorCodes::BAD_COLUMN_LIST)
           end
           out << v
         end
@@ -46,11 +46,11 @@ module HikariKit
         w = rows[0].length
         for r in Bz::Py.iter(rows)
           if r.length != w
-            raise Bz.invalid(nil, '行の列数がそろっていません')
+            raise Bz.invalid(nil, '行の列数がそろっていません', error_code: ErrorCodes::RAGGED_ROWS)
           end
         end
         if w < minw
-          raise Bz.invalid(nil, '列がありません')
+          raise Bz.invalid(nil, '列がありません', error_code: ErrorCodes::NO_COLUMNS)
         end
         return w
       end
@@ -92,18 +92,18 @@ module HikariKit
           if !lc.nil?
             lcs = ReportLib._cols(lc, 'labelcol')
             if lcs.length != 1
-              raise Bz.invalid('labelcol', 'labelcol は列 1 つです')
+              raise Bz.invalid('labelcol', 'labelcol は列 1 つです', error_code: ErrorCodes::BAD_LABEL_COLUMN)
             end
             labelcol = lcs[0]
           end
           if keys.length > KEY_MAX
-            raise Bz.invalid('keys', 'キーは 8 つまでです')
+            raise Bz.invalid('keys', 'キーは 8 つまでです', error_code: ErrorCodes::TOO_MANY_KEYS)
           end
           if !(Set.new(keys) & Set.new(sums)).empty?
-            raise Bz.invalid('sum', 'キーの列は合計できません')
+            raise Bz.invalid('sum', 'キーの列は合計できません', error_code: ErrorCodes::SUM_KEY_OVERLAP)
           end
           if !labelcol.nil? && (keys.include?(labelcol) || sums.include?(labelcol))
-            raise Bz.invalid('labelcol', '見出しの列がキー・合計の列と重なっています')
+            raise Bz.invalid('labelcol', '見出しの列がキー・合計の列と重なっています', error_code: ErrorCodes::BAD_LABEL_COLUMN)
           end
           n_keys = keys.length
           labels = {}
@@ -113,13 +113,13 @@ module HikariKit
           glabel = sp.fetch('g', '合計')
           for name in sp.keys
             if name.start_with?('s') && ReportLib._digits(Bz::Py.slice(name, 1, nil)) && Bz::Py.int(Bz::Py.slice(name, 1, nil)) > n_keys
-              raise Bz.invalid(name, 'キーの数より大きい段の見出しです')
+              raise Bz.invalid(name, 'キーの数より大きい段の見出しです', error_code: ErrorCodes::BAD_LEVEL_LABEL)
             end
           end
           w = ReportLib._rect(rows)
           for c in (keys + sums + (Bz::Py.t(labelcol) ? [labelcol] : []))
             if c > w
-              raise Bz.invalid(nil, '列番号が列数を超えています')
+              raise Bz.invalid(nil, '列番号が列数を超えています', error_code: ErrorCodes::COLUMN_OUT_OF_TABLE)
             end
           end
           if rows.empty?
@@ -189,11 +189,11 @@ module HikariKit
           rows = Sc.need_rows(table)
           ks = ReportLib._cols(keys, 'keys')
           if ks.length > KEY_MAX
-            raise Bz.invalid('keys', 'キーは 8 つまでです')
+            raise Bz.invalid('keys', 'キーは 8 つまでです', error_code: ErrorCodes::TOO_MANY_KEYS)
           end
           w = ReportLib._rect(rows)
           if ks.any? { |k| k > w }
-            raise Bz.invalid(nil, '列番号が列数を超えています')
+            raise Bz.invalid(nil, '列番号が列数を超えています', error_code: ErrorCodes::COLUMN_OUT_OF_TABLE)
           end
           return ReportLib._levels(rows, ks)
         end
@@ -204,14 +204,14 @@ module HikariKit
           keys = ReportLib._cols(sp.fetch('keys', ''), 'keys')
           sc = ReportLib._cols(sp.fetch('sum', ''), 'sum')
           if sc.length != 1
-            raise Bz.invalid('sum', 'sum は列 1 つです')
+            raise Bz.invalid('sum', 'sum は列 1 つです', error_code: ErrorCodes::BAD_SUM_COUNT)
           end
           if keys.length > KEY_MAX
-            raise Bz.invalid('keys', 'キーは 8 つまでです')
+            raise Bz.invalid('keys', 'キーは 8 つまでです', error_code: ErrorCodes::TOO_MANY_KEYS)
           end
           w = ReportLib._rect(rows)
           if (keys + sc).any? { |k| k > w }
-            raise Bz.invalid(nil, '列番号が列数を超えています')
+            raise Bz.invalid(nil, '列番号が列数を超えています', error_code: ErrorCodes::COLUMN_OUT_OF_TABLE)
           end
           ps = rows.map { |r| Sc.parse_dec(r[sc[0] - 1]) }
           if rows.empty?  # nocov: 空の表は上の列数の検査（列番号 > 0）で弾かれる
@@ -236,7 +236,7 @@ module HikariKit
       def self._kinds(ks)
         for k in Bz::Py.iter(ks)
           if !((k == 'D' || (k == 'G' || ((k.length == 2 && (k[0] == 'S' && '1' <= k[1] && k[1] <= '8'))))))
-            raise Bz.invalid(nil, '行の種類が不正です')
+            raise Bz.invalid(nil, '行の種類が不正です', error_code: ErrorCodes::BAD_ROW_KIND)
           end
         end
         return ks
@@ -248,7 +248,7 @@ module HikariKit
         newpage = Bz.spec_int(sp, 'newpage', 0, KEY_MAX, 0)
         cap = per_page - head
         if cap < 1
-          raise Bz.invalid('head', '見出しの行数が 1 ページの行数以上です')
+          raise Bz.invalid('head', '見出しの行数が 1 ページの行数以上です', error_code: ErrorCodes::HEAD_TOO_LARGE)
         end
         n = kinds.length
         starts = []
@@ -291,10 +291,10 @@ module HikariKit
 
       def self._per_page(v)
         if v < 1
-          raise Bz.invalid(nil, '1 ページの行数は 1 以上です')
+          raise Bz.invalid(nil, '1 ページの行数は 1 以上です', error_code: ErrorCodes::PER_PAGE_TOO_SMALL)
         end
         if v > PER_PAGE_MAX
-          raise Bz.range_error('1 ページの行数は 1000 までです')
+          raise Bz.range_error('1 ページの行数は 1000 までです', error_code: ErrorCodes::PER_PAGE_TOO_LARGE)
         end
         return v
       end
@@ -330,13 +330,13 @@ module HikariKit
           items = Sc.need_list(amounts)
           ps = Sc.need_list(pages)
           if items.length != ps.length
-            raise Bz.invalid(nil, '件数が違います')
+            raise Bz.invalid(nil, '件数が違います', error_code: ErrorCodes::COUNT_MISMATCH)
           end
           if ps.empty?
             return []
           end
           if ps[0] != 1 || Bz::Py.zip(ps, Bz::Py.slice(ps, 1, nil)).any? { |a, b| ![0, 1].include?(b - a) }
-            raise Bz.invalid(nil, 'ページ番号は 1 から 0 か 1 ずつ増えます')
+            raise Bz.invalid(nil, 'ページ番号は 1 から 0 か 1 ずつ増えます', error_code: ErrorCodes::BAD_PAGE_NUMBERS)
           end
           parsed = items.map { |a| (a != '') ? Sc.parse_dec(a) : nil }
           s_u = (parsed.select { |pr| Bz::Py.t(pr) }.flat_map { |pr| [pr[1]].map { |s| s } }.max || 0)
@@ -360,7 +360,7 @@ module HikariKit
       def self._cp_width(ch)
         o = ch.ord
         if o < 32 || o == 127
-          raise Bz.invalid(nil, '制御文字は幅を決められません')
+          raise Bz.invalid(nil, '制御文字は幅を決められません', error_code: ErrorCodes::CONTROL_CHAR)
         end
         if 32 <= o && o <= 126 || 65377 <= o && o <= 65439
           return 1
@@ -373,9 +373,9 @@ module HikariKit
       end
 
       FW_DIGIT = '０１２３４５６７８９'
-      def self._need_range(v, lo, hi)
+      def self._need_range(v, lo, hi, error_code = ComErrorCodes::BAD_ENUM)
         if v < lo || v > hi
-          raise Bz.invalid(nil, '範囲の外です')
+          raise Bz.invalid(nil, '範囲の外です', error_code: error_code)
         end
         return v
       end
@@ -390,7 +390,7 @@ module HikariKit
           st = ReportLib._cols(sp.fetch('starts', ''), 'starts')
           w = ReportLib._rect(rows)
           if cols.any? { |c| c > w }
-            raise Bz.invalid(nil, '列番号が列数を超えています')
+            raise Bz.invalid(nil, '列番号が列数を超えています', error_code: ErrorCodes::COLUMN_OUT_OF_TABLE)
           end
           starts = Set.new(st)
           out = []
@@ -421,13 +421,13 @@ module HikariKit
         end
 
         def self.fit(text, width, align, overflow)
-          w = ReportLib._need_range(width, 0, 1000)
+          w = ReportLib._need_range(width, 0, 1000, ErrorCodes::BAD_WIDTH)
           al = ReportLib._need_range(align, 0, 2)
           ov = ReportLib._need_range(overflow, 0, 1)
           tw = ReportLib._width(text)
           if tw > w
             if ov == 0
-              raise Bz.range_error('幅に入りません')
+              raise Bz.range_error('幅に入りません', error_code: ErrorCodes::TEXT_TOO_WIDE)
             end
             cut, acc = [], 0
             for ch in text.chars
@@ -453,7 +453,7 @@ module HikariKit
 
         def self.amount(value, width, neg_style, comma, fullwidth)
           m, sc = Sc.parse_dec(value)
-          w = ReportLib._need_range(width, 0, 1000)
+          w = ReportLib._need_range(width, 0, 1000, ErrorCodes::BAD_WIDTH)
           ns = ReportLib._need_range(neg_style, 0, 4)
           neg = m < 0
           body = Sc.fmt_dec(m.abs, sc)
@@ -496,7 +496,7 @@ module HikariKit
           end
           tw = ReportLib._width(s)
           if tw > w && w > 0
-            raise Bz.range_error('幅に入りません')
+            raise Bz.range_error('幅に入りません', error_code: ErrorCodes::TEXT_TOO_WIDE)
           end
           pad = (!Bz::Py.t(fullwidth)) ? ' ' : '　'
           if w > 0

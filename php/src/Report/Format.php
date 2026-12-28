@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
 use MileageTechno\HikariKit\Bizcore\Utf8;
+use MileageTechno\HikariKit\Report\ErrorCodes as ReportErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 表示の整え（report.format.*。同じ値の繰り返しを空にする・表示の幅・幅に合わせる・金額の書き方）。
@@ -24,10 +26,10 @@ final class Format
     {
     }
 
-    private static function needRange(int $v, int $lo, int $hi): int
+    private static function needRange(int $v, int $lo, int $hi, ?string $errorCode = null): int
     {
         if ($v < $lo || $v > $hi) {
-            throw Err::invalid(null, '範囲の外です');
+            throw Err::invalid(null, '範囲の外です', $errorCode ?? ComErrorCodes::BAD_ENUM);
         }
         return $v;
     }
@@ -48,7 +50,7 @@ final class Format
         $w = Util::rect($rows);
         foreach ($cols as $c) {
             if ($c > $w) {
-                throw Err::invalid(null, '列番号が列数を超えています');
+                throw Err::invalid(null, '列番号が列数を超えています', ReportErrorCodes::COLUMN_OUT_OF_TABLE);
             }
         }
         $starts = [];
@@ -89,13 +91,13 @@ final class Format
      */
     public static function fit(string $text, int $width, int $align, int $overflow): string
     {
-        $w = self::needRange($width, 0, 1000);
+        $w = self::needRange($width, 0, 1000, ReportErrorCodes::BAD_WIDTH);
         $al = self::needRange($align, 0, 2);
         $ov = self::needRange($overflow, 0, 1);
         $tw = Util::width($text);
         if ($tw > $w) {
             if ($ov === 0) {
-                throw Err::range('幅に入りません');
+                throw Err::range('幅に入りません', ReportErrorCodes::TEXT_TOO_WIDE);
             }
             $cut = '';
             $acc = 0;
@@ -127,7 +129,7 @@ final class Format
     public static function amount(string $value, int $width, int $negStyle, bool $comma, bool $fullwidth): string
     {
         [$m, $sc] = Scaled::parseDec($value);
-        $w = self::needRange($width, 0, 1000);
+        $w = self::needRange($width, 0, 1000, ReportErrorCodes::BAD_WIDTH);
         $ns = self::needRange($negStyle, 0, 4);
         $neg = $m < 0;
         $body = Scaled::fmtDec(abs($m), $sc);
@@ -179,7 +181,7 @@ final class Format
         }
         $tw = Util::width($s);
         if ($tw > $w && $w > 0) {
-            throw Err::range('幅に入りません');
+            throw Err::range('幅に入りません', ReportErrorCodes::TEXT_TOO_WIDE);
         }
         $pad = $fullwidth ? '　' : ' ';
         if ($w > 0) {

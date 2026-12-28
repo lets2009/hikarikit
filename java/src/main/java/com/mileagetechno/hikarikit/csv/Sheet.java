@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.csv;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,10 +19,10 @@ public final class Sheet {
     public static String format(List<List<String>> table, int delim, int newline, int mode, int flags) {
         char d = Fmt.delim(delim);
         if (newline < 0 || newline > 2) {
-            throw HikariKitError.invalidMsg("改行の番号が不正です");
+            throw HikariKitError.invalidMsg("改行の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         if (flags < 0 || flags > 3) {
-            throw HikariKitError.invalidMsg("flags が不正です");
+            throw HikariKitError.invalidMsg("flags が不正です", CsvErrorCodes.BAD_FLAGS);
         }
         String nl = newline == 0 ? "\r\n" : newline == 1 ? "\n" : "\r";
         StringBuilder sb = new StringBuilder();
@@ -101,7 +102,7 @@ public final class Sheet {
     /** 項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID。 */
     public static long checkColumns(String text, int delim, long expected) {
         if (expected < 0) {
-            throw HikariKitError.invalidMsg("項目の数が負です");
+            throw HikariKitError.invalidMsg("項目の数が負です", CsvErrorCodes.NEGATIVE_COLUMN_COUNT);
         }
         List<Integer> counts = columnCounts(text, delim);
         if (counts.isEmpty()) {
@@ -119,7 +120,7 @@ public final class Sheet {
     /** row 行目（1 始まり）・col 列目の項目。範囲の外は null（実行役では !NULL）。row・col が 1 未満は !INVALID。 */
     public static String getCell(String text, int delim, long row, long col) {
         if (row < 1 || col < 1) {
-            throw HikariKitError.invalidMsg("行・列は 1 以上です");
+            throw HikariKitError.invalidMsg("行・列は 1 以上です", CsvErrorCodes.ROW_COL_TOO_SMALL);
         }
         List<List<String>> recs = Fmt.sheetParse(text, delim, true);
         if (row > recs.size() || col > recs.get((int) (row - 1)).size()) {

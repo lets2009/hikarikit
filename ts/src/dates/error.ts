@@ -14,10 +14,13 @@ export type DateErrorKind =
 export class HikariKitDateError extends Error {
   /** 原因の種類 */
   readonly kind: DateErrorKind;
+  /** エラー番号（`HK-LAW-0012` など。一覧は docs/error-codes.md）。無ければ null。文面の先頭にも付く */
+  readonly errorCode: string | null;
 
-  constructor(kind: DateErrorKind, message: string) {
-    super(message);
+  constructor(kind: DateErrorKind, message: string, errorCode: string | null = null) {
+    super(errorCode !== null ? `[${errorCode}] ${message}` : message);
     this.name = 'HikariKitDateError';
     this.kind = kind;
+    this.errorCode = errorCode;
   }
 }

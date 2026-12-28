@@ -3,4 +3,5 @@
 //! 依存: `bizcore`（エラー・spec・`scaled`）と `tree::load`（親子の表の読み込み）。
 //! 設計書: `docs/catalog-hierarchy-design.md`。手本は Python 版 `python/hikarikit/hiercode/`。
 
+pub mod error_codes;
 pub mod code;

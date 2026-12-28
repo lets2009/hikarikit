@@ -1,6 +1,7 @@
 """前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（仕様は ``docs/migrate.md``）。"""
 
 from ..bizcore import invalid
+from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_COLS, cell, check_table, dec_cmp, opt_cols, opt_int, parse_cols, parse_opts,
     read_number, strip, width)
 
@@ -11,7 +12,7 @@ def _delta_spec(spec):
     key = parse_cols(o["key"], "key", 20)
     cols = opt_cols(o, "cols", maxn=MAX_COLS)
     if cols is not None and set(cols) & set(key):
-        raise invalid("cols")
+        raise invalid("cols", code=ec.COLS_OVERLAP_KEY)
     num = opt_cols(o, "num", maxn=MAX_COLS) or []
     return (key, cols, opt_int(o, "header", 0, 1, 0), opt_int(o, "dupkey", 0, 2, 0),
             opt_int(o, "trim", 0, 1, 0), num)
@@ -36,7 +37,7 @@ def _load_keyed(table, key, header, dupkey, trim, label):
             continue
         out.append((k, r))
     if dups and dupkey == 0:
-        raise invalid("%s:%d" % (label, min(dups)))      # 2 回目以降の行のうち、いちばん若い行
+        raise invalid("%s:%d" % (label, min(dups)), code=ec.DUPLICATE_KEY)      # 2 回目以降の行のうち、いちばん若い行
     return out
 
 

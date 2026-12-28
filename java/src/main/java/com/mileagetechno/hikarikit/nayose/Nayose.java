@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.nayose;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -209,7 +210,7 @@ public final class Nayose {
 
     private static void checkFlags(int flags) {
         if (flags < 0 || flags > 255) {
-            throw new HikariKitNayoseException("flags は 0〜255");
+            throw new HikariKitNayoseException(NayoseErrorCodes.BAD_FLAGS, "flags は 0〜255");
         }
     }
 
@@ -473,7 +474,7 @@ public final class Nayose {
     public static String normalizeCompany(String s, int flags, int corpMode) {
         checkFlags(flags);
         if (corpMode < 0 || corpMode > 2) {
-            throw new HikariKitNayoseException("corp_mode は 0〜2");
+            throw new HikariKitNayoseException(ComErrorCodes.BAD_ENUM, "corp_mode は 0〜2");
         }
         if (corpMode == CORP_KEEP) {
             return normalizeText(s, flags);

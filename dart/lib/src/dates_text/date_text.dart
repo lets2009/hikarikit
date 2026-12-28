@@ -1,4 +1,8 @@
 import '../dates_calc/core.dart';
+import '../com_error_codes.dart';
+import '../dates/error_codes.dart';
+import '../dates_calc/error_codes.dart';
+import 'error_codes.dart';
 
 /// 日付の読み書き：いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間・年月を文字にする。
 ///
@@ -126,7 +130,7 @@ abstract final class DateText {
             j++;
           }
           final bNum = j >= s.length ? true : (_isDigit(s[j]) || _isKanjiNum(s[j]));
-          if ((_isDigit(a) || _isKanjiNum(a)) && bNum) throw DatesCore.parseError();
+          if ((_isDigit(a) || _isKanjiNum(a)) && bNum) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
         }
         continue;
       }
@@ -207,7 +211,7 @@ abstract final class DateText {
         j++;
       }
       final r = _kanjiValue(s.sublist(i, j), j);
-      if (r == null) throw DatesCore.parseError();
+      if (r == null) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
       return r;
     }
     return null;
@@ -268,20 +272,20 @@ abstract final class DateText {
         i += 1;
       } else {
         final t = _readNum(s, i);
-        if (t == null) throw DatesCore.parseError();
-        if (t.arabic && _digitCount(t) > 3) throw DatesCore.parseError();
+        if (t == null) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
+        if (t.arabic && _digitCount(t) > 3) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
         yArabic = t.arabic;
         yv = t.value;
         i = t.next;
       }
     } else {
       final t = _readNum(s, i);
-      if (t == null || !_gregYearOk(t)) throw DatesCore.parseError();
+      if (t == null || !_gregYearOk(t)) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
       yArabic = t.arabic;
       yv = t.value;
       i = t.next;
     }
-    if (i >= s.length) throw DatesCore.parseError();
+    if (i >= s.length) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
     final sep = s[i];
     final bool marker;
     if (sep == _nen) {
@@ -289,61 +293,61 @@ abstract final class DateText {
     } else if ((sep == _dot || sep == _slash || sep == _minus) && !gan && yArabic) {
       marker = false; // 記号の区切りは半角の数だけ
     } else {
-      throw DatesCore.parseError();
+      throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
     }
     i += 1;
     final tm = _readNum(s, i);
     if (tm == null || (tm.arabic && _digitCount(tm) > 2) || (!marker && !tm.arabic)) {
-      throw DatesCore.parseError();
+      throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
     }
     final mv = tm.value;
     i = tm.next;
     int? dv;
     if (marker) {
-      if (!(i < s.length && s[i] == _tsuki)) throw DatesCore.parseError();
+      if (!(i < s.length && s[i] == _tsuki)) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
       i += 1;
       if (withDay) {
         final td = _readNum(s, i);
-        if (td == null || (td.arabic && _digitCount(td) > 2)) throw DatesCore.parseError();
+        if (td == null || (td.arabic && _digitCount(td) > 2)) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
         dv = td.value;
         i = td.next;
-        if (!(i < s.length && s[i] == _hi)) throw DatesCore.parseError();
+        if (!(i < s.length && s[i] == _hi)) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
         i += 1;
       }
     } else if (withDay) {
-      if (!(i < s.length && s[i] == sep)) throw DatesCore.parseError();
+      if (!(i < s.length && s[i] == sep)) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
       final td = _readNum(s, i + 1);
-      if (td == null || !td.arabic || _digitCount(td) > 2) throw DatesCore.parseError();
+      if (td == null || !td.arabic || _digitCount(td) > 2) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
       dv = td.value;
       i = td.next;
     }
-    if (i != s.length) throw DatesCore.parseError();
+    if (i != s.length) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
     return (era, yv, mv, dv);
   }
 
   static int _resolveDate(EraRow? era, int yv, int m, int d) {
     if (era == null) {
-      if (m < 1 || m > 12 || d < 1 || d > DatesCore.dim(yv, m)) throw DatesCore.invalid();
-      if (yv < 1 || yv > 9999) throw DatesCore.rangeError();
+      if (m < 1 || m > 12 || d < 1 || d > DatesCore.dim(yv, m)) throw DatesCore.invalid('不正な値です', ComErrorCodes.noSuchDate);
+      if (yv < 1 || yv > 9999) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.yearOutOfRange);
       return DatesCore.toOrd(yv, m, d);
     }
-    if (yv < 1) throw DatesCore.invalid();
+    if (yv < 1) throw DatesCore.invalid('不正な値です', DatesErrorCodes.badEraYear);
     final gy = DatesCore.fromOrd(era.start).$1 + yv - 1;
-    if (m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m)) throw DatesCore.invalid();
+    if (m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m)) throw DatesCore.invalid('不正な値です', ComErrorCodes.noSuchDate);
     final n = DatesCore.toOrd(gy, m, d);
-    if (n < DatesCore.warekiMinOrd) throw DatesCore.rangeError();
-    if (n < era.start || (era.end != null && n > era.end!)) throw DatesCore.invalid();
-    if (n > DatesCore.warekiMaxOrd) throw DatesCore.rangeError();
+    if (n < DatesCore.warekiMinOrd) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.warekiOutOfRange);
+    if (n < era.start || (era.end != null && n > era.end!)) throw DatesCore.invalid('不正な値です', DatesErrorCodes.outsideEra);
+    if (n > DatesCore.warekiMaxOrd) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.warekiOutOfRange);
     return n;
   }
 
   static int _parseDateOrd(String text) {
     final (s0, wd) = _stripWeekday(_stripWs(_norm(text)));
-    if (s0.isEmpty) throw DatesCore.parseError();
+    if (s0.isEmpty) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
     final s = _squeezeWs(s0);
     final (era, yv, m, d) = _scan(s, true);
     final n = _resolveDate(era, yv, m, d!);
-    if (wd != null && DatesCore.isoWd(n) != wd) throw DatesCore.invalid(); // 曜日が日付と合わない
+    if (wd != null && DatesCore.isoWd(n) != wd) throw DatesCore.invalid('不正な値です', DatesTextErrorCodes.weekdayMismatch); // 曜日が日付と合わない
     return n;
   }
 
@@ -368,7 +372,7 @@ abstract final class DateText {
         while (j < p.length && p[j] != _quote) {
           j++;
         }
-        if (j >= p.length) throw DatesCore.invalid(); // 決め: 閉じていない引用符は INVALID
+        if (j >= p.length) throw DatesCore.invalid('不正な値です', DatesTextErrorCodes.unclosedQuote); // 決め: 閉じていない引用符は INVALID
         out.write(String.fromCharCodes(p.sublist(i + 1, j)));
         i = j + 1;
         continue;
@@ -429,8 +433,8 @@ abstract final class DateText {
   }
 
   static String _formatRangeOrd(int a, int b, int style) {
-    if (style < 0 || style > 3) throw DatesCore.invalid();
-    if (a > b) throw DatesCore.invalid();
+    if (style < 0 || style > 3) throw DatesCore.invalid('不正な値です', ComErrorCodes.badEnum);
+    if (a > b) throw DatesCore.invalid('不正な値です', DatesCalcErrorCodes.endBeforeStart);
     if (style == 0 || style == 1) {
       final (ay, am, ad) = DatesCore.fromOrd(a);
       final (by, bm, bd) = DatesCore.fromOrd(b);
@@ -467,20 +471,20 @@ abstract final class DateText {
     var s = _squeezeWs(_stripWs(_norm(text)));
     // 決め: `分` `度` はどの書き方の後ろにもつけてよい
     if (s.length > 1 && (s.last == _c('分') || s.last == _c('度'))) s = s.sublist(0, s.length - 1);
-    if (s.isEmpty) throw DatesCore.parseError();
+    if (s.isEmpty) throw DatesCore.parseError('読み取れません', DatesTextErrorCodes.unreadable);
     final (era, yv, m, _) = _scan(s, false);
-    if (m < 1 || m > 12) throw DatesCore.invalid();
+    if (m < 1 || m > 12) throw DatesCore.invalid('不正な値です', DatesCalcErrorCodes.badMonth);
     if (era == null) {
-      if (yv < 1 || yv > 9999) throw DatesCore.rangeError();
+      if (yv < 1 || yv > 9999) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.yearOutOfRange);
       return DatesCore.fmtYm(yv, m);
     }
-    if (yv < 1) throw DatesCore.invalid();
+    if (yv < 1) throw DatesCore.invalid('不正な値です', DatesErrorCodes.badEraYear);
     final gy = DatesCore.fromOrd(era.start).$1 + yv - 1;
     final first = DatesCore.toOrd(gy, m, 1), last = DatesCore.toOrd(gy, m, DatesCore.dim(gy, m));
-    if (last < DatesCore.warekiMinOrd) throw DatesCore.rangeError();
+    if (last < DatesCore.warekiMinOrd) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.warekiOutOfRange);
     // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
-    if (last < era.start || (era.end != null && first > era.end!)) throw DatesCore.invalid();
-    if (first > DatesCore.warekiMaxOrd) throw DatesCore.rangeError();
+    if (last < era.start || (era.end != null && first > era.end!)) throw DatesCore.invalid('不正な値です', DatesErrorCodes.outsideEra);
+    if (first > DatesCore.warekiMaxOrd) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.warekiOutOfRange);
     return DatesCore.fmtYm(gy, m);
   }
 
@@ -502,7 +506,7 @@ abstract final class DateText {
   static String formatYearMonth(String ym, [int style = 0]) {
     final (y, m) = DatesCore.parseYm(ym);
     if (style == 0) return '$y年$m月';
-    if (style < 1 || style > 3) throw DatesCore.invalid();
+    if (style < 1 || style > 3) throw DatesCore.invalid('不正な値です', ComErrorCodes.badEnum);
     final last = DatesCore.toOrd(y, m, DatesCore.dim(y, m)); // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
     final (e, ey) = DatesCore.eraParts(last);
     if (style == 1) return '${e.name}${_fmtEraYear(ey, true)}年$m月';

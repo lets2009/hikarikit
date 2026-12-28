@@ -57,7 +57,7 @@ module HikariKit
         while i < mask.length
           c = mask[i]
           if c == '\\'
-            raise B.invalid if i + 1 >= mask.length
+            raise B.invalid(error_code: ErrorCodes::BAD_MASK) if i + 1 >= mask.length
 
             out << [:lit, mask[i + 1]]
             i += 2
@@ -102,7 +102,7 @@ module HikariKit
       end
 
       def is_decimal(t, prec, scale)
-        raise B.invalid if prec < 1 || prec > 38 || scale.negative? || scale > prec
+        raise B.invalid(error_code: ErrorCodes::BAD_DECIMAL_SPEC) if prec < 1 || prec > 38 || scale.negative? || scale > prec
 
         body = sign_body(t)
         ip, dot, fp = body.partition('.')
@@ -113,7 +113,7 @@ module HikariKit
       end
 
       def is_date(t, mode)
-        raise B.invalid unless [0, 1, 2].include?(mode)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(mode)
         return date_ok?(t) if mode == 2
         return true if date_parts(t, '-')
 
@@ -121,7 +121,7 @@ module HikariKit
       end
 
       def is_time(t, mode)
-        raise B.invalid unless [0, 1, 2].include?(mode)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(mode)
 
         n = mode == 2 ? 8 : 5
         return false if t.length != n || t[2] != ':' || (mode == 2 && t[5] != ':')
@@ -146,14 +146,14 @@ module HikariKit
       end
 
       def is_postal(t, mode)
-        raise B.invalid unless [0, 1].include?(mode)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1].include?(mode)
         return K.isdig(t[0, 3]) && K.isdig(t[4..]) if t.length == 8 && t[3] == '-'
 
         mode == 1 && t.length == 7 && K.isdig(t)
       end
 
       def is_email(t, mode)
-        raise B.invalid unless [0, 1].include?(mode)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1].include?(mode)
         return false if t.length > 254 || t.count('@') != 1
 
         local, _, domain = t.partition('@')
@@ -170,7 +170,7 @@ module HikariKit
       end
 
       def is_charset(t, classes)
-        raise B.invalid if classes < 1 || classes > 2047
+        raise B.invalid(error_code: ErrorCodes::BAD_CHARSET_CLASSES) if classes < 1 || classes > 2047
 
         fs = CLASSES.select { |bit, _| (classes & bit) != 0 }.map { |_, f| f }
         t.each_codepoint.all? { |o| fs.any? { |f| f.call(o) } }
@@ -178,7 +178,7 @@ module HikariKit
 
       def matches_mask(t, mask)
         m = mask_parse(mask)
-        raise B.invalid if m.empty?
+        raise B.invalid(error_code: ErrorCodes::BAD_MASK) if m.empty?
         return false if t.length != m.length
 
         m.each_with_index.all? { |(k, ch), i| mask_ok?(k, ch, t[i]) }

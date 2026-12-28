@@ -1,0 +1,58 @@
+﻿{$IFDEF FPC}{$MODE DELPHI}{$H+}{$CODEPAGE UTF8}{$ENDIF}
+{ 締め・支払い・契約の期間のエラー番号。tools/gen_error_codes.py で生成。手で編集しない（正本は catalog/error-codes/）。 }
+unit HikariKit.DatesTerms.ErrorCodes;
+
+interface
+
+const
+  // 締め・支払い・期間・サイトの書き方が読み取れません
+  DATES_TERMS_E_UNREADABLE = 'HK-TERMS-0001';
+
+  // 一緒に使えない名前が書かれています
+  DATES_TERMS_E_SPEC_KEY_NOT_ALLOWED = 'HK-TERMS-0002';
+
+  // 締め日・支払日の日が範囲の外です
+  DATES_TERMS_E_BAD_CLOSING_DAY = 'HK-TERMS-0003';
+
+  // 期間・サイトの長さが不正です
+  DATES_TERMS_E_BAD_TERM_LENGTH = 'HK-TERMS-0004';
+
+  // 期間・サイトが長すぎます
+  DATES_TERMS_E_TERM_TOO_LONG = 'HK-TERMS-0005';
+
+  // 月度の名づけ方と締め日が合いません
+  DATES_TERMS_E_NAMING_CLOSING_DAY = 'HK-TERMS-0006';
+
+  // 月の一覧が 1,200 か月を超えます
+  DATES_TERMS_E_TOO_MANY_MONTHS = 'HK-TERMS-0007';
+
+  // 回数・個数が不正です
+  DATES_TERMS_E_BAD_COUNT = 'HK-TERMS-0008';
+
+  // 更新の回数が 10,000 回を超えます
+  DATES_TERMS_E_TOO_MANY_RENEWALS = 'HK-TERMS-0009';
+
+  // 調べる日が開始日より前です
+  DATES_TERMS_E_ON_BEFORE_START = 'HK-TERMS-0010';
+
+  // 金額が負です
+  DATES_TERMS_E_NEGATIVE_AMOUNT = 'HK-TERMS-0011';
+
+  // 金額が 10^12 を超えます
+  DATES_TERMS_E_AMOUNT_TOO_LARGE = 'HK-TERMS-0012';
+
+  // 開始と終了が同じ月ではありません
+  DATES_TERMS_E_NOT_SAME_MONTH = 'HK-TERMS-0013';
+
+  // その月に営業日がありません
+  DATES_TERMS_E_NO_BUSINESS_DAY_IN_MONTH = 'HK-TERMS-0014';
+
+  // 繰り返しの規則の種類か値が不正です
+  DATES_TERMS_E_BAD_RULE = 'HK-TERMS-0015';
+
+  // 探す範囲が広すぎます
+  DATES_TERMS_E_SEARCH_TOO_WIDE = 'HK-TERMS-0016';
+
+implementation
+
+end.

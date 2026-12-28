@@ -9,6 +9,9 @@
 // 依存: bizcore（端数処理・全角の変換・エラー）だけ（漢数字・大字の「書き出し」は既存の money の KanjiNumbers。このモジュールは読み取りの側）。
 // 金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満。エラーは bizcore の HikariKitError（!RANGE・!INVALID・!PARSE）。
 import { checkLongArg, fullwidthAsciiToHalf, invalid, parseError, rangeError, roundDiv } from '../bizcore/index.js';
+import * as bec from '../bizcore/error_codes.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 金額（円）の絶対値はこの値未満（既存の money と同じ） */
 const AMOUNT_LIMIT = 10n ** 15n;
@@ -32,11 +35,11 @@ const SIGNS = '-+▲△';
 const cpLen = (s: string): number => Array.from(s).length;
 
 function checkMode(mode: number): void {
-  if (!Number.isInteger(mode) || mode < 0 || mode > 3) throw invalid(null, '端数処理の番号が不正です');
+  if (!Number.isInteger(mode) || mode < 0 || mode > 3) throw invalid(null, '端数処理の番号が不正です', com.BAD_ENUM);
 }
 
 function checkEnum(v: number, n: number): void {
-  if (!Number.isInteger(v) || v < 0 || v >= n) throw invalid(null, '番号が不正です');
+  if (!Number.isInteger(v) || v < 0 || v >= n) throw invalid(null, '番号が不正です', com.BAD_ENUM);
 }
 
 /** 全角英数・記号（U+FF01〜U+FF5E）と全角の空白を半角にする。さらに `−`（U+2212）を `-`、`￥`（U+FFE5）を `¥` にする */
@@ -60,7 +63,7 @@ const strip = (s: string, chars: string): string => rstrip(lstrip(s, chars), cha
 
 /** 符号・かっこ・通貨記号・円 を取り除いて [本体, 負か] を返す。読めなければ !PARSE */
 function stripWrappers(text: string): [string, boolean] {
-  if (cpLen(text) > TEXT_MAX) throw parseError('文字列が長すぎます');
+  if (cpLen(text) > TEXT_MAX) throw parseError('文字列が長すぎます', null, ec.TEXT_TOO_LONG);
   let t = strip(toHalf(text), SPACES);
   const signs: string[] = [];
   if (t.startsWith('(') && t.endsWith(')') && t.length >= 2) {
@@ -81,10 +84,10 @@ function stripWrappers(text: string): [string, boolean] {
     t = lstrip(t.slice(1), SPACES);
   }
   if (t.endsWith('円')) {
-    if (cur) throw parseError('¥ と 円 が両方あります');
+    if (cur) throw parseError('¥ と 円 が両方あります', null, ec.CURRENCY_MARK_CONFLICT);
     t = rstrip(t.slice(0, -1), SPACES);
   }
-  if (signs.length > 1) throw parseError('符号が 2 つあります');
+  if (signs.length > 1) throw parseError('符号が 2 つあります', null, ec.TOO_MANY_SIGNS);
   const neg = signs.length > 0 && (signs[0] === '(' || NEG_MARKS.includes(signs[0]!));
   return [t, neg];
 }
@@ -126,14 +129,14 @@ export class Parse {
    */
   static fixed(text: string, scale: number, rounding: number): bigint {
     checkMode(rounding);
-    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です');
+    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です', bec.BAD_DIGITS);
     const [body, neg] = stripWrappers(text);
-    if (!NUM_FULL.test(body)) throw parseError('数字として読めません');
+    if (!NUM_FULL.test(body)) throw parseError('数字として読めません', null, ec.NOT_A_NUMBER);
     const flags: boolean[] = [];
     const [u, f] = numValue(body, RUN_FRAC_FIXED, flags);
-    if (flags.length > 0) throw rangeError('桁数が多すぎます');
+    if (flags.length > 0) throw rangeError('桁数が多すぎます', ec.TOO_MANY_DIGITS);
     const v = roundDiv(u * 10n ** BigInt(scale), 10n ** BigInt(f), rounding);
-    if (v >= FIXED_LIMIT) throw rangeError('範囲の外です');
+    if (v >= FIXED_LIMIT) throw rangeError('範囲の外です', ec.VALUE_OUT_OF_RANGE);
     return neg ? -v : v;
   }
 
@@ -144,7 +147,7 @@ export class Parse {
   static amount(text: string, rounding: number): bigint {
     checkMode(rounding);
     const [body, neg] = stripWrappers(text);
-    if (body === '') throw parseError('数字がありません');
+    if (body === '') throw parseError('数字がありません', null, ec.NOT_A_NUMBER);
     const flags: boolean[] = [];
     const numRe = new RegExp(NUM_SRC, 'y');
     const numAt = (pos: number): [bigint | null, number] => {
@@ -167,7 +170,7 @@ export class Parse {
         pos = p2;
         if (pos < n && has(SMALL, body[pos]!)) {
           const o = SMALL[body[pos]!]!;
-          if (o >= lastSmall) throw parseError('単位の順序が不正です');
+          if (o >= lastSmall) throw parseError('単位の順序が不正です', null, ec.BAD_UNIT_ORDER);
           sec += (num === null ? K : num) * 10n ** BigInt(o);
           lastSmall = o;
           pos += 1;
@@ -180,10 +183,10 @@ export class Parse {
         }
         break;
       }
-      if (!anyTerm) throw parseError('数字がありません');
+      if (!anyTerm) throw parseError('数字がありません', null, ec.NOT_A_NUMBER);
       if (pos < n && has(BIGU, body[pos]!)) {
         const o = BIGU[body[pos]!]!;
-        if (o >= lastBig) throw parseError('単位の順序が不正です');
+        if (o >= lastBig) throw parseError('単位の順序が不正です', null, ec.BAD_UNIT_ORDER);
         total += sec * 10n ** BigInt(4 * o);
         lastBig = o;
         pos += 1;
@@ -191,12 +194,12 @@ export class Parse {
         continue;
       }
       total += sec;
-      if (pos !== n) throw parseError('読めない文字があります');
+      if (pos !== n) throw parseError('読めない文字があります', null, ec.NOT_A_NUMBER);
       break;
     }
-    if (flags.length > 0) throw rangeError('桁数が多すぎます');
+    if (flags.length > 0) throw rangeError('桁数が多すぎます', ec.TOO_MANY_DIGITS);
     const v = roundDiv(total, K, rounding);
-    if (v >= AMOUNT_LIMIT) throw rangeError('範囲の外です');
+    if (v >= AMOUNT_LIMIT) throw rangeError('範囲の外です', ec.VALUE_OUT_OF_RANGE);
     return neg ? -v : v;
   }
 }
@@ -215,15 +218,15 @@ export class Kanji {
    * 位取りの書き方（二〇二六）は 16 桁を超えると !RANGE。
    */
   static parse(text: string): bigint {
-    if (cpLen(text) > KANJI_MAX) throw parseError('文字列が長すぎます');
+    if (cpLen(text) > KANJI_MAX) throw parseError('文字列が長すぎます', null, ec.TEXT_TOO_LONG);
     let t = text;
     if (t.startsWith('金')) t = t.slice(1);
     if (t.endsWith('円也')) t = t.slice(0, -2);
     else if (t.endsWith('円')) t = t.slice(0, -1);
-    if (t === '') throw parseError('数字がありません');
+    if (t === '') throw parseError('数字がありません', null, ec.NOT_A_NUMBER);
     if (t === '零') return 0n;
     if (Array.from(t).every((c) => has(KD, c))) { // 位取りの書き方（二〇二六）。一桁だけ（一）もここ
-      if (Array.from(t).length > 16) throw rangeError('桁数が多すぎます');
+      if (Array.from(t).length > 16) throw rangeError('桁数が多すぎます', ec.TOO_MANY_DIGITS);
       let v = 0n;
       for (const c of t) v = v * 10n + BigInt(KD[c]!);
       return v;
@@ -244,7 +247,7 @@ export class Kanji {
         }
         if (pos < n && has(KS, t[pos]!)) {
           const o = KS[t[pos]!]!;
-          if (o >= lastSmall) throw parseError('単位の順序が不正です');
+          if (o >= lastSmall) throw parseError('単位の順序が不正です', null, ec.BAD_UNIT_ORDER);
           sec += BigInt(d === null ? 1 : d) * 10n ** BigInt(o);
           lastSmall = o;
           pos += 1;
@@ -257,10 +260,10 @@ export class Kanji {
         }
         break;
       }
-      if (!anyTerm) throw parseError('数字がありません');
+      if (!anyTerm) throw parseError('数字がありません', null, ec.NOT_A_NUMBER);
       if (pos < n && has(KB, t[pos]!)) {
         const o = KB[t[pos]!]!;
-        if (o >= lastBig) throw parseError('単位の順序が不正です');
+        if (o >= lastBig) throw parseError('単位の順序が不正です', null, ec.BAD_UNIT_ORDER);
         total += sec * 10n ** BigInt(4 * o);
         lastBig = o;
         pos += 1;
@@ -268,7 +271,7 @@ export class Kanji {
         continue;
       }
       total += sec;
-      if (pos !== n) throw parseError('読めない文字があります');
+      if (pos !== n) throw parseError('読めない文字があります', null, ec.NOT_A_NUMBER);
       break;
     }
     return total;
@@ -277,7 +280,7 @@ export class Kanji {
   /** 数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE */
   static toPositional(number: bigint): string {
     checkLongArg(number);
-    if (number < 0n || number >= KANJI_VALUE_LIMIT) throw rangeError('範囲の外です');
+    if (number < 0n || number >= KANJI_VALUE_LIMIT) throw rangeError('範囲の外です', ec.VALUE_OUT_OF_RANGE);
     return Array.from(number.toString(), (c) => '〇一二三四五六七八九'[Number(c)]!).join('');
   }
 }
@@ -294,7 +297,7 @@ export class Format {
    */
   static fixed(value: bigint, scale: number, withComma: boolean): string {
     checkLongArg(value);
-    if (scale < 0 || scale > 18) throw invalid(null, '小数点以下の桁数が 0〜18 の外です');
+    if (scale < 0 || scale > 18) throw invalid(null, '小数点以下の桁数が 0〜18 の外です', ec.SCALE_OUT_OF_RANGE);
     const neg = value < 0n;
     const s = babs(value).toString().padStart(scale + 1, '0');
     let ip = scale > 0 ? s.slice(0, s.length - scale) : s;
@@ -317,7 +320,7 @@ export class Format {
     checkEnum(style, 2);
     checkLongArg(amount);
     const a = babs(amount);
-    if (a >= KANJI_VALUE_LIMIT) throw rangeError('範囲の外です');
+    if (a >= KANJI_VALUE_LIMIT) throw rangeError('範囲の外です', ec.VALUE_OUT_OF_RANGE);
     const parts: Array<[bigint, string]> = [
       [a / 10n ** 12n, '兆'], [(a / 10n ** 8n) % 10n ** 4n, '億'], [(a / 10n ** 4n) % 10n ** 4n, '万'], [a % 10n ** 4n, ''],
     ];
@@ -335,10 +338,10 @@ export class Format {
     checkEnum(unit, 6);
     checkMode(rounding);
     checkLongArg(amount);
-    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です');
-    if (babs(amount) >= AMOUNT_LIMIT) throw rangeError('金額が範囲の外です');
+    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です', bec.BAD_DIGITS);
+    if (babs(amount) >= AMOUNT_LIMIT) throw rangeError('金額が範囲の外です', ec.VALUE_OUT_OF_RANGE);
     const v = roundDiv(amount * 10n ** BigInt(scale), UNIT_FACTOR[unit]!, rounding);
-    if (babs(v) >= FIXED_LIMIT) throw rangeError('結果が範囲の外です');
+    if (babs(v) >= FIXED_LIMIT) throw rangeError('結果が範囲の外です', ec.VALUE_OUT_OF_RANGE);
     return v;
   }
 
@@ -347,10 +350,10 @@ export class Format {
     checkEnum(unit, 6);
     checkMode(rounding);
     checkLongArg(value);
-    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です');
-    if (babs(value) >= FIXED_LIMIT) throw rangeError('値が範囲の外です');
+    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です', bec.BAD_DIGITS);
+    if (babs(value) >= FIXED_LIMIT) throw rangeError('値が範囲の外です', ec.VALUE_OUT_OF_RANGE);
     const v = roundDiv(value * UNIT_FACTOR[unit]!, 10n ** BigInt(scale), rounding);
-    if (babs(v) >= AMOUNT_LIMIT) throw rangeError('結果が範囲の外です');
+    if (babs(v) >= AMOUNT_LIMIT) throw rangeError('結果が範囲の外です', ec.VALUE_OUT_OF_RANGE);
     return v;
   }
 }
@@ -361,12 +364,12 @@ export class Fixed {
   static rescale(value: bigint, fromScale: number, toScale: number, rounding: number): bigint {
     checkMode(rounding);
     checkLongArg(value);
-    if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) throw invalid(null, '小数点以下の桁数が 0〜18 の外です');
-    if (babs(value) >= FIXED_LIMIT) throw rangeError('値が範囲の外です');
+    if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) throw invalid(null, '小数点以下の桁数が 0〜18 の外です', ec.SCALE_OUT_OF_RANGE);
+    if (babs(value) >= FIXED_LIMIT) throw rangeError('値が範囲の外です', ec.VALUE_OUT_OF_RANGE);
     const v = toScale >= fromScale
       ? value * 10n ** BigInt(toScale - fromScale)
       : roundDiv(value, 10n ** BigInt(fromScale - toScale), rounding);
-    if (babs(v) >= FIXED_LIMIT) throw rangeError('結果が範囲の外です');
+    if (babs(v) >= FIXED_LIMIT) throw rangeError('結果が範囲の外です', ec.VALUE_OUT_OF_RANGE);
     return v;
   }
 }

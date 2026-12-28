@@ -8,6 +8,7 @@ import (
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	dc "mileage-techno.com/hikarikit/dates_calc"
 	cc "mileage-techno.com/hikarikit/dates_calendar"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -57,7 +58,7 @@ func digitsAt(s []rune, i, maxlen int) (int, int) {
 		j++
 	}
 	if j == i || j-i > maxlen {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	n := 0
 	for _, c := range s[i:j] {
@@ -100,7 +101,7 @@ func needEnum(value int, allowed ...int) {
 			return
 		}
 	}
-	panic(bz.Invalid("番号が不正です"))
+	panic(bz.Invalid("番号が不正です", comcodes.CodeBadEnum))
 }
 
 func isBD(cal *cc.Cal, n int) bool { return bz.Must(cal.IsBD(n)) }

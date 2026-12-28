@@ -3,6 +3,7 @@
 import re
 
 from ..nayose import Nayose
+from . import error_codes as ec
 from .errors import HikariKitTsugoError
 
 _KINDS = ("text", "amount", "date", "number")
@@ -16,8 +17,8 @@ _INT = re.compile(r"-?[0-9]{1,18}\Z")
 _DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})\Z")
 
 
-def _bad(msg):
-    return HikariKitTsugoError(msg)
+def _bad(msg, code):
+    return HikariKitTsugoError(msg, code)
 
 
 class MatchRow:
@@ -60,40 +61,40 @@ def _parse_spec(spec):
     for part in spec.split(";"):
         i = part.find("=")
         if i < 0:
-            raise _bad("spec は 名前=値 を ; でつなぐ")
+            raise _bad("spec は 名前=値 を ; でつなぐ", ec.SPEC_SYNTAX)
         name, value = part[:i], part[i + 1:]
         if name not in ("key", "cmp", "norm", "match") or name in seen:
-            raise _bad("spec の名前が不正です: " + name)
+            raise _bad("spec の名前が不正です: " + name, ec.BAD_SPEC_NAME)
         seen[name] = value
     if "key" not in seen:
-        raise _bad("spec に key がありません")
+        raise _bad("spec に key がありません", ec.MISSING_KEY)
     keys = []
     for x in seen["key"].split(","):
         m = _COLS.match(x)
         if not m:
-            raise _bad("key の列の組が不正です")
+            raise _bad("key の列の組が不正です", ec.BAD_KEY)
         keys.append((int(m.group(1)), int(m.group(2))))
     cmps = []
     if "cmp" in seen:
         for x in seen["cmp"].split(","):
             f = x.split(":")
             if len(f) != 4 or f[2] not in _KINDS or not _TOL.match(f[3]):
-                raise _bad("cmp の項目が不正です")
+                raise _bad("cmp の項目が不正です", ec.BAD_CMP)
             m = _COLS.match(f[0] + ":" + f[1])
             if not m:
-                raise _bad("cmp の列の組が不正です")
+                raise _bad("cmp の列の組が不正です", ec.BAD_CMP)
             tol = int(f[3])
             if f[2] in ("text", "number") and tol != 0:
-                raise _bad("text・number の許容は 0")
+                raise _bad("text・number の許容は 0", ec.BAD_CMP)
             cmps.append((int(m.group(1)), int(m.group(2)), f[2], tol))
     norm = 0
     if "norm" in seen:
         if not _NORM.match(seen["norm"]) or int(seen["norm"]) > 255:
-            raise _bad("norm は 0〜255")
+            raise _bad("norm は 0〜255", ec.BAD_NORM)
         norm = int(seen["norm"])
     match = seen.get("match", "order")
     if match not in ("order", "best"):
-        raise _bad("match は order か best")
+        raise _bad("match は order か best", ec.BAD_MATCH_MODE)
     return keys, cmps, norm, match
 
 
@@ -142,7 +143,7 @@ class Match:
                 width = max(len(r) for r in tbl)
                 cols = [k[side] for k in keys] + [c[side] for c in cmps]
                 if any(c > width for c in cols):
-                    raise _bad("列の番号が表の幅を超えています")
+                    raise _bad("列の番号が表の幅を超えています", ec.COLUMN_BEYOND_WIDTH)
 
         def nz(s):
             return Nayose.normalize_text(s, norm) if norm else s
@@ -226,7 +227,7 @@ class Match:
         counts = dict.fromkeys(_STATUSES, 0)
         for r in result:
             if r.status not in counts:
-                raise _bad("状態が不正です: " + str(r.status))
+                raise _bad("状態が不正です: " + str(r.status), ec.BAD_STATUS)
             counts[r.status] += 1
         return "|".join("%s %d" % (s, counts[s]) for s in _STATUSES)
 
@@ -245,10 +246,10 @@ class Combination:
             for part in spec.split(";"):
                 i = part.find("=")
                 if i < 0:
-                    raise _bad("spec は 名前=値 を ; でつなぐ")
+                    raise _bad("spec は 名前=値 を ; でつなぐ", ec.SPEC_SYNTAX)
                 name, value = part[:i], part[i + 1:]
                 if name not in pats or name in seen or not re.match(pats[name], value):
-                    raise _bad("spec が不正です: " + part)
+                    raise _bad("spec が不正です: " + part, ec.BAD_FIND_SPEC)
                 seen.add(name)
                 if name == "max":
                     mx = int(value)
@@ -257,9 +258,9 @@ class Combination:
                 else:
                     limit = int(value)
             if mx > 100:
-                raise _bad("max は 1〜100")
+                raise _bad("max は 1〜100", ec.MAX_TOO_LARGE)
         if not 0 <= target <= _AMOUNT_MAX or any(not 0 <= a <= _AMOUNT_MAX for a in amounts):
-            raise _bad("金額は 0〜10^15")
+            raise _bad("金額は 0〜10^15", ec.AMOUNT_OUT_OF_RANGE)
         n = len(amounts)
         examined = 0
         for k in range(1, min(mx, n) + 1):

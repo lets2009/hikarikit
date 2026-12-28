@@ -10,6 +10,8 @@ use MileageTechno\HikariKit\Bizcore\Utf8;
 use MileageTechno\HikariKit\DatesCalc\Core as DC;
 use MileageTechno\HikariKit\DatesText\DateText;
 use MileageTechno\HikariKit\Migrate\Core;
+use MileageTechno\HikariKit\Validate\ErrorCodes as ValidateErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 値 1 つの形の検査: 整数・小数・日付・時刻・年月・郵便番号・メール・文字の種類・マスク・数の比較
@@ -78,7 +80,7 @@ final class ValueCheck
             $c = $cps[$i];
             if ($c === 0x5C) {
                 if ($i + 1 >= $n) {
-                    throw Err::invalid();
+                    throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_MASK);
                 }
                 $out[] = ['lit', $cps[$i + 1]];
                 $i += 2;
@@ -167,7 +169,7 @@ final class ValueCheck
     public static function isDecimal(string $t, int $prec, int $scale): bool
     {
         if ($prec < 1 || $prec > 38 || $scale < 0 || $scale > $prec) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_DECIMAL_SPEC);
         }
         $body = ($t !== '' && ($t[0] === '+' || $t[0] === '-')) ? Str::sub($t, 1) : $t;
         list($ip, $dot, $fp) = Str::partition($body, '.');
@@ -182,7 +184,7 @@ final class ValueCheck
     public static function isDate(string $t, int $mode): bool
     {
         if ($mode < 0 || $mode > 2) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
         }
         if ($mode === 2) {
             return self::dateOk($t);
@@ -197,7 +199,7 @@ final class ValueCheck
     public static function isTime(string $t, int $mode): bool
     {
         if ($mode < 0 || $mode > 2) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
         }
         $n = $mode === 2 ? 8 : 5;
         if (strlen($t) !== $n || $t[2] !== ':' || ($mode === 2 && $t[5] !== ':')) {
@@ -232,7 +234,7 @@ final class ValueCheck
     public static function isPostal(string $t, int $mode): bool
     {
         if ($mode < 0 || $mode > 1) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
         }
         if (strlen($t) === 8 && $t[3] === '-') {
             return Core::isDig(substr($t, 0, 3)) && Core::isDig(substr($t, 4));
@@ -250,7 +252,7 @@ final class ValueCheck
     public static function isEmail(string $t, int $mode): bool
     {
         if ($mode < 0 || $mode > 1) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
         }
         $alnum = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
         $atext = $alnum . "!#$%&'*+/=?^_`{|}~.-";
@@ -282,7 +284,7 @@ final class ValueCheck
     public static function isCharset(string $t, int $classes): bool
     {
         if ($classes < 1 || $classes > 2047) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_CHARSET_CLASSES);
         }
         $bits = [];
         for ($b = 1; $b <= 1024; $b <<= 1) {
@@ -310,7 +312,7 @@ final class ValueCheck
     {
         $m = self::maskParse($mask);
         if (count($m) === 0) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_MASK);
         }
         $cps = Utf8::cps($t);
         if (count($cps) !== count($m)) {

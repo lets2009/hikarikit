@@ -6,6 +6,10 @@ import '../bizcore/bizcore.dart';
 import '../dates_calc/core.dart';
 import '../dates_calc/date_calc.dart';
 import '../dates_terms/terms.dart';
+import 'error_codes.dart';
+import '../bizcore/error_codes.dart';
+import '../com_error_codes.dart';
+import '../dates_calc/error_codes.dart';
 
 const int _spanMax = 36600; // 期間の一覧・欠けた期間の補いで数える日数の上限
 const int _ageMax = 200;
@@ -16,9 +20,9 @@ final RegExp _iso = RegExp(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})$');
 /// YYYY-MM-DD（ゼロ埋め・半角）→ 通日。形の誤り・存在しない日・0000 年は !INVALID。
 int _pdate(String s) {
   final m = _iso.firstMatch(s);
-  if (m == null) throw invalid(null, '日付の形が不正です');
+  if (m == null) throw invalid(null, '日付の形が不正です', DatesCalcErrorCodes.dateFormat);
   final y = int.parse(m.group(1)!), mo = int.parse(m.group(2)!), d = int.parse(m.group(3)!);
-  if (y < 1 || mo < 1 || mo > 12 || d < 1 || d > DatesCore.dim(y, mo)) throw invalid(null, '存在しない日付です');
+  if (y < 1 || mo < 1 || mo > 12 || d < 1 || d > DatesCore.dim(y, mo)) throw invalid(null, '存在しない日付です', ComErrorCodes.noSuchDate);
   return DatesCore.toOrd(y, mo, d);
 }
 
@@ -30,7 +34,7 @@ Ymd _ymd(int n) {
 (List<int>, int) _colDec(List<List<String>> rows, int c) {
   final ps = <(int, int)>[];
   for (final r in rows) {
-    if (r.length <= c) throw invalid(null, '行の列が足りません');
+    if (r.length <= c) throw invalid(null, '行の列が足りません', AggregateErrorCodes.rowTooShort);
     ps.add(parseDec(r[c]));
   }
   if (ps.isEmpty) return (<int>[], 0);
@@ -46,18 +50,18 @@ const List<String> _periodKnown = ['start', 'closing', 'naming', 'fill'];
 /// 指定を読む。年度の始まりの月 start は単位 3〜5、締め日 closing は単位 7 で必須（既定値を持たない）。
 (int, int, int, int) _periodArgs(String spec, int unit) {
   final sp = parseSpec(spec, _periodKnown);
-  if ((unit == 3 || unit == 4 || unit == 5) && !sp.containsKey('start')) throw invalid('start', 'start が必要です');
-  if (unit == 7 && !sp.containsKey('closing')) throw invalid('closing', 'closing が必要です');
+  if ((unit == 3 || unit == 4 || unit == 5) && !sp.containsKey('start')) throw invalid('start', 'start が必要です', BizcoreErrorCodes.specMissingName);
+  if (unit == 7 && !sp.containsKey('closing')) throw invalid('closing', 'closing が必要です', BizcoreErrorCodes.specMissingName);
   final start = specInt(sp, 'start', lo: 1, hi: 12, defaultValue: 4);
   final closing = specInt(sp, 'closing', lo: 0, hi: 31, defaultValue: 31);
   final naming = specInt(sp, 'naming', lo: 0, hi: 1, defaultValue: 0);
-  if (unit == 7 && naming == 1 && closing > 28) throw invalid('naming', 'naming=1 の締め日は 0〜28 です');
+  if (unit == 7 && naming == 1 && closing > 28) throw invalid('naming', 'naming=1 の締め日は 0〜28 です', AggregateErrorCodes.badNamingClosing);
   final fill = specInt(sp, 'fill', lo: 0, hi: 1, defaultValue: 0);
   return (start, closing, naming, fill);
 }
 
 int _needUnit(int unit) {
-  if (unit < 0 || unit > 7) throw invalid(null, '単位は 0〜7 です');
+  if (unit < 0 || unit > 7) throw invalid(null, '単位は 0〜7 です', ComErrorCodes.badEnum);
   return unit;
 }
 
@@ -76,7 +80,7 @@ String _periodLabel(int n, int unit, int start, int closing, int naming) {
 }
 
 List<String> _allLabels(int n1, int n2, int unit, int start, int closing, int naming) {
-  if (n2 - n1 > _spanMax) throw rangeError('期間が長すぎます');
+  if (n2 - n1 > _spanMax) throw rangeError('期間が長すぎます', AggregateErrorCodes.periodTooLong);
   final seen = <String>{};
   for (var n = n1; n <= n2; n++) {
     seen.add(_periodLabel(n, unit, start, closing, naming));
@@ -99,7 +103,7 @@ abstract final class AggregatePeriod {
     final a = _pdate(fromDate), b = _pdate(toDate);
     final u = _needUnit(unit);
     final (start, closing, naming, _) = _periodArgs(spec, u);
-    if (a > b) throw invalid(null, '開始が終了より後です');
+    if (a > b) throw invalid(null, '開始が終了より後です', DatesCalcErrorCodes.periodReversed);
     return _allLabels(a, b, u, start, closing, naming);
   }
 
@@ -110,7 +114,7 @@ abstract final class AggregatePeriod {
     final (start, closing, naming, fill) = _periodArgs(spec, u);
     final dates = <int>[];
     for (final r in rows) {
-      if (r.length < 2) throw invalid(null, '行の列が足りません');
+      if (r.length < 2) throw invalid(null, '行の列が足りません', AggregateErrorCodes.rowTooShort);
       dates.add(_pdate(r[0]));
     }
     final (xs, S) = _colDec(rows, 1);
@@ -146,17 +150,17 @@ int _age(int by, int bm, int bd, int oy, int om, int od) {
 }
 
 void _needBand(int width, int openFrom) {
-  if (width < 1 || width > 100) throw invalid(null, '幅は 1〜100 です');
-  if (openFrom < 0 || openFrom > _ageMax) throw invalid(null, 'まとめる年齢は 0〜200 です');
-  if (openFrom > 0 && openFrom % width != 0) throw invalid(null, 'まとめる年齢は幅の倍数です');
+  if (width < 1 || width > 100) throw invalid(null, '幅は 1〜100 です', AggregateErrorCodes.badBandWidth);
+  if (openFrom < 0 || openFrom > _ageMax) throw invalid(null, 'まとめる年齢は 0〜200 です', AggregateErrorCodes.badOpenFrom);
+  if (openFrom > 0 && openFrom % width != 0) throw invalid(null, 'まとめる年齢は幅の倍数です', AggregateErrorCodes.badOpenFrom);
 }
 
 /// 年齢階級（aggregate.age.*）
 abstract final class Age {
   /// 年齢の階級の名前（`20-29`・`60+`）
   static String ageBand(int age, int width, int openFrom) {
-    if (age < 0) throw invalid(null, '年齢が負です');
-    if (age > _ageMax) throw rangeError('年齢は 200 までです');
+    if (age < 0) throw invalid(null, '年齢が負です', AggregateErrorCodes.ageNegative);
+    if (age > _ageMax) throw rangeError('年齢は 200 までです', AggregateErrorCodes.ageTooLarge);
     _needBand(width, openFrom);
     if (openFrom > 0 && age >= openFrom) return '$openFrom+';
     final lo = age ~/ width * width;
@@ -169,7 +173,7 @@ abstract final class Age {
     final on = _pdate(asof);
     _needBand(width, openFrom);
     final ds = [for (final b in bs) _pdate(b)];
-    if (ds.any((d) => d > on)) throw invalid(null, '基準日より後の生年月日があります');
+    if (ds.any((d) => d > on)) throw invalid(null, '基準日より後の生年月日があります', AggregateErrorCodes.birthAfterBaseDate);
     if (ds.isEmpty) return [];
     final (oy, om, od) = DatesCore.fromOrd(on);
     final ages = <int>[];
@@ -177,7 +181,7 @@ abstract final class Age {
       final (y, m, dd) = DatesCore.fromOrd(d);
       ages.add(_age(y, m, dd, oy, om, od));
     }
-    if (ages.reduce((a, b) => a > b ? a : b) > _ageMax) throw rangeError('年齢は 200 までです');
+    if (ages.reduce((a, b) => a > b ? a : b) > _ageMax) throw rangeError('年齢は 200 までです', AggregateErrorCodes.ageTooLarge);
     final key = [for (final a in ages) (openFrom > 0 && a >= openFrom) ? openFrom : a ~/ width * width];
     final lo = key.reduce((a, b) => a < b ? a : b), hi = key.reduce((a, b) => a > b ? a : b);
     final cnt = <int, int>{};
@@ -212,7 +216,7 @@ abstract final class Histogram {
     final (wm, ws) = sDec(sp, 'width');
     final (sm, ss) = sp.containsKey('start') ? sDec(sp, 'start') : (0, 0);
     final right = specInt(sp, 'right', lo: 0, hi: 1, defaultValue: 0);
-    if (wm <= 0) throw invalid('width', '階級の幅は正です');
+    if (wm <= 0) throw invalid('width', '階級の幅は正です', AggregateErrorCodes.badClassWidth);
     if (xs.isEmpty) return [];
     var sh = S;
     if (ws > sh) sh = ws;
@@ -222,7 +226,7 @@ abstract final class Histogram {
     final st = rescale(sm, ss, sh);
     final ks = [for (final x in xs2) _classIndex(x, w, st, right)];
     final k0 = ks.reduce((a, b) => a < b ? a : b), k1 = ks.reduce((a, b) => a > b ? a : b);
-    if (k1 - k0 + 1 > _histMax) throw rangeError('階級が多すぎます');
+    if (k1 - k0 + 1 > _histMax) throw rangeError('階級が多すぎます', AggregateErrorCodes.tooManyClasses);
     final cnt = <int, int>{};
     for (final k in ks) {
       cnt[k] = (cnt[k] ?? 0) + 1;
@@ -240,8 +244,8 @@ abstract final class Histogram {
     final (vm, vs) = parseDec(value);
     final (wm, ws) = parseDec(width);
     final (sm, ss) = parseDec(start);
-    if (right < 0 || right > 1) throw invalid(null, 'right は 0 か 1 です');
-    if (wm <= 0) throw invalid(null, '階級の幅は正です');
+    if (right < 0 || right > 1) throw invalid(null, 'right は 0 か 1 です', ComErrorCodes.badEnum);
+    if (wm <= 0) throw invalid(null, '階級の幅は正です', AggregateErrorCodes.badClassWidth);
     var sh = vs;
     if (ws > sh) sh = ws;
     if (ss > sh) sh = ss;
@@ -272,10 +276,10 @@ abstract final class Cross {
     final order = sp['order'] ?? 'first';
     final total = specInt(sp, 'total', lo: 0, hi: 1, defaultValue: 0);
     final label = sp['label'] ?? '合計';
-    if (agg != 'sum' && agg != 'count') throw invalid('agg', 'agg は sum か count です');
-    if (order != 'first' && order != 'asc') throw invalid('order', 'order は first か asc です');
+    if (agg != 'sum' && agg != 'count') throw invalid('agg', 'agg は sum か count です', AggregateErrorCodes.badAgg);
+    if (order != 'first' && order != 'asc') throw invalid('order', 'order は first か asc です', AggregateErrorCodes.badOrder);
     for (final r in rows) {
-      if (r.length < (agg == 'sum' ? 3 : 2)) throw invalid(null, '行の列が足りません');
+      if (r.length < (agg == 'sum' ? 3 : 2)) throw invalid(null, '行の列が足りません', AggregateErrorCodes.rowTooShort);
     }
     List<int> xs;
     int S;
@@ -331,7 +335,7 @@ abstract final class Group {
     final order = sp['order'] ?? 'first';
     final d = specInt(sp, 'digits', lo: 0, hi: digFrac, defaultValue: 2);
     final m = specInt(sp, 'mode', lo: 0, hi: 3, defaultValue: 1);
-    if (order != 'first' && order != 'asc') throw invalid('order', 'order は first か asc です');
+    if (order != 'first' && order != 'asc') throw invalid('order', 'order は first か asc です', AggregateErrorCodes.badOrder);
     final (xs, S) = _colDec(rows, 1);
     if (rows.isEmpty) return [];
     final g = <String, List<int>>{};

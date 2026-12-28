@@ -67,11 +67,11 @@ public struct BusinessCalendar {
         for _ in 0..<BusinessCalendar.maxConsecutiveOff {
             d = d.plusDays(dir)
             if d.year < 1 || d.year > 9999 {
-                throw HikariKitDateError(.range, "日付が範囲外になりました")
+                throw HikariKitDateError(.range, "日付が範囲外になりました", errorCode: DatesErrorCodes.dateOutOfRange)
             }
             if try isBusinessDay(d) { return d }
         }
-        throw HikariKitDateError(.invalid, "営業日が見つかりません（休みが続きすぎます）")
+        throw HikariKitDateError(.invalid, "営業日が見つかりません（休みが続きすぎます）", errorCode: DatesErrorCodes.noBusinessDay)
     }
 
     /// n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）
@@ -135,7 +135,7 @@ public struct BusinessCalendar {
     public func paymentDate(_ date: CalendarDate, closingDay: Int, monthsAfter: Int, payDay: Int,
                             mode: Adjust) throws -> CalendarDate {
         if closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120 {
-            throw HikariKitDateError(.invalid, "締め日・支払日の指定が不正です")
+            throw HikariKitDateError(.invalid, "締め日・支払日の指定が不正です", errorCode: DatesErrorCodes.badPaymentTerms)
         }
         var y = date.year
         var m = date.month
@@ -147,7 +147,7 @@ public struct BusinessCalendar {
         y = total / 12
         m = total % 12 + 1
         if y > 9999 {
-            throw HikariKitDateError(.range, "日付が範囲外になりました")
+            throw HikariKitDateError(.range, "日付が範囲外になりました", errorCode: DatesErrorCodes.dateOutOfRange)
         }
         let ml = CalendarDate.daysInMonth(year: y, month: m)
         let pd = (payDay == 0 || payDay > ml) ? ml : payDay
@@ -158,10 +158,10 @@ public struct BusinessCalendar {
     /// n=0 や、その月の営業日の数を超える n は INVALID。
     public func nthBusinessDayOfMonth(year: Int, month: Int, n: Int) throws -> CalendarDate {
         if n == 0 || month < 1 || month > 12 {
-            throw HikariKitDateError(.invalid, "n または月が不正です")
+            throw HikariKitDateError(.invalid, "n または月が不正です", errorCode: DatesErrorCodes.badNthOrMonth)
         }
         if year < 1 || year > 9999 {
-            throw HikariKitDateError(.range, "年が範囲外です（1〜9999）: \(year)")
+            throw HikariKitDateError(.range, "年が範囲外です（1〜9999）: \(year)", errorCode: DatesErrorCodes.yearOutOfRange)
         }
         let len = CalendarDate.daysInMonth(year: year, month: month)
         var count = 0
@@ -173,7 +173,7 @@ public struct BusinessCalendar {
                 if count == target { return d }
             }
         }
-        throw HikariKitDateError(.invalid, "\(year)年\(month)月の営業日は \(count) 日しかありません")
+        throw HikariKitDateError(.invalid, "\(year)年\(month)月の営業日は \(count) 日しかありません", errorCode: DatesErrorCodes.notEnoughBusinessDays)
     }
 
     /// その月の最初の営業日

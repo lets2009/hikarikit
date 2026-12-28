@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.encoding.Cp932
 
@@ -15,19 +16,19 @@ object Width {
     internal fun w(cp: Int, other: Int, pos: Int): Int {
         val w = Cp932.charWidth(cp)
         if (w < 0) {
-            if (other == 0) throw HikariKitError.invalid(pos.toString())
+            if (other == 0) throw HikariKitError.invalid(pos.toString(), "不正な値です", FixedErrorCodes.CHAR_NOT_IN_CP932)
             return other
         }
         return w
     }
 
     internal fun otherOk(other: Int) {
-        if (other < 0 || other > 2) throw HikariKitError.invalidMsg("CP932 に無い文字の扱いが不正です")
+        if (other < 0 || other > 2) throw HikariKitError.invalidMsg("CP932 に無い文字の扱いが不正です", ComErrorCodes.BAD_ENUM)
     }
 
     internal fun widthArg(width: Long) {
-        if (width < 0) throw HikariKitError.invalidMsg("幅が負です")
-        if (width > MAX_WIDTH) throw HikariKitError.range("幅が大きすぎます")
+        if (width < 0) throw HikariKitError.invalidMsg("幅が負です", FixedErrorCodes.BAD_WIDTH)
+        if (width > MAX_WIDTH) throw HikariKitError.range("幅が大きすぎます", FixedErrorCodes.WIDTH_TOO_LARGE)
     }
 
     internal fun byteLen(s: String, other: Int): Long {

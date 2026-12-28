@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	m "mileage-techno.com/hikarikit/migrate"
 )
 
@@ -29,7 +30,7 @@ func mapOpts(options string, allowed ...string) opts {
 	r.unmatched = m.OptInt(o, "unmatched", 0, 2, 0)
 	r.def, r.hasDef = o["default"]
 	if r.missing == 3 && !r.hasDef {
-		panic(bz.InvalidW("default", ""))
+		panic(bz.InvalidW("default", "", CodeMissingDefault))
 	}
 	return r
 }
@@ -48,7 +49,7 @@ func loadMap(table [][]string, header int, label string) []entry {
 			continue
 		}
 		if len(r) < 2 {
-			panic(bz.InvalidW(label+":"+strconv.Itoa(i), ""))
+			panic(bz.InvalidW(label+":"+strconv.Itoa(i), "", CodeShortMapRow))
 		}
 		out = append(out, entry{i, r[0], r[1]})
 	}
@@ -81,7 +82,7 @@ func lookup(code string, idx map[string][]string, o opts) string {
 	if !ok {
 		switch o.missing {
 		case 0:
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeCodeNotFound))
 		case 1:
 			return code
 		case 2:
@@ -91,7 +92,7 @@ func lookup(code string, idx map[string][]string, o opts) string {
 	}
 	if uniq(news) > 1 {
 		if o.dup == 0 {
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeConflictingMapping))
 		}
 		if o.dup == 1 {
 			return news[0]
@@ -204,7 +205,7 @@ func scc(edges []edge) (map[string]int, map[int]int, []string) {
 func NormalizeKey(code string, fold int) (r string, err error) {
 	defer bz.Catch(&err)
 	if fold < 0 || fold > 7 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	return m.FoldKey(code, fold), nil
 }
@@ -223,7 +224,7 @@ func MapApplyAll(codes []string, mp [][]string, options string) (r []string, err
 	defer bz.Catch(&err)
 	o := mapOpts(options, applyAllowed...)
 	if len(codes) > m.MaxList {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeListTooLong))
 	}
 	idx := index(loadMap(mp, o.header, "map"), o.fold)
 	out := make([]string, 0, len(codes))
@@ -433,7 +434,7 @@ func MapInvert(mp [][]string, options string) (r [][]string, err error) {
 	olds := map[string][]string{}
 	for _, e := range loadMap(mp, o.header, "map") {
 		if m.Strip(e.old) == "" || m.Strip(e.new) == "" {
-			panic(bz.InvalidW("map:"+strconv.Itoa(e.i), ""))
+			panic(bz.InvalidW("map:"+strconv.Itoa(e.i), "", CodeBlankCodeInMap))
 		}
 		if _, ok := olds[e.new]; !ok {
 			olds[e.new] = []string{}
@@ -448,7 +449,7 @@ func MapInvert(mp [][]string, options string) (r [][]string, err error) {
 		if !found {
 			olds[e.new] = append(olds[e.new], e.old)
 			if len(olds[e.new]) > 1 && o.dup == 0 {
-				panic(bz.InvalidW("map:"+strconv.Itoa(e.i), ""))
+				panic(bz.InvalidW("map:"+strconv.Itoa(e.i), "", CodeConflictingMapping))
 			}
 		}
 	}
@@ -468,7 +469,7 @@ func MapUnmapped(codes []string, mp [][]string, options string) (r []string, err
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	if len(codes) > m.MaxList {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeListTooLong))
 	}
 	keys := map[string]bool{}
 	for _, e := range loadMap(mp, o.header, "map") {
@@ -491,7 +492,7 @@ func MapUnused(codes []string, mp [][]string, options string) (r []string, err e
 	defer bz.Catch(&err)
 	o := mapOpts(options, "fold", "header")
 	if len(codes) > m.MaxList {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeListTooLong))
 	}
 	used := map[string]bool{}
 	for _, c := range codes {
@@ -525,11 +526,11 @@ func MapCompose(a, b [][]string, options string) (r [][]string, err error) {
 				out = append(out, []string{e.old, e.new})
 				continue
 			}
-			panic(bz.InvalidW("a:"+strconv.Itoa(e.i), ""))
+			panic(bz.InvalidW("a:"+strconv.Itoa(e.i), "", CodeUnmatchedMiddle))
 		}
 		if uniq(news) > 1 {
 			if o.dup == 0 {
-				panic(bz.InvalidW("a:"+strconv.Itoa(e.i), ""))
+				panic(bz.InvalidW("a:"+strconv.Itoa(e.i), "", CodeConflictingMapping))
 			}
 			v := news[len(news)-1]
 			if o.dup == 1 {

@@ -1,5 +1,6 @@
 //! 漢数字・大字を数にする・位取りの漢数字にする（`numtext.kanji.*`）。
 
+use crate::numtext::error_codes as ec;
 use super::core::*;
 use crate::bizcore::{check_long_arg, parse_err, range_msg, Res};
 
@@ -43,7 +44,7 @@ fn kb(c: char) -> Option<i64> {
 /// 位取りの書き方（二〇二六）は 16 桁を超えると !RANGE
 pub fn parse(text: &str) -> Res<i64> {
     if text.chars().count() > KANJI_MAX {
-        return Err(parse_err("文字列が長すぎます"));
+        return Err(parse_err("文字列が長すぎます").with_code(ec::TEXT_TOO_LONG));
     }
     let mut t = text.strip_prefix('金').unwrap_or(text);
     if let Some(r) = t.strip_suffix("円也") {
@@ -52,7 +53,7 @@ pub fn parse(text: &str) -> Res<i64> {
         t = r;
     }
     if t.is_empty() {
-        return Err(parse_err("数字がありません"));
+        return Err(parse_err("数字がありません").with_code(ec::NOT_A_NUMBER));
     }
     if t == "零" {
         return Ok(0);
@@ -61,7 +62,7 @@ pub fn parse(text: &str) -> Res<i64> {
     if tr.iter().all(|&c| kd(c).is_some()) {
         // 位取りの書き方（二〇二六）。一桁だけ（一）もここ
         if tr.len() > 16 {
-            return Err(range_msg("桁数が多すぎます"));
+            return Err(range_msg("桁数が多すぎます").with_code(ec::TOO_MANY_DIGITS));
         }
         return Ok(tr.iter().fold(0i64, |v, &c| v * 10 + kd(c).unwrap_or(0)));
     }
@@ -84,7 +85,7 @@ pub fn parse(text: &str) -> Res<i64> {
             if pos < n {
                 if let Some(o) = ks(tr[pos]) {
                     if o >= last_small {
-                        return Err(parse_err("単位の順序が不正です"));
+                        return Err(parse_err("単位の順序が不正です").with_code(ec::BAD_UNIT_ORDER));
                     }
                     let m = if d >= 0 { d } else { 1 };
                     sec += m * pow10(o);
@@ -101,12 +102,12 @@ pub fn parse(text: &str) -> Res<i64> {
             break;
         }
         if !any_term {
-            return Err(parse_err("数字がありません"));
+            return Err(parse_err("数字がありません").with_code(ec::NOT_A_NUMBER));
         }
         if pos < n {
             if let Some(o) = kb(tr[pos]) {
                 if o >= last_big {
-                    return Err(parse_err("単位の順序が不正です"));
+                    return Err(parse_err("単位の順序が不正です").with_code(ec::BAD_UNIT_ORDER));
                 }
                 total += sec * pow10(4 * o);
                 last_big = o;
@@ -119,7 +120,7 @@ pub fn parse(text: &str) -> Res<i64> {
         }
         total += sec;
         if pos != n {
-            return Err(parse_err("読めない文字があります"));
+            return Err(parse_err("読めない文字があります").with_code(ec::NOT_A_NUMBER));
         }
         break;
     }
@@ -130,7 +131,7 @@ pub fn parse(text: &str) -> Res<i64> {
 pub fn to_positional(number: i64) -> Res<String> {
     check_long_arg(number)?;
     if !(0..KANJI_LIMIT).contains(&number) {
-        return Err(range_msg("範囲の外です"));
+        return Err(range_msg("範囲の外です").with_code(ec::VALUE_OUT_OF_RANGE));
     }
     let digits: Vec<char> = "〇一二三四五六七八九".chars().collect();
     Ok(number

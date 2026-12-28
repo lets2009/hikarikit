@@ -18,7 +18,7 @@ object Score {
     private const val DEFAULT_THRESHOLD = 80
     private const val DEFAULT_MAX_PAIRS = 1000000
 
-    internal fun bad(msg: String): HikariKitDoitsuException = HikariKitDoitsuException(msg)
+    internal fun bad(code: String, msg: String): HikariKitDoitsuException = HikariKitDoitsuException(msg, code)
 
     /** fields・block の 1 項目。 */
     internal class Fld(val col: Int, val kind: String, val num: Int)
@@ -34,37 +34,37 @@ object Score {
         val seen = HashMap<String, String>()
         for (part in spec.split(";")) {
             val i = part.indexOf('=')
-            if (i < 0) throw bad("spec は 名前=値 を ; でつなぐ")
+            if (i < 0) throw bad(DoitsuErrorCodes.SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ")
             val name = part.substring(0, i)
-            if (name !in allowed || seen.containsKey(name)) throw bad("spec の名前が不正です: $name")
+            if (name !in allowed || seen.containsKey(name)) throw bad(DoitsuErrorCodes.BAD_SPEC_NAME, "spec の名前が不正です: $name")
             seen[name] = part.substring(i + 1)
         }
-        val fv = seen["fields"] ?: throw bad("spec に fields がありません")
+        val fv = seen["fields"] ?: throw bad(DoitsuErrorCodes.MISSING_FIELDS, "spec に fields がありません")
         val s = Spec()
         for (x in fv.split(",")) {
             val m = FIELD.matchEntire(x)
             if (m == null || m.groupValues[2] !in KINDS || m.groupValues[3].toInt() > MAX_WEIGHT) {
-                throw bad("fields は 列:種類:重み を , でつなぐ")
+                throw bad(DoitsuErrorCodes.BAD_FIELDS, "fields は 列:種類:重み を , でつなぐ")
             }
             s.fields.add(Fld(m.groupValues[1].toInt(), m.groupValues[2], m.groupValues[3].toInt()))
         }
-        if (s.fields.size > MAX_FIELDS) throw bad("fields が多すぎます")
+        if (s.fields.size > MAX_FIELDS) throw bad(DoitsuErrorCodes.TOO_MANY_FIELDS, "fields が多すぎます")
         seen["threshold"]?.let { v ->
-            if (!THRESHOLD.matches(v) || v.toInt() > 100) throw bad("threshold は 1〜100")
+            if (!THRESHOLD.matches(v) || v.toInt() > 100) throw bad(DoitsuErrorCodes.BAD_THRESHOLD, "threshold は 1〜100")
             s.threshold = v.toInt()
         }
         seen["block"]?.let { bv ->
             for (x in bv.split(",")) {
                 val m = BLOCK.matchEntire(x)
                 if (m == null || m.groupValues[2] !in KINDS || m.groupValues[3].toInt() > MAX_BLOCK_LEN) {
-                    throw bad("block は 列:種類:長さ を , でつなぐ")
+                    throw bad(DoitsuErrorCodes.BAD_BLOCK, "block は 列:種類:長さ を , でつなぐ")
                 }
                 s.block.add(Fld(m.groupValues[1].toInt(), m.groupValues[2], m.groupValues[3].toInt()))
             }
-            if (s.block.size > MAX_BLOCKS) throw bad("block が多すぎます")
+            if (s.block.size > MAX_BLOCKS) throw bad(DoitsuErrorCodes.TOO_MANY_BLOCKS, "block が多すぎます")
         }
         seen["max_pairs"]?.let { v ->
-            if (!MAX_PAIRS.matches(v) || v.toInt() > MAX_PAIRS_LIMIT) throw bad("max_pairs は 1〜10000000")
+            if (!MAX_PAIRS.matches(v) || v.toInt() > MAX_PAIRS_LIMIT) throw bad(DoitsuErrorCodes.BAD_MAX_PAIRS, "max_pairs は 1〜10000000")
             s.maxPairs = v.toInt()
         }
         return s

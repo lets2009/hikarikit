@@ -12,7 +12,7 @@ object Match {
     private val INT = Regex("-?[0-9]{1,18}")
     private val DATE = Regex("([0-9]{4})-([0-9]{2})-([0-9]{2})")
 
-    private fun bad(msg: String) = HikariKitTsugoException(msg)
+    private fun bad(code: String, msg: String) = HikariKitTsugoException(msg, code)
 
     private class Cmp(val left: Int, val right: Int, val kind: String, val tol: Long)
 
@@ -22,17 +22,17 @@ object Match {
         val seen = HashMap<String, String>()
         for (part in spec.split(";")) {
             val i = part.indexOf('=')
-            if (i < 0) throw bad("spec は 名前=値 を ; でつなぐ")
+            if (i < 0) throw bad(TsugoErrorCodes.SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ")
             val name = part.substring(0, i)
             if (!(name == "key" || name == "cmp" || name == "norm" || name == "match") || seen.containsKey(name)) {
-                throw bad("spec の名前が不正です: $name")
+                throw bad(TsugoErrorCodes.BAD_SPEC_NAME, "spec の名前が不正です: $name")
             }
             seen[name] = part.substring(i + 1)
         }
-        val keyText = seen["key"] ?: throw bad("spec に key がありません")
+        val keyText = seen["key"] ?: throw bad(TsugoErrorCodes.MISSING_KEY, "spec に key がありません")
         val keys = ArrayList<IntArray>()
         for (x in keyText.split(",")) {
-            val m = COLS.matchEntire(x) ?: throw bad("key の列の組が不正です")
+            val m = COLS.matchEntire(x) ?: throw bad(TsugoErrorCodes.BAD_KEY, "key の列の組が不正です")
             keys.add(intArrayOf(m.groupValues[1].toInt(), m.groupValues[2].toInt()))
         }
         val cmps = ArrayList<Cmp>()
@@ -40,21 +40,21 @@ object Match {
         if (cmpText != null) {
             for (x in cmpText.split(",")) {
                 val f = x.split(":")
-                if (f.size != 4 || f[2] !in KINDS || !TOL.matches(f[3])) throw bad("cmp の項目が不正です")
-                val m = COLS.matchEntire(f[0] + ":" + f[1]) ?: throw bad("cmp の列の組が不正です")
+                if (f.size != 4 || f[2] !in KINDS || !TOL.matches(f[3])) throw bad(TsugoErrorCodes.BAD_CMP, "cmp の項目が不正です")
+                val m = COLS.matchEntire(f[0] + ":" + f[1]) ?: throw bad(TsugoErrorCodes.BAD_CMP, "cmp の列の組が不正です")
                 val tol = f[3].toLong()
-                if ((f[2] == "text" || f[2] == "number") && tol != 0L) throw bad("text・number の許容は 0")
+                if ((f[2] == "text" || f[2] == "number") && tol != 0L) throw bad(TsugoErrorCodes.BAD_CMP, "text・number の許容は 0")
                 cmps.add(Cmp(m.groupValues[1].toInt(), m.groupValues[2].toInt(), f[2], tol))
             }
         }
         var norm = 0
         val normText = seen["norm"]
         if (normText != null) {
-            if (!NORM.matches(normText) || normText.toInt() > 255) throw bad("norm は 0〜255")
+            if (!NORM.matches(normText) || normText.toInt() > 255) throw bad(TsugoErrorCodes.BAD_NORM, "norm は 0〜255")
             norm = normText.toInt()
         }
         val match = seen["match"] ?: "order"
-        if (!(match == "order" || match == "best")) throw bad("match は order か best")
+        if (!(match == "order" || match == "best")) throw bad(TsugoErrorCodes.BAD_MATCH_MODE, "match は order か best")
         return Spec(keys, cmps, norm, match == "best")
     }
 
@@ -146,8 +146,8 @@ object Match {
             if (tbl.isEmpty()) continue
             var width = 0
             for (r in tbl) width = Math.max(width, r.size)
-            for (k in sp.keys) if (k[side] > width) throw bad("列の番号が表の幅を超えています")
-            for (c in sp.cmps) if ((if (side == 0) c.left else c.right) > width) throw bad("列の番号が表の幅を超えています")
+            for (k in sp.keys) if (k[side] > width) throw bad(TsugoErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています")
+            for (c in sp.cmps) if ((if (side == 0) c.left else c.right) > width) throw bad(TsugoErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています")
         }
         val lkeys = ArrayList<List<String>?>()
         val rkeys = ArrayList<List<String>?>()
@@ -221,7 +221,7 @@ object Match {
         val counts = IntArray(STATUSES.size)
         for (r in result) {
             val i = STATUSES.indexOf(r.status)
-            if (i < 0) throw bad("状態が不正です: ${r.status}")
+            if (i < 0) throw bad(TsugoErrorCodes.BAD_STATUS, "状態が不正です: ${r.status}")
             counts[i]++
         }
         return STATUSES.indices.joinToString("|") { STATUSES[it] + " " + counts[it] }

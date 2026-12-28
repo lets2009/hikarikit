@@ -11,7 +11,7 @@ enum CsvCore {
     static let newlines: [Cps] = [cps("\r\n"), cps("\n"), cps("\r")]
 
     static func delimOf(_ d: Int) throws -> Unicode.Scalar {
-        if d < 0 || d > 3 { throw BizError.invalid("区切りの番号が不正です") }
+        if d < 0 || d > 3 { throw BizError.invalid("区切りの番号が不正です", errorCode: ComErrorCodes.badEnum) }
         return delims[d]
     }
 
@@ -28,7 +28,7 @@ enum CsvCore {
     }
 
     static func quote(_ s: Cps, _ d: Unicode.Scalar, _ mode: Int) throws -> Cps {
-        if mode < 0 || mode > 2 { throw BizError.invalid("引用の番号が不正です") }
+        if mode < 0 || mode > 2 { throw BizError.invalid("引用の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         var need = s.contains(where: { $0 == d || $0 == "\"" || $0 == "\r" || $0 == "\n" })
         if mode == 1 {
             need = true
@@ -59,7 +59,7 @@ enum CsvCore {
                     i += 1
                     var buf: Cps = []
                     while true {
-                        if i >= n { throw BizError.parse("引用符が閉じていません") }
+                        if i >= n { throw BizError.parse("引用符が閉じていません", errorCode: CsvErrorCodes.unclosedQuote) }
                         let c = t[i]
                         if c == "\"" {
                             if i + 1 < n && t[i + 1] == "\"" {
@@ -75,7 +75,7 @@ enum CsvCore {
                     }
                     row.append(str(buf))
                     if i < n && t[i] != d && t[i] != "\r" && t[i] != "\n" {
-                        throw BizError.parse("閉じ引用符のあとに余計な文字があります")
+                        throw BizError.parse("閉じ引用符のあとに余計な文字があります", errorCode: CsvErrorCodes.textAfterQuote)
                     }
                 } else {
                     var j = i
@@ -94,7 +94,7 @@ enum CsvCore {
                 break
             }
             recs.append(row)
-            if recs.count > maxRecords { throw BizError.range("行が多すぎます") }
+            if recs.count > maxRecords { throw BizError.range("行が多すぎます", errorCode: CsvErrorCodes.tooManyRecords) }
             if i < n {
                 if t[i] == "\r" {
                     i += (i + 1 < n && t[i + 1] == "\n") ? 2 : 1
@@ -142,13 +142,13 @@ public enum CsvLine {
     public static func parseRecord(_ text: String, _ delim: Int) throws -> [[String]] {
         let d = try C.delimOf(delim)
         let recs = try C.parseRecords(cps(text)[...], d)
-        if recs.count != 1 { throw BizError.parse("1 件ではありません") }
+        if recs.count != 1 { throw BizError.parse("1 件ではありません", errorCode: CsvErrorCodes.notOneRecord) }
         return recs
     }
 
     public static func formatRecord(_ table: [[String]], _ delim: Int, _ mode: Int) throws -> String {
         let d = try C.delimOf(delim)
-        if table.count != 1 { throw BizError.invalid("1 行ではありません") }
+        if table.count != 1 { throw BizError.invalid("1 行ではありません", errorCode: CsvErrorCodes.notOneRow) }
         return str(try C.quoteRow(table[0], d, mode))
     }
 }
@@ -162,8 +162,8 @@ public enum CsvSheet {
 
     public static func format(_ table: [[String]], _ delim: Int, _ newline: Int, _ mode: Int, _ flags: Int) throws -> String {
         let d = try C.delimOf(delim)
-        if newline < 0 || newline > 2 { throw BizError.invalid("改行の番号が不正です") }
-        if flags < 0 || flags > 3 { throw BizError.invalid("flags が不正です") }
+        if newline < 0 || newline > 2 { throw BizError.invalid("改行の番号が不正です", errorCode: ComErrorCodes.badEnum) }
+        if flags < 0 || flags > 3 { throw BizError.invalid("flags が不正です", errorCode: CsvErrorCodes.badFlags) }
         let nl = C.newlines[newline]
         var body: Cps = []
         for (i, row) in table.enumerated() {
@@ -217,7 +217,7 @@ public enum CsvSheet {
     public static func columnCounts(_ text: String, _ delim: Int) throws -> [Int] { try columnCountsOf(text, delim) }
 
     public static func checkColumns(_ text: String, _ delim: Int, _ expected: Int) throws -> Int {
-        if expected < 0 { throw BizError.invalid("項目の数が負です") }
+        if expected < 0 { throw BizError.invalid("項目の数が負です", errorCode: CsvErrorCodes.negativeColumnCount) }
         let counts = try columnCountsOf(text, delim)
         if counts.isEmpty { return 0 }
         let want = expected != 0 ? expected : counts[0]
@@ -226,7 +226,7 @@ public enum CsvSheet {
     }
 
     public static func getCell(_ text: String, _ delim: Int, _ row: Int, _ col: Int) throws -> String? {
-        if row < 1 || col < 1 { throw BizError.invalid("行・列は 1 以上です") }
+        if row < 1 || col < 1 { throw BizError.invalid("行・列は 1 以上です", errorCode: CsvErrorCodes.rowColTooSmall) }
         let recs = try C.sheetParse(text, delim, true)
         if row > recs.count || col > recs[row - 1].count { return nil }
         return recs[row - 1][col - 1]
@@ -241,7 +241,7 @@ public enum CsvCell {
         for c in letters {
             let up = (c.value >= 0x61 && c.value <= 0x7A) ? c.value - 32 : c.value
             v = v * 26 + Int(up) - 64
-            if v > C.maxCol { throw BizError.range("列が XFD を超えています") }
+            if v > C.maxCol { throw BizError.range("列が XFD を超えています", errorCode: CsvErrorCodes.columnBeyondXfd) }
         }
         return v
     }
@@ -251,8 +251,8 @@ public enum CsvCell {
     private static func isAlpha(_ c: Unicode.Scalar) -> Bool { (c.value >= 0x41 && c.value <= 0x5A) || (c.value >= 0x61 && c.value <= 0x7A) }
 
     private static func colName(_ n: Int) throws -> String {
-        if n < 1 { throw BizError.invalid("列番号は 1 以上です") }
-        if n > C.maxCol { throw BizError.range("列番号が 16384 を超えています") }
+        if n < 1 { throw BizError.invalid("列番号は 1 以上です", errorCode: CsvErrorCodes.columnNumberTooSmall) }
+        if n > C.maxCol { throw BizError.range("列番号が 16384 を超えています", errorCode: CsvErrorCodes.columnBeyondXfd) }
         var out: Cps = []
         var k = n
         while k > 0 {
@@ -270,20 +270,20 @@ public enum CsvCell {
         var j = i
         while j < rs.count && isAlpha(rs[j]) { j += 1 }
         let letters = Array(rs[i..<j])
-        if letters.isEmpty { throw BizError.invalid("列の英字がありません") }
+        if letters.isEmpty { throw BizError.invalid("列の英字がありません", errorCode: CsvErrorCodes.badColumnName) }
         if j < rs.count && rs[j] == "$" { j += 1 }
         let dg = Array(rs[j...])
-        if dg.isEmpty || !dg.isAsciiDigits || dg[0] == "0" { throw BizError.invalid("行番号が不正です") }
+        if dg.isEmpty || !dg.isAsciiDigits || dg[0] == "0" { throw BizError.invalid("行番号が不正です", errorCode: CsvErrorCodes.badRowNumber) }
         let col = try colNum(letters)
-        if dg.count > 7 { throw BizError.range("行が 1048576 を超えています") }
+        if dg.count > 7 { throw BizError.range("行が 1048576 を超えています", errorCode: CsvErrorCodes.rowBeyondLimit) }
         let row = dg.atoi
-        if row > C.maxRow { throw BizError.range("行が 1048576 を超えています") }
+        if row > C.maxRow { throw BizError.range("行が 1048576 を超えています", errorCode: CsvErrorCodes.rowBeyondLimit) }
         return (col, row)
     }
 
     public static func columnToNumber(_ letters: String) throws -> Int {
         let u = cps(letters)
-        if !isLetters(u) { throw BizError.invalid("列名ではありません") }
+        if !isLetters(u) { throw BizError.invalid("列名ではありません", errorCode: CsvErrorCodes.badColumnName) }
         return try colNum(u)
     }
 
@@ -295,10 +295,10 @@ public enum CsvCell {
     }
 
     public static func formatRef(_ col: Int, _ row: Int, _ absolute: Int) throws -> String {
-        if absolute < 0 || absolute > 3 { throw BizError.invalid("絶対参照の番号が不正です") }
+        if absolute < 0 || absolute > 3 { throw BizError.invalid("絶対参照の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let name = try colName(col)
-        if row < 1 { throw BizError.invalid("行番号は 1 以上です") }
-        if row > C.maxRow { throw BizError.range("行が 1048576 を超えています") }
+        if row < 1 { throw BizError.invalid("行番号は 1 以上です", errorCode: CsvErrorCodes.badRowNumber) }
+        if row > C.maxRow { throw BizError.range("行が 1048576 を超えています", errorCode: CsvErrorCodes.rowBeyondLimit) }
         let ca = (absolute == 1 || absolute == 2) ? "$" : ""
         let ra = (absolute == 1 || absolute == 3) ? "$" : ""
         return ca + name + ra + String(row)
@@ -306,7 +306,7 @@ public enum CsvCell {
 
     public static func parseRange(_ reference: String) throws -> [Int] {
         let u = cps(reference)
-        if u.filter({ $0 == ":" }).count > 1 { throw BizError.invalid("範囲の書き方が不正です") }
+        if u.filter({ $0 == ":" }).count > 1 { throw BizError.invalid("範囲の書き方が不正です", errorCode: CsvErrorCodes.badRange) }
         let a: String
         let b: String
         if let i = u.firstIndex(of: ":") {

@@ -6,6 +6,7 @@ import static com.mileagetechno.hikarikit.datesterms.TermsUtil.SITE_MONTHS_MAX;
 
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Spec;
+import com.mileagetechno.hikarikit.date.DateErrorCodes;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
 import com.mileagetechno.hikarikit.datescalendar.CompanyCalendar.Cal;
 import java.time.LocalDate;
@@ -65,10 +66,10 @@ public final class Terms {
         long close = Spec.specInt(spec, "close", 0L, 31L);
         if (spec.containsKey("days")) {
             if (spec.containsKey("after")) {
-                throw HikariKitError.invalid("after");
+                throw HikariKitError.invalid("after", "不正な値です", DatesTermsErrorCodes.SPEC_KEY_NOT_ALLOWED);
             }
             if (spec.containsKey("pay")) {
-                throw HikariKitError.invalid("pay");
+                throw HikariKitError.invalid("pay", "不正な値です", DatesTermsErrorCodes.SPEC_KEY_NOT_ALLOWED);
             }
             return new TermsRule(day31(close), 0, 0, (int) Spec.specInt(spec, "days", 1L, SITE_DAYS_MAX));
         }
@@ -103,7 +104,7 @@ public final class Terms {
             if (j < s.length() && s.charAt(j) == '日') {
                 long n = nj[0];
                 if (n < 1 || n > 31) {
-                    throw HikariKitError.invalidMsg("日は 1〜31 です");
+                    throw HikariKitError.invalidMsg("日は 1〜31 です", DatesTermsErrorCodes.BAD_CLOSING_DAY);
                 }
                 return new int[] {day31(n), j + 1};
             }
@@ -114,10 +115,10 @@ public final class Terms {
     private static TermsRule phrasePay(String s, int i, int close, int after) {
         int[] got = dayAt(s, i);
         if (got == null) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         if (!isPaySuffix(s.substring(got[1]))) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         return new TermsRule(close, after, got[0], 0);
     }
@@ -129,7 +130,7 @@ public final class Terms {
         }
         int[] got = dayAt(s, 0);
         if (got == null) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         int close = got[0];
         int i = got[1];
@@ -138,7 +139,7 @@ public final class Terms {
         } else if (s.startsWith("締", i)) {
             i += 1;
         } else {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         // N日後払い・N日サイト
         if (TermsUtil.isDigitAt(s, i)) {
@@ -147,17 +148,17 @@ public final class Terms {
             int j = (int) nj[1];
             if (j < s.length() && s.charAt(j) == '日' && (s.startsWith("後", j + 1) || s.startsWith("サイト", j + 1))) {
                 if (n < 1 || n > SITE_DAYS_MAX) {
-                    throw HikariKitError.invalidMsg("日数は 1〜3650 です");
+                    throw HikariKitError.invalidMsg("日数は 1〜3650 です", DatesTermsErrorCodes.BAD_TERM_LENGTH);
                 }
                 j = s.startsWith("後", j + 1) ? j + 2 : j + 4;
                 if (!isPaySuffix(s.substring(j))) {
-                    throw HikariKitError.parse();
+                    throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
                 }
                 return new TermsRule(close, 0, 0, (int) n);
             }
             if (j < s.length() && KA.indexOf(s.charAt(j)) >= 0 && s.startsWith("月後", j + 1)) {
                 if (n < 1 || n > 120) {
-                    throw HikariKitError.invalidMsg("月数は 1〜120 です");
+                    throw HikariKitError.invalidMsg("月数は 1〜120 です", DatesTermsErrorCodes.BAD_TERM_LENGTH);
                 }
                 int after = (int) n;
                 i = j + 3;
@@ -174,7 +175,7 @@ public final class Terms {
                 return phrasePay(s, i + ws[k].length(), close, as[k]);
             }
         }
-        throw HikariKitError.parse();
+        throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
     }
 
     /** 締めと支払いの書き方（日本語か {@code close=…;after=…;pay=…} の spec）を読む。 */
@@ -184,7 +185,7 @@ public final class Terms {
 
     private static void needClose(long c) {
         if (c < 0 || c > 31) {
-            throw HikariKitError.invalidMsg("締め日は 0〜31 です（0 と 31 は月末）");
+            throw HikariKitError.invalidMsg("締め日は 0〜31 です（0 と 31 は月末）", DatesTermsErrorCodes.BAD_CLOSING_DAY);
         }
     }
 
@@ -194,7 +195,7 @@ public final class Terms {
             if (c == 0 || c >= 31) {
                 return 1;
             }
-            throw HikariKitError.range("0001-01 より前の締め日は扱えません");
+            throw HikariKitError.range("0001-01 より前の締め日は扱えません", DateErrorCodes.DATE_OUT_OF_RANGE);
         }
         int[] p = DateCore.ymAdd(y, m, -1);
         return TermsUtil.closeOf(p[0], p[1], c) + 1;
@@ -213,7 +214,7 @@ public final class Terms {
     private static void needNaming(int c, int naming) {
         // 期間の始まりの月で名づけるのは締め日 0〜28 だけ
         if (naming == 1 && c > 28) {
-            throw HikariKitError.invalidMsg("期間の始まりの月で名づけるのは締め日 0〜28 だけです");
+            throw HikariKitError.invalidMsg("期間の始まりの月で名づけるのは締め日 0〜28 だけです", DatesTermsErrorCodes.NAMING_CLOSING_DAY);
         }
     }
 
@@ -251,7 +252,7 @@ public final class Terms {
         needClose(closingDay);
         long cnt = ((long) b[0] * 12 + b[1]) - ((long) a[0] * 12 + a[1]) + 1;
         if (cnt > MONTH_LIMIT) {
-            throw HikariKitError.range("月の一覧は 1200 か月までです");
+            throw HikariKitError.range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TOO_MANY_MONTHS);
         }
         List<LocalDate> out = new ArrayList<LocalDate>();
         for (long k = 0; k < Math.max(cnt, 0L); k++) {
@@ -314,7 +315,7 @@ public final class Terms {
         Cal cal = TermsUtil.parseCalendar(calendar);
         long cnt = ((long) b[0] * 12 + b[1]) - ((long) a[0] * 12 + a[1]) + 1;
         if (cnt > MONTH_LIMIT) {
-            throw HikariKitError.range("月の一覧は 1200 か月までです");
+            throw HikariKitError.range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TOO_MANY_MONTHS);
         }
         List<LocalDate> out = new ArrayList<LocalDate>();
         for (long k = 0; k < Math.max(cnt, 0L); k++) {
@@ -329,7 +330,7 @@ public final class Terms {
         TermsUtil.needEnum(adjust, 0, 4);
         String s = TermsUtil.squash(site);
         if (s.isEmpty()) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         long[] vj = TermsUtil.digitsAt(s, 0, 6);
         long v = vj[0];
@@ -341,22 +342,22 @@ public final class Terms {
                 || rest.equals("ヵ月") || rest.equals("箇月") || rest.equals("月")) {
             days = false;
         } else {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         if (v < 1) {
-            throw HikariKitError.invalidMsg("サイトは 1 以上です");
+            throw HikariKitError.invalidMsg("サイトは 1 以上です", DatesTermsErrorCodes.BAD_TERM_LENGTH);
         }
         Cal cal = TermsUtil.parseCalendar(calendar);
         int base = DateCore.ordOf(date);
         int d;
         if (days) {
             if (v > SITE_DAYS_MAX) {
-                throw HikariKitError.range("日数は 3650 までです");
+                throw HikariKitError.range("日数は 3650 までです", DatesTermsErrorCodes.TERM_TOO_LONG);
             }
             d = DateCore.chk(base + v);
         } else {
             if (v > SITE_MONTHS_MAX) {
-                throw HikariKitError.range("月数は 120 までです");
+                throw HikariKitError.range("月数は 120 までです", DatesTermsErrorCodes.TERM_TOO_LONG);
             }
             d = TermsUtil.addMonthsOrd(base, v, 0);
         }

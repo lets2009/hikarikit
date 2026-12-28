@@ -159,7 +159,7 @@ namespace MileageTechno.HikariKit.Text
         private static HikariKitTextException Invalid(int index, int c)
         {
             return new HikariKitTextException(index,
-                "全銀フォーマットで使えない文字です: 位置 " + index + " 「" + CodePoints.ToStr(c) + "」");
+                "全銀フォーマットで使えない文字です: 位置 " + index + " 「" + CodePoints.ToStr(c) + "」", TextErrorCodes.CharNotZengin);
         }
 
         // ---- 口座名義の略語 --------------------------------------------------
@@ -310,7 +310,7 @@ namespace MileageTechno.HikariKit.Text
                 }
                 if (!used.Add(hit.Category))
                 {
-                    throw new HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " + i + " 「" + hit.Name + "」");
+                    throw new HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " + i + " 「" + hit.Name + "」", TextErrorCodes.DuplicateAbbreviation);
                 }
                 AppendText(output, cps, bufStart, i, afterAbbrev, true, ext);
                 int len = CodePoints.ToArray(hit.Name).Length;

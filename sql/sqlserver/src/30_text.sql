@@ -269,7 +269,7 @@ BEGIN
         BEGIN
             IF @ext = 0
             BEGIN
-                SET @e = hikarikit._raise(N'INVALID@' + CAST(@offset + @idx AS nvarchar(20)) + N': 全銀フォーマットで使えない文字です: 位置 '
+                SET @e = hikarikit._raise(N'INVALID@' + CAST(@offset + @idx AS nvarchar(20)) + N': [HK-TEXT-0001] 全銀フォーマットで使えない文字です: 位置 '
                                          + CAST(@offset + @idx AS nvarchar(20)) + N' 「' + NCHAR(@c) + N'」');
                 RETURN NULL;
             END;
@@ -301,7 +301,7 @@ BEGIN
             SET @xc = UNICODE(@x COLLATE Latin1_General_100_BIN2);
             IF hikarikit._zengin_allowed(@xc, @ext) = 0
             BEGIN
-                SET @e = hikarikit._raise(N'INVALID@' + CAST(@offset + @idx AS nvarchar(20)) + N': 全銀フォーマットで使えない文字です: 位置 '
+                SET @e = hikarikit._raise(N'INVALID@' + CAST(@offset + @idx AS nvarchar(20)) + N': [HK-TEXT-0001] 全銀フォーマットで使えない文字です: 位置 '
                                          + CAST(@offset + @idx AS nvarchar(20)) + N' 「' + NCHAR(@c) + N'」');
                 RETURN NULL;
             END;
@@ -423,7 +423,7 @@ BEGIN
         END;
         IF CHARINDEX(@cat, @used COLLATE Latin1_General_100_BIN2) > 0
         BEGIN
-            SET @e = hikarikit._raise(N'INVALID@' + CAST(@i AS nvarchar(20)) + N': 同じ種類の略語が 2 回あります: 位置 ' + CAST(@i AS nvarchar(20)) + N' 「' + @nm + N'」');
+            SET @e = hikarikit._raise(N'INVALID@' + CAST(@i AS nvarchar(20)) + N': [HK-TEXT-0002] 同じ種類の略語が 2 回あります: 位置 ' + CAST(@i AS nvarchar(20)) + N' 「' + @nm + N'」');
             RETURN NULL;
         END;
         SET @used += @cat;

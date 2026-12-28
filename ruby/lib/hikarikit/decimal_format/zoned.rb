@@ -12,7 +12,7 @@ module HikariKit
       module_function
 
       def zoned_read(h, style, signed)
-        raise B.parse_error('空です') if h.empty?
+        raise B.parse_error('空です', error_code: ErrorCodes::EMPTY_DATA) if h.empty?
 
         bs = (0...h.length).step(2).map { |i| h[i, 2].to_i(16) }
         digs = []
@@ -23,13 +23,13 @@ module HikariKit
           if [0, 1].include?(style)
             z = b >> 4
             d = b & 15
-            raise B.parse_error('桁に 0〜9 以外があります') if d > 9
+            raise B.parse_error('桁に 0〜9 以外があります', error_code: ErrorCodes::BAD_DIGIT_BYTE) if d > 9
 
             if !last || !signed
-              raise B.parse_error('ゾーンが F ではありません') if z != 0xF
+              raise B.parse_error('ゾーンが F ではありません', error_code: ErrorCodes::BAD_DIGIT_BYTE) if z != 0xF
             else
               allowed = style.zero? ? ALLOWED0 : ALLOWED1
-              raise B.parse_error('符号のゾーンが不正です') unless allowed.key?(z)
+              raise B.parse_error('符号のゾーンが不正です', error_code: ErrorCodes::BAD_SIGN) unless allowed.key?(z)
 
               neg = allowed[z]
             end
@@ -40,7 +40,7 @@ module HikariKit
               d = b - 0x70
               neg = true
             else
-              raise B.parse_error('桁が不正です')
+              raise B.parse_error('桁が不正です', error_code: ErrorCodes::BAD_DIGIT_BYTE)
             end
           elsif last && signed
             ch = b < 128 ? b.chr : ''
@@ -50,12 +50,12 @@ module HikariKit
               d = NEG_LETTERS.index(ch)
               neg = true
             else
-              raise B.parse_error('符号の文字が不正です')
+              raise B.parse_error('符号の文字が不正です', error_code: ErrorCodes::BAD_SIGN)
             end
           elsif b >= 0x30 && b <= 0x39
             d = b - 0x30
           else
-            raise B.parse_error('桁が不正です')
+            raise B.parse_error('桁が不正です', error_code: ErrorCodes::BAD_DIGIT_BYTE)
           end
           digs << d
         end
@@ -95,10 +95,10 @@ module HikariKit
         Util.check_enum(style, 4)
         h = Util.hex_of(data)
         digits, neg = zoned_read(h, style, signed)
-        raise B.range_error('バイト数が多すぎます') if h.length / 2 > MAX_ZONED_BYTES
+        raise B.range_error('バイト数が多すぎます', error_code: ErrorCodes::TOO_MANY_BYTES) if h.length / 2 > MAX_ZONED_BYTES
 
         v = digits.to_i
-        raise B.range_error('18 桁を超えます') if v >= 10**18
+        raise B.range_error('18 桁を超えます', error_code: ErrorCodes::VALUE_TOO_MANY_DIGITS) if v >= 10**18
 
         neg ? -v : v
       end

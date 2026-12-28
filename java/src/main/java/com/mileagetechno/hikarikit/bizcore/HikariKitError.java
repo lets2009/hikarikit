@@ -10,11 +10,27 @@ public class HikariKitError extends IllegalArgumentException {
 
     private final ErrorKind kind;
     private final String where;
+    private final String errorCode;
 
     public HikariKitError(ErrorKind kind, String message, String where) {
-        super(message == null || message.isEmpty() ? kind.name() : message);
+        this(kind, message, where, null);
+    }
+
+    /** エラー番号（各分野の {@code XxxErrorCodes}）つき。番号は文面の先頭にも付く。 */
+    public HikariKitError(ErrorKind kind, String message, String where, String errorCode) {
+        super(withCode(errorCode, message == null || message.isEmpty() ? kind.name() : message));
         this.kind = kind;
         this.where = where;
+        this.errorCode = errorCode;
+    }
+
+    private static String withCode(String errorCode, String text) {
+        return errorCode == null ? text : "[" + errorCode + "] " + text;
+    }
+
+    /** エラー番号（HK-CSV-0001 など。番号の無いエラーは null。一覧は docs/error-codes.md）。 */
+    public String getErrorCode() {
+        return errorCode;
     }
 
     public ErrorKind getKind() {
@@ -40,6 +56,11 @@ public class HikariKitError extends IllegalArgumentException {
         return new HikariKitError(ErrorKind.RANGE, message, null);
     }
 
+    /** 範囲の外（エラー番号つき）。場所は付けない。 */
+    public static HikariKitError range(String message, String errorCode) {
+        return new HikariKitError(ErrorKind.RANGE, message, null, errorCode);
+    }
+
     /** 不正な値（場所なし）。 */
     public static HikariKitError invalid() {
         return new HikariKitError(ErrorKind.INVALID, "不正な値です", null);
@@ -50,6 +71,11 @@ public class HikariKitError extends IllegalArgumentException {
         return new HikariKitError(ErrorKind.INVALID, message, null);
     }
 
+    /** 不正な値（メッセージとエラー番号。場所なし）。 */
+    public static HikariKitError invalidMsg(String message, String errorCode) {
+        return new HikariKitError(ErrorKind.INVALID, message, null, errorCode);
+    }
+
     /** 不正な値（場所つき。where が null なら場所なし）。 */
     public static HikariKitError invalid(String where) {
         return new HikariKitError(ErrorKind.INVALID, "不正な値です" + (where != null && !where.isEmpty() ? "（" + where + "）" : ""), where);
@@ -57,6 +83,11 @@ public class HikariKitError extends IllegalArgumentException {
 
     public static HikariKitError invalid(String where, String message) {
         return new HikariKitError(ErrorKind.INVALID, message + (where != null && !where.isEmpty() ? "（" + where + "）" : ""), where);
+    }
+
+    /** 不正な値（場所・メッセージ・エラー番号）。 */
+    public static HikariKitError invalid(String where, String message, String errorCode) {
+        return new HikariKitError(ErrorKind.INVALID, message + (where != null && !where.isEmpty() ? "（" + where + "）" : ""), where, errorCode);
     }
 
     public static HikariKitError parse() {
@@ -69,6 +100,11 @@ public class HikariKitError extends IllegalArgumentException {
 
     public static HikariKitError parse(String message, String where) {
         return new HikariKitError(ErrorKind.PARSE, message, where);
+    }
+
+    /** 読み取れない（メッセージ・場所・エラー番号。場所が無ければ null）。 */
+    public static HikariKitError parse(String message, String where, String errorCode) {
+        return new HikariKitError(ErrorKind.PARSE, message, where, errorCode);
     }
 
     /** 表の列の数の誤り（!PROTOCOL）。 */

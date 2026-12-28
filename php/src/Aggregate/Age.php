@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Aggregate;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\DatesCalc\Core;
+use MileageTechno\HikariKit\Aggregate\ErrorCodes as AggregateErrorCodes;
 
 /**
  * 年齢階級（aggregate.age.*。年齢の階級名・生年月日の一覧の階級別人数）。手本は Python 版 hikarikit/aggregate/aggregate.py の Age。仕様は docs/analytics.md。
@@ -34,13 +35,13 @@ final class Age
     private static function needBand(int $width, int $openFrom): void
     {
         if ($width < 1 || $width > 100) {
-            throw Err::invalid(null, '幅は 1〜100 です');
+            throw Err::invalid(null, '幅は 1〜100 です', AggregateErrorCodes::BAD_BAND_WIDTH);
         }
         if ($openFrom < 0 || $openFrom > self::AGE_MAX) {
-            throw Err::invalid(null, 'まとめる年齢は 0〜200 です');
+            throw Err::invalid(null, 'まとめる年齢は 0〜200 です', AggregateErrorCodes::BAD_OPEN_FROM);
         }
         if ($openFrom > 0 && $openFrom % $width !== 0) {
-            throw Err::invalid(null, 'まとめる年齢は幅の倍数です');
+            throw Err::invalid(null, 'まとめる年齢は幅の倍数です', AggregateErrorCodes::BAD_OPEN_FROM);
         }
     }
 
@@ -48,10 +49,10 @@ final class Age
     public static function ageBand(int $age, int $width, int $openFrom): string
     {
         if ($age < 0) {
-            throw Err::invalid(null, '年齢が負です');
+            throw Err::invalid(null, '年齢が負です', AggregateErrorCodes::AGE_NEGATIVE);
         }
         if ($age > self::AGE_MAX) {
-            throw Err::range('年齢は 200 までです');
+            throw Err::range('年齢は 200 までです', AggregateErrorCodes::AGE_TOO_LARGE);
         }
         self::needBand($width, $openFrom);
         if ($openFrom > 0 && $age >= $openFrom) {
@@ -78,7 +79,7 @@ final class Age
         }
         foreach ($ds as $d) {
             if ($d > $on) {
-                throw Err::invalid(null, '基準日より後の生年月日があります');
+                throw Err::invalid(null, '基準日より後の生年月日があります', AggregateErrorCodes::BIRTH_AFTER_BASE_DATE);
             }
         }
         if (count($ds) === 0) {
@@ -89,7 +90,7 @@ final class Age
             $ages[] = self::ageOn($d, $on);
         }
         if (max($ages) > self::AGE_MAX) {
-            throw Err::range('年齢は 200 までです');
+            throw Err::range('年齢は 200 までです', AggregateErrorCodes::AGE_TOO_LARGE);
         }
         $cnt = [];
         $lo = null;

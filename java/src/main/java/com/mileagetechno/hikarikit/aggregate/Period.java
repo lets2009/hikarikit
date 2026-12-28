@@ -5,11 +5,14 @@ import static com.mileagetechno.hikarikit.aggregate.AggUtil.pdate;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList;
 import com.mileagetechno.hikarikit.bizcore.Spec;
 import com.mileagetechno.hikarikit.datescalc.DateCalc;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes;
 import com.mileagetechno.hikarikit.datesterms.Terms;
 import java.math.BigInteger;
 import java.time.LocalDate;
@@ -41,16 +44,16 @@ public final class Period {
     private static int[] periodArgs(String spec, int unit) {
         Map<String, String> sp = Spec.parse(spec, KNOWN, Arrays.<String>asList(), "spec");
         if ((unit == 3 || unit == 4 || unit == 5) && !sp.containsKey("start")) {
-            throw HikariKitError.invalid("start", "start が必要です");
+            throw HikariKitError.invalid("start", "start が必要です", BizcoreErrorCodes.SPEC_MISSING_NAME);
         }
         if (unit == 7 && !sp.containsKey("closing")) {
-            throw HikariKitError.invalid("closing", "closing が必要です");
+            throw HikariKitError.invalid("closing", "closing が必要です", BizcoreErrorCodes.SPEC_MISSING_NAME);
         }
         int start = (int) Spec.specInt(sp, "start", 1L, 12L, 4L);
         int closing = (int) Spec.specInt(sp, "closing", 0L, 31L, 31L);
         int naming = (int) Spec.specInt(sp, "naming", 0L, 1L, 0L);
         if (unit == 7 && naming == 1 && closing > 28) {
-            throw HikariKitError.invalid("naming", "naming=1 の締め日は 0〜28 です");
+            throw HikariKitError.invalid("naming", "naming=1 の締め日は 0〜28 です", AggregateErrorCodes.BAD_NAMING_CLOSING);
         }
         int fill = (int) Spec.specInt(sp, "fill", 0L, 1L, 0L);
         return new int[] {start, closing, naming, fill};
@@ -58,7 +61,7 @@ public final class Period {
 
     private static int needUnit(int unit) {
         if (unit < 0 || unit > 7) {
-            throw HikariKitError.invalidMsg("単位は 0〜7 です");
+            throw HikariKitError.invalidMsg("単位は 0〜7 です", ComErrorCodes.BAD_ENUM);
         }
         return unit;
     }
@@ -93,7 +96,7 @@ public final class Period {
 
     static List<String> allLabels(int n1, int n2, int unit, int start, int closing, int naming) {
         if (n2 - n1 > SPAN_MAX) {
-            throw HikariKitError.range("期間が長すぎます");
+            throw HikariKitError.range("期間が長すぎます", AggregateErrorCodes.PERIOD_TOO_LONG);
         }
         TreeSet<String> seen = new TreeSet<String>();
         for (int n = n1; n <= n2; n++) {
@@ -117,7 +120,7 @@ public final class Period {
         int u = needUnit(unit);
         int[] p = periodArgs(spec, u);
         if (a > b) {
-            throw HikariKitError.invalidMsg("開始が終了より後です");
+            throw HikariKitError.invalidMsg("開始が終了より後です", DatesCalcErrorCodes.PERIOD_REVERSED);
         }
         return allLabels(a, b, u, p[0], p[1], p[2]);
     }
@@ -130,7 +133,7 @@ public final class Period {
         List<Integer> dates = new ArrayList<Integer>();
         for (List<String> r : rows) {
             if (r.size() < 2) {
-                throw HikariKitError.invalidMsg("行の列が足りません");
+                throw HikariKitError.invalidMsg("行の列が足りません", AggregateErrorCodes.ROW_TOO_SHORT);
             }
             dates.add(pdate(r.get(0)));
         }

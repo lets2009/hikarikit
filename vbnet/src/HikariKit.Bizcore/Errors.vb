@@ -40,12 +40,16 @@ Namespace MileageTechno.HikariKit.Bizcore
             End Get
         End Property
 
-        ''' <summary>例外を作る</summary>
-        Public Sub New(kind As HikariKitErrorKind, message As String, [where] As String)
-            MyBase.New(message)
+        ''' <summary>例外を作る（errorCode は省略できる）</summary>
+        Public Sub New(kind As HikariKitErrorKind, message As String, [where] As String, Optional errorCode As String = Nothing)
+            MyBase.New(If(errorCode IsNot Nothing, "[" & errorCode & "] " & message, message))
             _kind = kind
             _where = [where]
+            Me.ErrorCode = errorCode
         End Sub
+
+        ''' <summary>エラー番号（<c>HK-CSV-0001</c> など。一覧は docs/error-codes.md）。無ければ Nothing。文面の先頭にも付く</summary>
+        Public ReadOnly Property ErrorCode As String
 
         ''' <summary>実行役の書き方（<c>!RANGE</c>・<c>!INVALID@spec</c> など）</summary>
         Public ReadOnly Property Code As String
@@ -62,19 +66,19 @@ Namespace MileageTechno.HikariKit.Bizcore
         End Sub
 
         ''' <summary>範囲の外（場所は付けない）</summary>
-        Public Shared Function Range(Optional message As String = "範囲の外です") As HikariKitException
-            Return New HikariKitException(HikariKitErrorKind.Range, message, Nothing)
+        Public Shared Function Range(Optional message As String = "範囲の外です", Optional errorCode As String = Nothing) As HikariKitException
+            Return New HikariKitException(HikariKitErrorKind.Range, message, Nothing, errorCode)
         End Function
 
         ''' <summary>不正な値（場所は Nothing か文字列）</summary>
-        Public Shared Function Invalid(Optional [where] As String = Nothing, Optional message As String = "不正な値です") As HikariKitException
+        Public Shared Function Invalid(Optional [where] As String = Nothing, Optional message As String = "不正な値です", Optional errorCode As String = Nothing) As HikariKitException
             Return New HikariKitException(HikariKitErrorKind.Invalid,
-                message & If(Not String.IsNullOrEmpty([where]), "（" & [where] & "）", ""), [where])
+                message & If(Not String.IsNullOrEmpty([where]), "（" & [where] & "）", ""), [where], errorCode)
         End Function
 
         ''' <summary>読み取れない</summary>
-        Public Shared Function Parse(Optional message As String = "読み取れません", Optional [where] As String = Nothing) As HikariKitException
-            Return New HikariKitException(HikariKitErrorKind.Parse, message, [where])
+        Public Shared Function Parse(Optional message As String = "読み取れません", Optional [where] As String = Nothing, Optional errorCode As String = Nothing) As HikariKitException
+            Return New HikariKitException(HikariKitErrorKind.Parse, message, [where], errorCode)
         End Function
 
         ''' <summary>表の列の数が違う（!PROTOCOL）</summary>

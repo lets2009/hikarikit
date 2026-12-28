@@ -2,6 +2,8 @@ package HikariKit::Report;
 # 帳票の組み立て（report.break.*・report.page.*・report.format.*）。Python 版 hikarikit/report の Perl 版。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Report::ErrorCodes;
 use utf8;
 use Math::BigInt;
 use HikariKit::Bizcore qw(invalid range_error parse_spec spec_int big);
@@ -17,9 +19,9 @@ sub _cols {
     return [] if $s eq '';
     my @out;
     for my $p (split /,/, $s, -1) {
-        invalid($what, '列番号が不正です') if !_digits($p) || length($p) > 4 || $p < 1;
+        invalid($what, '列番号が不正です', HikariKit::Report::ErrorCodes::BAD_COLUMN_LIST) if !_digits($p) || length($p) > 4 || $p < 1;
         my $v = 0 + $p;
-        invalid($what, '列番号が重複しています') if grep { $_ == $v } @out;
+        invalid($what, '列番号が重複しています', HikariKit::Report::ErrorCodes::BAD_COLUMN_LIST) if grep { $_ == $v } @out;
         push @out, $v;
     }
     return \@out;
@@ -31,8 +33,8 @@ sub _rect {
     $minw //= 1;
     return 0 unless @$rows;
     my $w = @{ $rows->[0] };
-    for my $r (@$rows) { invalid(undef, '行の列数がそろっていません') if @$r != $w }
-    invalid(undef, '列がありません') if $w < $minw;
+    for my $r (@$rows) { invalid(undef, '行の列数がそろっていません', HikariKit::Report::ErrorCodes::RAGGED_ROWS) if @$r != $w }
+    invalid(undef, '列がありません', HikariKit::Report::ErrorCodes::NO_COLUMNS) if $w < $minw;
     return $w;
 }
 
@@ -74,12 +76,12 @@ sub insert_totals {
     my $labelcol;
     if (exists $sp->{labelcol}) {
         my $lcs = _cols($sp->{labelcol}, 'labelcol');
-        invalid('labelcol', 'labelcol は列 1 つです') if @$lcs != 1;
+        invalid('labelcol', 'labelcol は列 1 つです', HikariKit::Report::ErrorCodes::BAD_LABEL_COLUMN) if @$lcs != 1;
         $labelcol = $lcs->[0];
     }
-    invalid('keys', 'キーは 8 つまでです') if @$keys > KEY_MAX;
-    for my $k (@$keys) { invalid('sum', 'キーの列は合計できません') if grep { $_ == $k } @$sums }
-    invalid('labelcol', '見出しの列がキー・合計の列と重なっています')
+    invalid('keys', 'キーは 8 つまでです', HikariKit::Report::ErrorCodes::TOO_MANY_KEYS) if @$keys > KEY_MAX;
+    for my $k (@$keys) { invalid('sum', 'キーの列は合計できません', HikariKit::Report::ErrorCodes::SUM_KEY_OVERLAP) if grep { $_ == $k } @$sums }
+    invalid('labelcol', '見出しの列がキー・合計の列と重なっています', HikariKit::Report::ErrorCodes::BAD_LABEL_COLUMN)
         if defined $labelcol && (grep { $_ == $labelcol } @$keys, @$sums);
     my $n_keys = @$keys;
     my %labels;
@@ -87,12 +89,12 @@ sub insert_totals {
     my $glabel = exists $sp->{g} ? $sp->{g} : '合計';
     for my $name (_spec_names($spec)) {
         if ($name =~ /\As([0-9]+)\z/ && $1 > $n_keys) {
-            invalid($name, 'キーの数より大きい段の見出しです');
+            invalid($name, 'キーの数より大きい段の見出しです', HikariKit::Report::ErrorCodes::BAD_LEVEL_LABEL);
         }
     }
     my $w = _rect($rows);
     for my $c (@$keys, @$sums, (defined $labelcol ? ($labelcol) : ())) {
-        invalid(undef, '列番号が列数を超えています') if $c > $w;
+        invalid(undef, '列番号が列数を超えています', HikariKit::Report::ErrorCodes::COLUMN_OUT_OF_TABLE) if $c > $w;
     }
     return [] unless @$rows;
     my (%sc, %xs);
@@ -142,9 +144,9 @@ sub break_levels {
     my ($table, $keys) = @_;
     my $rows = need_rows($table);
     my $ks = _cols($keys, 'keys');
-    invalid('keys', 'キーは 8 つまでです') if @$ks > KEY_MAX;
+    invalid('keys', 'キーは 8 つまでです', HikariKit::Report::ErrorCodes::TOO_MANY_KEYS) if @$ks > KEY_MAX;
     my $w = _rect($rows);
-    for my $k (@$ks) { invalid(undef, '列番号が列数を超えています') if $k > $w }
+    for my $k (@$ks) { invalid(undef, '列番号が列数を超えています', HikariKit::Report::ErrorCodes::COLUMN_OUT_OF_TABLE) if $k > $w }
     return _levels($rows, $ks);
 }
 
@@ -154,10 +156,10 @@ sub running_total {
     my $sp = parse_spec($spec, [qw(keys sum)]);
     my $keys = _cols(exists $sp->{keys} ? $sp->{keys} : '', 'keys');
     my $sc = _cols(exists $sp->{sum} ? $sp->{sum} : '', 'sum');
-    invalid('sum', 'sum は列 1 つです') if @$sc != 1;
-    invalid('keys', 'キーは 8 つまでです') if @$keys > KEY_MAX;
+    invalid('sum', 'sum は列 1 つです', HikariKit::Report::ErrorCodes::BAD_SUM_COUNT) if @$sc != 1;
+    invalid('keys', 'キーは 8 つまでです', HikariKit::Report::ErrorCodes::TOO_MANY_KEYS) if @$keys > KEY_MAX;
     my $w = _rect($rows);
-    for my $k (@$keys, @$sc) { invalid(undef, '列番号が列数を超えています') if $k > $w }
+    for my $k (@$keys, @$sc) { invalid(undef, '列番号が列数を超えています', HikariKit::Report::ErrorCodes::COLUMN_OUT_OF_TABLE) if $k > $w }
     my @ps = map { [ parse_dec($_->[ $sc->[0] - 1 ]) ] } @$rows;
     return [] unless @$rows;
     my $S = 0;
@@ -177,7 +179,7 @@ sub running_total {
 sub _kinds {
     my ($ks) = @_;
     for my $k (@$ks) {
-        invalid(undef, '行の種類が不正です') unless $k eq 'D' || $k eq 'G' || $k =~ /\AS[1-8]\z/;
+        invalid(undef, '行の種類が不正です', HikariKit::Report::ErrorCodes::BAD_ROW_KIND) unless $k eq 'D' || $k eq 'G' || $k =~ /\AS[1-8]\z/;
     }
     return $ks;
 }
@@ -188,7 +190,7 @@ sub _page_starts {
     my $keep = spec_int($sp, 'keep', 0, 1, [1]);
     my $newpage = spec_int($sp, 'newpage', 0, KEY_MAX, [0]);
     my $cap = $per_page - $head;
-    invalid('head', '見出しの行数が 1 ページの行数以上です') if $cap < 1;
+    invalid('head', '見出しの行数が 1 ページの行数以上です', HikariKit::Report::ErrorCodes::HEAD_TOO_LARGE) if $cap < 1;
     my $n = @$kinds;
     my @starts;
     return \@starts if $n == 0;
@@ -223,8 +225,8 @@ sub _page_starts {
 }
 
 sub _per_page {
-    invalid(undef, '1 ページの行数は 1 以上です') if $_[0] < 1;
-    range_error('1 ページの行数は 1000 までです') if $_[0] > PER_PAGE_MAX;
+    invalid(undef, '1 ページの行数は 1 以上です', HikariKit::Report::ErrorCodes::PER_PAGE_TOO_SMALL) if $_[0] < 1;
+    range_error('1 ページの行数は 1000 までです', HikariKit::Report::ErrorCodes::PER_PAGE_TOO_LARGE) if $_[0] > PER_PAGE_MAX;
     return $_[0];
 }
 
@@ -255,14 +257,14 @@ sub carry {
     my ($amounts, $pages) = @_;
     my $items = need_list($amounts);
     my $ps = need_list($pages);
-    invalid(undef, '件数が違います') if @$items != @$ps;
+    invalid(undef, '件数が違います', HikariKit::Report::ErrorCodes::COUNT_MISMATCH) if @$items != @$ps;
     return [] unless @$ps;
     my $bad = $ps->[0] != 1;
     for my $i (1 .. $#$ps) {
         my $df = $ps->[$i] - $ps->[$i - 1];
         $bad = 1 if $df != 0 && $df != 1;
     }
-    invalid(undef, 'ページ番号は 1 から 0 か 1 ずつ増えます') if $bad;
+    invalid(undef, 'ページ番号は 1 から 0 か 1 ずつ増えます', HikariKit::Report::ErrorCodes::BAD_PAGE_NUMBERS) if $bad;
     my @parsed = map { $_ ne '' ? [ parse_dec($_) ] : undef } @$items;
     my $S = 0;
     for my $pr (@parsed) { $S = $pr->[1] if $pr && $pr->[1] > $S }
@@ -283,7 +285,7 @@ sub carry {
 sub _cp_width {
     my ($ch) = @_;
     my $o = ord $ch;
-    invalid(undef, '制御文字は幅を決められません') if $o < 0x20 || $o == 0x7F;
+    invalid(undef, '制御文字は幅を決められません', HikariKit::Report::ErrorCodes::CONTROL_CHAR) if $o < 0x20 || $o == 0x7F;
     return 1 if ($o >= 0x20 && $o <= 0x7E) || ($o >= 0xFF61 && $o <= 0xFF9F);
     return 2;
 }
@@ -296,8 +298,9 @@ sub _width {
 
 my $FW_DIGIT = '０１２３４５６７８９';
 
+# 第 4 引数は番号（省くと区分の番号の外 com.BAD_ENUM。手本 report/report.py の _need_range と同じ）
 sub _need_range {
-    invalid(undef, '範囲の外です') if $_[0] < $_[1] || $_[0] > $_[2];
+    invalid(undef, '範囲の外です', defined $_[3] ? $_[3] : HikariKit::ComErrorCodes::BAD_ENUM) if $_[0] < $_[1] || $_[0] > $_[2];
     return $_[0];
 }
 
@@ -309,7 +312,7 @@ sub blank_repeats {
     my $mode = spec_int($sp, 'mode', 0, 1, [0]);
     my $st = _cols(exists $sp->{starts} ? $sp->{starts} : '', 'starts');
     my $w = _rect($rows);
-    for my $c (@$cols) { invalid(undef, '列番号が列数を超えています') if $c > $w }
+    for my $c (@$cols) { invalid(undef, '列番号が列数を超えています', HikariKit::Report::ErrorCodes::COLUMN_OUT_OF_TABLE) if $c > $w }
     my %starts = map { $_ => 1 } @$st;
     my @out;
     for my $i (0 .. $#$rows) {
@@ -337,12 +340,12 @@ sub display_width { return _width($_[0]) }
 
 sub fit {
     my ($text, $width, $align, $overflow) = @_;
-    my $w = _need_range($width, 0, 1000);
+    my $w = _need_range($width, 0, 1000, HikariKit::Report::ErrorCodes::BAD_WIDTH);
     my $al = _need_range($align, 0, 2);
     my $ov = _need_range($overflow, 0, 1);
     my $tw = _width($text);
     if ($tw > $w) {
-        range_error('幅に入りません') if $ov == 0;
+        range_error('幅に入りません', HikariKit::Report::ErrorCodes::TEXT_TOO_WIDE) if $ov == 0;
         my ($cut, $acc) = ('', 0);
         for my $ch (split //, $text) {
             my $cw = _cp_width($ch);
@@ -362,7 +365,7 @@ sub fit {
 sub amount {
     my ($value, $width, $neg_style, $comma, $fullwidth) = @_;
     my ($m, $sc) = parse_dec($value);
-    my $w = _need_range($width, 0, 1000);
+    my $w = _need_range($width, 0, 1000, HikariKit::Report::ErrorCodes::BAD_WIDTH);
     my $ns = _need_range($neg_style, 0, 4);
     my $neg = $m < 0;
     my $body = fmt_dec(abs($m), $sc);
@@ -395,7 +398,7 @@ sub amount {
         else { $s = $s . ($fullwidth ? '－' : '-') }
     }
     my $tw = _width($s);
-    range_error('幅に入りません') if $tw > $w && $w > 0;
+    range_error('幅に入りません', HikariKit::Report::ErrorCodes::TEXT_TOO_WIDE) if $tw > $w && $w > 0;
     my $pad = $fullwidth ? '　' : ' ';
     if ($w > 0) {
         my $unit = $fullwidth ? 2 : 1;

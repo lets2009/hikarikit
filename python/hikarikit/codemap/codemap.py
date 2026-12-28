@@ -1,6 +1,8 @@
 """コード変換表（旧コード→新コード）: 適用（ゆれの吸収・見つからないとき・1 対多の扱い）、検査（空・重複・1 対多・循環・連鎖）、ひっくり返す・つなぐ（仕様は ``docs/migrate.md``）。"""
 
+from .. import com_error_codes as com
 from ..bizcore import invalid, range_error
+from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_LIST, at, cell, check_table, fold_key, need_col, opt_int, parse_opts, strip)
 
 
@@ -20,7 +22,7 @@ def _map_opts(options, allowed):
         "default": o.get("default"),
     }
     if r["missing"] == 3 and r["default"] is None:
-        raise invalid("default")
+        raise invalid("default", code=ec.MISSING_DEFAULT)
     return r
 
 
@@ -31,7 +33,7 @@ def _load_map(table, header, label="map"):
         if header and i == 1:
             continue
         if len(r) < 2:
-            raise invalid("%s:%d" % (label, i))
+            raise invalid("%s:%d" % (label, i), code=ec.SHORT_MAP_ROW)
         out.append((i, r[0], r[1]))
     return out
 
@@ -51,7 +53,7 @@ def _lookup(code, idx, o):
     if news is None:
         m = o["missing"]
         if m == 0:
-            raise invalid()
+            raise invalid(code=ec.CODE_NOT_FOUND)
         if m == 1:
             return code
         if m == 2:
@@ -59,7 +61,7 @@ def _lookup(code, idx, o):
         return o["default"]
     if len(set(news)) > 1:
         if o["dup"] == 0:
-            raise invalid()
+            raise invalid(code=ec.CONFLICTING_MAPPING)
         return news[0] if o["dup"] == 1 else news[-1]
     return news[0]
 
@@ -130,7 +132,7 @@ class CodeMap:
     def normalize_key(code, fold):
         """変換表のキーのゆれをそろえる"""
         if fold < 0 or fold > 7:
-            raise invalid()
+            raise invalid(code=com.BAD_ENUM)
         return fold_key(code, fold)
 
     @staticmethod
@@ -144,7 +146,7 @@ class CodeMap:
         """コードの一覧をまとめて変える"""
         o = _map_opts(options, ("missing", "default", "dup", "fold", "header", "blank"))
         if len(codes) > MAX_LIST:
-            raise range_error()
+            raise range_error(code=ec.LIST_TOO_LONG)
         idx = _index(_load_map(mp, o["header"]), o["fold"])
         out = []
         for i, c in enumerate(codes, 1):
@@ -254,14 +256,14 @@ class CodeMap:
         order, olds = [], {}
         for i, old, new in _load_map(mp, o["header"]):
             if strip(old) == "" or strip(new) == "":
-                raise invalid("map:%d" % i)
+                raise invalid("map:%d" % i, code=ec.BLANK_CODE_IN_MAP)
             if new not in olds:
                 olds[new] = []
                 order.append(new)
             if old not in olds[new]:
                 olds[new].append(old)
                 if len(olds[new]) > 1 and o["dup"] == 0:
-                    raise invalid("map:%d" % i)
+                    raise invalid("map:%d" % i, code=ec.CONFLICTING_MAPPING)
         return [[n, olds[n][0] if o["dup"] != 2 else olds[n][-1]] for n in order]
 
     @staticmethod
@@ -269,7 +271,7 @@ class CodeMap:
         """変換表に無いコード（抜け）を探す"""
         o = _map_opts(options, ("fold", "header"))
         if len(codes) > MAX_LIST:
-            raise range_error()
+            raise range_error(code=ec.LIST_TOO_LONG)
         keys = {fold_key(old, o["fold"]) for _, old, _ in _load_map(mp, o["header"])}
         out, seen = [], set()
         for c in codes:
@@ -284,7 +286,7 @@ class CodeMap:
         """使われていない旧コードを探す"""
         o = _map_opts(options, ("fold", "header"))
         if len(codes) > MAX_LIST:
-            raise range_error()
+            raise range_error(code=ec.LIST_TOO_LONG)
         used = {fold_key(c, o["fold"]) for c in codes}
         out, seen = [], set()
         for _, old, _ in _load_map(mp, o["header"]):
@@ -308,10 +310,10 @@ class CodeMap:
                 if o["unmatched"] == 1:
                     out.append([old, mid])
                     continue
-                raise invalid("a:%d" % i)
+                raise invalid("a:%d" % i, code=ec.UNMATCHED_MIDDLE)
             if len(set(news)) > 1:
                 if o["dup"] == 0:
-                    raise invalid("a:%d" % i)
+                    raise invalid("a:%d" % i, code=ec.CONFLICTING_MAPPING)
                 out.append([old, news[0] if o["dup"] == 1 else news[-1]])
             else:
                 out.append([old, news[0]])

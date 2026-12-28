@@ -3,6 +3,8 @@ package HikariKit::Ratio;
 # 値の一覧は小数の文字列の配列リファレンス、表は行（配列リファレンス）の配列リファレンス。値なしは undef。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Ratio::ErrorCodes;
 use utf8;
 use Math::BigInt;
 use HikariKit::Bizcore qw(invalid range_error big norm pow10);
@@ -23,7 +25,7 @@ sub _col_dec {
     my ($rows, $c) = @_;
     my @ps;
     for my $r (@$rows) {
-        invalid(undef, '行の列が足りません') if @$r <= $c;
+        invalid(undef, '行の列が足りません', HikariKit::Ratio::ErrorCodes::ROW_TOO_SHORT) if @$r <= $c;
         push @ps, [ parse_dec($r->[$c]) ];
     }
     return ([], 0) unless @ps;
@@ -33,7 +35,7 @@ sub _col_dec {
 }
 
 sub _need_flag {
-    invalid(undef, '0 か 1 です') if $_[0] < 0 || $_[0] > 1;
+    invalid(undef, '0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM) if $_[0] < 0 || $_[0] > 1;
     return $_[0];
 }
 
@@ -41,16 +43,16 @@ sub _series_key {
     my ($s) = @_;
     if (length($s) == 4 && $s =~ /\A[0-9]+\z/) {
         my $y = 0 + $s;
-        range_error('0000 年は扱えません') if $y < 1;
+        range_error('0000 年は扱えません', HikariKit::Ratio::ErrorCodes::YEAR_ZERO) if $y < 1;
         return (0, $y);
     }
     if (length($s) == 7 && substr($s, 4, 1) eq '-' && substr($s, 0, 4) =~ /\A[0-9]+\z/ && substr($s, 5) =~ /\A[0-9]+\z/) {
         my ($y, $mo) = (0 + substr($s, 0, 4), 0 + substr($s, 5));
-        invalid(undef, '月が不正です') if $mo < 1 || $mo > 12;
-        range_error('0000 年は扱えません') if $y < 1;
+        invalid(undef, '月が不正です', HikariKit::Ratio::ErrorCodes::BAD_PERIOD_MONTH) if $mo < 1 || $mo > 12;
+        range_error('0000 年は扱えません', HikariKit::Ratio::ErrorCodes::YEAR_ZERO) if $y < 1;
         return (1, $y * 12 + $mo - 1);
     }
-    invalid(undef, '期の書き方が不正です');
+    invalid(undef, '期の書き方が不正です', HikariKit::Ratio::ErrorCodes::BAD_PERIOD_TEXT);
 }
 
 sub _sum {
@@ -63,7 +65,7 @@ sub percent {
     my ($numer, $denom, $unit, $digits, $mode) = @_;
     my ($nm, $ns) = parse_dec($numer);
     my ($dm, $ds) = parse_dec($denom);
-    invalid(undef, '単位は 0〜2 です') if $unit < 0 || $unit > 2;
+    invalid(undef, '単位は 0〜2 です', HikariKit::ComErrorCodes::BAD_ENUM) if $unit < 0 || $unit > 2;
     my ($d, $m) = (p_digits($digits), p_mode($mode));
     return undef if $dm == 0;
     return fmt_dec(dec_ratio($nm, $ns, $dm, $ds, $UNITS[$unit], $d, $m), $d);
@@ -83,7 +85,7 @@ sub share_fit {
     my ($values, $digits) = @_;
     my ($xs, $S) = parse_dlist($values);
     my $d = p_digits($digits);
-    for my $x (@$xs) { invalid(undef, '値が負です') if $x < 0 }
+    for my $x (@$xs) { invalid(undef, '値が負です', HikariKit::Ratio::ErrorCodes::NEGATIVE_VALUE) if $x < 0 }
     return [] unless @$xs;
     my $total = _sum(@$xs);
     return undef if $total == 0;
@@ -120,10 +122,10 @@ sub achievement {
     my $capv;
     if ($cap ne '') {
         my ($cm, $cs) = parse_dec($cap);
-        invalid(undef, '上限が負です') if $cm < 0;
+        invalid(undef, '上限が負です', HikariKit::Ratio::ErrorCodes::NEGATIVE_VALUE) if $cm < 0;
         $capv = div_round_nock($cm, 1, $d - $cs, $m);
     }
-    invalid(undef, '実績・目標が負です') if $am < 0 || $tm < 0;
+    invalid(undef, '実績・目標が負です', HikariKit::Ratio::ErrorCodes::NEGATIVE_VALUE) if $am < 0 || $tm < 0;
     return undef if $tm == 0;
     my $v = dec_ratio($am, $as, $tm, $ts, 100, $d, $m);
     $v = $capv if defined $capv && $v > $capv;
@@ -136,7 +138,7 @@ sub contribution {
     my ($ps_, $sp) = parse_dlist($previous);
     my $k = _need_flag($kind);
     my ($d, $m) = (p_digits($digits), p_mode($mode));
-    invalid(undef, '件数が違います') if @$cs_ != @$ps_;
+    invalid(undef, '件数が違います', HikariKit::Ratio::ErrorCodes::COUNT_MISMATCH) if @$cs_ != @$ps_;
     return [] unless @$cs_;
     my $s = $sc > $sp ? $sc : $sp;
     my ($cs2, $ps2) = (realign($cs_, $sc, $s), realign($ps_, $sp, $s));
@@ -150,18 +152,18 @@ sub contribution {
 sub series_change {
     my ($table, $lag, $digits, $mode) = @_;
     my $rows = need_rows($table);
-    invalid(undef, '期数は 1〜1200 です') if $lag < 1 || $lag > 1200;
+    invalid(undef, '期数は 1〜1200 です', HikariKit::Ratio::ErrorCodes::BAD_LAG) if $lag < 1 || $lag > 1200;
     my ($d, $m) = (p_digits($digits), p_mode($mode));
-    for my $r (@$rows) { invalid(undef, '行の列が足りません') if @$r < 2 }
+    for my $r (@$rows) { invalid(undef, '行の列が足りません', HikariKit::Ratio::ErrorCodes::ROW_TOO_SHORT) if @$r < 2 }
     my @keys = map { [ _series_key($_->[0]) ] } @$rows;
     my ($xs, $S) = _col_dec($rows, 1);
     return [] unless @$rows;
     my %kinds = map { $_->[0] => 1 } @keys;
-    invalid(undef, '期の書き方がそろっていません') if keys(%kinds) > 1;
+    invalid(undef, '期の書き方がそろっていません', HikariKit::Ratio::ErrorCodes::PERIOD_STYLE_MIXED) if keys(%kinds) > 1;
     my %pos;
     for my $i (0 .. $#keys) {
         my $idx = $keys[$i][1];
-        invalid(undef, '同じ期が 2 回あります') if exists $pos{$idx};
+        invalid(undef, '同じ期が 2 回あります', HikariKit::Ratio::ErrorCodes::DUPLICATE_PERIOD) if exists $pos{$idx};
         $pos{$idx} = $xs->[$i];
     }
     my @out;
@@ -185,7 +187,7 @@ sub series_change {
 sub moving_average {
     my ($values, $window, $partial, $digits, $mode) = @_;
     my ($xs, $S) = parse_dlist($values);
-    invalid(undef, '窓は 1〜100000 です') if $window < 1 || $window > N_MAX;
+    invalid(undef, '窓は 1〜100000 です', HikariKit::Ratio::ErrorCodes::BAD_WINDOW) if $window < 1 || $window > N_MAX;
     my $pt = _need_flag($partial);
     my ($d, $m) = (p_digits($digits), p_mode($mode));
     my @pre = (Math::BigInt->new(0));
@@ -232,9 +234,9 @@ sub cumulative_share {
 sub index_ {
     my ($values, $base_pos, $digits, $mode) = @_;
     my ($xs, $S) = parse_dlist($values);
-    invalid(undef, '基準の位置は 1 以上です') if $base_pos < 1;
+    invalid(undef, '基準の位置は 1 以上です', HikariKit::Ratio::ErrorCodes::BAD_BASE_POSITION) if $base_pos < 1;
     my ($d, $m) = (p_digits($digits), p_mode($mode));
-    invalid(undef, '基準の位置が件数を超えています') if $base_pos > @$xs;
+    invalid(undef, '基準の位置が件数を超えています', HikariKit::Ratio::ErrorCodes::BAD_BASE_POSITION) if $base_pos > @$xs;
     my $base = $xs->[$base_pos - 1];
     return undef if $base == 0;
     return [ map { fmt_dec(dec_ratio($_, $S, $base, $S, 100, $d, $m), $d) } @$xs ];

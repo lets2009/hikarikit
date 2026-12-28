@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import java.io.ByteArrayOutputStream
 
@@ -18,7 +19,7 @@ object Utf16 {
     /** 文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける。 */
     @JvmStatic
     fun encode(s: String, endian: Int, bom: Boolean): ByteArray {
-        if (endian != 0 && endian != 1) throw HikariKitError.invalidMsg("バイト順が不正です")
+        if (endian != 0 && endian != 1) throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM)
         val out = ByteArrayOutputStream(s.length * 2 + 4)
         if (bom) unit(out, 0xFEFF, endian)
         for (cp in codePointsOf(s)) {
@@ -43,7 +44,7 @@ object Utf16 {
      */
     @JvmStatic
     fun decode(d: ByteArray, endian: Int): String {
-        if (endian < 0 || endian > 2) throw HikariKitError.invalidMsg("バイト順が不正です")
+        if (endian < 0 || endian > 2) throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM)
         var en = endian
         var start = 0
         if (en == 2) {
@@ -52,7 +53,7 @@ object Utf16 {
             } else if (d.size >= 2 && (d[0].toInt() and 0xFF) == 0xFF && (d[1].toInt() and 0xFF) == 0xFE) {
                 1
             } else {
-                throw HikariKitError.invalid("0")
+                throw HikariKitError.invalid("0", "不正な値です", EncodingErrorCodes.NO_BOM)
             }
             start = 2
         }
@@ -60,16 +61,16 @@ object Utf16 {
         var i = start
         val n = d.size
         while (i < n) {
-            if (i + 1 >= n) throw HikariKitError.invalid(i.toString())
+            if (i + 1 >= n) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF16)
             val u = at(d, i, en)
             if (u in 0xD800..0xDBFF) {
-                if (i + 3 >= n) throw HikariKitError.invalid(i.toString())
+                if (i + 3 >= n) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF16)
                 val v = at(d, i + 2, en)
-                if (v < 0xDC00 || v > 0xDFFF) throw HikariKitError.invalid(i.toString())
+                if (v < 0xDC00 || v > 0xDFFF) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF16)
                 out.appendCodePoint(0x10000 + ((u - 0xD800) shl 10) + (v - 0xDC00))
                 i += 4
             } else if (u in 0xDC00..0xDFFF) {
-                throw HikariKitError.invalid(i.toString())
+                throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF16)
             } else {
                 out.append(u.toChar())
                 i += 2

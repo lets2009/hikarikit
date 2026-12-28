@@ -8,6 +8,10 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalc\HikariKitCalcException;
+use MileageTechno\HikariKit\DatesCalendar\ErrorCodes as DatesCalendarErrorCodes;
+use MileageTechno\HikariKit\Dates\DateErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
 
 /**
  * 会社のカレンダー：文字で書いた定義（`base=std;weekly=wed;dates=…`）から営業日を数える・探す・動かす／営業時間で期限を求める。
@@ -39,9 +43,9 @@ final class CompanyCalendar
     {
     }
 
-    private static function bad(?string $where = null): HikariKitCalendarException
+    private static function bad(?string $where = null, ?string $errorCode = null): HikariKitCalendarException
     {
-        return HikariKitCalendarException::invalidAt($where);
+        return HikariKitCalendarException::invalidAt($where, 'カレンダーの定義が不正です', $errorCode);
     }
 
     /** @return string[] */
@@ -54,12 +58,12 @@ final class CompanyCalendar
     private static function parseMd(string $t, string $name, int $idx): int
     {
         if (strlen($t) !== 5 || $t[2] !== '-' || !Core::isDig(substr($t, 0, 2)) || !Core::isDig(substr($t, 3))) {
-            throw self::bad($name . ':' . $idx);
+            throw self::bad($name . ':' . $idx, DatesCalendarErrorCodes::BAD_YEARLY_ITEM);
         }
         $m = (int) substr($t, 0, 2);
         $d = (int) substr($t, 3);
         if ($m < 1 || $m > 12 || $d < 1 || $d > Core::dim(2000, $m)) {   // 2/29 は書いてよい（うるう年だけ休み）
-            throw self::bad($name . ':' . $idx);
+            throw self::bad($name . ':' . $idx, DatesCalendarErrorCodes::BAD_YEARLY_ITEM);
         }
         return $m * 100 + $d;
     }
@@ -69,16 +73,16 @@ final class CompanyCalendar
     {
         $parts = explode('..', $t);
         if (count($parts) > 2) {
-            throw self::bad($name . ':' . $idx);
+            throw self::bad($name . ':' . $idx, DatesCalendarErrorCodes::BAD_DATE_ITEM);
         }
         try {
             $a = Core::parseIso($parts[0]);
             $b = count($parts) === 1 ? $a : Core::parseIso($parts[1]);
         } catch (HikariKitCalcException $e) {
-            throw self::bad($name . ':' . $idx);
+            throw self::bad($name . ':' . $idx, DatesCalendarErrorCodes::BAD_DATE_ITEM);
         }
         if ($a > $b) {
-            throw self::bad($name . ':' . $idx);
+            throw self::bad($name . ':' . $idx, DatesCalendarErrorCodes::BAD_DATE_ITEM);
         }
         return [$a, $b];
     }
@@ -123,30 +127,30 @@ final class CompanyCalendar
             $name = $k === false ? $seg : substr($seg, 0, $k);
             $value = $k === false ? '' : substr($seg, $k + 1);
             if (!in_array($name, self::CAL_NAMES, true)) {
-                throw self::bad($name);
+                throw self::bad($name, DatesCalendarErrorCodes::UNKNOWN_OR_DUPLICATE_NAME);
             }
             if (isset($seen[$name])) {
-                throw self::bad($name);
+                throw self::bad($name, DatesCalendarErrorCodes::UNKNOWN_OR_DUPLICATE_NAME);
             }
             $seen[$name] = true;
             if ($k === false) {
-                throw self::bad($name);
+                throw self::bad($name, DatesCalendarErrorCodes::MISSING_EQUALS);
             }
             if ($name === 'base') {
                 if (!in_array($value, self::CAL_BASES, true)) {
-                    throw self::bad($name);
+                    throw self::bad($name, DatesCalendarErrorCodes::BAD_BASE_OR_HOLIDAY);
                 }
                 $cal['base'] = $value;
             } elseif ($name === 'holiday') {
                 if ($value !== 'jp' && $value !== 'none') {
-                    throw self::bad($name);
+                    throw self::bad($name, DatesCalendarErrorCodes::BAD_BASE_OR_HOLIDAY);
                 }
                 $cal['holiday'] = $value;
             } elseif ($name === 'weekly') {
                 foreach (self::items($value) as $i => $t) {
                     $w = array_search($t, self::CAL_WD, true);
                     if ($w === false) {
-                        throw self::bad('weekly:' . ($i + 1));
+                        throw self::bad('weekly:' . ($i + 1), DatesCalendarErrorCodes::BAD_WEEKLY_OR_NTH);
                     }
                     $cal['weekly'][$w + 1] = true;
                 }
@@ -156,7 +160,7 @@ final class CompanyCalendar
                     $w = substr($t, -3);
                     $head = strlen($t) >= 3 ? substr($t, 0, -3) : '';
                     if (!in_array($w, self::CAL_WD, true) || !in_array($head, self::NTH_HEADS, true)) {
-                        throw self::bad('nth:' . ($i + 1));
+                        throw self::bad('nth:' . ($i + 1), DatesCalendarErrorCodes::BAD_WEEKLY_OR_NTH);
                     }
                     $e = [(int) $head, (int) array_search($w, self::CAL_WD, true) + 1];
                     $got[$e[0] . ',' . $e[1]] = $e;
@@ -171,7 +175,7 @@ final class CompanyCalendar
                 foreach (self::items($value) as $i => $t) {
                     $parts = explode('..', $t);
                     if (count($parts) > 2) {
-                        throw self::bad('yearly:' . ($i + 1));
+                        throw self::bad('yearly:' . ($i + 1), DatesCalendarErrorCodes::BAD_YEARLY_ITEM);
                     }
                     $a = self::parseMd($parts[0], 'yearly', $i + 1);
                     $b = count($parts) === 1 ? $a : self::parseMd($parts[1], 'yearly', $i + 1);
@@ -255,7 +259,7 @@ final class CompanyCalendar
         }
         list($y, $m, $d) = Core::fromOrd($n);
         if ($cal['usesHoliday'] && ($y < Core::HOL_MIN || $y > Core::HOL_MAX)) {
-            throw Core::rangeError();
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         $w = Core::isoWd($n);
         if ($cal['base'] !== 'none') {
@@ -324,13 +328,13 @@ final class CompanyCalendar
         for ($i = 0; $i < Core::LIST_LIMIT; $i++) {
             $c += $direction;
             if ($c < Core::MIN_ORD || $c > Core::MAX_ORD) {
-                throw Core::rangeError();
+                throw Core::rangeError('日付が範囲外です', DateErrorCodes::DATE_OUT_OF_RANGE);
             }
             if (self::isBd($cal, $c)) {
                 return $c;
             }
         }
-        throw Core::rangeError();
+        throw Core::rangeError('日付が範囲外です', DatesCalendarErrorCodes::NO_BUSINESS_DAY_IN_LIMIT);
     }
 
     // ---------------------------------------------------------------- 公開の関数
@@ -382,7 +386,7 @@ final class CompanyCalendar
     {
         $n = Core::ordOf($date);
         if ($mode < 0 || $mode > 4) {
-            throw self::bad();                 // 列挙の番号の誤りは、定義の誤りより先
+            throw self::bad(null, ComErrorCodes::BAD_ENUM);                 // 列挙の番号の誤りは、定義の誤りより先
         }
         $cal = self::parse($calendar);
         if ($mode === 0 || self::isBd($cal, $n)) {
@@ -434,7 +438,7 @@ final class CompanyCalendar
             if (self::isBd($cal, $n)) {
                 $out[] = Core::dateOf($n);
                 if (count($out) > Core::LIST_LIMIT) {
-                    throw Core::rangeError();
+                    throw Core::rangeError('日付が範囲外です', DatesCalcErrorCodes::LIST_TOO_LONG);
                 }
             }
         }
@@ -457,7 +461,7 @@ final class CompanyCalendar
             if ($r !== null) {
                 $out[] = [Core::fmtDate($n), $r];
                 if (count($out) > Core::LIST_LIMIT) {
-                    throw Core::rangeError();
+                    throw Core::rangeError('日付が範囲外です', DatesCalcErrorCodes::LIST_TOO_LONG);
                 }
             }
         }
@@ -490,7 +494,7 @@ final class CompanyCalendar
     private static function nthBd(array $cal, int $y, int $m, int $k): int
     {
         if ($k === 0) {
-            throw self::bad();
+            throw self::bad(null, DateErrorCodes::BAD_NTH_OR_MONTH);
         }
         list($lo, $hi) = self::monthRange($y, $m);
         $c = 0;
@@ -513,7 +517,7 @@ final class CompanyCalendar
                 }
             }
         }
-        throw self::bad();
+        throw self::bad(null, DateErrorCodes::NOT_ENOUGH_BUSINESS_DAYS);
     }
 
     /** 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。 */
@@ -529,15 +533,15 @@ final class CompanyCalendar
 
     // ---------------------------------------------------------------- 営業時間
     /** @internal 内部の部品（dates_terms・kessai・tsuhan・yoyaku が使う） */
-    public static function hm(string $t, bool $allow24): int
+    public static function hm(string $t, bool $allow24, string $errorCode): int
     {
         if (strlen($t) !== 5 || $t[2] !== ':' || !Core::isDig(substr($t, 0, 2)) || !Core::isDig(substr($t, 3))) {
-            throw self::bad();
+            throw self::bad(null, $errorCode);
         }
         $h = (int) substr($t, 0, 2);
         $mi = (int) substr($t, 3);
         if ($mi > 59 || $h > 24 || ($h === 24 && ($mi !== 0 || !$allow24))) {
-            throw self::bad();
+            throw self::bad(null, $errorCode);
         }
         return $h * 60 + $mi;
     }
@@ -552,17 +556,17 @@ final class CompanyCalendar
     public static function parseHours(string $text): array
     {
         if ($text === '') {
-            throw self::bad();
+            throw self::bad(null, DatesCalendarErrorCodes::BAD_HOURS);
         }
         $out = [];
         foreach (explode(',', $text) as $part) {
             if (strlen($part) !== 11 || $part[5] !== '-') {
-                throw self::bad();
+                throw self::bad(null, DatesCalendarErrorCodes::BAD_HOURS);
             }
-            $a = self::hm(substr($part, 0, 5), false);
-            $b = self::hm(substr($part, 6), true);
+            $a = self::hm(substr($part, 0, 5), false, DatesCalendarErrorCodes::BAD_HOURS);
+            $b = self::hm(substr($part, 6), true, DatesCalendarErrorCodes::BAD_HOURS);
             if ($a >= $b || (count($out) > 0 && $a < $out[count($out) - 1][1])) {
-                throw self::bad();
+                throw self::bad(null, DatesCalendarErrorCodes::BAD_HOURS);
             }
             $out[] = [$a, $b];
         }
@@ -573,11 +577,12 @@ final class CompanyCalendar
     /** @internal 内部の部品（dates_terms・kessai・tsuhan・yoyaku が使う） */
     public static function parseDt(string $s): array
     {
+        $s = Core::cpFold($s);
         if (strlen($s) !== 16 || $s[10] !== ' ') {
-            throw self::bad();
+            throw self::bad(null, DatesCalendarErrorCodes::BAD_DATETIME);
         }
         $n = Core::parseIso(substr($s, 0, 10));
-        return [$n, self::hm(substr($s, 11), false)];
+        return [$n, self::hm(substr($s, 11), false, DatesCalendarErrorCodes::BAD_DATETIME)];
     }
 
     /** @internal 内部の部品（dates_terms・kessai・tsuhan・yoyaku が使う） */
@@ -596,7 +601,7 @@ final class CompanyCalendar
     {
         list($n, $t) = self::parseDt($datetime);
         if ($minutes < 0) {
-            throw self::bad();
+            throw self::bad(null, DatesCalendarErrorCodes::NEGATIVE_MINUTES);
         }
         $periods = self::parseHours($hours);
         $cal = self::parse($calendar);

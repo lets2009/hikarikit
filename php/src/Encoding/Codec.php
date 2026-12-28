@@ -6,6 +6,7 @@ namespace MileageTechno\HikariKit\Encoding;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
 
 /**
  * 1 バイト・2 バイト＋シフトの表で変換する部品（EBCDIC と利用者の変換表で共通）。浮動小数点・iconv は使わない。
@@ -139,7 +140,7 @@ final class Codec
             $r = $this->find($cps, $i);
             if ($r === null) {
                 if ($onError === 0) {
-                    throw Err::invalid((string) $i);
+                    throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::CHAR_NOT_CONVERTIBLE);
                 }
                 if ($onError === 1) {
                     if ($shifted) {
@@ -182,7 +183,7 @@ final class Codec
         $n = strlen($d);
         $bad = function (int $pos, int $length) use (&$out, $onError): int {
             if ($onError === 0) {
-                throw Err::invalid((string) $pos);
+                throw Err::invalid((string) $pos, '不正な値です', EncodingErrorCodes::BAD_BYTES);
             }
             if ($onError === 1) {
                 $out .= "\u{FFFD}";
@@ -225,7 +226,7 @@ final class Codec
             }
         }
         if ($shifted && $onError === 0) {
-            throw Err::invalid((string) $n);
+            throw Err::invalid((string) $n, '不正な値です', EncodingErrorCodes::BAD_BYTES);
         }
         return $out;
     }

@@ -10,12 +10,12 @@ public enum TimeClock {
     static func clockMinutes(_ text: String) throws -> Int {
         let r = cps(text)
         if r.count != 5 || r[2] != ":" || !r[0..<2].isAsciiDigits || !r[3..<5].isAsciiDigits {
-            throw BizError.invalid("HH:MM の形ではありません")
+            throw BizError.invalid("HH:MM の形ではありません", errorCode: TimeErrorCodes.clockFormat)
         }
         let h = r[0..<2].atoi
         let m = r[3..<5].atoi
-        if m > 59 { throw BizError.invalid("分は 00〜59 です") }
-        if h > 47 { throw BizError.range("時は 00〜47 です") }
+        if m > 59 { throw BizError.invalid("分は 00〜59 です", errorCode: TimeErrorCodes.minuteOver59) }
+        if h > 47 { throw BizError.range("時は 00〜47 です", errorCode: TimeErrorCodes.clockHourOutOfRange) }
         return h * 60 + m
     }
 
@@ -32,7 +32,7 @@ public enum TimeClock {
             ampm = 1
             s.removeFirst(2)
         }
-        let bad = BizError.parse("読み取れません")
+        let bad = BizError.parse("読み取れません", errorCode: TimeErrorCodes.unreadable)
         var hh: Int
         var m: Int
         if s.contains(":") {
@@ -59,19 +59,19 @@ public enum TimeClock {
         } else {
             throw bad
         }
-        if m > 59 { throw BizError.invalid("分は 00〜59 です") }
+        if m > 59 { throw BizError.invalid("分は 00〜59 です", errorCode: TimeErrorCodes.minuteOver59) }
         if ampm >= 0 {
-            if hh > 11 { throw BizError.invalid("午前・午後は 0〜11 時です") }
+            if hh > 11 { throw BizError.invalid("午前・午後は 0〜11 時です", errorCode: TimeErrorCodes.badAmpmHour) }
             hh += 12 * ampm
         } else if hh > 47 {
-            throw BizError.range("時は 00〜47 です")
+            throw BizError.range("時は 00〜47 です", errorCode: TimeErrorCodes.clockHourOutOfRange)
         }
         return formatClock(hh * 60 + m)
     }
 
     /// HH:MM の時刻を書き方の番号 style（0〜4）で書く
     public static func format(_ t: String, _ style: Int) throws -> String {
-        if style < 0 || style > 4 { throw BizError.invalid("書き方の番号が不正です") }
+        if style < 0 || style > 4 { throw BizError.invalid("書き方の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let x = try clockMinutes(t)
         let h = x / 60
         let m = x % 60
@@ -84,7 +84,7 @@ public enum TimeClock {
             if m == 30 { return "\(h)時半" }
             return "\(h)時\(m)分"
         default:
-            if h >= 24 { throw BizError.range("午前・午後は 24 時未満だけです") }
+            if h >= 24 { throw BizError.range("午前・午後は 24 時未満だけです", errorCode: TimeErrorCodes.ampmNotAllowed) }
             return (h >= 12 ? "午後" : "午前") + "\(h % 12)時\(m)分"
         }
     }
@@ -92,7 +92,7 @@ public enum TimeClock {
     public static func toMinutes(_ t: String) throws -> Int { try clockMinutes(t) }
 
     public static func fromMinutes(_ minutes: Int) throws -> String {
-        if minutes < 0 || minutes > clockMax { throw BizError.range("分は 0〜2879 です") }
+        if minutes < 0 || minutes > clockMax { throw BizError.range("分は 0〜2879 です", errorCode: TimeErrorCodes.clockResultOutOfRange) }
         return formatClock(minutes)
     }
 
@@ -100,7 +100,7 @@ public enum TimeClock {
         let x = try clockMinutes(from)
         let y = try clockMinutes(to)
         if y < x {
-            if !overnight { throw BizError.invalid("終了が開始より前です") }
+            if !overnight { throw BizError.invalid("終了が開始より前です", errorCode: TimeErrorCodes.timePeriodReversed) }
             return y + 1440 - x
         }
         return y - x
@@ -108,9 +108,9 @@ public enum TimeClock {
 
     public static func addMinutes(_ t: String, _ minutes: Int) throws -> String {
         let x = try clockMinutes(t)
-        if minutes < -addLimit || minutes > addLimit { throw BizError.range("分が大きすぎます") }
+        if minutes < -addLimit || minutes > addLimit { throw BizError.range("分が大きすぎます", errorCode: TimeErrorCodes.addMinutesTooLarge) }
         let v = x + minutes
-        if v < 0 || v > clockMax { throw BizError.range("結果が 00:00〜47:59 の外です") }
+        if v < 0 || v > clockMax { throw BizError.range("結果が 00:00〜47:59 の外です", errorCode: TimeErrorCodes.clockResultOutOfRange) }
         return formatClock(v)
     }
 
@@ -119,7 +119,7 @@ public enum TimeClock {
         let x2 = try clockMinutes(aTo)
         let y1 = try clockMinutes(bFrom)
         let y2 = try clockMinutes(bTo)
-        if x1 > x2 || y1 > y2 { throw BizError.invalid("開始が終了より後です") }
+        if x1 > x2 || y1 > y2 { throw BizError.invalid("開始が終了より後です", errorCode: TimeErrorCodes.timePeriodReversed) }
         return max(0, min(x2, y2) - max(x1, y1))
     }
 }

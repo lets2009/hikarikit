@@ -1,6 +1,7 @@
 import 'check_digits.dart';
 import 'phone_area_table.dart';
 import 'hikarikit_number_exception.dart';
+import 'error_codes.dart';
 
 /// 電話番号・郵便番号の整形。
 ///
@@ -28,7 +29,7 @@ abstract final class PhoneNumbers {
   /// 上のどれにも当たらないものは [HikariKitNumberException]。
   static String formatPhone(String? s) {
     final d = _phoneDigits(s);
-    if (d == null || !d.startsWith('0')) throw _invalid(s);
+    if (d == null || !d.startsWith('0')) throw _invalid(s, NumberErrorCodes.cannotFormatPhone);
     final n = d.length;
     if (n == 11 && d.startsWith('0800')) {
       return '${d.substring(0, 4)}-${d.substring(4, 7)}-${d.substring(7)}';
@@ -53,7 +54,7 @@ abstract final class PhoneNumbers {
         }
       }
     }
-    throw _invalid(s);
+    throw _invalid(s, NumberErrorCodes.cannotFormatPhone);
   }
 
   /// 電話番号として整形できれば true
@@ -92,7 +93,7 @@ abstract final class PhoneNumbers {
   /// 郵便番号を 123-4567 の形にする。先頭の 〒・空白・ハイフン類は無視し、全角数字も可。
   /// 7 桁でなければ [HikariKitNumberException]（実在するかは確かめない）。
   static String formatPostalCode(String? s) {
-    if (s == null) throw _invalid(null);
+    if (s == null) throw _invalid(null, NumberErrorCodes.cannotFormatPostal);
     var a = 0;
     var b = s.length;
     while (a < b && (s[a] == ' ' || s[a] == '　')) {
@@ -104,14 +105,14 @@ abstract final class PhoneNumbers {
     var t = s.substring(a, b);
     if (t.startsWith('〒')) t = t.substring(1);
     t = CheckDigits.normalize(t)!;
-    if (t.length != 7) throw _invalid(s);
+    if (t.length != 7) throw _invalid(s, NumberErrorCodes.cannotFormatPostal);
     for (var i = 0; i < 7; i++) {
       final c = t.codeUnitAt(i);
-      if (c < 0x30 || c > 0x39) throw _invalid(s);
+      if (c < 0x30 || c > 0x39) throw _invalid(s, NumberErrorCodes.cannotFormatPostal);
     }
     return '${t.substring(0, 3)}-${t.substring(3)}';
   }
 
-  static HikariKitNumberException _invalid(String? s) =>
-      HikariKitNumberException('整形できない番号です: $s');
+  static HikariKitNumberException _invalid(String? s, [String? errorCode]) =>
+      HikariKitNumberException('整形できない番号です: $s', errorCode);
 }

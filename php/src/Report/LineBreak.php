@@ -8,6 +8,7 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
+use MileageTechno\HikariKit\Report\ErrorCodes as ReportErrorCodes;
 
 /**
  * キーが変わる所（report.break.*。小計・合計の行の差し込み・切れ目の段・累計）。
@@ -43,20 +44,20 @@ final class LineBreak
         if (array_key_exists('labelcol', $sp)) {
             $lcs = Util::cols($sp['labelcol'], 'labelcol');
             if (count($lcs) !== 1) {
-                throw Err::invalid('labelcol', 'labelcol は列 1 つです');
+                throw Err::invalid('labelcol', 'labelcol は列 1 つです', ReportErrorCodes::BAD_LABEL_COLUMN);
             }
             $labelcol = $lcs[0];
         }
         if (count($keys) > Util::KEY_MAX) {
-            throw Err::invalid('keys', 'キーは 8 つまでです');
+            throw Err::invalid('keys', 'キーは 8 つまでです', ReportErrorCodes::TOO_MANY_KEYS);
         }
         foreach ($keys as $k) {
             if (in_array($k, $sums, true)) {
-                throw Err::invalid('sum', 'キーの列は合計できません');
+                throw Err::invalid('sum', 'キーの列は合計できません', ReportErrorCodes::SUM_KEY_OVERLAP);
             }
         }
         if ($labelcol !== null && (in_array($labelcol, $keys, true) || in_array($labelcol, $sums, true))) {
-            throw Err::invalid('labelcol', '見出しの列がキー・合計の列と重なっています');
+            throw Err::invalid('labelcol', '見出しの列がキー・合計の列と重なっています', ReportErrorCodes::BAD_LABEL_COLUMN);
         }
         $nKeys = count($keys);
         $labels = [];
@@ -67,14 +68,14 @@ final class LineBreak
         foreach ($sp as $name => $_) {
             $name = (string) $name;
             if ($name[0] === 's' && Util::digits(substr($name, 1)) && (int) substr($name, 1) > $nKeys) {
-                throw Err::invalid($name, 'キーの数より大きい段の見出しです');
+                throw Err::invalid($name, 'キーの数より大きい段の見出しです', ReportErrorCodes::BAD_LEVEL_LABEL);
             }
         }
         $w = Util::rect($rows);
         $cs = array_merge($keys, $sums, $labelcol !== null ? [$labelcol] : []);
         foreach ($cs as $c) {
             if ($c > $w) {
-                throw Err::invalid(null, '列番号が列数を超えています');
+                throw Err::invalid(null, '列番号が列数を超えています', ReportErrorCodes::COLUMN_OUT_OF_TABLE);
             }
         }
         if (count($rows) === 0) {
@@ -168,12 +169,12 @@ final class LineBreak
         $rows = Scaled::needRows($table);
         $ks = Util::cols($keys, 'keys');
         if (count($ks) > Util::KEY_MAX) {
-            throw Err::invalid('keys', 'キーは 8 つまでです');
+            throw Err::invalid('keys', 'キーは 8 つまでです', ReportErrorCodes::TOO_MANY_KEYS);
         }
         $w = Util::rect($rows);
         foreach ($ks as $k) {
             if ($k > $w) {
-                throw Err::invalid(null, '列番号が列数を超えています');
+                throw Err::invalid(null, '列番号が列数を超えています', ReportErrorCodes::COLUMN_OUT_OF_TABLE);
             }
         }
         return Util::levels($rows, $ks);
@@ -192,15 +193,15 @@ final class LineBreak
         $keys = Util::cols($sp['keys'] ?? '', 'keys');
         $sc = Util::cols($sp['sum'] ?? '', 'sum');
         if (count($sc) !== 1) {
-            throw Err::invalid('sum', 'sum は列 1 つです');
+            throw Err::invalid('sum', 'sum は列 1 つです', ReportErrorCodes::BAD_SUM_COUNT);
         }
         if (count($keys) > Util::KEY_MAX) {
-            throw Err::invalid('keys', 'キーは 8 つまでです');
+            throw Err::invalid('keys', 'キーは 8 つまでです', ReportErrorCodes::TOO_MANY_KEYS);
         }
         $w = Util::rect($rows);
         foreach (array_merge($keys, $sc) as $k) {
             if ($k > $w) {
-                throw Err::invalid(null, '列番号が列数を超えています');
+                throw Err::invalid(null, '列番号が列数を超えています', ReportErrorCodes::COLUMN_OUT_OF_TABLE);
             }
         }
         $ps = [];

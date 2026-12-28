@@ -257,7 +257,7 @@ BEGIN
       SET o = CONCAT(o, '.');
     ELSEIF c IN (92, 165, 65509) THEN
       IF NOT p_ext THEN
-        SET msg = CONCAT('INVALID@', p_offset + i - 1, ': 全銀フォーマットで使えない文字です');
+        SET msg = CONCAT('INVALID@', p_offset + i - 1, ': [HK-TEXT-0001] 全銀フォーマットで使えない文字です');
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
       END IF;
       SET o = CONCAT(o, _chr(92));
@@ -286,7 +286,7 @@ BEGIN
                  OR (xc BETWEEN 65382 AND 65439 AND xc <> 65392)
                  OR (p_ext AND xc IN (92, 47, 65378, 65379));
         IF NOT ok THEN
-          SET msg = CONCAT('INVALID@', p_offset + i - 1, ': 全銀フォーマットで使えない文字です');
+          SET msg = CONCAT('INVALID@', p_offset + i - 1, ': [HK-TEXT-0001] 全銀フォーマットで使えない文字です');
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
         END IF;
         SET o = CONCAT(o, x);
@@ -368,7 +368,7 @@ BEGIN
       SET i = i + 1;
     ELSE
       IF LOCATE(h_cat, used) > 0 THEN
-        SET msg = CONCAT('INVALID@', i, ': 同じ種類の略語が 2 回あります');
+        SET msg = CONCAT('INVALID@', i, ': [HK-TEXT-0002] 同じ種類の略語が 2 回あります');
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
       END IF;
       SET used = CONCAT(used, h_cat);

@@ -23,6 +23,7 @@ pub mod aggregate;
 pub mod allocate;
 pub mod bizcore;
 pub mod codemap;
+pub mod com_error_codes;
 pub mod csv;
 pub mod dates;
 pub mod dates_calc;

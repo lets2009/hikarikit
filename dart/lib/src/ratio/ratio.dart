@@ -3,6 +3,8 @@
 library;
 
 import '../bizcore/bizcore.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 const List<int> _units = [100, 1000, 1];
 
@@ -21,7 +23,7 @@ int _decRatio(BigInt mn, int sn, BigInt md, int sd, int factor, int d, int mode)
 (List<int>, int) _colDec(List<List<String>> rows, int c) {
   final ps = <(int, int)>[];
   for (final r in rows) {
-    if (r.length <= c) throw invalid(null, '行の列が足りません');
+    if (r.length <= c) throw invalid(null, '行の列が足りません', RatioErrorCodes.rowTooShort);
     ps.add(parseDec(r[c]));
   }
   if (ps.isEmpty) return (<int>[], 0);
@@ -33,23 +35,23 @@ int _decRatio(BigInt mn, int sn, BigInt md, int sd, int factor, int d, int mode)
 }
 
 int _needFlag(int v) {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', ComErrorCodes.badEnum);
   return v;
 }
 
 (int, int) _seriesKey(String s) {
   if (s.length == 4 && isAsciiDigits(s)) {
     final y = int.parse(s);
-    if (y < 1) throw rangeError('0000 年は扱えません');
+    if (y < 1) throw rangeError('0000 年は扱えません', RatioErrorCodes.yearZero);
     return (0, y);
   }
   if (s.length == 7 && s[4] == '-' && isAsciiDigits(s.substring(0, 4)) && isAsciiDigits(s.substring(5))) {
     final y = int.parse(s.substring(0, 4)), mo = int.parse(s.substring(5));
-    if (mo < 1 || mo > 12) throw invalid(null, '月が不正です');
-    if (y < 1) throw rangeError('0000 年は扱えません');
+    if (mo < 1 || mo > 12) throw invalid(null, '月が不正です', RatioErrorCodes.badPeriodMonth);
+    if (y < 1) throw rangeError('0000 年は扱えません', RatioErrorCodes.yearZero);
     return (1, y * 12 + mo - 1);
   }
-  throw invalid(null, '期の書き方が不正です');
+  throw invalid(null, '期の書き方が不正です', RatioErrorCodes.badPeriodText);
 }
 
 /// 割合・伸び率（ratio.rate.*）
@@ -58,7 +60,7 @@ abstract final class RatioRate {
   static String? percent(String numer, String denom, int unit, int digits, int mode) {
     final (nm, ns) = parseDec(numer);
     final (dm, ds) = parseDec(denom);
-    if (unit < 0 || unit > 2) throw invalid(null, '単位は 0〜2 です');
+    if (unit < 0 || unit > 2) throw invalid(null, '単位は 0〜2 です', ComErrorCodes.badEnum);
     final d = pDigits(digits), m = pMode(mode);
     if (dm == 0) return null;
     return fmtDec(_decRatio(nm.big, ns, dm.big, ds, _units[unit], d, m), d);
@@ -78,7 +80,7 @@ abstract final class RatioRate {
   static List<String>? shareFit(List<String> values, int digits) {
     final (xs, _) = parseDlist(values);
     final d = pDigits(digits);
-    if (xs.any((x) => x < 0)) throw invalid(null, '値が負です');
+    if (xs.any((x) => x < 0)) throw invalid(null, '値が負です', RatioErrorCodes.negativeValue);
     if (xs.isEmpty) return [];
     final total = sumB(xs);
     if (total == BigInt.zero) return null;
@@ -125,10 +127,10 @@ abstract final class RatioRate {
     BigInt? capv;
     if (cap != '') {
       final (cm, cs) = parseDec(cap);
-      if (cm < 0) throw invalid(null, '上限が負です');
+      if (cm < 0) throw invalid(null, '上限が負です', RatioErrorCodes.negativeValue);
       capv = divRoundNock(cm.big, BigInt.one, d - cs, m); // 上限は 64 ビットに入らなくてよい（比べるだけ）
     }
-    if (am < 0 || tm < 0) throw invalid(null, '実績・目標が負です');
+    if (am < 0 || tm < 0) throw invalid(null, '実績・目標が負です', RatioErrorCodes.negativeValue);
     if (tm == 0) return null;
     var v = _decRatio(am.big, as_, tm.big, ts, 100, d, m).big;
     if (capv != null && v > capv) v = capv;
@@ -141,7 +143,7 @@ abstract final class RatioRate {
     final (ps_, sp) = parseDlist(previous);
     final k = _needFlag(kind);
     final d = pDigits(digits), m = pMode(mode);
-    if (cs_.length != ps_.length) throw invalid(null, '件数が違います');
+    if (cs_.length != ps_.length) throw invalid(null, '件数が違います', RatioErrorCodes.countMismatch);
     if (cs_.isEmpty) return [];
     final s = sc > sp ? sc : sp;
     final cs2 = realign(cs_, sc, s), ps2 = realign(ps_, sp, s);
@@ -154,19 +156,19 @@ abstract final class RatioRate {
   /// 期ごとの前年（前期）比と伸び率。table は 期|値
   static List<List<String>> seriesChange(List<List<String>> table, int lag, int digits, int mode) {
     final rows = needRows(table);
-    if (lag < 1 || lag > 1200) throw invalid(null, '期数は 1〜1200 です');
+    if (lag < 1 || lag > 1200) throw invalid(null, '期数は 1〜1200 です', RatioErrorCodes.badLag);
     final d = pDigits(digits), m = pMode(mode);
     for (final r in rows) {
-      if (r.length < 2) throw invalid(null, '行の列が足りません');
+      if (r.length < 2) throw invalid(null, '行の列が足りません', RatioErrorCodes.rowTooShort);
     }
     final keys = [for (final r in rows) _seriesKey(r[0])];
     final (xs, S) = _colDec(rows, 1);
     if (rows.isEmpty) return [];
-    if (keys.map((k) => k.$1).toSet().length > 1) throw invalid(null, '期の書き方がそろっていません');
+    if (keys.map((k) => k.$1).toSet().length > 1) throw invalid(null, '期の書き方がそろっていません', RatioErrorCodes.periodStyleMixed);
     final pos = <int, int>{};
     for (var i = 0; i < keys.length; i++) {
       final idx = keys[i].$2;
-      if (pos.containsKey(idx)) throw invalid(null, '同じ期が 2 回あります');
+      if (pos.containsKey(idx)) throw invalid(null, '同じ期が 2 回あります', RatioErrorCodes.duplicatePeriod);
       pos[idx] = xs[i];
     }
     final out = <List<String>>[];
@@ -193,7 +195,7 @@ abstract final class Series {
   /// 移動平均（partial 0 なら窓が満たない所は空）
   static List<String> movingAverage(List<String> values, int window, int partial, int digits, int mode) {
     final (xs, S) = parseDlist(values);
-    if (window < 1 || window > nMax) throw invalid(null, '窓は 1〜100000 です');
+    if (window < 1 || window > nMax) throw invalid(null, '窓は 1〜100000 です', RatioErrorCodes.badWindow);
     final pt = _needFlag(partial);
     final d = pDigits(digits), m = pMode(mode);
     final pre = <BigInt>[BigInt.zero];
@@ -244,9 +246,9 @@ abstract final class Series {
   /// 指数（基準の位置 basePos（1 始まり）の値を 100 とする）。基準が 0 なら null
   static List<String>? index(List<String> values, int basePos, int digits, int mode) {
     final (xs, S) = parseDlist(values);
-    if (basePos < 1) throw invalid(null, '基準の位置は 1 以上です');
+    if (basePos < 1) throw invalid(null, '基準の位置は 1 以上です', RatioErrorCodes.badBasePosition);
     final d = pDigits(digits), m = pMode(mode);
-    if (basePos > xs.length) throw invalid(null, '基準の位置が件数を超えています');
+    if (basePos > xs.length) throw invalid(null, '基準の位置が件数を超えています', RatioErrorCodes.badBasePosition);
     final base = xs[basePos - 1];
     if (base == 0) return null;
     return [for (final x in xs) fmtDec(_decRatio(x.big, S, base.big, S, 100, d, m), d)];

@@ -10,7 +10,7 @@ enum AllocateCore {
     static func p10(_ k: Int) -> Big { Big.pow10(k) }
 
     static func checkEnum(_ v: Int, _ n: Int) throws -> Int {
-        if v < 0 || v >= n { throw BizError.invalid("番号が不正です") }
+        if v < 0 || v >= n { throw BizError.invalid("番号が不正です", errorCode: ComErrorCodes.badEnum) }
         return v
     }
 
@@ -19,16 +19,16 @@ enum AllocateCore {
     }
 
     static func needItems(_ n: Int) throws {
-        if n > listMax { throw BizError.range("件数が多すぎます（1000 件まで）") }
+        if n > listMax { throw BizError.range("件数が多すぎます（1000 件まで）", errorCode: BizcoreErrorCodes.tooManyItems) }
     }
 
     static func parseDec(_ s: String, _ maxDigits: Int, _ maxFrac: Int) throws -> (Big, Int) {
         // 形の検査（!INVALID）→ 桁数の検査（!RANGE）→ 値の計算の順。桁数を超えるものは計算しない
-        guard let (_, ip, fp) = Bz.splitDecimal(s) else { throw BizError.invalid(at: nil, "小数ではありません") }
+        guard let (_, ip, fp) = Bz.splitDecimal(s) else { throw BizError.invalid(at: nil, "小数ではありません", errorCode: BizcoreErrorCodes.notDecimal) }
         var digits = s.utf8.count
         if s.utf8.first == 0x2D { digits -= 1 }
         if s.utf8.contains(0x2E) { digits -= 1 }
-        if fp.count > maxFrac || digits > maxDigits { throw BizError.range("桁数が多すぎます") }
+        if fp.count > maxFrac || digits > maxDigits { throw BizError.range("桁数が多すぎます", errorCode: BizcoreErrorCodes.decimalTooLong) }
         _ = ip
         let (v, frac) = try Bz.parseDecimalParts(s)
         return (v, frac)
@@ -40,12 +40,12 @@ enum AllocateCore {
     }
 
     static func amountOk(_ a: Big) throws -> Int {
-        if a.abs >= amountLimit { throw BizError.range("金額が範囲の外です") }
+        if a.abs >= amountLimit { throw BizError.range("金額が範囲の外です", errorCode: AllocateErrorCodes.amountOutOfRange) }
         return a.asInt ?? 0
     }
 
     static func fmtDecChecked(_ u: Big, _ scale: Int) throws -> String {
-        if u.abs >= fixedLimit { throw BizError.range("結果が範囲の外です") }
+        if u.abs >= fixedLimit { throw BizError.range("結果が範囲の外です", errorCode: AllocateErrorCodes.resultOutOfRange) }
         return Bz.formatDecimalBig(u, scale: scale)
     }
 

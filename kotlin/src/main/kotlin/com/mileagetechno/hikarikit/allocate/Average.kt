@@ -14,32 +14,32 @@ object Average {
 
     private fun qty(cell: String): BigInteger {
         val d = Dec.parseDec(cell)
-        if (d.frac > QTY_SCALE) throw HikariKitError.invalidMsg("数量は小数点以下 3 桁までです")
+        if (d.frac > QTY_SCALE) throw HikariKitError.invalidMsg("数量は小数点以下 3 桁までです", AllocateErrorCodes.QTY_TOO_MANY_DECIMALS)
         val q = d.v.multiply(Dec.p10(QTY_SCALE - d.frac))
-        if (q.signum() < 0) throw HikariKitError.invalidMsg("数量が負です")
+        if (q.signum() < 0) throw HikariKitError.invalidMsg("数量が負です", AllocateErrorCodes.NEGATIVE_VALUE)
         return q
     }
 
     private fun amt(cell: String): BigInteger {
         val d = Dec.parseDec(cell)
-        if (d.frac != 0 || d.v.signum() < 0) throw HikariKitError.invalidMsg("金額は 0 以上の整数です")
+        if (d.frac != 0 || d.v.signum() < 0) throw HikariKitError.invalidMsg("金額は 0 以上の整数です", AllocateErrorCodes.AMOUNT_NOT_NONNEG_INTEGER)
         return d.v
     }
 
     private fun rows(rows: List<List<String>>, onlyIn: Boolean): List<Row> {
-        if (rows.isEmpty()) throw HikariKitError.invalidMsg("表が空です")
+        if (rows.isEmpty()) throw HikariKitError.invalidMsg("表が空です", AllocateErrorCodes.TABLE_EMPTY)
         return rows.map { r ->
             if (r.size == 3 && r[0] == "I") {
                 val q = qty(r[1])
                 val a = amt(r[2])
-                if (q.signum() <= 0) throw HikariKitError.invalidMsg("数量が 0 以下です")
+                if (q.signum() <= 0) throw HikariKitError.invalidMsg("数量が 0 以下です", AllocateErrorCodes.QTY_NOT_POSITIVE)
                 Row(true, q, a)
             } else if (r.size == 2 && r[0] == "O" && !onlyIn) {
                 val q = qty(r[1])
-                if (q.signum() <= 0) throw HikariKitError.invalidMsg("数量が 0 以下です")
+                if (q.signum() <= 0) throw HikariKitError.invalidMsg("数量が 0 以下です", AllocateErrorCodes.QTY_NOT_POSITIVE)
                 Row(false, q, BigInteger.ZERO)
             } else {
-                throw HikariKitError.invalidMsg("受払の行の形が不正です")
+                throw HikariKitError.invalidMsg("受払の行の形が不正です", AllocateErrorCodes.BAD_LEDGER_ROW)
             }
         }
     }
@@ -62,9 +62,9 @@ object Average {
         Dec.checkEnum(rounding, 4)
         val pr = Dec.parseDecList(prices, 12, 6)
         val qs = Dec.parseDecList(quantities, 12, 6)
-        if (pr.isEmpty() || pr.size != qs.size || scale < 0 || scale > 6) throw HikariKitError.invalidMsg("件数・桁数が不正です")
-        if (pr.any { it.v.signum() < 0 }) throw HikariKitError.invalidMsg("負の単価・数量です")
-        if (qs.any { it.v.signum() < 0 }) throw HikariKitError.invalidMsg("負の単価・数量です")
+        if (pr.isEmpty() || pr.size != qs.size || scale < 0 || scale > 6) throw HikariKitError.invalidMsg("件数・桁数が不正です", AllocateErrorCodes.WEIGHTED_ARGS_INVALID)
+        if (pr.any { it.v.signum() < 0 }) throw HikariKitError.invalidMsg("負の単価・数量です", AllocateErrorCodes.NEGATIVE_VALUE)
+        if (qs.any { it.v.signum() < 0 }) throw HikariKitError.invalidMsg("負の単価・数量です", AllocateErrorCodes.NEGATIVE_VALUE)
         var sp = 0
         for (x in pr) sp = maxOf(sp, x.frac)
         var sq = 0
@@ -77,7 +77,7 @@ object Average {
             sumQ = sumQ.add(q)
             num = num.add(p.multiply(q))
         }
-        if (sumQ.signum() == 0) throw HikariKitError.invalidMsg("数量の合計が 0 です")
+        if (sumQ.signum() == 0) throw HikariKitError.invalidMsg("数量の合計が 0 です", AllocateErrorCodes.QTY_TOTAL_ZERO)
         return Dec.fmtDecChecked(Num.roundDiv(num.multiply(Dec.p10(scale)), sumQ.multiply(Dec.p10(sp)), rounding), scale)
     }
 
@@ -90,7 +90,7 @@ object Average {
         Dec.checkEnum(rounding, 4)
         Dec.needItems(rows)
         val ps = priceScale
-        if (ps < 0 || ps > 6) throw HikariKitError.invalidMsg("平均単価の桁数が不正です")
+        if (ps < 0 || ps > 6) throw HikariKitError.invalidMsg("平均単価の桁数が不正です", AllocateErrorCodes.PRICE_SCALE_OUT_OF_RANGE)
         val rs = rows(rows, false)
         var q = BigInteger.ZERO
         var a = BigInteger.ZERO
@@ -103,13 +103,13 @@ object Average {
                 a = a.add(r.a)
                 price = price(a, q, ps, rounding)
             } else {
-                if (r.q > q) throw HikariKitError.invalidMsg("在庫より多い払出です")
+                if (r.q > q) throw HikariKitError.invalidMsg("在庫より多い払出です", AllocateErrorCodes.ISSUE_MORE_THAN_STOCK)
                 pay = pay(r.q, q, a, price, ps, rounding)
                 q = q.subtract(r.q)
                 a = a.subtract(pay)
                 if (q.signum() == 0) price = BigInteger.ZERO
             }
-            if (q >= Dec.AMOUNT_LIMIT || a >= Dec.AMOUNT_LIMIT || price >= Dec.FIXED_LIMIT) throw HikariKitError.range("在庫が範囲の外です")
+            if (q >= Dec.AMOUNT_LIMIT || a >= Dec.AMOUNT_LIMIT || price >= Dec.FIXED_LIMIT) throw HikariKitError.range("在庫が範囲の外です", AllocateErrorCodes.STOCK_OUT_OF_RANGE)
             out.add(listOf(Decimal.formatDecimal(q, QTY_SCALE), a.toString(), Decimal.formatDecimal(price, ps), pay.toString()))
         }
         return out
@@ -122,9 +122,9 @@ object Average {
         Dec.needItems(rows)
         val iqv = Dec.parseDec(issueQty)
         val ps = priceScale
-        if (ps < 0 || ps > 6) throw HikariKitError.invalidMsg("平均単価の桁数が不正です")
+        if (ps < 0 || ps > 6) throw HikariKitError.invalidMsg("平均単価の桁数が不正です", AllocateErrorCodes.PRICE_SCALE_OUT_OF_RANGE)
         val rs = rows(rows, true)
-        if (iqv.frac > QTY_SCALE || iqv.v.signum() < 0) throw HikariKitError.invalidMsg("払出数量が不正です")
+        if (iqv.frac > QTY_SCALE || iqv.v.signum() < 0) throw HikariKitError.invalidMsg("払出数量が不正です", AllocateErrorCodes.ISSUE_QTY_INVALID)
         val iq = iqv.v.multiply(Dec.p10(QTY_SCALE - iqv.frac))
         var q = BigInteger.ZERO
         var a = BigInteger.ZERO
@@ -132,8 +132,8 @@ object Average {
             q = q.add(r.q)
             a = a.add(r.a)
         }
-        if (iq > q) throw HikariKitError.invalidMsg("払出数量が在庫より多いです")
-        if (q >= Dec.AMOUNT_LIMIT || a >= Dec.AMOUNT_LIMIT) throw HikariKitError.range("在庫が範囲の外です")
+        if (iq > q) throw HikariKitError.invalidMsg("払出数量が在庫より多いです", AllocateErrorCodes.ISSUE_MORE_THAN_STOCK)
+        if (q >= Dec.AMOUNT_LIMIT || a >= Dec.AMOUNT_LIMIT) throw HikariKitError.range("在庫が範囲の外です", AllocateErrorCodes.STOCK_OUT_OF_RANGE)
         val price = price(a, q, ps, rounding)
         val pay = if (iq.signum() > 0) pay(iq, q, a, price, ps, rounding) else BigInteger.ZERO
         return listOf(Dec.fmtDecChecked(price, ps), pay.toString(), Decimal.formatDecimal(q.subtract(iq), QTY_SCALE), a.subtract(pay).toString())

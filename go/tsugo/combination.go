@@ -24,7 +24,7 @@ func Find(amounts []int64, target int64, spec string) ([]int, error) {
 		for _, part := range strings.Split(spec, ";") {
 			i := strings.IndexByte(part, '=')
 			if i < 0 {
-				return nil, invalid("spec は 名前=値 を ; でつなぐ")
+				return nil, invalid("spec は 名前=値 を ; でつなぐ", CodeSpecSyntax)
 			}
 			name, v := part[:i], part[i+1:]
 			switch {
@@ -35,20 +35,20 @@ func Find(amounts []int64, target int64, spec string) ([]int, error) {
 			case name == "limit" && !seen[name] && reLimit.MatchString(v):
 				limit, _ = strconv.ParseInt(v, 10, 64)
 			default:
-				return nil, invalid("spec が不正です: " + part)
+				return nil, invalid("spec が不正です: "+part, CodeBadFindSpec)
 			}
 			seen[name] = true
 		}
 		if mx > 100 {
-			return nil, invalid("max は 1〜100")
+			return nil, invalid("max は 1〜100", CodeMaxTooLarge)
 		}
 	}
 	if target < 0 || target > amountMax {
-		return nil, invalid("金額は 0〜10^15")
+		return nil, invalid("金額は 0〜10^15", CodeAmountOutOfRange)
 	}
 	for _, a := range amounts {
 		if a < 0 || a > amountMax {
-			return nil, invalid("金額は 0〜10^15")
+			return nil, invalid("金額は 0〜10^15", CodeAmountOutOfRange)
 		}
 	}
 	n := len(amounts)

@@ -35,7 +35,7 @@ create or replace package body uf_number as
     procedure require_digits(p_s varchar2, p_len pls_integer, p_what varchar2) is
     begin
         if not is_digits(p_s, p_len) then
-            uf_err.err_invalid(p_what || 'は半角数字' || case when p_len >= 0 then p_len || ' 桁' else '' end
+            uf_err.err_invalid('HK-NUM-0001', p_what || 'は半角数字' || case when p_len >= 0 then p_len || ' 桁' else '' end
                                || 'で指定してください: ' || nvl(p_s, '(null)'));
         end if;
     end;
@@ -195,7 +195,7 @@ create or replace package body uf_number as
         require_digits(p_body, -1, 'GTIN');
         len := length(p_body);
         if len not in (7, 11, 12, 13) then
-            uf_err.err_invalid('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' || len);
+            uf_err.err_invalid('HK-NUM-0002', 'GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' || len);
         end if;
         for n in 1 .. len loop
             sum_ := sum_ + digit(p_body, len - n + 1) * case when mod(n, 2) = 1 then 3 else 1 end;
@@ -229,7 +229,7 @@ create or replace package body uf_number as
         sum_ pls_integer := 0;
     begin
         if not is_digits(p_body, 5) then
-            uf_err.err_invalid('地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' || nvl(p_body, '(null)'));
+            uf_err.err_invalid('HK-NUM-0003', '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' || nvl(p_body, '(null)'));
         end if;
         for i in 1 .. 5 loop
             sum_ := sum_ + digit(p_body, i) * (7 - i);
@@ -277,7 +277,7 @@ create or replace package body uf_number as
         len  pls_integer;
     begin
         if not is_digits(p_body, 7) and not is_digits(p_body, 5) then
-            uf_err.err_invalid('保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' || nvl(p_body, '(null)'));
+            uf_err.err_invalid('HK-NUM-0003', '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' || nvl(p_body, '(null)'));
         end if;
         len := length(p_body);
         for n in 1 .. len loop
@@ -388,7 +388,7 @@ create or replace function number_phone_numbers_format_phone(input in varchar2) 
     r varchar2(100) := uf_number.phone_format_or_null(input);
 begin
     if r is null then
-        uf_err.err_invalid('整形できない番号です: ' || nvl(input, '(null)'));
+        uf_err.err_invalid('HK-NUM-0004', '整形できない番号です: ' || nvl(input, '(null)'));
     end if;
     return r;
 end;
@@ -406,7 +406,7 @@ create or replace function number_phone_numbers_format_postal_code(input in varc
     t varchar2(4000);
 begin
     if input is null then
-        uf_err.err_invalid('整形できない番号です: (null)');
+        uf_err.err_invalid('HK-NUM-0005', '整形できない番号です: (null)');
     end if;
     t := ltrim(rtrim(input, ' ' || uf_char.chr_(12288)), ' ' || uf_char.chr_(12288));
     if substr(t, 1, 1) = uf_char.chr_(12306) then      -- 〒
@@ -414,7 +414,7 @@ begin
     end if;
     t := uf_number.normalize(t);
     if not uf_number.is_digits(t, 7) then
-        uf_err.err_invalid('整形できない番号です: ' || input);
+        uf_err.err_invalid('HK-NUM-0005', '整形できない番号です: ' || input);
     end if;
     return substr(t, 1, 3) || '-' || substr(t, 4);
 end;
@@ -452,7 +452,7 @@ create or replace function number_public_codes_school_code_check_digit(body in v
 begin
     if body is null or length(body) <> 12 or ascii(substr(body, 1, 1)) not between 65 and 72
        or not uf_number.is_digits(substr(body, 2), 11) then
-        uf_err.err_invalid('学校コードの先頭 12 桁が不正です: ' || nvl(body, '(null)'));
+        uf_err.err_invalid('HK-NUM-0003', '学校コードの先頭 12 桁が不正です: ' || nvl(body, '(null)'));
     end if;
     return uf_number.school_cd(body, true);
 end;

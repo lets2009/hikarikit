@@ -30,7 +30,7 @@ module HikariKit
       # 上のどれにも当たらないものは NumberError。
       def format_phone(s)
         d = phone_digits(s)
-        raise invalid(s) if d.nil? || !d.start_with?('0')
+        raise invalid(s, error_code: ErrorCodes::CANNOT_FORMAT_PHONE) if d.nil? || !d.start_with?('0')
 
         n = d.length
         return "#{d[0, 4]}-#{d[4, 3]}-#{d[7..]}" if n == 11 && d.start_with?('0800')
@@ -50,7 +50,7 @@ module HikariKit
             end
           end
         end
-        raise invalid(s)
+        raise invalid(s, error_code: ErrorCodes::CANNOT_FORMAT_PHONE)
       end
 
       # 電話番号として整形できれば true。
@@ -64,12 +64,12 @@ module HikariKit
       # 郵便番号を 123-4567 の形にする。先頭の 〒・空白・ハイフン類は無視し、全角数字も可。
       # 7 桁でなければ NumberError（実在するかは確かめない）。
       def format_postal_code(s)
-        raise invalid(nil) unless s.is_a?(String)
+        raise invalid(nil, error_code: ErrorCodes::CANNOT_FORMAT_POSTAL) unless s.is_a?(String)
 
         t = s.sub(/\A[ 　]+/, '').sub(/[ 　]+\z/, '')
         t = t[1..] if t.start_with?('〒')
         t = CheckDigits.normalize(t)
-        raise invalid(s) if t.length != 7 || !t.match?(/\A[0-9]{7}\z/)
+        raise invalid(s, error_code: ErrorCodes::CANNOT_FORMAT_POSTAL) if t.length != 7 || !t.match?(/\A[0-9]{7}\z/)
 
         "#{t[0, 3]}-#{t[3..]}"
       end
@@ -94,8 +94,8 @@ module HikariKit
         d.include?('+') ? nil : d
       end
 
-      def invalid(s)
-        NumberError.new("整形できない番号です: #{s}")
+      def invalid(s, error_code: nil)
+        NumberError.new("整形できない番号です: #{s}", error_code: error_code)
       end
 
       private_class_method :phone_digits, :invalid

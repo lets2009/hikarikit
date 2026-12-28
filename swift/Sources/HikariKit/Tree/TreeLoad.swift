@@ -21,7 +21,7 @@ final class LoadedTree {
     /// 親子の表 `子|親|…` を読む。tolerant なら重複・循環があっても読む（診断用）
     init(_ rows: [[String]], tolerant: Bool = false) throws {
         for r in rows where r.count < 2 || r[0].isEmpty {
-            throw BizError.invalid("行の形が不正です（子|親|…）")
+            throw BizError.invalid("行の形が不正です（子|親|…）", errorCode: TreeErrorCodes.badRow)
         }
         for r in rows {
             let k = cps(r[0])
@@ -48,7 +48,7 @@ final class LoadedTree {
         }
         cyc = LoadedTree.cycleSet(ids.count, par)
         if !tolerant && (!dups.isEmpty || !cyc.isEmpty) {
-            throw BizError.invalid("id の重複か循環があります")
+            throw BizError.invalid("id の重複か循環があります", errorCode: TreeErrorCodes.dupOrCycle)
         }
         kids = [[Int]](repeating: [], count: ids.count)
         for i in 0..<ids.count {

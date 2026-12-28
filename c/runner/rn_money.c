@@ -5,42 +5,58 @@
 #include <string.h>
 
 #include "rn.h"
+#include "rn_money_errors.h"
 #include "uf_money.h"
+#include "uf_error.h"
+#include "uf_com_errors.h"
+#include "uf_money_errors.h"
 
 static int num(int rc, long long v, rn_buf *o, rn_err *e)
 {
-    if (rc != UF_OK) return rn_rc_inv(e, rc);
+    if (rc != UF_OK) return rn_rc_code(e, rc);
     rn_put_ll(o, v);
     return 0;
+}
+
+/* 端数処理の番号は、手本の実行役が最初に読む（ほかの検査より先） */
+static int bad_mode(rn_err *e, int mode)
+{
+    if (mode >= 0 && mode <= 3) return 0;
+    return rn_failf(e, "!INVALID", "[%s] 端数処理の番号が不正です", UF_COM_E_BAD_ENUM);
 }
 
 static int f_round(const rn_val *a, rn_buf *o, rn_err *e)
 {
     long long v = 0;
+    if (bad_mode(e, rn_int(&a[2]))) return 1;
     return num(uf_round_div(a[0].n, a[1].n, rn_int(&a[2]), &v), v, o, e);
 }
 
 static int f_tax_of_net(const rn_val *a, rn_buf *o, rn_err *e)
 {
     long long v = 0;
+    if (bad_mode(e, rn_int(&a[2]))) return 1;
     return num(uf_tax_of_net(a[0].n, rn_int(&a[1]), rn_int(&a[2]), &v), v, o, e);
 }
 
 static int f_gross_of_net(const rn_val *a, rn_buf *o, rn_err *e)
 {
     long long v = 0;
+    if (bad_mode(e, rn_int(&a[2]))) return 1;
     return num(uf_gross_of_net(a[0].n, rn_int(&a[1]), rn_int(&a[2]), &v), v, o, e);
 }
 
 static int f_tax_in_gross(const rn_val *a, rn_buf *o, rn_err *e)
 {
     long long v = 0;
+    if (bad_mode(e, rn_int(&a[2]))) return 1;
     return num(uf_tax_in_gross(a[0].n, rn_int(&a[1]), rn_int(&a[2]), &v), v, o, e);
 }
 
 static int f_net_of_gross(const rn_val *a, rn_buf *o, rn_err *e)
 {
     long long v = 0;
+    if (bad_mode(e, rn_int(&a[2]))) return 1;
     return num(uf_net_of_gross(a[0].n, rn_int(&a[1]), rn_int(&a[2]), &v), v, o, e);
 }
 
@@ -71,7 +87,7 @@ static int f_invoice(const rn_val *a, rn_buf *o, rn_err *e)
     uf_invoice_line *lines;
     uf_rate_total *tot;
     int rc, ret = 0, mode = rn_int(&a[2]);
-    if (mode < 0 || mode > 3) return rn_fail(e, "!INVALID", "端数処理の番号が不正です");
+    if (bad_mode(e, mode)) return 1;
     lines = (uf_invoice_line *)calloc(n + 1, sizeof *lines);
     tot = (uf_rate_total *)calloc(n + 1, sizeof *tot);
     if (!lines || !tot) { free(lines); free(tot); return rn_fail(e, "!INTERNAL", "メモリが足りません"); }
@@ -80,14 +96,14 @@ static int f_invoice(const rn_val *a, rn_buf *o, rn_err *e)
         long long rate, amount;
         if (r->n != 2) { ret = rn_fail(e, "!PROTOCOL", "行は 税率|金額 の 2 列です"); goto done; }
         if (!cell_ll(r->cells[0], &rate) || !cell_ll(r->cells[1], &amount)) {
-            ret = rn_fail(e, "!INVALID", "税率・金額が整数ではありません");
+            ret = rn_failf(e, "!INVALID", "[%s] 税率・金額が整数ではありません", UF_MONEY_E_CELL_NOT_INTEGER);
             goto done;
         }
         lines[i].rate = rate > 1000000 ? 1000000 : rate < -1000000 ? -1000000 : (int)rate;
         lines[i].amount = amount;
     }
     rc = uf_invoice(lines, n, (int)a[1].n, mode, tot, n + 1, &cnt);
-    if (rc != UF_OK) { ret = rn_rc_inv(e, rc); goto done; }
+    if (rc != UF_OK) { ret = rn_rc_code(e, rc); goto done; }
     for (i = 0; i < cnt; i++) {
         if (i) rn_putc(o, ';');
         rn_put_ll(o, tot[i].rate);
@@ -110,7 +126,7 @@ static int kanji(kfn f, const rn_val *a, rn_buf *o, rn_err *e)
 {
     char out[256];
     int rc = f(a[0].n, out, sizeof out);
-    if (rc != UF_OK) return rn_rc_inv(e, rc);
+    if (rc != UF_OK) return rn_rc_code(e, rc);
     rn_put_str(o, out);
     return 0;
 }
@@ -122,6 +138,7 @@ static int f_commas(const rn_val *a, rn_buf *o, rn_err *e) { return kanji(uf_wit
 
 void rn_register_money(void)
 {
+    rn_register_returns(RN_MONEY_RETURNS, sizeof RN_MONEY_RETURNS / sizeof RN_MONEY_RETURNS[0]);
     static const rn_entry tbl[] = {
         {"money.tax.round", "lle", f_round},
         {"money.tax.tax_of_net", "lie", f_tax_of_net},

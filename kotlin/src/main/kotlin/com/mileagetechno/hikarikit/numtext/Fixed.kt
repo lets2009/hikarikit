@@ -14,11 +14,11 @@ object Fixed {
     fun rescale(value: Long, fromScale: Int, toScale: Int, rounding: Int): Long {
         Check.mode(rounding)
         Num.checkLongArg(value)
-        if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です")
+        if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.SCALE_OUT_OF_RANGE)
         val a = BigInteger.valueOf(value)
-        if (a.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("値が範囲の外です")
+        if (a.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("値が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         val v = if (toScale >= fromScale) a.multiply(Num.pow10(toScale - fromScale)) else Num.roundDiv(a, Num.pow10(fromScale - toScale), rounding)
-        if (v.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("結果が範囲の外です")
+        if (v.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("結果が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         return v.toLong()
     }
 }

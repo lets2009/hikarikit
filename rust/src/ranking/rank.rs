@@ -1,19 +1,21 @@
 //! ranking.rank: 順位づけ。
 
+use crate::com_error_codes as com;
+use crate::ranking::error_codes as ec;
 use super::col_dec;
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, p_digits, p_mode, parse_dec, parse_dlist, realign, rescale, scaled_div, sqrt_ratio_round, N_MAX};
 use crate::bizcore::{invalid, pow10, range_msg, Big, Res};
 
 fn need01(v: i64) -> Res<i64> {
     if !(0..=1).contains(&v) {
-        return Err(invalid("0 か 1 です"));
+        return Err(invalid("0 か 1 です").with_code(com::BAD_ENUM));
     }
     Ok(v)
 }
 
 fn need_ties(v: i64) -> Res<i64> {
     if !(0..=3).contains(&v) {
-        return Err(invalid("同順位の付け方は 0〜3 です"));
+        return Err(invalid("同順位の付け方は 0〜3 です").with_code(com::BAD_ENUM));
     }
     Ok(v)
 }
@@ -80,10 +82,10 @@ pub fn rank_table(table: &[Vec<String>], order: i64, ties: i64) -> Res<Vec<Vec<S
 pub fn top_n(table: &[Vec<String>], n: i64, order: i64, with_ties: bool) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     if n < 0 {
-        return Err(invalid("件数が負です"));
+        return Err(invalid("件数が負です").with_code(ec::TOP_N_NEGATIVE));
     }
     if n > N_MAX as i64 {
-        return Err(range_msg("件数が多すぎます"));
+        return Err(range_msg("件数が多すぎます").with_code(ec::TOP_N_TOO_LARGE));
     }
     let o = need01(order)?;
     let (xs, _) = col_dec(table, 1)?;

@@ -73,7 +73,7 @@ BEGIN
     DECLARE @e int;
     IF @flags < 0 OR @flags > 255
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: flags は 0〜255: ' + CAST(@flags AS nvarchar(20)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NAYOSE-0001] flags は 0〜255: ' + CAST(@flags AS nvarchar(20)));
         RETURN NULL;
     END;
     RETURN 0;
@@ -341,7 +341,7 @@ BEGIN
     SET @e = hikarikit._nayose_check_flags(@flags);
     IF @corp_mode < 0 OR @corp_mode > 2
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: corp_mode は 0〜2: ' + CAST(@corp_mode AS nvarchar(20)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] corp_mode は 0〜2: ' + CAST(@corp_mode AS nvarchar(20)));
         RETURN NULL;
     END;
     IF @corp_mode = 0 RETURN hikarikit._nayose_normalize(@input, @flags);

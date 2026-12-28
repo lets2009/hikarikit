@@ -2,6 +2,7 @@ package com.mileagetechno.hikarikit.validate;
 
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.isDig;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.date.HikariKitDateException;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
@@ -102,7 +103,7 @@ public final class ValueCheck {
             int n = Character.charCount(c);
             if (c == '\\') {
                 if (i + n >= mask.length()) {
-                    throw HikariKitError.invalid();
+                    throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK);
                 }
                 int d = mask.codePointAt(i + n);
                 out.add(new MaskItem('l', d));
@@ -156,7 +157,7 @@ public final class ValueCheck {
     /** DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる。 */
     public static boolean isDecimal(String t, int prec, int scale) {
         if (prec < 1 || prec > 38 || scale < 0 || scale > prec) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_DECIMAL_SPEC);
         }
         String body = (t.startsWith("+") || t.startsWith("-")) ? t.substring(1) : t;
         int dot = body.indexOf('.');
@@ -175,7 +176,7 @@ public final class ValueCheck {
     /** 日付の形か調べる（mode 0 YYYY-MM-DD・1 区切り違いも・2 和暦などの読み取りで読めるか）。 */
     public static boolean isDate(String t, int mode) {
         if (mode < 0 || mode > 2) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
         if (mode == 2) {
             return dateOk(t);
@@ -189,7 +190,7 @@ public final class ValueCheck {
     /** 時刻の形か調べる（mode 0 HH:MM・1 24:00 も・2 HH:MM:SS）。 */
     public static boolean isTime(String t, int mode) {
         if (mode < 0 || mode > 2) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
         int n = mode == 2 ? 8 : 5;
         if (t.length() != n || t.charAt(2) != ':' || (mode == 2 && t.charAt(5) != ':')) {
@@ -222,7 +223,7 @@ public final class ValueCheck {
     /** 郵便番号の形か調べる（存在は調べない）。 */
     public static boolean isPostal(String t, int mode) {
         if (mode < 0 || mode > 1) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
         if (t.length() == 8 && t.charAt(3) == '-') {
             return isDig(t.substring(0, 3)) && isDig(t.substring(4));
@@ -233,7 +234,7 @@ public final class ValueCheck {
     /** メールアドレスの形か調べる。 */
     public static boolean isEmail(String t, int mode) {
         if (mode < 0 || mode > 1) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
         if (MigrateCore.cpLen(t) > 254) {
             return false;
@@ -278,7 +279,7 @@ public final class ValueCheck {
     /** 使える文字の種類だけでできているか調べる（classes は 1〜2047 のビットの和）。 */
     public static boolean isCharset(String t, int classes) {
         if (classes < 1 || classes > 2047) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_CHARSET_CLASSES);
         }
         for (int i = 0; i < t.length();) {
             int o = t.codePointAt(i);
@@ -300,7 +301,7 @@ public final class ValueCheck {
     public static boolean matchesMask(String t, String mask) {
         List<MaskItem> m = maskParse(mask);
         if (m.isEmpty()) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK);
         }
         if (MigrateCore.cpLen(t) != m.size()) {
             return false;

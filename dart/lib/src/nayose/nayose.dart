@@ -1,6 +1,8 @@
 import 'company_parts.dart';
 import 'nayose_tables.dart';
 import 'hikarikit_nayose_exception.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 /// 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
 ///
@@ -53,7 +55,7 @@ class Nayose {
 
   static void _checkFlags(int flags) {
     if (flags < 0 || flags > 255) {
-      throw HikariKitNayoseException('flags は 0〜255');
+      throw HikariKitNayoseException('flags は 0〜255', NayoseErrorCodes.badFlags);
     }
   }
 
@@ -263,7 +265,7 @@ class Nayose {
   static String normalizeCompany(String s, int flags, int corpMode) {
     _checkFlags(flags);
     if (corpMode < 0 || corpMode > 2) {
-      throw HikariKitNayoseException('corp_mode は 0〜2');
+      throw HikariKitNayoseException('corp_mode は 0〜2', ComErrorCodes.badEnum);
     }
     if (corpMode == corpKeep) return normalizeText(s, flags);
     final p = companyParts(s);

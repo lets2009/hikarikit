@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -16,14 +17,14 @@ const (
 func clockMinutes(text string) int {
 	r := []rune(text)
 	if len(r) != 5 || r[2] != ':' || !digits(string(r[:2])) || !digits(string(r[3:])) {
-		panic(bz.Invalid("HH:MM の形ではありません"))
+		panic(bz.Invalid("HH:MM の形ではありません", CodeClockFormat))
 	}
 	h, m := atoi(string(r[:2])), atoi(string(r[3:]))
 	if m > 59 {
-		panic(bz.Invalid("分は 00〜59 です"))
+		panic(bz.Invalid("分は 00〜59 です", CodeMinuteOver59))
 	}
 	if h > 47 {
-		panic(bz.RangeErr("時は 00〜47 です"))
+		panic(bz.RangeErr("時は 00〜47 です", CodeClockHourOutOfRange))
 	}
 	return h*60 + m
 }
@@ -55,13 +56,13 @@ func ClockParse(text string) (r string, err error) {
 	case strings.Contains(s, ":"):
 		h, _, mm := partition(s, ":")
 		if !(len(h) >= 1 && len(h) <= 2 && digits(h) && len(mm) == 2 && digits(mm)) {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		hh, m = atoi(h), atoi(mm)
 	case strings.Contains(s, "時"):
 		h, _, rest := partition(s, "時")
 		if !(len(h) >= 1 && len(h) <= 2 && digits(h)) {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		hh = atoi(h)
 		switch {
@@ -72,23 +73,23 @@ func ClockParse(text string) (r string, err error) {
 		case strings.HasSuffix(rest, "分") && len(rest)-len("分") >= 1 && len(rest)-len("分") <= 2 && digits(rest[:len(rest)-len("分")]):
 			m = atoi(rest[:len(rest)-len("分")])
 		default:
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 	case len(s) == 4 && digits(s) && ampm < 0:
 		hh, m = atoi(s[:2]), atoi(s[2:])
 	default:
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	if m > 59 {
-		panic(bz.Invalid("分は 00〜59 です"))
+		panic(bz.Invalid("分は 00〜59 です", CodeMinuteOver59))
 	}
 	if ampm >= 0 {
 		if hh > 11 {
-			panic(bz.Invalid("午前・午後は 0〜11 時です"))
+			panic(bz.Invalid("午前・午後は 0〜11 時です", CodeBadAmpmHour))
 		}
 		hh += 12 * ampm
 	} else if hh > 47 {
-		panic(bz.RangeErr("時は 00〜47 です"))
+		panic(bz.RangeErr("時は 00〜47 です", CodeClockHourOutOfRange))
 	}
 	return formatClock(hh*60 + m), nil
 }
@@ -97,7 +98,7 @@ func ClockParse(text string) (r string, err error) {
 func ClockFormat(t string, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	if style < 0 || style > 4 {
-		panic(bz.Invalid("書き方の番号が不正です"))
+		panic(bz.Invalid("書き方の番号が不正です", comcodes.CodeBadEnum))
 	}
 	x := clockMinutes(t)
 	h, m := x/60, x%60
@@ -118,7 +119,7 @@ func ClockFormat(t string, style int) (r string, err error) {
 		return fmt.Sprintf("%d時%d分", h, m), nil
 	}
 	if h >= 24 {
-		panic(bz.RangeErr("午前・午後は 24 時未満だけです"))
+		panic(bz.RangeErr("午前・午後は 24 時未満だけです", CodeAmpmNotAllowed))
 	}
 	p := "午前"
 	if h >= 12 {
@@ -137,7 +138,7 @@ func ClockToMinutes(t string) (r int, err error) {
 func ClockFromMinutes(minutes int64) (r string, err error) {
 	defer bz.Catch(&err)
 	if minutes < 0 || minutes > clockMax {
-		panic(bz.RangeErr("分は 0〜2879 です"))
+		panic(bz.RangeErr("分は 0〜2879 です", CodeClockResultOutOfRange))
 	}
 	return formatClock(int(minutes)), nil
 }
@@ -148,7 +149,7 @@ func ClockDiffMinutes(from, to string, overnight bool) (r int, err error) {
 	x, y := clockMinutes(from), clockMinutes(to)
 	if y < x {
 		if !overnight {
-			panic(bz.Invalid("終了が開始より前です"))
+			panic(bz.Invalid("終了が開始より前です", CodeTimePeriodReversed))
 		}
 		return y + 1440 - x, nil
 	}
@@ -160,11 +161,11 @@ func ClockAddMinutes(t string, minutes int64) (r string, err error) {
 	defer bz.Catch(&err)
 	x := clockMinutes(t)
 	if minutes > addLimit || minutes < -addLimit {
-		panic(bz.RangeErr("分が大きすぎます"))
+		panic(bz.RangeErr("分が大きすぎます", CodeAddMinutesTooLarge))
 	}
 	v := int64(x) + minutes
 	if v < 0 || v > clockMax {
-		panic(bz.RangeErr("結果が 00:00〜47:59 の外です"))
+		panic(bz.RangeErr("結果が 00:00〜47:59 の外です", CodeClockResultOutOfRange))
 	}
 	return formatClock(int(v)), nil
 }
@@ -174,7 +175,7 @@ func ClockOverlapMinutes(aFrom, aTo, bFrom, bTo string) (r int, err error) {
 	defer bz.Catch(&err)
 	x1, x2, y1, y2 := clockMinutes(aFrom), clockMinutes(aTo), clockMinutes(bFrom), clockMinutes(bTo)
 	if x1 > x2 || y1 > y2 {
-		panic(bz.Invalid("開始が終了より後です"))
+		panic(bz.Invalid("開始が終了より後です", CodeTimePeriodReversed))
 	}
 	lo, hi := x1, x2
 	if y1 > lo {

@@ -1,5 +1,6 @@
 //! 1 件の CSV（`csv.line.*`）。
 
+use crate::csv::error_codes as ec;
 use super::*;
 
 /// 項目を書く（区切り・"・CR・LF を含むときは " で囲み、中の " は 2 つにする）。
@@ -25,7 +26,7 @@ pub fn parse_record(text: &str, delim: i64) -> Res<Vec<Vec<String>>> {
     let chars: Vec<char> = text.chars().collect();
     let recs = parse_records(&chars, d)?;
     if recs.len() != 1 {
-        return Err(parse_err("1 件ではありません"));
+        return Err(parse_err("1 件ではありません").with_code(ec::NOT_ONE_RECORD));
     }
     Ok(recs)
 }
@@ -34,7 +35,7 @@ pub fn parse_record(text: &str, delim: i64) -> Res<Vec<Vec<String>>> {
 pub fn format_record(table: &[Vec<String>], delim: i64, mode: i64) -> Res<String> {
     let d = delim_of(delim)?;
     if table.len() != 1 {
-        return Err(invalid("1 行ではありません"));
+        return Err(invalid("1 行ではありません").with_code(ec::NOT_ONE_ROW));
     }
     quote_row(&table[0], d, mode)
 }

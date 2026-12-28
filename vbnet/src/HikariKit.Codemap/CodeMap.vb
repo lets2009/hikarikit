@@ -78,7 +78,7 @@ Namespace MileageTechno.HikariKit.Codemap
             r.Blank = CInt(MigrateCore.OptInt(o, "blank", 0, 1, 0))
             r.Unmatched = CInt(MigrateCore.OptInt(o, "unmatched", 0, 2, 0))
             r.[Default] = o.Get("default")
-            If r.Missing = 3 AndAlso r.[Default] Is Nothing Then Throw Fail.Invalid("default")
+            If r.Missing = 3 AndAlso r.[Default] Is Nothing Then Throw Fail.Invalid("default", "不正な値です", CodemapErrorCodes.MissingDefault)
             Return r
         End Function
 
@@ -88,7 +88,7 @@ Namespace MileageTechno.HikariKit.Codemap
             For i As Integer = 1 To table.Count
                 Dim r As String() = table(i - 1)
                 If header <> 0 AndAlso i = 1 Then Continue For
-                If r.Length < 2 Then Throw Fail.Invalid(label & ":" & S(i))
+                If r.Length < 2 Then Throw Fail.Invalid(label & ":" & S(i), "不正な値です", CodemapErrorCodes.ShortMapRow)
                 Dim en As New Entry()
                 en.I = i
                 en.Old = r(0)
@@ -124,13 +124,13 @@ Namespace MileageTechno.HikariKit.Codemap
             Dim key As String = MigrateCore.FoldKey(code, o.Fold)
             Dim news As List(Of String) = Nothing
             If Not idx.TryGetValue(key, news) Then
-                If o.Missing = 0 Then Throw Fail.Invalid()
+                If o.Missing = 0 Then Throw Fail.Invalid(Nothing, "不正な値です", CodemapErrorCodes.CodeNotFound)
                 If o.Missing = 1 Then Return code
                 If o.Missing = 2 Then Return ""
                 Return o.[Default]
             End If
             If HasDistinct(news) Then
-                If o.Dup = 0 Then Throw Fail.Invalid()
+                If o.Dup = 0 Then Throw Fail.Invalid(Nothing, "不正な値です", CodemapErrorCodes.ConflictingMapping)
                 Return If(o.Dup = 1, news(0), news(news.Count - 1))
             End If
             Return news(0)
@@ -247,7 +247,7 @@ Namespace MileageTechno.HikariKit.Codemap
 
         ''' <summary>変換表のキーのゆれをそろえる（fold 0〜7）</summary>
         Public Shared Function NormalizeKey(code As String, fold As Integer) As String
-            If fold < 0 OrElse fold > 7 Then Throw Fail.Invalid()
+            If fold < 0 OrElse fold > 7 Then Throw Fail.Invalid(Nothing, "不正な値です", ComErrorCodes.BadEnum)
             Return MigrateCore.FoldKey(code, fold)
         End Function
 
@@ -260,7 +260,7 @@ Namespace MileageTechno.HikariKit.Codemap
         ''' <summary>コードの一覧をまとめて変える</summary>
         Public Shared Function ApplyAll(codes As IList(Of String), mp As IList(Of String()), options As String) As List(Of String)
             Dim o As MapOpts = ReadOpts(options, AllOpts)
-            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range()
+            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
             Dim idx As Dictionary(Of String, List(Of String)) = Index(LoadMap(mp, o.Header, "map"), o.Fold)
             Dim output As New List(Of String)()
             For i As Integer = 1 To codes.Count
@@ -459,7 +459,7 @@ Namespace MileageTechno.HikariKit.Codemap
             Dim order As New List(Of String)()
             Dim olds As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
             For Each e As Entry In LoadMap(mp, header, "map")
-                If MigrateCore.Strip(e.Old).Length = 0 OrElse MigrateCore.Strip(e.[New]).Length = 0 Then Throw Fail.Invalid("map:" & S(e.I))
+                If MigrateCore.Strip(e.Old).Length = 0 OrElse MigrateCore.Strip(e.[New]).Length = 0 Then Throw Fail.Invalid("map:" & S(e.I), "不正な値です", CodemapErrorCodes.BlankCodeInMap)
                 Dim l As List(Of String) = Nothing
                 If Not olds.TryGetValue(e.[New], l) Then
                     l = New List(Of String)()
@@ -468,7 +468,7 @@ Namespace MileageTechno.HikariKit.Codemap
                 End If
                 If Not l.Contains(e.Old) Then
                     l.Add(e.Old)
-                    If l.Count > 1 AndAlso dup = 0 Then Throw Fail.Invalid("map:" & S(e.I))
+                    If l.Count > 1 AndAlso dup = 0 Then Throw Fail.Invalid("map:" & S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping)
                 End If
             Next
             Dim output As New List(Of String())()
@@ -481,7 +481,7 @@ Namespace MileageTechno.HikariKit.Codemap
         ''' <summary>変換表に無いコード（抜け）を探す</summary>
         Public Shared Function Unmapped(codes As IList(Of String), mp As IList(Of String()), options As String) As List(Of String)
             Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range()
+            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
             Dim keys As New HashSet(Of String)(StringComparer.Ordinal)
             For Each e As Entry In LoadMap(mp, o.Header, "map")
                 keys.Add(MigrateCore.FoldKey(e.Old, o.Fold))
@@ -501,7 +501,7 @@ Namespace MileageTechno.HikariKit.Codemap
         ''' <summary>使われていない旧コードを探す</summary>
         Public Shared Function Unused(codes As IList(Of String), mp As IList(Of String()), options As String) As List(Of String)
             Dim o As MapOpts = ReadOpts(options, CheckOpts)
-            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range()
+            If codes.Count > MigrateCore.MaxList Then Throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong)
             Dim used As New HashSet(Of String)(StringComparer.Ordinal)
             For Each c As String In codes
                 used.Add(MigrateCore.FoldKey(c, o.Fold))
@@ -531,10 +531,10 @@ Namespace MileageTechno.HikariKit.Codemap
                         output.Add(New String() {e.Old, e.[New]})
                         Continue For
                     End If
-                    Throw Fail.Invalid("a:" & S(e.I))
+                    Throw Fail.Invalid("a:" & S(e.I), "不正な値です", CodemapErrorCodes.UnmatchedMiddle)
                 End If
                 If HasDistinct(news) Then
-                    If o.Dup = 0 Then Throw Fail.Invalid("a:" & S(e.I))
+                    If o.Dup = 0 Then Throw Fail.Invalid("a:" & S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping)
                     output.Add(New String() {e.Old, If(o.Dup = 1, news(0), news(news.Count - 1))})
                 Else
                     output.Add(New String() {e.Old, news(0)})

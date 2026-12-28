@@ -14,7 +14,7 @@ public enum AllocatePrice {
         let mode = try C.checkEnum(rounding, 4)
         try Bz.checkLongArg(amount)
         let (rv, s) = try C.parseDec(rate, 18, 9)
-        if rv.sign < 0 { throw BizError.invalid("掛け率が負です") }
+        if rv.sign < 0 { throw BizError.invalid("掛け率が負です", errorCode: AllocateErrorCodes.negativeValue) }
         _ = try C.amountOk(C.bi(amount))
         return try C.amountOk(try C.roundDiv(C.bi(amount) * rv, C.bi(100) * C.p10(s), mode))
     }
@@ -24,12 +24,12 @@ public enum AllocatePrice {
         let mode = try C.checkEnum(rounding, 4)
         try Bz.checkLongArg(amount)
         let (v, s) = try C.parseDec(value, 18, 9)
-        if amount < 0 || v.sign < 0 { throw BizError.invalid("金額・値が負です") }
+        if amount < 0 || v.sign < 0 { throw BizError.invalid("金額・値が負です", errorCode: AllocateErrorCodes.negativeValue) }
         var dv = Big.zero
         if kind == 0 {
-            if v > C.bi(100) * C.p10(s) { throw BizError.invalid("率が 100 を超えています") }
+            if v > C.bi(100) * C.p10(s) { throw BizError.invalid("率が 100 を超えています", errorCode: AllocateErrorCodes.discountRateOver100) }
         } else {
-            if s != 0 || v > C.bi(amount) { throw BizError.invalid("値引きの額が不正です") }
+            if s != 0 || v > C.bi(amount) { throw BizError.invalid("値引きの額が不正です", errorCode: AllocateErrorCodes.discountAmountInvalid) }
             dv = v
         }
         _ = try C.amountOk(C.bi(amount))
@@ -41,7 +41,7 @@ public enum AllocatePrice {
         let mode = try C.checkEnum(rounding, 4)
         let (m, s) = try C.parseDec(margin, 18, 9)
         let hundred = C.bi(100) * C.p10(s)
-        if scale < 0 || scale > 9 || m >= hundred { throw BizError.invalid("桁数・利益率が不正です") }
+        if scale < 0 || scale > 9 || m >= hundred { throw BizError.invalid("桁数・利益率が不正です", errorCode: AllocateErrorCodes.marginInvalid) }
         let num = C.bi(100) * m * C.p10(scale)
         return try C.fmtDecChecked(try C.roundDiv(num, hundred - m, mode), scale)
     }
@@ -51,7 +51,7 @@ public enum AllocatePrice {
         let (u, s) = try C.parseDec(markup, 18, 9)
         let hundred = C.bi(100) * C.p10(s)
         let den = hundred + u
-        if scale < 0 || scale > 9 || den.sign <= 0 { throw BizError.invalid("桁数・値入率が不正です") }
+        if scale < 0 || scale > 9 || den.sign <= 0 { throw BizError.invalid("桁数・値入率が不正です", errorCode: AllocateErrorCodes.markupInvalid) }
         let num = C.bi(100) * u * C.p10(scale)
         return try C.fmtDecChecked(try C.roundDiv(num, den, mode), scale)
     }
@@ -62,9 +62,9 @@ public enum AllocatePrice {
         try Bz.checkLongArg(cost)
         let (p, s) = try C.parseDec(percent, 18, 9)
         let one = C.bi(100) * C.p10(s)
-        if cost < 0 { throw BizError.invalid("原価が負です") }
-        if kind == 0 && p >= one { throw BizError.invalid("利益率が 100 以上です") }
-        if kind == 1 && (one + p).sign <= 0 { throw BizError.invalid("値入率が −100 以下です") }
+        if cost < 0 { throw BizError.invalid("原価が負です", errorCode: AllocateErrorCodes.negativeValue) }
+        if kind == 0 && p >= one { throw BizError.invalid("利益率が 100 以上です", errorCode: AllocateErrorCodes.marginInvalid) }
+        if kind == 1 && (one + p).sign <= 0 { throw BizError.invalid("値入率が −100 以下です", errorCode: AllocateErrorCodes.markupInvalid) }
         _ = try C.amountOk(C.bi(cost))
         let v = kind == 0 ? try C.roundDiv(C.bi(cost) * one, one - p, mode)
                           : try C.roundDiv(C.bi(cost) * (one + p), one, mode)

@@ -97,13 +97,13 @@ public final class BusinessCalendar {
         for (int i = 0; i < MAX_CONSECUTIVE_OFF; i++) {
             d = d.plusDays(step);
             if (d.getYear() < 1 || d.getYear() > 9999) {
-                throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, "日付が範囲外になりました");
+                throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, DateErrorCodes.DATE_OUT_OF_RANGE, "日付が範囲外になりました");
             }
             if (isBusinessDay(d)) {
                 return d;
             }
         }
-        throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, "営業日が見つかりません（休みが続きすぎます）");
+        throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, DateErrorCodes.NO_BUSINESS_DAY, "営業日が見つかりません（休みが続きすぎます）");
     }
 
     /** n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ） */
@@ -174,7 +174,7 @@ public final class BusinessCalendar {
     public LocalDate paymentDate(LocalDate date, int closingDay, int monthsAfter, int payDay, Adjust mode) {
         Objects.requireNonNull(date, "date");
         if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, "締め日・支払日の指定が不正です");
+            throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, DateErrorCodes.BAD_PAYMENT_TERMS, "締め日・支払日の指定が不正です");
         }
         YearMonth ym = YearMonth.from(date);
         int close = (closingDay == 0 || closingDay > ym.lengthOfMonth()) ? ym.lengthOfMonth() : closingDay;
@@ -183,7 +183,7 @@ public final class BusinessCalendar {
         }
         ym = ym.plusMonths(monthsAfter);
         if (ym.getYear() > 9999) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, "日付が範囲外になりました");
+            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, DateErrorCodes.DATE_OUT_OF_RANGE, "日付が範囲外になりました");
         }
         int pd = (payDay == 0 || payDay > ym.lengthOfMonth()) ? ym.lengthOfMonth() : payDay;
         return adjust(ym.atDay(pd), mode);
@@ -195,10 +195,10 @@ public final class BusinessCalendar {
      */
     public LocalDate nthBusinessDayOfMonth(int year, int month, int n) {
         if (n == 0 || month < 1 || month > 12) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, "n または月が不正です");
+            throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, DateErrorCodes.BAD_NTH_OR_MONTH, "n または月が不正です");
         }
         if (year < 1 || year > 9999) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, "年が範囲外です（1〜9999）");
+            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, DateErrorCodes.YEAR_OUT_OF_RANGE, "年が範囲外です（1〜9999）");
         }
         YearMonth ym = YearMonth.of(year, month);
         int count = 0;
@@ -209,7 +209,7 @@ public final class BusinessCalendar {
                 return d;
             }
         }
-        throw new HikariKitDateException(HikariKitDateException.Kind.INVALID,
+        throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, DateErrorCodes.NOT_ENOUGH_BUSINESS_DAYS,
                 year + "年" + month + "月の営業日は " + count + " 日しかありません");
     }
 

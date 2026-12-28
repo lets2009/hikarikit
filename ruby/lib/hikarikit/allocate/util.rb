@@ -13,7 +13,7 @@ module HikariKit
 
       # 列挙の番号（0〜n−1）。外は !INVALID
       def check_enum(v, n)
-        raise B.invalid(nil, '番号が不正です') if !v.is_a?(Integer) || v.negative? || v >= n
+        raise B.invalid(nil, '番号が不正です', error_code: ComErrorCodes::BAD_ENUM) if !v.is_a?(Integer) || v.negative? || v >= n
 
         v
       end
@@ -26,7 +26,7 @@ module HikariKit
 
       # 一覧・表の件数の上限（1000）。超えたら !RANGE
       def need_items(xs)
-        raise B.range_error("件数が多すぎます（#{LIST_MAX} 件まで）") if xs.length > LIST_MAX
+        raise B.range_error("件数が多すぎます（#{LIST_MAX} 件まで）", error_code: B::ErrorCodes::TOO_MANY_ITEMS) if xs.length > LIST_MAX
 
         xs
       end
@@ -35,7 +35,7 @@ module HikariKit
       def parse_dec(s, max_digits = 18, max_frac = 9)
         v, frac = B.parse_decimal_parts(s)
         digits = s.length - (s.start_with?('-') ? 1 : 0) - (s.include?('.') ? 1 : 0)
-        raise B.range_error('桁数が多すぎます') if frac > max_frac || digits > max_digits
+        raise B.range_error('桁数が多すぎます', error_code: B::ErrorCodes::DECIMAL_TOO_LONG) if frac > max_frac || digits > max_digits
 
         [v, frac]
       end
@@ -47,14 +47,14 @@ module HikariKit
 
       # 金額（円）の絶対値が 10^15 未満か。外は !RANGE
       def amount_ok(a)
-        raise B.range_error('金額が範囲の外です') if a.abs >= AMOUNT_LIMIT
+        raise B.range_error('金額が範囲の外です', error_code: ErrorCodes::AMOUNT_OUT_OF_RANGE) if a.abs >= AMOUNT_LIMIT
 
         a
       end
 
       # 整数 u を 10^scale で割った小数の文字列（|u| は 10^18 未満。外は !RANGE）
       def fmt_dec_checked(u, scale)
-        raise B.range_error('結果が範囲の外です') if u.abs >= FIXED_LIMIT
+        raise B.range_error('結果が範囲の外です', error_code: ErrorCodes::RESULT_OUT_OF_RANGE) if u.abs >= FIXED_LIMIT
 
         B.format_decimal(u, scale)
       end

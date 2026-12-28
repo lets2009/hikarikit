@@ -36,7 +36,7 @@ enum TermsCore {
     static func digitsAt(_ s: Cps, _ i: Int, _ maxlen: Int) throws -> (Int, Int) {
         var j = i
         while j < s.count && isDigit(s[j]) { j += 1 }
-        if j == i || j - i > maxlen { throw BizError.parse("読み取れません") }
+        if j == i || j - i > maxlen { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
         return (s[i..<j].atoi, j)
     }
 
@@ -57,7 +57,7 @@ enum TermsCore {
     }
 
     static func needEnum(_ v: Int, _ allowed: [Int]) throws {
-        if !allowed.contains(v) { throw BizError.invalid("番号が不正です") }
+        if !allowed.contains(v) { throw BizError.invalid("番号が不正です", errorCode: ComErrorCodes.badEnum) }
     }
 
     /// 営業日でなければ、mode（0 そのまま・1 翌営業日・2 前営業日・3 翌（月をまたぐなら前）・4 前（月をまたぐなら翌））に寄せる

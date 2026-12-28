@@ -7,7 +7,9 @@ import (
 	"sync"
 	"time"
 
+	"mileage-techno.com/hikarikit/dates"
 	cal "mileage-techno.com/hikarikit/dates_calc"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // adjust の寄せ方（既存の dates.Adjust と同じ番号）。
@@ -24,25 +26,32 @@ const (
 type CalendarError struct {
 	Message string
 	Where   *string
+	Code    string
 }
 
-// Error はエラーの文。
+// Error はエラーの文。番号があれば、文の先頭に「[HK-DCAL-0001] 」が付いている。
 func (e *CalendarError) Error() string { return e.Message }
+
+// ErrorCode はエラー番号（一覧は docs/error-codes.md）。番号が無ければ空文字。
+func (e *CalendarError) ErrorCode() string { return e.Code }
 
 // KindName は種類の名前（常に INVALID）。
 func (e *CalendarError) KindName() string { return "INVALID" }
 
-func invalidAt(where *string) error {
+func invalidAt(where *string, code string) error {
 	msg := "カレンダーの定義が不正です"
 	if where != nil && *where != "" {
 		msg += "（" + *where + "）"
 	}
-	return &CalendarError{Message: msg, Where: where}
+	if code != "" {
+		msg = "[" + code + "] " + msg
+	}
+	return &CalendarError{Message: msg, Where: where, Code: code}
 }
 
 func at(s string) *string { return &s }
 
-func invalidHere() error { return invalidAt(nil) }
+func invalidHere(code string) error { return invalidAt(nil, code) }
 
 const ws = " \t\r\n　"
 
@@ -87,11 +96,11 @@ func items(value string) []string {
 
 func parseMD(t, name string, idx int) (int, error) {
 	if len(t) != 5 || t[2] != '-' || !cal.IsDig(t[:2]) || !cal.IsDig(t[3:]) {
-		return 0, invalidAt(at(fmt.Sprintf("%s:%d", name, idx)))
+		return 0, invalidAt(at(fmt.Sprintf("%s:%d", name, idx)), CodeBadYearlyItem)
 	}
 	m, d := cal.Atoi(t[:2]), cal.Atoi(t[3:])
 	if m < 1 || m > 12 || d < 1 || d > cal.Dim(2000, m) { // 2/29 は書いてよい（うるう年だけ休み）
-		return 0, invalidAt(at(fmt.Sprintf("%s:%d", name, idx)))
+		return 0, invalidAt(at(fmt.Sprintf("%s:%d", name, idx)), CodeBadYearlyItem)
 	}
 	return m*100 + d, nil
 }
@@ -100,20 +109,20 @@ func parseDateItem(t, name string, idx int) (ordRange, error) {
 	parts := strings.Split(t, "..")
 	where := at(fmt.Sprintf("%s:%d", name, idx))
 	if len(parts) > 2 {
-		return ordRange{}, invalidAt(where)
+		return ordRange{}, invalidAt(where, CodeBadDateItem)
 	}
 	a, err := cal.ParseISO(parts[0])
 	if err != nil {
-		return ordRange{}, invalidAt(where)
+		return ordRange{}, invalidAt(where, CodeBadDateItem)
 	}
 	b := a
 	if len(parts) == 2 {
 		if b, err = cal.ParseISO(parts[1]); err != nil {
-			return ordRange{}, invalidAt(where)
+			return ordRange{}, invalidAt(where, CodeBadDateItem)
 		}
 	}
 	if a > b {
-		return ordRange{}, invalidAt(where)
+		return ordRange{}, invalidAt(where, CodeBadDateItem)
 	}
 	return ordRange{a, b}, nil
 }
@@ -140,28 +149,28 @@ func parseCalendarUncached(text string) (*calDef, error) {
 			name, value, hasEq = seg[:i], seg[i+1:], true
 		}
 		if indexOf(calNames, name) < 0 || seen[name] {
-			return nil, invalidAt(at(name))
+			return nil, invalidAt(at(name), CodeUnknownOrDuplicateName)
 		}
 		seen[name] = true
 		if !hasEq {
-			return nil, invalidAt(at(name))
+			return nil, invalidAt(at(name), CodeMissingEquals)
 		}
 		switch name {
 		case "base":
 			if indexOf(calBases, value) < 0 {
-				return nil, invalidAt(at(name))
+				return nil, invalidAt(at(name), CodeBadBaseOrHoliday)
 			}
 			c.base = value
 		case "holiday":
 			if value != "jp" && value != "none" {
-				return nil, invalidAt(at(name))
+				return nil, invalidAt(at(name), CodeBadBaseOrHoliday)
 			}
 			c.holiday = value
 		case "weekly":
 			for i, t := range items(value) {
 				k := indexOf(calWd, t)
 				if k < 0 {
-					return nil, invalidAt(at(fmt.Sprintf("weekly:%d", i+1)))
+					return nil, invalidAt(at(fmt.Sprintf("weekly:%d", i+1)), CodeBadWeeklyOrNth)
 				}
 				c.weekly[k+1] = true
 			}
@@ -177,7 +186,7 @@ func parseCalendarUncached(text string) (*calDef, error) {
 				k := indexOf(calWd, w)
 				if k < 0 || (head != "1" && head != "2" && head != "3" && head != "4" && head != "5" &&
 					head != "-1" && head != "-2" && head != "-3" && head != "-4" && head != "-5") {
-					return nil, invalidAt(at(fmt.Sprintf("nth:%d", i+1)))
+					return nil, invalidAt(at(fmt.Sprintf("nth:%d", i+1)), CodeBadWeeklyOrNth)
 				}
 				n := int(head[len(head)-1] - '0')
 				if head[0] == '-' {
@@ -199,7 +208,7 @@ func parseCalendarUncached(text string) (*calDef, error) {
 			for i, t := range items(value) {
 				parts := strings.Split(t, "..")
 				if len(parts) > 2 {
-					return nil, invalidAt(at(fmt.Sprintf("yearly:%d", i+1)))
+					return nil, invalidAt(at(fmt.Sprintf("yearly:%d", i+1)), CodeBadYearlyItem)
 				}
 				a, err := parseMD(parts[0], "yearly", i+1)
 				if err != nil {
@@ -347,7 +356,7 @@ func (c *calDef) closedReason(n int) (string, error) {
 	}
 	y, m, d := cal.FromOrd(n)
 	if c.usesHoliday && (y < cal.HolMin || y > cal.HolMax) {
-		return "", cal.RangeErr("日付が範囲外です")
+		return "", cal.RangeErr("日付が範囲外です", dates.CodeHolidayYearOutOfRange)
 	}
 	w := cal.IsoWd(n)
 	if c.base != "none" {
@@ -415,7 +424,7 @@ func (c *calDef) step(n, direction int) (int, error) {
 	for i := 0; i < cal.ListLimit; i++ {
 		x += direction
 		if x < cal.MinOrd || x > cal.MaxOrd {
-			return 0, cal.RangeErr("日付が範囲外です")
+			return 0, cal.RangeErr("日付が範囲外です", dates.CodeDateOutOfRange)
 		}
 		ok, err := c.isBD(x)
 		if err != nil {
@@ -425,7 +434,7 @@ func (c *calDef) step(n, direction int) (int, error) {
 			return x, nil
 		}
 	}
-	return 0, cal.RangeErr("営業日が見つかりません")
+	return 0, cal.RangeErr("営業日が見つかりません", CodeNoBusinessDayInLimit)
 }
 
 func dateOrd(d time.Time) (int, error) { return cal.OrdChecked(d) }
@@ -531,7 +540,7 @@ func Adjust(date time.Time, mode int, calendar string) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if mode < 0 || mode > 4 {
-		return time.Time{}, invalidHere() // 列挙の番号の誤りは、定義の誤りより先
+		return time.Time{}, invalidHere(comcodes.CodeBadEnum) // 列挙の番号の誤りは、定義の誤りより先
 	}
 	c, err := parseCalendar(calendar)
 	if err != nil {
@@ -630,7 +639,7 @@ func ListBusinessDays(from, to time.Time, calendar string) ([]time.Time, error) 
 			d, _ := cal.DateOf(n) // n は dateOrd が確かめた範囲の中
 			out = append(out, d)
 			if len(out) > cal.ListLimit {
-				return nil, cal.RangeErr("一覧が 3,700 個を超えます")
+				return nil, cal.RangeErr("一覧が 3,700 個を超えます", cal.CodeListTooLong)
 			}
 		}
 	}
@@ -660,7 +669,7 @@ func ListClosedDays(from, to time.Time, calendar string) ([][]string, error) {
 		if r != "" {
 			out = append(out, []string{cal.FmtDate(n), r})
 			if len(out) > cal.ListLimit {
-				return nil, cal.RangeErr("一覧が 3,700 個を超えます")
+				return nil, cal.RangeErr("一覧が 3,700 個を超えます", cal.CodeListTooLong)
 			}
 		}
 	}
@@ -703,7 +712,7 @@ func BusinessDaysInMonth(year, month int, calendar string) (int, error) {
 
 func (c *calDef) nthBD(y, m, k int) (int, error) {
 	if k == 0 {
-		return 0, invalidHere()
+		return 0, invalidHere(dates.CodeBadNthOrMonth)
 	}
 	a, b, err := monthRange(y, m)
 	if err != nil {
@@ -727,7 +736,7 @@ func (c *calDef) nthBD(y, m, k int) (int, error) {
 			}
 		}
 	}
-	return 0, invalidHere()
+	return 0, invalidHere(dates.CodeNotEnoughBusinessDays)
 }
 
 // NthBusinessDay は月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。
@@ -757,7 +766,7 @@ func holRows(a, b int) ([][]string, error) {
 		if ok {
 			rows = append(rows, []string{cal.FmtDate(n), h})
 			if len(rows) > cal.ListLimit {
-				return nil, cal.RangeErr("一覧が 3,700 個を超えます")
+				return nil, cal.RangeErr("一覧が 3,700 個を超えます", cal.CodeListTooLong)
 			}
 		}
 	}
@@ -767,7 +776,7 @@ func holRows(a, b int) ([][]string, error) {
 // ListYear はその年の祝日の表 [[YYYY-MM-DD, 名前], ...]（振替休日・国民の休日を含む）。
 func ListYear(year int) ([][]string, error) {
 	if year < cal.HolMin || year > cal.HolMax {
-		return nil, cal.RangeErr("日付が範囲外です")
+		return nil, cal.RangeErr("日付が範囲外です", dates.CodeHolidayYearOutOfRange)
 	}
 	return holRows(cal.ToOrd(year, 1, 1), cal.ToOrd(year, 12, 31))
 }
@@ -785,7 +794,7 @@ func ListRange(from, to time.Time) ([][]string, error) {
 	for _, n := range []int{a, b} {
 		y, _, _ := cal.FromOrd(n)
 		if y < cal.HolMin || y > cal.HolMax {
-			return nil, cal.RangeErr("日付が範囲外です")
+			return nil, cal.RangeErr("日付が範囲外です", dates.CodeHolidayYearOutOfRange)
 		}
 	}
 	return holRows(a, b)
@@ -799,7 +808,7 @@ func NextHoliday(date time.Time) ([]string, error) {
 	}
 	y, _, _ := cal.FromOrd(n)
 	if y < cal.HolMin || y > cal.HolMax {
-		return nil, cal.RangeErr("日付が範囲外です")
+		return nil, cal.RangeErr("日付が範囲外です", dates.CodeHolidayYearOutOfRange)
 	}
 	last := cal.ToOrd(cal.HolMax, 12, 31)
 	for c := n + 1; c <= last; c++ {
@@ -808,20 +817,20 @@ func NextHoliday(date time.Time) ([]string, error) {
 			return []string{cal.FmtDate(c), h}, nil
 		}
 	}
-	return nil, cal.RangeErr("日付が範囲外です")
+	return nil, cal.RangeErr("日付が範囲外です", dates.CodeHolidayYearOutOfRange)
 }
 
 // ---- 営業時間
 
 type period struct{ s, e int }
 
-func hm(t string, allow24 bool) (int, error) {
+func hm(t string, allow24 bool, code string) (int, error) {
 	if len(t) != 5 || t[2] != ':' || !cal.IsDig(t[:2]) || !cal.IsDig(t[3:]) {
-		return 0, invalidHere()
+		return 0, invalidHere(code)
 	}
 	h, mi := cal.Atoi(t[:2]), cal.Atoi(t[3:])
 	if mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24)) {
-		return 0, invalidHere()
+		return 0, invalidHere(code)
 	}
 	return h*60 + mi, nil
 }
@@ -830,23 +839,23 @@ func hm(t string, allow24 bool) (int, error) {
 // 決め: 空白は許さない。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
 func parseHours(text string) ([]period, error) {
 	if text == "" {
-		return nil, invalidHere()
+		return nil, invalidHere(CodeBadHours)
 	}
 	var out []period
 	for _, part := range strings.Split(text, ",") {
 		if len(part) != 11 || part[5] != '-' {
-			return nil, invalidHere()
+			return nil, invalidHere(CodeBadHours)
 		}
-		a, err := hm(part[:5], false)
+		a, err := hm(part[:5], false, CodeBadHours)
 		if err != nil {
 			return nil, err
 		}
-		b, err := hm(part[6:], true)
+		b, err := hm(part[6:], true, CodeBadHours)
 		if err != nil {
 			return nil, err
 		}
 		if a >= b || (len(out) > 0 && a < out[len(out)-1].e) {
-			return nil, invalidHere()
+			return nil, invalidHere(CodeBadHours)
 		}
 		out = append(out, period{a, b})
 	}
@@ -855,14 +864,15 @@ func parseHours(text string) ([]period, error) {
 
 // parseDT は `YYYY-MM-DD HH:MM` → (通日, 0 時からの分)。形の誤りは INVALID。
 func parseDT(s string) (int, int, error) {
-	if len(s) != 16 || s[10] != ' ' {
-		return 0, 0, invalidHere()
+	r := []rune(s) // 長さはコードポイントで数える（手本と同じ。全角の数字が入っても番号がずれない）
+	if len(r) != 16 || r[10] != ' ' {
+		return 0, 0, invalidHere(CodeBadDatetime)
 	}
-	n, err := cal.ParseISO(s[:10])
+	n, err := cal.ParseISO(string(r[:10]))
 	if err != nil {
 		return 0, 0, err
 	}
-	t, err := hm(s[11:], false)
+	t, err := hm(string(r[11:]), false, CodeBadDatetime)
 	return n, t, err
 }
 
@@ -884,7 +894,7 @@ func AddBusinessMinutes(datetime string, minutes int, hours, calendar string) (s
 		return "", err
 	}
 	if minutes < 0 {
-		return "", invalidHere()
+		return "", invalidHere(CodeNegativeMinutes)
 	}
 	periods, err := parseHours(hours)
 	if err != nil {

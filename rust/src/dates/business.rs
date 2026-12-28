@@ -1,3 +1,4 @@
+use crate::dates::error_codes as ec;
 use super::adjust::Adjust;
 use super::date::{days_in_month, Date, Weekday};
 use super::error::DateError;
@@ -105,7 +106,7 @@ impl BusinessCalendar {
         }
         Err(DateError::invalid(
             "営業日が見つかりません（休みが続きすぎます）",
-        ))
+        ).with_code(ec::NO_BUSINESS_DAY))
     }
 
     /// n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）。
@@ -174,7 +175,7 @@ impl BusinessCalendar {
         mode: Adjust,
     ) -> Result<Date, DateError> {
         if closing_day < 0 || pay_day < 0 || !(0..=120).contains(&months_after) {
-            return Err(DateError::invalid("締め日・支払日の指定が不正です"));
+            return Err(DateError::invalid("締め日・支払日の指定が不正です").with_code(ec::BAD_PAYMENT_TERMS));
         }
         let mut y = date.year();
         let mut m = date.month();
@@ -192,7 +193,7 @@ impl BusinessCalendar {
         y += (total / 12) as i32;
         m = total % 12 + 1;
         if y > 9999 {
-            return Err(DateError::range("日付が範囲外になりました"));
+            return Err(DateError::range("日付が範囲外になりました").with_code(ec::DATE_OUT_OF_RANGE));
         }
         let len = days_in_month(y, m);
         let pd = if pay_day == 0 || pay_day as u32 > len {
@@ -212,7 +213,7 @@ impl BusinessCalendar {
         n: i32,
     ) -> Result<Date, DateError> {
         if n == 0 || !(1..=12).contains(&month) {
-            return Err(DateError::invalid("n または月が不正です"));
+            return Err(DateError::invalid("n または月が不正です").with_code(ec::BAD_NTH_OR_MONTH));
         }
         let len = days_in_month(year, month);
         let mut count = 0;
@@ -230,7 +231,7 @@ impl BusinessCalendar {
         Err(DateError::invalid(format!(
             "{}年{}月の営業日は {} 日しかありません",
             year, month, count
-        )))
+        )).with_code(ec::NOT_ENOUGH_BUSINESS_DAYS))
     }
 
     /// その月の最初の営業日

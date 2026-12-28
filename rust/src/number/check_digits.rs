@@ -7,6 +7,7 @@
 //! `*_check_digit` は検査用数字を除いた部分から検査用数字（0〜9）を計算する。
 //! 不正な入力は [`NumberError`]。
 
+use crate::number::error_codes as ec;
 use super::{is_digits, NumberError};
 
 fn require_digits(s: &str, len: Option<usize>, what: &str) -> Result<(), NumberError> {
@@ -20,7 +21,7 @@ fn require_digits(s: &str, len: Option<usize>, what: &str) -> Result<(), NumberE
         Err(NumberError::new(format!(
             "{}は半角数字{}で指定してください: {}",
             what, w, s
-        )))
+        )).with_code(ec::BAD_DIGITS))
     }
 }
 
@@ -90,7 +91,7 @@ pub fn gtin_check_digit(body: &str) -> Result<u32, NumberError> {
         return Err(NumberError::new(format!(
             "GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: {}",
             len
-        )));
+        )).with_code(ec::BAD_GTIN_LENGTH));
     }
     let mut sum = 0;
     for n in 1..=len {

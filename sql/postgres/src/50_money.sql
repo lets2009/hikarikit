@@ -14,13 +14,13 @@ declare
     v bigint;
 begin
     if mode is null or mode < 0 or mode > 3 then
-        raise exception 'INVALID: 端数処理の番号が不正です: %', mode using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 端数処理の番号が不正です: %', mode using errcode = 'UF002';
     end if;
     if denominator <= 0 then
-        raise exception 'INVALID: 割る数は正にしてください: %', denominator using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0003] 割る数は正にしてください: %', denominator using errcode = 'UF002';
     end if;
     if numerator = -9223372036854775808 then
-        raise exception 'INVALID: 範囲外です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0005] 範囲外です' using errcode = 'UF002';
     end if;
     a := abs(numerator);
     q := a / denominator;
@@ -36,11 +36,21 @@ begin
 end
 $$;
 
+-- 端数処理の番号の検査。手本の実行役と同じく、金額・税率の検査より先に呼ぶ（番号が分かれる。止まる入力は変わらない: 最後の money_tax_round が同じ検査をする）
+create or replace function hikarikit._money_check_mode(mode int) returns void
+language plpgsql immutable as $$
+begin
+    if mode is null or mode < 0 or mode > 3 then
+        raise exception 'INVALID: [HK-COM-0001] 端数処理の番号が不正です: %', mode using errcode = 'UF002';
+    end if;
+end
+$$;
+
 create or replace function hikarikit._money_check_amount(a bigint) returns void
 language plpgsql immutable as $$
 begin
     if a <= -1000000000000000 or a >= 1000000000000000 then
-        raise exception 'INVALID: 金額が範囲外です（絶対値 1,000 兆円未満）: %', a using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）: %', a using errcode = 'UF002';
     end if;
 end
 $$;
@@ -49,7 +59,7 @@ create or replace function hikarikit._money_check_rate(rate int) returns void
 language plpgsql immutable as $$
 begin
     if rate < 0 or rate > 100 then
-        raise exception 'INVALID: 税率が範囲外です（0〜100）: %', rate using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0002] 税率が範囲外です（0〜100）: %', rate using errcode = 'UF002';
     end if;
 end
 $$;
@@ -58,6 +68,7 @@ $$;
 create or replace function hikarikit.money_tax_tax_of_net(net bigint, rate int, mode int default 0) returns bigint
 language plpgsql immutable strict as $$
 begin
+    perform hikarikit._money_check_mode(mode);
     perform hikarikit._money_check_amount(net);
     perform hikarikit._money_check_rate(rate);
     return hikarikit.money_tax_round(net * rate, 100, mode);
@@ -74,6 +85,7 @@ $$;
 create or replace function hikarikit.money_tax_tax_in_gross(gross bigint, rate int, mode int default 0) returns bigint
 language plpgsql immutable strict as $$
 begin
+    perform hikarikit._money_check_mode(mode);
     perform hikarikit._money_check_amount(gross);
     perform hikarikit._money_check_rate(rate);
     return hikarikit.money_tax_round(gross * rate, 100 + rate, mode);
@@ -99,6 +111,9 @@ declare
     tx bigint;
 begin
     if lines is not null then
+        if array_length(lines, 1) > 0 then
+            perform hikarikit._money_check_mode(mode);   -- 手本の実行役と同じく、明細の検査より先（明細が空なら、今までどおり検査しない）
+        end if;
         foreach l in array lines loop
             perform hikarikit._money_check_amount(l.amount);
             perform hikarikit._money_check_rate(l.rate);
@@ -138,7 +153,7 @@ declare
     d int;
 begin
     if n < 0 or n >= 10000000000000000 then
-        raise exception 'INVALID: 範囲外です（0 以上 1 京未満）: %', n using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）: %', n using errcode = 'UF002';
     end if;
     if n = 0 then
         return '零';
@@ -181,7 +196,7 @@ create or replace function hikarikit.money_kanji_numbers_receipt_amount(n bigint
 language plpgsql immutable strict as $$
 begin
     if n <= 0 or n >= 10000000000000000 then
-        raise exception 'INVALID: 金額が範囲外です（1 以上 1 京未満）: %', n using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）: %', n using errcode = 'UF002';
     end if;
     return '金' || hikarikit._kanji_build(n, true) || '円也';
 end
@@ -192,7 +207,7 @@ create or replace function hikarikit.money_kanji_numbers_with_commas(n bigint) r
 language plpgsql immutable strict as $$
 begin
     if n = -9223372036854775808 then
-        raise exception 'INVALID: 範囲外です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0005] 範囲外です' using errcode = 'UF002';
     end if;
     return case when n < 0 then '-' else '' end
         || regexp_replace(abs(n)::text, '(\d)(?=(\d{3})+$)', '\1,', 'g');

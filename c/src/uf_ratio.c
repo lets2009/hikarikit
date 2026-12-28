@@ -3,6 +3,9 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "uf_com_errors.h"
+#include "uf_bizcore_errors.h"
+#include "uf_ratio_errors.h"
 
 static const long long UNITS[3] = {100, 1000, 1};
 
@@ -38,7 +41,7 @@ static uf_big *sum_big(uf_ctx *c, const long long *xs, size_t n)
 
 static void need_flag(uf_ctx *c, long long v)
 {
-    if (v < 0 || v > 1) uf_invalid(c, NULL);
+    if (v < 0 || v > 1) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
 }
 
 static uf_row make_list(uf_ctx *c, char **items, size_t n)
@@ -60,7 +63,7 @@ static long long *col_dec(uf_ctx *c, const uf_rows *t, size_t col, int *S)
     int *scs = (int *)uf_alloc(c, (n ? n : 1) * sizeof *scs);
     int mx = 0;
     for (i = 0; i < n; i++) {
-        if (t->rows[i].n <= col) uf_invalid(c, NULL);
+        if (t->rows[i].n <= col) uf_invalid_code(c, UF_RATIO_E_ROW_TOO_SHORT, NULL);
         ms[i] = uf_sc_parse_dec(c, t->rows[i].cells[col], &scs[i]);
         if (scs[i] > mx) mx = scs[i];
     }
@@ -78,7 +81,7 @@ int uf_ratio_percent(uf_err *err, const char *numer, const char *denom, long lon
     uf_ctx *c = &cx;
     nm = uf_sc_parse_dec(c, numer, &ns);
     dm = uf_sc_parse_dec(c, denom, &ds);
-    if (unit < 0 || unit > 2) uf_invalid(c, NULL);
+    if (unit < 0 || unit > 2) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
     *out = NULL;
@@ -129,7 +132,7 @@ int uf_ratio_share_fit(uf_err *err, char *const *items, size_t n, long long digi
     uf_ctx *c = &cx;
     xs = uf_sc_parse_dlist(c, items, n, 0, &S);
     d = uf_sc_p_digits(c, digits);
-    for (i = 0; i < n; i++) if (xs[i] < 0) uf_invalid(c, NULL);
+    for (i = 0; i < n; i++) if (xs[i] < 0) uf_invalid_code(c, UF_RATIO_E_NEGATIVE_VALUE, NULL);
     list_null(out);
     if (n == 0) {
         *out = make_list(c, NULL, 0);
@@ -191,10 +194,10 @@ int uf_ratio_achievement(uf_err *err, const char *actual, const char *target, co
     if (cap[0] != '\0') {
         has_cap = 1;
         cm = uf_sc_parse_dec(c, cap, &cs);
-        if (cm < 0) uf_invalid(c, NULL);
+        if (cm < 0) uf_invalid_code(c, UF_RATIO_E_NEGATIVE_VALUE, NULL);
         capv = uf_sc_div_round_nock(c, uf_big_from_ll(c, cm), uf_big_from_ll(c, 1), d - cs, m);
     }
-    if (am < 0 || tm < 0) uf_invalid(c, NULL);
+    if (am < 0 || tm < 0) uf_invalid_code(c, UF_RATIO_E_NEGATIVE_VALUE, NULL);
     *out = NULL;
     if (tm != 0) {
         v = dec_ratio(c, am, as, tm, ts, 100, d, m);
@@ -217,7 +220,7 @@ int uf_ratio_contribution(uf_err *err, char *const *cur, size_t ncur, char *cons
     need_flag(c, kind);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
-    if (ncur != nprev) uf_invalid(c, NULL);
+    if (ncur != nprev) uf_invalid_code(c, UF_RATIO_E_COUNT_MISMATCH, NULL);
     list_null(out);
     if (ncur == 0) {
         *out = make_list(c, NULL, 0);
@@ -245,7 +248,7 @@ static void series_key(uf_ctx *c, const char *s, int *kind, long long *idx)
     size_t n = strlen(s);
     if (n == 4 && uf_is_ascii_digits(s)) {
         long long y = (s[0] - '0') * 1000 + (s[1] - '0') * 100 + (s[2] - '0') * 10 + (s[3] - '0');
-        if (y < 1) uf_range(c);
+        if (y < 1) uf_range_code(c, UF_RATIO_E_YEAR_ZERO);
         *kind = 0;
         *idx = y;
         return;
@@ -258,14 +261,14 @@ static void series_key(uf_ctx *c, const char *s, int *kind, long long *idx)
         if (uf_is_ascii_digits(head)) {
             y = (s[0] - '0') * 1000 + (s[1] - '0') * 100 + (s[2] - '0') * 10 + (s[3] - '0');
             mo = (s[5] - '0') * 10 + (s[6] - '0');
-            if (mo < 1 || mo > 12) uf_invalid(c, NULL);
-            if (y < 1) uf_range(c);
+            if (mo < 1 || mo > 12) uf_invalid_code(c, UF_RATIO_E_BAD_PERIOD_MONTH, NULL);
+            if (y < 1) uf_range_code(c, UF_RATIO_E_YEAR_ZERO);
             *kind = 1;
             *idx = y * 12 + mo - 1;
             return;
         }
     }
-    uf_invalid(c, NULL);
+    uf_invalid_code(c, UF_RATIO_E_BAD_PERIOD_TEXT, NULL);
 }
 
 typedef struct { long long idx; long long x; size_t i; } pk;
@@ -291,10 +294,10 @@ int uf_ratio_series_change(uf_err *err, const uf_rows *table, long long lag, lon
     out->n = 0;
     uf_sc_need_rows(c, table->n, 0);
     n = table->n;
-    if (lag < 1 || lag > 1200) uf_invalid(c, NULL);
+    if (lag < 1 || lag > 1200) uf_invalid_code(c, UF_RATIO_E_BAD_LAG, NULL);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
-    for (i = 0; i < n; i++) if (table->rows[i].n < 2) uf_invalid(c, NULL);
+    for (i = 0; i < n; i++) if (table->rows[i].n < 2) uf_invalid_code(c, UF_RATIO_E_ROW_TOO_SHORT, NULL);
     kinds = (int *)uf_alloc(c, (n ? n : 1) * sizeof *kinds);
     idxs = (long long *)uf_alloc(c, (n ? n : 1) * sizeof *idxs);
     for (i = 0; i < n; i++) series_key(c, table->rows[i].cells[0], &kinds[i], &idxs[i]);
@@ -302,10 +305,10 @@ int uf_ratio_series_change(uf_err *err, const uf_rows *table, long long lag, lon
     uf_tb_init(&tb);
     if (n > 0) {
         ps = (pk *)uf_alloc(c, n * sizeof *ps);
-        for (i = 1; i < n; i++) if (kinds[i] != kinds[0]) uf_invalid(c, NULL);
+        for (i = 1; i < n; i++) if (kinds[i] != kinds[0]) uf_invalid_code(c, UF_RATIO_E_PERIOD_STYLE_MIXED, NULL);
         for (i = 0; i < n; i++) { ps[i].idx = idxs[i]; ps[i].x = xs[i]; ps[i].i = i; }
         qsort(ps, n, sizeof *ps, cmp_pk);
-        for (i = 1; i < n; i++) if (ps[i].idx == ps[i - 1].idx) uf_invalid(c, NULL);
+        for (i = 1; i < n; i++) if (ps[i].idx == ps[i - 1].idx) uf_invalid_code(c, UF_RATIO_E_DUPLICATE_PERIOD, NULL);
         for (i = 0; i < n; i++) {
             long long target = idxs[i] - lag;
             size_t lo = 0, hi = n;
@@ -344,7 +347,7 @@ int uf_ratio_moving_average(uf_err *err, char *const *items, size_t n, long long
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
     xs = uf_sc_parse_dlist(c, items, n, 0, &S);
-    if (window < 1 || window > UF_SC_N_MAX) uf_invalid(c, NULL);
+    if (window < 1 || window > UF_SC_N_MAX) uf_invalid_code(c, UF_RATIO_E_BAD_WINDOW, NULL);
     need_flag(c, partial);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
@@ -380,7 +383,7 @@ int uf_ratio_cumulative(uf_err *err, char *const *items, size_t n, uf_row *out)
     res = (char **)uf_alloc(c, (n ? n : 1) * sizeof *res);
     for (i = 0; i < n; i++) {
         /* |t| が 2^63-1 を超えたら !RANGE（fmt_ans）。足す前に確かめてあふれさせない */
-        if ((xs[i] > 0 && t > UF_I64_MAX - xs[i]) || (xs[i] < 0 && t < -UF_I64_MAX - xs[i])) uf_range(c);
+        if ((xs[i] > 0 && t > UF_I64_MAX - xs[i]) || (xs[i] < 0 && t < -UF_I64_MAX - xs[i])) uf_range_code(c, UF_BIZCORE_E_INT64_OVERFLOW);
         t += xs[i];
         res[i] = uf_sc_fmt_ans(c, t, S);
     }
@@ -423,10 +426,10 @@ int uf_ratio_index(uf_err *err, char *const *items, size_t n, long long base_pos
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
     xs = uf_sc_parse_dlist(c, items, n, 0, &S);
-    if (base_pos < 1) uf_invalid(c, NULL);
+    if (base_pos < 1) uf_invalid_code(c, UF_RATIO_E_BAD_BASE_POSITION, NULL);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
-    if (base_pos > (long long)n) uf_invalid(c, NULL);
+    if (base_pos > (long long)n) uf_invalid_code(c, UF_RATIO_E_BAD_BASE_POSITION, NULL);
     list_null(out);
     base = xs[base_pos - 1];
     if (base != 0) {

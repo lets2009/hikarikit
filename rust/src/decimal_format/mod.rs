@@ -3,10 +3,13 @@
 //!
 //! 関数 id `decimal_format.packed.encode` → [`packed::encode`]。値は 64 ビットの整数（18 桁まで）。
 
+pub mod error_codes;
 pub mod binary;
 pub mod packed;
 pub mod zoned;
 
+use crate::com_error_codes as com;
+use crate::decimal_format::error_codes as ec;
 use crate::bizcore::{invalid, range_msg, Res};
 
 /// 桁数（PICTURE の 9 の数）の上限。値は 64 ビットの整数に入る
@@ -14,14 +17,14 @@ const MAX_DIGITS: i64 = 18;
 
 fn check_digits(digits: i64) -> Res<usize> {
     if !(1..=MAX_DIGITS).contains(&digits) {
-        return Err(invalid("桁数が 1〜18 の外です"));
+        return Err(invalid("桁数が 1〜18 の外です").with_code(ec::BAD_DIGIT_COUNT));
     }
     Ok(digits as usize)
 }
 
 fn check_enum(v: i64, n: i64) -> Res<i64> {
     if v < 0 || v >= n {
-        return Err(invalid("番号が不正です"));
+        return Err(invalid("番号が不正です").with_code(com::BAD_ENUM));
     }
     Ok(v)
 }
@@ -38,7 +41,7 @@ fn store_magnitude(value: i64, digits: usize, signed: bool, overflow: i64) -> Re
     let mut a = value.abs();
     if overflow == 0 {
         if a >= lim || (neg && !signed) {
-            return Err(range_msg("桁があふれます"));
+            return Err(range_msg("桁があふれます").with_code(ec::DIGITS_OVERFLOW));
         }
         return Ok((a, neg));
     }
@@ -57,7 +60,7 @@ fn pad_digits(a: i64, digits: usize) -> String {
 fn digits_to_int(d: &str) -> Res<i64> {
     let t = d.trim_start_matches('0');
     if t.len() > 18 {
-        return Err(range_msg("18 桁を超えます"));
+        return Err(range_msg("18 桁を超えます").with_code(ec::VALUE_TOO_MANY_DIGITS));
     }
     if t.is_empty() {
         return Ok(0);

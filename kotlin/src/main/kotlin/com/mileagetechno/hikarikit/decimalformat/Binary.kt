@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import java.math.BigInteger
@@ -56,15 +57,15 @@ object Binary {
         Core.checkEnum(table, 2)
         Core.checkDigits(digits)
         val size = binSize(digits, table)
-        if (data.size != size) throw HikariKitError.parse("バイト数が合いません")
+        if (data.size != size) throw HikariKitError.parse("バイト数が合いません", null, DecimalFormatErrorCodes.BYTE_LENGTH_MISMATCH)
         var v = BigInteger.ZERO
         for (i in 0 until size) {
             val b = data[if (endian == 0) i else size - 1 - i].toInt() and 0xFF
             v = v.shiftLeft(8).or(BigInteger.valueOf(b.toLong()))
         }
         if (signed && v >= BigInteger.ONE.shiftLeft(size * 8 - 1)) v = v.subtract(BigInteger.ONE.shiftLeft(size * 8))
-        if (v.abs() > Num.I64) throw HikariKitError.range("64 ビットに入りません")
-        if (check && v.abs() >= BigInteger.TEN.pow(digits)) throw HikariKitError.range("PICTURE の桁数に収まりません")
+        if (v.abs() > Num.I64) throw HikariKitError.range("64 ビットに入りません", BizcoreErrorCodes.INT64_OVERFLOW)
+        if (check && v.abs() >= BigInteger.TEN.pow(digits)) throw HikariKitError.range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PICTURE_OVERFLOW)
         return v.toLong()
     }
 }

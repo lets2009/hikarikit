@@ -40,6 +40,9 @@ type
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Csv.ErrorCodes;
+
 const
   MAX_COL = 16384;
   MAX_ROW = 1048576;
@@ -55,7 +58,7 @@ begin
     3: Result := '|';
   else
     Result := ',';
-    RaiseInvalid('区切りの番号が不正です');
+    RaiseInvalid('区切りの番号が不正です', COM_E_BAD_ENUM);
   end;
 end;
 
@@ -94,7 +97,7 @@ var
   R: UnicodeString;
 begin
   if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid('引用の番号が不正です');
+    RaiseInvalid('引用の番号が不正です', COM_E_BAD_ENUM);
   Need := False;
   for I := 1 to Length(S) do
     if (S[I] = D) or (S[I] = '"') or (S[I] = #13) or (S[I] = #10) then
@@ -158,7 +161,7 @@ begin
         while True do
         begin
           if I > N then
-            RaiseParse('引用符が閉じていません');
+            RaiseParse('引用符が閉じていません', CSV_E_UNCLOSED_QUOTE);
           C := Text[I];
           if C = '"' then
           begin
@@ -192,7 +195,7 @@ begin
         Row[NF] := Buf;
         Inc(NF);
         if (I <= N) and (Text[I] <> D) and (Text[I] <> #13) and (Text[I] <> #10) then
-          RaiseParse('閉じ引用符のあとに余計な文字があります');
+          RaiseParse('閉じ引用符のあとに余計な文字があります', CSV_E_TEXT_AFTER_QUOTE);
       end
       else
       begin
@@ -226,7 +229,7 @@ begin
     Result[NRec] := Row;
     Inc(NRec);
     if NRec > MAX_RECORDS then
-      RaiseRange('行が多すぎます');
+      RaiseRange('行が多すぎます', CSV_E_TOO_MANY_RECORDS);
     if I <= N then
     begin
       if Text[I] = #13 then
@@ -282,7 +285,7 @@ begin
   D := DelimCh(Delim);
   Result := ParseRecords(Text, D);
   if Length(Result) <> 1 then
-    RaiseParse('1 件ではありません');
+    RaiseParse('1 件ではありません', CSV_E_NOT_ONE_RECORD);
 end;
 
 function JoinRow(const Row: TUniStringArray; D: WideChar; Mode: Int64): UnicodeString;
@@ -304,7 +307,7 @@ var
 begin
   D := DelimCh(Delim);
   if Length(Table) <> 1 then
-    RaiseInvalid('1 行ではありません');
+    RaiseInvalid('1 行ではありません', CSV_E_NOT_ONE_ROW);
   Result := JoinRow(Table[0], D, Mode);
 end;
 
@@ -330,10 +333,10 @@ begin
     2: Nl := #13;
   else
     Nl := '';
-    RaiseInvalid('改行の番号が不正です');
+    RaiseInvalid('改行の番号が不正です', COM_E_BAD_ENUM);
   end;
   if (Flags < 0) or (Flags > 3) then
-    RaiseInvalid('flags が不正です');
+    RaiseInvalid('flags が不正です', CSV_E_BAD_FLAGS);
   Rows := nil;
   SetLength(Rows, Length(Table));
   Tot := 0;
@@ -447,7 +450,7 @@ var
   I: Integer;
 begin
   if Expected < 0 then
-    RaiseInvalid('項目の数が負です');
+    RaiseInvalid('項目の数が負です', CSV_E_NEGATIVE_COLUMN_COUNT);
   Counts := ColumnCounts(Text, Delim);
   Result := 0;
   if Length(Counts) = 0 then
@@ -470,7 +473,7 @@ var
 begin
   Value := '';
   if (Row < 1) or (Col < 1) then
-    RaiseInvalid('行・列は 1 以上です');
+    RaiseInvalid('行・列は 1 以上です', CSV_E_ROW_COL_TOO_SMALL);
   Recs := SheetParse(Text, Delim, True);
   if (Row > Length(Recs)) or (Col > Length(Recs[Row - 1])) then
   begin
@@ -501,7 +504,7 @@ begin
       C := C - 32;
     Result := Result * 26 + (C - 64);
     if Result > MAX_COL then
-      RaiseRange('列が XFD を超えています');
+      RaiseRange('列が XFD を超えています', CSV_E_COLUMN_BEYOND_XFD);
   end;
 end;
 
@@ -510,9 +513,9 @@ var
   R: Int64;
 begin
   if N < 1 then
-    RaiseInvalid('列番号は 1 以上です');
+    RaiseInvalid('列番号は 1 以上です', CSV_E_COLUMN_NUMBER_TOO_SMALL);
   if N > MAX_COL then
-    RaiseRange('列番号が 16384 を超えています');
+    RaiseRange('列番号が 16384 を超えています', CSV_E_COLUMN_BEYOND_XFD);
   Result := '';
   while N > 0 do
   begin
@@ -535,15 +538,15 @@ begin
     Inc(J);
   Letters := Copy(S, I, J - I);
   if Letters = '' then
-    RaiseInvalid('列の英字がありません');
+    RaiseInvalid('列の英字がありません', CSV_E_BAD_COLUMN_NAME);
   if (J <= Length(S)) and (S[J] = '$') then
     Inc(J);
   Digits := Copy(S, J, MaxInt);
   if (Digits = '') or (not IsAsciiDigits(Digits)) or (Digits[1] = '0') then
-    RaiseInvalid('行番号が不正です');
+    RaiseInvalid('行番号が不正です', CSV_E_BAD_ROW_NUMBER);
   Col := ColNum(Letters);
   if (Length(Digits) > 7) or (DigitsToInt(Digits) > MAX_ROW) then
-    RaiseRange('行が 1048576 を超えています');
+    RaiseRange('行が 1048576 を超えています', CSV_E_ROW_BEYOND_LIMIT);
   Row := DigitsToInt(Digits);
 end;
 
@@ -557,7 +560,7 @@ begin
     if not IsAlpha(Letters[I]) then
       Ok := False;
   if not Ok then
-    RaiseInvalid('列名ではありません');
+    RaiseInvalid('列名ではありません', CSV_E_BAD_COLUMN_NAME);
   Result := ColNum(Letters);
 end;
 
@@ -582,12 +585,12 @@ var
   Name, Ca, Ra: UnicodeString;
 begin
   if (Absolute < 0) or (Absolute > 3) then
-    RaiseInvalid('絶対参照の番号が不正です');
+    RaiseInvalid('絶対参照の番号が不正です', COM_E_BAD_ENUM);
   Name := ColName(Col);
   if Row < 1 then
-    RaiseInvalid('行番号は 1 以上です');
+    RaiseInvalid('行番号は 1 以上です', CSV_E_BAD_ROW_NUMBER);
   if Row > MAX_ROW then
-    RaiseRange('行が 1048576 を超えています');
+    RaiseRange('行が 1048576 を超えています', CSV_E_ROW_BEYOND_LIMIT);
   Ca := '';
   Ra := '';
   if (Absolute = 1) or (Absolute = 2) then
@@ -608,7 +611,7 @@ begin
     if Ref[I] = ':' then
       Inc(Cnt);
   if Cnt > 1 then
-    RaiseInvalid('範囲の書き方が不正です');
+    RaiseInvalid('範囲の書き方が不正です', CSV_E_BAD_RANGE);
   P := Pos(':', Ref);
   if P > 0 then
   begin

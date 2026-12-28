@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Fixed;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
 use MileageTechno\HikariKit\Encoding\Cp932;
+use MileageTechno\HikariKit\Fixed\ErrorCodes as FixedErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /** 埋め。overflow は幅を超えたときの扱い: 0 !RANGE・1 切り詰める。 */
 final class Pad
@@ -19,11 +21,11 @@ final class Pad
     {
         $cps = U8::cps($fill);
         if (count($cps) !== 1) {
-            throw Err::invalid(null, '埋め文字は 1 文字です');
+            throw Err::invalid(null, '埋め文字は 1 文字です', FixedErrorCodes::BAD_FILL_LENGTH);
         }
         $w = Cp932::charWidth($cps[0]);
         if ($w === null) {
-            throw Err::invalid(null, '埋め文字が CP932 に無い文字です');
+            throw Err::invalid(null, '埋め文字が CP932 に無い文字です', FixedErrorCodes::FILL_NOT_IN_CP932);
         }
         return $w;
     }
@@ -33,14 +35,14 @@ final class Pad
         Util::otherOk($other);
         Util::widthArg($width);
         if ($overflow !== 0 && $overflow !== 1) {
-            throw Err::invalid(null, 'あふれたときの扱いが不正です');
+            throw Err::invalid(null, 'あふれたときの扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         $fw = self::fillWidth($fill);
         $cps = U8::cps($s);
         $n = Util::byteLength($cps, $other);
         if ($n > $width) {
             if ($overflow === 0) {
-                throw Err::range('幅を超えています');
+                throw Err::range('幅を超えています', FixedErrorCodes::VALUE_TOO_LONG);
             }
             $cps = Util::truncate($cps, $width, $other);
             $n = Util::byteLength($cps, $other);
@@ -71,24 +73,24 @@ final class Pad
     {
         Util::widthArg($width);
         if ($sign !== 0 && $sign !== 1) {
-            throw Err::invalid(null, '符号の扱いが不正です');
+            throw Err::invalid(null, '符号の扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         if ($width < 1) {
-            throw Err::invalid(null, '幅は 1 以上です');
+            throw Err::invalid(null, '幅は 1 以上です', FixedErrorCodes::BAD_WIDTH);
         }
         if ($n < 0) {
             if ($sign === 0) {
-                throw Err::invalid(null, '負の数です');
+                throw Err::invalid(null, '負の数です', FixedErrorCodes::NEGATIVE_NOT_ALLOWED);
             }
             $d = (string) -$n;
             if (strlen($d) + 1 > $width) {
-                throw Err::range('桁があふれます');
+                throw Err::range('桁があふれます', FixedErrorCodes::DIGITS_OVERFLOW);
             }
             return '-' . str_repeat('0', $width - 1 - strlen($d)) . $d;
         }
         $d = (string) $n;
         if (strlen($d) > $width) {
-            throw Err::range('桁があふれます');
+            throw Err::range('桁があふれます', FixedErrorCodes::DIGITS_OVERFLOW);
         }
         return str_repeat('0', $width - strlen($d)) . $d;
     }

@@ -3,6 +3,7 @@ package com.mileagetechno.hikarikit.datesterms;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes;
 import com.mileagetechno.hikarikit.datescalendar.CompanyCalendar.Cal;
 import java.time.LocalDate;
 
@@ -17,18 +18,18 @@ public final class Prorate {
     /** 引数の検査 → {年, 月, 開始の日, 終了の日} */
     private static int[] prorateArgs(long amount, int a, int b) {
         if (amount < 0) {
-            throw HikariKitError.invalidMsg("金額が負です");
+            throw HikariKitError.invalidMsg("金額が負です", DatesTermsErrorCodes.NEGATIVE_AMOUNT);
         }
         if (amount > AMOUNT_MAX) {
-            throw HikariKitError.range("金額は 10^12 までです");
+            throw HikariKitError.range("金額は 10^12 までです", DatesTermsErrorCodes.AMOUNT_TOO_LARGE);
         }
         if (a > b) {
-            throw HikariKitError.invalidMsg("開始が終了より後です");
+            throw HikariKitError.invalidMsg("開始が終了より後です", DatesCalcErrorCodes.END_BEFORE_START);
         }
         int[] fa = DateCore.fromOrd(a);
         int[] fb = DateCore.fromOrd(b);
         if (fa[0] != fb[0] || fa[1] != fb[1]) {
-            throw HikariKitError.invalidMsg("開始と終了は同じ月です");
+            throw HikariKitError.invalidMsg("開始と終了は同じ月です", DatesTermsErrorCodes.NOT_SAME_MONTH);
         }
         return new int[] {fa[0], fa[1], fa[2], fb[2]};
     }
@@ -70,7 +71,7 @@ public final class Prorate {
             }
         }
         if (den == 0) {
-            throw HikariKitError.invalidMsg("その月に営業日がありません");
+            throw HikariKitError.invalidMsg("その月に営業日がありません", DatesTermsErrorCodes.NO_BUSINESS_DAY_IN_MONTH);
         }
         long num = 0;
         for (int n = a; n <= b; n++) {

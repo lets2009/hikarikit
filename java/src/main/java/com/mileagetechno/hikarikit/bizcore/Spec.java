@@ -32,18 +32,18 @@ public final class Spec {
                 }
                 int eq = part.indexOf('=');
                 if (eq <= 0) {
-                    throw HikariKitError.invalid(where, "spec の書き方が不正です");
+                    throw HikariKitError.invalid(where, "spec の書き方が不正です", BizcoreErrorCodes.SPEC_SYNTAX);
                 }
                 String name = part.substring(0, eq);
                 if (!allowed.contains(name) || out.containsKey(name)) {
-                    throw HikariKitError.invalid(name, "spec の名前が不正です");
+                    throw HikariKitError.invalid(name, "spec の名前が不正です", BizcoreErrorCodes.SPEC_UNKNOWN_NAME);
                 }
                 out.put(name, part.substring(eq + 1));
             }
         }
         for (String name : required) {
             if (!out.containsKey(name)) {
-                throw HikariKitError.invalid(name, "spec に必要な名前がありません");
+                throw HikariKitError.invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SPEC_MISSING_NAME);
             }
         }
         return out;
@@ -60,7 +60,7 @@ public final class Spec {
     /** spec の整数。無ければ !INVALID@名前。lo・hi は null なら検査しない。 */
     public static long specInt(Map<String, String> spec, String name, Long lo, Long hi) {
         if (!spec.containsKey(name)) {
-            throw HikariKitError.invalid(name, "spec に必要な名前がありません");
+            throw HikariKitError.invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SPEC_MISSING_NAME);
         }
         return Num.parseAsciiInt(spec.get(name), lo, hi, name, false);
     }

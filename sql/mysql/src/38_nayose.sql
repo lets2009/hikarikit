@@ -215,7 +215,7 @@ CREATE FUNCTION nayose_nayose_normalize_text(p_input TEXT CHARSET utf8mb4 COLLAT
 BEGIN
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   RETURN _nayose_norm(p_input, p_flags);
 END$$
@@ -290,10 +290,10 @@ BEGIN
   DECLARE formal VARCHAR(16) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
   IF p_input IS NULL OR p_flags IS NULL OR p_corp_mode IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   IF p_corp_mode < 0 OR p_corp_mode > 2 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: corp_mode は 0〜2';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] corp_mode は 0〜2';
   END IF;
   IF p_corp_mode = 0 THEN RETURN _nayose_norm(p_input, p_flags); END IF;
   SET t = _nayose_parts(p_input);
@@ -315,7 +315,7 @@ CREATE FUNCTION nayose_nayose_normalize_person(p_input TEXT CHARSET utf8mb4 COLL
 BEGIN
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   RETURN _nayose_norm(_nayose_trim(p_input), p_flags);
 END$$
@@ -331,7 +331,7 @@ BEGIN
   DECLARE c VARCHAR(4) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   WHILE i <= n DO
     SET c = SUBSTRING(p_input, i, 1);
@@ -521,7 +521,7 @@ CREATE FUNCTION nayose_nayose_normalize_address(p_input TEXT CHARSET utf8mb4 COL
 BEGIN
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   RETURN _nayose_address_rules(_nayose_norm(p_input, p_flags | 35));
 END$$

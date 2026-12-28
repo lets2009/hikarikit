@@ -11,11 +11,11 @@ const qtyScale = 3 // 在庫の数量は小数点以下 3 桁まで
 func qtyOf(cell string) *big.Int {
 	q, s := parseDec(cell, 18, 9)
 	if s > qtyScale {
-		panic(bz.Invalid("数量は小数点以下 3 桁までです"))
+		panic(bz.Invalid("数量は小数点以下 3 桁までです", CodeQtyTooManyDecimals))
 	}
 	q = mul(q, p10(qtyScale-s))
 	if q.Sign() < 0 {
-		panic(bz.Invalid("数量が負です"))
+		panic(bz.Invalid("数量が負です", CodeNegativeValue))
 	}
 	return q
 }
@@ -23,7 +23,7 @@ func qtyOf(cell string) *big.Int {
 func amtOf(cell string) *big.Int {
 	a, s := parseDec(cell, 18, 9)
 	if s != 0 || a.Sign() < 0 {
-		panic(bz.Invalid("金額は 0 以上の整数です"))
+		panic(bz.Invalid("金額は 0 以上の整数です", CodeAmountNotNonnegInteger))
 	}
 	return a
 }
@@ -36,7 +36,7 @@ type stockRow struct {
 // rowsOf は表の行 → [(種類, 数量×1000, 金額)]。形の誤りは !INVALID。
 func rowsOf(rows [][]string, onlyIn bool) []stockRow {
 	if len(rows) == 0 {
-		panic(bz.Invalid("表が空です"))
+		panic(bz.Invalid("表が空です", CodeTableEmpty))
 	}
 	out := make([]stockRow, 0, len(rows))
 	for _, r := range rows {
@@ -44,17 +44,17 @@ func rowsOf(rows [][]string, onlyIn bool) []stockRow {
 		case len(r) == 3 && r[0] == "I":
 			q, a := qtyOf(r[1]), amtOf(r[2])
 			if q.Sign() <= 0 {
-				panic(bz.Invalid("数量が 0 以下です"))
+				panic(bz.Invalid("数量が 0 以下です", CodeQtyNotPositive))
 			}
 			out = append(out, stockRow{true, q, a})
 		case len(r) == 2 && r[0] == "O" && !onlyIn:
 			q := qtyOf(r[1])
 			if q.Sign() <= 0 {
-				panic(bz.Invalid("数量が 0 以下です"))
+				panic(bz.Invalid("数量が 0 以下です", CodeQtyNotPositive))
 			}
 			out = append(out, stockRow{false, q, bi(0)})
 		default:
-			panic(bz.Invalid("受払の行の形が不正です"))
+			panic(bz.Invalid("受払の行の形が不正です", CodeBadLedgerRow))
 		}
 	}
 	return out
@@ -84,16 +84,16 @@ func AverageWeighted(prices, quantities []string, scale, rounding int) (r string
 	pr := parseDecList(prices, 12, 6)
 	qs := parseDecList(quantities, 12, 6)
 	if len(pr) == 0 || len(pr) != len(qs) || scale < 0 || scale > 6 {
-		panic(bz.Invalid("件数・桁数が不正です"))
+		panic(bz.Invalid("件数・桁数が不正です", CodeWeightedArgsInvalid))
 	}
 	for _, x := range pr {
 		if x.v.Sign() < 0 {
-			panic(bz.Invalid("負の単価・数量です"))
+			panic(bz.Invalid("負の単価・数量です", CodeNegativeValue))
 		}
 	}
 	for _, x := range qs {
 		if x.v.Sign() < 0 {
-			panic(bz.Invalid("負の単価・数量です"))
+			panic(bz.Invalid("負の単価・数量です", CodeNegativeValue))
 		}
 	}
 	sp, sq := 0, 0
@@ -115,7 +115,7 @@ func AverageWeighted(prices, quantities []string, scale, rounding int) (r string
 		num.Add(num, mul(P, Q))
 	}
 	if sumQ.Sign() == 0 {
-		panic(bz.Invalid("数量の合計が 0 です"))
+		panic(bz.Invalid("数量の合計が 0 です", CodeQtyTotalZero))
 	}
 	return fmtDecChecked(roundDiv(mul(num, p10(scale)), mul(sumQ, p10(sp)), rounding), scale), nil
 }
@@ -128,7 +128,7 @@ func AverageMoving(rows [][]string, priceScale, rounding int) (r [][]string, err
 	needItems(len(rows))
 	ps := priceScale
 	if ps < 0 || ps > 6 {
-		panic(bz.Invalid("平均単価の桁数が不正です"))
+		panic(bz.Invalid("平均単価の桁数が不正です", CodePriceScaleOutOfRange))
 	}
 	rs := rowsOf(rows, false)
 	Q, A, price := bi(0), bi(0), bi(0)
@@ -141,7 +141,7 @@ func AverageMoving(rows [][]string, priceScale, rounding int) (r [][]string, err
 			price = unitPrice(A, Q, ps, rounding)
 		} else {
 			if x.q.Cmp(Q) > 0 {
-				panic(bz.Invalid("在庫より多い払出です"))
+				panic(bz.Invalid("在庫より多い払出です", CodeIssueMoreThanStock))
 			}
 			pay = payOut(x.q, Q, A, price, ps, rounding)
 			Q = sub(Q, x.q)
@@ -151,7 +151,7 @@ func AverageMoving(rows [][]string, priceScale, rounding int) (r [][]string, err
 			}
 		}
 		if Q.Cmp(amountLimit) >= 0 || A.Cmp(amountLimit) >= 0 || price.Cmp(fixedLimit) >= 0 {
-			panic(bz.RangeErr("在庫が範囲の外です"))
+			panic(bz.RangeErr("在庫が範囲の外です", CodeStockOutOfRange))
 		}
 		out = append(out, []string{bz.FormatDecimalBig(Q, qtyScale, false), A.String(), bz.FormatDecimalBig(price, ps, false), pay.String()})
 	}
@@ -166,11 +166,11 @@ func AverageTotal(rows [][]string, issueQty string, priceScale, rounding int) (r
 	iq, isc := parseDec(issueQty, 18, 9)
 	ps := priceScale
 	if ps < 0 || ps > 6 {
-		panic(bz.Invalid("平均単価の桁数が不正です"))
+		panic(bz.Invalid("平均単価の桁数が不正です", CodePriceScaleOutOfRange))
 	}
 	rs := rowsOf(rows, true)
 	if isc > qtyScale || iq.Sign() < 0 {
-		panic(bz.Invalid("払出数量が不正です"))
+		panic(bz.Invalid("払出数量が不正です", CodeIssueQtyInvalid))
 	}
 	iq = mul(iq, p10(qtyScale-isc))
 	Q, A := new(big.Int), new(big.Int)
@@ -179,10 +179,10 @@ func AverageTotal(rows [][]string, issueQty string, priceScale, rounding int) (r
 		A.Add(A, x.a)
 	}
 	if iq.Cmp(Q) > 0 {
-		panic(bz.Invalid("払出数量が在庫より多いです"))
+		panic(bz.Invalid("払出数量が在庫より多いです", CodeIssueMoreThanStock))
 	}
 	if Q.Cmp(amountLimit) >= 0 || A.Cmp(amountLimit) >= 0 {
-		panic(bz.RangeErr("在庫が範囲の外です"))
+		panic(bz.RangeErr("在庫が範囲の外です", CodeStockOutOfRange))
 	}
 	price := unitPrice(A, Q, ps, rounding)
 	pay := bi(0)

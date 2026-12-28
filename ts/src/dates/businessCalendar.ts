@@ -4,6 +4,7 @@ import { adjustOfCode } from './adjust.js';
 import type { Adjust } from './adjust.js';
 import { nameOfDays } from './holidays.js';
 import { HikariKitDateError } from './error.js';
+import * as ec from './error_codes.js';
 
 /** 土曜 */
 export const OFF_SAT = 0x01;
@@ -99,13 +100,13 @@ export class BusinessCalendar {
       d += step;
       const y = fromDays(d).y;
       if (y < 1 || y > 9999) {
-        throw new HikariKitDateError('RANGE', '日付が範囲外になりました');
+        throw new HikariKitDateError('RANGE', '日付が範囲外になりました', ec.DATE_OUT_OF_RANGE);
       }
       if (this.isBusinessDays(d)) {
         return d;
       }
     }
-    throw new HikariKitDateError('INVALID', '営業日が見つかりません（休みが続きすぎます）');
+    throw new HikariKitDateError('INVALID', '営業日が見つかりません（休みが続きすぎます）', ec.NO_BUSINESS_DAY);
   }
 
   /** n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ） */
@@ -184,7 +185,7 @@ export class BusinessCalendar {
     const n = parseInput(date);
     if (!Number.isInteger(closingDay) || !Number.isInteger(monthsAfter) || !Number.isInteger(payDay)
         || closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
-      throw new HikariKitDateError('INVALID', '締め日・支払日の指定が不正です');
+      throw new HikariKitDateError('INVALID', '締め日・支払日の指定が不正です', ec.BAD_PAYMENT_TERMS);
     }
     const m: Adjust = typeof mode === 'number' ? adjustOfCode(mode) : mode;
     const c = fromDays(n);
@@ -200,7 +201,7 @@ export class BusinessCalendar {
     y = Math.floor(total / 12);
     mo = (total % 12) + 1;
     if (y > 9999) {
-      throw new HikariKitDateError('RANGE', '日付が範囲外になりました');
+      throw new HikariKitDateError('RANGE', '日付が範囲外になりました', ec.DATE_OUT_OF_RANGE);
     }
     const plen = daysInMonth(y, mo);
     const pd = (payDay === 0 || payDay > plen) ? plen : payDay;
@@ -213,10 +214,10 @@ export class BusinessCalendar {
    */
   nthBusinessDayOfMonth(year: number, month: number, n: number): string {
     if (!Number.isInteger(n) || !Number.isInteger(month) || !Number.isInteger(year) || n === 0 || month < 1 || month > 12) {
-      throw new HikariKitDateError('INVALID', 'n または月が不正です');
+      throw new HikariKitDateError('INVALID', 'n または月が不正です', ec.BAD_NTH_OR_MONTH);
     }
     if (year < 1 || year > 9999) {
-      throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます: ' + year);
+      throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます: ' + year, ec.YEAR_OUT_OF_RANGE);
     }
     const len = daysInMonth(year, month);
     let count = 0;
@@ -227,7 +228,7 @@ export class BusinessCalendar {
         return formatDays(d);
       }
     }
-    throw new HikariKitDateError('INVALID', year + '年' + month + '月の営業日は ' + count + ' 日しかありません');
+    throw new HikariKitDateError('INVALID', year + '年' + month + '月の営業日は ' + count + ' 日しかありません', ec.NOT_ENOUGH_BUSINESS_DAYS);
   }
 
   /** その月の最初の営業日 */

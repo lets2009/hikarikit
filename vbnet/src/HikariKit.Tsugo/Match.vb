@@ -37,8 +37,8 @@ Namespace MileageTechno.HikariKit.Tsugo
             Public Best As Boolean
         End Class
 
-        Private Shared Function Bad(msg As String) As HikariKitTsugoException
-            Return New HikariKitTsugoException(msg)
+        Private Shared Function Bad(msg As String, Optional errorCode As String = Nothing) As HikariKitTsugoException
+            Return New HikariKitTsugoException(msg, errorCode)
         End Function
 
         ''' <summary>数字だけ（ASCII）で、先頭に 0 を付けない（allowZero なら「0」だけは可）。maxDigits 桁まで。</summary>
@@ -72,36 +72,36 @@ Namespace MileageTechno.HikariKit.Tsugo
             Dim seen As New Dictionary(Of String, String)()
             For Each part As String In spec.Split(";"c)
                 Dim i As Integer = part.IndexOf("="c)
-                If i < 0 Then Throw Bad("spec は 名前=値 を ; でつなぐ")
+                If i < 0 Then Throw Bad("spec は 名前=値 を ; でつなぐ", TsugoErrorCodes.SpecSyntax)
                 Dim name As String = part.Substring(0, i)
                 If Not (name = "key" OrElse name = "cmp" OrElse name = "norm" OrElse name = "match") OrElse seen.ContainsKey(name) Then
-                    Throw Bad("spec の名前が不正です: " & name)
+                    Throw Bad("spec の名前が不正です: " & name, TsugoErrorCodes.BadSpecName)
                 End If
                 seen(name) = part.Substring(i + 1)
             Next
-            If Not seen.ContainsKey("key") Then Throw Bad("spec に key がありません")
+            If Not seen.ContainsKey("key") Then Throw Bad("spec に key がありません", TsugoErrorCodes.MissingKey)
             Dim s As New Spec()
             For Each x As String In seen("key").Split(","c)
                 Dim l, r As Integer
-                If Not ReadCols(x, l, r) Then Throw Bad("key の列の組が不正です")
+                If Not ReadCols(x, l, r) Then Throw Bad("key の列の組が不正です", TsugoErrorCodes.BadKey)
                 s.Keys.Add(New Integer() {l, r})
             Next
             If seen.ContainsKey("cmp") Then
                 For Each x As String In seen("cmp").Split(","c)
                     Dim f As String() = x.Split(":"c)
                     Dim tol As Long
-                    If f.Length <> 4 OrElse Not ReadNumber(f(3), 18, True, tol) Then Throw Bad("cmp の項目が不正です")
+                    If f.Length <> 4 OrElse Not ReadNumber(f(3), 18, True, tol) Then Throw Bad("cmp の項目が不正です", TsugoErrorCodes.BadCmp)
                     Dim kind As CmpKind
                     Select Case f(2)
                         Case "text" : kind = CmpKind.Text
                         Case "amount" : kind = CmpKind.Amount
                         Case "date" : kind = CmpKind.Date
                         Case "number" : kind = CmpKind.Number
-                        Case Else : Throw Bad("cmp の種類が不正です")
+                        Case Else : Throw Bad("cmp の種類が不正です", TsugoErrorCodes.BadCmp)
                     End Select
                     Dim l, r As Integer
-                    If Not ReadCols(f(0) & ":" & f(1), l, r) Then Throw Bad("cmp の列の組が不正です")
-                    If (kind = CmpKind.Text OrElse kind = CmpKind.Number) AndAlso tol <> 0 Then Throw Bad("text・number の許容は 0")
+                    If Not ReadCols(f(0) & ":" & f(1), l, r) Then Throw Bad("cmp の列の組が不正です", TsugoErrorCodes.BadCmp)
+                    If (kind = CmpKind.Text OrElse kind = CmpKind.Number) AndAlso tol <> 0 Then Throw Bad("text・number の許容は 0", TsugoErrorCodes.BadCmp)
                     Dim c As New Cmp()
                     c.LeftCol = l
                     c.RightCol = r
@@ -112,11 +112,11 @@ Namespace MileageTechno.HikariKit.Tsugo
             End If
             If seen.ContainsKey("norm") Then
                 Dim nv As Long
-                If Not ReadNumber(seen("norm"), 3, True, nv) OrElse nv > 255 Then Throw Bad("norm は 0〜255")
+                If Not ReadNumber(seen("norm"), 3, True, nv) OrElse nv > 255 Then Throw Bad("norm は 0〜255", TsugoErrorCodes.BadNorm)
                 s.Norm = CInt(nv)
             End If
             Dim match As String = If(seen.ContainsKey("match"), seen("match"), "order")
-            If match <> "order" AndAlso match <> "best" Then Throw Bad("match は order か best")
+            If match <> "order" AndAlso match <> "best" Then Throw Bad("match は order か best", TsugoErrorCodes.BadMatchMode)
             s.Best = (match = "best")
             Return s
         End Function
@@ -293,10 +293,10 @@ Namespace MileageTechno.HikariKit.Tsugo
                     width = Math.Max(width, rw.Count)
                 Next
                 For Each k As Integer() In sp.Keys
-                    If k(side) > width Then Throw Bad("列の番号が表の幅を超えています")
+                    If k(side) > width Then Throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth)
                 Next
                 For Each c As Cmp In sp.Cmps
-                    If (If(side = 0, c.LeftCol, c.RightCol)) > width Then Throw Bad("列の番号が表の幅を超えています")
+                    If (If(side = 0, c.LeftCol, c.RightCol)) > width Then Throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth)
                 Next
             Next
             Dim lkeys As New List(Of String)()
@@ -373,7 +373,7 @@ Namespace MileageTechno.HikariKit.Tsugo
             Dim counts(Statuses.Length - 1) As Integer
             For Each r As MatchRow In result
                 Dim i As Integer = Array.IndexOf(Statuses, r.Status)
-                If i < 0 Then Throw Bad("状態が不正です: " & r.Status)
+                If i < 0 Then Throw Bad("状態が不正です: " & r.Status, TsugoErrorCodes.BadStatus)
                 counts(i) += 1
             Next
             Dim sb As New StringBuilder()

@@ -98,7 +98,7 @@ public enum DateText {
                     var j = i + 1
                     while j < s.count && isWs(s[j]) { j += 1 }
                     let bNum = j >= s.count ? true : (isDigit(s[j]) || isKanjiNum(s[j]))
-                    if (isDigit(a) || isKanjiNum(a)) && bNum { throw DatesCore.parseError() }
+                    if (isDigit(a) || isKanjiNum(a)) && bNum { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
                 }
                 continue
             }
@@ -183,7 +183,7 @@ public enum DateText {
         if isKanjiNum(c) {
             var j = i
             while j < s.count && isKanjiNum(s[j]) { j += 1 }
-            guard let r = kanjiValue(Array(s[i..<j])) else { throw DatesCore.parseError() }
+            guard let r = kanjiValue(Array(s[i..<j])) else { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
             return Num(arabic: false, value: r.0, form: r.1, next: j)
         }
         return nil
@@ -236,19 +236,19 @@ public enum DateText {
                 yArabic = false
                 i += 1
             } else {
-                guard let t = try readNum(s, i) else { throw DatesCore.parseError() }
-                if t.arabic && digitCount(t) > 3 { throw DatesCore.parseError() }
+                guard let t = try readNum(s, i) else { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
+                if t.arabic && digitCount(t) > 3 { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
                 yArabic = t.arabic
                 yv = t.value
                 i = t.next
             }
         } else {
-            guard let t = try readNum(s, i), gregYearOk(t) else { throw DatesCore.parseError() }
+            guard let t = try readNum(s, i), gregYearOk(t) else { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
             yArabic = t.arabic
             yv = t.value
             i = t.next
         }
-        if i >= s.count { throw DatesCore.parseError() }
+        if i >= s.count { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
         let sep = s[i]
         let marker: Bool
         if sep == "年" {
@@ -256,58 +256,58 @@ public enum DateText {
         } else if (sep == "." || sep == "/" || sep == "-") && !gan && yArabic {
             marker = false                    // 記号の区切りは半角の数だけ
         } else {
-            throw DatesCore.parseError()
+            throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable)
         }
         i += 1
         guard let tm = try readNum(s, i), !(tm.arabic && digitCount(tm) > 2), !(!marker && !tm.arabic) else {
-            throw DatesCore.parseError()
+            throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable)
         }
         let mv = tm.value
         i = tm.next
         var dv: Int? = nil
         if marker {
-            if !(i < s.count && s[i] == "月") { throw DatesCore.parseError() }
+            if !(i < s.count && s[i] == "月") { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
             i += 1
             if withDay {
-                guard let td = try readNum(s, i), !(td.arabic && digitCount(td) > 2) else { throw DatesCore.parseError() }
+                guard let td = try readNum(s, i), !(td.arabic && digitCount(td) > 2) else { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
                 dv = td.value
                 i = td.next
-                if !(i < s.count && s[i] == "日") { throw DatesCore.parseError() }
+                if !(i < s.count && s[i] == "日") { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
                 i += 1
             }
         } else if withDay {
-            if !(i < s.count && s[i] == sep) { throw DatesCore.parseError() }
-            guard let td = try readNum(s, i + 1), td.arabic, digitCount(td) <= 2 else { throw DatesCore.parseError() }
+            if !(i < s.count && s[i] == sep) { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
+            guard let td = try readNum(s, i + 1), td.arabic, digitCount(td) <= 2 else { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
             dv = td.value
             i = td.next
         }
-        if i != s.count { throw DatesCore.parseError() }
+        if i != s.count { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
         return (era, yv, mv, dv)
     }
 
     private static func resolveDate(_ era: EraRow?, _ yv: Int, _ m: Int, _ d: Int) throws -> Int {
         guard let era = era else {
-            if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(yv, m) { throw DatesCore.invalid() }
-            if yv < 1 || yv > 9999 { throw DatesCore.rangeError() }
+            if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(yv, m) { throw DatesCore.invalid(errorCode: ComErrorCodes.noSuchDate) }
+            if yv < 1 || yv > 9999 { throw DatesCore.rangeError(errorCode: DatesErrorCodes.yearOutOfRange) }
             return DatesCore.toOrd(yv, m, d)
         }
-        if yv < 1 { throw DatesCore.invalid() }
+        if yv < 1 { throw DatesCore.invalid(errorCode: DatesErrorCodes.badEraYear) }
         let gy = DatesCore.fromOrd(era.start).0 + yv - 1
-        if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m) { throw DatesCore.invalid() }
+        if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m) { throw DatesCore.invalid(errorCode: ComErrorCodes.noSuchDate) }
         let n = DatesCore.toOrd(gy, m, d)
-        if n < DatesCore.warekiMinOrd { throw DatesCore.rangeError() }
-        if n < era.start || (era.end != nil && n > era.end!) { throw DatesCore.invalid() }
-        if n > DatesCore.warekiMaxOrd { throw DatesCore.rangeError() }
+        if n < DatesCore.warekiMinOrd { throw DatesCore.rangeError(errorCode: DatesErrorCodes.warekiOutOfRange) }
+        if n < era.start || (era.end != nil && n > era.end!) { throw DatesCore.invalid(errorCode: DatesErrorCodes.outsideEra) }
+        if n > DatesCore.warekiMaxOrd { throw DatesCore.rangeError(errorCode: DatesErrorCodes.warekiOutOfRange) }
         return n
     }
 
     private static func parseDateOrd(_ text: String) throws -> Int {
         let (s0, wd) = stripWeekday(stripWs(norm(text)))
-        if s0.isEmpty { throw DatesCore.parseError() }
+        if s0.isEmpty { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
         let s = try squeezeWs(s0)
         let (era, yv, m, d) = try scan(s, withDay: true)
         let n = try resolveDate(era, yv, m, d!)
-        if let w = wd, DatesCore.isoWd(n) != w { throw DatesCore.invalid() }       // 曜日が日付と合わない
+        if let w = wd, DatesCore.isoWd(n) != w { throw DatesCore.invalid(errorCode: DatesTextErrorCodes.weekdayMismatch) }       // 曜日が日付と合わない
         return n
     }
 
@@ -331,7 +331,7 @@ public enum DateText {
             if c == "\"" {
                 var j = i + 1
                 while j < p.count && p[j] != "\"" { j += 1 }
-                if j >= p.count { throw DatesCore.invalid() }            // 決め: 閉じていない引用符は INVALID
+                if j >= p.count { throw DatesCore.invalid(errorCode: DatesTextErrorCodes.unclosedQuote) }            // 決め: 閉じていない引用符は INVALID
                 out += str(p[(i + 1)..<j])
                 i = j + 1
                 continue
@@ -374,8 +374,8 @@ public enum DateText {
     }
 
     private static func formatRangeOrd(_ a: Int, _ b: Int, _ style: Int) throws -> String {
-        if style < 0 || style > 3 { throw DatesCore.invalid() }
-        if a > b { throw DatesCore.invalid() }
+        if style < 0 || style > 3 { throw DatesCore.invalid(errorCode: ComErrorCodes.badEnum) }
+        if a > b { throw DatesCore.invalid(errorCode: DatesCalcErrorCodes.endBeforeStart) }
         if style == 0 || style == 1 {
             let (ay, am, ad) = DatesCore.fromOrd(a)
             let (by, bm, bd) = DatesCore.fromOrd(b)
@@ -411,19 +411,19 @@ public enum DateText {
     private static func parseYearMonthText(_ text: String) throws -> String {
         var s = try squeezeWs(stripWs(norm(text)))
         if s.count > 1 && (s.last! == "分" || s.last! == "度") { s.removeLast() }      // 決め: `分` `度` はどの書き方の後ろにもつけてよい
-        if s.isEmpty { throw DatesCore.parseError() }
+        if s.isEmpty { throw DatesCore.parseError(errorCode: DatesTextErrorCodes.unreadable) }
         let (era, yv, m, _) = try scan(s, withDay: false)
-        if m < 1 || m > 12 { throw DatesCore.invalid() }
+        if m < 1 || m > 12 { throw DatesCore.invalid(errorCode: DatesCalcErrorCodes.badMonth) }
         guard let era = era else {
-            if yv < 1 || yv > 9999 { throw DatesCore.rangeError() }
+            if yv < 1 || yv > 9999 { throw DatesCore.rangeError(errorCode: DatesErrorCodes.yearOutOfRange) }
             return DatesCore.fmtYm(yv, m)
         }
-        if yv < 1 { throw DatesCore.invalid() }
+        if yv < 1 { throw DatesCore.invalid(errorCode: DatesErrorCodes.badEraYear) }
         let gy = DatesCore.fromOrd(era.start).0 + yv - 1
         let first = DatesCore.toOrd(gy, m, 1), last = DatesCore.toOrd(gy, m, DatesCore.dim(gy, m))
-        if last < DatesCore.warekiMinOrd { throw DatesCore.rangeError() }
-        if last < era.start || (era.end != nil && first > era.end!) { throw DatesCore.invalid() }   // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
-        if first > DatesCore.warekiMaxOrd { throw DatesCore.rangeError() }
+        if last < DatesCore.warekiMinOrd { throw DatesCore.rangeError(errorCode: DatesErrorCodes.warekiOutOfRange) }
+        if last < era.start || (era.end != nil && first > era.end!) { throw DatesCore.invalid(errorCode: DatesErrorCodes.outsideEra) }   // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+        if first > DatesCore.warekiMaxOrd { throw DatesCore.rangeError(errorCode: DatesErrorCodes.warekiOutOfRange) }
         return DatesCore.fmtYm(gy, m)
     }
 
@@ -452,7 +452,7 @@ public enum DateText {
     public static func formatYearMonth(_ ym: String, style: Int = 0) throws -> String {
         let (y, m) = try DatesCore.parseYm(ym)
         if style == 0 { return "\(y)年\(m)月" }
-        if style < 1 || style > 3 { throw DatesCore.invalid() }
+        if style < 1 || style > 3 { throw DatesCore.invalid(errorCode: ComErrorCodes.badEnum) }
         let last = DatesCore.toOrd(y, m, DatesCore.dim(y, m))           // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
         let (e, ey) = try DatesCore.eraParts(last)
         if style == 1 { return "\(e.name)\(fmtEraYear(ey, true))年\(m)月" }

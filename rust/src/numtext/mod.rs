@@ -8,6 +8,7 @@
 //! 依存は bizcore だけ。金額（円）は絶対値 10^15 未満、固定小数は 10^18 未満。設計書 docs/numtext-design.md・説明書 docs/numtext.md、
 //! 手本は Python 版 python/hikarikit/numtext/。
 
+pub mod error_codes;
 mod core;
 pub mod fixed;
 pub mod format;

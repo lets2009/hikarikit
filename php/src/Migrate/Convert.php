@@ -12,6 +12,7 @@ use MileageTechno\HikariKit\Number\CheckDigits;
 use MileageTechno\HikariKit\Number\PhoneNumbers;
 use MileageTechno\HikariKit\Text\Cp932;
 use MileageTechno\HikariKit\Text\Kana;
+use MileageTechno\HikariKit\Migrate\ErrorCodes as MigrateErrorCodes;
 
 /**
  * 変換の種類（kind）を名前で選ぶ値・列・表の一括変換と、桁あふれの検出（仕様は docs/migrate.md）。
@@ -174,12 +175,12 @@ final class Convert
     {
         $kinds = self::kinds_();
         if (!array_key_exists($kind, $kinds)) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_PARAM);
         }
         $spec = $kinds[$kind][0];
         $params = array_values($params);
         if (count($params) > count($spec)) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_PARAM);
         }
         $out = [];
         foreach ($spec as $i => $sp) {
@@ -187,17 +188,17 @@ final class Convert
                 $p = $params[$i];
                 if ($sp[0] === 'int') {
                     if (!Core::isDig($p) || strlen($p) > 9 || (int) $p < $sp[1] || (int) $p > $sp[2]) {
-                        throw Err::invalid();
+                        throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_PARAM);
                     }
                     $out[] = (int) $p;
                 } elseif ($sp[0] === 'enum') {
                     if (!in_array($p, $sp[1], true)) {
-                        throw Err::invalid();
+                        throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_PARAM);
                     }
                     $out[] = $p;
                 } else {
                     if ($p === '' && !$sp[2]) {
-                        throw Err::invalid();
+                        throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_PARAM);
                     }
                     $out[] = $p;
                 }
@@ -210,13 +211,13 @@ final class Convert
                     $d = $sp[1];
                 }
                 if ($d === null) {
-                    throw Err::invalid();
+                    throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_PARAM);
                 }
                 $out[] = $d;
             }
         }
         if ($kind === 'decimal' && $out[1] > $out[0]) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_PARAM);
         }
         return $out;
     }
@@ -227,7 +228,7 @@ final class Convert
         $p = self::normParams($kind, $params);
         $k = self::kinds_()[$kind];
         if ($k[2] === null) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::CONCAT_NEEDS_TABLE);
         }
         if ($k[1] && Core::isBlank($text)) {
             return '';
@@ -244,10 +245,10 @@ final class Convert
     private static function prepDefs(array $defs, int $ncols): array
     {
         if (count($defs) > Core::MAX_COLS) {
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::TOO_MANY_RULES);
         }
         if (count($defs) === 0) {
-            throw Err::invalid('defs:0');
+            throw Err::invalid('defs:0', '不正な値です', MigrateErrorCodes::EMPTY_DEFS);
         }
         $kinds = self::kinds_();
         $rules = [];
@@ -256,50 +257,50 @@ final class Convert
             $i++;
             $w = 'defs:' . $i;
             if (count($r) < 3) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_ROW);
             }
             $name = $r[0];
             $src = $r[1];
             $kind = $r[2];
             if (!array_key_exists($kind, $kinds)) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_ROW);
             }
             $srcs = [];
             if ($src === '0') {
                 if ($kind !== 'const') {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_ROW);
                 }
             } else {
                 // つなぐ列が上限を超える定義は、ばらす前に断る（同じ場所の !INVALID なので答えは変わらない。
                 // 100 万個を超える列を配列にすると PHP 7.4 の既定のメモリ 128MB を超えるため）
                 if (substr_count($src, '+') + 1 > Core::MAX_LEN) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_SOURCE);
                 }
                 $parts = explode('+', $src);
                 if (count($parts) > 1 && $kind !== 'concat') {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_ROW);
                 }
                 foreach ($parts as $p) {
                     if (!Core::isDig($p) || strlen($p) > 4 || $p[0] === '0' || (int) $p > Core::MAX_COLS) {
-                        throw Err::invalid($w);
+                        throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_SOURCE);
                     }
                     if ($ncols && (int) $p > $ncols) {
-                        throw Err::invalid($w);
+                        throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_SOURCE);
                     }
                     $srcs[] = (int) $p;
                 }
                 if (count($parts) > Core::MAX_LEN) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_SOURCE);
                 }
             }
             if ($kind === 'const' && $src !== '0' && count($srcs) !== 1) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_DEF_ROW);
             }
             try {
                 $params = self::normParams($kind, array_slice($r, 3));
             } catch (\Throwable $e) {
                 if (Core::isCatch($e)) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', $e->getErrorCode());
                 }
                 throw $e;
             }
@@ -439,7 +440,7 @@ final class Convert
     public static function checkDefs(array $defs, int $ncols): int
     {
         if ($ncols < 0) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_ARGUMENT);
         }
         return count(self::prepDefs($defs, $ncols));
     }
@@ -473,7 +474,7 @@ final class Convert
         Core::needCol($col);
         self::normParams($kind, $params);
         if (self::kinds_()[$kind][2] === null) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::CONCAT_NEEDS_TABLE);
         }
         Core::checkTable($table);
         $out = [];
@@ -576,7 +577,7 @@ final class Convert
     private static function prepLimits(array $limits): array
     {
         if (count($limits) > Core::MAX_COLS) {
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::TOO_MANY_RULES);
         }
         $out = [];
         $i = 0;
@@ -584,27 +585,27 @@ final class Convert
             $i++;
             $w = 'limits:' . $i;
             if (count($r) < 3 || !Core::isDig($r[0]) || strlen($r[0]) > 4 || $r[0][0] === '0' || (int) $r[0] > Core::MAX_COLS) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_LIMIT_ROW);
             }
             $k = $r[1];
             if (!array_key_exists($k, self::LIMIT_KINDS) || count($r) !== 2 + self::LIMIT_KINDS[$k]) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_LIMIT_ROW);
             }
             $a = [];
             for ($j = 2; $j < count($r); $j++) {
                 if (!Core::isDig($r[$j]) || strlen($r[$j]) > 9) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_LIMIT_ROW);
                 }
                 $a[] = (int) $r[$j];
             }
             if (($k === 'chars' || $k === 'cp932' || $k === 'utf8') && !($a[0] >= 1 && $a[0] <= Core::MAX_LEN)) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_LIMIT_ROW);
             }
             if ($k === 'decimal' && !($a[0] >= 1 && $a[0] <= 38 && $a[1] >= 0 && $a[1] <= $a[0])) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_LIMIT_ROW);
             }
             if ($k === 'int' && !(in_array($a[0], [8, 16, 32, 64], true) && ($a[1] === 0 || $a[1] === 1))) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', MigrateErrorCodes::BAD_LIMIT_ROW);
             }
             $out[] = [(int) $r[0], $k, $a];
         }

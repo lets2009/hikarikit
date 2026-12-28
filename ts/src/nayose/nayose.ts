@@ -7,6 +7,8 @@
  */
 import { HikariKitNayoseError } from './error.js';
 import * as T from './tables.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 英数字・記号は半角、カナは全角にそろえる */
 export const WIDTH = 1;
@@ -119,7 +121,7 @@ function str(cps: number[]): string {
 
 function checkFlags(flags: number): void {
   if (!Number.isInteger(flags) || flags < 0 || flags > 255) {
-    throw new HikariKitNayoseError('flags は 0〜255');
+    throw new HikariKitNayoseError('flags は 0〜255', ec.BAD_FLAGS);
   }
 }
 
@@ -378,7 +380,7 @@ export function companyParts(s: string): CompanyParts {
 export function normalizeCompany(s: string, flags: number, corpMode: number): string {
   checkFlags(flags);
   if (!Number.isInteger(corpMode) || corpMode < 0 || corpMode > 2) {
-    throw new HikariKitNayoseError('corp_mode は 0〜2');
+    throw new HikariKitNayoseError('corp_mode は 0〜2', com.BAD_ENUM);
   }
   if (corpMode === CORP_KEEP) {
     return normalizeText(s, flags);

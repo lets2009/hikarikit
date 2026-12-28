@@ -15,11 +15,16 @@
       *       税率ごとの合計が絶対値 1,000 兆円以上 / -2 内税フラグ・
       *       方法が不正。エラーのとき結果数は 0。
       *   規則は Java 版 Tax.invoice と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-COM-0001
+      *   rc -1 : HK-MONEY-0002 HK-MONEY-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFMNINV.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-TOTALS.
            05  WS-TOT          PIC S9(18) OCCURS 101 TIMES.
        01  WS-USEDS.
@@ -57,6 +62,7 @@
                GOBACK
            END-IF
            IF LK-INCL > 1 OR LK-MODE > 3
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
@@ -66,6 +72,7 @@
            END-PERFORM
            PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > LK-COUNT
                IF LK-RATE (WS-I) > 100
+                   MOVE "HK-MONEY-0002" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO LK-RC
                    GOBACK
                END-IF
@@ -78,6 +85,7 @@
                IF WS-USED (WS-X) = "Y"
                    IF WS-TOT (WS-X) <= (0 - WS-LIMIT)
                       OR WS-TOT (WS-X) >= WS-LIMIT
+                       MOVE "HK-MONEY-0001" TO UF-LAST-ERROR-CODE
                        MOVE -1 TO LK-RC
                        GOBACK
                    END-IF

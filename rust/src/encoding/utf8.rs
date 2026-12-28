@@ -1,6 +1,7 @@
 //! UTF-8（`encoding.utf8.*`）。
 
 use super::*;
+use crate::encoding::error_codes as ec;
 
 /// 厳密な UTF-8（最短形のみ・サロゲート・U+10FFFF 超は不可）。誤りは !INVALID@不正な並びの先頭のバイト位置
 fn utf8_decode(d: &[u8]) -> Res<String> {
@@ -22,17 +23,17 @@ fn utf8_decode(d: &[u8]) -> Res<String> {
             0xF0 => (3, 0x90, 0xBF),
             0xF1..=0xF3 => (3, 0x80, 0xBF),
             0xF4 => (3, 0x80, 0x8F),
-            _ => return Err(bad_at(i)),
+            _ => return Err(bad_at(ec::BAD_UTF8, i)),
         };
         if i + need >= n {
-            return Err(bad_at(i));
+            return Err(bad_at(ec::BAD_UTF8, i));
         }
         if !(lo <= d[i + 1] && d[i + 1] <= hi) {
-            return Err(bad_at(i));
+            return Err(bad_at(ec::BAD_UTF8, i));
         }
         for k in 2..=need {
             if !(0x80..=0xBF).contains(&d[i + k]) {
-                return Err(bad_at(i));
+                return Err(bad_at(ec::BAD_UTF8, i));
             }
         }
         let o = match need {

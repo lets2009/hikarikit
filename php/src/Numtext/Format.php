@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\Numtext\ErrorCodes as NumtextErrorCodes;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
 
 /** 固定小数・負の金額・万億の形・単位の書き出しと換算。 */
 final class Format
@@ -32,7 +34,7 @@ final class Format
     {
         Arith::checkLongArg($value);
         if ($scale < 0 || $scale > 18) {
-            throw Err::invalid(null, '小数点以下の桁数が 0〜18 の外です');
+            throw Err::invalid(null, '小数点以下の桁数が 0〜18 の外です', NumtextErrorCodes::SCALE_OUT_OF_RANGE);
         }
         $neg = $value < 0;
         $s = str_pad(self::absStr($value), $scale + 1, '0', STR_PAD_LEFT);
@@ -68,7 +70,7 @@ final class Format
         Arith::checkLongArg($amount);
         $a = $amount < 0 ? -$amount : $amount;
         if ($a >= 10000000000000000) {
-            throw Err::range('範囲の外です');
+            throw Err::range('範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         $parts = [[intdiv($a, 1000000000000), '兆'], [intdiv($a, 100000000) % 10000, '億'],
             [intdiv($a, 10000) % 10000, '万'], [$a % 10000, '']];
@@ -97,14 +99,14 @@ final class Format
         Util::checkMode($rounding);
         Arith::checkLongArg($amount);
         if ($scale < 0 || $scale > 9) {
-            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です');
+            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes::BAD_DIGITS);
         }
         if (N::cmp(N::abs($amount), Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('金額が範囲の外です');
+            throw Err::range('金額が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         $v = N::roundDiv(N::mul($amount, N::pow10($scale)), self::UNIT_FACTOR[$unit], $rounding);
         if (N::cmp(N::abs($v), Util::FIXED_LIMIT) >= 0) {
-            throw Err::range('結果が範囲の外です');
+            throw Err::range('結果が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         return (int) $v;
     }
@@ -116,14 +118,14 @@ final class Format
         Util::checkMode($rounding);
         Arith::checkLongArg($value);
         if ($scale < 0 || $scale > 9) {
-            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です');
+            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes::BAD_DIGITS);
         }
         if (N::cmp(N::abs($value), Util::FIXED_LIMIT) >= 0) {
-            throw Err::range('値が範囲の外です');
+            throw Err::range('値が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         $v = N::roundDiv(N::mul($value, self::UNIT_FACTOR[$unit]), N::pow10($scale), $rounding);
         if (N::cmp(N::abs($v), Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('結果が範囲の外です');
+            throw Err::range('結果が範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         return (int) $v;
     }

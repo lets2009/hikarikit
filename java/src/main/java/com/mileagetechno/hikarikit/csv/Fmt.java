@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.csv;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +27,7 @@ final class Fmt {
             case 3:
                 return '|';
             default:
-                throw HikariKitError.invalidMsg("区切りの番号が不正です");
+                throw HikariKitError.invalidMsg("区切りの番号が不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 
@@ -57,7 +58,7 @@ final class Fmt {
 
     static String quote(String s, char d, int mode) {
         if (mode < 0 || mode > 2) {
-            throw HikariKitError.invalidMsg("引用の番号が不正です");
+            throw HikariKitError.invalidMsg("引用の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         boolean need = s.indexOf(d) >= 0 || s.indexOf('"') >= 0 || s.indexOf('\r') >= 0 || s.indexOf('\n') >= 0;
         if (mode == 1) {
@@ -81,7 +82,7 @@ final class Fmt {
                     StringBuilder buf = new StringBuilder();
                     while (true) {
                         if (i >= n) {
-                            throw HikariKitError.parse("引用符が閉じていません");
+                            throw HikariKitError.parse("引用符が閉じていません", null, CsvErrorCodes.UNCLOSED_QUOTE);
                         }
                         char c = text.charAt(i);
                         if (c == '"') {
@@ -98,7 +99,7 @@ final class Fmt {
                     }
                     row.add(buf.toString());
                     if (i < n && text.charAt(i) != d && text.charAt(i) != '\r' && text.charAt(i) != '\n') {
-                        throw HikariKitError.parse("閉じ引用符のあとに余計な文字があります");
+                        throw HikariKitError.parse("閉じ引用符のあとに余計な文字があります", null, CsvErrorCodes.TEXT_AFTER_QUOTE);
                     }
                 } else {
                     int j = i;
@@ -120,7 +121,7 @@ final class Fmt {
             }
             recs.add(row);
             if (recs.size() > MAX_RECORDS) {
-                throw HikariKitError.range("行が多すぎます");
+                throw HikariKitError.range("行が多すぎます", CsvErrorCodes.TOO_MANY_RECORDS);
             }
             if (i < n) {
                 if (text.charAt(i) == '\r') {

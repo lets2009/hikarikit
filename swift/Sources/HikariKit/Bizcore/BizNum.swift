@@ -28,21 +28,21 @@ public enum Bz {
 
     /// x が ±(2^63−1) に入れば Int にして返す。入らなければ !RANGE
     public static func checkBig(_ x: Big) throws -> Int {
-        guard let v = x.asInt, v != Int.min else { throw BizError.range("64 ビットの整数に入りません") }
+        guard let v = x.asInt, v != Int.min else { throw BizError.range("64 ビットの整数に入りません", errorCode: BizcoreErrorCodes.int64Overflow) }
         return v
     }
 
     /// long の引数の −2^63 はどの関数でも受けない（!INVALID。docs/boundary-rules.md §3.1）
     @discardableResult
     public static func checkLongArg(_ x: Int) throws -> Int {
-        if x == Int.min { throw BizError.invalid("64 ビットの最小値は受けません") }
+        if x == Int.min { throw BizError.invalid("64 ビットの最小値は受けません", errorCode: ComErrorCodes.int64Min) }
         return x
     }
 
     /// 端数処理の番号が 0〜3（allowHalfDown なら 0〜4）でなければ !INVALID
     @discardableResult
     public static func checkRoundMode(_ mode: Int, allowHalfDown: Bool = false) throws -> Int {
-        if mode < 0 || mode > (allowHalfDown ? 4 : 3) { throw BizError.invalid("端数処理の番号が不正です") }
+        if mode < 0 || mode > (allowHalfDown ? 4 : 3) { throw BizError.invalid("端数処理の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         return mode
     }
 
@@ -59,15 +59,15 @@ public enum Bz {
         return false
     }
 
-    private static func signed(_ v: UInt64, _ neg: Bool) throws -> Int {
-        if v > UInt64(Int.max) { throw BizError.range("答えが範囲に入りません") }
+    private static func signed(_ v: UInt64, _ neg: Bool, rangeCode: String = BizcoreErrorCodes.answerOutOfRange) throws -> Int {
+        if v > UInt64(Int.max) { throw BizError.range("答えが範囲に入りません", errorCode: rangeCode) }
         return neg ? -Int(v) : Int(v)
     }
 
     /// n ÷ d（d > 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す（0 を中心に対称）。入らなければ !RANGE
     public static func roundDiv(_ n: Int, _ d: Int, _ mode: Int) throws -> Int {
-        if d <= 0 { throw BizError.invalid("割る数が 0 以下です") }
-        if !validMode(mode) { throw BizError.invalid("端数処理の番号が不正です") }
+        if d <= 0 { throw BizError.invalid("割る数が 0 以下です", errorCode: BizcoreErrorCodes.badDivisor) }
+        if !validMode(mode) { throw BizError.invalid("端数処理の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let a = UInt64(n.magnitude)
         let dd = UInt64(d)
         var q = a / dd
@@ -82,27 +82,27 @@ public enum Bz {
     }
 
     /// muldiv で、答えの絶対値が limit を超えたら !RANGE
-    public static func muldiv(_ a: Int, _ b: Int, _ c: Int, _ mode: Int, limit: Int) throws -> Int {
-        if c <= 0 { throw BizError.invalid("割る数が 0 以下です") }
-        if !validMode(mode) { throw BizError.invalid("端数処理の番号が不正です") }
+    public static func muldiv(_ a: Int, _ b: Int, _ c: Int, _ mode: Int, limit: Int, rangeCode: String = BizcoreErrorCodes.answerOutOfRange) throws -> Int {
+        if c <= 0 { throw BizError.invalid("割る数が 0 以下です", errorCode: BizcoreErrorCodes.badDivisor) }
+        if !validMode(mode) { throw BizError.invalid("端数処理の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let (hi, lo) = UInt64(a.magnitude).multipliedFullWidth(by: UInt64(b.magnitude))
         let cc = UInt64(c)
-        if hi >= cc { throw BizError.range("答えが範囲に入りません") }
+        if hi >= cc { throw BizError.range("答えが範囲に入りません", errorCode: rangeCode) }
         var (q, r) = cc.dividingFullWidth((hi, lo))
         if r != 0 && rounds(q, r, cc, mode) {
             let (q2, ov) = q.addingReportingOverflow(1)
-            if ov { throw BizError.range("答えが範囲に入りません") }
+            if ov { throw BizError.range("答えが範囲に入りません", errorCode: rangeCode) }
             q = q2
         }
-        let v = try signed(q, (a < 0) != (b < 0))
-        if v > limit || v < -limit { throw BizError.range("答えが範囲に入りません") }
+        let v = try signed(q, (a < 0) != (b < 0), rangeCode: rangeCode)
+        if v > limit || v < -limit { throw BizError.range("答えが範囲に入りません", errorCode: rangeCode) }
         return v
     }
 
     /// n ÷ d（d > 0）を端数処理した整数（多倍長）。負の n は 0 を中心に対称
     public static func bigRoundDiv(_ n: Big, _ d: Big, _ mode: Int) throws -> Big {
-        if d.sign <= 0 { throw BizError.invalid("割る数が 0 以下です") }
-        if !validMode(mode) { throw BizError.invalid("端数処理の番号が不正です") }
+        if d.sign <= 0 { throw BizError.invalid("割る数が 0 以下です", errorCode: BizcoreErrorCodes.badDivisor) }
+        if !validMode(mode) { throw BizError.invalid("端数処理の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         var (q, r) = n.abs.quoRem(d)
         if !r.isZero {
             var up = false
@@ -127,7 +127,7 @@ public enum Bz {
 
     /// n（0 以上）の平方根の整数部（浮動小数点を使わない）
     public static func isqrt(_ n: Big) throws -> Big {
-        guard let r = n.isqrt() else { throw BizError.invalid("負の数の平方根です") }
+        guard let r = n.isqrt() else { throw BizError.invalid("負の数の平方根です", errorCode: BizcoreErrorCodes.negativeSqrt) }
         return r
     }
 
@@ -161,14 +161,14 @@ public enum Bz {
             negative = true
             body.removeFirst()
         }
-        if !isAsciiDigits(body) || body.count > 18 { throw BizError.invalid(at: location, "整数ではありません") }
+        if !isAsciiDigits(body) || body.count > 18 { throw BizError.invalid(at: location, "整数ではありません", errorCode: BizcoreErrorCodes.notInteger) }
         var v = 0
         for c in body { v = v * 10 + Int(c - 0x30) }
         if negative { v = -v }
-        if let l = lo, v < l { throw BizError.invalid(at: location, "範囲の外です") }
+        if let l = lo, v < l { throw BizError.invalid(at: location, "範囲の外です", errorCode: BizcoreErrorCodes.integerNotAllowed) }
         if let h = hi, v > h {
-            if rangeIsError { throw BizError.range("範囲の外です") }
-            throw BizError.invalid(at: location, "範囲の外です")
+            if rangeIsError { throw BizError.range("範囲の外です", errorCode: BizcoreErrorCodes.integerTooLarge) }
+            throw BizError.invalid(at: location, "範囲の外です", errorCode: BizcoreErrorCodes.integerNotAllowed)
         }
         return v
     }

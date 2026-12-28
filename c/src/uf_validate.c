@@ -9,6 +9,8 @@
 
 #include "uf_dates_calc.h"
 #include "uf_dates_text.h"
+#include "uf_com_errors.h"
+#include "uf_validate_errors.h"
 
 static int isdig(const char *p, size_t n)
 {
@@ -207,7 +209,7 @@ uf_vd_mask *uf_vd_mask_parse(uf_ctx *c, const char *mask)
     m->ch = (unsigned *)uf_alloc(c, (n + 1) * sizeof(unsigned));
     while (i < n) {
         if (cps[i] == '\\') {
-            if (i + 1 >= n) uf_invalid(c, NULL);
+            if (i + 1 >= n) uf_invalid_code(c, UF_VALIDATE_E_BAD_MASK, NULL);
             m->cls[m->n] = 0;
             m->ch[m->n] = cps[i + 1];
             m->n++;
@@ -259,7 +261,7 @@ int uf_validate_value_is_decimal(uf_err *err, const char *t, int prec, int scale
 {
     UF_BEGIN(c, err);
     *out = 0;
-    if (prec < 1 || prec > 38 || scale < 0 || scale > prec) uf_invalid(&c, NULL);
+    if (prec < 1 || prec > 38 || scale < 0 || scale > prec) uf_invalid_code(&c, UF_VALIDATE_E_BAD_DECIMAL_SPEC, NULL);
     *out = uf_vd_is_decimal(t, prec, scale);
     return UF_END(c, err);
 }
@@ -268,7 +270,7 @@ int uf_validate_value_is_date(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
-    if (mode < 0 || mode > 2) uf_invalid(&c, NULL);
+    if (mode < 0 || mode > 2) uf_invalid_code(&c, UF_COM_E_BAD_ENUM, NULL);
     *out = uf_vd_is_date(&c, t, mode);
     return UF_END(c, err);
 }
@@ -277,7 +279,7 @@ int uf_validate_value_is_time(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
-    if (mode < 0 || mode > 2) uf_invalid(&c, NULL);
+    if (mode < 0 || mode > 2) uf_invalid_code(&c, UF_COM_E_BAD_ENUM, NULL);
     *out = uf_vd_is_time(t, mode);
     return UF_END(c, err);
 }
@@ -293,7 +295,7 @@ int uf_validate_value_is_postal(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
-    if (mode < 0 || mode > 1) uf_invalid(&c, NULL);
+    if (mode < 0 || mode > 1) uf_invalid_code(&c, UF_COM_E_BAD_ENUM, NULL);
     *out = uf_vd_is_postal(t, mode);
     return UF_END(c, err);
 }
@@ -302,7 +304,7 @@ int uf_validate_value_is_email(uf_err *err, const char *t, int mode, int *out)
 {
     UF_BEGIN(c, err);
     *out = 0;
-    if (mode < 0 || mode > 1) uf_invalid(&c, NULL);
+    if (mode < 0 || mode > 1) uf_invalid_code(&c, UF_COM_E_BAD_ENUM, NULL);
     *out = uf_vd_is_email(t, mode);
     return UF_END(c, err);
 }
@@ -311,7 +313,7 @@ int uf_validate_value_is_charset(uf_err *err, const char *t, int classes, int *o
 {
     UF_BEGIN(c, err);
     *out = 0;
-    if (classes < 1 || classes > 2047) uf_invalid(&c, NULL);
+    if (classes < 1 || classes > 2047) uf_invalid_code(&c, UF_VALIDATE_E_BAD_CHARSET_CLASSES, NULL);
     *out = uf_vd_is_charset(t, classes);
     return UF_END(c, err);
 }
@@ -322,7 +324,7 @@ int uf_validate_value_matches_mask(uf_err *err, const char *t, const char *mask,
     uf_vd_mask *m;
     *out = 0;
     m = uf_vd_mask_parse(&c, mask);
-    if (m->n == 0) uf_invalid(&c, NULL);
+    if (m->n == 0) uf_invalid_code(&c, UF_VALIDATE_E_BAD_MASK, NULL);
     *out = uf_vd_mask_match(&c, m, t);
     return UF_END(c, err);
 }

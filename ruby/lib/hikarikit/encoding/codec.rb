@@ -70,7 +70,7 @@ module HikariKit
         while i < cps.length
           r = find(cps, i)
           if r.nil?
-            raise B.invalid(i.to_s) if on_error.zero?
+            raise B.invalid(i.to_s, error_code: ErrorCodes::CHAR_NOT_CONVERTIBLE) if on_error.zero?
 
             if on_error == 1
               if shifted
@@ -109,7 +109,7 @@ module HikariKit
         i = 0
         n = d.length
         bad = lambda do |pos, length|
-          raise B.invalid(pos.to_s) if on_error.zero?
+          raise B.invalid(pos.to_s, error_code: ErrorCodes::BAD_BYTES) if on_error.zero?
 
           out << FFFD if on_error == 1
           length
@@ -150,7 +150,7 @@ module HikariKit
             i += 1
           end
         end
-        raise B.invalid(n.to_s) if shifted && on_error.zero?
+        raise B.invalid(n.to_s, error_code: ErrorCodes::BAD_BYTES) if shifted && on_error.zero?
 
         out.pack('U*')
       end
@@ -230,7 +230,7 @@ module HikariKit
 
       # CCSID の表（37・290・930・939・1390・1399 以外は !INVALID）。最初に使うときに表を読む
       def ebcdic_codec(ccsid)
-        raise B.invalid(nil, 'CCSID が不正です') unless CCSIDS.include?(ccsid)
+        raise B.invalid(nil, 'CCSID が不正です', error_code: ComErrorCodes::BAD_ENUM) unless CCSIDS.include?(ccsid)
 
         c = CODECS[ccsid]
         if c.nil?
@@ -270,7 +270,7 @@ module HikariKit
       # 書き方: so=0E;si=0F;s:41=U+0041;d:4040=U+3000;d:4141=U+304B+309A|1。誤りは !INVALID@table:何番目（1 始まり）
       def parse_custom_uncached(table)
         items = table.empty? ? [] : table.split(';', -1)
-        raise B.range_error('変換表の項目が多すぎます') if items.length > MAX_TABLE
+        raise B.range_error('変換表の項目が多すぎます', error_code: ErrorCodes::TABLE_TOO_LARGE) if items.length > MAX_TABLE
 
         so = nil
         si = nil
@@ -282,20 +282,20 @@ module HikariKit
           where = "table:#{idx + 1}"
           if item.start_with?('so=') || item.start_with?('si=')
             v = hex(item[3..], 2)
-            raise B.invalid(where) if v.nil?
+            raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) if v.nil?
 
             if item[0, 2] == 'so'
-              raise B.invalid(where) unless so.nil?
+              raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) unless so.nil?
 
               so = v
             else
-              raise B.invalid(where) unless si.nil?
+              raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) unless si.nil?
 
               si = v
             end
             next
           end
-          raise B.invalid(where) if item.length < 3 || item[1] != ':' || !%w[s d].include?(item[0]) || !item.include?('=')
+          raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) if item.length < 3 || item[1] != ':' || !%w[s d].include?(item[0]) || !item.include?('=')
 
           kind = item[0]
           left, right = item[2..].split('=', 2)
@@ -305,38 +305,38 @@ module HikariKit
           if right.include?('|')
             right, fl = right.split('|', 2)
             right ||= ''
-            raise B.invalid(where) unless %w[0 1 3].include?(fl)
+            raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) unless %w[0 1 3].include?(fl)
 
             flag = fl.to_i
           end
           code = hex(left, kind == 's' ? 2 : 4)
-          raise B.invalid(where) if code.nil? || !right.start_with?('U+')
+          raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) if code.nil? || !right.start_with?('U+')
 
           cps = []
           B.split_all(right[2..], '+').each do |h|
             v = h.length >= 4 && h.length <= 6 ? hex(h, h.length) : nil
-            raise B.invalid(where) if v.nil? || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)
+            raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) if v.nil? || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)
 
             cps << v
           end
-          raise B.invalid(where) if cps.length > 2
+          raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) if cps.length > 2
 
           seen = kind == 's' ? seen_s : seen_d
           if [0, 3].include?(flag)
-            raise B.invalid(where) if seen.key?(code)
+            raise B.invalid(where, error_code: ErrorCodes::BAD_CONVERSION_TABLE) if seen.key?(code)
 
             seen[code] = true
           end
           (kind == 's' ? sent : dent) << [code, cps, flag]
         end
-        raise B.invalid('table:so') if so.nil? != si.nil? || (!so.nil? && so == si)
+        raise B.invalid('table:so', error_code: ErrorCodes::BAD_CONVERSION_TABLE) if so.nil? != si.nil? || (!so.nil? && so == si)
 
         sbytes = sent.to_h { |b, _, _| [b, true] }
-        raise B.invalid('table:so') if !so.nil? && (sbytes.key?(so) || sbytes.key?(si))
+        raise B.invalid('table:so', error_code: ErrorCodes::BAD_CONVERSION_TABLE) if !so.nil? && (sbytes.key?(so) || sbytes.key?(si))
 
         if so.nil?
           leads = dent.map { |c, _, _| c >> 8 }
-          raise B.invalid('table:lead') if leads.any? { |l| sbytes.key?(l) }
+          raise B.invalid('table:lead', error_code: ErrorCodes::BAD_CONVERSION_TABLE) if leads.any? { |l| sbytes.key?(l) }
         end
         Codec.new(sent, dent, so, si)
       end

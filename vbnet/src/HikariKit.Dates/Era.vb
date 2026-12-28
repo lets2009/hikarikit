@@ -38,7 +38,7 @@ Namespace MileageTechno.HikariKit.Dates
         Private Function Index(era As Era) As Integer
             Dim i As Integer = CInt(era)
             If i < 1 OrElse i > 5 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "元号が不正です: " & i)
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "元号が不正です: " & i, ComErrorCodes.BadEnum)
             End If
             Return i
         End Function

@@ -122,6 +122,7 @@
            IF RN-RES = 0 AND (WS-V < 0 OR WS-V > 3)
                MOVE "I" TO WS-K
                CALL 'RNFAIL' USING RN-CTX WS-K
+               CALL 'RNWHY' USING RN-CTX "HK-COM-0001     "
            END-IF
            IF RN-RES = 0
                MOVE WS-V TO WS-STYLE
@@ -216,6 +217,7 @@
            IF RN-RES = 0 AND (WS-V < 0 OR WS-V > 4)
                MOVE "I" TO WS-K
                CALL 'RNFAIL' USING RN-CTX WS-K
+               CALL 'RNWHY' USING RN-CTX "HK-COM-0001     "
            END-IF
            IF RN-RES = 0
                MOVE WS-V TO WS-MODE
@@ -258,6 +260,7 @@
            IF RN-RES = 0 AND (WS-V5 < 0 OR WS-V5 > 4)
                MOVE "I" TO WS-K
                CALL 'RNFAIL' USING RN-CTX WS-K
+               CALL 'RNWHY' USING RN-CTX "HK-COM-0001     "
            END-IF
       *    4 桁に入らない締め日・月数・支払日は、結果が同じ（9999 以上は
       *    月末・120 超は !INVALID・負は !INVALID）になる値に丸める
@@ -303,10 +306,12 @@
                IF WS-V4 = 0 OR WS-V3 < 1 OR WS-V3 > 12
                    MOVE "I" TO WS-K
                    CALL 'RNFAIL' USING RN-CTX WS-K
+                   CALL 'RNWHY' USING RN-CTX "HK-DATE-0010    "
                ELSE
                    IF WS-V2 < 1 OR WS-V2 > 9999
                        MOVE "R" TO WS-K
                        CALL 'RNFAIL' USING RN-CTX WS-K
+                       CALL 'RNWHY' USING RN-CTX "HK-DATE-0011    "
                    END-IF
                END-IF
            END-IF

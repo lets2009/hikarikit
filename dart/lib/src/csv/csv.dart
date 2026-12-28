@@ -3,6 +3,8 @@
 // エラーは bizcore の [HikariKitError]。
 import '../bizcore/errors.dart';
 import '../bizcore/table.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 const Map<int, String> _delims = {0: ',', 1: '\t', 2: ';', 3: '|'};
 
@@ -17,7 +19,7 @@ const String _bom = '﻿';
 
 String _delim(int d) {
   final v = _delims[d];
-  if (v == null) throw invalid(null, '区切りの番号が不正です');
+  if (v == null) throw invalid(null, '区切りの番号が不正です', ComErrorCodes.badEnum);
   return v;
 }
 
@@ -32,7 +34,7 @@ bool _isPlainNumber(String s) {
 }
 
 String _quote(String s, String d, int mode) {
-  if (mode < 0 || mode > 2) throw invalid(null, '引用の番号が不正です');
+  if (mode < 0 || mode > 2) throw invalid(null, '引用の番号が不正です', ComErrorCodes.badEnum);
   var need = s.contains(d) || s.contains('"') || s.contains('\r') || s.contains('\n');
   if (mode == 1) {
     need = true;
@@ -56,7 +58,7 @@ List<List<String>> _parseRecords(String textStr, String dStr) {
         i += 1;
         final buf = <int>[];
         while (true) {
-          if (i >= n) throw parseError('引用符が閉じていません');
+          if (i >= n) throw parseError('引用符が閉じていません', null, CsvErrorCodes.unclosedQuote);
           final c = text[i];
           if (c == 0x22) {
             if (i + 1 < n && text[i + 1] == 0x22) {
@@ -72,7 +74,7 @@ List<List<String>> _parseRecords(String textStr, String dStr) {
         }
         row.add(fromCps(buf));
         if (i < n && text[i] != d && text[i] != 0x0D && text[i] != 0x0A) {
-          throw parseError('閉じ引用符のあとに余計な文字があります');
+          throw parseError('閉じ引用符のあとに余計な文字があります', null, CsvErrorCodes.textAfterQuote);
         }
       } else {
         var j = i;
@@ -93,7 +95,7 @@ List<List<String>> _parseRecords(String textStr, String dStr) {
       break;
     }
     recs.add(row);
-    if (recs.length > maxRecords) throw rangeError('行が多すぎます');
+    if (recs.length > maxRecords) throw rangeError('行が多すぎます', CsvErrorCodes.tooManyRecords);
     if (i < n) {
       if (text[i] == 0x0D) {
         i += (i + 1 < n && text[i + 1] == 0x0A) ? 2 : 1;
@@ -130,14 +132,14 @@ abstract final class CsvLine {
   static List<List<String>> parseRecord(String text, int delim) {
     final d = _delim(delim);
     final recs = _parseRecords(text, d);
-    if (recs.length != 1) throw parseError('1 件ではありません');
+    if (recs.length != 1) throw parseError('1 件ではありません', null, CsvErrorCodes.notOneRecord);
     return recs;
   }
 
   /// 1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID）。
   static String formatRecord(List<List<String>> table, int delim, int mode) {
     final d = _delim(delim);
-    if (table.length != 1) throw invalid(null, '1 行ではありません');
+    if (table.length != 1) throw invalid(null, '1 行ではありません', CsvErrorCodes.notOneRow);
     return table[0].map((c) => _quote(c, d, mode)).join(d);
   }
 }
@@ -151,8 +153,8 @@ abstract final class CsvSheet {
   static String format(List<List<String>> table, int delim, int newline, int mode, int flags) {
     final d = _delim(delim);
     final nl = _newlines[newline];
-    if (nl == null) throw invalid(null, '改行の番号が不正です');
-    if (flags < 0 || flags > 3) throw invalid(null, 'flags が不正です');
+    if (nl == null) throw invalid(null, '改行の番号が不正です', ComErrorCodes.badEnum);
+    if (flags < 0 || flags > 3) throw invalid(null, 'flags が不正です', CsvErrorCodes.badFlags);
     var body = table.map((row) => row.map((c) => _quote(c, d, mode)).join(d)).join(nl);
     if (flags & 2 != 0 && table.isNotEmpty) body += nl;
     return (flags & 1 != 0 ? _bom : '') + body;
@@ -203,7 +205,7 @@ abstract final class CsvSheet {
 
   /// 項目の数が違う最初の行（1 始まり）。全部同じなら 0。[expected] 0 は 1 行目に合わせる。負は !INVALID。
   static int checkColumns(String text, int delim, int expected) {
-    if (expected < 0) throw invalid(null, '項目の数が負です');
+    if (expected < 0) throw invalid(null, '項目の数が負です', CsvErrorCodes.negativeColumnCount);
     final counts = columnCounts(text, delim);
     if (counts.isEmpty) return 0;
     final want = expected == 0 ? counts[0] : expected;
@@ -215,7 +217,7 @@ abstract final class CsvSheet {
 
   /// [row] 行目（1 始まり）・[col] 列目の項目。範囲の外は null。row・col が 1 未満は !INVALID。
   static String? getCell(String text, int delim, int row, int col) {
-    if (row < 1 || col < 1) throw invalid(null, '行・列は 1 以上です');
+    if (row < 1 || col < 1) throw invalid(null, '行・列は 1 以上です', CsvErrorCodes.rowColTooSmall);
     final recs = _sheetParse(text, delim, true);
     if (row > recs.length || col > recs[row - 1].length) return null;
     return recs[row - 1][col - 1];
@@ -228,7 +230,7 @@ int _colNum(List<int> letters) {
   for (final c in letters) {
     final u = (c >= 0x61 && c <= 0x7A) ? c - 0x20 : c;
     v = v * 26 + (u - 64);
-    if (v > maxCol) throw rangeError('列が XFD を超えています');
+    if (v > maxCol) throw rangeError('列が XFD を超えています', CsvErrorCodes.columnBeyondXfd);
   }
   return v;
 }
@@ -239,8 +241,8 @@ bool _isLetters(List<int> s) => s.isNotEmpty && s.every(_isAlpha);
 
 String _colName(int n0) {
   var n = n0;
-  if (n < 1) throw invalid(null, '列番号は 1 以上です');
-  if (n > maxCol) throw rangeError('列番号が 16384 を超えています');
+  if (n < 1) throw invalid(null, '列番号は 1 以上です', CsvErrorCodes.columnNumberTooSmall);
+  if (n > maxCol) throw rangeError('列番号が 16384 を超えています', CsvErrorCodes.columnBeyondXfd);
   final out = <int>[];
   while (n > 0) {
     final r = (n - 1) % 26;
@@ -259,14 +261,14 @@ String _colName(int n0) {
     j++;
   }
   final letters = s.sublist(i, j);
-  if (letters.isEmpty) throw invalid(null, '列の英字がありません');
+  if (letters.isEmpty) throw invalid(null, '列の英字がありません', CsvErrorCodes.badColumnName);
   if (j < s.length && s[j] == 0x24) j += 1;
   final digits = s.sublist(j);
   if (digits.isEmpty || !digits.every((c) => c >= 0x30 && c <= 0x39) || digits[0] == 0x30) {
-    throw invalid(null, '行番号が不正です');
+    throw invalid(null, '行番号が不正です', CsvErrorCodes.badRowNumber);
   }
   final col = _colNum(letters);
-  if (digits.length > 7 || int.parse(fromCps(digits)) > maxRow) throw rangeError('行が 1048576 を超えています');
+  if (digits.length > 7 || int.parse(fromCps(digits)) > maxRow) throw rangeError('行が 1048576 を超えています', CsvErrorCodes.rowBeyondLimit);
   return (col, int.parse(fromCps(digits)));
 }
 
@@ -275,7 +277,7 @@ abstract final class CsvCell {
   /// 列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外は !INVALID・XFD を超えると !RANGE。
   static int columnToNumber(String letters) {
     final r = letters.runes.toList();
-    if (!_isLetters(r)) throw invalid(null, '列名ではありません');
+    if (!_isLetters(r)) throw invalid(null, '列名ではありません', CsvErrorCodes.badColumnName);
     return _colNum(r);
   }
 
@@ -290,10 +292,10 @@ abstract final class CsvCell {
 
   /// 列番号・行番号 → セル番地。absolute 0 `B2`・1 `$B$2`・2 `$B2`・3 `B$2`。
   static String formatRef(int col, int row, int absolute) {
-    if (absolute < 0 || absolute > 3) throw invalid(null, '絶対参照の番号が不正です');
+    if (absolute < 0 || absolute > 3) throw invalid(null, '絶対参照の番号が不正です', ComErrorCodes.badEnum);
     final name = _colName(col);
-    if (row < 1) throw invalid(null, '行番号は 1 以上です');
-    if (row > maxRow) throw rangeError('行が 1048576 を超えています');
+    if (row < 1) throw invalid(null, '行番号は 1 以上です', CsvErrorCodes.badRowNumber);
+    if (row > maxRow) throw rangeError('行が 1048576 を超えています', CsvErrorCodes.rowBeyondLimit);
     final ca = (absolute == 1 || absolute == 2) ? r'$' : '';
     final ra = (absolute == 1 || absolute == 3) ? r'$' : '';
     return '$ca$name$ra$row';
@@ -301,7 +303,7 @@ abstract final class CsvCell {
 
   /// 範囲（`A1:C3`・1 つのセルも可）→ [左の列, 上の行, 右の列, 下の行]。
   static List<int> parseRange(String ref) {
-    if (':'.allMatches(ref).length > 1 || ref.split(':').length > 2) throw invalid(null, '範囲の書き方が不正です');
+    if (':'.allMatches(ref).length > 1 || ref.split(':').length > 2) throw invalid(null, '範囲の書き方が不正です', CsvErrorCodes.badRange);
     String a, b;
     if (ref.contains(':')) {
       final p = ref.split(':');

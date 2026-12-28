@@ -19,10 +19,10 @@ fn mode(v: &Val) -> Result<Rounding, E> {
 fn cell(s: &str) -> Result<i64, E> {
     let digits = s.strip_prefix('-').unwrap_or(s);
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(E::invalid(format!("税率・金額が整数ではありません: {}", s)));
+        return Err(E::invalid_code(hikarikit::money::error_codes::CELL_NOT_INTEGER, format!("税率・金額が整数ではありません: {}", s)));
     }
     s.parse::<i64>()
-        .map_err(|_| E::invalid(format!("税率・金額が整数ではありません: {}", s)))
+        .map_err(|_| E::invalid_code(hikarikit::money::error_codes::CELL_NOT_INTEGER, format!("税率・金額が整数ではありません: {}", s)))
 }
 
 fn invoice(a: &[Val]) -> Result<String, E> {

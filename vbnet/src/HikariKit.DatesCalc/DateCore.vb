@@ -120,18 +120,18 @@ Namespace MileageTechno.HikariKit.DatesCalc
         ' ---------------------------------------------------------------- エラー
 
         ''' <summary>範囲外のエラー</summary>
-        Public Shared Function RangeError(Optional message As String = "日付が範囲外です") As HikariKitDateException
-            Return New HikariKitDateException(HikariKitDateErrorKind.Range, message)
+        Public Shared Function RangeError(Optional message As String = "日付が範囲外です", Optional errorCode As String = DatesErrorCodes.DateOutOfRange) As HikariKitDateException
+            Return New HikariKitDateException(HikariKitDateErrorKind.Range, message, errorCode)
         End Function
 
         ''' <summary>不正な値のエラー</summary>
-        Public Shared Function InvalidError(Optional message As String = "不正な値です") As HikariKitDateException
-            Return New HikariKitDateException(HikariKitDateErrorKind.Invalid, message)
+        Public Shared Function InvalidError(Optional message As String = "不正な値です", Optional errorCode As String = Nothing) As HikariKitDateException
+            Return New HikariKitDateException(HikariKitDateErrorKind.Invalid, message, errorCode)
         End Function
 
         ''' <summary>読み取れないエラー</summary>
-        Public Shared Function ParseError(Optional message As String = "読み取れません") As HikariKitDateException
-            Return New HikariKitDateException(HikariKitDateErrorKind.Parse, message)
+        Public Shared Function ParseError(Optional message As String = "読み取れません", Optional errorCode As String = Nothing) As HikariKitDateException
+            Return New HikariKitDateException(HikariKitDateErrorKind.Parse, message, errorCode)
         End Function
 
         ' ---------------------------------------------------------------- 暦の計算
@@ -251,21 +251,21 @@ Namespace MileageTechno.HikariKit.DatesCalc
         Public Shared Function ParseIso(s As String) As Integer
             If s.Length <> 10 OrElse s(4) <> "-"c OrElse s(7) <> "-"c OrElse Not IsDig(s.Substring(0, 4)) _
                 OrElse Not IsDig(s.Substring(5, 2)) OrElse Not IsDig(s.Substring(8, 2)) Then
-                Throw InvalidError("YYYY-MM-DD の形ではありません")
+                Throw InvalidError("YYYY-MM-DD の形ではありません", DatesCalcErrorCodes.DateFormat)
             End If
             Dim ord As Integer
-            If Not TryParseIso(s, ord) Then Throw InvalidError("存在しない日付です")
+            If Not TryParseIso(s, ord) Then Throw InvalidError("存在しない日付です", ComErrorCodes.NoSuchDate)
             Return ord
         End Function
 
         ''' <summary><c>YYYY-MM</c> → 年と月（Day は 1）。形の誤り・月が 1〜12 以外は Invalid、0000 年は Range</summary>
         Public Shared Function ParseYm(s As String) As Ymd
             If s.Length <> 7 OrElse s(4) <> "-"c OrElse Not IsDig(s.Substring(0, 4)) OrElse Not IsDig(s.Substring(5)) Then
-                Throw InvalidError("YYYY-MM の形ではありません")
+                Throw InvalidError("YYYY-MM の形ではありません", DatesCalcErrorCodes.YearMonthFormat)
             End If
             Dim y As Integer = CInt(DigVal(s.Substring(0, 4)))
             Dim m As Integer = CInt(DigVal(s.Substring(5)))
-            If m < 1 OrElse m > 12 Then Throw InvalidError("月は 1〜12 です")
+            If m < 1 OrElse m > 12 Then Throw InvalidError("月は 1〜12 です", DatesCalcErrorCodes.BadMonth)
             If y < 1 Then Throw RangeError()
             Return New Ymd(y, m, 1)
         End Function
@@ -286,19 +286,19 @@ Namespace MileageTechno.HikariKit.DatesCalc
 
         ''' <summary>年が 1〜9999 か確かめる（外なら Range）</summary>
         Public Shared Sub NeedYear(y As Long)
-            If y < 1 OrElse y > 9999 Then Throw RangeError("年は 1〜9999 です")
+            If y < 1 OrElse y > 9999 Then Throw RangeError("年は 1〜9999 です", DatesErrorCodes.YearOutOfRange)
         End Sub
 
         ''' <summary>月が 1〜12 か確かめる（外なら Invalid）</summary>
         Public Shared Sub NeedMonth(m As Integer)
-            If m < 1 OrElse m > 12 Then Throw InvalidError("月は 1〜12 です")
+            If m < 1 OrElse m > 12 Then Throw InvalidError("月は 1〜12 です", DatesCalcErrorCodes.BadMonth)
         End Sub
 
         ' ---------------------------------------------------------------- 元号
 
         ''' <summary>通日の元号の行（1873-01-01〜2099-12-31 の外は Range）</summary>
         Public Shared Function EraOfOrd(n As Long) As EraRow
-            If n < WarekiMinOrd OrElse n > WarekiMaxOrd Then Throw RangeError("和暦は 1873-01-01〜2099-12-31 だけです")
+            If n < WarekiMinOrd OrElse n > WarekiMaxOrd Then Throw RangeError("和暦は 1873-01-01〜2099-12-31 だけです", DatesErrorCodes.WarekiOutOfRange)
             For i As Integer = EraTable.Length - 1 To 1 Step -1
                 If n >= EraTable(i).Start Then Return EraTable(i)
             Next
@@ -323,7 +323,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
                 If HolCache.TryGetValue(key, cached) Then Return cached
             End SyncLock
             Dim p As Ymd = FromOrd(n)
-            If p.Year < HolMin OrElse p.Year > HolMax Then Throw RangeError("祝日は 1955〜2099 年だけです")
+            If p.Year < HolMin OrElse p.Year > HolMax Then Throw RangeError("祝日は 1955〜2099 年だけです", DatesErrorCodes.HolidayYearOutOfRange)
             Dim name As String = Holidays.[NameOf](New DateTime(p.Year, p.Month, p.Day))
             SyncLock HolCache
                 If HolCache.Count > 20000 Then HolCache.Clear()

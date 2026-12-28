@@ -8,6 +8,10 @@
 from ..dates_calc._core import (
     HOL_MAX, HOL_MIN, LIST_LIMIT, MAX_ORD, MIN_ORD, WD_KANJI, HikariKitDateError, chk, date_of, dim, fmt_date,
     from_ord, holiday_name, isdig, iso_wd, need_month, need_year, ord_of, parse_iso, range_error, to_ord)
+from .. import com_error_codes as com
+from ..dates import error_codes as dec
+from ..dates_calc import error_codes as cec
+from . import error_codes as ec
 from .errors import invalid_at
 
 _WS = " \t\r\n　"
@@ -38,24 +42,24 @@ def _items(value):
 
 def _parse_md(t, name, idx):
     if len(t) != 5 or t[2] != "-" or not isdig(t[:2]) or not isdig(t[3:]):
-        raise invalid_at("%s:%d" % (name, idx))
+        raise invalid_at("%s:%d" % (name, idx), code=ec.BAD_YEARLY_ITEM)
     m, d = int(t[:2]), int(t[3:])
     if m < 1 or m > 12 or d < 1 or d > dim(2000, m):      # 2/29 は書いてよい（うるう年だけ休み）
-        raise invalid_at("%s:%d" % (name, idx))
+        raise invalid_at("%s:%d" % (name, idx), code=ec.BAD_YEARLY_ITEM)
     return (m, d)
 
 
 def _parse_date_item(t, name, idx):
     parts = t.split("..")
     if len(parts) > 2:
-        raise invalid_at("%s:%d" % (name, idx))
+        raise invalid_at("%s:%d" % (name, idx), code=ec.BAD_DATE_ITEM)
     try:
         a = parse_iso(parts[0])
         b = a if len(parts) == 1 else parse_iso(parts[1])
     except HikariKitDateError:
-        raise invalid_at("%s:%d" % (name, idx))
+        raise invalid_at("%s:%d" % (name, idx), code=ec.BAD_DATE_ITEM)
     if a > b:
-        raise invalid_at("%s:%d" % (name, idx))
+        raise invalid_at("%s:%d" % (name, idx), code=ec.BAD_DATE_ITEM)
     return (a, b)
 
 
@@ -70,24 +74,24 @@ def _parse_calendar_uncached(text):
             continue
         name, eq, value = seg.partition("=")
         if name not in CAL_NAMES:
-            raise invalid_at(name)
+            raise invalid_at(name, code=ec.UNKNOWN_OR_DUPLICATE_NAME)
         if name in seen:
-            raise invalid_at(name)
+            raise invalid_at(name, code=ec.UNKNOWN_OR_DUPLICATE_NAME)
         seen.add(name)
         if not eq:
-            raise invalid_at(name)
+            raise invalid_at(name, code=ec.MISSING_EQUALS)
         if name == "base":
             if value not in CAL_BASES:
-                raise invalid_at(name)
+                raise invalid_at(name, code=ec.BAD_BASE_OR_HOLIDAY)
             cal.base = value
         elif name == "holiday":
             if value not in ("jp", "none"):
-                raise invalid_at(name)
+                raise invalid_at(name, code=ec.BAD_BASE_OR_HOLIDAY)
             cal.holiday = value
         elif name == "weekly":
             for i, t in enumerate(_items(value), 1):
                 if t not in CAL_WD:
-                    raise invalid_at("weekly:%d" % i)
+                    raise invalid_at("weekly:%d" % i, code=ec.BAD_WEEKLY_OR_NTH)
                 cal.weekly.add(CAL_WD.index(t) + 1)
         elif name == "nth":
             got = set()
@@ -95,7 +99,7 @@ def _parse_calendar_uncached(text):
                 w = t[-3:]
                 head = t[:-3]
                 if w not in CAL_WD or head not in ("1", "2", "3", "4", "5", "-1", "-2", "-3", "-4", "-5"):
-                    raise invalid_at("nth:%d" % i)
+                    raise invalid_at("nth:%d" % i, code=ec.BAD_WEEKLY_OR_NTH)
                 got.add((int(head), CAL_WD.index(w) + 1))
             cal.nth = sorted(got, key=lambda x: (x[1], x[0]))
         elif name == "yearly":
@@ -103,7 +107,7 @@ def _parse_calendar_uncached(text):
             for i, t in enumerate(_items(value), 1):
                 parts = t.split("..")
                 if len(parts) > 2:
-                    raise invalid_at("yearly:%d" % i)
+                    raise invalid_at("yearly:%d" % i, code=ec.BAD_YEARLY_ITEM)
                 a = _parse_md(parts[0], "yearly", i)
                 b = a if len(parts) == 1 else _parse_md(parts[1], "yearly", i)
                 got.add((a, b))
@@ -171,7 +175,7 @@ def _closed_reason(cal, n):
         return None                        # 決め: work に当たれば祝日の範囲も見ずに営業日
     y, m, d = from_ord(n)
     if cal.uses_holiday and (y < HOL_MIN or y > HOL_MAX):
-        raise range_error()
+        raise range_error("祝日は 1955〜2099 年だけです", dec.HOLIDAY_YEAR_OUT_OF_RANGE)
     w = iso_wd(n)
     if cal.base != "none":
         if w == 6:
@@ -225,10 +229,10 @@ def _step(cal, n, direction):
     for _ in range(LIST_LIMIT):
         c += direction
         if c < MIN_ORD or c > MAX_ORD:
-            raise range_error()
+            raise range_error("日付が範囲外です", dec.DATE_OUT_OF_RANGE)
         if _is_bd(cal, c):
             return c
-    raise range_error()
+    raise range_error("3,700 日探しても営業日がありません", ec.NO_BUSINESS_DAY_IN_LIMIT)
 
 
 def _cal_next_business_day(n, text):
@@ -249,7 +253,7 @@ def _cal_add_business_days(n, k, text):
 
 def _cal_adjust(n, mode, text):
     if mode not in (0, 1, 2, 3, 4):
-        raise invalid_at()                    # 列挙の番号の誤りは、定義の誤りより先
+        raise invalid_at(message="寄せ方の番号が不正です", code=com.BAD_ENUM)                    # 列挙の番号の誤りは、定義の誤りより先
     cal = parse_calendar(text)
     if mode == 0 or _is_bd(cal, n):
         return n
@@ -284,7 +288,7 @@ def _cal_list_business_days(a, b, text):
         if _is_bd(cal, n):
             out.append(n)
             if len(out) > LIST_LIMIT:
-                raise range_error()
+                raise range_error("一覧が 3,700 個を超えます", cec.LIST_TOO_LONG)
     return out
 
 
@@ -296,7 +300,7 @@ def _cal_list_closed_days(a, b, text):
         if r is not None:
             out.append([fmt_date(n), r])
             if len(out) > LIST_LIMIT:
-                raise range_error()
+                raise range_error("一覧が 3,700 個を超えます", cec.LIST_TOO_LONG)
     return out
 
 
@@ -314,7 +318,7 @@ def _cal_business_days_in_month(y, m, text):
 
 def _nth_bd(cal, y, m, k):
     if k == 0:
-        raise invalid_at()
+        raise invalid_at(message="何番目かに 0 は渡せません", code=dec.BAD_NTH_OR_MONTH)
     days = _month_days(y, m)
     if k < 0:
         days = reversed(days)
@@ -324,7 +328,7 @@ def _nth_bd(cal, y, m, k):
             c += 1
             if c == abs(k):
                 return n
-    raise invalid_at()
+    raise invalid_at(message="その月に指定した番目の営業日がありません", code=dec.NOT_ENOUGH_BUSINESS_DAYS)
 
 
 def _cal_nth_business_day(y, m, k, text):
@@ -343,13 +347,13 @@ def _hol_rows(a, b):
         if h is not None:
             rows.append([fmt_date(n), h])
             if len(rows) > LIST_LIMIT:
-                raise range_error()
+                raise range_error("一覧が 3,700 個を超えます", cec.LIST_TOO_LONG)
     return rows
 
 
 def _hol_list_year(y):
     if y < HOL_MIN or y > HOL_MAX:
-        raise range_error()
+        raise range_error("祝日は 1955〜2099 年だけです", dec.HOLIDAY_YEAR_OUT_OF_RANGE)
     return _hol_rows(to_ord(y, 1, 1), to_ord(y, 12, 31))
 
 
@@ -357,20 +361,20 @@ def _hol_list_range(a, b):
     for n in (a, b):
         y = from_ord(n)[0]
         if y < HOL_MIN or y > HOL_MAX:
-            raise range_error()
+            raise range_error("祝日は 1955〜2099 年だけです", dec.HOLIDAY_YEAR_OUT_OF_RANGE)
     return _hol_rows(a, b)
 
 
 def _hol_next_holiday(n):
     y = from_ord(n)[0]
     if y < HOL_MIN or y > HOL_MAX:
-        raise range_error()
+        raise range_error("祝日は 1955〜2099 年だけです", dec.HOLIDAY_YEAR_OUT_OF_RANGE)
     last = to_ord(HOL_MAX, 12, 31)
     for c in range(n + 1, last + 1):
         h = holiday_name(c)
         if h is not None:
             return [[fmt_date(c), h]]
-    raise range_error()
+    raise range_error("祝日は 1955〜2099 年だけです", dec.HOLIDAY_YEAR_OUT_OF_RANGE)
 
 
 # ---- 営業時間
@@ -378,33 +382,33 @@ def parse_hours(text):
     """営業時間の定義 `09:00-12:00,13:00-18:00` → [(開始の分, 終了の分)]。誤りは !INVALID。
     決め: 空白は許さない（空白があれば !INVALID）。時間帯が接している（12:00-12:00 でなく 09:00-12:00,12:00-13:00）のは可。"""
     if text == "":
-        raise invalid_at()
+        raise invalid_at(message="営業時間が空です", code=ec.BAD_HOURS)
     out = []
     for part in text.split(","):
         if len(part) != 11 or part[5] != "-":
-            raise invalid_at()
-        a, b = _hm(part[:5], False), _hm(part[6:], True)
+            raise invalid_at(message="営業時間の形が不正です", code=ec.BAD_HOURS)
+        a, b = _hm(part[:5], False, ec.BAD_HOURS), _hm(part[6:], True, ec.BAD_HOURS)
         if a >= b or (out and a < out[-1][1]):
-            raise invalid_at()
+            raise invalid_at(message="営業時間の順序か重なりが不正です", code=ec.BAD_HOURS)
         out.append((a, b))
     return out
 
 
-def _hm(t, allow24):
+def _hm(t, allow24, code):
     if len(t) != 5 or t[2] != ":" or not isdig(t[:2]) or not isdig(t[3:]):
-        raise invalid_at()
+        raise invalid_at(message="HH:MM の形ではありません", code=code)
     h, mi = int(t[:2]), int(t[3:])
     if mi > 59 or h > 24 or (h == 24 and (mi != 0 or not allow24)):
-        raise invalid_at()
+        raise invalid_at(message="時刻が不正です", code=code)
     return h * 60 + mi
 
 
 def _parse_dt(s):
     """`YYYY-MM-DD HH:MM` → (通日, 0 時からの分)。形の誤りは !INVALID"""
     if len(s) != 16 or s[10] != " ":
-        raise invalid_at()
+        raise invalid_at(message="YYYY-MM-DD HH:MM の形ではありません", code=ec.BAD_DATETIME)
     n = parse_iso(s[:10])
-    hm = _hm(s[11:], False)
+    hm = _hm(s[11:], False, ec.BAD_DATETIME)
     return n, hm
 
 
@@ -418,7 +422,7 @@ def _fmt_dt(n, hm):
 def _cal_add_business_minutes(dt, minutes, hours, text):
     n, t = _parse_dt(dt)
     if minutes < 0:
-        raise invalid_at()
+        raise invalid_at(message="分は 0 以上です", code=ec.NEGATIVE_MINUTES)
     periods = parse_hours(hours)
     cal = parse_calendar(text)
     day = n

@@ -7,11 +7,15 @@
       *   → SPACE → CASE。規則は Java 版 Nayose.normalizeText と同じ。
       *   rc  0 正常 / -2 flags が 0~255 でない
       *       -3 途中の字数が 25000 を超えた
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-NAYOSE-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFNYNRM.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-B-G.
            05  WS-B            PIC 9(5) OCCURS 25000 TIMES.
        01  WS-BN               PIC S9(9).
@@ -37,6 +41,7 @@
        MAIN-PARA.
            MOVE 0 TO LK-RC
            IF LK-FLAGS < 0 OR LK-FLAGS > 255
+               MOVE "HK-NAYOSE-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

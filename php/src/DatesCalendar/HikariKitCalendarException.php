@@ -15,9 +15,9 @@ class HikariKitCalendarException extends HikariKitCalcException
     /** @var string|null */
     private $where;
 
-    public function __construct(string $kind, string $message, ?string $where = null)
+    public function __construct(string $kind, string $message, ?string $where = null, ?string $errorCode = null)
     {
-        parent::__construct($kind, $message);
+        parent::__construct($kind, $message, $errorCode);
         $this->where = $where;
     }
 
@@ -28,8 +28,8 @@ class HikariKitCalendarException extends HikariKitCalcException
     }
 
     /** 定義の誤り（INVALID）を作る */
-    public static function invalidAt(?string $where = null, string $message = 'カレンダーの定義が不正です'): self
+    public static function invalidAt(?string $where = null, string $message = 'カレンダーの定義が不正です', ?string $errorCode = null): self
     {
-        return new self(self::INVALID, $message . ($where !== null && $where !== '' ? '（' . $where . '）' : ''), $where);
+        return new self(self::INVALID, $message . ($where !== null && $where !== '' ? '（' . $where . '）' : ''), $where, $errorCode);
     }
 }

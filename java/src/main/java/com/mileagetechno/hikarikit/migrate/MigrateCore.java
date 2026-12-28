@@ -54,6 +54,17 @@ public final class MigrateCore {
         return null;
     }
 
+    /** エラー番号。このモジュールの例外と日付の部品の例外のものを返す（ほかは null）。 */
+    public static String errorCodeOf(Throwable e) {
+        if (e instanceof HikariKitError) {
+            return ((HikariKitError) e).getErrorCode();
+        }
+        if (e instanceof HikariKitDateException) {
+            return ((HikariKitDateException) e).getErrorCode();
+        }
+        return null;
+    }
+
     /** エラーを実行役の書き方（{@code !INVALID@場所} など）にする。 */
     public static String codeOf(RuntimeException e) {
         if (e instanceof HikariKitError) {
@@ -71,19 +82,32 @@ public final class MigrateCore {
         if (k == null) {
             throw e; // このモジュールの例外でも日付の例外でもない（そのまま通す）
         }
+        String code = errorCodeOf(e);
         if (k == ErrorKind.RANGE) {
-            return HikariKitError.range();
+            return new HikariKitError(ErrorKind.RANGE, "", null, code);
         }
         if (k == ErrorKind.PARSE) {
+            // 種類が INVALID に変わるので、元の番号（PARSE の番号）は引き継げない（番号の種類は 1 つ）
             k = ErrorKind.INVALID;
+            code = MigrateErrorCodes.CELL_UNREADABLE;
         }
-        return new HikariKitError(k, "", where);
+        return new HikariKitError(k, "", where, code);
     }
 
     /** 既存のモジュールの関数の呼び出し。 */
     public interface Call<T> {
         /** 呼び出す。 */
         T run();
+    }
+
+    /** 既存のモジュールの例外が持つエラー番号（{@code getErrorCode()}。無ければ null）。モジュールごとに例外の型が違うので、メソッド名で引く。 */
+    private static String libErrorCode(IllegalArgumentException e) {
+        try {
+            Object c = e.getClass().getMethod("getErrorCode").invoke(e);
+            return c instanceof String ? (String) c : null;
+        } catch (ReflectiveOperationException ex) {
+            return null;
+        }
     }
 
     /** 既存のモジュールの関数を呼ぶ。そのモジュールの例外は INVALID にする（日付・このモジュールの例外はそのまま）。 */
@@ -93,7 +117,7 @@ public final class MigrateCore {
         } catch (HikariKitError | HikariKitDateException e) {
             throw e;
         } catch (IllegalArgumentException e) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", libErrorCode(e));   // そのモジュールの番号をそのまま引き継ぐ
         }
     }
 
@@ -232,10 +256,10 @@ public final class MigrateCore {
                 if (i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
                     i++;
                 } else {
-                    throw HikariKitError.invalid();
+                    throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.SURROGATE_CHAR);
                 }
             } else if (Character.isLowSurrogate(c)) {
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.SURROGATE_CHAR);
             }
         }
     }
@@ -269,16 +293,16 @@ public final class MigrateCore {
     public static List<Integer> parseCols(String v, String where, int maxn) {
         List<String> parts = splitStr(v, ",");
         if (parts.size() > maxn) {
-            throw HikariKitError.invalid(where);
+            throw HikariKitError.invalid(where, "不正な値です", MigrateErrorCodes.BAD_COLUMN_LIST);
         }
         List<Integer> out = new ArrayList<Integer>();
         for (String p : parts) {
             if (!isDig(p) || p.length() > 4 || p.charAt(0) == '0') {
-                throw HikariKitError.invalid(where);
+                throw HikariKitError.invalid(where, "不正な値です", MigrateErrorCodes.BAD_COLUMN_LIST);
             }
             int n = Integer.parseInt(p);
             if (n < 1 || n > MAX_COLS || out.contains(Integer.valueOf(n))) {
-                throw HikariKitError.invalid(where);
+                throw HikariKitError.invalid(where, "不正な値です", MigrateErrorCodes.BAD_COLUMN_LIST);
             }
             out.add(Integer.valueOf(n));
         }
@@ -303,7 +327,7 @@ public final class MigrateCore {
     /** 表の行数が上限を超えたら RANGE。 */
     public static void checkTable(List<List<String>> t) {
         if (t.size() > MAX_ROWS) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.TOO_MANY_ROWS);
         }
     }
 
@@ -326,10 +350,10 @@ public final class MigrateCore {
     /** 列番号の検査（1 未満は INVALID・1000 超は RANGE）。 */
     public static int needCol(int c) {
         if (c < 1) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_COLUMN_NUMBER);
         }
         if (c > MAX_COLS) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.COLUMN_TOO_LARGE);
         }
         return c;
     }
@@ -421,7 +445,7 @@ public final class MigrateCore {
             s = strip(s.substring(0, s.length() - 1));
         }
         if (neg > 1 || s.isEmpty()) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE);
         }
         String ip;
         String fp;
@@ -430,7 +454,7 @@ public final class MigrateCore {
             ip = s.substring(0, dot);
             fp = s.substring(dot + 1);
             if (!isDig(fp)) {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE);
             }
         } else {
             ip = s;
@@ -446,7 +470,7 @@ public final class MigrateCore {
                 ok = isDig(g.get(i));
             }
             if (!ok) {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE);
             }
             StringBuilder sb = new StringBuilder();
             for (String x : g) {
@@ -455,7 +479,7 @@ public final class MigrateCore {
             ip = sb.toString();
         }
         if (!isDig(ip)) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE);
         }
         int z = 0;
         while (z < ip.length() && ip.charAt(z) == '0') {
@@ -471,14 +495,14 @@ public final class MigrateCore {
         } else if (mode == 1) {
             for (int i = 0; i < fp.length(); i++) {
                 if (fp.charAt(i) != '0') {
-                    throw HikariKitError.invalid();
+                    throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.NOT_WHOLE_NUMBER);
                 }
             }
             fp = "";
         }
         int digits = (ip.equals("0") ? 0 : ip.length()) + fp.length();      // 整数部が 0 だけなら 0 桁と数える
         if (digits > MAX_DIGITS) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.NUMBER_TOO_LONG);
         }
         BigInteger v = new BigInteger(ip + fp);
         return new Dec(neg > 0 && v.signum() != 0 ? v.negate() : v, fp.length());
@@ -552,7 +576,7 @@ public final class MigrateCore {
         if (FALSE_TOKENS.contains(t)) {
             return Boolean.FALSE;
         }
-        throw HikariKitError.invalid();
+        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_BOOL);
     }
 
     // ---------------------------------------------------------------- 長さ・文字
@@ -566,7 +590,7 @@ public final class MigrateCore {
             return cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
         }
         if (!Cp932.isCp932Char(cp)) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.CHAR_NOT_CP932);
         }
         return (cp <= 0x7F || (cp >= 0xFF61 && cp <= 0xFF9F)) ? 1 : 2;
     }
@@ -595,14 +619,14 @@ public final class MigrateCore {
             }
         }
         if (sc > MAX_SCALE_SUM) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.SCALE_TOO_LARGE);
         }
         BigInteger total = BigInteger.ZERO;
         for (Dec d : vals) {
             total = total.add(d.v.multiply(TEN.pow(sc - d.s)));
         }
         if (check && total.abs().compareTo(I63) > 0) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.SUM_OUT_OF_RANGE);
         }
         return new Dec(total, sc);
     }

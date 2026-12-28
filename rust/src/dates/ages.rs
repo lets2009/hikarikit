@@ -1,3 +1,4 @@
+use crate::dates::error_codes as ec;
 use super::date::Date;
 use super::error::DateError;
 
@@ -5,7 +6,7 @@ use super::error::DateError;
 /// 基準日が生年月日より前なら INVALID。
 pub fn age(birth: Date, on: Date) -> Result<i32, DateError> {
     if on < birth {
-        return Err(DateError::invalid("基準日が生年月日より前です"));
+        return Err(DateError::invalid("基準日が生年月日より前です").with_code(ec::BASE_BEFORE_BIRTH));
     }
     let mut age = on.year() - birth.year();
     if on.month() * 100 + on.day() < birth.month() * 100 + birth.day() {

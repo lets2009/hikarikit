@@ -1,5 +1,7 @@
 //! aggregate.histogram: 度数分布。
 
+use crate::com_error_codes as com;
+use crate::aggregate::error_codes as ec;
 use crate::bizcore::scaled::{ck128, fmt_dec, parse_dec, parse_dlist, realign, rescale, s_dec, N_MAX};
 use crate::bizcore::{invalid, invalid_w, parse_spec, range_msg, spec_int, IntOpt, Res};
 use std::collections::HashMap;
@@ -26,7 +28,7 @@ pub fn bins(values: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
     let (sm, ss) = if sp.has("start") { s_dec(&sp, "start")? } else { (0, 0) };
     let right = spec_int(&sp, "right", IntOpt::new(0, 1, Some(0)))?;
     if wm <= 0 {
-        return Err(invalid_w("width", "階級の幅は正です"));
+        return Err(invalid_w("width", "階級の幅は正です").with_code(ec::BAD_CLASS_WIDTH));
     }
     if xs.is_empty() {
         return Ok(Vec::new());
@@ -39,7 +41,7 @@ pub fn bins(values: &[String], spec: &str) -> Res<Vec<Vec<String>>> {
     let k0 = ks.iter().copied().min().unwrap_or(0);
     let k1 = ks.iter().copied().max().unwrap_or(0);
     if k1 - k0 + 1 > HIST_MAX {
-        return Err(range_msg("階級が多すぎます"));
+        return Err(range_msg("階級が多すぎます").with_code(ec::TOO_MANY_CLASSES));
     }
     let mut cnt: HashMap<i128, i64> = HashMap::new();
     for k in &ks {
@@ -62,10 +64,10 @@ pub fn class_of(value: &str, width: &str, start: &str, right: i64) -> Res<Vec<St
     let (wm, ws) = parse_dec(width)?;
     let (sm, ss) = parse_dec(start)?;
     if !(0..=1).contains(&right) {
-        return Err(invalid("right は 0 か 1 です"));
+        return Err(invalid("right は 0 か 1 です").with_code(com::BAD_ENUM));
     }
     if wm <= 0 {
-        return Err(invalid("階級の幅は正です"));
+        return Err(invalid("階級の幅は正です").with_code(ec::BAD_CLASS_WIDTH));
     }
     let sh = vs.max(ws).max(ss);
     let x = rescale(vm, vs, sh)?;

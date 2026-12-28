@@ -42,7 +42,7 @@ namespace MileageTechno.HikariKit.TextCheck
 
         internal static void FlagsOk(int flags, int mx)
         {
-            if (flags < 0 || flags > mx) throw Fail.Invalid(null, "flags が不正です");
+            if (flags < 0 || flags > mx) throw Fail.Invalid(null, "flags が不正です", TextCheckErrorCodes.BadFlags);
         }
 
         private static bool AlnumCh(int o, int width, bool letters)
@@ -86,7 +86,7 @@ namespace MileageTechno.HikariKit.TextCheck
 
         private static string PostalDigits(string s, int style)
         {
-            if (style < 0 || style > 2) throw Fail.Invalid(null, "形の番号が不正です");
+            if (style < 0 || style > 2) throw Fail.Invalid(null, "形の番号が不正です", ComErrorCodes.BadEnum);
             string d;
             if (s.Length == 8 && s[3] == '-' && (style == 0 || style == 2)) d = s.Substring(0, 3) + s.Substring(4);
             else if (s.Length == 7 && (style == 1 || style == 2)) d = s;
@@ -156,7 +156,7 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも</summary>
         public static bool IsAlnum(string s, int width)
         {
-            if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です");
+            if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です", ComErrorCodes.BadEnum);
             if (s.Length == 0) return false;
             foreach (int o in CodePoints.ToArray(s)) if (!AlnumCh(o, width, true)) return false;
             return true;
@@ -165,7 +165,7 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>数字だけ。width は <see cref="IsAlnum"/> と同じ</summary>
         public static bool IsDigits(string s, int width)
         {
-            if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です");
+            if (width < 0 || width > 2) throw Fail.Invalid(null, "幅の番号が不正です", ComErrorCodes.BadEnum);
             if (s.Length == 0) return false;
             foreach (int o in CodePoints.ToArray(s)) if (!AlnumCh(o, width, false)) return false;
             return true;
@@ -191,14 +191,14 @@ namespace MileageTechno.HikariKit.TextCheck
         public static int JisLevel(string ch)
         {
             int[] cps = CodePoints.ToArray(ch);
-            if (cps.Length != 1) throw Fail.Invalid(null, "1 文字ではありません");
+            if (cps.Length != 1) throw Fail.Invalid(null, "1 文字ではありません", TextCheckErrorCodes.NotOneChar);
             return Level(cps[0]);
         }
 
         /// <summary>全部が JIS X 0208 の字。maxLevel 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。singleByte が true なら半角（ASCII・半角カナ）も許す</summary>
         public static bool IsJisX0208(string s, int maxLevel, bool singleByte)
         {
-            if (maxLevel != 1 && maxLevel != 2) throw Fail.Invalid(null, "水準が不正です");
+            if (maxLevel != 1 && maxLevel != 2) throw Fail.Invalid(null, "水準が不正です", TextCheckErrorCodes.BadLevel);
             if (s.Length == 0) return false;
             foreach (int c in CodePoints.ToArray(s))
             {
@@ -252,7 +252,7 @@ namespace MileageTechno.HikariKit.TextCheck
         public static string FormatPostalCode(string s, bool hyphen)
         {
             string d = PostalDigits(s, 2);
-            if (d == null) throw Fail.Invalid(null, "郵便番号の形ではありません");
+            if (d == null) throw Fail.Invalid(null, "郵便番号の形ではありません", TextCheckErrorCodes.BadPostalFormat);
             return hyphen ? d.Substring(0, 3) + "-" + d.Substring(3) : d;
         }
 
@@ -320,7 +320,7 @@ namespace MileageTechno.HikariKit.TextCheck
         /// <summary>カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも</summary>
         public static bool IsKanaName(string s, int kind, int sep)
         {
-            if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw Fail.Invalid(null, "種類・区切りの番号が不正です");
+            if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw Fail.Invalid(null, "種類・区切りの番号が不正です", ComErrorCodes.BadEnum);
             int[] cps = CodePoints.ToArray(s);
             var spaces = new List<int>();
             for (int i = 0; i < cps.Length; i++) if (cps[i] == SpaceHalf || cps[i] == SpaceFull) spaces.Add(i);

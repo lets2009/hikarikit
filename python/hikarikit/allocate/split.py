@@ -3,6 +3,7 @@
 from hikarikit.bizcore import invalid, range_error, round_div
 from hikarikit.money import Rounding, Tax
 
+from . import error_codes as ec
 from ._dec import AMOUNT_LIMIT, amount_ok, check_enum, check_longs, need_items
 
 REMAINDER_MODES = 4     # 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整
@@ -17,7 +18,7 @@ def _split_abs(total, w, mode):
         shares = [round_div(total * x, s, 1) for x in w]
         shares[pos[-1]] += total - sum(shares)
         if shares[pos[-1]] < 0:
-            raise range_error("調整した値が負になります")
+            raise range_error("調整した値が負になります", ec.ADJUSTED_NEGATIVE)
         return shares
     shares = [total * x // s for x in w]
     rem = total - sum(shares)
@@ -35,10 +36,10 @@ def _split_abs(total, w, mode):
 def _by_ratio(total, weights, mode):
     check_enum(mode, REMAINDER_MODES)
     if not weights or any(x < 0 for x in weights) or sum(weights) == 0:
-        raise invalid(message="重みが不正です")
+        raise invalid(message="重みが不正です", code=ec.WEIGHTS_INVALID)
     amount_ok(total)
     if sum(weights) >= AMOUNT_LIMIT:
-        raise range_error("重みの合計が範囲の外です")
+        raise range_error("重みの合計が範囲の外です", ec.SUM_OUT_OF_RANGE)
     sh = _split_abs(abs(total), weights, mode)
     return [-x for x in sh] if total < 0 else sh
 
@@ -66,10 +67,10 @@ class Split(object):
         check_enum(remainder, 4)
         check_longs([total])
         if n < 1:
-            raise invalid(message="人数が 1 未満です")
+            raise invalid(message="人数が 1 未満です", code=ec.PEOPLE_LESS_THAN_1)
         amount_ok(total)
         if n > 1000:
-            raise range_error("人数が多すぎます")
+            raise range_error("人数が多すぎます", ec.PEOPLE_TOO_MANY)
         q, r = divmod(abs(total), n)
         out = [q] * n
         if remainder == 0:
@@ -98,7 +99,7 @@ class Split(object):
         check_longs(amounts)
         check_longs([discount])
         if not amounts or any(x < 0 for x in amounts) or discount < 0 or discount > sum(amounts):
-            raise invalid(message="明細・値引きが不正です")
+            raise invalid(message="明細・値引きが不正です", code=ec.LINES_DISCOUNT_INVALID)
         return _discount_shares(list(amounts), discount, remainder)
 
     @staticmethod
@@ -111,12 +112,12 @@ class Split(object):
         check_longs([discount])
         need_items(amounts)
         if not amounts or any(x < 0 for x in amounts) or discount < 0 or discount > sum(amounts):
-            raise invalid(message="明細・値引きが不正です")
+            raise invalid(message="明細・値引きが不正です", code=ec.LINES_DISCOUNT_INVALID)
         if discount == 0:
             return list(amounts)
         amount_ok(discount)
         if sum(amounts) >= AMOUNT_LIMIT:
-            raise range_error("明細の合計が範囲の外です")
+            raise range_error("明細の合計が範囲の外です", ec.SUM_OUT_OF_RANGE)
         sh = _discount_shares(list(amounts), discount, remainder)
         return [a - s for a, s in zip(amounts, sh)]
 
@@ -129,7 +130,7 @@ class Split(object):
         check_longs(nets)
         need_items(nets)
         if not nets or any(x < 0 for x in nets) or rate < 0 or rate > 100:
-            raise invalid(message="明細・税率が不正です")
+            raise invalid(message="明細・税率が不正です", code=ec.LINES_TAX_INVALID)
         total = sum(nets)
         amount_ok(total)
         tax = Tax.tax_of_net(total, rate, Rounding.of_code(rounding))

@@ -32,7 +32,7 @@ object Split {
             }
             val last = pos[pos.size - 1]
             shares[last] = shares[last].add(total.subtract(got))
-            if (shares[last].signum() < 0) throw HikariKitError.range("調整した値が負になります")
+            if (shares[last].signum() < 0) throw HikariKitError.range("調整した値が負になります", AllocateErrorCodes.ADJUSTED_NEGATIVE)
             return shares.toList()
         }
         for (i in 0 until n) {
@@ -64,9 +64,9 @@ object Split {
         Dec.checkEnum(mode, REMAINDER_MODES)
         val sum = Dec.sumBig(weights)
         val neg = weights.any { it.signum() < 0 }
-        if (weights.isEmpty() || neg || sum.signum() == 0) throw HikariKitError.invalidMsg("重みが不正です")
+        if (weights.isEmpty() || neg || sum.signum() == 0) throw HikariKitError.invalidMsg("重みが不正です", AllocateErrorCodes.WEIGHTS_INVALID)
         Dec.amountOk(total)
-        if (sum >= Dec.AMOUNT_LIMIT) throw HikariKitError.range("重みの合計が範囲の外です")
+        if (sum >= Dec.AMOUNT_LIMIT) throw HikariKitError.range("重みの合計が範囲の外です", AllocateErrorCodes.SUM_OUT_OF_RANGE)
         val sh = splitAbs(total.abs(), weights, mode)
         return if (total.signum() < 0) sh.map { it.negate() } else sh
     }
@@ -95,9 +95,9 @@ object Split {
     fun equal(total: Long, n: Int, remainder: Int): List<Long> {
         Dec.checkEnum(remainder, 4)
         Num.checkLongArg(total)
-        if (n < 1) throw HikariKitError.invalidMsg("人数が 1 未満です")
+        if (n < 1) throw HikariKitError.invalidMsg("人数が 1 未満です", AllocateErrorCodes.PEOPLE_LESS_THAN_1)
         Dec.amountOk(BigInteger.valueOf(total))
-        if (n > 1000) throw HikariKitError.range("人数が多すぎます")
+        if (n > 1000) throw HikariKitError.range("人数が多すぎます", AllocateErrorCodes.PEOPLE_TOO_MANY)
         val a = Math.abs(total)
         val q = a / n
         val r = a % n
@@ -124,7 +124,7 @@ object Split {
         Dec.checkLongs(amounts)
         Num.checkLongArg(discount)
         if (amounts.isEmpty() || amounts.any { it < 0 } || discount < 0 || BigInteger.valueOf(discount) > Dec.sum(amounts)) {
-            throw HikariKitError.invalidMsg("明細・値引きが不正です")
+            throw HikariKitError.invalidMsg("明細・値引きが不正です", AllocateErrorCodes.LINES_DISCOUNT_INVALID)
         }
         return toLongs(discountSharesBig(bigs(amounts), BigInteger.valueOf(discount), remainder))
     }
@@ -142,12 +142,12 @@ object Split {
         Dec.needItems(amounts)
         val total = Dec.sum(amounts)
         if (amounts.isEmpty() || amounts.any { it < 0 } || discount < 0 || BigInteger.valueOf(discount) > total) {
-            throw HikariKitError.invalidMsg("明細・値引きが不正です")
+            throw HikariKitError.invalidMsg("明細・値引きが不正です", AllocateErrorCodes.LINES_DISCOUNT_INVALID)
         }
         if (discount == 0L) return ArrayList(amounts)
         val d = BigInteger.valueOf(discount)
         Dec.amountOk(d)
-        if (total >= Dec.AMOUNT_LIMIT) throw HikariKitError.range("明細の合計が範囲の外です")
+        if (total >= Dec.AMOUNT_LIMIT) throw HikariKitError.range("明細の合計が範囲の外です", AllocateErrorCodes.SUM_OUT_OF_RANGE)
         val sh = discountSharesBig(bigs(amounts), d, remainder)
         return amounts.indices.map { amounts[it] - sh[it].longValueExact() }
     }
@@ -162,7 +162,7 @@ object Split {
         Dec.checkEnum(remainder, REMAINDER_MODES)
         Dec.checkLongs(nets)
         Dec.needItems(nets)
-        if (nets.isEmpty() || nets.any { it < 0 } || rate < 0 || rate > 100) throw HikariKitError.invalidMsg("明細・税率が不正です")
+        if (nets.isEmpty() || nets.any { it < 0 } || rate < 0 || rate > 100) throw HikariKitError.invalidMsg("明細・税率が不正です", AllocateErrorCodes.LINES_TAX_INVALID)
         val total = Dec.sum(nets)
         Dec.amountOk(total)
         val tax = Tax.taxOfNet(total.toLong(), rate, Rounding.ofCode(rounding))

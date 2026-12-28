@@ -36,7 +36,7 @@ public final class Diff {
         if (s.cols != null) {
             for (Integer c : s.cols) {
                 if (s.key.contains(c)) {
-                    throw HikariKitError.invalid("cols");
+                    throw HikariKitError.invalid("cols", "不正な値です", DeltaErrorCodes.COLS_OVERLAP_KEY);
                 }
             }
         }
@@ -97,7 +97,7 @@ public final class Diff {
             out.add(new Item(it.key, it.idx, it.row));
         }
         if (minDup >= 0 && sp.dupkey == 0) {
-            throw HikariKitError.invalid(label + ":" + minDup);       // 2 回目以降の行のうち、いちばん若い行
+            throw HikariKitError.invalid(label + ":" + minDup, "不正な値です", DeltaErrorCodes.DUPLICATE_KEY);       // 2 回目以降の行のうち、いちばん若い行
         }
         return out;
     }

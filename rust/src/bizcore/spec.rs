@@ -1,5 +1,6 @@
 //! spec（`名前=値;名前=値`）の読み取り（docs/bizcore.md §4）。
 
+use crate::bizcore::error_codes as ec;
 use super::error::{invalid_w, Res};
 use super::num::parse_ascii_int;
 
@@ -26,21 +27,21 @@ pub fn parse_spec_at(text: &str, allowed: &[&str], required: &[&str], location: 
             }
             let i = match part.find('=') {
                 Some(i) if i > 0 => i,
-                _ => return Err(invalid_w(location, "spec の書き方が不正です")),
+                _ => return Err(invalid_w(location, "spec の書き方が不正です").with_code(ec::SPEC_SYNTAX)),
             };
             let (name, value) = (&part[..i], &part[i + 1..]);
             if !allowed.contains(&name) {
-                return Err(invalid_w(name, "spec の名前が不正です"));
+                return Err(invalid_w(name, "spec の名前が不正です").with_code(ec::SPEC_UNKNOWN_NAME));
             }
             if out.has(name) {
-                return Err(invalid_w(name, "spec の名前が不正です"));
+                return Err(invalid_w(name, "spec の名前が不正です").with_code(ec::SPEC_UNKNOWN_NAME));
             }
             out.items.push((name.to_string(), value.to_string()));
         }
     }
     for name in required {
         if !out.has(name) {
-            return Err(invalid_w(name, "spec に必要な名前がありません"));
+            return Err(invalid_w(name, "spec に必要な名前がありません").with_code(ec::SPEC_MISSING_NAME));
         }
     }
     Ok(out)
@@ -88,7 +89,7 @@ impl IntOpt {
 /// spec の整数。形・範囲の誤りは !INVALID@名前
 pub fn spec_int(s: &Spec, name: &str, o: IntOpt) -> Res<i64> {
     match s.get(name) {
-        None => o.default.ok_or_else(|| invalid_w(name, "spec に必要な名前がありません")),
+        None => o.default.ok_or_else(|| invalid_w(name, "spec に必要な名前がありません").with_code(ec::SPEC_MISSING_NAME)),
         Some(v) => parse_ascii_int(v, o.lo, o.hi, Some(name), o.range_is_error),
     }
 }

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext;
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import com.mileagetechno.hikarikit.bizcore.Table;
@@ -44,7 +45,7 @@ public final class Parse {
     /** 符号・かっこ・通貨記号・円 を取り除いて {本体, 負か("1"/"0")} を返す。読めなければ PARSE。 */
     private static String[] stripWrappers(String text) {
         if (text.codePointCount(0, text.length()) > TEXT_MAX) {
-            throw HikariKitError.parse("文字列が長すぎます");
+            throw HikariKitError.parse("文字列が長すぎます", null, NumtextErrorCodes.TEXT_TOO_LONG);
         }
         String t = strip(toHalf(text), true, true);
         int signCount = 0;
@@ -75,12 +76,12 @@ public final class Parse {
         }
         if (t.endsWith("円")) {
             if (cur) {
-                throw HikariKitError.parse("¥ と 円 が両方あります");
+                throw HikariKitError.parse("¥ と 円 が両方あります", null, NumtextErrorCodes.CURRENCY_MARK_CONFLICT);
             }
             t = strip(t.substring(0, t.length() - 1), false, true);
         }
         if (signCount > 1) {
-            throw HikariKitError.parse("符号が 2 つあります");
+            throw HikariKitError.parse("符号が 2 つあります", null, NumtextErrorCodes.TOO_MANY_SIGNS);
         }
         boolean neg = signCount == 1 && (first == '(' || NEG_MARKS.indexOf(first) >= 0);
         return new String[] {t, neg ? "1" : "0"};
@@ -111,21 +112,21 @@ public final class Parse {
     public static long fixed(String text, int scale, int rounding) {
         Check.mode(rounding);
         if (scale < 0 || scale > 9) {
-            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です");
+            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS);
         }
         String[] w = stripWrappers(text);
         Matcher m = NUM.matcher(w[0]);
         if (!m.matches()) {
-            throw HikariKitError.parse("数字として読めません");
+            throw HikariKitError.parse("数字として読めません", null, NumtextErrorCodes.NOT_A_NUMBER);
         }
         boolean[] flag = new boolean[1];
         BigInteger[] uf = numValue(m.group(), RUN_FRAC_FIXED, flag);
         if (flag[0]) {
-            throw HikariKitError.range("桁数が多すぎます");
+            throw HikariKitError.range("桁数が多すぎます", NumtextErrorCodes.TOO_MANY_DIGITS);
         }
         BigInteger v = Num.roundDiv(uf[0].multiply(Num.pow10(scale)), Num.pow10(uf[1].intValue()), rounding);
         if (v.compareTo(Check.FIXED_LIMIT) >= 0) {
-            throw HikariKitError.range("範囲の外です");
+            throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         return w[1].equals("1") ? v.negate().longValue() : v.longValue();
     }
@@ -152,7 +153,7 @@ public final class Parse {
         String[] w = stripWrappers(text);
         String body = w[0];
         if (body.isEmpty()) {
-            throw HikariKitError.parse("数字がありません");
+            throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER);
         }
         boolean[] flag = new boolean[1];
         int n = body.length();
@@ -175,7 +176,7 @@ public final class Parse {
                 if (pos < n && smallOrder(body.charAt(pos)) > 0) {
                     int o = smallOrder(body.charAt(pos));
                     if (o >= lastSmall) {
-                        throw HikariKitError.parse("単位の順序が不正です");
+                        throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER);
                     }
                     sec = sec.add((num == null ? K : num).multiply(Num.pow10(o)));
                     lastSmall = o;
@@ -190,12 +191,12 @@ public final class Parse {
                 break;
             }
             if (!anyTerm) {
-                throw HikariKitError.parse("数字がありません");
+                throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER);
             }
             if (pos < n && bigOrder(body.charAt(pos)) > 0) {
                 int o = bigOrder(body.charAt(pos));
                 if (o >= lastBig) {
-                    throw HikariKitError.parse("単位の順序が不正です");
+                    throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER);
                 }
                 total = total.add(sec.multiply(Num.pow10(4 * o)));
                 lastBig = o;
@@ -207,16 +208,16 @@ public final class Parse {
             }
             total = total.add(sec);
             if (pos != n) {
-                throw HikariKitError.parse("読めない文字があります");
+                throw HikariKitError.parse("読めない文字があります", null, NumtextErrorCodes.NOT_A_NUMBER);
             }
             break;
         }
         if (flag[0]) {
-            throw HikariKitError.range("桁数が多すぎます");
+            throw HikariKitError.range("桁数が多すぎます", NumtextErrorCodes.TOO_MANY_DIGITS);
         }
         BigInteger v = Num.roundDiv(total, K, rounding);
         if (v.compareTo(Check.AMOUNT_LIMIT) >= 0) {
-            throw HikariKitError.range("範囲の外です");
+            throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         return w[1].equals("1") ? v.negate().longValue() : v.longValue();
     }

@@ -4,6 +4,8 @@
 #
 # 仕様は ``docs/report.md``・``docs/report-design.md``。並べ替えはしない（隣り合う行の比べ方）。依存: ``hikarikit.stats``（小数の部品）。
 
+require_relative 'report/error_codes'
+require_relative 'com_error_codes'
 require_relative 'report/report'
 
 module HikariKit

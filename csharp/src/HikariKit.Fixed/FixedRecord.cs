@@ -42,9 +42,9 @@ namespace MileageTechno.HikariKit.Fixed
         /// <summary>→ 項目の並び。誤りは !INVALID@何番目（1 始まり）、大きすぎるのは !RANGE</summary>
         private static List<Field> ParseSpec(string spec)
         {
-            if (spec.Length == 0) throw Fail.Invalid("1");
+            if (spec.Length == 0) throw Fail.Invalid("1", "1", FixedErrorCodes.SpecEmpty);
             string[] items = spec.Split(',');
-            if (items.Length > Limits.MaxFields) throw Fail.Range("項目が多すぎます");
+            if (items.Length > Limits.MaxFields) throw Fail.Range("項目が多すぎます", FixedErrorCodes.TooManyFields);
             var o = new List<Field>();
             var names = new HashSet<string>();
             for (int n = 1; n <= items.Length; n++)
@@ -52,16 +52,16 @@ namespace MileageTechno.HikariKit.Fixed
                 string[] p = items[n - 1].Split(':');
                 string w = Num.Str(n);
                 if (p.Length != 4 || !IsName(p[0]) || (p[3] != "X" && p[3] != "M" && p[3] != "C" && p[3] != "9" && p[3] != "S"))
-                    throw Fail.Invalid(w);
-                if (!Digits(p[1]) || p[1].Length > 9 || !Digits(p[2]) || p[2].Length > 9) throw Fail.Invalid(w);
+                    throw Fail.Invalid(w, "不正な値です", FixedErrorCodes.BadFieldDefinition);
+                if (!Digits(p[1]) || p[1].Length > 9 || !Digits(p[2]) || p[2].Length > 9) throw Fail.Invalid(w, "不正な値です", FixedErrorCodes.BadFieldDefinition);
                 int pos = int.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
                 int ln = int.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
-                if (pos < 1 || ln < 1) throw Fail.Invalid(w);
-                if ((long)pos + ln - 1 > Limits.MaxWidth) throw Fail.Range("レコードが長すぎます");
-                if (p[3] == "M" && ln % 2 != 0) throw Fail.Invalid(w);
+                if (pos < 1 || ln < 1) throw Fail.Invalid(w, "不正な値です", FixedErrorCodes.BadFieldDefinition);
+                if ((long)pos + ln - 1 > Limits.MaxWidth) throw Fail.Range("レコードが長すぎます", FixedErrorCodes.RecordTooLong);
+                if (p[3] == "M" && ln % 2 != 0) throw Fail.Invalid(w, "不正な値です", FixedErrorCodes.BadFieldDefinition);
                 if (p[0][0] != '_')
                 {
-                    if (names.Contains(p[0])) throw Fail.Invalid(w);
+                    if (names.Contains(p[0])) throw Fail.Invalid(w, "不正な値です", FixedErrorCodes.BadFieldDefinition);
                     names.Add(p[0]);
                 }
                 o.Add(new Field { Name = p[0], Pos = pos, Len = ln, Kind = p[3][0] });
@@ -78,7 +78,7 @@ namespace MileageTechno.HikariKit.Fixed
             for (int i = 0; i + 1 < order.Count; i++)
             {
                 Field a = o[order[i]], b = o[order[i + 1]];
-                if (b.Pos <= a.Pos + a.Len - 1) throw Fail.Invalid(Num.Str(Math.Max(order[i], order[i + 1]) + 1));
+                if (b.Pos <= a.Pos + a.Len - 1) throw Fail.Invalid(Num.Str(Math.Max(order[i], order[i + 1]) + 1), "不正な値です", FixedErrorCodes.BadFieldDefinition);
             }
             return o;
         }
@@ -107,7 +107,7 @@ namespace MileageTechno.HikariKit.Fixed
             {
                 int n;
                 int c = DecodeOne(raw, i, out n);
-                if (c < 0) throw Fail.Parse("CP932 として読めません");
+                if (c < 0) throw Fail.Parse("CP932 として読めません", null, FixedErrorCodes.BadCp932Bytes);
                 if (n != 1) anyNot1 = true;
                 if (n != 2) anyNot2 = true;
                 sb.Append((char)c);
@@ -115,16 +115,16 @@ namespace MileageTechno.HikariKit.Fixed
             }
             if (kind == 'X')
             {
-                if (anyNot1) throw Fail.Parse("半角の項目に全角があります");
+                if (anyNot1) throw Fail.Parse("半角の項目に全角があります", null, FixedErrorCodes.FieldKindMismatch);
                 return TrimEndChar(sb.ToString(), ' ');
             }
             if (kind == 'M')
             {
-                if (anyNot2) throw Fail.Parse("全角の項目に半角があります");
+                if (anyNot2) throw Fail.Parse("全角の項目に半角があります", null, FixedErrorCodes.FieldKindMismatch);
                 return TrimEndChar(sb.ToString(), '　');
             }
             if (kind == 'C') return TrimEndChar(sb.ToString(), ' ');
-            foreach (byte b in raw) if (b >= 0x80) throw Fail.Parse("数字の項目に半角英数以外があります");
+            foreach (byte b in raw) if (b >= 0x80) throw Fail.Parse("数字の項目に半角英数以外があります", null, FixedErrorCodes.NotANumber);
             string t = AsciiString(raw);
             if (t.Trim(' ').Length == 0) return "";
             // 9 は右詰め・左ゼロ埋め、S は先頭に符号（負だけ）。前後の空白は許さない（空白だけの項目は空）
@@ -134,7 +134,7 @@ namespace MileageTechno.HikariKit.Fixed
                 neg = t[0] == '-';
                 t = t.Substring(1);
             }
-            if (!Digits(t)) throw Fail.Parse("数字の項目が数字ではありません");
+            if (!Digits(t)) throw Fail.Parse("数字の項目が数字ではありません", null, FixedErrorCodes.NotANumber);
             t = t.TrimStart('0');
             if (t.Length == 0) t = "0";
             return neg && t != "0" ? "-" + t : t;
@@ -157,7 +157,7 @@ namespace MileageTechno.HikariKit.Fixed
         private static List<string[]> SplitBytes(byte[] data, string spec)
         {
             List<Field> fields = ParseSpec(spec);
-            if (data.Length != RecLen(fields)) throw Fail.Parse("レコードの長さが定義と違います");
+            if (data.Length != RecLen(fields)) throw Fail.Parse("レコードの長さが定義と違います", null, FixedErrorCodes.RecordLengthMismatch);
             var o = new List<string[]>();
             foreach (Field f in fields)
             {
@@ -176,7 +176,7 @@ namespace MileageTechno.HikariKit.Fixed
             for (int i = 0; i < cps.Length; i++)
             {
                 byte[] b = Cp932.EncodeChar(cps[i]);
-                if (b == null) throw Fail.Invalid(Num.Str(i));
+                if (b == null) throw Fail.Invalid(Num.Str(i), "不正な値です", FixedErrorCodes.CharNotInCp932);
                 o.AddRange(b);
             }
             return o.ToArray();
@@ -197,20 +197,20 @@ namespace MileageTechno.HikariKit.Fixed
             {
                 b = LineBytes(value);
             }
-            catch (HikariKitException)
+            catch (HikariKitException e)
             {
-                throw Fail.Invalid(name);
+                throw Fail.Invalid(name, errorCode: e.ErrorCode);
             }
             int nch = CodePoints.Length(value);
             byte[] pad;
             if (kind == 'X')
             {
-                foreach (byte x in b) if (x >= 0x80 && !(x >= 0xA1 && x <= 0xDF)) throw Fail.Invalid(name);
+                foreach (byte x in b) if (x >= 0x80 && !(x >= 0xA1 && x <= 0xDF)) throw Fail.Invalid(name, "不正な値です", FixedErrorCodes.ValueKindMismatch);
                 pad = new byte[] { 0x20 };      // 半角（1 バイト）の文字だけが残るので、バイト数は文字数と同じ
             }
             else if (kind == 'M')
             {
-                if (b.Length != 2 * nch) throw Fail.Invalid(name);
+                if (b.Length != 2 * nch) throw Fail.Invalid(name, "不正な値です", FixedErrorCodes.ValueKindMismatch);
                 pad = Cp932.EncodeChar(0x3000);
             }
             else if (kind == 'C') pad = new byte[] { 0x20 };
@@ -229,16 +229,16 @@ namespace MileageTechno.HikariKit.Fixed
                     neg = true;
                     t = t.Substring(1);
                 }
-                if (!Digits(t)) throw Fail.Invalid(name);
+                if (!Digits(t)) throw Fail.Invalid(name, "不正な値です", FixedErrorCodes.ValueNotANumber);
                 t = t.TrimStart('0');
                 if (t.Length == 0) t = "0";
                 if (t == "0") neg = false;
                 int dlen = (neg ? 1 : 0) + t.Length;
-                if (dlen > ln) throw Fail.Range("桁があふれます");
+                if (dlen > ln) throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow);
                 string zeros = new string('0', ln - dlen);
                 return AsciiBytes(neg ? "-" + zeros + t : zeros + t);
             }
-            if (b.Length > ln) throw Fail.Range("項目の長さを超えています");
+            if (b.Length > ln) throw Fail.Range("項目の長さを超えています", FixedErrorCodes.ValueTooLong);
             var o = new byte[ln - (ln - b.Length) % pad.Length];
             Array.Copy(b, o, b.Length);
             for (int i = b.Length; i < o.Length; i += pad.Length) Array.Copy(pad, 0, o, i, pad.Length);
@@ -253,20 +253,20 @@ namespace MileageTechno.HikariKit.Fixed
             var order = new List<string>();
             foreach (string[] row in table)
             {
-                if (vals.ContainsKey(row[0])) throw Fail.Invalid(row[0]);
+                if (vals.ContainsKey(row[0])) throw Fail.Invalid(row[0], "不正な値です", FixedErrorCodes.FieldNameMismatch);
                 vals[row[0]] = row[1];
                 order.Add(row[0]);
             }
             var names = new HashSet<string>();
             foreach (Field f in fields) if (f.Name[0] != '_') names.Add(f.Name);
-            foreach (string k in order) if (!names.Contains(k)) throw Fail.Invalid(k);
+            foreach (string k in order) if (!names.Contains(k)) throw Fail.Invalid(k, "不正な値です", FixedErrorCodes.FieldNameMismatch);
             var buf = new byte[RecLen(fields)];
             for (int i = 0; i < buf.Length; i++) buf[i] = 0x20;
             foreach (Field f in fields)
             {
                 if (f.Name[0] == '_') continue;
                 string v;
-                if (!vals.TryGetValue(f.Name, out v)) throw Fail.Invalid(f.Name);
+                if (!vals.TryGetValue(f.Name, out v)) throw Fail.Invalid(f.Name, "不正な値です", FixedErrorCodes.FieldNameMismatch);
                 byte[] enc = EncodeField(f.Name, v, f.Len, f.Kind);
                 Array.Copy(enc, 0, buf, f.Pos - 1, enc.Length);
             }

@@ -12,8 +12,9 @@ MODULES=$(for d in src/HikariKit.*; do [ -d "$d" ] && basename "$d" | sed 's/^Hi
 DOTNET=${DOTNET:-dotnet}
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 # テストのあるモジュールだけ流す（内部の bizcore・jichitai にはテストが無い。それぞれ使うモジュールのテストが通して確かめる）
-for m in $MODULES; do
-  [ -d "tests/HikariKit.$m.Tests" ] && "$DOTNET" test "tests/HikariKit.$m.Tests" -c Release --logger "console;verbosity=normal"
+# （エラー番号を横断で確かめる tests/HikariKit.ErrorCodes.Tests も、全分野を選んだときだけ入るのでここで一緒に流れる）
+for t in tests/HikariKit.*.Tests; do
+  [ -d "$t" ] && "$DOTNET" test "$t" -c Release --logger "console;verbosity=normal"
 done
 LIST=""
 for m in $MODULES; do

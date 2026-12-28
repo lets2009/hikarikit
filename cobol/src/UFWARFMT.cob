@@ -5,11 +5,15 @@
       *        2=R1.5.1 3=R01.05.01
       *   不正な書式 -2（和暦の範囲の検査より先）、不正な日付 -2、
       *   1873-01-01 より前は -1。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-COM-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFWARFMT.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFERA.
        01  WS-ERA              PIC 9.
        01  WS-EY               PIC 9(4).
@@ -41,6 +45,7 @@
            MOVE SPACES TO LK-OUT
       *    列挙の番号は範囲（和暦の範囲）の検査より先に確かめる
            IF LK-STYLE > 3
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

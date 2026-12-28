@@ -1,6 +1,7 @@
 package migrate
 
 import (
+	"errors"
 	"math/big"
 	"strings"
 
@@ -51,10 +52,24 @@ func CodeOf(err error) string {
 // At は表の where 番目（行:列）で起きたエラー err を、場所つきのエラーにする。
 // !RANGE は場所を付けない。!PARSE（欄の中身が読めない）は !INVALID@場所（場所 @ は !INVALID だけ）。
 func At(err error, where string) error {
-	if ErrKind(err) == "RANGE" {
-		return bz.RangeErr("")
+	code := codeOf(err)
+	switch ErrKind(err) {
+	case "RANGE":
+		return bz.RangeErr("", code)
+	case "PARSE":
+		// 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
+		code = CodeCellUnreadable
 	}
-	return bz.InvalidW(where, "")
+	return bz.InvalidW(where, "", code)
+}
+
+// codeOf は errors.As で取れるエラー番号（無ければ空文字）。
+func codeOf(err error) string {
+	var c interface{ ErrorCode() string }
+	if errors.As(err, &c) {
+		return c.ErrorCode()
+	}
+	return ""
 }
 
 // Try は f を実行し、CATCH に当たる panic を error にして返す（それ以外の panic は投げ直す）。
@@ -80,7 +95,7 @@ func Lib[T any](v T, err error) T {
 	if IsCatch(err) {
 		panic(err)
 	}
-	panic(bz.Invalid("不正な値です"))
+	panic(bz.Invalid("不正な値です", codeOf(err))) // そのモジュールの番号をそのまま引き継ぐ
 }
 
 // ---------------------------------------------------------------- 文字・オプション
@@ -139,20 +154,20 @@ func OptCols(o bizcore.Spec, name string, maxn int) ([]int, bool) {
 func ParseCols(v, where string, maxn int) []int {
 	parts := strings.Split(v, ",")
 	if len(parts) > maxn {
-		panic(bz.InvalidW(where, ""))
+		panic(bz.InvalidW(where, "", CodeBadColumnList))
 	}
 	var out []int
 	for _, p := range parts {
 		if !IsDig(p) || len(p) > 4 || p[0] == '0' {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadColumnList))
 		}
 		n := atoi(p)
 		if n < 1 || n > MaxCols {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadColumnList))
 		}
 		for _, x := range out {
 			if x == n {
-				panic(bz.InvalidW(where, ""))
+				panic(bz.InvalidW(where, "", CodeBadColumnList))
 			}
 		}
 		out = append(out, n)
@@ -174,7 +189,7 @@ func Atoi(s string) int { return atoi(s) }
 // CheckTable は表の行数の上限。
 func CheckTable(t [][]string) {
 	if len(t) > MaxRows {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeTooManyRows))
 	}
 }
 
@@ -200,10 +215,10 @@ func Width(t [][]string) int {
 // NeedCol は列番号の確かめ（1 未満は !INVALID・1000 超は !RANGE）。
 func NeedCol(c int) int {
 	if c < 1 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadColumnNumber))
 	}
 	if c > MaxCols {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeColumnTooLarge))
 	}
 	return c
 }
@@ -278,13 +293,13 @@ func ReadNumber(text string, mode int) Dec {
 		s = Strip(s[:len(s)-1])
 	}
 	if neg > 1 || s == "" {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeNumberUnreadable))
 	}
 	ip, fp := s, ""
 	if i := strings.Index(s, "."); i >= 0 {
 		ip, fp = s[:i], s[i+1:]
 		if !IsDig(fp) {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeNumberUnreadable))
 		}
 	}
 	if strings.Contains(ip, ",") {
@@ -301,12 +316,12 @@ func ReadNumber(text string, mode int) Dec {
 			}
 		}
 		if !ok {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeNumberUnreadable))
 		}
 		ip = strings.Join(g, "")
 	}
 	if !IsDig(ip) {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeNumberUnreadable))
 	}
 	ip = strings.TrimLeft(ip, "0")
 	if ip == "" {
@@ -317,7 +332,7 @@ func ReadNumber(text string, mode int) Dec {
 		fp = strings.TrimRight(fp, "0")
 	case 1:
 		if strings.Trim(fp, "0") != "" {
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeNotWholeNumber))
 		}
 		fp = ""
 	}
@@ -326,7 +341,7 @@ func ReadNumber(text string, mode int) Dec {
 		nd = 0 // 整数部が 0 だけなら 0 桁と数える
 	}
 	if nd+len(fp) > MaxDigits {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeNumberTooLong))
 	}
 	v, _ := new(big.Int).SetString(ip+fp, 10)
 	if neg > 0 && v.Sign() != 0 {
@@ -383,14 +398,14 @@ func SumScaled(vals []Dec, check bool) (*big.Int, int) {
 		}
 	}
 	if sc > MaxScaleSum {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeScaleTooLarge))
 	}
 	total := new(big.Int)
 	for _, d := range vals {
 		total.Add(total, new(big.Int).Mul(d.V, bigPow10(sc-d.S)))
 	}
 	if check && new(big.Int).Abs(total).Cmp(I63) > 0 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeSumOutOfRange))
 	}
 	return total, sc
 }
@@ -430,7 +445,7 @@ func ParseBool(text string) *bool {
 	case inList(falseTokens, t):
 		b = false
 	default:
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadBool))
 	}
 	return &b
 }
@@ -454,7 +469,7 @@ func CharLen(c rune, unit int) int {
 		return 4
 	}
 	if !text.IsCp932Char(c) {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeCharNotCp932))
 	}
 	if c <= 0x7F || (c >= 0xFF61 && c <= 0xFF9F) {
 		return 1

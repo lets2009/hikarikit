@@ -7,7 +7,7 @@ private let histMax = 10000
 
 /// YYYY-MM-DD（ゼロ埋め・半角）→ 通日。形の誤り・存在しない日・0000 年は !INVALID
 private func pdateOrd(_ s: String) throws -> Int {
-    do { return try DatesCore.parseIso(s) } catch { throw BizError.invalid("日付の形が不正です") }
+    do { return try DatesCore.parseIso(s) } catch let e as HikariKitDateError { throw BizError.invalid("日付の形が不正です", errorCode: e.errorCode) }
 }
 
 private func calDate(_ n: Int) -> CalendarDate {
@@ -16,13 +16,13 @@ private func calDate(_ n: Int) -> CalendarDate {
 }
 
 private func needBand(_ width: Int, _ openFrom: Int) throws {
-    if width < 1 || width > 100 { throw BizError.invalid("幅は 1〜100 です") }
-    if openFrom < 0 || openFrom > ageMax { throw BizError.invalid("まとめる年齢は 0〜200 です") }
-    if openFrom > 0 && openFrom % width != 0 { throw BizError.invalid("まとめる年齢は幅の倍数です") }
+    if width < 1 || width > 100 { throw BizError.invalid("幅は 1〜100 です", errorCode: AggregateErrorCodes.badBandWidth) }
+    if openFrom < 0 || openFrom > ageMax { throw BizError.invalid("まとめる年齢は 0〜200 です", errorCode: AggregateErrorCodes.badOpenFrom) }
+    if openFrom > 0 && openFrom % width != 0 { throw BizError.invalid("まとめる年齢は幅の倍数です", errorCode: AggregateErrorCodes.badOpenFrom) }
 }
 
 private func needUnit(_ unit: Int) throws -> Int {
-    if unit < 0 || unit > 7 { throw BizError.invalid("単位は 0〜7 です") }
+    if unit < 0 || unit > 7 { throw BizError.invalid("単位は 0〜7 です", errorCode: ComErrorCodes.badEnum) }
     return unit
 }
 
@@ -47,7 +47,7 @@ private func sortedLabels<S: Sequence>(_ labels: S) -> [String] where S.Element 
 }
 
 private func allLabels(_ n1: Int, _ n2: Int, _ unit: Int, _ start: Int, _ closing: Int, _ naming: Int) throws -> [String] {
-    if n2 - n1 > spanMax { throw BizError.range("期間が長すぎます") }
+    if n2 - n1 > spanMax { throw BizError.range("期間が長すぎます", errorCode: AggregateErrorCodes.periodTooLong) }
     var seen = Set<Cps>()
     var res: [String] = []
     var n = n1
@@ -65,12 +65,12 @@ public enum AggPeriod {
     /// 指定を読む。start は単位 3〜5、closing は単位 7 で必須
     private static func periodArgs(_ spec: String, _ unit: Int) throws -> (Int, Int, Int, Int) {
         let sp = try Bz.parseSpec(spec, allowed: known)
-        if (unit == 3 || unit == 4 || unit == 5) && !sp.has("start") { throw BizError.invalid(at: "start", "start が必要です") }
-        if unit == 7 && !sp.has("closing") { throw BizError.invalid(at: "closing", "closing が必要です") }
+        if (unit == 3 || unit == 4 || unit == 5) && !sp.has("start") { throw BizError.invalid(at: "start", "start が必要です", errorCode: BizcoreErrorCodes.specMissingName) }
+        if unit == 7 && !sp.has("closing") { throw BizError.invalid(at: "closing", "closing が必要です", errorCode: BizcoreErrorCodes.specMissingName) }
         let start = try Bz.specInt(sp, "start", lo: 1, hi: 12, default: 4)
         let closing = try Bz.specInt(sp, "closing", lo: 0, hi: 31, default: 31)
         let naming = try Bz.specInt(sp, "naming", lo: 0, hi: 1, default: 0)
-        if unit == 7 && naming == 1 && closing > 28 { throw BizError.invalid(at: "naming", "naming=1 の締め日は 0〜28 です") }
+        if unit == 7 && naming == 1 && closing > 28 { throw BizError.invalid(at: "naming", "naming=1 の締め日は 0〜28 です", errorCode: AggregateErrorCodes.badNamingClosing) }
         let fill = try Bz.specInt(sp, "fill", lo: 0, hi: 1, default: 0)
         return (start, closing, naming, fill)
     }
@@ -87,7 +87,7 @@ public enum AggPeriod {
         let b = try pdateOrd(toDate)
         let u = try needUnit(unit)
         let (start, closing, naming, _) = try periodArgs(spec, u)
-        if a > b { throw BizError.invalid("開始が終了より後です") }
+        if a > b { throw BizError.invalid("開始が終了より後です", errorCode: DatesCalcErrorCodes.periodReversed) }
         return try allLabels(a, b, u, start, closing, naming)
     }
 
@@ -97,10 +97,10 @@ public enum AggPeriod {
         let (start, closing, naming, fill) = try periodArgs(spec, u)
         var dates: [Int] = []
         for r in rows {
-            if r.count < 2 { throw BizError.invalid("行の列が足りません") }
+            if r.count < 2 { throw BizError.invalid("行の列が足りません", errorCode: AggregateErrorCodes.rowTooShort) }
             dates.append(try pdateOrd(r[0]))
         }
-        let (xs, S) = try Bz.colDec(rows, 1)
+        let (xs, S) = try Bz.colDec(rows, 1, rowTooShort: AggregateErrorCodes.rowTooShort)
         if rows.isEmpty { return [] }
         var agg: [Cps: (Int, Big)] = [:]
         var names: [String] = []
@@ -137,8 +137,8 @@ public enum AggAge {
     }
 
     public static func ageBand(_ age: Int, _ width: Int, _ openFrom: Int) throws -> String {
-        if age < 0 { throw BizError.invalid("年齢が負です") }
-        if age > ageMax { throw BizError.range("年齢は 200 までです") }
+        if age < 0 { throw BizError.invalid("年齢が負です", errorCode: AggregateErrorCodes.ageNegative) }
+        if age > ageMax { throw BizError.range("年齢は 200 までです", errorCode: AggregateErrorCodes.ageTooLarge) }
         try needBand(width, openFrom)
         if openFrom > 0 && age >= openFrom { return "\(openFrom)+" }
         let lo = age / width * width
@@ -150,10 +150,10 @@ public enum AggAge {
         let on = try pdateOrd(asof)
         try needBand(width, openFrom)
         let ds = try bs.map { try pdateOrd($0) }
-        if ds.contains(where: { $0 > on }) { throw BizError.invalid("基準日より後の生年月日があります") }
+        if ds.contains(where: { $0 > on }) { throw BizError.invalid("基準日より後の生年月日があります", errorCode: AggregateErrorCodes.birthAfterBaseDate) }
         if ds.isEmpty { return [] }
         let ages = ds.map { ageOf($0, on) }
-        if ages.max()! > ageMax { throw BizError.range("年齢は 200 までです") }
+        if ages.max()! > ageMax { throw BizError.range("年齢は 200 までです", errorCode: AggregateErrorCodes.ageTooLarge) }
         let key = ages.map { (openFrom > 0 && $0 >= openFrom) ? openFrom : $0 / width * width }
         let lo = key.min()!
         let hi = key.max()!
@@ -185,7 +185,7 @@ public enum AggHistogram {
         let (wm, ws) = try Bz.sDec(sp, "width")
         let (sm, ss) = sp.has("start") ? try Bz.sDec(sp, "start") : (0, 0)
         let right = try Bz.specInt(sp, "right", lo: 0, hi: 1, default: 0)
-        if wm <= 0 { throw BizError.invalid(at: "width", "階級の幅は正です") }
+        if wm <= 0 { throw BizError.invalid(at: "width", "階級の幅は正です", errorCode: AggregateErrorCodes.badClassWidth) }
         if xs.isEmpty { return [] }
         let sh = Swift.max(S, ws, ss)
         let xs2 = try Bz.realign(xs, S, sh)
@@ -194,7 +194,7 @@ public enum AggHistogram {
         let ks = xs2.map { classIndex($0, w, st, right) }
         let k0 = ks.min()!
         let k1 = ks.max()!
-        if k1 - k0 + 1 > histMax { throw BizError.range("階級が多すぎます") }
+        if k1 - k0 + 1 > histMax { throw BizError.range("階級が多すぎます", errorCode: AggregateErrorCodes.tooManyClasses) }
         var cnt: [Int: Int] = [:]
         for k in ks { cnt[k, default: 0] += 1 }
         var out: [[String]] = []
@@ -209,8 +209,8 @@ public enum AggHistogram {
         let (vm, vs) = try Bz.parseDec(value)
         let (wm, ws) = try Bz.parseDec(width)
         let (sm, ss) = try Bz.parseDec(start)
-        if right < 0 || right > 1 { throw BizError.invalid("right は 0 か 1 です") }
-        if wm <= 0 { throw BizError.invalid("階級の幅は正です") }
+        if right < 0 || right > 1 { throw BizError.invalid("right は 0 か 1 です", errorCode: ComErrorCodes.badEnum) }
+        if wm <= 0 { throw BizError.invalid("階級の幅は正です", errorCode: AggregateErrorCodes.badClassWidth) }
         let sh = Swift.max(vs, ws, ss)
         let x = try Bz.rescale(vm, vs, sh)
         let w = try Bz.rescale(wm, ws, sh)
@@ -236,14 +236,14 @@ public enum AggCross {
         let order = sp.get("order") ?? "first"
         let total = try Bz.specInt(sp, "total", lo: 0, hi: 1, default: 0)
         let label = sp.get("label") ?? "合計"
-        if !(same(agg, "sum") || same(agg, "count")) { throw BizError.invalid(at: "agg", "agg は sum か count です") }
-        if !(same(order, "first") || same(order, "asc")) { throw BizError.invalid(at: "order", "order は first か asc です") }
+        if !(same(agg, "sum") || same(agg, "count")) { throw BizError.invalid(at: "agg", "agg は sum か count です", errorCode: AggregateErrorCodes.badAgg) }
+        if !(same(order, "first") || same(order, "asc")) { throw BizError.invalid(at: "order", "order は first か asc です", errorCode: AggregateErrorCodes.badOrder) }
         let isSum = same(agg, "sum")
-        for r in rows where r.count < (isSum ? 3 : 2) { throw BizError.invalid("行の列が足りません") }
+        for r in rows where r.count < (isSum ? 3 : 2) { throw BizError.invalid("行の列が足りません", errorCode: AggregateErrorCodes.rowTooShort) }
         let xs: [Int]
         let S: Int
         if isSum {
-            (xs, S) = try Bz.colDec(rows, 2)
+            (xs, S) = try Bz.colDec(rows, 2, rowTooShort: AggregateErrorCodes.rowTooShort)
         } else {
             (xs, S) = ([Int](repeating: 0, count: rows.count), 0)
         }
@@ -308,8 +308,8 @@ public enum AggGroup {
         let order = sp.get("order") ?? "first"
         let d = try Bz.specInt(sp, "digits", lo: 0, hi: Bz.digFrac, default: 2)
         let m = try Bz.specInt(sp, "mode", lo: 0, hi: 3, default: 1)
-        if !(same(order, "first") || same(order, "asc")) { throw BizError.invalid(at: "order", "order は first か asc です") }
-        let (xs, S) = try Bz.colDec(rows, 1)
+        if !(same(order, "first") || same(order, "asc")) { throw BizError.invalid(at: "order", "order は first か asc です", errorCode: AggregateErrorCodes.badOrder) }
+        let (xs, S) = try Bz.colDec(rows, 1, rowTooShort: AggregateErrorCodes.rowTooShort)
         if rows.isEmpty { return [] }
         var idx: [Cps: Int] = [:]
         var keys: [String] = []

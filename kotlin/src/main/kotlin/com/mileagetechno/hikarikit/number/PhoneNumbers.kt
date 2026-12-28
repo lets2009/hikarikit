@@ -33,7 +33,7 @@ object PhoneNumbers {
     fun formatPhone(s: String?): String {
         val d = phoneDigits(s)
         if (d == null || !d.startsWith("0")) {
-            throw invalid(s)
+            throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_PHONE)
         }
         val n = d.length
         if (n == 11 && d.startsWith("0800")) {
@@ -59,7 +59,7 @@ object PhoneNumbers {
                 }
             }
         }
-        throw invalid(s)
+        throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_PHONE)
     }
 
     /** 電話番号として整形できれば true */
@@ -105,7 +105,7 @@ object PhoneNumbers {
     @JvmStatic
     fun formatPostalCode(s: String?): String {
         if (s == null) {
-            throw invalid(null)
+            throw invalid(null, NumberErrorCodes.CANNOT_FORMAT_POSTAL)
         }
         var a = 0
         var b = s.length
@@ -121,15 +121,15 @@ object PhoneNumbers {
         }
         t = CheckDigits.normalize(t)!!
         if (t.length != 7) {
-            throw invalid(s)
+            throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_POSTAL)
         }
         for (c in t) {
             if (c < '0' || c > '9') {
-                throw invalid(s)
+                throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_POSTAL)
             }
         }
         return t.substring(0, 3) + "-" + t.substring(3)
     }
 
-    private fun invalid(s: String?) = HikariKitNumberException("整形できない番号です: $s")
+    private fun invalid(s: String?, code: String) = HikariKitNumberException("整形できない番号です: $s", code)
 }

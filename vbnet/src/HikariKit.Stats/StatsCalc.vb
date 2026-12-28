@@ -89,21 +89,21 @@ Namespace MileageTechno.HikariKit.Stats
         Private Shared Function ParseP(p As String) As BigInteger()
             Dim d As Dec = Scaled.ParseDec(p)
             If (d.Sc > 4) OrElse (d.M.Sign < 0) OrElse (d.M > Num.Pow10(d.Sc)) Then
-                Throw Fail.Invalid(Nothing, "位置は 0〜1（小数点以下 4 桁まで）です")
+                Throw Fail.Invalid(Nothing, "位置は 0〜1（小数点以下 4 桁まで）です", StatsErrorCodes.BadQuantilePosition)
             End If
             Return New BigInteger() {d.M, Num.Pow10(d.Sc)}
         End Function
 
         Private Shared Function NeedMethod(method As Long) As Integer
             If (method < 1) OrElse (method > 9) Then
-                Throw Fail.Invalid(Nothing, "方法は 1〜9 です")
+                Throw Fail.Invalid(Nothing, "方法は 1〜9 です", ComErrorCodes.BadEnum)
             End If
             Return CInt(method)
         End Function
 
         Private Shared Function NeedFlag(v As Long) As Integer
             If (v < 0) OrElse (v > 1) Then
-                Throw Fail.Invalid(Nothing, "0 か 1 です")
+                Throw Fail.Invalid(Nothing, "0 か 1 です", ComErrorCodes.BadEnum)
             End If
             Return CInt(v)
         End Function
@@ -323,7 +323,7 @@ Namespace MileageTechno.HikariKit.Stats
             Dim d As Integer = Scaled.PDigits(digits)
             Dim m As Integer = Scaled.PMode(mode)
             If xs.Count <> ys.Count Then
-                Throw Fail.Invalid(Nothing, "件数が違います")
+                Throw Fail.Invalid(Nothing, "件数が違います", StatsErrorCodes.CountMismatch)
             End If
             Dim n As Integer = xs.Count
             If (n = 0) OrElse ((k = 1) AndAlso (n < 2)) Then
@@ -351,10 +351,10 @@ Namespace MileageTechno.HikariKit.Stats
             Dim d As Integer = Scaled.PDigits(digits)
             Dim m As Integer = Scaled.PMode(mode)
             If xs.Count <> ws.Count Then
-                Throw Fail.Invalid(Nothing, "件数が違います")
+                Throw Fail.Invalid(Nothing, "件数が違います", StatsErrorCodes.CountMismatch)
             End If
             If ws.Any(Function(w As BigInteger) w.Sign < 0) Then
-                Throw Fail.Invalid(Nothing, "重みが負です")
+                Throw Fail.Invalid(Nothing, "重みが負です", StatsErrorCodes.NegativeWeight)
             End If
             If xs.Count = 0 Then
                 Return Nothing
@@ -376,7 +376,7 @@ Namespace MileageTechno.HikariKit.Stats
             Dim d As Integer = Scaled.PDigits(digits)
             Dim m As Integer = Scaled.PMode(mode)
             If v.M.Sign < 0 Then
-                Throw Fail.Invalid(Nothing, "負の値の平方根です")
+                Throw Fail.Invalid(Nothing, "負の値の平方根です", BizcoreErrorCodes.NegativeSqrt)
             End If
             Return Scaled.FmtDec(Scaled.SqrtRatioRound(v.M, Scaled.Pow10(v.Sc), d, m), d)
         End Function

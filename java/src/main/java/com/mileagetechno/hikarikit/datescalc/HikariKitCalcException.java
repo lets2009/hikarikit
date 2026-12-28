@@ -13,4 +13,9 @@ public class HikariKitCalcException extends HikariKitDateException {
     public HikariKitCalcException(Kind kind, String message) {
         super(kind, message);
     }
+
+    /** エラー番号つき。番号は文面の先頭にも付く */
+    public HikariKitCalcException(Kind kind, String errorCode, String message) {
+        super(kind, errorCode, message);
+    }
 }

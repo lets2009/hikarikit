@@ -156,7 +156,7 @@ public enum Nayose {
     }
 
     private static func checkFlags(_ flags: Int) throws {
-        if flags < 0 || flags > 255 { throw HikariKitNayoseError("flags は 0〜255") }
+        if flags < 0 || flags > 255 { throw HikariKitNayoseError("flags は 0〜255", errorCode: NayoseErrorCodes.badFlags) }
     }
 
     private static func isKana(_ c: UInt32) -> Bool {
@@ -324,7 +324,7 @@ public enum Nayose {
     /// - Throws: `HikariKitNayoseError`（flags・corpMode が範囲外のとき）
     public static func normalizeCompany(_ s: String, flags: Int, corpMode: Int) throws -> String {
         try checkFlags(flags)
-        if corpMode < 0 || corpMode > 2 { throw HikariKitNayoseError("corp_mode は 0〜2") }
+        if corpMode < 0 || corpMode > 2 { throw HikariKitNayoseError("corp_mode は 0〜2", errorCode: ComErrorCodes.badEnum) }
         if corpMode == corpKeep { return try normalizeText(s, flags: flags) }
         let p = companyParts(s)
         var body = p.body

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.math.BigInteger;
 
@@ -16,14 +17,14 @@ final class Check {
     /** 端数処理の番号は 0〜3。外は INVALID。 */
     static void mode(int mode) {
         if (mode < 0 || mode > 3) {
-            throw HikariKitError.invalidMsg("端数処理の番号が不正です");
+            throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 
     /** 列挙の番号は 0〜n−1。外は INVALID。 */
     static void enumRange(int v, int n) {
         if (v < 0 || v >= n) {
-            throw HikariKitError.invalidMsg("番号が不正です");
+            throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 

@@ -66,7 +66,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' onError（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす
         ''' </summary>
         Public Shared Function Encode(s As String, onError As Integer, replaceMap As String) As Byte()
-            If onError < 0 OrElse onError > 3 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です")
+            If onError < 0 OrElse onError > 3 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
             Dim mp As Dictionary(Of Integer, Integer()) = CharConvert.ParseMap(replaceMap)
             Dim pos As New List(Of Integer)()
             Dim chars As New List(Of Integer)()
@@ -75,7 +75,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
             For k As Integer = 0 To chars.Count - 1
                 Dim b As Byte() = Cp932Table.EncodeChar(chars(k))
                 If b Is Nothing Then
-                    If onError = 0 Then Throw Fail.Invalid(Num.Str(pos(k)))
+                    If onError = 0 Then Throw Fail.Invalid(Num.Str(pos(k)), "不正な値です", EncodingErrorCodes.CharNotConvertible)
                     If onError = 1 Then
                         b = New Byte() {&H3F}
                     ElseIf onError = 2 Then
@@ -108,14 +108,14 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>CP932 のバイト列 → 文字列。onError（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす</summary>
         Public Shared Function Decode(data As Byte(), onError As Integer) As String
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です")
+            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
             Dim sb As New StringBuilder()
             Dim i As Integer = 0
             While i < data.Length
                 Dim n As Integer
                 Dim c As Integer = Cp932Table.DecodeAt(data, i, n)
                 If c < 0 Then
-                    If onError = 0 Then Throw Fail.Invalid(Num.Str(i))
+                    If onError = 0 Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadBytes)
                     If onError = 1 Then sb.Append(ChrW(&HFFFD))
                 Else
                     sb.Append(ChrW(c))
@@ -127,7 +127,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         Private Shared Function OneChar(ch As String) As Integer
             Dim cps As Integer() = CodePoints.ToArray(ch)
-            If cps.Length <> 1 Then Throw Fail.Invalid(Nothing, "1 文字ではありません")
+            If cps.Length <> 1 Then Throw Fail.Invalid(Nothing, "1 文字ではありません", EncodingErrorCodes.CharNotConvertible)
             Return cps(0)
         End Function
 
@@ -157,7 +157,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>data[index..] の先頭の 1 文字。Text が null なら読めない（Length は読み飛ばす長さ）</summary>
         Public Shared Function DecodeAt(data As Byte(), index As Integer) As Cp932Char
-            If index < 0 OrElse index >= data.Length Then Throw Fail.Invalid(Nothing, "位置が範囲の外です")
+            If index < 0 OrElse index >= data.Length Then Throw Fail.Invalid(Nothing, "位置が範囲の外です", EncodingErrorCodes.BadBytes)
             Dim n As Integer
             Dim c As Integer = Cp932Table.DecodeAt(data, index, n)
             Return New Cp932Char(If(c < 0, Nothing, ChrW(c).ToString()), n)

@@ -82,15 +82,18 @@ type
 
 implementation
 
-procedure MoneyError(const Msg: UnicodeString);
+uses
+  HikariKit.Money.ErrorCodes, HikariKit.ComErrorCodes;
+
+procedure MoneyError(const Msg, Code: UnicodeString);
 begin
-  raise EHikariKitMoneyError.CreateKind(ukInvalid, Msg);
+  raise EHikariKitMoneyError.CreateCoded(ukInvalid, Code, Msg);
 end;
 
 function RoundingOfCode(Code: Integer): TRounding;
 begin
   if (Code < 0) or (Code > 3) then
-    MoneyError('端数処理の番号が不正です: ' + IntStr(Code));
+    MoneyError('端数処理の番号が不正です: ' + IntStr(Code), COM_E_BAD_ENUM);
   Result := TRounding(Code);
 end;
 
@@ -108,13 +111,13 @@ end;
 procedure CheckAmount(A: Int64);
 begin
   if (A <= -MONEY_LIMIT) or (A >= MONEY_LIMIT) then
-    MoneyError('金額が範囲外です（絶対値 1,000 兆円未満）: ' + IntStr(A));
+    MoneyError('金額が範囲外です（絶対値 1,000 兆円未満）: ' + IntStr(A), MONEY_E_AMOUNT_OUT_OF_RANGE);
 end;
 
 procedure CheckRate(Rate: Integer);
 begin
   if (Rate < 0) or (Rate > 100) then
-    MoneyError('税率が範囲外です（0〜100）: ' + IntStr(Rate));
+    MoneyError('税率が範囲外です（0〜100）: ' + IntStr(Rate), MONEY_E_RATE_OUT_OF_RANGE);
 end;
 
 class function TConsumptionTax.RoundDiv(Numerator, Denominator: Int64; Mode: TRounding): Int64;
@@ -123,9 +126,9 @@ var
   Up: Boolean;
 begin
   if Denominator <= 0 then
-    MoneyError('割る数は正にしてください: ' + IntStr(Denominator));
+    MoneyError('割る数は正にしてください: ' + IntStr(Denominator), MONEY_E_DENOMINATOR_NOT_POSITIVE);
   if Numerator = Low(Int64) then
-    MoneyError('範囲外です');
+    MoneyError('範囲外です', COM_E_INT64_MIN);
   if Numerator < 0 then
     A := -Numerator
   else
@@ -247,7 +250,7 @@ var
   GI, K, G, D: Integer;
 begin
   if (N < 0) or (N >= KANJI_MAX) then
-    MoneyError('範囲外です（0 以上 1 京未満）: ' + IntStr(N));
+    MoneyError('範囲外です（0 以上 1 京未満）: ' + IntStr(N), MONEY_E_KANJI_OUT_OF_RANGE);
   if N = 0 then
   begin
     Result := '零';
@@ -296,7 +299,7 @@ end;
 class function TKanjiNumbers.ReceiptAmount(N: Int64): UnicodeString;
 begin
   if (N <= 0) or (N >= KANJI_MAX) then
-    MoneyError('金額が範囲外です（1 以上 1 京未満）: ' + IntStr(N));
+    MoneyError('金額が範囲外です（1 以上 1 京未満）: ' + IntStr(N), MONEY_E_RECEIPT_AMOUNT_OUT_OF_RANGE);
   Result := '金' + ToDaiji(N) + '円也';
 end;
 
@@ -306,7 +309,7 @@ var
   First, I: Integer;
 begin
   if N = Low(Int64) then
-    MoneyError('範囲外です');
+    MoneyError('範囲外です', COM_E_INT64_MIN);
   if N < 0 then
     S := IntStr(-N)
   else

@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.allocate;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.Decimal;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
@@ -37,7 +39,7 @@ final class Dec {
     /** 列挙の番号（0〜n−1）。外は INVALID。 */
     static void checkEnum(int v, int n) {
         if (v < 0 || v >= n) {
-            throw HikariKitError.invalidMsg("番号が不正です");
+            throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 
@@ -51,7 +53,7 @@ final class Dec {
     /** 一覧・表の件数の上限（1000）。超えたら RANGE。 */
     static void needItems(List<?> xs) {
         if (xs.size() > LIST_MAX) {
-            throw HikariKitError.range("件数が多すぎます（" + LIST_MAX + " 件まで）");
+            throw HikariKitError.range("件数が多すぎます（" + LIST_MAX + " 件まで）", BizcoreErrorCodes.TOO_MANY_ITEMS);
         }
     }
 
@@ -60,7 +62,7 @@ final class Dec {
         Decimal.Parts p = Decimal.parseDecimalParts(s, null);
         int digits = s.length() - (s.startsWith("-") ? 1 : 0) - (s.indexOf('.') >= 0 ? 1 : 0);
         if (p.scale > maxFrac || digits > maxDigits) {
-            throw HikariKitError.range("桁数が多すぎます");
+            throw HikariKitError.range("桁数が多すぎます", BizcoreErrorCodes.DECIMAL_TOO_LONG);
         }
         return new Dv(p.value, p.scale);
     }
@@ -81,7 +83,7 @@ final class Dec {
     /** 金額（円）の絶対値が 10^15 未満か。外は RANGE。 */
     static BigInteger amountOk(BigInteger a) {
         if (a.abs().compareTo(AMOUNT_LIMIT) >= 0) {
-            throw HikariKitError.range("金額が範囲の外です");
+            throw HikariKitError.range("金額が範囲の外です", AllocateErrorCodes.AMOUNT_OUT_OF_RANGE);
         }
         return a;
     }
@@ -89,7 +91,7 @@ final class Dec {
     /** 整数 u を 10^scale で割った小数の文字列（|u| は 10^18 未満。外は RANGE）。 */
     static String fmtDecChecked(BigInteger u, int scale) {
         if (u.abs().compareTo(FIXED_LIMIT) >= 0) {
-            throw HikariKitError.range("結果が範囲の外です");
+            throw HikariKitError.range("結果が範囲の外です", AllocateErrorCodes.RESULT_OUT_OF_RANGE);
         }
         return Decimal.formatDecimal(u, scale);
     }

@@ -6,6 +6,7 @@
 //! 全部の日が休みの定義で営業日を探すときは、3,700 日探して見つからなければ RANGE。
 //! 日付は [`Date`]、日時は `YYYY-MM-DD HH:MM` の文字列。依存は `dates_calc` だけ。
 
+pub mod error_codes;
 mod calendar;
 mod error;
 

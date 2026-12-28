@@ -10,6 +10,7 @@ use MileageTechno\HikariKit\DatesText\DateText;
 use MileageTechno\HikariKit\Migrate\Core;
 use MileageTechno\HikariKit\Number\CheckDigits;
 use MileageTechno\HikariKit\Number\PhoneNumbers;
+use MileageTechno\HikariKit\Validate\ErrorCodes as ValidateErrorCodes;
 
 /**
  * 検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（関数 id `validate.rule.*`）。
@@ -246,17 +247,17 @@ final class RuleCheck
     {
         $rules = self::rules();
         if (!array_key_exists($kind, $rules)) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::UNKNOWN_RULE);
         }
         $spec = $rules[$kind][0];
         if ($spec === ['list']) {
             if (count($params) === 0) {
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_RULE_PARAM);
             }
             return array_values($params);
         }
         if (count($params) > count($spec)) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_RULE_PARAM);
         }
         $out = [];
         foreach ($spec as $i => $sp) {
@@ -265,36 +266,36 @@ final class RuleCheck
                     $out[] = $sp[3];
                     continue;
                 }
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_RULE_PARAM);
             }
             $p = $params[$i];
             if ($sp === 'dec') {
                 $out[] = Core::readNumber($p, 0);
             } elseif ($sp === 'date') {
                 if (ValueCheck::dateParts($p, '-') === null) {
-                    throw Err::invalid();
+                    throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_RULE_PARAM);
                 }
                 $out[] = $p;
             } elseif ($sp === 'mask') {
                 ValueCheck::maskParse($p);
                 if ($p === '') {
-                    throw Err::invalid();
+                    throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_MASK);
                 }
                 $out[] = $p;
             } elseif ($sp[0] === 'int') {
                 if (!Core::isDig($p) || strlen($p) > 9 || !($sp[1] <= (int) $p && (int) $p <= $sp[2])) {
-                    throw Err::invalid();
+                    throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_RULE_PARAM);
                 }
                 $out[] = (int) $p;
             } else {
                 if ($p === '' && !$sp[2]) {
-                    throw Err::invalid();
+                    throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_RULE_PARAM);
                 }
                 $out[] = $p;
             }
         }
         if ($kind === 'decimal' && $out[1] > $out[0]) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_RULE_PARAM);
         }
         return $out;
     }
@@ -319,7 +320,7 @@ final class RuleCheck
     public static function prepRules(array $rules): array
     {
         if (count($rules) > 10000) {
-            throw Err::range();
+            throw Err::range('範囲の外です', ValidateErrorCodes::TOO_MANY_RULES);
         }
         $cols = [];
         $i = 0;
@@ -327,7 +328,7 @@ final class RuleCheck
             $i++;
             $w = 'rules:' . $i;
             if (count($r) < 2 || !Core::isDig($r[0]) || strlen($r[0]) > 4 || $r[0][0] === '0' || (int) $r[0] > Core::MAX_COLS) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', ValidateErrorCodes::BAD_RULE_ROW);
             }
             try {
                 $p = self::normRuleParams($r[1], array_slice($r, 2));
@@ -335,7 +336,7 @@ final class RuleCheck
                 if (!Core::isCatch($e)) {
                     throw $e;
                 }
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', $e->getKind() === 'INVALID' ? $e->getErrorCode() : ValidateErrorCodes::BAD_RULE_ROW);
             }
             $cols[(int) $r[0]][] = [$r[1], $p];
         }

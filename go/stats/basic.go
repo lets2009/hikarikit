@@ -4,7 +4,9 @@ import (
 	"math/big"
 	"sort"
 
+	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 func modeCounts(xs []int64) map[int64]int {
@@ -80,21 +82,21 @@ func quantileRat(ys []int64, a, b int64, method int) (*big.Int, int64) {
 func parseP(p string) (int64, int64) {
 	m, s := bz.ParseDec(p)
 	if s > 4 || m < 0 || m > bz.Pow10(s) {
-		panic(bz.Invalid("位置は 0〜1（小数点以下 4 桁まで）です"))
+		panic(bz.Invalid("位置は 0〜1（小数点以下 4 桁まで）です", CodeBadQuantilePosition))
 	}
 	return m, bz.Pow10(s)
 }
 
 func needMethod(method int) int {
 	if method < 1 || method > 9 {
-		panic(bz.Invalid("方法は 1〜9 です"))
+		panic(bz.Invalid("方法は 1〜9 です", comcodes.CodeBadEnum))
 	}
 	return method
 }
 
 func needFlag(v int) int {
 	if v < 0 || v > 1 {
-		panic(bz.Invalid("0 か 1 です"))
+		panic(bz.Invalid("0 か 1 です", comcodes.CodeBadEnum))
 	}
 	return v
 }
@@ -340,7 +342,7 @@ func Covariance(xsIn, ysIn []string, kind, digits, mode int) (res string, ok boo
 	k := needFlag(kind)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
 	if len(xs) != len(ys) {
-		panic(bz.Invalid("件数が違います"))
+		panic(bz.Invalid("件数が違います", CodeCountMismatch))
 	}
 	n := len(xs)
 	if n == 0 || (k == 1 && n < 2) {
@@ -365,11 +367,11 @@ func WeightedMean(values, weights []string, digits, mode int) (res string, ok bo
 	ws, _ := bz.ParseDList(weights, bz.NMax)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
 	if len(xs) != len(ws) {
-		panic(bz.Invalid("件数が違います"))
+		panic(bz.Invalid("件数が違います", CodeCountMismatch))
 	}
 	for _, w := range ws {
 		if w < 0 {
-			panic(bz.Invalid("重みが負です"))
+			panic(bz.Invalid("重みが負です", CodeNegativeWeight))
 		}
 	}
 	if len(xs) == 0 {
@@ -392,7 +394,7 @@ func Sqrt(value string, digits, mode int) (res string, err error) {
 	mm, s := bz.ParseDec(value)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
 	if mm < 0 {
-		panic(bz.Invalid("負の値の平方根です"))
+		panic(bz.Invalid("負の値の平方根です", bizcore.CodeNegativeSqrt))
 	}
 	return bz.FmtDec(bz.SqrtRatioRound(big.NewInt(mm), big.NewInt(bz.Pow10(s)), d, m), d), nil
 }

@@ -91,7 +91,7 @@ namespace MileageTechno.HikariKit.Validate
                 int c = cps[i];
                 if (c == '\\')
                 {
-                    if (i + 1 >= cps.Length) throw Fail.Invalid();
+                    if (i + 1 >= cps.Length) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadMask);
                     output.Add(new MaskItem { IsClass = false, Ch = cps[i + 1] });
                     i += 2;
                 }
@@ -128,7 +128,7 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる</summary>
         public static bool IsDecimal(string t, int prec, int scale)
         {
-            if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw Fail.Invalid();
+            if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadDecimalSpec);
             string body = t.Length > 0 && (t[0] == '+' || t[0] == '-') ? t.Substring(1) : t;
             string ip, fp = "";
             int dot = body.IndexOf('.');
@@ -146,7 +146,7 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>日付の形か調べる（mode 0 YYYY-MM-DD・1 YYYY/MM/DD・YYYYMMDD も・2 和暦・漢数字なども読めれば）</summary>
         public static bool IsDate(string t, int mode)
         {
-            if (mode < 0 || mode > 2) throw Fail.Invalid();
+            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
             if (mode == 2) return DateOk(t);
             int y, m, d;
             if (DateParts(t, "-", out y, out m, out d)) return true;
@@ -156,7 +156,7 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>時刻の形か調べる（mode 0 HH:MM・1 24:00 も・2 HH:MM:SS）</summary>
         public static bool IsTime(string t, int mode)
         {
-            if (mode < 0 || mode > 2) throw Fail.Invalid();
+            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
             int n = mode == 2 ? 8 : 5;
             if (t.Length != n || t[2] != ':' || (mode == 2 && t[5] != ':')) return false;
             string hh = t.Substring(0, 2), mm = t.Substring(3, 2);
@@ -178,7 +178,7 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>郵便番号の形か調べる（存在は調べない。mode 1 はハイフン無しの 7 桁も）</summary>
         public static bool IsPostal(string t, int mode)
         {
-            if (mode < 0 || mode > 1) throw Fail.Invalid();
+            if (mode < 0 || mode > 1) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
             if (t.Length == 8 && t[3] == '-') return MigrateCore.IsDig(t.Substring(0, 3)) && MigrateCore.IsDig(t.Substring(4));
             return mode == 1 && t.Length == 7 && MigrateCore.IsDig(t);
         }
@@ -186,7 +186,7 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>メールアドレスの形か調べる（mode 1 は先頭・末尾の . と .. も許す）</summary>
         public static bool IsEmail(string t, int mode)
         {
-            if (mode < 0 || mode > 1) throw Fail.Invalid();
+            if (mode < 0 || mode > 1) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
             if (t.Length > 254) return false;
             int at = t.IndexOf('@');
             if (at < 0 || t.IndexOf('@', at + 1) >= 0) return false;
@@ -207,7 +207,7 @@ namespace MileageTechno.HikariKit.Validate
         /// <summary>使える文字の種類だけでできているか調べる（classes は 1〜2047 のビットの和）</summary>
         public static bool IsCharset(string t, int classes)
         {
-            if (classes < 1 || classes > 2047) throw Fail.Invalid();
+            if (classes < 1 || classes > 2047) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadCharsetClasses);
             foreach (int cp in CodePoints.ToArray(t))
             {
                 bool ok = false;
@@ -221,7 +221,7 @@ namespace MileageTechno.HikariKit.Validate
         public static bool MatchesMask(string t, string mask)
         {
             List<MaskItem> m = MaskParse(mask);
-            if (m.Count == 0) throw Fail.Invalid();
+            if (m.Count == 0) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadMask);
             int[] cps = CodePoints.ToArray(t);
             if (cps.Length != m.Count) return false;
             for (int i = 0; i < cps.Length; i++) if (!MaskOk(m[i], cps[i])) return false;

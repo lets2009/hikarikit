@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Time;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\Time\ErrorCodes as TimeErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /** 時刻（HH:MM）。00:00〜47:59（25:30 のように翌日にかかる時刻を書ける）。時刻の読み書きと計算（関数 id time.clock.*）。 */
 final class Clock
@@ -23,15 +25,15 @@ final class Clock
     public static function clockMinutes(string $text): int
     {
         if (strlen($text) !== 5 || $text[2] !== ':' || !Util::digits(Str::sub($text, 0, 2)) || !Util::digits(Str::sub($text, 3))) {
-            throw Err::invalid(null, 'HH:MM の形ではありません');
+            throw Err::invalid(null, 'HH:MM の形ではありません', TimeErrorCodes::CLOCK_FORMAT);
         }
         $h = (int) Str::sub($text, 0, 2);
         $m = (int) Str::sub($text, 3);
         if ($m > 59) {
-            throw Err::invalid(null, '分は 00〜59 です');
+            throw Err::invalid(null, '分は 00〜59 です', TimeErrorCodes::MINUTE_OVER_59);
         }
         if ($h > 47) {
-            throw Err::range('時は 00〜47 です');
+            throw Err::range('時は 00〜47 です', TimeErrorCodes::CLOCK_HOUR_OUT_OF_RANGE);
         }
         return $h * 60 + $m;
     }
@@ -59,14 +61,14 @@ final class Clock
         if (strpos($s, ':') !== false) {
             list($h, , $mm) = Util::partition($s, ':');
             if (!(strlen($h) >= 1 && strlen($h) <= 2 && Util::digits($h) && strlen($mm) === 2 && Util::digits($mm))) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
             }
             $hh = (int) $h;
             $m = (int) $mm;
         } elseif (strpos($s, '時') !== false) {
             list($h, , $rest) = Util::partition($s, '時');
             if (!(strlen($h) >= 1 && strlen($h) <= 2 && Util::digits($h))) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
             }
             $hh = (int) $h;
             if ($rest === '') {
@@ -77,24 +79,24 @@ final class Clock
                 && Util::digits(Str::sub($rest, 0, strlen($rest) - 3))) {
                 $m = (int) Str::sub($rest, 0, strlen($rest) - 3);
             } else {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
             }
         } elseif (strlen($s) === 4 && Util::digits($s) && $ampm === null) {
             $hh = (int) Str::sub($s, 0, 2);
             $m = (int) Str::sub($s, 2);
         } else {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
         }
         if ($m > 59) {
-            throw Err::invalid(null, '分は 00〜59 です');
+            throw Err::invalid(null, '分は 00〜59 です', TimeErrorCodes::MINUTE_OVER_59);
         }
         if ($ampm !== null) {
             if ($hh > 11) {
-                throw Err::invalid(null, '午前・午後は 0〜11 時です');
+                throw Err::invalid(null, '午前・午後は 0〜11 時です', TimeErrorCodes::BAD_AMPM_HOUR);
             }
             $hh += 12 * $ampm;
         } elseif ($hh > 47) {
-            throw Err::range('時は 00〜47 です');
+            throw Err::range('時は 00〜47 です', TimeErrorCodes::CLOCK_HOUR_OUT_OF_RANGE);
         }
         return self::formatClock($hh * 60 + $m);
     }
@@ -103,7 +105,7 @@ final class Clock
     public static function format(string $time, int $style): string
     {
         if ($style < 0 || $style > 4) {
-            throw Err::invalid(null, '書き方の番号が不正です');
+            throw Err::invalid(null, '書き方の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $t = self::clockMinutes($time);
         $h = intdiv($t, 60);
@@ -127,7 +129,7 @@ final class Clock
             return $h . '時' . $m . '分';
         }
         if ($h >= 24) {
-            throw Err::range('午前・午後は 24 時未満だけです');
+            throw Err::range('午前・午後は 24 時未満だけです', TimeErrorCodes::AMPM_NOT_ALLOWED);
         }
         return ($h < 12 ? '午前' : '午後') . ($h % 12) . '時' . $m . '分';
     }
@@ -142,7 +144,7 @@ final class Clock
     public static function fromMinutes(int $minutes): string
     {
         if ($minutes < 0 || $minutes > self::CLOCK_MAX) {
-            throw Err::range('分は 0〜2879 です');
+            throw Err::range('分は 0〜2879 です', TimeErrorCodes::CLOCK_RESULT_OUT_OF_RANGE);
         }
         return self::formatClock($minutes);
     }
@@ -154,7 +156,7 @@ final class Clock
         $y = self::clockMinutes($toTime);
         if ($y < $x) {
             if (!$overnight) {
-                throw Err::invalid(null, '終了が開始より前です');
+                throw Err::invalid(null, '終了が開始より前です', TimeErrorCodes::TIME_PERIOD_REVERSED);
             }
             return $y + 1440 - $x;
         }
@@ -166,11 +168,11 @@ final class Clock
     {
         $t = self::clockMinutes($time);
         if (abs($minutes) > self::ADD_LIMIT) {
-            throw Err::range('分が大きすぎます');
+            throw Err::range('分が大きすぎます', TimeErrorCodes::ADD_MINUTES_TOO_LARGE);
         }
         $r = $t + $minutes;
         if ($r < 0 || $r > self::CLOCK_MAX) {
-            throw Err::range('結果が 00:00〜47:59 の外です');
+            throw Err::range('結果が 00:00〜47:59 の外です', TimeErrorCodes::CLOCK_RESULT_OUT_OF_RANGE);
         }
         return self::formatClock($r);
     }
@@ -183,7 +185,7 @@ final class Clock
         $y1 = self::clockMinutes($bFrom);
         $y2 = self::clockMinutes($bTo);
         if ($x1 > $x2 || $y1 > $y2) {
-            throw Err::invalid(null, '開始が終了より後です');
+            throw Err::invalid(null, '開始が終了より後です', TimeErrorCodes::TIME_PERIOD_REVERSED);
         }
         return max(0, min($x2, $y2) - max($x1, $y1));
     }

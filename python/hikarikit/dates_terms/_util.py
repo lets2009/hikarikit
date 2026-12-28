@@ -3,6 +3,8 @@
 from ..bizcore import fullwidth_ascii_to_half, invalid, parse_error
 from ..dates_calc._core import MAX_ORD, MIN_ORD, chk, dim, from_ord, to_ord, ym_add
 from ..dates_calendar.company_calendar import _is_bd, _step, parse_calendar
+from .. import com_error_codes as com
+from . import error_codes as ec
 
 #: 一覧の要素の上限
 LIST_LIMIT = 3700
@@ -32,7 +34,7 @@ def digits_at(s, i, maxlen):
     while j < len(s) and "0" <= s[j] <= "9":
         j += 1
     if j == i or j - i > maxlen:
-        raise parse_error()
+        raise parse_error(code=ec.UNREADABLE)
     return int(s[i:j]), j
 
 
@@ -55,7 +57,7 @@ def closing_ord(n, c):
 def need_enum(value, allowed):
     """列挙の番号の確かめ（範囲の検査より先に行う。boundary-rules §4）"""
     if value not in allowed:
-        raise invalid(message="番号が不正です")
+        raise invalid(message="番号が不正です", code=com.BAD_ENUM)
 
 
 def adjust_day(cal, n, mode):

@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.datescalc
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.date.HikariKitDateException.Kind
 import com.mileagetechno.hikarikit.date.Holidays
 import java.time.LocalDate
@@ -30,13 +32,23 @@ object DateCore {
 
     // ---- エラー
     @JvmStatic
-    fun rangeError(message: String = "日付が範囲外です"): HikariKitCalcException = HikariKitCalcException(Kind.RANGE, message)
+    fun rangeError(message: String = "日付が範囲外です"): HikariKitCalcException =
+        HikariKitCalcException(Kind.RANGE, message, DateErrorCodes.DATE_OUT_OF_RANGE)
+
+    @JvmStatic
+    fun rangeError(message: String, code: String): HikariKitCalcException = HikariKitCalcException(Kind.RANGE, message, code)
 
     @JvmStatic
     fun invalid(message: String = "不正な値です"): HikariKitCalcException = HikariKitCalcException(Kind.INVALID, message)
 
     @JvmStatic
+    fun invalid(message: String, code: String): HikariKitCalcException = HikariKitCalcException(Kind.INVALID, message, code)
+
+    @JvmStatic
     fun parseError(message: String = "読み取れません"): HikariKitCalcException = HikariKitCalcException(Kind.PARSE, message)
+
+    @JvmStatic
+    fun parseError(message: String, code: String): HikariKitCalcException = HikariKitCalcException(Kind.PARSE, message, code)
 
     // ---- 暦
     @JvmStatic
@@ -140,12 +152,12 @@ object DateCore {
         if (s.length != 10 || s[4] != '-' || s[7] != '-' || !isDig(s.substring(0, 4)) || !isDig(s.substring(5, 7)) ||
             !isDig(s.substring(8))
         ) {
-            throw invalid("YYYY-MM-DD の形ではありません")
+            throw invalid("YYYY-MM-DD の形ではありません", DatesCalcErrorCodes.DATE_FORMAT)
         }
         val y = digVal(s.substring(0, 4))
         val m = digVal(s.substring(5, 7))
         val d = digVal(s.substring(8))
-        if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid("存在しない日付です")
+        if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid("存在しない日付です", ComErrorCodes.NO_SUCH_DATE)
         return toOrd(y, m, d)
     }
 
@@ -153,11 +165,11 @@ object DateCore {
     @JvmStatic
     fun parseYm(s: String): IntArray {
         if (s.length != 7 || s[4] != '-' || !isDig(s.substring(0, 4)) || !isDig(s.substring(5))) {
-            throw invalid("YYYY-MM の形ではありません")
+            throw invalid("YYYY-MM の形ではありません", DatesCalcErrorCodes.YEAR_MONTH_FORMAT)
         }
         val y = digVal(s.substring(0, 4))
         val m = digVal(s.substring(5))
-        if (m < 1 || m > 12) throw invalid("月は 1〜12 です")
+        if (m < 1 || m > 12) throw invalid("月は 1〜12 です", DatesCalcErrorCodes.BAD_MONTH)
         if (y < 1) throw rangeError()
         return intArrayOf(y, m)
     }
@@ -177,12 +189,12 @@ object DateCore {
 
     @JvmStatic
     fun needYear(y: Long) {
-        if (y < 1 || y > 9999) throw rangeError("年は 1〜9999 です")
+        if (y < 1 || y > 9999) throw rangeError("年は 1〜9999 です", DateErrorCodes.YEAR_OUT_OF_RANGE)
     }
 
     @JvmStatic
     fun needMonth(m: Int) {
-        if (m < 1 || m > 12) throw invalid("月は 1〜12 です")
+        if (m < 1 || m > 12) throw invalid("月は 1〜12 です", DatesCalcErrorCodes.BAD_MONTH)
     }
 
     // ---- 曜日の名前
@@ -214,7 +226,7 @@ object DateCore {
     /** 通日の元号の行（1873-01-01〜2099-12-31 の外は RANGE） */
     @JvmStatic
     fun eraOfOrd(n: Int): EraRow {
-        if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです")
+        if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         // WAREKI_MIN_ORD（最初の元号の初日）以後と確かめたので、どれにも当たらなければ最初の元号
         for (i in ERAS.size - 1 downTo 1) if (n >= ERAS[i].first) return ERAS[i]
         return ERAS[0]
@@ -235,7 +247,7 @@ object DateCore {
             if (c != null) return if (c.isEmpty()) null else c
         }
         val v = fromOrd(n)
-        if (v[0] < HOL_MIN || v[0] > HOL_MAX) throw rangeError("祝日は 1955〜2099 年だけです")
+        if (v[0] < HOL_MIN || v[0] > HOL_MAX) throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE)
         val name = Holidays.nameOf(LocalDate.of(v[0], v[1], v[2]))
         synchronized(holCache) {
             if (holCache.size > 20000) holCache.clear()

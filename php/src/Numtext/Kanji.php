@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Numtext;
 use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Utf8;
+use MileageTechno\HikariKit\Numtext\ErrorCodes as NumtextErrorCodes;
 
 /** 漢数字・大字。 */
 final class Kanji
@@ -30,7 +31,7 @@ final class Kanji
     {
         $t = Utf8::chars($text);
         if (count($t) > self::KANJI_MAX) {
-            throw Err::parse('文字列が長すぎます');
+            throw Err::parse('文字列が長すぎます', null, NumtextErrorCodes::TEXT_TOO_LONG);
         }
         if (count($t) > 0 && $t[0] === '金') {
             array_shift($t);
@@ -43,7 +44,7 @@ final class Kanji
         }
         $n = count($t);
         if ($n === 0) {
-            throw Err::parse('数字がありません');
+            throw Err::parse('数字がありません', null, NumtextErrorCodes::NOT_A_NUMBER);
         }
         if ($n === 1 && $t[0] === '零') {
             return 0;
@@ -57,7 +58,7 @@ final class Kanji
         }
         if ($all) {   // 位取りの書き方（二〇二六）。一桁だけ（一）もここ
             if ($n > 16) {
-                throw Err::range('桁数が多すぎます');
+                throw Err::range('桁数が多すぎます', NumtextErrorCodes::TOO_MANY_DIGITS);
             }
             $v = 0;
             foreach ($t as $c) {
@@ -81,7 +82,7 @@ final class Kanji
                 if ($pos < $n && isset(self::KS[$t[$pos]])) {
                     $o = self::KS[$t[$pos]];
                     if ($o >= $lastSmall) {
-                        throw Err::parse('単位の順序が不正です');
+                        throw Err::parse('単位の順序が不正です', null, NumtextErrorCodes::BAD_UNIT_ORDER);
                     }
                     $sec += ($d === null ? 1 : $d) * Arith::POW10[$o];
                     $lastSmall = $o;
@@ -96,12 +97,12 @@ final class Kanji
                 break;
             }
             if (!$anyTerm) {
-                throw Err::parse('数字がありません');
+                throw Err::parse('数字がありません', null, NumtextErrorCodes::NOT_A_NUMBER);
             }
             if ($pos < $n && isset(self::KB[$t[$pos]])) {
                 $o = self::KB[$t[$pos]];
                 if ($o >= $lastBig) {
-                    throw Err::parse('単位の順序が不正です');
+                    throw Err::parse('単位の順序が不正です', null, NumtextErrorCodes::BAD_UNIT_ORDER);
                 }
                 $total += $sec * Arith::POW10[4 * $o];
                 $lastBig = $o;
@@ -113,7 +114,7 @@ final class Kanji
             }
             $total += $sec;
             if ($pos !== $n) {
-                throw Err::parse('読めない文字があります');
+                throw Err::parse('読めない文字があります', null, NumtextErrorCodes::NOT_A_NUMBER);
             }
             break;
         }
@@ -125,7 +126,7 @@ final class Kanji
     {
         Arith::checkLongArg($number);
         if ($number < 0 || $number >= self::KANJI_VALUE_LIMIT) {
-            throw Err::range('範囲の外です');
+            throw Err::range('範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         $digits = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
         $out = '';

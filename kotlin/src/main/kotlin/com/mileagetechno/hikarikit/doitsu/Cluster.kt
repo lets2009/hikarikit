@@ -20,7 +20,7 @@ object Cluster {
         val n = rows.size
         if (sp.block.isEmpty()) {
             val total = n.toLong() * (n - 1) / 2
-            if (total > sp.maxPairs) throw Score.bad("比べる組の数が max_pairs を超えています")
+            if (total > sp.maxPairs) throw Score.bad(DoitsuErrorCodes.TOO_MANY_PAIRS, "比べる組の数が max_pairs を超えています")
             val out = LongArray(total.toInt())
             var k = 0
             for (i in 0 until n) for (j in i + 1 until n) out[k++] = (i.toLong() shl 32) or j.toLong()
@@ -37,7 +37,7 @@ object Cluster {
                 for (x in idx.indices) {
                     for (y in x + 1 until idx.size) {
                         pairs.add((idx[x].toLong() shl 32) or idx[y].toLong())
-                        if (pairs.size > sp.maxPairs) throw Score.bad("比べる組の数が max_pairs を超えています")
+                        if (pairs.size > sp.maxPairs) throw Score.bad(DoitsuErrorCodes.TOO_MANY_PAIRS, "比べる組の数が max_pairs を超えています")
                     }
                 }
             }
@@ -52,8 +52,8 @@ object Cluster {
         if (rows.isNotEmpty()) {
             var w = 0
             for (r in rows) w = maxOf(w, r.size)
-            for (f in sp.fields) if (f.col > w) throw Score.bad("列の番号が表の幅を超えています")
-            for (f in sp.block) if (f.col > w) throw Score.bad("列の番号が表の幅を超えています")
+            for (f in sp.fields) if (f.col > w) throw Score.bad(DoitsuErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています")
+            for (f in sp.block) if (f.col > w) throw Score.bad(DoitsuErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています")
         }
         val norms = rows.map { Score.NormRow(it, sp.fields) }
         val edges = ArrayList<Edge>()

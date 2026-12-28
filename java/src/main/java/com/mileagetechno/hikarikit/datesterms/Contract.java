@@ -39,7 +39,7 @@ public final class Contract {
     static Period parsePeriod(String text) {
         String s = TermsUtil.squash(text);
         if (s.isEmpty()) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         int i = 0;
         boolean hasM = false;
@@ -50,13 +50,13 @@ public final class Contract {
         int lastD = -1;
         while (i < s.length()) {
             if (!TermsUtil.isDigitAt(s, i)) {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
             }
             long[] vj = TermsUtil.digitsAt(s, i, 7);
             long v = vj[0];
             int j = (int) vj[1];
             if (j >= s.length()) {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
             }
             boolean grpM;
             int rank;
@@ -93,10 +93,10 @@ public final class Contract {
                 mult = 1;
                 j += 1;
             } else {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
             }
             if (rank <= (grpM ? lastM : lastD)) {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
             }
             if (grpM) {
                 lastM = rank;
@@ -116,22 +116,22 @@ public final class Contract {
             i = j;
         }
         if (hasM && hasD) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         if (hasM) {
             if (months == 0) {
-                throw HikariKitError.invalidMsg("期間が 0 です");
+                throw HikariKitError.invalidMsg("期間が 0 です", DatesTermsErrorCodes.BAD_TERM_LENGTH);
             }
             if (months > TERM_MONTHS_MAX) {
-                throw HikariKitError.range("期間が長すぎます");
+                throw HikariKitError.range("期間が長すぎます", DatesTermsErrorCodes.TERM_TOO_LONG);
             }
             return new Period(true, months);
         }
         if (days == 0) {
-            throw HikariKitError.invalidMsg("期間が 0 です");
+            throw HikariKitError.invalidMsg("期間が 0 です", DatesTermsErrorCodes.BAD_TERM_LENGTH);
         }
         if (days > TERM_DAYS_MAX) {
-            throw HikariKitError.range("期間が長すぎます");
+            throw HikariKitError.range("期間が長すぎます", DatesTermsErrorCodes.TERM_TOO_LONG);
         }
         return new Period(false, days);
     }
@@ -188,10 +188,10 @@ public final class Contract {
         needFirstDay(firstDay);
         Period p = parsePeriod(term);
         if (n < 0) {
-            throw HikariKitError.invalidMsg("更新の回数が負です");
+            throw HikariKitError.invalidMsg("更新の回数が負です", DatesTermsErrorCodes.BAD_COUNT);
         }
         if (n > RENEW_LIMIT) {
-            throw HikariKitError.range("更新の回数は 10000 までです");
+            throw HikariKitError.range("更新の回数は 10000 までです", DatesTermsErrorCodes.TOO_MANY_RENEWALS);
         }
         int e = periodEnd(firstBase(DateCore.ordOf(start), firstDay), p);
         for (int i = 0; i < n; i++) {
@@ -208,7 +208,7 @@ public final class Contract {
         int o = DateCore.ordOf(on);
         int base = firstBase(s, firstDay);
         if (o < s) {
-            throw HikariKitError.invalidMsg("調べる日が開始日より前です");
+            throw HikariKitError.invalidMsg("調べる日が開始日より前です", DatesTermsErrorCodes.ON_BEFORE_START);
         }
         int frm = s;
         int e = periodEnd(base, p);
@@ -218,7 +218,7 @@ public final class Contract {
             e = periodEnd(frm, p);
             cnt++;
             if (cnt > RENEW_LIMIT) {
-                throw HikariKitError.range("更新の回数が 10000 を超えます");
+                throw HikariKitError.range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TOO_MANY_RENEWALS);
             }
         }
         List<LocalDate> out = new ArrayList<LocalDate>();

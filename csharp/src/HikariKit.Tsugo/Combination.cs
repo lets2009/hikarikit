@@ -47,20 +47,20 @@ namespace MileageTechno.HikariKit.Tsugo
                 foreach (string part in spec.Split(';'))
                 {
                     int i = part.IndexOf('=');
-                    if (i < 0) throw new HikariKitTsugoException("spec は 名前=値 を ; でつなぐ");
+                    if (i < 0) throw new HikariKitTsugoException("spec は 名前=値 を ; でつなぐ", TsugoErrorCodes.SpecSyntax);
                     string name = part.Substring(0, i);
                     string v = part.Substring(i + 1);
                     if (name == "max" && !seenMax && ReadNumber(v, 3, false, out mx)) seenMax = true;
                     else if (name == "tol" && !seenTol && ReadNumber(v, 15, true, out tol)) seenTol = true;
                     else if (name == "limit" && !seenLimit && ReadNumber(v, 12, false, out limit)) seenLimit = true;
-                    else throw new HikariKitTsugoException("spec が不正です: " + part);
+                    else throw new HikariKitTsugoException("spec が不正です: " + part, TsugoErrorCodes.BadFindSpec);
                 }
-                if (mx > 100) throw new HikariKitTsugoException("max は 1〜100");
+                if (mx > 100) throw new HikariKitTsugoException("max は 1〜100", TsugoErrorCodes.MaxTooLarge);
             }
-            if (target < 0 || target > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15");
+            if (target < 0 || target > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange);
             foreach (long a in amounts)
             {
-                if (a < 0 || a > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15");
+                if (a < 0 || a > AmountMax) throw new HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange);
             }
             int n = amounts.Count;
             long examined = 0;

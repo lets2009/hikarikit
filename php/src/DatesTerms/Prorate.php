@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalendar\CompanyCalendar;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
 
 /**
  * 日割り（関数 id dates.terms.prorate・dates.terms.prorate_business）。金額は円の整数、期間は同じ月の中の 2 日（両端を含む）。
@@ -27,18 +29,18 @@ final class Prorate
     private static function args(int $amount, int $a, int $b): array
     {
         if ($amount < 0) {
-            throw Err::invalid(null, '金額が負です');
+            throw Err::invalid(null, '金額が負です', DatesTermsErrorCodes::NEGATIVE_AMOUNT);
         }
         if ($amount > self::AMOUNT_MAX) {
-            throw Err::range('金額は 10^12 までです');
+            throw Err::range('金額は 10^12 までです', DatesTermsErrorCodes::AMOUNT_TOO_LARGE);
         }
         if ($a > $b) {
-            throw Err::invalid(null, '開始が終了より後です');
+            throw Err::invalid(null, '開始が終了より後です', DatesCalcErrorCodes::END_BEFORE_START);
         }
         list($ya, $ma, $da) = Core::fromOrd($a);
         list($yb, $mb, $db) = Core::fromOrd($b);
         if ($ya !== $yb || $ma !== $mb) {
-            throw Err::invalid(null, '開始と終了は同じ月です');
+            throw Err::invalid(null, '開始と終了は同じ月です', DatesTermsErrorCodes::NOT_SAME_MONTH);
         }
         return [$ya, $ma, $da, $db];
     }
@@ -82,7 +84,7 @@ final class Prorate
             }
         }
         if ($den === 0) {
-            throw Err::invalid(null, 'その月に営業日がありません');
+            throw Err::invalid(null, 'その月に営業日がありません', DatesTermsErrorCodes::NO_BUSINESS_DAY_IN_MONTH);
         }
         $num = 0;
         for ($n = $a; $n <= $b; $n++) {

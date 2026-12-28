@@ -40,6 +40,9 @@ type
 
 implementation
 
+uses
+  HikariKit.Allocate.ErrorCodes, HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes;
+
 const
   AMOUNT_LIMIT = Int64(1000000000000000);
   FIXED_LIMIT = Int64(1000000000000000000);
@@ -50,7 +53,7 @@ const
 procedure CheckEnum(V, N: Int64);
 begin
   if (V < 0) or (V >= N) then
-    RaiseInvalid('番号が不正です');
+    RaiseInvalid('番号が不正です', COM_E_BAD_ENUM);
 end;
 
 procedure CheckLongs(const Xs: array of Int64);
@@ -64,19 +67,19 @@ end;
 procedure NeedItems(N: Integer);
 begin
   if N > LIST_MAX then
-    RaiseRange('件数が多すぎます');
+    RaiseRange('件数が多すぎます', BIZCORE_E_TOO_MANY_ITEMS);
 end;
 
 procedure AmountOk(A: Int64);
 begin
   if Abs(A) >= AMOUNT_LIMIT then
-    RaiseRange('金額が範囲の外です');
+    RaiseRange('金額が範囲の外です', ALLOCATE_E_AMOUNT_OUT_OF_RANGE);
 end;
 
 procedure AmountOkBig(const A: TBig);
 begin
   if BigAbs(A) >= BigOf(AMOUNT_LIMIT) then
-    RaiseRange('金額が範囲の外です');
+    RaiseRange('金額が範囲の外です', ALLOCATE_E_AMOUNT_OUT_OF_RANGE);
 end;
 
 { 小数の文字列 → (符号つきの整数, 小数点以下の桁数)。形の誤りは INVALID、桁数の上限超過は RANGE }
@@ -93,14 +96,14 @@ begin
     if S[I] = '.' then
       Dec(Digits);
   if (Sc > MaxFrac) or (Digits > MaxDigits) then
-    RaiseRange('桁数が多すぎます');
+    RaiseRange('桁数が多すぎます', BIZCORE_E_DECIMAL_TOO_LONG);
   V := BigToI64(B);
 end;
 
 function FmtDecChecked(const U: TBig; Scale: Integer): UnicodeString;
 begin
   if BigAbs(U) >= BigOf(FIXED_LIMIT) then
-    RaiseRange('結果が範囲の外です');
+    RaiseRange('結果が範囲の外です', ALLOCATE_E_RESULT_OUT_OF_RANGE);
   Result := FormatDecimal(BigToI64(U), Scale);
 end;
 
@@ -182,7 +185,7 @@ begin
     end;
     Result[Pos_[NPos - 1]] := Result[Pos_[NPos - 1]] + (Total - Sum);
     if Result[Pos_[NPos - 1]] < 0 then
-      RaiseRange('調整した値が負になります');
+      RaiseRange('調整した値が負になります', ALLOCATE_E_ADJUSTED_NEGATIVE);
     Exit;
   end;
   Sum := 0;
@@ -230,10 +233,10 @@ begin
   CheckEnum(Mode, REMAINDER_MODES);
   S := SatSum(Weights);
   if (Length(Weights) = 0) or AnyNeg(Weights) or (S = 0) then
-    RaiseInvalid('重みが不正です');
+    RaiseInvalid('重みが不正です', ALLOCATE_E_WEIGHTS_INVALID);
   AmountOk(Total);
   if S >= AMOUNT_LIMIT then
-    RaiseRange('重みの合計が範囲の外です');
+    RaiseRange('重みの合計が範囲の外です', ALLOCATE_E_SUM_OUT_OF_RANGE);
   Result := SplitAbs(Abs(Total), Weights, Integer(Mode));
   if Total < 0 then
     for I := 0 to High(Result) do
@@ -257,10 +260,10 @@ begin
   CheckEnum(Remainder, 4);
   CheckLongArg(Total);
   if N < 1 then
-    RaiseInvalid('人数が 1 未満です');
+    RaiseInvalid('人数が 1 未満です', ALLOCATE_E_PEOPLE_LESS_THAN_1);
   AmountOk(Total);
   if N > 1000 then
-    RaiseRange('人数が多すぎます');
+    RaiseRange('人数が多すぎます', ALLOCATE_E_PEOPLE_TOO_MANY);
   A := Abs(Total);
   Q := A div N;
   R := A mod N;
@@ -386,7 +389,7 @@ begin
   CheckLongs(Amounts);
   CheckLongArg(Discount);
   if (Length(Amounts) = 0) or AnyNeg(Amounts) or (Discount < 0) or (Discount > SatSum(Amounts)) then
-    RaiseInvalid('明細・値引きが不正です');
+    RaiseInvalid('明細・値引きが不正です', ALLOCATE_E_LINES_DISCOUNT_INVALID);
   Result := DiscountSharesImpl(Amounts, Discount, Remainder);
 end;
 
@@ -402,7 +405,7 @@ begin
   NeedItems(Length(Amounts));
   S := SatSum(Amounts);
   if (Length(Amounts) = 0) or AnyNeg(Amounts) or (Discount < 0) or (Discount > S) then
-    RaiseInvalid('明細・値引きが不正です');
+    RaiseInvalid('明細・値引きが不正です', ALLOCATE_E_LINES_DISCOUNT_INVALID);
   Result := nil;
   SetLength(Result, Length(Amounts));
   if Discount = 0 then
@@ -413,7 +416,7 @@ begin
   end;
   AmountOk(Discount);
   if S >= AMOUNT_LIMIT then
-    RaiseRange('明細の合計が範囲の外です');
+    RaiseRange('明細の合計が範囲の外です', ALLOCATE_E_SUM_OUT_OF_RANGE);
   Sh := DiscountSharesImpl(Amounts, Discount, Remainder);
   for I := 0 to High(Amounts) do
     Result[I] := Amounts[I] - Sh[I];
@@ -430,7 +433,7 @@ begin
   CheckLongs(Nets);
   NeedItems(Length(Nets));
   if (Length(Nets) = 0) or AnyNeg(Nets) or (Rate < 0) or (Rate > 100) then
-    RaiseInvalid('明細・税率が不正です');
+    RaiseInvalid('明細・税率が不正です', ALLOCATE_E_LINES_TAX_INVALID);
   Total := SatSum(Nets);
   AmountOk(Total);
   Tax := MulDiv(Total, Rate, 100, Integer(Rounding));
@@ -478,7 +481,7 @@ begin
   CheckLongArg(Amount);
   ParseDec_(Rate, 18, 9, R, S);
   if R < 0 then
-    RaiseInvalid('掛け率が負です');
+    RaiseInvalid('掛け率が負です', ALLOCATE_E_NEGATIVE_VALUE);
   AmountOk(Amount);
   V := RoundDivBig(BigOf(Amount) * BigOf(R), BigOf(100) * P10(S), Integer(Rounding));
   AmountOkBig(V);
@@ -496,14 +499,14 @@ begin
   CheckLongArg(Amount);
   ParseDec_(Value, 18, 9, V, S);
   if (Amount < 0) or (V < 0) then
-    RaiseInvalid('金額・値が負です');
+    RaiseInvalid('金額・値が負です', ALLOCATE_E_NEGATIVE_VALUE);
   if Kind = 0 then
   begin
     if BigOf(V) > BigOf(100) * P10(S) then
-      RaiseInvalid('率が 100 を超えています');
+      RaiseInvalid('率が 100 を超えています', ALLOCATE_E_DISCOUNT_RATE_OVER_100);
   end
   else if (S <> 0) or (V > Amount) then
-    RaiseInvalid('値引きの額が不正です');
+    RaiseInvalid('値引きの額が不正です', ALLOCATE_E_DISCOUNT_AMOUNT_INVALID);
   AmountOk(Amount);
   if Kind = 0 then
   begin
@@ -523,7 +526,7 @@ begin
   CheckEnum(Rounding, 4);
   ParseDec_(Margin, 18, 9, M, S);
   if (Scale < 0) or (Scale > 9) or (BigOf(M) >= BigOf(100) * P10(S)) then
-    RaiseInvalid('桁数・利益率が不正です');
+    RaiseInvalid('桁数・利益率が不正です', ALLOCATE_E_MARGIN_INVALID);
   V := RoundDivBig(BigOf(100) * BigOf(M) * P10(Integer(Scale)), BigOf(100) * P10(S) - BigOf(M), Integer(Rounding));
   Result := FmtDecChecked(V, Integer(Scale));
 end;
@@ -537,7 +540,7 @@ begin
   CheckEnum(Rounding, 4);
   ParseDec_(Markup, 18, 9, U, S);
   if (Scale < 0) or (Scale > 9) or (BigOf(100) * P10(S) + BigOf(U) <= BigOf(0)) then
-    RaiseInvalid('桁数・値入率が不正です');
+    RaiseInvalid('桁数・値入率が不正です', ALLOCATE_E_MARKUP_INVALID);
   V := RoundDivBig(BigOf(100) * BigOf(U) * P10(Integer(Scale)), BigOf(100) * P10(S) + BigOf(U), Integer(Rounding));
   Result := FmtDecChecked(V, Integer(Scale));
 end;
@@ -554,11 +557,11 @@ begin
   ParseDec_(Percent, 18, 9, P, S);
   One := BigOf(100) * P10(S);
   if Cost < 0 then
-    RaiseInvalid('原価が負です');
+    RaiseInvalid('原価が負です', ALLOCATE_E_NEGATIVE_VALUE);
   if (Kind = 0) and (BigOf(P) >= One) then
-    RaiseInvalid('利益率が 100 以上です');
+    RaiseInvalid('利益率が 100 以上です', ALLOCATE_E_MARGIN_INVALID);
   if (Kind = 1) and (One + BigOf(P) <= BigOf(0)) then
-    RaiseInvalid('値入率が −100 以下です');
+    RaiseInvalid('値入率が −100 以下です', ALLOCATE_E_MARKUP_INVALID);
   AmountOk(Cost);
   if Kind = 0 then
     V := RoundDivBig(BigOf(Cost) * One, One - BigOf(P), Integer(Rounding))
@@ -589,13 +592,13 @@ begin
   for I := 0 to High(Quantities) do
     ParseDec_(Quantities[I], 12, 6, Qs[I], Qss[I]);
   if (Length(Pr) = 0) or (Length(Pr) <> Length(Qs)) or (Scale < 0) or (Scale > 6) then
-    RaiseInvalid('件数・桁数が不正です');
+    RaiseInvalid('件数・桁数が不正です', ALLOCATE_E_WEIGHTED_ARGS_INVALID);
   for I := 0 to High(Pr) do
     if Pr[I] < 0 then
-      RaiseInvalid('負の単価・数量です');
+      RaiseInvalid('負の単価・数量です', ALLOCATE_E_NEGATIVE_VALUE);
   for I := 0 to High(Qs) do
     if Qs[I] < 0 then
-      RaiseInvalid('負の単価・数量です');
+      RaiseInvalid('負の単価・数量です', ALLOCATE_E_NEGATIVE_VALUE);
   Sp := 0;
   for I := 0 to High(Ps) do
     if Ps[I] > Sp then
@@ -609,7 +612,7 @@ begin
   for I := 0 to High(Pr) do
     SumQ := SumQ + BigOf(Qs[I]) * P10(Sq - Qss[I]);
   if BigIsZero(SumQ) then
-    RaiseInvalid('数量の合計が 0 です');
+    RaiseInvalid('数量の合計が 0 です', ALLOCATE_E_QTY_TOTAL_ZERO);
   for I := 0 to High(Pr) do
     Num := Num + (BigOf(Pr[I]) * P10(Sp - Ps[I])) * (BigOf(Qs[I]) * P10(Sq - Qss[I]));
   V := RoundDivBig(Num * P10(Integer(Scale)), SumQ * P10(Sp), Integer(Rounding));
@@ -631,10 +634,10 @@ var
 begin
   ParseDec_(Cell, 18, 9, Q, S);
   if S > QTY_SCALE then
-    RaiseInvalid('数量は小数点以下 3 桁までです');
+    RaiseInvalid('数量は小数点以下 3 桁までです', ALLOCATE_E_QTY_TOO_MANY_DECIMALS);
   Result := BigOf(Q) * P10(QTY_SCALE - S);
   if Result.Neg then
-    RaiseInvalid('数量が負です');
+    RaiseInvalid('数量が負です', ALLOCATE_E_NEGATIVE_VALUE);
 end;
 
 function AmtOf(const Cell: UnicodeString): TBig;
@@ -644,7 +647,7 @@ var
 begin
   ParseDec_(Cell, 18, 9, A, S);
   if (S <> 0) or (A < 0) then
-    RaiseInvalid('金額は 0 以上の整数です');
+    RaiseInvalid('金額は 0 以上の整数です', ALLOCATE_E_AMOUNT_NOT_NONNEG_INTEGER);
   Result := BigOf(A);
 end;
 
@@ -654,7 +657,7 @@ var
   Q: TBig;
 begin
   if Length(Rows) = 0 then
-    RaiseInvalid('表が空です');
+    RaiseInvalid('表が空です', ALLOCATE_E_TABLE_EMPTY);
   Result := nil;
   SetLength(Result, Length(Rows));
   for I := 0 to High(Rows) do
@@ -664,7 +667,7 @@ begin
       Q := QtyOf(Rows[I][1]);
       Result[I].A := AmtOf(Rows[I][2]);
       if BigSign(Q) <= 0 then
-        RaiseInvalid('数量が 0 以下です');
+        RaiseInvalid('数量が 0 以下です', ALLOCATE_E_QTY_NOT_POSITIVE);
       Result[I].Kind := 'I';
       Result[I].Q := Q;
     end
@@ -672,13 +675,13 @@ begin
     begin
       Q := QtyOf(Rows[I][1]);
       if BigSign(Q) <= 0 then
-        RaiseInvalid('数量が 0 以下です');
+        RaiseInvalid('数量が 0 以下です', ALLOCATE_E_QTY_NOT_POSITIVE);
       Result[I].Kind := 'O';
       Result[I].Q := Q;
       Result[I].A := BigOf(0);
     end
     else
-      RaiseInvalid('受払の行の形が不正です');
+      RaiseInvalid('受払の行の形が不正です', ALLOCATE_E_BAD_LEDGER_ROW);
   end;
 end;
 
@@ -717,7 +720,7 @@ begin
   NeedItems(Length(Rows));
   Ps := Integer(PriceScale);
   if (PriceScale < 0) or (PriceScale > 6) then
-    RaiseInvalid('平均単価の桁数が不正です');
+    RaiseInvalid('平均単価の桁数が不正です', ALLOCATE_E_PRICE_SCALE_OUT_OF_RANGE);
   Rs := RowsOf(Rows, False);
   Q := BigOf(0);
   A := BigOf(0);
@@ -736,7 +739,7 @@ begin
     else
     begin
       if Rs[I].Q > Q then
-        RaiseInvalid('在庫より多い払出です');
+        RaiseInvalid('在庫より多い払出です', ALLOCATE_E_ISSUE_MORE_THAN_STOCK);
       Pay := PayOf(Rs[I].Q, Q, A, Price, Ps, Integer(Rounding));
       Q := Q - Rs[I].Q;
       A := A - Pay;
@@ -744,7 +747,7 @@ begin
         Price := BigOf(0);
     end;
     if (Q >= BigOf(AMOUNT_LIMIT)) or (A >= BigOf(AMOUNT_LIMIT)) or (Price >= BigOf(FIXED_LIMIT)) then
-      RaiseRange('在庫が範囲の外です');
+      RaiseRange('在庫が範囲の外です', ALLOCATE_E_STOCK_OUT_OF_RANGE);
     SetLength(Result[I], 4);
     Result[I][0] := FormatDecimalBig(Q, QTY_SCALE);
     Result[I][1] := BigToStr(A);
@@ -765,10 +768,10 @@ begin
   ParseDec_(IssueQty, 18, 9, Iq, Isc);
   Ps := Integer(PriceScale);
   if (PriceScale < 0) or (PriceScale > 6) then
-    RaiseInvalid('平均単価の桁数が不正です');
+    RaiseInvalid('平均単価の桁数が不正です', ALLOCATE_E_PRICE_SCALE_OUT_OF_RANGE);
   Rs := RowsOf(Rows, True);
   if (Isc > QTY_SCALE) or (Iq < 0) then
-    RaiseInvalid('払出数量が不正です');
+    RaiseInvalid('払出数量が不正です', ALLOCATE_E_ISSUE_QTY_INVALID);
   IqB := BigOf(Iq) * P10(QTY_SCALE - Isc);
   Q := BigOf(0);
   A := BigOf(0);
@@ -778,9 +781,9 @@ begin
     A := A + Rs[I].A;
   end;
   if IqB > Q then
-    RaiseInvalid('払出数量が在庫より多いです');
+    RaiseInvalid('払出数量が在庫より多いです', ALLOCATE_E_ISSUE_MORE_THAN_STOCK);
   if (Q >= BigOf(AMOUNT_LIMIT)) or (A >= BigOf(AMOUNT_LIMIT)) then
-    RaiseRange('在庫が範囲の外です');
+    RaiseRange('在庫が範囲の外です', ALLOCATE_E_STOCK_OUT_OF_RANGE);
   Price := PriceOf(A, Q, Ps, Integer(Rounding));
   if BigSign(IqB) > 0 then
     Pay := PayOf(IqB, Q, A, Price, Ps, Integer(Rounding))

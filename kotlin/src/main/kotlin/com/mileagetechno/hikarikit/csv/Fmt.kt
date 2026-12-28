@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.csv
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
 /** CSV の読み書きの共通部品（区切り・引用符・全体の読み取り）。標準ライブラリの csv も浮動小数点も使わない。 */
@@ -15,7 +16,7 @@ internal object Fmt {
         1 -> '\t'
         2 -> ';'
         3 -> '|'
-        else -> throw HikariKitError.invalidMsg("区切りの番号が不正です")
+        else -> throw HikariKitError.invalidMsg("区切りの番号が不正です", ComErrorCodes.BAD_ENUM)
     }
 
     fun digits(t: String): Boolean {
@@ -36,7 +37,7 @@ internal object Fmt {
     }
 
     fun quote(s: String, d: Char, mode: Int): String {
-        if (mode < 0 || mode > 2) throw HikariKitError.invalidMsg("引用の番号が不正です")
+        if (mode < 0 || mode > 2) throw HikariKitError.invalidMsg("引用の番号が不正です", ComErrorCodes.BAD_ENUM)
         var need = s.indexOf(d) >= 0 || s.indexOf('"') >= 0 || s.indexOf('\r') >= 0 || s.indexOf('\n') >= 0
         if (mode == 1) {
             need = true
@@ -58,7 +59,7 @@ internal object Fmt {
                     i++
                     val buf = StringBuilder()
                     while (true) {
-                        if (i >= n) throw HikariKitError.parse("引用符が閉じていません")
+                        if (i >= n) throw HikariKitError.parse("引用符が閉じていません", null, CsvErrorCodes.UNCLOSED_QUOTE)
                         val c = text[i]
                         if (c == '"') {
                             if (i + 1 < n && text[i + 1] == '"') {
@@ -74,7 +75,7 @@ internal object Fmt {
                     }
                     row.add(buf.toString())
                     if (i < n && text[i] != d && text[i] != '\r' && text[i] != '\n') {
-                        throw HikariKitError.parse("閉じ引用符のあとに余計な文字があります")
+                        throw HikariKitError.parse("閉じ引用符のあとに余計な文字があります", null, CsvErrorCodes.TEXT_AFTER_QUOTE)
                     }
                 } else {
                     var j = i
@@ -93,7 +94,7 @@ internal object Fmt {
                 break
             }
             recs.add(row)
-            if (recs.size > MAX_RECORDS) throw HikariKitError.range("行が多すぎます")
+            if (recs.size > MAX_RECORDS) throw HikariKitError.range("行が多すぎます", CsvErrorCodes.TOO_MANY_RECORDS)
             if (i < n) {
                 if (text[i] == '\r') {
                     i += if (i + 1 < n && text[i + 1] == '\n') 2 else 1

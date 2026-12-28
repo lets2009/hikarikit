@@ -29,7 +29,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
 
         Friend Shared Function ParsePeriod(text As String) As Period
             Dim s As String = TermsUtil.Squash(text)
-            If s.Length = 0 Then Throw Fail.Parse()
+            If s.Length = 0 Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             Dim i As Integer = 0
             Dim hasM As Boolean = False
             Dim hasD As Boolean = False
@@ -38,10 +38,10 @@ Namespace MileageTechno.HikariKit.DatesTerms
             Dim lastM As Integer = -1
             Dim lastD As Integer = -1
             While i < s.Length
-                If Not (s(i) >= "0"c AndAlso s(i) <= "9"c) Then Throw Fail.Parse()
+                If Not (s(i) >= "0"c AndAlso s(i) <= "9"c) Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
                 Dim j As Integer
                 Dim v As Long = TermsUtil.DigitsAt(s, i, 7, j)
-                If j >= s.Length Then Throw Fail.Parse()
+                If j >= s.Length Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
                 Dim grpM As Boolean
                 Dim rank As Integer
                 Dim mult As Long
@@ -59,9 +59,9 @@ Namespace MileageTechno.HikariKit.DatesTerms
                 ElseIf c = "日"c OrElse c = "d"c Then
                     grpM = False : rank = 1 : mult = 1 : j += 1
                 Else
-                    Throw Fail.Parse()
+                    Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
                 End If
-                If rank <= (If(grpM, lastM, lastD)) Then Throw Fail.Parse()
+                If rank <= (If(grpM, lastM, lastD)) Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
                 If grpM Then
                     lastM = rank
                 Else
@@ -77,17 +77,17 @@ Namespace MileageTechno.HikariKit.DatesTerms
                 End If
                 i = j
             End While
-            If hasM AndAlso hasD Then Throw Fail.Parse()
+            If hasM AndAlso hasD Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             Dim p As New Period()
             If hasM Then
-                If months = 0 Then Throw Fail.Invalid(Nothing, "期間が 0 です")
-                If months > TermsUtil.TermMonthsMax Then Throw Fail.Range("期間が長すぎます")
+                If months = 0 Then Throw Fail.Invalid(Nothing, "期間が 0 です", DatesTermsErrorCodes.BadTermLength)
+                If months > TermsUtil.TermMonthsMax Then Throw Fail.Range("期間が長すぎます", DatesTermsErrorCodes.TermTooLong)
                 p.Kind = "m"c
                 p.N = months
                 Return p
             End If
-            If days = 0 Then Throw Fail.Invalid(Nothing, "期間が 0 です")
-            If days > TermsUtil.TermDaysMax Then Throw Fail.Range("期間が長すぎます")
+            If days = 0 Then Throw Fail.Invalid(Nothing, "期間が 0 です", DatesTermsErrorCodes.BadTermLength)
+            If days > TermsUtil.TermDaysMax Then Throw Fail.Range("期間が長すぎます", DatesTermsErrorCodes.TermTooLong)
             p.Kind = "d"c
             p.N = days
             Return p
@@ -127,8 +127,8 @@ Namespace MileageTechno.HikariKit.DatesTerms
         Public Shared Function RenewalEnd(start As DateTime, term As String, n As Integer, firstDay As Integer) As DateTime
             NeedFirstDay(firstDay)
             Dim p As Period = ParsePeriod(term)
-            If n < 0 Then Throw Fail.Invalid(Nothing, "更新の回数が負です")
-            If n > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数は 10000 までです")
+            If n < 0 Then Throw Fail.Invalid(Nothing, "更新の回数が負です", DatesTermsErrorCodes.BadCount)
+            If n > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数は 10000 までです", DatesTermsErrorCodes.TooManyRenewals)
             Dim e As Long = PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N)
             For k As Integer = 0 To n - 1
                 e = PeriodEnd(DateCore.Chk(e + 1), p.Kind, p.N)
@@ -143,7 +143,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             Dim s As Long = DateCore.OrdOf(start)
             Dim o As Long = DateCore.OrdOf([on])
             Dim b As Long = FirstBase(s, firstDay)
-            If o < s Then Throw Fail.Invalid(Nothing, "調べる日が開始日より前です")
+            If o < s Then Throw Fail.Invalid(Nothing, "調べる日が開始日より前です", DatesTermsErrorCodes.OnBeforeStart)
             Dim frm As Long = s
             Dim e As Long = PeriodEnd(b, p.Kind, p.N)
             Dim cnt As Integer = 0
@@ -151,7 +151,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
                 frm = DateCore.Chk(e + 1)
                 e = PeriodEnd(frm, p.Kind, p.N)
                 cnt += 1
-                If cnt > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数が 10000 を超えます")
+                If cnt > TermsUtil.RenewLimit Then Throw Fail.Range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TooManyRenewals)
             End While
             Return New List(Of DateTime) From {DateCore.DateOf(frm), DateCore.DateOf(e)}
         End Function

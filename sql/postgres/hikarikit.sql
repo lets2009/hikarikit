@@ -14,6 +14,7 @@
 --             UF003 = PARSE（文字列を読み取れない）
 --   メッセージの頭は 'RANGE: ' 'INVALID: ' 'PARSE: '。文字の位置が分かるもの（text モジュールの全銀変換）は
 --   'INVALID@3: ' のように @位置（0 始まり・コードポイント単位）が付く。
+--   種類のあとに、理由ごとの番号が付く: 'INVALID: [HK-TAX-0001] 文面'（'INVALID@3: [HK-TEXT-0001] 文面'）。番号の一覧は docs/error-codes.md。
 
 create schema if not exists hikarikit;
 comment on schema hikarikit is 'JP Hikari Kit: 日本の業務計算の部品（日付・文字・番号・金額ほか）';
@@ -144,7 +145,7 @@ create or replace function hikarikit.dates_wareki_era_code(d date) returns int
 language plpgsql immutable strict as $$
 begin
     if d < date '1873-01-01' then
-        raise exception 'RANGE: 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
     end if;
     return case when d >= date '2019-05-01' then 5
                 when d >= date '1989-01-08' then 4
@@ -159,7 +160,7 @@ create or replace function hikarikit.dates_wareki_era_kanji(era int) returns tex
 language plpgsql immutable strict as $$
 begin
     if era < 1 or era > 5 then
-        raise exception 'INVALID: 元号の番号が不正です: %', era using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 元号の番号が不正です: %', era using errcode = 'UF002';
     end if;
     return (array['明治', '大正', '昭和', '平成', '令和'])[era];
 end
@@ -178,23 +179,23 @@ declare
     nm text;
 begin
     if era < 1 or era > 5 then
-        raise exception 'INVALID: 元号の番号が不正です: %', era using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 元号の番号が不正です: %', era using errcode = 'UF002';
     end if;
     nm := (array['明治', '大正', '昭和', '平成', '令和'])[era];
     sy := hikarikit._year(hikarikit._era_start(era));
     if era_year < 1 or era_year > 9999 - sy + 1 then
-        raise exception 'INVALID: 和暦の年が不正です: %', era_year using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0005] 和暦の年が不正です: %', era_year using errcode = 'UF002';
     end if;
     y := sy + era_year - 1;
     if month < 1 or month > 12 or day < 1 or day > hikarikit._days_in_month(y, month) then
-        raise exception 'INVALID: 存在しない日付です: %', nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0002] 存在しない日付です: %', nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
     end if;
     d := make_date(y, month, day);
     if d < date '1873-01-01' then
-        raise exception 'RANGE: 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
     end if;
     if hikarikit.dates_wareki_era_code(d) <> era then
-        raise exception 'INVALID: %の期間外です: %', nm, nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0004] %の期間外です: %', nm, nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
     end if;
     return d;
 end
@@ -221,7 +222,7 @@ begin
         when 3 then
             return lt || case when ey < 10 then '0' || ey else ey::text end || '.' || lpad(m::text, 2, '0') || '.' || lpad(dd::text, 2, '0');
         else
-            raise exception 'INVALID: 書式の番号が不正です: %', style using errcode = 'UF002';
+            raise exception 'INVALID: [HK-COM-0001] 書式の番号が不正です: %', style using errcode = 'UF002';
     end case;
 end
 $$;
@@ -246,7 +247,7 @@ declare
     sep1 int; sep2 int;
 begin
     if input is null then
-        raise exception 'PARSE: 和暦として読めません: (null)' using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: (null)' using errcode = 'UF003';
     end if;
     -- 正規化: 空白を除き、全角英数記号を半角にする
     for i in 1 .. length(input) loop
@@ -288,7 +289,7 @@ begin
         end if;
     end if;
     if era = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
 
     -- 和暦の年
@@ -299,13 +300,13 @@ begin
         n := 0; ey := 0;
         while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
             if n >= 4 then
-                raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+                raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
             end if;
             ey := ey * 10 + (ascii(substr(s, pos, 1)) - 48);
             pos := pos + 1; n := n + 1;
         end loop;
         if n = 0 then
-            raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
         end if;
     end if;
 
@@ -313,45 +314,45 @@ begin
     ch := substr(s, pos, 1);
     sep1 := case when ch = '年' then 1 when ch in ('.', '/', '-') then 2 else 0 end;
     if sep1 = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     pos := pos + 1;
 
     n := 0; m := 0;
     while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
         if n >= 4 then
-            raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
         end if;
         m := m * 10 + (ascii(substr(s, pos, 1)) - 48);
         pos := pos + 1; n := n + 1;
     end loop;
     if n = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
 
     ch := substr(s, pos, 1);
     sep2 := case when ch = '月' then 1 when ch in ('.', '/', '-') then 2 else 0 end;
     if sep2 = 0 or sep1 <> sep2 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     pos := pos + 1;
 
     n := 0; dd := 0;
     while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
         if n >= 4 then
-            raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
         end if;
         dd := dd * 10 + (ascii(substr(s, pos, 1)) - 48);
         pos := pos + 1; n := n + 1;
     end loop;
     if n = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     if sep1 = 1 and substr(s, pos, 1) = '日' then
         pos := pos + 1;
     end if;
     if pos <> length(s) + 1 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     return hikarikit.dates_wareki_to_date(era, ey, m, dd);
 end
@@ -469,7 +470,7 @@ declare
     y    int := hikarikit._year(d);
 begin
     if d < date '0001-01-01' or y < 1955 or y > 2099 then
-        raise exception 'RANGE: 祝日は 1955〜2099 年だけ扱えます: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます: %', d using errcode = 'UF001';
     end if;
     name := hikarikit._holiday_national(d);
     if name is not null then
@@ -542,13 +543,13 @@ begin
     for i in 1 .. 366 loop
         x := x + step;
         if x < date '0001-01-01' or x > date '9999-12-31' then
-            raise exception 'RANGE: 日付が範囲外になりました' using errcode = 'UF001';
+            raise exception 'RANGE: [HK-DATE-0002] 日付が範囲外になりました' using errcode = 'UF001';
         end if;
         if hikarikit.dates_business_calendar_is_business_day(x, flags, closed_days) then
             return x;
         end if;
     end loop;
-    raise exception 'INVALID: 営業日が見つかりません（休みが続きすぎます）' using errcode = 'UF002';
+    raise exception 'INVALID: [HK-DATE-0008] 営業日が見つかりません（休みが続きすぎます）' using errcode = 'UF002';
 end
 $$;
 
@@ -582,7 +583,7 @@ begin
         return null;
     end if;
     if mode is null or mode < 0 or mode > 4 then
-        raise exception 'INVALID: 寄せ方の番号が不正です: %', mode using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です: %', mode using errcode = 'UF002';
     end if;
     if mode = 0 or hikarikit.dates_business_calendar_is_business_day(d, flags, closed_days) then
         return d;
@@ -652,7 +653,11 @@ begin
         return null;
     end if;
     if closing_day < 0 or pay_day < 0 or months_after < 0 or months_after > 120 then
-        raise exception 'INVALID: 締め日・支払日の指定が不正です' using errcode = 'UF002';
+        -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
+        if mode is null or mode < 0 or mode > 4 then
+            raise exception 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です: %', mode using errcode = 'UF002';
+        end if;
+        raise exception 'INVALID: [HK-DATE-0009] 締め日・支払日の指定が不正です' using errcode = 'UF002';
     end if;
     ym := date_trunc('month', d)::date;
     dim := hikarikit._days_in_month(hikarikit._year(ym), extract(month from ym)::int);
@@ -662,7 +667,7 @@ begin
     end if;
     ym := (ym + months_after * interval '1 month')::date;
     if hikarikit._year(ym) > 9999 then
-        raise exception 'RANGE: 日付が範囲外になりました' using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0002] 日付が範囲外になりました' using errcode = 'UF001';
     end if;
     dim := hikarikit._days_in_month(hikarikit._year(ym), extract(month from ym)::int);
     pd := case when pay_day = 0 or pay_day > dim then dim else pay_day end;
@@ -682,10 +687,10 @@ declare
     x date;
 begin
     if n is null or n = 0 or month < 1 or month > 12 then
-        raise exception 'INVALID: n または月が不正です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0010] n または月が不正です' using errcode = 'UF002';
     end if;
     if year < 1 or year > 9999 then
-        raise exception 'RANGE: 年が範囲外です: %', year using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0011] 年が範囲外です: %', year using errcode = 'UF001';
     end if;
     dim := hikarikit._days_in_month(year, month);
     target := abs(n);
@@ -698,7 +703,7 @@ begin
             end if;
         end if;
     end loop;
-    raise exception 'INVALID: %年%月の営業日は % 日しかありません', year, month, cnt using errcode = 'UF002';
+    raise exception 'INVALID: [HK-DATE-0012] %年%月の営業日は % 日しかありません', year, month, cnt using errcode = 'UF002';
 end
 $$;
 
@@ -723,7 +728,7 @@ declare
     a int;
 begin
     if on_date < birth then
-        raise exception 'INVALID: 基準日が生年月日より前です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0007] 基準日が生年月日より前です' using errcode = 'UF002';
     end if;
     a := hikarikit._year(on_date) - hikarikit._year(birth);
     if extract(month from on_date)::int * 100 + extract(day from on_date)::int
@@ -750,35 +755,36 @@ $$;
 
 -- ---- 内部 ---------------------------------------------------------------
 
-create or replace function hikarikit._e_range(msg text default '日付が範囲外です') returns void
+-- エラーのメッセージは「種類: [番号] 文面」。番号（HK-DATE-0002 など）は呼ぶ側が渡す。種類は頭で見分けられるので、番号を付ける前と同じ使い方ができる。
+create or replace function hikarikit._e_range(code text, msg text default '日付が範囲外です') returns void
 language plpgsql as $$
 begin
-    raise exception 'RANGE: %', msg using errcode = 'UF001';
+    raise exception 'RANGE: [%] %', code, msg using errcode = 'UF001';
 end
 $$;
 
-create or replace function hikarikit._e_invalid(msg text default '不正な値です') returns void
+create or replace function hikarikit._e_invalid(code text, msg text default '不正な値です') returns void
 language plpgsql as $$
 begin
-    raise exception 'INVALID: %', msg using errcode = 'UF002';
+    raise exception 'INVALID: [%] %', code, msg using errcode = 'UF002';
 end
 $$;
 
-create or replace function hikarikit._e_parse(msg text default '読み取れません') returns void
+create or replace function hikarikit._e_parse(code text, msg text default '読み取れません') returns void
 language plpgsql as $$
 begin
-    raise exception 'PARSE: %', msg using errcode = 'UF003';
+    raise exception 'PARSE: [%] %', code, msg using errcode = 'UF003';
 end
 $$;
 
 -- カレンダーの定義の誤り。場所（yearly:2 など）が付く。場所が null なら付けない（空文字なら 'INVALID@:' になる）
-create or replace function hikarikit._e_invalid_at(loc text default null, msg text default 'カレンダーの定義が不正です') returns void
+create or replace function hikarikit._e_invalid_at(code text, loc text default null, msg text default 'カレンダーの定義が不正です') returns void
 language plpgsql as $$
 begin
     if loc is null then
-        raise exception 'INVALID: %', msg using errcode = 'UF002';
+        raise exception 'INVALID: [%] %', code, msg using errcode = 'UF002';
     end if;
-    raise exception 'INVALID@%: %', loc, msg using errcode = 'UF002';
+    raise exception 'INVALID@%: [%] %', loc, code, msg using errcode = 'UF002';
 end
 $$;
 
@@ -794,7 +800,7 @@ create or replace function hikarikit._ord(d date) returns int
 language plpgsql immutable as $$
 begin
     if d < date '0001-01-01' or d > date '9999-12-31' then
-        perform hikarikit._e_range();
+        perform hikarikit._e_range('HK-DATE-0002');
     end if;
     return d - date '0001-01-01' + 1;
 end
@@ -805,7 +811,7 @@ create or replace function hikarikit._dt(n bigint) returns date
 language plpgsql immutable as $$
 begin
     if n < 1 or n > 3652059 then
-        perform hikarikit._e_range();
+        perform hikarikit._e_range('HK-DATE-0002');
     end if;
     return date '0001-01-01' + (n - 1)::int;
 end
@@ -831,21 +837,21 @@ $$;
 create or replace function hikarikit._need_year(y bigint) returns void
 language plpgsql immutable as $$
 begin
-    if y < 1 or y > 9999 then perform hikarikit._e_range('年は 1〜9999 です'); end if;
+    if y < 1 or y > 9999 then perform hikarikit._e_range('HK-DATE-0011', '年は 1〜9999 です'); end if;
 end
 $$;
 
 create or replace function hikarikit._need_month(m int) returns void
 language plpgsql immutable as $$
 begin
-    if m < 1 or m > 12 then perform hikarikit._e_invalid('月は 1〜12 です'); end if;
+    if m < 1 or m > 12 then perform hikarikit._e_invalid('HK-CALC-0003', '月は 1〜12 です'); end if;
 end
 $$;
 
 create or replace function hikarikit._need_start(sm int) returns void
 language plpgsql immutable as $$
 begin
-    if sm < 1 or sm > 12 then perform hikarikit._e_invalid('年度の始まりの月は 1〜12 です'); end if;
+    if sm < 1 or sm > 12 then perform hikarikit._e_invalid('HK-CALC-0004', '年度の始まりの月は 1〜12 です'); end if;
 end
 $$;
 
@@ -864,12 +870,12 @@ declare
     m int;
 begin
     if s !~ '^[0-9]{4}-[0-9]{2}$' then
-        perform hikarikit._e_invalid('YYYY-MM の形ではありません');
+        perform hikarikit._e_invalid('HK-CALC-0002', 'YYYY-MM の形ではありません');
     end if;
     y := substr(s, 1, 4)::int;
     m := substr(s, 6, 2)::int;
-    if m < 1 or m > 12 then perform hikarikit._e_invalid('月は 1〜12 です'); end if;
-    if y < 1 then perform hikarikit._e_range(); end if;
+    if m < 1 or m > 12 then perform hikarikit._e_invalid('HK-CALC-0003', '月は 1〜12 です'); end if;
+    if y < 1 then perform hikarikit._e_range('HK-DATE-0002'); end if;
     return y * 100 + m;
 end
 $$;
@@ -884,7 +890,7 @@ declare
     t  bigint := y::bigint * 12 + (m - 1) + k;
     y2 bigint := hikarikit._fdiv(t, 12);
 begin
-    if y2 < 1 or y2 > 9999 then perform hikarikit._e_range(); end if;
+    if y2 < 1 or y2 > 9999 then perform hikarikit._e_range('HK-DATE-0002'); end if;
     return (y2 * 100 + hikarikit._fmod(t, 12) + 1)::int;
 end
 $$;
@@ -901,7 +907,7 @@ declare
     m2 int;
     dm int;
 begin
-    if mode not in (0, 1, 2) then perform hikarikit._e_invalid('月末の扱いは 0・1・2 です'); end if;
+    if mode not in (0, 1, 2) then perform hikarikit._e_invalid('HK-COM-0001', '月末の扱いは 0・1・2 です'); end if;
     ym := hikarikit._ym_add(y, m, k);
     y2 := ym / 100;
     m2 := ym % 100;
@@ -937,7 +943,7 @@ language plpgsql immutable as $$
 begin
     if start = 0 then return hikarikit._wd(d) - 1; end if;
     if start = 1 then return hikarikit._wd(d) % 7; end if;
-    perform hikarikit._e_invalid('週の始まりは 0（月曜）か 1（日曜）です');
+    perform hikarikit._e_invalid('HK-COM-0001', '週の始まりは 0（月曜）か 1（日曜）です');
     return 0;
 end
 $$;
@@ -952,7 +958,7 @@ declare
 begin
     if style = 0 then return w; end if;
     if style = 1 then return w % 7; end if;
-    perform hikarikit._e_invalid('style は 0 か 1 です');
+    perform hikarikit._e_invalid('HK-COM-0001', 'style は 0 か 1 です');
     return 0;
 end
 $$;
@@ -967,7 +973,7 @@ begin
     if style = 1 then return substr('月火水木金土日', w, 1) || '曜日'; end if;
     if style = 2 then return (array['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])[w]; end if;
     if style = 3 then return (array['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])[w]; end if;
-    perform hikarikit._e_invalid('style は 0〜3 です');
+    perform hikarikit._e_invalid('HK-COM-0001', 'style は 0〜3 です');
     return null;
 end
 $$;
@@ -982,7 +988,7 @@ declare
     n int := hikarikit._ord(d);
     delta int;
 begin
-    if weekday < 1 or weekday > 7 then perform hikarikit._e_invalid('曜日は 1〜7 です'); end if;
+    if weekday < 1 or weekday > 7 then perform hikarikit._e_invalid('HK-COM-0001', '曜日は 1〜7 です'); end if;
     delta := hikarikit._fmod(weekday - hikarikit._wd(d), 7);
     if delta = 0 and not include then delta := 7; end if;
     return hikarikit._dt(n + delta);
@@ -995,7 +1001,7 @@ declare
     n int := hikarikit._ord(d);
     delta int;
 begin
-    if weekday < 1 or weekday > 7 then perform hikarikit._e_invalid('曜日は 1〜7 です'); end if;
+    if weekday < 1 or weekday > 7 then perform hikarikit._e_invalid('HK-COM-0001', '曜日は 1〜7 です'); end if;
     delta := hikarikit._fmod(hikarikit._wd(d) - weekday, 7);
     if delta = 0 and not include then delta := 7; end if;
     return hikarikit._dt(n - delta);
@@ -1012,7 +1018,7 @@ declare
 begin
     perform hikarikit._need_month(month);
     if weekday < 1 or weekday > 7 or n = 0 or n > 5 or n < -5 then
-        perform hikarikit._e_invalid('n か曜日が範囲外です');
+        perform hikarikit._e_invalid('HK-CALC-0005', 'n か曜日が範囲外です');
     end if;
     perform hikarikit._need_year(year);
     first := make_date(year, month, 1);
@@ -1023,7 +1029,7 @@ begin
         day := dm - hikarikit._fmod(hikarikit._wd(first + (dm - 1)) - weekday, 7) - 7 * (-n - 1);
     end if;
     if day < 1 or day > dm then
-        perform hikarikit._e_invalid('その月に該当の日がありません');
+        perform hikarikit._e_invalid('HK-CALC-0006', 'その月に該当の日がありません');
     end if;
     return first + (day - 1);
 end
@@ -1048,7 +1054,7 @@ declare
     m int := hikarikit._mi(d);
     dd int := hikarikit._di(d);
 begin
-    if leap_mode not in (0, 1) then perform hikarikit._e_invalid('leap_mode は 0 か 1 です'); end if;
+    if leap_mode not in (0, 1) then perform hikarikit._e_invalid('HK-COM-0001', 'leap_mode は 0 か 1 です'); end if;
     y2 := hikarikit._yi(d)::bigint + n;
     perform hikarikit._need_year(y2);
     if m = 2 and dd = 29 and not hikarikit._is_leap(y2) then
@@ -1096,7 +1102,7 @@ declare
     m int;
     base date;
 begin
-    if b < a then perform hikarikit._e_invalid('終了日が開始日より前です'); end if;
+    if b < a then perform hikarikit._e_invalid('HK-CALC-0007', '終了日が開始日より前です'); end if;
     m := hikarikit._diff_months(from_date, to_date);
     base := hikarikit._add_months(from_date, m, 0);
     return query values (1, m / 12), (2, m % 12), (3, to_date - base);
@@ -1166,7 +1172,7 @@ declare
     i int;
 begin
     if cnt <= 0 then return; end if;
-    if cnt > 3700 then perform hikarikit._e_range('一覧が 3,700 個を超えます'); end if;
+    if cnt > 3700 then perform hikarikit._e_range('HK-CALC-0009', '一覧が 3,700 個を超えます'); end if;
     for i in 0..cnt - 1 loop
         r := hikarikit._ym_add(f / 100, f % 100, i);
         ord := i + 1;
@@ -1299,7 +1305,7 @@ create or replace function hikarikit.dates_calc_overlaps(a_from date, a_to date,
 language plpgsql immutable strict as $$
 begin
     perform hikarikit._ord(a_from); perform hikarikit._ord(a_to); perform hikarikit._ord(b_from); perform hikarikit._ord(b_to);
-    if a_from > a_to or b_from > b_to then perform hikarikit._e_invalid('期間の始めが終わりより後です'); end if;
+    if a_from > a_to or b_from > b_to then perform hikarikit._e_invalid('HK-CALC-0008', '期間の始めが終わりより後です'); end if;
     return greatest(a_from, b_from) <= least(a_to, b_to);
 end
 $$;
@@ -1308,7 +1314,7 @@ create or replace function hikarikit.dates_calc_overlap_days(a_from date, a_to d
 language plpgsql immutable strict as $$
 begin
     perform hikarikit._ord(a_from); perform hikarikit._ord(a_to); perform hikarikit._ord(b_from); perform hikarikit._ord(b_to);
-    if a_from > a_to or b_from > b_to then perform hikarikit._e_invalid('期間の始めが終わりより後です'); end if;
+    if a_from > a_to or b_from > b_to then perform hikarikit._e_invalid('HK-CALC-0008', '期間の始めが終わりより後です'); end if;
     return greatest(0, least(a_to, b_to) - greatest(a_from, b_from) + 1);
 end
 $$;
@@ -1322,12 +1328,12 @@ declare
     c date;
     k int := 0;
 begin
-    if weekdays < 1 or weekdays > 127 then perform hikarikit._e_invalid('weekdays は 1〜127 です'); end if;
+    if weekdays < 1 or weekdays > 127 then perform hikarikit._e_invalid('HK-CALC-0010', 'weekdays は 1〜127 です'); end if;
     c := from_date;
     while c <= to_date loop
         if (weekdays & (1 << (hikarikit._wd(c) - 1))) <> 0 then
             k := k + 1;
-            if k > 3700 then perform hikarikit._e_range('一覧が 3,700 個を超えます'); end if;
+            if k > 3700 then perform hikarikit._e_range('HK-CALC-0009', '一覧が 3,700 個を超えます'); end if;
             ord := k;
             value := c;
             return next;
@@ -1361,7 +1367,7 @@ create or replace function hikarikit._era_idx(d date) returns int
 language plpgsql immutable as $$
 begin
     if d < date '1873-01-01' or d > date '2099-12-31' then
-        perform hikarikit._e_range('和暦は 1873-01-01〜2099-12-31 だけです');
+        perform hikarikit._e_range('HK-DATE-0003', '和暦は 1873-01-01〜2099-12-31 だけです');
     end if;
     return case when d >= date '2019-05-01' then 5 when d >= date '1989-01-08' then 4
                 when d >= date '1926-12-25' then 3 when d >= date '1912-07-30' then 2 else 1 end;
@@ -1408,10 +1414,10 @@ begin
             exit;
         end if;
     end loop;
-    if e = 0 or year < 1 then perform hikarikit._e_invalid('元号か年が不正です'); end if;
+    if e = 0 or year < 1 then perform hikarikit._e_invalid('HK-CALC-0011', '元号か年が不正です'); end if;
     gy := starts[e] + year::bigint - 1;
-    if ends[e] is not null and gy > ends[e] then perform hikarikit._e_invalid('その元号にない年です'); end if;
-    if gy < 1873 or gy > 2099 then perform hikarikit._e_range('和暦は 1873〜2099 年だけです'); end if;
+    if ends[e] is not null and gy > ends[e] then perform hikarikit._e_invalid('HK-CALC-0012', 'その元号にない年です'); end if;
+    if gy < 1873 or gy > 2099 then perform hikarikit._e_range('HK-DATE-0003', '和暦は 1873〜2099 年だけです'); end if;
     return gy;
 end
 $$;
@@ -1423,12 +1429,12 @@ create or replace function hikarikit._split_code(t text, w int, out g int, out y
 language plpgsql immutable as $$
 begin
     if length(t) <> w or t !~ '^[0-9]+$' then
-        perform hikarikit._e_parse('半角数字 ' || w || ' けたで書いてください');
+        perform hikarikit._e_parse('HK-CALC-0013', '半角数字 ' || w || ' けたで書いてください');
     end if;
     g := substr(t, 1, 1)::int;
     yy := substr(t, 2, 2)::int;
     if g < 1 or g > 5 or yy < 1 then
-        perform hikarikit._e_invalid('元号の番号（1〜5）か年が不正です');
+        perform hikarikit._e_invalid('HK-CALC-0014', '元号の番号（1〜5）か年が不正です');
     end if;
 end
 $$;
@@ -1437,7 +1443,7 @@ create or replace function hikarikit._need_era_rule(rule_ int) returns void
 language plpgsql immutable as $$
 begin
     if rule_ is null or rule_ not in (0, 1) then
-        perform hikarikit._e_invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+        perform hikarikit._e_invalid('HK-COM-0001', 'rule は 0（法律どおり）か 1（年度で切り替え）です');
     end if;
 end
 $$;
@@ -1465,10 +1471,10 @@ begin
     end if;
     gy := hikarikit._yi(hikarikit._era_start(g)) + yy - 1;
     if gy < first_y or (last_y is not null and gy > last_y) then
-        perform hikarikit._e_invalid('その元号にない年です');
+        perform hikarikit._e_invalid('HK-CALC-0012', 'その元号にない年です');
     end if;
     if gy < 1873 or gy > 2099 then
-        perform hikarikit._e_range('和暦は 1873〜2099 年だけです');
+        perform hikarikit._e_range('HK-DATE-0003', '和暦は 1873〜2099 年だけです');
     end if;
     return gy;
 end
@@ -1522,11 +1528,11 @@ begin
     m := substr(text_, 4, 2)::int;
     dd := substr(text_, 6, 2)::int;
     if m < 1 or m > 12 or dd < 1 or dd > hikarikit._dim(gy, m) then
-        perform hikarikit._e_invalid('存在しない日です');
+        perform hikarikit._e_invalid('HK-COM-0002', '存在しない日です');
     end if;
     d := make_date(gy, m, dd);
     if hikarikit._era_idx_rule(d, rule_) <> g then
-        perform hikarikit._e_invalid('その元号の期間にない日です');
+        perform hikarikit._e_invalid('HK-DATE-0004', 'その元号の期間にない日です');
     end if;
     return d;
 end
@@ -1567,13 +1573,13 @@ declare
     dd int;
 begin
     if length(text_) <> 8 or text_ !~ '^[0-9]+$' then
-        perform hikarikit._e_parse('半角数字 8 けたで書いてください');
+        perform hikarikit._e_parse('HK-CALC-0013', '半角数字 8 けたで書いてください');
     end if;
     y := substr(text_, 1, 4)::int;
     m := substr(text_, 5, 2)::int;
     dd := substr(text_, 7, 2)::int;
     if y < 1 or m < 1 or m > 12 or dd < 1 or dd > hikarikit._dim(y, m) then
-        perform hikarikit._e_invalid('存在しない日です');
+        perform hikarikit._e_invalid('HK-COM-0002', '存在しない日です');
     end if;
     return hikarikit.dates_wareki_to_code(make_date(y, m, dd), rule_);
 end
@@ -1591,7 +1597,7 @@ declare
     lt text;
 begin
     perform hikarikit._era_idx(d);
-    if style < 0 or style > 3 then perform hikarikit._e_invalid('style は 0〜3 です'); end if;
+    if style < 0 or style > 3 then perform hikarikit._e_invalid('HK-COM-0001', 'style は 0〜3 です'); end if;
     perform hikarikit._need_era_rule(rule_);
     g := hikarikit._era_idx_rule(d, rule_);
     ey := hikarikit._yi(d) - hikarikit._yi(hikarikit._era_start(g)) + 1;
@@ -1646,7 +1652,7 @@ declare
     g int;
 begin
     if hikarikit._ord(on_date) < hikarikit._ord(birth) then
-        perform hikarikit._e_invalid('基準日が生年月日より前です');
+        perform hikarikit._e_invalid('HK-DATE-0007', '基準日が生年月日より前です');
     end if;
     byr := hikarikit._yi(birth); bm := hikarikit._mi(birth); bd := hikarikit._di(birth);
     oy := hikarikit._yi(on_date); om := hikarikit._mi(on_date);
@@ -1737,7 +1743,7 @@ begin
                 b := case when j <= n then substr(s, j, 1) else '' end;
                 if (ascii(a) between 48 and 57 or position(a in kall) > 0)
                    and b <> '' and (ascii(b) between 48 and 57 or position(b in kall) > 0) then
-                    perform hikarikit._e_parse();
+                    perform hikarikit._e_parse('HK-DTEXT-0001');
                 end if;
             end if;
         else
@@ -1820,7 +1826,7 @@ begin
             j := j + 1;
         end loop;
         r := hikarikit._tx_kanji_value(substr(s, i, j - i));
-        if r = '' then perform hikarikit._e_parse(); end if;
+        if r = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         return 'k|' || r || '|' || j;
     end if;
     return '';
@@ -1882,12 +1888,12 @@ begin
             s := hikarikit._tx_strip(substr(s, 1, length(s) - 3));
         end if;
     end if;
-    if with_day = 1 and s = '' then perform hikarikit._e_parse(); end if;
+    if with_day = 1 and s = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
     s := hikarikit._tx_squeeze(s);
     if with_day = 0 and length(s) > 1 and right(s, 1) in ('分', '度') then
         s := substr(s, 1, length(s) - 1);
     end if;
-    if s = '' then perform hikarikit._e_parse(); end if;
+    if s = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
     n := length(s);
 
     -- ---- 書き方を読む（_scan）
@@ -1916,90 +1922,90 @@ begin
                 gan := true; yv := 1; ykind := 'g'; i := i + 1;
             else
                 t := hikarikit._tx_read_num(s, i);
-                if t = '' then perform hikarikit._e_parse(); end if;
+                if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 tk := split_part(t, '|', 1);
-                if tk = 'a' and split_part(t, '|', 3)::int > 3 then perform hikarikit._e_parse(); end if;
+                if tk = 'a' and split_part(t, '|', 3)::int > 3 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 ykind := tk; yv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
             end if;
         else
             t := hikarikit._tx_read_num(s, i);
-            if t = '' then perform hikarikit._e_parse(); end if;
+            if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             tk := split_part(t, '|', 1);
             tf := split_part(t, '|', 3);
             -- 西暦の年の書き方: 半角は 4 桁、漢数字は 〇 の並べ書き 4 文字か千の位がある位取り
             if tk = 'a' then
-                if tf::int <> 4 then perform hikarikit._e_parse(); end if;
+                if tf::int <> 4 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             elsif not (tf = 'p4' or tf = 'l1') then
-                perform hikarikit._e_parse();
+                perform hikarikit._e_parse('HK-DTEXT-0001');
             end if;
             ykind := tk; yv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
         end if;
-        if i > n then perform hikarikit._e_parse(); end if;
+        if i > n then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         sep := substr(s, i, 1);
         if sep = '年' then
             marker := true;
         elsif sep in ('.', '/', '-') and not gan and ykind = 'a' then
             marker := false;
         else
-            perform hikarikit._e_parse();
+            perform hikarikit._e_parse('HK-DTEXT-0001');
         end if;
         i := i + 1;
         t := hikarikit._tx_read_num(s, i);
-        if t = '' then perform hikarikit._e_parse(); end if;
+        if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         tk := split_part(t, '|', 1);
-        if (tk = 'a' and split_part(t, '|', 3)::int > 2) or (not marker and tk <> 'a') then perform hikarikit._e_parse(); end if;
+        if (tk = 'a' and split_part(t, '|', 3)::int > 2) or (not marker and tk <> 'a') then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         mv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
         if marker then
-            if substr(s, i, 1) <> '月' then perform hikarikit._e_parse(); end if;
+            if substr(s, i, 1) <> '月' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             i := i + 1;
             if with_day = 1 then
                 t := hikarikit._tx_read_num(s, i);
-                if t = '' then perform hikarikit._e_parse(); end if;
-                if split_part(t, '|', 1) = 'a' and split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse(); end if;
+                if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
+                if split_part(t, '|', 1) = 'a' and split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 dv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
-                if substr(s, i, 1) <> '日' then perform hikarikit._e_parse(); end if;
+                if substr(s, i, 1) <> '日' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 i := i + 1;
             end if;
         elsif with_day = 1 then
-            if substr(s, i, 1) <> sep then perform hikarikit._e_parse(); end if;
+            if substr(s, i, 1) <> sep then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             t := hikarikit._tx_read_num(s, i + 1);
-            if t = '' or split_part(t, '|', 1) <> 'a' or split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse(); end if;
+            if t = '' or split_part(t, '|', 1) <> 'a' or split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             dv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
         end if;
-        if i <> n + 1 then perform hikarikit._e_parse(); end if;
+        if i <> n + 1 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
     end if;
 
     -- ---- 意味を確かめる
     if with_day = 1 then
         if era = 0 then
-            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(yv, mv::int) then perform hikarikit._e_invalid(); end if;
-            if yv < 1 or yv > 9999 then perform hikarikit._e_range(); end if;
+            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(yv, mv::int) then perform hikarikit._e_invalid('HK-COM-0002'); end if;
+            if yv < 1 or yv > 9999 then perform hikarikit._e_range('HK-DATE-0011'); end if;
             ord_ := hikarikit._to_ord(yv, mv::int, dv::int);
         else
-            if yv < 1 then perform hikarikit._e_invalid(); end if;
+            if yv < 1 then perform hikarikit._e_invalid('HK-DATE-0005'); end if;
             gy := start_years[era] + yv - 1;
-            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(gy, mv::int) then perform hikarikit._e_invalid(); end if;
+            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(gy, mv::int) then perform hikarikit._e_invalid('HK-COM-0002'); end if;
             ord_ := hikarikit._to_ord(gy, mv::int, dv::int);
-            if ord_ < wmin then perform hikarikit._e_range(); end if;
-            if ord_ < starts[era] or (ends[era] is not null and ord_ > ends[era]) then perform hikarikit._e_invalid(); end if;
-            if ord_ > wmax then perform hikarikit._e_range(); end if;
+            if ord_ < wmin then perform hikarikit._e_range('HK-DATE-0003'); end if;
+            if ord_ < starts[era] or (ends[era] is not null and ord_ > ends[era]) then perform hikarikit._e_invalid('HK-DATE-0004'); end if;
+            if ord_ > wmax then perform hikarikit._e_range('HK-DATE-0003'); end if;
         end if;
-        if wd > 0 and (ord_ - 1) % 7 + 1 <> wd then perform hikarikit._e_invalid(); end if;
+        if wd > 0 and (ord_ - 1) % 7 + 1 <> wd then perform hikarikit._e_invalid('HK-DTEXT-0002'); end if;
         return to_char(hikarikit._dt(ord_), 'YYYY-MM-DD');
     end if;
     -- 年月
-    if mv < 1 or mv > 12 then perform hikarikit._e_invalid(); end if;
+    if mv < 1 or mv > 12 then perform hikarikit._e_invalid('HK-CALC-0003'); end if;
     if era = 0 then
-        if yv < 1 or yv > 9999 then perform hikarikit._e_range(); end if;
+        if yv < 1 or yv > 9999 then perform hikarikit._e_range('HK-DATE-0011'); end if;
         return hikarikit._fmt_ym(yv, mv::int);
     end if;
-    if yv < 1 then perform hikarikit._e_invalid(); end if;
+    if yv < 1 then perform hikarikit._e_invalid('HK-DATE-0005'); end if;
     gy := start_years[era] + yv - 1;
     first_ := hikarikit._to_ord(gy, mv::int, 1);
     last_ := hikarikit._to_ord(gy, mv::int, hikarikit._dim(gy, mv::int));
-    if last_ < wmin then perform hikarikit._e_range(); end if;
-    if last_ < starts[era] or (ends[era] is not null and first_ > ends[era]) then perform hikarikit._e_invalid(); end if;
-    if first_ > wmax then perform hikarikit._e_range(); end if;
+    if last_ < wmin then perform hikarikit._e_range('HK-DATE-0003'); end if;
+    if last_ < starts[era] or (ends[era] is not null and first_ > ends[era]) then perform hikarikit._e_invalid('HK-DATE-0004'); end if;
+    if first_ > wmax then perform hikarikit._e_range('HK-DATE-0003'); end if;
     return hikarikit._fmt_ym(gy, mv::int);
 end
 $$;
@@ -2038,7 +2044,7 @@ begin
         c := substr(pattern, i, 1);
         if c = '"' then
             j := position('"' in substr(pattern, i + 1));
-            if j = 0 then perform hikarikit._e_invalid(); end if;
+            if j = 0 then perform hikarikit._e_invalid('HK-DTEXT-0003'); end if;
             out := out || substr(pattern, i + 1, j - 1);
             i := i + j + 1;
             continue;
@@ -2093,8 +2099,8 @@ declare
 begin
     perform hikarikit._ord(from_date);
     perform hikarikit._ord(to_date);
-    if style not in (0, 1, 2, 3) then perform hikarikit._e_invalid(); end if;
-    if from_date > to_date then perform hikarikit._e_invalid(); end if;
+    if style not in (0, 1, 2, 3) then perform hikarikit._e_invalid('HK-COM-0001'); end if;
+    if from_date > to_date then perform hikarikit._e_invalid('HK-CALC-0007'); end if;
     if style in (0, 1) then
         left_ := ay || '年' || am || '月' || ad || '日';
         if style = 1 and from_date = to_date then return left_; end if;
@@ -2138,7 +2144,7 @@ declare
     ey int;
 begin
     if style = 0 then return y || '年' || m || '月'; end if;
-    if style not in (1, 2, 3) then perform hikarikit._e_invalid(); end if;
+    if style not in (1, 2, 3) then perform hikarikit._e_invalid('HK-COM-0001'); end if;
     last_ := make_date(y, m, hikarikit._dim(y, m));
     e := hikarikit._era_idx(last_);
     ey := y - (array[1868, 1912, 1926, 1989, 2019])[e] + 1;
@@ -2166,7 +2172,7 @@ declare
     y int := extract(year from d)::int;
 begin
     if y < 1955 or y > 2099 then
-        perform hikarikit._e_range('祝日は 1955〜2099 年だけです');
+        perform hikarikit._e_range('HK-DATE-0001', '祝日は 1955〜2099 年だけです');
     end if;
     return (select h.hname from hikarikit.calendar_holiday h where h.hday = d);
 end
@@ -2203,10 +2209,10 @@ declare
     m int;
     d int;
 begin
-    if t !~ '^[0-9]{2}-[0-9]{2}$' then perform hikarikit._e_invalid_at(nm || ':' || idx); end if;
+    if t !~ '^[0-9]{2}-[0-9]{2}$' then perform hikarikit._e_invalid_at('HK-CAL-0005', nm || ':' || idx); end if;
     m := substr(t, 1, 2)::int;
     d := substr(t, 4, 2)::int;
-    if m < 1 or m > 12 or d < 1 or d > hikarikit._dim(2000, m) then perform hikarikit._e_invalid_at(nm || ':' || idx); end if;
+    if m < 1 or m > 12 or d < 1 or d > hikarikit._dim(2000, m) then perform hikarikit._e_invalid_at('HK-CAL-0005', nm || ':' || idx); end if;
     return substr(t, 1, 2) || substr(t, 4, 2);
 end
 $$;
@@ -2269,23 +2275,23 @@ begin
         eq := position('=' in seg);
         if eq = 0 then nm := seg; val := ''; else nm := substr(seg, 1, eq - 1); val := substr(seg, eq + 1); end if;
         if nm not in ('base', 'weekly', 'nth', 'yearly', 'holiday', 'dates', 'work') then
-            perform hikarikit._e_invalid_at(nm);
+            perform hikarikit._e_invalid_at('HK-CAL-0001', nm);
         end if;
-        if position(',' || nm || ',' in seen) > 0 then perform hikarikit._e_invalid_at(nm); end if;
+        if position(',' || nm || ',' in seen) > 0 then perform hikarikit._e_invalid_at('HK-CAL-0001', nm); end if;
         seen := seen || nm || ',';
-        if eq = 0 then perform hikarikit._e_invalid_at(nm); end if;
+        if eq = 0 then perform hikarikit._e_invalid_at('HK-CAL-0002', nm); end if;
         if nm = 'base' then
-            if val not in ('none', 'std', 'bank', 'gov') then perform hikarikit._e_invalid_at(nm); end if;
+            if val not in ('none', 'std', 'bank', 'gov') then perform hikarikit._e_invalid_at('HK-CAL-0003', nm); end if;
             base_ := val;
         elsif nm = 'holiday' then
-            if val not in ('jp', 'none') then perform hikarikit._e_invalid_at(nm); end if;
+            if val not in ('jp', 'none') then perform hikarikit._e_invalid_at('HK-CAL-0003', nm); end if;
             hol := val;
         else
             items := case when val = '' then array[]::text[] else string_to_array(val, ',') end;
             if nm = 'weekly' then
                 for i in 1..coalesce(array_length(items, 1), 0) loop
                     w := array_position(wds, items[i]);
-                    if w is null then perform hikarikit._e_invalid_at('weekly:' || i); end if;
+                    if w is null then perform hikarikit._e_invalid_at('HK-CAL-0004', 'weekly:' || i); end if;
                     weekly := hikarikit._keys_add(weekly, w::text);
                 end loop;
             elsif nm = 'nth' then
@@ -2294,14 +2300,14 @@ begin
                     w := array_position(wds, right(t, 3));
                     head := case when length(t) >= 3 then left(t, length(t) - 3) else '' end;
                     if length(t) < 3 or w is null or head not in ('1', '2', '3', '4', '5', '-1', '-2', '-3', '-4', '-5') then
-                        perform hikarikit._e_invalid_at('nth:' || i);
+                        perform hikarikit._e_invalid_at('HK-CAL-0004', 'nth:' || i);
                     end if;
                     nth := hikarikit._keys_add(nth, w || lpad((head::int + 10)::text, 2, '0'));
                 end loop;
             elsif nm = 'yearly' then
                 for i in 1..coalesce(array_length(items, 1), 0) loop
                     parts := string_to_array(items[i], '..');
-                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at('yearly:' || i); end if;
+                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at('HK-CAL-0005', 'yearly:' || i); end if;
                     ka := hikarikit._cal_md(parts[1], 'yearly', i);
                     kb := case when array_length(parts, 1) = 1 then ka else hikarikit._cal_md(parts[2], 'yearly', i) end;
                     yearly := hikarikit._keys_add(yearly, ka || kb);
@@ -2309,10 +2315,10 @@ begin
             else
                 for i in 1..coalesce(array_length(items, 1), 0) loop
                     parts := string_to_array(items[i], '..');
-                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at(nm || ':' || i); end if;
+                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at('HK-CAL-0006', nm || ':' || i); end if;
                     ka := hikarikit._cal_iso(parts[1]);
                     kb := case when array_length(parts, 1) = 1 then ka else hikarikit._cal_iso(parts[2]) end;
-                    if ka is null or kb is null or ka > kb collate "C" then perform hikarikit._e_invalid_at(nm || ':' || i); end if;
+                    if ka is null or kb is null or ka > kb collate "C" then perform hikarikit._e_invalid_at('HK-CAL-0006', nm || ':' || i); end if;
                     if nm = 'dates' then dates_ := hikarikit._keys_add(dates_, ka || kb);
                     else work_ := hikarikit._keys_add(work_, ka || kb); end if;
                 end loop;
@@ -2428,7 +2434,7 @@ declare
 begin
     if hikarikit._cal_in_ranges(ds, hikarikit._cal_sec(nc, 'work')) then return null; end if;
     uses := base_ <> 'none' or coalesce(hikarikit._cal_sec(nc, 'holiday'), 'none') = 'jp';
-    if uses and (y < 1955 or y > 2099) then perform hikarikit._e_range(); end if;
+    if uses and (y < 1955 or y > 2099) then perform hikarikit._e_range('HK-DATE-0001'); end if;
     w := extract(isodow from d)::int;
     if base_ <> 'none' then
         if w = 6 then return '土曜'; end if;
@@ -2482,10 +2488,10 @@ declare
 begin
     for i in 1..3700 loop
         c := c + direction;
-        if c < 1 or c > 3652059 then perform hikarikit._e_range(); end if;
+        if c < 1 or c > 3652059 then perform hikarikit._e_range('HK-DATE-0002'); end if;
         if hikarikit._cal_reason(hikarikit._dt(c), nc) is null then return hikarikit._dt(c); end if;
     end loop;
-    perform hikarikit._e_range();
+    perform hikarikit._e_range('HK-CAL-0010');
     return null;
 end
 $$;
@@ -2500,7 +2506,7 @@ declare
     c int := 0;
     d date;
 begin
-    if k = 0 then perform hikarikit._e_invalid_at(); end if;
+    if k = 0 then perform hikarikit._e_invalid_at('HK-DATE-0010'); end if;
     perform hikarikit._need_month(m);
     perform hikarikit._need_year(y);
     first := make_date(y, m, 1);
@@ -2512,7 +2518,7 @@ begin
             if c = abs(k) then return d; end if;
         end if;
     end loop;
-    perform hikarikit._e_invalid_at();
+    perform hikarikit._e_invalid_at('HK-DATE-0012');
     return null;
 end
 $$;
@@ -2527,12 +2533,12 @@ declare
     last_end int := -1;
     out text := '';
 begin
-    if p_text = '' then perform hikarikit._e_invalid_at(); end if;
+    if p_text = '' then perform hikarikit._e_invalid_at('HK-CAL-0007'); end if;
     foreach part in array string_to_array(p_text, ',') loop
-        if length(part) <> 11 or substr(part, 6, 1) <> '-' then perform hikarikit._e_invalid_at(); end if;
-        a := hikarikit._cal_hm(substr(part, 1, 5), false);
-        b := hikarikit._cal_hm(substr(part, 7, 5), true);
-        if a >= b or (last_end >= 0 and a < last_end) then perform hikarikit._e_invalid_at(); end if;
+        if length(part) <> 11 or substr(part, 6, 1) <> '-' then perform hikarikit._e_invalid_at('HK-CAL-0007'); end if;
+        a := hikarikit._cal_hm(substr(part, 1, 5), false, 'HK-CAL-0007');
+        b := hikarikit._cal_hm(substr(part, 7, 5), true, 'HK-CAL-0007');
+        if a >= b or (last_end >= 0 and a < last_end) then perform hikarikit._e_invalid_at('HK-CAL-0007'); end if;
         last_end := b;
         out := out || case when out = '' then '' else ',' end || a || '-' || b;
     end loop;
@@ -2540,16 +2546,16 @@ begin
 end
 $$;
 
-create or replace function hikarikit._cal_hm(t text, allow24 boolean) returns int
+create or replace function hikarikit._cal_hm(t text, allow24 boolean, code text) returns int
 language plpgsql immutable as $$
 declare
     h int;
     mi int;
 begin
-    if t !~ '^[0-9]{2}:[0-9]{2}$' then perform hikarikit._e_invalid_at(); end if;
+    if t !~ '^[0-9]{2}:[0-9]{2}$' then perform hikarikit._e_invalid_at(code); end if;
     h := substr(t, 1, 2)::int;
     mi := substr(t, 4, 2)::int;
-    if mi > 59 or h > 24 or (h = 24 and (mi <> 0 or not allow24)) then perform hikarikit._e_invalid_at(); end if;
+    if mi > 59 or h > 24 or (h = 24 and (mi <> 0 or not allow24)) then perform hikarikit._e_invalid_at(code); end if;
     return h * 60 + mi;
 end
 $$;
@@ -2561,11 +2567,15 @@ declare
     d date;
     iso text;
 begin
-    if length(s) <> 16 or substr(s, 11, 1) <> ' ' then perform hikarikit._e_invalid_at(); end if;
+    if length(s) <> 16 or substr(s, 11, 1) <> ' ' then perform hikarikit._e_invalid_at('HK-CAL-0008'); end if;
     iso := hikarikit._cal_iso(substr(s, 1, 10));
-    if iso is null then perform hikarikit._e_invalid(); end if;
+    if iso is null then
+        -- 形の誤りと、存在しない日付で番号が分かれる（手本の parse_iso と同じ）
+        if substr(s, 1, 10) !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then perform hikarikit._e_invalid('HK-CALC-0001'); end if;
+        perform hikarikit._e_invalid('HK-COM-0002');
+    end if;
     d := to_date(iso, 'YYYYMMDD');
-    return hikarikit._ord(d)::bigint * 10000 + hikarikit._cal_hm(substr(s, 12, 5), false);
+    return hikarikit._ord(d)::bigint * 10000 + hikarikit._cal_hm(substr(s, 12, 5), false, 'HK-CAL-0008');
 end
 $$;
 
@@ -2638,7 +2648,7 @@ declare
     f date;
 begin
     perform hikarikit._ord(d);
-    if mode not in (0, 1, 2, 3, 4) then perform hikarikit._e_invalid_at(); end if;
+    if mode not in (0, 1, 2, 3, 4) then perform hikarikit._e_invalid_at('HK-COM-0001'); end if;
     nc := hikarikit._cal_normalize(calendar);
     if mode = 0 or hikarikit._cal_reason(d, nc) is null then return d; end if;
     if mode = 1 then return hikarikit._cal_step(d, 1, nc); end if;
@@ -2692,7 +2702,7 @@ begin
     while c <= to_date loop
         if hikarikit._cal_reason(c, nc) is null then
             k := k + 1;
-            if k > 3700 then perform hikarikit._e_range(); end if;
+            if k > 3700 then perform hikarikit._e_range('HK-CALC-0009'); end if;
             ord := k;
             value := c;
             return next;
@@ -2719,7 +2729,7 @@ begin
         r := hikarikit._cal_reason(c, nc);
         if r is not null then
             k := k + 1;
-            if k > 3700 then perform hikarikit._e_range(); end if;
+            if k > 3700 then perform hikarikit._e_range('HK-CALC-0009'); end if;
             ord := k;
             day := c;
             reason := r;
@@ -2784,7 +2794,7 @@ declare
     st int;
     mm int;
 begin
-    if minutes < 0 then perform hikarikit._e_invalid_at(); end if;
+    if minutes < 0 then perform hikarikit._e_invalid_at('HK-CAL-0009'); end if;
     ph := hikarikit._cal_hours(hours);
     nc := hikarikit._cal_normalize(calendar);
     periods := string_to_array(ph, ',');
@@ -2850,7 +2860,7 @@ $$;
 create or replace function hikarikit.dates_holidays_list_year(year int) returns table (ord int, day date, name text)
 language plpgsql immutable strict as $$
 begin
-    if year < 1955 or year > 2099 then perform hikarikit._e_range(); end if;
+    if year < 1955 or year > 2099 then perform hikarikit._e_range('HK-DATE-0001'); end if;
     return query select (row_number() over (order by h.hday))::int, h.hday, h.hname
                    from hikarikit.calendar_holiday h
                   where h.hday between make_date(year, 1, 1) and make_date(year, 12, 31) order by h.hday;
@@ -2864,10 +2874,10 @@ begin
     perform hikarikit._ord(to_date);
     if extract(year from from_date) < 1955 or extract(year from from_date) > 2099
        or extract(year from to_date) < 1955 or extract(year from to_date) > 2099 then
-        perform hikarikit._e_range();
+        perform hikarikit._e_range('HK-DATE-0001');
     end if;
     if (select count(*) from hikarikit.calendar_holiday h where h.hday between from_date and to_date) > 3700 then
-        perform hikarikit._e_range();
+        perform hikarikit._e_range('HK-CALC-0009');
     end if;
     return query select (row_number() over (order by h.hday))::int, h.hday, h.hname
                    from hikarikit.calendar_holiday h where h.hday between from_date and to_date order by h.hday;
@@ -2881,9 +2891,9 @@ declare
     r record;
 begin
     perform hikarikit._ord(d);
-    if extract(year from d) < 1955 or extract(year from d) > 2099 then perform hikarikit._e_range(); end if;
+    if extract(year from d) < 1955 or extract(year from d) > 2099 then perform hikarikit._e_range('HK-DATE-0001'); end if;
     select h.hday as dd, h.hname as nn into r from hikarikit.calendar_holiday h where h.hday > d order by h.hday limit 1;
-    if not found then perform hikarikit._e_range(); end if;
+    if not found then perform hikarikit._e_range('HK-DATE-0001'); end if;
     ord := 1; day := r.dd; name := r.nn;
     return next;
 end
@@ -3166,7 +3176,7 @@ begin
         end if;
         if c = 92 or c = 165 or c = 65509 then   -- \ ¥ ￥
             if not ext then
-                raise exception 'INVALID@%: 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
+                raise exception 'INVALID@%: [HK-TEXT-0001] 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
                     using errcode = 'UF002';
             end if;
             out_ := out_ || '\';
@@ -3197,7 +3207,7 @@ begin
             end if;
             xc := ascii(x);
             if not hikarikit._zengin_allowed(xc, ext) then
-                raise exception 'INVALID@%: 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
+                raise exception 'INVALID@%: [HK-TEXT-0001] 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
                     using errcode = 'UF002';
             end if;
             out_ := out_ || x;
@@ -3303,7 +3313,7 @@ begin
             continue;
         end if;
         if strpos(used, hit.category) > 0 then
-            raise exception 'INVALID@%: 同じ種類の略語が 2 回あります: 位置 % 「%」', i, i, hit.name using errcode = 'UF002';
+            raise exception 'INVALID@%: [HK-TEXT-0002] 同じ種類の略語が 2 回あります: 位置 % 「%」', i, i, hit.name using errcode = 'UF002';
         end if;
         used := used || hit.category;
         out_ := out_ || hikarikit._zengin_append(input, buf, i, after_, true, e);
@@ -3382,7 +3392,7 @@ create or replace function hikarikit._require_digits(s text, len int, what text)
 language plpgsql immutable as $$
 begin
     if not hikarikit._is_digits(s, len) then
-        raise exception 'INVALID: %は半角数字%で指定してください: %', what,
+        raise exception 'INVALID: [HK-NUM-0001] %は半角数字%で指定してください: %', what,
             case when len >= 0 then len || ' 桁' else '' end, coalesce(s, '(null)') using errcode = 'UF002';
     end if;
 end
@@ -3457,7 +3467,7 @@ begin
     perform hikarikit._require_digits(body, -1, 'GTIN');
     len := char_length(body);
     if len not in (7, 11, 12, 13) then
-        raise exception 'INVALID: GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %', len using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0002] GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %', len using errcode = 'UF002';
     end if;
     for n in 1 .. len loop
         sum_ := sum_ + (ascii(substr(body, len - n + 1, 1)) - 48) * case when n % 2 = 1 then 3 else 1 end;
@@ -3632,7 +3642,7 @@ declare
     r text := hikarikit._phone_format_or_null(input);
 begin
     if r is null then
-        raise exception 'INVALID: 整形できない番号です: %', coalesce(input, '(null)') using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0004] 整形できない番号です: %', coalesce(input, '(null)') using errcode = 'UF002';
     end if;
     return r;
 end
@@ -3651,7 +3661,7 @@ declare
     t text;
 begin
     if input is null then
-        raise exception 'INVALID: 整形できない番号です: (null)' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0005] 整形できない番号です: (null)' using errcode = 'UF002';
     end if;
     t := btrim(input, ' ' || chr(12288));
     if left(t, 1) = chr(12306) then      -- 〒
@@ -3659,7 +3669,7 @@ begin
     end if;
     t := hikarikit.number_check_digits_normalize(t);
     if char_length(t) <> 7 or t !~ '^[0-9]{7}$' then
-        raise exception 'INVALID: 整形できない番号です: %', input using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0005] 整形できない番号です: %', input using errcode = 'UF002';
     end if;
     return left(t, 3) || '-' || substr(t, 4);
 end
@@ -3696,7 +3706,7 @@ declare
     sum_ int := 0;
 begin
     if not hikarikit._is_digits(body, 5) then
-        raise exception 'INVALID: 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: %', coalesce(body, '(null)')
+        raise exception 'INVALID: [HK-NUM-0003] 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: %', coalesce(body, '(null)')
             using errcode = 'UF002';
     end if;
     for i in 1 .. 5 loop
@@ -3740,7 +3750,7 @@ language plpgsql immutable as $$
 begin
     if body is null or char_length(body) <> 12 or ascii(left(body, 1)) not between 65 and 72
        or not hikarikit._is_digits(substr(body, 2), 11) then
-        raise exception 'INVALID: 学校コードの先頭 12 桁が不正です: %', coalesce(body, '(null)') using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0003] 学校コードの先頭 12 桁が不正です: %', coalesce(body, '(null)') using errcode = 'UF002';
     end if;
     return hikarikit._school_cd(body, true);
 end
@@ -3799,7 +3809,7 @@ declare
     len int;
 begin
     if not hikarikit._is_digits(body, 7) and not hikarikit._is_digits(body, 5) then
-        raise exception 'INVALID: 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: %', coalesce(body, '(null)')
+        raise exception 'INVALID: [HK-NUM-0003] 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: %', coalesce(body, '(null)')
             using errcode = 'UF002';
     end if;
     len := char_length(body);
@@ -3840,13 +3850,13 @@ declare
     v bigint;
 begin
     if mode is null or mode < 0 or mode > 3 then
-        raise exception 'INVALID: 端数処理の番号が不正です: %', mode using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 端数処理の番号が不正です: %', mode using errcode = 'UF002';
     end if;
     if denominator <= 0 then
-        raise exception 'INVALID: 割る数は正にしてください: %', denominator using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0003] 割る数は正にしてください: %', denominator using errcode = 'UF002';
     end if;
     if numerator = -9223372036854775808 then
-        raise exception 'INVALID: 範囲外です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0005] 範囲外です' using errcode = 'UF002';
     end if;
     a := abs(numerator);
     q := a / denominator;
@@ -3862,11 +3872,21 @@ begin
 end
 $$;
 
+-- 端数処理の番号の検査。手本の実行役と同じく、金額・税率の検査より先に呼ぶ（番号が分かれる。止まる入力は変わらない: 最後の money_tax_round が同じ検査をする）
+create or replace function hikarikit._money_check_mode(mode int) returns void
+language plpgsql immutable as $$
+begin
+    if mode is null or mode < 0 or mode > 3 then
+        raise exception 'INVALID: [HK-COM-0001] 端数処理の番号が不正です: %', mode using errcode = 'UF002';
+    end if;
+end
+$$;
+
 create or replace function hikarikit._money_check_amount(a bigint) returns void
 language plpgsql immutable as $$
 begin
     if a <= -1000000000000000 or a >= 1000000000000000 then
-        raise exception 'INVALID: 金額が範囲外です（絶対値 1,000 兆円未満）: %', a using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）: %', a using errcode = 'UF002';
     end if;
 end
 $$;
@@ -3875,7 +3895,7 @@ create or replace function hikarikit._money_check_rate(rate int) returns void
 language plpgsql immutable as $$
 begin
     if rate < 0 or rate > 100 then
-        raise exception 'INVALID: 税率が範囲外です（0〜100）: %', rate using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0002] 税率が範囲外です（0〜100）: %', rate using errcode = 'UF002';
     end if;
 end
 $$;
@@ -3884,6 +3904,7 @@ $$;
 create or replace function hikarikit.money_tax_tax_of_net(net bigint, rate int, mode int default 0) returns bigint
 language plpgsql immutable strict as $$
 begin
+    perform hikarikit._money_check_mode(mode);
     perform hikarikit._money_check_amount(net);
     perform hikarikit._money_check_rate(rate);
     return hikarikit.money_tax_round(net * rate, 100, mode);
@@ -3900,6 +3921,7 @@ $$;
 create or replace function hikarikit.money_tax_tax_in_gross(gross bigint, rate int, mode int default 0) returns bigint
 language plpgsql immutable strict as $$
 begin
+    perform hikarikit._money_check_mode(mode);
     perform hikarikit._money_check_amount(gross);
     perform hikarikit._money_check_rate(rate);
     return hikarikit.money_tax_round(gross * rate, 100 + rate, mode);
@@ -3925,6 +3947,9 @@ declare
     tx bigint;
 begin
     if lines is not null then
+        if array_length(lines, 1) > 0 then
+            perform hikarikit._money_check_mode(mode);   -- 手本の実行役と同じく、明細の検査より先（明細が空なら、今までどおり検査しない）
+        end if;
         foreach l in array lines loop
             perform hikarikit._money_check_amount(l.amount);
             perform hikarikit._money_check_rate(l.rate);
@@ -3964,7 +3989,7 @@ declare
     d int;
 begin
     if n < 0 or n >= 10000000000000000 then
-        raise exception 'INVALID: 範囲外です（0 以上 1 京未満）: %', n using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）: %', n using errcode = 'UF002';
     end if;
     if n = 0 then
         return '零';
@@ -4007,7 +4032,7 @@ create or replace function hikarikit.money_kanji_numbers_receipt_amount(n bigint
 language plpgsql immutable strict as $$
 begin
     if n <= 0 or n >= 10000000000000000 then
-        raise exception 'INVALID: 金額が範囲外です（1 以上 1 京未満）: %', n using errcode = 'UF002';
+        raise exception 'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）: %', n using errcode = 'UF002';
     end if;
     return '金' || hikarikit._kanji_build(n, true) || '円也';
 end
@@ -4018,7 +4043,7 @@ create or replace function hikarikit.money_kanji_numbers_with_commas(n bigint) r
 language plpgsql immutable strict as $$
 begin
     if n = -9223372036854775808 then
-        raise exception 'INVALID: 範囲外です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0005] 範囲外です' using errcode = 'UF002';
     end if;
     return case when n < 0 then '-' else '' end
         || regexp_replace(abs(n)::text, '(\d)(?=(\d{3})+$)', '\1,', 'g');
@@ -4082,7 +4107,7 @@ create or replace function hikarikit._nayose_check_flags(flags int) returns void
 language plpgsql immutable as $$
 begin
     if flags < 0 or flags > 255 then
-        raise exception 'INVALID: flags は 0〜255' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NAYOSE-0001] flags は 0〜255' using errcode = 'UF002';
     end if;
 end
 $$;
@@ -4288,7 +4313,7 @@ declare
 begin
     perform hikarikit._nayose_check_flags(flags);
     if corp_mode < 0 or corp_mode > 2 then
-        raise exception 'INVALID: corp_mode は 0〜2' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] corp_mode は 0〜2' using errcode = 'UF002';
     end if;
     if corp_mode = 0 then
         return hikarikit._nayose_normalize(input, flags);

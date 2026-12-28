@@ -35,17 +35,17 @@ public enum HierCode {
         let sp = try Bz.parseSpec(spec, allowed: known, required: ["widths"])
         let ws = splitScalars(cps(sp.get("widths")!), ",")
         if !ws.allSatisfy({ $0.count == 1 && $0[0].value >= 48 && $0[0].value <= 57 }) || ws.count > levelMax {
-            throw BizError.invalid(at: "widths", "widths の書き方が不正です")
+            throw BizError.invalid(at: "widths", "widths の書き方が不正です", errorCode: HiercodeErrorCodes.badWidths)
         }
         let w = ws.map { Int($0[0].value - 48) }
         if w.min()! < 1 || w.max()! > widthMax || w.reduce(0, +) > totalMax {
-            throw BizError.invalid(at: "widths", "widths の範囲が不正です")
+            throw BizError.invalid(at: "widths", "widths の範囲が不正です", errorCode: HiercodeErrorCodes.badWidths)
         }
         let sepS = sp.get("sep") ?? ""
-        if !seps.contains(where: { same($0, sepS) }) { throw BizError.invalid(at: "sep", "sep が不正です") }
+        if !seps.contains(where: { same($0, sepS) }) { throw BizError.invalid(at: "sep", "sep が不正です", errorCode: HiercodeErrorCodes.badSep) }
         let pad = try Bz.specInt(sp, "pad", lo: 0, hi: 1, default: 0)
         let ch = sp.get("chars") ?? "digit"
-        if !(same(ch, "digit") || same(ch, "alnum")) { throw BizError.invalid(at: "chars", "chars は digit か alnum です") }
+        if !(same(ch, "digit") || same(ch, "alnum")) { throw BizError.invalid(at: "chars", "chars は digit か alnum です", errorCode: HiercodeErrorCodes.badChars) }
         return Cfg(w: w, sep: cps(sepS), pad: pad, alnum: same(ch, "alnum"), K: w.count)
     }
 
@@ -66,7 +66,7 @@ public enum HierCode {
     /// コード → 段ごとの文字列の配列。誤りは !INVALID
     private static func parseCode(_ code: String, _ c: Cfg) throws -> [Cps] {
         let cc = cps(code)
-        if cc.isEmpty { throw BizError.invalid("コードが空です") }
+        if cc.isEmpty { throw BizError.invalid("コードが空です", errorCode: HiercodeErrorCodes.codeEmpty) }
         var parts: [Cps]
         if !c.sep.isEmpty {
             parts = splitScalars(cc, c.sep[0])
@@ -80,10 +80,10 @@ public enum HierCode {
             }
             let L: Int
             if c.pad == 1 {
-                if n != tot { throw BizError.invalid("コードの長さが不正です") }
+                if n != tot { throw BizError.invalid("コードの長さが不正です", errorCode: HiercodeErrorCodes.badCodeLength) }
                 L = c.K
             } else {
-                guard let i = cuts.firstIndex(of: n) else { throw BizError.invalid("コードの長さが不正です") }
+                guard let i = cuts.firstIndex(of: n) else { throw BizError.invalid("コードの長さが不正です", errorCode: HiercodeErrorCodes.badCodeLength) }
                 L = i + 1
             }
             parts = []
@@ -94,20 +94,20 @@ public enum HierCode {
             }
         }
         if c.pad == 1 {
-            if parts.count != c.K { throw BizError.invalid("段の数が不正です") }
+            if parts.count != c.K { throw BizError.invalid("段の数が不正です", errorCode: HiercodeErrorCodes.badLevelCount) }
         } else if parts.count > c.K {
-            throw BizError.invalid("段の数が不正です")
+            throw BizError.invalid("段の数が不正です", errorCode: HiercodeErrorCodes.badLevelCount)
         }
         for (i, s) in parts.enumerated() where !okseg(s, c.w[i], c) {
-            throw BizError.invalid("段の書き方が不正です")
+            throw BizError.invalid("段の書き方が不正です", errorCode: HiercodeErrorCodes.badSegment)
         }
         var segs = parts
         if c.pad == 1 {
             while let l = segs.last, l == zeros(c.w[segs.count - 1]) { segs.removeLast() }
         }
-        if segs.isEmpty { throw BizError.invalid("コードが全部 0 です") }
+        if segs.isEmpty { throw BizError.invalid("コードが全部 0 です", errorCode: HiercodeErrorCodes.zeroSegment) }
         for (i, s) in segs.enumerated() where s == zeros(c.w[i]) {
-            throw BizError.invalid("段が 0 です")
+            throw BizError.invalid("段が 0 です", errorCode: HiercodeErrorCodes.zeroSegment)
         }
         return segs
     }
@@ -153,7 +153,7 @@ public enum HierCode {
         } else {
             s = cps(String(v))
         }
-        if s.count > w { throw BizError.range("段の桁数に入りません") }
+        if s.count > w { throw BizError.range("段の桁数に入りません", errorCode: HiercodeErrorCodes.segmentOverflow) }
         return Cps(repeating: "0", count: w - s.count) + s
     }
 
@@ -180,11 +180,11 @@ public enum HierCode {
     public static func join(_ segments: [String], _ spec: String) throws -> String {
         let c = try cfg(spec)
         let segs = try Bz.needList(segments)
-        if segs.isEmpty || segs.count > c.K { throw BizError.invalid("段の数が不正です") }
+        if segs.isEmpty || segs.count > c.K { throw BizError.invalid("段の数が不正です", errorCode: HiercodeErrorCodes.badLevelCount) }
         var cs: [Cps] = []
         for (i, s) in segs.enumerated() {
             let x = cps(s)
-            if !okseg(x, c.w[i], c) || x == zeros(c.w[i]) { throw BizError.invalid("段の書き方が不正です") }
+            if !okseg(x, c.w[i], c) || x == zeros(c.w[i]) { throw BizError.invalid("段の書き方が不正です", errorCode: HiercodeErrorCodes.badSegment) }
             cs.append(x)
         }
         return fmtCode(cs, c)
@@ -253,7 +253,7 @@ public enum HierCode {
         }
         while let (k, no, psegs) = stack.popLast() {
             let L = psegs.count + 1
-            if L > c.K { throw BizError.range("段の数が多すぎます") }
+            if L > c.K { throw BizError.range("段の数が多すぎます", errorCode: HiercodeErrorCodes.tooManyLevels) }
             let segs = psegs + [try segstr(no, c.w[L - 1], c)]
             out.append([t.ids[k], fmtCode(segs, c)])
             let ch = t.kids[k]
@@ -268,12 +268,12 @@ public enum HierCode {
 
     public static func nextSibling(_ codes: [String], _ parent: String, _ spec: String, _ fill: Int) throws -> String {
         let c = try cfg(spec)
-        if fill < 0 || fill > 1 { throw BizError.invalid("fill は 0 か 1 です") }
+        if fill < 0 || fill > 1 { throw BizError.invalid("fill は 0 か 1 です", errorCode: ComErrorCodes.badEnum) }
         var cs: [[Cps]] = []
         for x in try Bz.needList(codes) { cs.append(try parseCode(x, c)) }
         let psegs: [Cps] = parent.isEmpty ? [] : try parseCode(parent, c)
         let L = psegs.count + 1
-        if L > c.K { throw BizError.range("段の数が多すぎます") }
+        if L > c.K { throw BizError.range("段の数が多すぎます", errorCode: HiercodeErrorCodes.tooManyLevels) }
         var used = Set<Int>()
         for s in cs where s.count == L && Array(s[0..<(L - 1)]) == psegs {
             used.insert(segval(s[s.count - 1], c))

@@ -36,7 +36,7 @@ public final class Abc {
     private static BigInteger pct2(Map<String, String> sp, String name) {
         Dec v = sDec(sp, name);
         if (v.sc > 2) {
-            throw HikariKitError.invalid(name, "小数点以下は 2 桁までです");
+            throw HikariKitError.invalid(name, "小数点以下は 2 桁までです", RankingErrorCodes.PERCENT_TOO_MANY_DECIMALS);
         }
         return v.m.multiply(BigInteger.TEN.pow(2 - v.sc));
     }
@@ -44,7 +44,7 @@ public final class Abc {
     private static BigInteger pct2Arg(String s) {
         Dec v = parseDec(s);
         if (v.sc > 2) {
-            throw HikariKitError.invalidMsg("小数点以下は 2 桁までです");
+            throw HikariKitError.invalidMsg("小数点以下は 2 桁までです", RankingErrorCodes.PERCENT_TOO_MANY_DECIMALS);
         }
         return v.m.multiply(BigInteger.TEN.pow(2 - v.sc));
     }
@@ -60,7 +60,7 @@ public final class Abc {
         BigInteger a100 = pct2(sp, "a");
         BigInteger b100 = pct2(sp, "b");
         if (!(a100.signum() > 0 && a100.compareTo(b100) < 0 && b100.compareTo(TEN_THOUSAND) <= 0)) {
-            throw HikariKitError.invalid("b", "境目は 0 < a < b <= 100 です");
+            throw HikariKitError.invalid("b", "境目は 0 < a < b <= 100 です", RankingErrorCodes.BAD_ABC_BOUNDARY);
         }
         int edge = (int) Spec.specInt(sp, "edge", 0L, 1L, 0L);
         int d = (int) Spec.specInt(sp, "digits", 0L, (long) DIG_FRAC, 2L);
@@ -68,7 +68,7 @@ public final class Abc {
         DList l = Rank.colDec(rows, 1);
         for (BigInteger x : l.xs) {
             if (x.signum() < 0) {
-                throw HikariKitError.invalidMsg("金額が負です");
+                throw HikariKitError.invalidMsg("金額が負です", RankingErrorCodes.NEGATIVE_AMOUNT);
             }
         }
         List<List<String>> out = new ArrayList<List<String>>();
@@ -80,7 +80,7 @@ public final class Abc {
             total = total.add(x);
         }
         if (total.signum() == 0) {
-            throw HikariKitError.invalidMsg("合計が 0 です");
+            throw HikariKitError.invalidMsg("合計が 0 です", RankingErrorCodes.TOTAL_ZERO);
         }
         List<Integer> idx = Rank.orderIdx(l.xs, 0);
         BigInteger cum = BigInteger.ZERO;
@@ -115,7 +115,7 @@ public final class Abc {
         DList l = Rank.colDec(rows, 2);
         for (List<String> r : rows) {
             if (r.size() < 6 || !(r.get(5).equals("A") || r.get(5).equals("B") || r.get(5).equals("C"))) {
-                throw HikariKitError.invalidMsg("classify の結果の形ではありません");
+                throw HikariKitError.invalidMsg("classify の結果の形ではありません", RankingErrorCodes.BAD_CLASSIFY_RESULT);
             }
         }
         String[] cls = {"A", "B", "C"};
@@ -144,12 +144,12 @@ public final class Abc {
         DList l = parseDlist(values);
         BigInteger p = pct2Arg(pct);
         if (!(p.signum() > 0 && p.compareTo(TEN_THOUSAND) <= 0)) {
-            throw HikariKitError.invalidMsg("累積構成比は 0 より大きく 100 以下です");
+            throw HikariKitError.invalidMsg("累積構成比は 0 より大きく 100 以下です", RankingErrorCodes.BAD_PARETO_PERCENT);
         }
         BigInteger total = BigInteger.ZERO;
         for (BigInteger x : l.xs) {
             if (x.signum() < 0) {
-                throw HikariKitError.invalidMsg("金額が負です");
+                throw HikariKitError.invalidMsg("金額が負です", RankingErrorCodes.NEGATIVE_AMOUNT);
             }
             total = total.add(x);
         }

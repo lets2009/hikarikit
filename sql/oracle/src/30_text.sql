@@ -145,7 +145,7 @@ create or replace package body uf_text as
                 skip := true;
             elsif c = 92 or c = 165 or c = 65509 then   -- \ ¥ ￥
                 if not p_ext then
-                    uf_err.err_invalid_at(p_offset + idx, '全銀フォーマットで使えない文字です: 位置 ' || (p_offset + idx)
+                    uf_err.err_invalid_at('HK-TEXT-0001', p_offset + idx, '全銀フォーマットで使えない文字です: 位置 ' || (p_offset + idx)
                                           || ' 「' || uf_char.chr_(c) || '」');
                 end if;
                 out_ := out_ || '\';
@@ -177,7 +177,7 @@ create or replace package body uf_text as
                     end if;
                     xc := uf_char.cp(x);
                     if not zengin_allowed(xc, p_ext) then
-                        uf_err.err_invalid_at(p_offset + idx, '全銀フォーマットで使えない文字です: 位置 ' || (p_offset + idx)
+                        uf_err.err_invalid_at('HK-TEXT-0001', p_offset + idx, '全銀フォーマットで使えない文字です: 位置 ' || (p_offset + idx)
                                               || ' 「' || uf_char.chr_(c) || '」');
                     end if;
                     out_ := out_ || x;
@@ -224,7 +224,7 @@ create or replace package body uf_text as
             bm := utl_raw.concat(bm, r.bits);
         end loop;
         if bm is null then
-            uf_err.err_invalid('cp932_bitmap が空です（90_data.sql を流してください）');
+            raise_application_error(-20002, 'INVALID: cp932_bitmap が空です（90_data.sql を流してください）');   -- 番号なし（データを流し忘れたときの案内）
         end if;
         for i in 1 .. nvl(length(p_input), 0) loop
             c := uf_char.cp(substr(p_input, i, 1));
@@ -472,7 +472,7 @@ begin
             i := i + 1;
         else
             if instr(used, h_cat) > 0 then
-                uf_err.err_invalid_at(i, '同じ種類の略語が 2 回あります: 位置 ' || i || ' 「' || h_name || '」');
+                uf_err.err_invalid_at('HK-TEXT-0002', i, '同じ種類の略語が 2 回あります: 位置 ' || i || ' 「' || h_name || '」');
             end if;
             used := used || h_cat;
             out_ := out_ || uf_text.zengin_append(input, buf, i, after_, true, e);

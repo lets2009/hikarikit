@@ -40,6 +40,9 @@ type
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Dates.ErrorCodes, HikariKit.DatesCalc.ErrorCodes, HikariKit.DatesText.ErrorCodes;
+
 const
   WS_CHARS = ' ' + #9 + #13 + #10 + '　';
   KPOS = '〇一二三四五六七八九';
@@ -166,7 +169,7 @@ begin
         else
           BOk := True;
         if AOk and BOk then
-          DxRaiseParse;
+          DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
       end;
     end
     else
@@ -336,7 +339,7 @@ begin
       Inc(J);
     Result.KForm := KanjiValue(Copy(S, I, J - I));
     if not Result.KForm.Ok then
-      DxRaiseParse;
+      DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
     Result.Found := True;
     Result.Kind := 'k';
     Result.Value := Result.KForm.Value;
@@ -446,9 +449,9 @@ begin
     begin
       T := ReadNum(S, I);
       if not T.Found then
-        DxRaiseParse;
+        DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
       if (T.Kind = 'a') and (T.Digits > 3) then
-        DxRaiseParse;
+        DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
       YKind := T.Kind;
       Result.Yv := T.Value;
       I := T.NextPos;
@@ -458,13 +461,13 @@ begin
   begin
     T := ReadNum(S, I);
     if (not T.Found) or not GregYearOk(T) then
-      DxRaiseParse;
+      DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
     YKind := T.Kind;
     Result.Yv := T.Value;
     I := T.NextPos;
   end;
   if I > Length(S) then
-    DxRaiseParse;
+    DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
   Sep := S[I];
   if Sep = '年' then
     Marker := True
@@ -473,43 +476,43 @@ begin
   else
   begin
     Marker := False;
-    DxRaiseParse;
+    DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
   end;
   Inc(I);
   T := ReadNum(S, I);
   if (not T.Found) or ((T.Kind = 'a') and (T.Digits > 2)) or ((not Marker) and (T.Kind <> 'a')) then
-    DxRaiseParse;
+    DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
   Result.Mv := T.Value;
   I := T.NextPos;
   if Marker then
   begin
     if not StartsAt(S, I, '月') then
-      DxRaiseParse;
+      DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
     Inc(I);
     if WithDay then
     begin
       T := ReadNum(S, I);
       if (not T.Found) or ((T.Kind = 'a') and (T.Digits > 2)) then
-        DxRaiseParse;
+        DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
       Result.Dv := T.Value;
       I := T.NextPos;
       if not StartsAt(S, I, '日') then
-        DxRaiseParse;
+        DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
       Inc(I);
     end;
   end
   else if WithDay then
   begin
     if not StartsAt(S, I, Sep) then
-      DxRaiseParse;
+      DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
     T := ReadNum(S, I + 1);
     if (not T.Found) or (T.Kind <> 'a') or (T.Digits > 2) then
-      DxRaiseParse;
+      DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
     Result.Dv := T.Value;
     I := T.NextPos;
   end;
   if I <> Length(S) + 1 then
-    DxRaiseParse;
+    DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
 end;
 
 function ResolveDate(const Sc: TScan): Int64;
@@ -520,25 +523,25 @@ begin
   if Sc.Era < 0 then
   begin
     if (Sc.Mv < 1) or (Sc.Mv > 12) or (Sc.Dv < 1) or (Sc.Dv > DxDim(Sc.Yv, Integer(Sc.Mv))) then
-      DxRaiseInvalid;
+      DxRaiseInvalid('不正な値です', COM_E_NO_SUCH_DATE);
     if (Sc.Yv < 1) or (Sc.Yv > 9999) then
-      DxRaiseRange;
+      DxRaiseRange('日付が範囲外です', DATES_E_YEAR_OUT_OF_RANGE);
     Result := DxToOrd(Sc.Yv, Integer(Sc.Mv), Integer(Sc.Dv));
     Exit;
   end;
   E := DxEra(Sc.Era);
   if Sc.Yv < 1 then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', DATES_E_BAD_ERA_YEAR);
   Gy := DxYearOf(E.First) + Sc.Yv - 1;
   if (Sc.Mv < 1) or (Sc.Mv > 12) or (Sc.Dv < 1) or (Sc.Dv > DxDim(Gy, Integer(Sc.Mv))) then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', COM_E_NO_SUCH_DATE);
   N := DxToOrd(Gy, Integer(Sc.Mv), Integer(Sc.Dv));
   if N < DxWarekiMinOrd then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_WAREKI_OUT_OF_RANGE);
   if (N < E.First) or (E.HasLast and (N > E.Last)) then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', DATES_E_OUTSIDE_ERA);
   if N > DxWarekiMaxOrd then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_WAREKI_OUT_OF_RANGE);
   Result := N;
 end;
 
@@ -551,12 +554,12 @@ begin
   S := StripWs(Norm(Text));
   S := StripWeekday(S, Wd);
   if S = '' then
-    DxRaiseParse;
+    DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
   S := SqueezeWs(S);
   Sc := Scan(S, True);
   Result := ResolveDate(Sc);
   if (Wd > 0) and (DxIsoWd(Result) <> Wd) then
-    DxRaiseInvalid;                   // 曜日が日付と合わない
+    DxRaiseInvalid('不正な値です', DATES_TEXT_E_WEEKDAY_MISMATCH);                   // 曜日が日付と合わない
 end;
 
 function FmtEraYear(Ey: Int64; Gan: Boolean): UnicodeString;
@@ -591,7 +594,7 @@ begin
       while (J <= Length(Pattern)) and (Pattern[J] <> '"') do
         Inc(J);
       if J > Length(Pattern) then
-        DxRaiseInvalid;                // 決め: 閉じていない引用符は INVALID
+        DxRaiseInvalid('不正な値です', DATES_TEXT_E_UNCLOSED_QUOTE);                // 決め: 閉じていない引用符は INVALID
       Result := Result + Copy(Pattern, I + 1, J - I - 1);
       I := J + 1;
       Continue;
@@ -659,9 +662,9 @@ var
   Left, Right: UnicodeString;
 begin
   if (Style < 0) or (Style > 3) then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   if A > B then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', DATES_CALC_E_END_BEFORE_START);
   DxFromOrd(A, Ay, Am, Ad);
   DxFromOrd(B, By, Bm, Bd);
   if (Style = 0) or (Style = 1) then
@@ -710,29 +713,29 @@ begin
   if (Length(S) > 1) and InSet('分度', S[Length(S)]) then    // 決め: `分` `度` はどの書き方の後ろにもつけてよい
     S := Copy(S, 1, Length(S) - 1);
   if S = '' then
-    DxRaiseParse;
+    DxRaiseParse('読み取れません', DATES_TEXT_E_UNREADABLE);
   Sc := Scan(S, False);
   if (Sc.Mv < 1) or (Sc.Mv > 12) then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', DATES_CALC_E_BAD_MONTH);
   if Sc.Era < 0 then
   begin
     if (Sc.Yv < 1) or (Sc.Yv > 9999) then
-      DxRaiseRange;
+      DxRaiseRange('日付が範囲外です', DATES_E_YEAR_OUT_OF_RANGE);
     Result := DxFmtYm(Sc.Yv, Integer(Sc.Mv));
     Exit;
   end;
   if Sc.Yv < 1 then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', DATES_E_BAD_ERA_YEAR);
   E := DxEra(Sc.Era);
   Gy := DxYearOf(E.First) + Sc.Yv - 1;
   First := DxToOrd(Gy, Integer(Sc.Mv), 1);
   Last := DxToOrd(Gy, Integer(Sc.Mv), DxDim(Gy, Integer(Sc.Mv)));
   if Last < DxWarekiMinOrd then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_WAREKI_OUT_OF_RANGE);
   if (Last < E.First) or (E.HasLast and (First > E.Last)) then
-    DxRaiseInvalid;                  // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+    DxRaiseInvalid('不正な値です', DATES_E_OUTSIDE_ERA);                  // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
   if First > DxWarekiMaxOrd then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_WAREKI_OUT_OF_RANGE);
   Result := DxFmtYm(Gy, Integer(Sc.Mv));
 end;
 
@@ -750,7 +753,7 @@ begin
     Exit;
   end;
   if (Style < 1) or (Style > 3) then
-    DxRaiseInvalid;
+    DxRaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   Last := DxToOrd(Y, M, DxDim(Y, M));        // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
   DxEraParts(Last, EraIdx, Ey);
   E := DxEra(EraIdx);

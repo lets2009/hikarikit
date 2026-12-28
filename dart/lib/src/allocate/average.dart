@@ -4,38 +4,39 @@
 import '../bizcore/decimal.dart';
 import '../bizcore/errors.dart';
 import 'allocate_dec.dart';
+import 'error_codes.dart';
 
 const int _qtyScale = 3; // 在庫の数量は小数点以下 3 桁まで
 
 BigInt _qty(String cell) {
   var (q, s) = parseDec(cell);
-  if (s > _qtyScale) throw invalid(null, '数量は小数点以下 3 桁までです');
+  if (s > _qtyScale) throw invalid(null, '数量は小数点以下 3 桁までです', AllocateErrorCodes.qtyTooManyDecimals);
   q *= tp(_qtyScale - s);
-  if (q.isNegative) throw invalid(null, '数量が負です');
+  if (q.isNegative) throw invalid(null, '数量が負です', AllocateErrorCodes.negativeValue);
   return q;
 }
 
 BigInt _amt(String cell) {
   final (a, s) = parseDec(cell);
-  if (s != 0 || a.isNegative) throw invalid(null, '金額は 0 以上の整数です');
+  if (s != 0 || a.isNegative) throw invalid(null, '金額は 0 以上の整数です', AllocateErrorCodes.amountNotNonnegInteger);
   return a;
 }
 
 /// 表の行 → [(種類, 数量×1000, 金額)]。形の誤りは !INVALID。
 List<(String, BigInt, BigInt)> _rows(List<List<String>> rows, bool onlyIn) {
-  if (rows.isEmpty) throw invalid(null, '表が空です');
+  if (rows.isEmpty) throw invalid(null, '表が空です', AllocateErrorCodes.tableEmpty);
   final out = <(String, BigInt, BigInt)>[];
   for (final r in rows) {
     if (r.length == 3 && r[0] == 'I') {
       final q = _qty(r[1]), a = _amt(r[2]);
-      if (q <= BigInt.zero) throw invalid(null, '数量が 0 以下です');
+      if (q <= BigInt.zero) throw invalid(null, '数量が 0 以下です', AllocateErrorCodes.qtyNotPositive);
       out.add(('I', q, a));
     } else if (r.length == 2 && r[0] == 'O' && !onlyIn) {
       final q = _qty(r[1]);
-      if (q <= BigInt.zero) throw invalid(null, '数量が 0 以下です');
+      if (q <= BigInt.zero) throw invalid(null, '数量が 0 以下です', AllocateErrorCodes.qtyNotPositive);
       out.add(('O', q, BigInt.zero));
     } else {
-      throw invalid(null, '受払の行の形が不正です');
+      throw invalid(null, '受払の行の形が不正です', AllocateErrorCodes.badLedgerRow);
     }
   }
   return out;
@@ -56,14 +57,14 @@ abstract final class AllocateAverage {
     checkEnum(rounding, 4);
     final pr = parseDecList(prices, 12, 6);
     final qs = parseDecList(quantities, 12, 6);
-    if (pr.isEmpty || pr.length != qs.length || scale < 0 || scale > 6) throw invalid(null, '件数・桁数が不正です');
-    if (pr.any((e) => e.$1.isNegative) || qs.any((e) => e.$1.isNegative)) throw invalid(null, '負の単価・数量です');
+    if (pr.isEmpty || pr.length != qs.length || scale < 0 || scale > 6) throw invalid(null, '件数・桁数が不正です', AllocateErrorCodes.weightedArgsInvalid);
+    if (pr.any((e) => e.$1.isNegative) || qs.any((e) => e.$1.isNegative)) throw invalid(null, '負の単価・数量です', AllocateErrorCodes.negativeValue);
     final sp = pr.map((e) => e.$2).reduce((a, b) => a > b ? a : b);
     final sq = qs.map((e) => e.$2).reduce((a, b) => a > b ? a : b);
     final p = [for (final e in pr) e.$1 * tp(sp - e.$2)];
     final q = [for (final e in qs) e.$1 * tp(sq - e.$2)];
     final sQ = sum(q);
-    if (sQ == BigInt.zero) throw invalid(null, '数量の合計が 0 です');
+    if (sQ == BigInt.zero) throw invalid(null, '数量の合計が 0 です', AllocateErrorCodes.qtyTotalZero);
     var num = BigInt.zero;
     for (var i = 0; i < p.length; i++) {
       num += p[i] * q[i];
@@ -77,7 +78,7 @@ abstract final class AllocateAverage {
     checkEnum(rounding, 4);
     needItems(rows);
     final ps = priceScale;
-    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です');
+    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', AllocateErrorCodes.priceScaleOutOfRange);
     final rs = _rows(rows, false);
     var q0 = BigInt.zero, a0 = BigInt.zero, price = BigInt.zero;
     final out = <List<String>>[];
@@ -88,13 +89,13 @@ abstract final class AllocateAverage {
         a0 += a;
         price = _price(a0, q0, ps, rounding);
       } else {
-        if (q > q0) throw invalid(null, '在庫より多い払出です');
+        if (q > q0) throw invalid(null, '在庫より多い払出です', AllocateErrorCodes.issueMoreThanStock);
         pay = _pay(q, q0, a0, price, ps, rounding);
         q0 -= q;
         a0 -= pay;
         if (q0 == BigInt.zero) price = BigInt.zero;
       }
-      if (q0 >= amountLimit || a0 >= amountLimit || price >= fixedLimit) throw rangeError('在庫が範囲の外です');
+      if (q0 >= amountLimit || a0 >= amountLimit || price >= fixedLimit) throw rangeError('在庫が範囲の外です', AllocateErrorCodes.stockOutOfRange);
       out.add([formatDecimalBig(q0, _qtyScale), '$a0', formatDecimalBig(price, ps), '$pay']);
     }
     return out;
@@ -106,14 +107,14 @@ abstract final class AllocateAverage {
     needItems(rows);
     var (iq, isc) = parseDec(issueQty);
     final ps = priceScale;
-    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です');
+    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', AllocateErrorCodes.priceScaleOutOfRange);
     final rs = _rows(rows, true);
-    if (isc > _qtyScale || iq.isNegative) throw invalid(null, '払出数量が不正です');
+    if (isc > _qtyScale || iq.isNegative) throw invalid(null, '払出数量が不正です', AllocateErrorCodes.issueQtyInvalid);
     iq *= tp(_qtyScale - isc);
     final q = sum(rs.map((e) => e.$2));
     final a = sum(rs.map((e) => e.$3));
-    if (iq > q) throw invalid(null, '払出数量が在庫より多いです');
-    if (q >= amountLimit || a >= amountLimit) throw rangeError('在庫が範囲の外です');
+    if (iq > q) throw invalid(null, '払出数量が在庫より多いです', AllocateErrorCodes.issueMoreThanStock);
+    if (q >= amountLimit || a >= amountLimit) throw rangeError('在庫が範囲の外です', AllocateErrorCodes.stockOutOfRange);
     final price = _price(a, q, ps, rounding);
     final pay = iq > BigInt.zero ? _pay(iq, q, a, price, ps, rounding) : BigInt.zero;
     return [fmtDecChecked(price, ps), '$pay', formatDecimalBig(q - iq, _qtyScale), '${a - pay}'];

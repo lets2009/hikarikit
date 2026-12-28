@@ -50,9 +50,9 @@ func ParseDec(s string) (int64, int) {
 	m, sc, code := parseDec(s)
 	switch code {
 	case 1:
-		panic(Invalid("小数ではありません"))
+		panic(Invalid("小数ではありません", bizcore.CodeNotDecimal))
 	case 2:
-		panic(RangeErr("小数の桁が多すぎます"))
+		panic(RangeErr("小数の桁が多すぎます", bizcore.CodeDecimalTooLong))
 	}
 	return m, sc
 }
@@ -61,7 +61,7 @@ func ParseDec(s string) (int64, int) {
 func SDec(s Spec, name string) (m int64, sc int) {
 	m, sc, code := parseDec(s[name])
 	if code != 0 {
-		panic(InvalidAt(name, "小数の指定が不正です"))
+		panic(InvalidAt(name, "小数の指定が不正です", bizcore.CodeBadDecimalSpec))
 	}
 	return m, sc
 }
@@ -73,11 +73,11 @@ func Rescale(m int64, sc, S int) int64 {
 		var ok bool
 		x, ok = MulOK(x, 10)
 		if !ok {
-			panic(RangeErr("値が大きすぎます"))
+			panic(RangeErr("値が大きすぎます", bizcore.CodeValueTooLarge))
 		}
 	}
 	if x >= ScaledMax || x <= -ScaledMax {
-		panic(RangeErr("値が大きすぎます"))
+		panic(RangeErr("値が大きすぎます", bizcore.CodeValueTooLarge))
 	}
 	return x
 }
@@ -97,7 +97,7 @@ func ParseDList(items []string, nmax int) ([]int64, int) {
 		}
 	}
 	if len(items) > nmax {
-		panic(RangeErr("件数が多すぎます"))
+		panic(RangeErr("件数が多すぎます", bizcore.CodeTooManyItems))
 	}
 	out := make([]int64, len(items))
 	for i := range ms {
@@ -118,14 +118,14 @@ func Realign(xs []int64, S, S2 int) []int64 {
 // NeedList は一覧の件数を確かめる（nmax を超えたら !RANGE）。
 func NeedList(n, nmax int) {
 	if n > nmax {
-		panic(RangeErr("件数が多すぎます"))
+		panic(RangeErr("件数が多すぎます", bizcore.CodeTooManyItems))
 	}
 }
 
 // NeedRows は表の行数を確かめる（nmax を超えたら !RANGE）。
 func NeedRows(n, nmax int) {
 	if n > nmax {
-		panic(RangeErr("行が多すぎます"))
+		panic(RangeErr("行が多すぎます", bizcore.CodeTooManyRows))
 	}
 }
 
@@ -147,7 +147,7 @@ func PMode(mode int) int { return CheckRoundMode(mode) }
 // PDigits は小数点以下の桁数 0〜9（外は !INVALID）。
 func PDigits(d int) int {
 	if d < 0 || d > DigFrac {
-		panic(Invalid("桁数が 0〜9 ではありません"))
+		panic(Invalid("桁数が 0〜9 ではありません", bizcore.CodeBadDigits))
 	}
 	return d
 }
@@ -155,7 +155,7 @@ func PDigits(d int) int {
 // PRange は lo〜hi の整数（外は !INVALID）。
 func PRange(v, lo, hi int) int {
 	if v < lo || v > hi {
-		panic(Invalid("範囲の外です"))
+		panic(Invalid("範囲の外です", bizcore.CodeIntegerNotAllowed))
 	}
 	return v
 }
@@ -217,7 +217,7 @@ func SqrtRatioRound(W, D *big.Int, e, mode int) int64 {
 // Pow10 は 10^k（k は 0〜18。外は !RANGE）。
 func Pow10(k int) int64 {
 	if k < 0 || k > 18 {
-		panic(RangeErr("桁が大きすぎます"))
+		panic(RangeErr("桁が大きすぎます", bizcore.CodeAnswerOutOfRange))
 	}
 	v := int64(1)
 	for i := 0; i < k; i++ {

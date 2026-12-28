@@ -20,9 +20,9 @@ namespace MileageTechno.HikariKit.Allocate
         {
             int s;
             BigInteger q = AllocCore.ParseDec(cell, out s);
-            if (s > QtyScale) throw Fail.Invalid(null, "数量は小数点以下 3 桁までです");
+            if (s > QtyScale) throw Fail.Invalid(null, "数量は小数点以下 3 桁までです", AllocateErrorCodes.QtyTooManyDecimals);
             q *= Num.Pow10(QtyScale - s);
-            if (q.Sign < 0) throw Fail.Invalid(null, "数量が負です");
+            if (q.Sign < 0) throw Fail.Invalid(null, "数量が負です", AllocateErrorCodes.NegativeValue);
             return q;
         }
 
@@ -30,13 +30,13 @@ namespace MileageTechno.HikariKit.Allocate
         {
             int s;
             BigInteger a = AllocCore.ParseDec(cell, out s);
-            if (s != 0 || a.Sign < 0) throw Fail.Invalid(null, "金額は 0 以上の整数です");
+            if (s != 0 || a.Sign < 0) throw Fail.Invalid(null, "金額は 0 以上の整数です", AllocateErrorCodes.AmountNotNonnegInteger);
             return a;
         }
 
         private static List<Row> Rows(IList<string[]> rows, bool onlyIn)
         {
-            if (rows.Count == 0) throw Fail.Invalid(null, "表が空です");
+            if (rows.Count == 0) throw Fail.Invalid(null, "表が空です", AllocateErrorCodes.TableEmpty);
             var outl = new List<Row>();
             foreach (string[] r in rows)
             {
@@ -44,16 +44,16 @@ namespace MileageTechno.HikariKit.Allocate
                 {
                     BigInteger q = Qty(r[1]);
                     BigInteger a = Amt(r[2]);
-                    if (q.Sign <= 0) throw Fail.Invalid(null, "数量が 0 以下です");
+                    if (q.Sign <= 0) throw Fail.Invalid(null, "数量が 0 以下です", AllocateErrorCodes.QtyNotPositive);
                     outl.Add(new Row { Kind = 'I', Q = q, A = a });
                 }
                 else if (r.Length == 2 && r[0] == "O" && !onlyIn)
                 {
                     BigInteger q = Qty(r[1]);
-                    if (q.Sign <= 0) throw Fail.Invalid(null, "数量が 0 以下です");
+                    if (q.Sign <= 0) throw Fail.Invalid(null, "数量が 0 以下です", AllocateErrorCodes.QtyNotPositive);
                     outl.Add(new Row { Kind = 'O', Q = q, A = BigInteger.Zero });
                 }
-                else throw Fail.Invalid(null, "受払の行の形が不正です");
+                else throw Fail.Invalid(null, "受払の行の形が不正です", AllocateErrorCodes.BadLedgerRow);
             }
             return outl;
         }
@@ -76,9 +76,9 @@ namespace MileageTechno.HikariKit.Allocate
             int[] fp, fq;
             BigInteger[] pr = AllocCore.ParseDecList(prices, out fp, 12, 6);
             BigInteger[] qs = AllocCore.ParseDecList(quantities, out fq, 12, 6);
-            if (pr.Length == 0 || pr.Length != qs.Length || scale < 0 || scale > 6) throw Fail.Invalid(null, "件数・桁数が不正です");
-            foreach (BigInteger p in pr) if (p.Sign < 0) throw Fail.Invalid(null, "負の単価・数量です");
-            foreach (BigInteger q in qs) if (q.Sign < 0) throw Fail.Invalid(null, "負の単価・数量です");
+            if (pr.Length == 0 || pr.Length != qs.Length || scale < 0 || scale > 6) throw Fail.Invalid(null, "件数・桁数が不正です", AllocateErrorCodes.WeightedArgsInvalid);
+            foreach (BigInteger p in pr) if (p.Sign < 0) throw Fail.Invalid(null, "負の単価・数量です", AllocateErrorCodes.NegativeValue);
+            foreach (BigInteger q in qs) if (q.Sign < 0) throw Fail.Invalid(null, "負の単価・数量です", AllocateErrorCodes.NegativeValue);
             int sp = 0, sq = 0;
             foreach (int s in fp) if (s > sp) sp = s;
             foreach (int s in fq) if (s > sq) sq = s;
@@ -90,7 +90,7 @@ namespace MileageTechno.HikariKit.Allocate
                 sumQ += q;
                 num += p * q;
             }
-            if (sumQ.IsZero) throw Fail.Invalid(null, "数量の合計が 0 です");
+            if (sumQ.IsZero) throw Fail.Invalid(null, "数量の合計が 0 です", AllocateErrorCodes.QtyTotalZero);
             return AllocCore.FmtDecChecked(Num.RoundDiv(num * Num.Pow10(scale), sumQ * Num.Pow10(sp), rounding), scale);
         }
 
@@ -100,7 +100,7 @@ namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckEnum(rounding, 4);
             AllocCore.NeedItems(rows);
             int ps = priceScale;
-            if (ps < 0 || ps > 6) throw Fail.Invalid(null, "平均単価の桁数が不正です");
+            if (ps < 0 || ps > 6) throw Fail.Invalid(null, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange);
             List<Row> rs = Rows(rows, false);
             BigInteger Q = BigInteger.Zero, A = BigInteger.Zero, price = BigInteger.Zero;
             var outl = new List<string[]>();
@@ -115,14 +115,14 @@ namespace MileageTechno.HikariKit.Allocate
                 }
                 else
                 {
-                    if (r.Q > Q) throw Fail.Invalid(null, "在庫より多い払出です");
+                    if (r.Q > Q) throw Fail.Invalid(null, "在庫より多い払出です", AllocateErrorCodes.IssueMoreThanStock);
                     pay = Pay(r.Q, Q, A, price, ps, rounding);
                     Q -= r.Q;
                     A -= pay;
                     if (Q.IsZero) price = BigInteger.Zero;
                 }
                 if (Q >= AllocCore.AmountLimit || A >= AllocCore.AmountLimit || price >= AllocCore.FixedLimit)
-                    throw Fail.Range("在庫が範囲の外です");
+                    throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange);
                 outl.Add(new[] { Decimals.Format(Q, QtyScale), Num.Str(A), Decimals.Format(price, ps), Num.Str(pay) });
             }
             return outl;
@@ -136,9 +136,9 @@ namespace MileageTechno.HikariKit.Allocate
             int isc;
             BigInteger iq = AllocCore.ParseDec(issueQty, out isc);
             int ps = priceScale;
-            if (ps < 0 || ps > 6) throw Fail.Invalid(null, "平均単価の桁数が不正です");
+            if (ps < 0 || ps > 6) throw Fail.Invalid(null, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange);
             List<Row> rs = Rows(rows, true);
-            if (isc > QtyScale || iq.Sign < 0) throw Fail.Invalid(null, "払出数量が不正です");
+            if (isc > QtyScale || iq.Sign < 0) throw Fail.Invalid(null, "払出数量が不正です", AllocateErrorCodes.IssueQtyInvalid);
             iq *= Num.Pow10(QtyScale - isc);
             BigInteger Q = BigInteger.Zero, A = BigInteger.Zero;
             foreach (Row r in rs)
@@ -146,8 +146,8 @@ namespace MileageTechno.HikariKit.Allocate
                 Q += r.Q;
                 A += r.A;
             }
-            if (iq > Q) throw Fail.Invalid(null, "払出数量が在庫より多いです");
-            if (Q >= AllocCore.AmountLimit || A >= AllocCore.AmountLimit) throw Fail.Range("在庫が範囲の外です");
+            if (iq > Q) throw Fail.Invalid(null, "払出数量が在庫より多いです", AllocateErrorCodes.IssueMoreThanStock);
+            if (Q >= AllocCore.AmountLimit || A >= AllocCore.AmountLimit) throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange);
             BigInteger price = PriceOf(A, Q, ps, rounding);
             BigInteger pay = iq.Sign > 0 ? Pay(iq, Q, A, price, ps, rounding) : BigInteger.Zero;
             return new List<string> { AllocCore.FmtDecChecked(price, ps), Num.Str(pay), Decimals.Format(Q - iq, QtyScale), Num.Str(A - pay) };

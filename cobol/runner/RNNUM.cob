@@ -7,6 +7,8 @@
        PROGRAM-ID. RNNUM.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
+       01  WS-SAVE-ERR         PIC X(16).
        01  WS-IDS-V.
            05  FILLER  PIC X(64)
                VALUE "number.check_digits.is_valid_my_number".
@@ -176,8 +178,10 @@
 
       *    整形できれば true
        F-STRING-OK.
+           MOVE UF-LAST-ERROR-CODE TO WS-SAVE-ERR
            PERFORM CALL-STRING
            IF RN-RES = 1 AND RN-ECODE = "!INVALID"
+               MOVE WS-SAVE-ERR TO UF-LAST-ERROR-CODE
                MOVE 0 TO RN-RES
                MOVE 0 TO WS-FLAG
                CALL 'RNOBOL' USING RN-CTX WS-FLAG

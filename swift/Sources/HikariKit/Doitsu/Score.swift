@@ -17,7 +17,7 @@ enum DoitsuCore {
 
     static let kinds: Set<String> = ["exact", "company", "person", "kana", "address", "phone", "postal", "similar"]
 
-    static func bad(_ m: String) -> HikariKitDoitsuError { HikariKitDoitsuError(m) }
+    static func bad(_ m: String, errorCode: String) -> HikariKitDoitsuError { HikariKitDoitsuError(m, errorCode: errorCode) }
 
     static func scalars(_ s: String) -> S { s.unicodeScalars.map { $0.value } }
 
@@ -55,12 +55,12 @@ enum DoitsuCore {
         return kinds.contains(k) ? k : nil
     }
 
-    static func parseFields(_ v: S, _ valueMax: Int, _ valueLen: Int, _ msg: String) throws -> [Field] {
+    static func parseFields(_ v: S, _ valueMax: Int, _ valueLen: Int, _ msg: String, _ errorCode: String) throws -> [Field] {
         var out: [Field] = []
         for x in split(v, 0x2C) {
             let p = split(x, 0x3A)
             guard p.count == 3, let col = number(p[0], maxLen: 9), let kind = kindName(p[1]),
-                  let w = number(p[2], maxLen: valueLen), w <= valueMax else { throw bad(msg) }
+                  let w = number(p[2], maxLen: valueLen), w <= valueMax else { throw bad(msg, errorCode: errorCode) }
             out.append(Field(col: col, kind: kind, weight: w))
         }
         return out
@@ -69,27 +69,27 @@ enum DoitsuCore {
     static func parseSpec(_ spec: String, _ allowed: [String]) throws -> Spec {
         var seen: [String: S] = [:]
         for part in split(scalars(spec), 0x3B) {
-            guard let i = part.firstIndex(of: 0x3D) else { throw bad("spec は 名前=値 を ; でつなぐ") }
+            guard let i = part.firstIndex(of: 0x3D) else { throw bad("spec は 名前=値 を ; でつなぐ", errorCode: DoitsuErrorCodes.specSyntax) }
             var nm = String.UnicodeScalarView()
             for c in part[..<i] { nm.append(Unicode.Scalar(c)!) }
             let name = String(nm)
-            if !allowed.contains(name) || seen[name] != nil { throw bad("spec の名前が不正です: " + name) }
+            if !allowed.contains(name) || seen[name] != nil { throw bad("spec の名前が不正です: " + name, errorCode: DoitsuErrorCodes.badSpecName) }
             seen[name] = Array(part[(i + 1)...])
         }
-        guard let fv = seen["fields"] else { throw bad("spec に fields がありません") }
+        guard let fv = seen["fields"] else { throw bad("spec に fields がありません", errorCode: DoitsuErrorCodes.missingFields) }
         var sp = Spec()
-        sp.fields = try parseFields(fv, 1000, 4, "fields は 列:種類:重み を , でつなぐ")
-        if sp.fields.count > 100 { throw bad("fields が多すぎます") }
+        sp.fields = try parseFields(fv, 1000, 4, "fields は 列:種類:重み を , でつなぐ", DoitsuErrorCodes.badFields)
+        if sp.fields.count > 100 { throw bad("fields が多すぎます", errorCode: DoitsuErrorCodes.tooManyFields) }
         if let v = seen["threshold"] {
-            guard let t = number(v, maxLen: 3), t <= 100 else { throw bad("threshold は 1〜100") }
+            guard let t = number(v, maxLen: 3), t <= 100 else { throw bad("threshold は 1〜100", errorCode: DoitsuErrorCodes.badThreshold) }
             sp.threshold = t
         }
         if let v = seen["block"] {
-            sp.block = try parseFields(v, 20, 2, "block は 列:種類:長さ を , でつなぐ")
-            if sp.block.count > 10 { throw bad("block が多すぎます") }
+            sp.block = try parseFields(v, 20, 2, "block は 列:種類:長さ を , でつなぐ", DoitsuErrorCodes.badBlock)
+            if sp.block.count > 10 { throw bad("block が多すぎます", errorCode: DoitsuErrorCodes.tooManyBlocks) }
         }
         if let v = seen["max_pairs"] {
-            guard let m = number(v, maxLen: 8), m <= 10_000_000 else { throw bad("max_pairs は 1〜10000000") }
+            guard let m = number(v, maxLen: 8), m <= 10_000_000 else { throw bad("max_pairs は 1〜10000000", errorCode: DoitsuErrorCodes.badMaxPairs) }
             sp.maxPairs = m
         }
         return sp

@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.datescalendar
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.datescalc.DateCore
 import com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MAX
 import com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MIN
@@ -23,6 +25,7 @@ import com.mileagetechno.hikarikit.datescalc.DateCore.parseIso
 import com.mileagetechno.hikarikit.datescalc.DateCore.rangeError
 import com.mileagetechno.hikarikit.datescalc.DateCore.toOrd
 import com.mileagetechno.hikarikit.datescalc.DateCore.zpad
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes
 import com.mileagetechno.hikarikit.datescalc.HikariKitCalcException
 import java.time.LocalDate
 import java.util.TreeSet
@@ -73,10 +76,13 @@ object CompanyCalendar {
         var usesHoliday = false
     }
 
-    private fun invalidAt(where: String? = null): HikariKitCalendarException {
+    private fun invalidAt(where: String?, code: String): HikariKitCalendarException {
         val msg = "カレンダーの定義が不正です" + (if (!where.isNullOrEmpty()) "（$where）" else "")
-        return HikariKitCalendarException(DateCore.invalid(msg), where)
+        return HikariKitCalendarException(msg, code, where)
     }
+
+    /** 場所なしの INVALID（営業時間・日時・列挙の番号の誤りなど。文面は呼ぶ側が決める） */
+    private fun invalidAtMsg(message: String, code: String): HikariKitCalendarException = HikariKitCalendarException(message, code, null)
 
     /** Python の str.split(sep) と同じ（区切りは文字どおり。空の要素も残す） */
     private fun splitLit(s: String, sep: String): List<String> {
@@ -97,25 +103,25 @@ object CompanyCalendar {
 
     /** `MM-DD` → 月*100+日 */
     private fun parseMd(t: String, name: String, idx: Int): Int {
-        if (t.length != 5 || t[2] != '-' || !isDig(t.substring(0, 2)) || !isDig(t.substring(3))) throw invalidAt("$name:$idx")
+        if (t.length != 5 || t[2] != '-' || !isDig(t.substring(0, 2)) || !isDig(t.substring(3))) throw invalidAt("$name:$idx", DatesCalendarErrorCodes.BAD_YEARLY_ITEM)
         val m = digVal(t.substring(0, 2))
         val d = digVal(t.substring(3))
-        if (m < 1 || m > 12 || d < 1 || d > dim(2000, m)) throw invalidAt("$name:$idx") // 2/29 は書いてよい（うるう年だけ休み）
+        if (m < 1 || m > 12 || d < 1 || d > dim(2000, m)) throw invalidAt("$name:$idx", DatesCalendarErrorCodes.BAD_YEARLY_ITEM) // 2/29 は書いてよい（うるう年だけ休み）
         return m * 100 + d
     }
 
     private fun parseDateItem(t: String, name: String, idx: Int): LongArray {
         val parts = splitLit(t, "..")
-        if (parts.size > 2) throw invalidAt("$name:$idx")
+        if (parts.size > 2) throw invalidAt("$name:$idx", DatesCalendarErrorCodes.BAD_DATE_ITEM)
         val ab = try {
             val x = parseIso(parts[0]).toLong()
             longArrayOf(x, if (parts.size == 1) x else parseIso(parts[1]).toLong())
         } catch (e: HikariKitCalcException) {
-            throw invalidAt("$name:$idx")
+            throw invalidAt("$name:$idx", DatesCalendarErrorCodes.BAD_DATE_ITEM)
         }
         val a = ab[0]
         val b = ab[1]
-        if (a > b) throw invalidAt("$name:$idx")
+        if (a > b) throw invalidAt("$name:$idx", DatesCalendarErrorCodes.BAD_DATE_ITEM)
         return longArrayOf(a, b)
     }
 
@@ -140,17 +146,17 @@ object CompanyCalendar {
             val eqAt = seg.indexOf('=')
             val name = if (eqAt < 0) seg else seg.substring(0, eqAt)
             val value = if (eqAt < 0) "" else seg.substring(eqAt + 1)
-            if (name !in CAL_NAMES) throw invalidAt(name)
-            if (name in seen) throw invalidAt(name)
+            if (name !in CAL_NAMES) throw invalidAt(name, DatesCalendarErrorCodes.UNKNOWN_OR_DUPLICATE_NAME)
+            if (name in seen) throw invalidAt(name, DatesCalendarErrorCodes.UNKNOWN_OR_DUPLICATE_NAME)
             seen.add(name)
-            if (eqAt < 0) throw invalidAt(name)
+            if (eqAt < 0) throw invalidAt(name, DatesCalendarErrorCodes.MISSING_EQUALS)
             when (name) {
                 "base" -> {
-                    if (value !in CAL_BASES) throw invalidAt(name)
+                    if (value !in CAL_BASES) throw invalidAt(name, DatesCalendarErrorCodes.BAD_BASE_OR_HOLIDAY)
                     cal.base = value
                 }
                 "holiday" -> {
-                    if (value != "jp" && value != "none") throw invalidAt(name)
+                    if (value != "jp" && value != "none") throw invalidAt(name, DatesCalendarErrorCodes.BAD_BASE_OR_HOLIDAY)
                     cal.holiday = value
                 }
                 "weekly" -> {
@@ -158,7 +164,7 @@ object CompanyCalendar {
                     for (t in items(value)) {
                         i++
                         val w = CAL_WD.indexOf(t)
-                        if (w < 0) throw invalidAt("weekly:$i")
+                        if (w < 0) throw invalidAt("weekly:$i", DatesCalendarErrorCodes.BAD_WEEKLY_OR_NTH)
                         cal.weekly[w + 1] = true
                     }
                 }
@@ -170,7 +176,7 @@ object CompanyCalendar {
                         val w = if (t.length >= 3) t.substring(t.length - 3) else t
                         val head = if (t.length >= 3) t.substring(0, t.length - 3) else ""
                         val wi = CAL_WD.indexOf(w)
-                        if (wi < 0 || head !in NTH_HEADS) throw invalidAt("nth:$i")
+                        if (wi < 0 || head !in NTH_HEADS) throw invalidAt("nth:$i", DatesCalendarErrorCodes.BAD_WEEKLY_OR_NTH)
                         got.add((wi + 1) * 100 + head.toInt() + 5)
                     }
                     cal.nth = got.map { key -> intArrayOf(key % 100 - 5, key / 100) }.toTypedArray()
@@ -181,7 +187,7 @@ object CompanyCalendar {
                     for (t in items(value)) {
                         i++
                         val parts = splitLit(t, "..")
-                        if (parts.size > 2) throw invalidAt("yearly:$i")
+                        if (parts.size > 2) throw invalidAt("yearly:$i", DatesCalendarErrorCodes.BAD_YEARLY_ITEM)
                         val a = parseMd(parts[0], "yearly", i)
                         val b = if (parts.size == 1) a else parseMd(parts[1], "yearly", i)
                         got.add(a * 10000 + b)
@@ -244,7 +250,7 @@ object CompanyCalendar {
         val y = v[0]
         val m = v[1]
         val d = v[2]
-        if (cal.usesHoliday && (y < HOL_MIN || y > HOL_MAX)) throw rangeError()
+        if (cal.usesHoliday && (y < HOL_MIN || y > HOL_MAX)) throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE)
         val w = isoWd(n)
         if (cal.base != "none") {
             if (w == 6) return "土曜"
@@ -290,7 +296,7 @@ object CompanyCalendar {
             if (c < MIN_ORD || c > MAX_ORD) throw rangeError()
             if (isBd(cal, c)) return c
         }
-        throw rangeError()
+        throw rangeError("3,700 日探しても営業日がありません", DatesCalendarErrorCodes.NO_BUSINESS_DAY_IN_LIMIT)
     }
 
     private fun addBusinessDaysOrd(n0: Int, k: Int, text: String): Int {
@@ -307,7 +313,7 @@ object CompanyCalendar {
     }
 
     private fun adjustOrd(n: Int, mode: Int, text: String): Int {
-        if (mode < 0 || mode > 4) throw invalidAt() // 列挙の番号の誤りは、定義の誤りより先
+        if (mode < 0 || mode > 4) throw invalidAtMsg("寄せ方の番号が不正です", ComErrorCodes.BAD_ENUM) // 列挙の番号の誤りは、定義の誤りより先
         val cal = parseCalendar(text)
         if (mode == 0 || isBd(cal, n)) return n
         if (mode == 1) return step(cal, n, 1)
@@ -324,7 +330,7 @@ object CompanyCalendar {
     }
 
     fun nthBd(cal: Cal, y: Int, m: Int, k: Int): Int {
-        if (k == 0) throw invalidAt()
+        if (k == 0) throw invalidAtMsg("何番目かに 0 は渡せません", DateErrorCodes.BAD_NTH_OR_MONTH)
         needMonth(m)
         needYear(y.toLong())
         val first = toOrd(y, m, 1)
@@ -338,37 +344,40 @@ object CompanyCalendar {
                 if (c.toLong() == target) return n
             }
         }
-        throw invalidAt()
+        throw invalidAtMsg("その月に指定した番目の営業日がありません", DateErrorCodes.NOT_ENOUGH_BUSINESS_DAYS)
     }
 
     // ---------------------------------------------------------------- 営業時間
     /** 営業時間の定義 `09:00-12:00,13:00-18:00` → ((開始の分, 終了の分), ...)。誤りは INVALID。 */
     fun parseHours(text: String): List<IntArray> {
-        if (text.isEmpty()) throw invalidAt()
+        if (text.isEmpty()) throw invalidAtMsg("営業時間が空です", DatesCalendarErrorCodes.BAD_HOURS)
         val out = ArrayList<IntArray>()
         for (part in splitLit(text, ",")) {
-            if (part.length != 11 || part[5] != '-') throw invalidAt()
-            val a = hm(part.substring(0, 5), false)
-            val b = hm(part.substring(6), true)
-            if (a >= b || (out.isNotEmpty() && a < out[out.size - 1][1])) throw invalidAt()
+            if (part.length != 11 || part[5] != '-') throw invalidAtMsg("営業時間の形が不正です", DatesCalendarErrorCodes.BAD_HOURS)
+            val a = hm(part.substring(0, 5), false, DatesCalendarErrorCodes.BAD_HOURS)
+            val b = hm(part.substring(6), true, DatesCalendarErrorCodes.BAD_HOURS)
+            if (a >= b || (out.isNotEmpty() && a < out[out.size - 1][1])) throw invalidAtMsg("営業時間の順序か重なりが不正です", DatesCalendarErrorCodes.BAD_HOURS)
             out.add(intArrayOf(a, b))
         }
         return out
     }
 
-    fun hm(t: String, allow24: Boolean): Int {
-        if (t.length != 5 || t[2] != ':' || !isDig(t.substring(0, 2)) || !isDig(t.substring(3))) throw invalidAt()
+    fun hm(t: String, allow24: Boolean, code: String): Int {
+        if (t.length != 5 || t[2] != ':' || !isDig(t.substring(0, 2)) || !isDig(t.substring(3))) throw invalidAtMsg("HH:MM の形ではありません", code)
         val h = digVal(t.substring(0, 2))
         val mi = digVal(t.substring(3))
-        if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) throw invalidAt()
+        if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) throw invalidAtMsg("時刻が不正です", code)
         return h * 60 + mi
     }
 
     /** `YYYY-MM-DD HH:MM` → (通日, 0 時からの分)。形の誤りは INVALID */
     fun parseDt(s: String): IntArray {
-        if (s.length != 16 || s[10] != ' ') throw invalidAt()
-        val n = parseIso(s.substring(0, 10))
-        val t = hm(s.substring(11), false)
+        // Python の len・添字は文字（コードポイント）単位。サロゲートペアを含む文字列も同じ数え方にする
+        if (s.codePointCount(0, s.length) != 16) throw invalidAtMsg("YYYY-MM-DD HH:MM の形ではありません", DatesCalendarErrorCodes.BAD_DATETIME)
+        val d10 = s.offsetByCodePoints(0, 10)
+        if (s.length == d10 || s[d10] != ' ') throw invalidAtMsg("YYYY-MM-DD HH:MM の形ではありません", DatesCalendarErrorCodes.BAD_DATETIME)
+        val n = parseIso(s.substring(0, d10))
+        val t = hm(s.substring(d10 + 1), false, DatesCalendarErrorCodes.BAD_DATETIME)
         return intArrayOf(n, t)
     }
 
@@ -457,7 +466,7 @@ object CompanyCalendar {
         for (n in a..b) {
             if (isBd(cal, n)) {
                 out.add(dateOf(n.toLong()))
-                if (out.size > LIST_LIMIT) throw rangeError()
+                if (out.size > LIST_LIMIT) throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG)
             }
         }
         return out
@@ -474,7 +483,7 @@ object CompanyCalendar {
             val r = closedReason(cal, n)
             if (r != null) {
                 out.add(listOf(fmtDate(n), r))
-                if (out.size > LIST_LIMIT) throw rangeError()
+                if (out.size > LIST_LIMIT) throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG)
             }
         }
         return out
@@ -514,7 +523,7 @@ object CompanyCalendar {
     @JvmStatic
     fun addBusinessMinutes(datetime: String, minutes: Int, hours: String, calendar: String): String {
         val dt = parseDt(datetime)
-        if (minutes < 0) throw invalidAt()
+        if (minutes < 0) throw invalidAtMsg("分は 0 以上です", DatesCalendarErrorCodes.NEGATIVE_MINUTES)
         val periods = parseHours(hours)
         val cal = parseCalendar(calendar)
         var day = dt[0]

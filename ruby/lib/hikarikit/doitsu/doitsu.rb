@@ -21,8 +21,8 @@ module HikariKit
     module Impl
       module_function
 
-      def bad(msg)
-        raise DoitsuError, msg
+      def bad(msg, error_code)
+        raise DoitsuError.new(msg, error_code: error_code)
       end
 
       # 末尾の空の部分も残して分ける
@@ -34,35 +34,35 @@ module HikariKit
         seen = {}
         split_all(spec, ';').each do |part|
           i = part.index('=')
-          bad('spec は 名前=値 を ; でつなぐ') if i.nil?
+          bad('spec は 名前=値 を ; でつなぐ', ErrorCodes::SPEC_SYNTAX) if i.nil?
           name = part[0, i]
-          bad("spec の名前が不正です: #{name}") if !allowed.include?(name) || seen.key?(name)
+          bad("spec の名前が不正です: #{name}", ErrorCodes::BAD_SPEC_NAME) if !allowed.include?(name) || seen.key?(name)
           seen[name] = part[(i + 1)..]
         end
-        bad('spec に fields がありません') unless seen.key?('fields')
+        bad('spec に fields がありません', ErrorCodes::MISSING_FIELDS) unless seen.key?('fields')
         fields = split_all(seen['fields'], ',').map do |x|
           m = FIELD_RE.match(x)
-          bad('fields は 列:種類:重み を , でつなぐ') if m.nil? || !KINDS.include?(m[2]) || m[3].to_i > MAX_WEIGHT
+          bad('fields は 列:種類:重み を , でつなぐ', ErrorCodes::BAD_FIELDS) if m.nil? || !KINDS.include?(m[2]) || m[3].to_i > MAX_WEIGHT
           [m[1].to_i, m[2], m[3].to_i]
         end
-        bad('fields が多すぎます') if fields.size > MAX_FIELDS
+        bad('fields が多すぎます', ErrorCodes::TOO_MANY_FIELDS) if fields.size > MAX_FIELDS
         sp = { fields: fields, threshold: DEFAULT_THRESHOLD, block: [], max_pairs: DEFAULT_MAX_PAIRS }
         if seen.key?('threshold')
           v = seen['threshold']
-          bad('threshold は 1〜100') if !THRESHOLD_RE.match?(v) || v.to_i > 100
+          bad('threshold は 1〜100', ErrorCodes::BAD_THRESHOLD) if !THRESHOLD_RE.match?(v) || v.to_i > 100
           sp[:threshold] = v.to_i
         end
         if seen.key?('block')
           sp[:block] = split_all(seen['block'], ',').map do |x|
             m = BLOCK_RE.match(x)
-            bad('block は 列:種類:長さ を , でつなぐ') if m.nil? || !KINDS.include?(m[2]) || m[3].to_i > MAX_BLOCK_LEN
+            bad('block は 列:種類:長さ を , でつなぐ', ErrorCodes::BAD_BLOCK) if m.nil? || !KINDS.include?(m[2]) || m[3].to_i > MAX_BLOCK_LEN
             [m[1].to_i, m[2], m[3].to_i]
           end
-          bad('block が多すぎます') if sp[:block].size > MAX_BLOCKS
+          bad('block が多すぎます', ErrorCodes::TOO_MANY_BLOCKS) if sp[:block].size > MAX_BLOCKS
         end
         if seen.key?('max_pairs')
           v = seen['max_pairs']
-          bad('max_pairs は 1〜10000000') if !MAX_PAIRS_RE.match?(v) || v.to_i > MAX_PAIRS_LIMIT
+          bad('max_pairs は 1〜10000000', ErrorCodes::BAD_MAX_PAIRS) if !MAX_PAIRS_RE.match?(v) || v.to_i > MAX_PAIRS_LIMIT
           sp[:max_pairs] = v.to_i
         end
         sp
@@ -187,7 +187,7 @@ module HikariKit
       def candidates(rows, sp)
         n = rows.length
         if sp[:block].empty?
-          bad('比べる組の数が max_pairs を超えています') if n * (n - 1) / 2 > sp[:max_pairs]
+          bad('比べる組の数が max_pairs を超えています', ErrorCodes::TOO_MANY_PAIRS) if n * (n - 1) / 2 > sp[:max_pairs]
           return (0...n).flat_map { |i| ((i + 1)...n).map { |j| [i, j] } }
         end
         pairs = {}
@@ -201,7 +201,7 @@ module HikariKit
             idx.each_with_index do |x, xi|
               idx[(xi + 1)..].each do |y|
                 pairs[[x, y]] = true
-                bad('比べる組の数が max_pairs を超えています') if pairs.size > sp[:max_pairs]
+                bad('比べる組の数が max_pairs を超えています', ErrorCodes::TOO_MANY_PAIRS) if pairs.size > sp[:max_pairs]
               end
             end
           end
@@ -214,7 +214,7 @@ module HikariKit
         unless rows.empty?
           w = rows.map(&:length).max
           cols = sp[:fields].map(&:first) + sp[:block].map(&:first)
-          bad('列の番号が表の幅を超えています') if cols.any? { |c| c > w }
+          bad('列の番号が表の幅を超えています', ErrorCodes::COLUMN_BEYOND_WIDTH) if cols.any? { |c| c > w }
         end
         fields = sp[:fields]
         norms = rows.map { |r| norm_row(r, fields) }

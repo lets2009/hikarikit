@@ -8,6 +8,7 @@
 不正な入力は :class:`HikariKitNumberError`。
 """
 
+from . import error_codes as ec
 from .errors import HikariKitNumberError
 
 _STRIP = frozenset(" 　-‐−ー－―")
@@ -26,7 +27,8 @@ def _is_digits(s, length):
 def _require_digits(s, length, what):
     if not _is_digits(s, length):
         raise HikariKitNumberError(
-            "%sは半角数字%sで指定してください: %s" % (what, ("%d 桁" % length) if length >= 0 else "", s))
+            "%sは半角数字%sで指定してください: %s" % (what, ("%d 桁" % length) if length >= 0 else "", s),
+            ec.BAD_DIGITS)
 
 
 def _d(s, i):
@@ -92,7 +94,7 @@ class CheckDigits:
         _require_digits(body, -1, "GTIN")
         n_len = len(body)
         if n_len not in (7, 11, 12, 13):
-            raise HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %d" % n_len)
+            raise HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %d" % n_len, ec.BAD_GTIN_LENGTH)
         total = 0
         for n in range(1, n_len + 1):
             p = _d(body, n_len - n)

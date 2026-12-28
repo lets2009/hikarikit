@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Encoding;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
 
 /** CP932（Windows の Shift_JIS）。同じ字が複数のコードに当たるときは Windows と同じ（髙=FBFC・①=8740）。 */
 final class Cp932
@@ -41,7 +43,7 @@ final class Cp932
     public static function encode(string $s, int $onError, string $replaceMap = ''): string
     {
         if ($onError < 0 || $onError > 3) {
-            throw Err::invalid(null, '変換できない文字の扱いが不正です');
+            throw Err::invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         $mp = Convert::parseMap($replaceMap);
         $out = '';
@@ -50,7 +52,7 @@ final class Cp932
             $b = Cp932Core::encodeChar($c);
             if ($b === null) {
                 if ($onError === 0) {
-                    throw Err::invalid((string) $i);
+                    throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::CHAR_NOT_CONVERTIBLE);
                 }
                 if ($onError === 1) {
                     $b = '?';
@@ -81,7 +83,7 @@ final class Cp932
     public static function decode(string $data, int $onError): string
     {
         if ($onError < 0 || $onError > 2) {
-            throw Err::invalid(null, '読めないバイトの扱いが不正です');
+            throw Err::invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         $out = '';
         $i = 0;
@@ -90,7 +92,7 @@ final class Cp932
             list($c, $len) = Cp932Core::decodeAt($data, $i);
             if ($c === null) {
                 if ($onError === 0) {
-                    throw Err::invalid((string) $i);
+                    throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::BAD_BYTES);
                 }
                 if ($onError === 1) {
                     $out .= "\u{FFFD}";

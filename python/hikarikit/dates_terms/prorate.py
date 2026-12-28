@@ -2,6 +2,8 @@
 
 from ..bizcore import invalid, range_error, round_div
 from ..dates_calc._core import dim, from_ord, ord_of, to_ord
+from ..dates_calc import error_codes as cec
+from . import error_codes as ec
 from ._util import need_enum, parse_calendar, is_business_day
 
 #: 日割りの金額の上限
@@ -10,15 +12,15 @@ AMOUNT_MAX = 10 ** 12
 
 def _prorate_args(amount, a, b):
     if amount < 0:
-        raise invalid(message="金額が負です")
+        raise invalid(message="金額が負です", code=ec.NEGATIVE_AMOUNT)
     if amount > AMOUNT_MAX:
-        raise range_error("金額は 10^12 までです")
+        raise range_error("金額は 10^12 までです", ec.AMOUNT_TOO_LARGE)
     if a > b:
-        raise invalid(message="開始が終了より後です")
+        raise invalid(message="開始が終了より後です", code=cec.END_BEFORE_START)
     ya, ma, da = from_ord(a)
     yb, mb, db = from_ord(b)
     if (ya, ma) != (yb, mb):
-        raise invalid(message="開始と終了は同じ月です")
+        raise invalid(message="開始と終了は同じ月です", code=ec.NOT_SAME_MONTH)
     return ya, ma, da, db
 
 
@@ -52,6 +54,6 @@ class Prorate:
         last = to_ord(y, m, dim(y, m))
         den = sum(1 for n in range(first, last + 1) if is_business_day(cal, n))
         if den == 0:
-            raise invalid(message="その月に営業日がありません")
+            raise invalid(message="その月に営業日がありません", code=ec.NO_BUSINESS_DAY_IN_MONTH)
         num = sum(1 for n in range(a, b + 1) if is_business_day(cal, n))
         return round_div(amount * num, den, mode)

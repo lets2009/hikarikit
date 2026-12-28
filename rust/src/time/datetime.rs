@@ -1,5 +1,6 @@
 //! 日時（`time.datetime.*`）。
 
+use crate::time::error_codes as ec;
 use super::*;
 use crate::bizcore::{invalid, range_msg};
 use crate::dates_calc::base as dc;
@@ -11,12 +12,12 @@ fn parse_dt(s: &str) -> Res<i64> {
     let r: Vec<char> = s.chars().collect();
     let sub = |a: usize, b: usize| -> String { r[a.min(r.len())..b.min(r.len())].iter().collect() };
     if r.len() != 16 || r[10] != ' ' || r[13] != ':' || !digits(&sub(11, 13)) || !digits(&sub(14, 16)) {
-        return Err(invalid("YYYY-MM-DD HH:MM の形ではありません"));
+        return Err(invalid("YYYY-MM-DD HH:MM の形ではありません").with_code(ec::DATETIME_FORMAT));
     }
     let n = dc::parse_iso(&sub(0, 10)).map_err(de)?;
     let (h, m) = (atoi(&sub(11, 13)), atoi(&sub(14, 16)));
     if h > 23 || m > 59 {
-        return Err(invalid("時刻が不正です"));
+        return Err(invalid("時刻が不正です").with_code(ec::BAD_DATETIME_TIME));
     }
     Ok(n * 1440 + h * 60 + m)
 }
@@ -25,12 +26,12 @@ fn parse_dt(s: &str) -> Res<i64> {
 pub fn add_minutes(text: &str, minutes: i64) -> Res<String> {
     let mut t = parse_dt(text)?;
     if !(-DT_ADD_LIMIT..=DT_ADD_LIMIT).contains(&minutes) {
-        return Err(range_msg("分が大きすぎます"));
+        return Err(range_msg("分が大きすぎます").with_code(ec::ADD_MINUTES_TOO_LARGE));
     }
     t += minutes;
     let (n, hm) = (t.div_euclid(1440), t.rem_euclid(1440));
     if !(dc::MIN_ORD..=dc::MAX_ORD).contains(&n) {
-        return Err(range_msg("日時が範囲の外です"));
+        return Err(range_msg("日時が範囲の外です").with_code(ec::DATETIME_OUT_OF_RANGE));
     }
     Ok(format!("{} {:02}:{:02}", dc::fmt_date(n), hm / 60, hm % 60))
 }

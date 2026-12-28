@@ -18,8 +18,8 @@ namespace MileageTechno.HikariKit.Time
             if (s.IndexOf(':') >= 0)
             {
                 TimeText.Partition(s, ":", out h, out mm);
-                if (!(h.Length >= 1 && h.Length <= 5 && TimeText.Digits(h) && mm.Length == 2 && TimeText.Digits(mm))) throw Fail.Parse();
-                if (TimeText.Val(mm) > 59) throw Fail.Invalid(null, "分は 00〜59 です");
+                if (!(h.Length >= 1 && h.Length <= 5 && TimeText.Digits(h) && mm.Length == 2 && TimeText.Digits(mm))) throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
+                if (TimeText.Val(mm) > 59) throw Fail.Invalid(null, "分は 00〜59 です", TimeErrorCodes.MinuteOver59);
                 return TimeText.Val(h) * 60 + TimeText.Val(mm);
             }
             if (s.IndexOf("時間", StringComparison.Ordinal) >= 0)
@@ -28,14 +28,14 @@ namespace MileageTechno.HikariKit.Time
                 if (hp.IndexOf('.') >= 0)
                 {
                     TimeText.Partition(hp, ".", out ip, out fp);
-                    if (rest != "" || !TimeText.Digits(ip) || ip.Length > 5 || !TimeText.Digits(fp)) throw Fail.Parse();
-                    if (fp.Length > 4) throw Fail.Invalid(null, "小数点以下は 4 桁までです");
+                    if (rest != "" || !TimeText.Digits(ip) || ip.Length > 5 || !TimeText.Digits(fp)) throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
+                    if (fp.Length > 4) throw Fail.Invalid(null, "小数点以下は 4 桁までです", BizcoreErrorCodes.TooManyDecimals);
                     long d = (long)Num.Pow10(fp.Length);
                     long num = (TimeText.Val(ip) * d + TimeText.Val(fp)) * 60;
-                    if (num % d != 0) throw Fail.Invalid(null, "分で割り切れません（丸めるなら from_decimal）");
+                    if (num % d != 0) throw Fail.Invalid(null, "分で割り切れません（丸めるなら from_decimal）", TimeErrorCodes.NotWholeMinute);
                     return num / d;
                 }
-                if (!(TimeText.Digits(hp) && hp.Length <= 5)) throw Fail.Parse();
+                if (!(TimeText.Digits(hp) && hp.Length <= 5)) throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
                 long hv = TimeText.Val(hp);
                 if (rest == "") return hv * 60;
                 if (rest == "半") return hv * 60 + 30;
@@ -43,19 +43,19 @@ namespace MileageTechno.HikariKit.Time
                     && TimeText.Digits(rest.Substring(0, rest.Length - 1)))
                 {
                     long m = TimeText.Val(rest.Substring(0, rest.Length - 1));
-                    if (m > 59) throw Fail.Invalid(null, "分は 0〜59 です");
+                    if (m > 59) throw Fail.Invalid(null, "分は 0〜59 です", TimeErrorCodes.MinuteOver59);
                     return hv * 60 + m;
                 }
-                throw Fail.Parse();
+                throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
             }
             if (s.EndsWith("分", StringComparison.Ordinal) && s.Length - 1 >= 1 && s.Length - 1 <= 7
                 && TimeText.Digits(s.Substring(0, s.Length - 1)))
             {
                 long v = TimeText.Val(s.Substring(0, s.Length - 1));
-                if (v > DurMax) throw Fail.Range("時間が大きすぎます");
+                if (v > DurMax) throw Fail.Range("時間が大きすぎます", TimeErrorCodes.DurationOutOfRange);
                 return v;
             }
-            throw Fail.Parse();
+            throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
         }
 
         /// <summary>
@@ -70,8 +70,8 @@ namespace MileageTechno.HikariKit.Time
         /// <summary>分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分</summary>
         public static string Format(long minutes, int style)
         {
-            if (style < 0 || style > 3) throw Fail.Invalid(null, "書き方の番号が不正です");
-            if (minutes < 0 || minutes > DurMax) throw Fail.Range("分は 0〜5999999 です");
+            if (style < 0 || style > 3) throw Fail.Invalid(null, "書き方の番号が不正です", ComErrorCodes.BadEnum);
+            if (minutes < 0 || minutes > DurMax) throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange);
             long h = minutes / 60, m = minutes % 60;
             if (style == 0) return TimeText.S(h) + ":" + TimeText.Pad(m, 2);
             if (style == 1) return TimeText.Pad(h, 2) + ":" + TimeText.Pad(m, 2);
@@ -84,8 +84,8 @@ namespace MileageTechno.HikariKit.Time
         public static string ToDecimal(long minutes, int digits, int mode)
         {
             Num.CheckRoundMode(mode);
-            if (digits < 0 || digits > 4) throw Fail.Invalid(null, "桁数は 0〜4 です");
-            if (minutes < 0 || minutes > DurMax) throw Fail.Range("分は 0〜5999999 です");
+            if (digits < 0 || digits > 4) throw Fail.Invalid(null, "桁数は 0〜4 です", TimeErrorCodes.BadDecimalDigits);
+            if (minutes < 0 || minutes > DurMax) throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange);
             long d = (long)Num.Pow10(digits);
             long v = (long)Num.RoundDiv(new BigInteger(minutes) * d, 60, mode);
             if (digits == 0) return TimeText.S(v);
@@ -99,9 +99,9 @@ namespace MileageTechno.HikariKit.Time
             string s = TimeText.ReadText(text);
             string ip, fp;
             bool dot = TimeText.Partition(s, ".", out ip, out fp);
-            if (!TimeText.Digits(ip) || (dot && !TimeText.Digits(fp))) throw Fail.Parse();
-            if (fp.Length > 4) throw Fail.Invalid(null, "小数点以下は 4 桁までです");
-            if (ip.Length > 5) throw Fail.Range("時間が大きすぎます");
+            if (!TimeText.Digits(ip) || (dot && !TimeText.Digits(fp))) throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
+            if (fp.Length > 4) throw Fail.Invalid(null, "小数点以下は 4 桁までです", BizcoreErrorCodes.TooManyDecimals);
+            if (ip.Length > 5) throw Fail.Range("時間が大きすぎます", TimeErrorCodes.DurationOutOfRange);
             long d = (long)Num.Pow10(fp.Length);
             long n = (TimeText.Val(ip) * d + (dot ? TimeText.Val(fp) : 0)) * 60;
             return (long)Num.RoundDiv(n, d, mode);
@@ -112,18 +112,18 @@ namespace MileageTechno.HikariKit.Time
         {
             string s = TimeText.ReadText(text);
             string[] parts = s.Split(':');
-            if (parts.Length != 3) throw Fail.Parse();
+            if (parts.Length != 3) throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
             string h = parts[0], m = parts[1], sec = parts[2];
             if (!(h.Length >= 1 && h.Length <= 5 && TimeText.Digits(h) && m.Length == 2 && TimeText.Digits(m) && sec.Length == 2 && TimeText.Digits(sec)))
-                throw Fail.Parse();
-            if (TimeText.Val(m) > 59 || TimeText.Val(sec) > 59) throw Fail.Invalid(null, "分・秒は 00〜59 です");
+                throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
+            if (TimeText.Val(m) > 59 || TimeText.Val(sec) > 59) throw Fail.Invalid(null, "分・秒は 00〜59 です", TimeErrorCodes.MinuteOver59);
             return TimeText.Val(h) * 3600 + TimeText.Val(m) * 60 + TimeText.Val(sec);
         }
 
         /// <summary>秒を <c>H:MM:SS</c> にする。0〜359,999,999 秒の外は !RANGE</summary>
         public static string SecondsToHms(long seconds)
         {
-            if (seconds < 0 || seconds > SecMax) throw Fail.Range("秒は 0〜359999999 です");
+            if (seconds < 0 || seconds > SecMax) throw Fail.Range("秒は 0〜359999999 です", TimeErrorCodes.DurationOutOfRange);
             return TimeText.S(seconds / 3600) + ":" + TimeText.Pad(seconds / 60 % 60, 2) + ":" + TimeText.Pad(seconds % 60, 2);
         }
 
@@ -131,8 +131,8 @@ namespace MileageTechno.HikariKit.Time
         public static long RoundMinutes(long minutes, int unit, int mode)
         {
             Num.CheckRoundMode(mode);
-            if (unit < 1 || unit > 1440) throw Fail.Invalid(null, "単位は 1〜1440 分です");
-            if (minutes < 0 || minutes > DurMax) throw Fail.Range("分は 0〜5999999 です");
+            if (unit < 1 || unit > 1440) throw Fail.Invalid(null, "単位は 1〜1440 分です", TimeErrorCodes.BadRoundUnit);
+            if (minutes < 0 || minutes > DurMax) throw Fail.Range("分は 0〜5999999 です", TimeErrorCodes.DurationOutOfRange);
             return (long)Num.RoundDiv(minutes, unit, mode) * unit;
         }
     }

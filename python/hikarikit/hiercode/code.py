@@ -2,6 +2,8 @@
 
 from hikarikit.bizcore import invalid, parse_spec, range_error, spec_int
 from ..bizcore.scaled import need_list, need_rows
+from .. import com_error_codes as com
+from . import error_codes as ec
 from hikarikit.tree._load import load
 
 SEPS = ("", "-", ".", "/", "_", ":")
@@ -21,17 +23,17 @@ def _cfg(spec):
     c = _Cfg()
     ws = sp["widths"].split(",")
     if not all(len(w) == 1 and "0" <= w <= "9" for w in ws) or len(ws) > LEVEL_MAX:
-        raise invalid("widths", "widths の書き方が不正です")
+        raise invalid("widths", "widths の書き方が不正です", ec.BAD_WIDTHS)
     c.w = [int(w) for w in ws]
     if min(c.w) < 1 or max(c.w) > WIDTH_MAX or sum(c.w) > TOTAL_MAX:
-        raise invalid("widths", "widths の範囲が不正です")
+        raise invalid("widths", "widths の範囲が不正です", ec.BAD_WIDTHS)
     c.sep = sp.get("sep", "")
     if c.sep not in SEPS:
-        raise invalid("sep", "sep が不正です")
+        raise invalid("sep", "sep が不正です", ec.BAD_SEP)
     c.pad = spec_int(sp, "pad", 0, 1, default=0)
     ch = sp.get("chars", "digit")
     if ch not in ("digit", "alnum"):
-        raise invalid("chars", "chars は digit か alnum です")
+        raise invalid("chars", "chars は digit か alnum です", ec.BAD_CHARS)
     c.alnum = ch == "alnum"
     c.K = len(c.w)
     return c
@@ -52,7 +54,7 @@ def _okseg(s, w, c):
 def _parse_code(code, c):
     """コード → 段ごとの文字列のリスト。誤りは !INVALID。"""
     if code == "":
-        raise invalid(message="コードが空です")
+        raise invalid(message="コードが空です", code=ec.CODE_EMPTY)
     if c.sep != "":
         parts = code.split(c.sep)
     else:
@@ -64,11 +66,11 @@ def _parse_code(code, c):
             cuts.append(tot)
         if c.pad == 1:
             if n != tot:
-                raise invalid(message="コードの長さが不正です")
+                raise invalid(message="コードの長さが不正です", code=ec.BAD_CODE_LENGTH)
             L = c.K
         else:
             if n not in cuts:
-                raise invalid(message="コードの長さが不正です")
+                raise invalid(message="コードの長さが不正です", code=ec.BAD_CODE_LENGTH)
             L = cuts.index(n) + 1
         parts = []
         pos = 0
@@ -77,22 +79,22 @@ def _parse_code(code, c):
             pos += c.w[i]
     if c.pad == 1:
         if len(parts) != c.K:
-            raise invalid(message="段の数が不正です")
+            raise invalid(message="段の数が不正です", code=ec.BAD_LEVEL_COUNT)
     elif len(parts) > c.K:
-        raise invalid(message="段の数が不正です")
+        raise invalid(message="段の数が不正です", code=ec.BAD_LEVEL_COUNT)
     for i, s in enumerate(parts):
         if not _okseg(s, c.w[i], c):
-            raise invalid(message="段の書き方が不正です")
+            raise invalid(message="段の書き方が不正です", code=ec.BAD_SEGMENT)
     zero = ["0" * w for w in c.w]
     segs = list(parts)
     if c.pad == 1:
         while segs and segs[-1] == zero[len(segs) - 1]:
             segs.pop()
     if not segs:
-        raise invalid(message="コードが全部 0 です")
+        raise invalid(message="コードが全部 0 です", code=ec.ZERO_SEGMENT)
     for i, s in enumerate(segs):
         if s == zero[i]:
-            raise invalid(message="段が 0 です")
+            raise invalid(message="段が 0 です", code=ec.ZERO_SEGMENT)
     return segs
 
 
@@ -118,7 +120,7 @@ def _segstr(v, w, c):
     else:
         s = str(v)
     if len(s) > w:
-        raise range_error("段の桁数に入りません")
+        raise range_error("段の桁数に入りません", ec.SEGMENT_OVERFLOW)
     return s.rjust(w, "0")
 
 
@@ -150,10 +152,10 @@ class HierCode(object):
         c = _cfg(spec)
         segs = need_list(segments)
         if not segs or len(segs) > c.K:
-            raise invalid(message="段の数が不正です")
+            raise invalid(message="段の数が不正です", code=ec.BAD_LEVEL_COUNT)
         for i, s in enumerate(segs):
             if not _okseg(s, c.w[i], c) or s == "0" * c.w[i]:
-                raise invalid(message="段の書き方が不正です")
+                raise invalid(message="段の書き方が不正です", code=ec.BAD_SEGMENT)
         return _fmt_code(segs, c)
 
     @staticmethod
@@ -206,7 +208,7 @@ class HierCode(object):
             k, no, psegs = stack.pop()
             L = len(psegs) + 1
             if L > c.K:
-                raise range_error("段の数が多すぎます")
+                raise range_error("段の数が多すぎます", ec.TOO_MANY_LEVELS)
             segs = psegs + [_segstr(no, c.w[L - 1], c)]
             out.append([k, _fmt_code(segs, c)])
             ch = t.kids[k]
@@ -218,12 +220,12 @@ class HierCode(object):
     def next_sibling(codes, parent, spec, fill):
         c = _cfg(spec)
         if fill < 0 or fill > 1:
-            raise invalid(message="fill は 0 か 1 です")
+            raise invalid(message="fill は 0 か 1 です", code=com.BAD_ENUM)
         cs = [_parse_code(x, c) for x in need_list(codes)]
         psegs = [] if parent == "" else _parse_code(parent, c)
         L = len(psegs) + 1
         if L > c.K:
-            raise range_error("段の数が多すぎます")
+            raise range_error("段の数が多すぎます", ec.TOO_MANY_LEVELS)
         used = set()
         for s in cs:
             if len(s) == L and s[:L - 1] == psegs:

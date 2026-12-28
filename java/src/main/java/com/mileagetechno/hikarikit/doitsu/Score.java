@@ -30,8 +30,8 @@ public final class Score {
     static final int DEFAULT_THRESHOLD = 80;
     static final int DEFAULT_MAX_PAIRS = 1000000;
 
-    static HikariKitDoitsuException bad(String msg) {
-        return new HikariKitDoitsuException(msg);
+    static HikariKitDoitsuException bad(String code, String msg) {
+        return new HikariKitDoitsuException(code, msg);
     }
 
     /** fields・block の 1 項目。 */
@@ -60,32 +60,32 @@ public final class Score {
         for (String part : spec.split(";", -1)) {
             int i = part.indexOf('=');
             if (i < 0) {
-                throw bad("spec は 名前=値 を ; でつなぐ");
+                throw bad(DoitsuErrorCodes.SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ");
             }
             String name = part.substring(0, i);
             if (!ok.contains(name) || seen.containsKey(name)) {
-                throw bad("spec の名前が不正です: " + name);
+                throw bad(DoitsuErrorCodes.BAD_SPEC_NAME, "spec の名前が不正です: " + name);
             }
             seen.put(name, part.substring(i + 1));
         }
         if (!seen.containsKey("fields")) {
-            throw bad("spec に fields がありません");
+            throw bad(DoitsuErrorCodes.MISSING_FIELDS, "spec に fields がありません");
         }
         Spec s = new Spec();
         for (String x : seen.get("fields").split(",", -1)) {
             Matcher m = FIELD.matcher(x);
             if (!m.matches() || !KINDS.contains(m.group(2)) || Integer.parseInt(m.group(3)) > MAX_WEIGHT) {
-                throw bad("fields は 列:種類:重み を , でつなぐ");
+                throw bad(DoitsuErrorCodes.BAD_FIELDS, "fields は 列:種類:重み を , でつなぐ");
             }
             s.fields.add(new Fld(Integer.parseInt(m.group(1)), m.group(2), Integer.parseInt(m.group(3))));
         }
         if (s.fields.size() > MAX_FIELDS) {
-            throw bad("fields が多すぎます");
+            throw bad(DoitsuErrorCodes.TOO_MANY_FIELDS, "fields が多すぎます");
         }
         if (seen.containsKey("threshold")) {
             String v = seen.get("threshold");
             if (!THRESHOLD.matcher(v).matches() || Integer.parseInt(v) > 100) {
-                throw bad("threshold は 1〜100");
+                throw bad(DoitsuErrorCodes.BAD_THRESHOLD, "threshold は 1〜100");
             }
             s.threshold = Integer.parseInt(v);
         }
@@ -93,18 +93,18 @@ public final class Score {
             for (String x : seen.get("block").split(",", -1)) {
                 Matcher m = BLOCK.matcher(x);
                 if (!m.matches() || !KINDS.contains(m.group(2)) || Integer.parseInt(m.group(3)) > MAX_BLOCK_LEN) {
-                    throw bad("block は 列:種類:長さ を , でつなぐ");
+                    throw bad(DoitsuErrorCodes.BAD_BLOCK, "block は 列:種類:長さ を , でつなぐ");
                 }
                 s.block.add(new Fld(Integer.parseInt(m.group(1)), m.group(2), Integer.parseInt(m.group(3))));
             }
             if (s.block.size() > MAX_BLOCKS) {
-                throw bad("block が多すぎます");
+                throw bad(DoitsuErrorCodes.TOO_MANY_BLOCKS, "block が多すぎます");
             }
         }
         if (seen.containsKey("max_pairs")) {
             String v = seen.get("max_pairs");
             if (!MAX_PAIRS.matcher(v).matches() || Integer.parseInt(v) > MAX_PAIRS_LIMIT) {
-                throw bad("max_pairs は 1〜10000000");
+                throw bad(DoitsuErrorCodes.BAD_MAX_PAIRS, "max_pairs は 1〜10000000");
             }
             s.maxPairs = Integer.parseInt(v);
         }

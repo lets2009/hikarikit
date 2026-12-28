@@ -42,7 +42,7 @@ namespace MileageTechno.HikariKit.Doitsu
             if (sp.Block.Count == 0)
             {
                 long total = (long)n * (n - 1) / 2;
-                if (total > sp.MaxPairs) throw Score.Bad("比べる組の数が max_pairs を超えています");
+                if (total > sp.MaxPairs) throw Score.Bad("比べる組の数が max_pairs を超えています", DoitsuErrorCodes.TooManyPairs);
                 var all = new long[(int)total];
                 int k = 0;
                 for (int i = 0; i < n; i++)
@@ -74,7 +74,7 @@ namespace MileageTechno.HikariKit.Doitsu
                         for (int y = x + 1; y < idx.Count; y++)
                         {
                             pairs.Add(((long)idx[x] << 32) | (uint)idx[y]);
-                            if (pairs.Count > sp.MaxPairs) throw Score.Bad("比べる組の数が max_pairs を超えています");
+                            if (pairs.Count > sp.MaxPairs) throw Score.Bad("比べる組の数が max_pairs を超えています", DoitsuErrorCodes.TooManyPairs);
                         }
                     }
                 }
@@ -96,11 +96,11 @@ namespace MileageTechno.HikariKit.Doitsu
                 foreach (IReadOnlyList<string> r in rows) w = Math.Max(w, r.Count);
                 foreach (Score.Fld f in p.Spec.Fields)
                 {
-                    if (f.Col > w) throw Score.Bad("列の番号が表の幅を超えています");
+                    if (f.Col > w) throw Score.Bad("列の番号が表の幅を超えています", DoitsuErrorCodes.ColumnBeyondWidth);
                 }
                 foreach (Score.Fld f in p.Spec.Block)
                 {
-                    if (f.Col > w) throw Score.Bad("列の番号が表の幅を超えています");
+                    if (f.Col > w) throw Score.Bad("列の番号が表の幅を超えています", DoitsuErrorCodes.ColumnBeyondWidth);
                 }
             }
             foreach (IReadOnlyList<string> r in rows) p.Norms.Add(new Score.NormRow(r, p.Spec.Fields));

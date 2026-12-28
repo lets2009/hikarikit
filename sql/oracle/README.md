@@ -78,6 +78,35 @@ select * from table(hikarikit.money_tax_invoice(
 全銀カナの変換と口座名義（`text_zengin_to_zengin`・`text_zengin_to_zengin_bytes`・`text_zengin_account_name`）だけは、使えない文字の位置
 （コードポイント単位・0 始まり）が付き、`INVALID@3: …` になります。金額モジュールのエラーはすべて INVALID です（Java 版・正解表と同じ）。
 
+### エラー番号
+
+メッセージは `種類: [番号] 文面`（位置つきは `INVALID@3: [番号] 文面`、カレンダー定義の誤りは `INVALID@yearly:2: [番号] 文面`）です（`SQLERRM` では先頭に `ORA-20002: ` が付きます）。
+番号（`HK-TAX-0001` など）は、理由ごとに付いていて、どの言語の版でも同じ誤りには同じ番号です。番号の意味・原因・直し方の一覧は `エラー番号の一覧.md`（リポジトリでは `docs/error-codes.md`）にあります。
+`ORA-20001`〜`20003` の割り当て（RANGE・INVALID・PARSE）とメッセージの頭の種類は、番号が付く前と同じです。種類を頭で見分ける書き方は、そのまま使えます。
+
+番号の取り出し方（`SQLERRM` から `[ ]` の中を取る）:
+
+```sql
+set serveroutput on
+declare
+    n number;
+begin
+    n := hikarikit.money_tax_tax_of_net(100, 101, 0);   -- 税率が範囲外
+exception when others then
+    dbms_output.put_line('種類 ' || regexp_substr(sqlerrm, 'ORA-2000[1-3]: ([A-Z]+)', 1, 1, null, 1)
+                      || '  番号 ' || regexp_substr(sqlerrm, 'HK-[A-Z]+-[0-9]{4}'));
+    -- 種類 INVALID  番号 HK-MONEY-0002
+end;
+/
+```
+
+- 番号は、この版が持つ関数の、起こりうるエラーすべてに付きます（番号が付く前と、止まる入力・種類・場所は同じです）。
+- 次のものには番号が付きません: データベース自身のエラー（存在しない日付を `to_date` で作ったときの `ORA-018xx`・数値のあふれなど。関数に入る前、または関数の外で止まる）と、
+  埋め込みデータの表が空のときの `cp932_bitmap が空です`（データを流し忘れたときの案内）。
+- 空文字は Oracle では NULL なので、空文字を渡したときに手本（Python 版）と同じ番号になるとは限りません（次の節）。試験は、空文字を渡す件を種類だけで比べ、その件数を出力に出します。
+- 試験（`test/`）は、手本が返す番号まで比べます（`!INVALID[HK-TAX-0001]` の形）。手本に同じ呼び出しが無い件（NULL を渡す件・日付型に入らない引数・入れ子の呼び出し）も種類だけで比べ、その件数を出力に出します。
+  `HIKARIKIT_FUZZ=300 sql/oracle/build.sh` とすると、手本と同じ乱数の入力も関数ごとに最大 300 件流して、止まる・止まらない・種類・番号が同じかを比べます。
+
 ## 空文字と NULL（Oracle の決まり）
 
 **Oracle は空文字 `''` を NULL として扱います。** そのため次のようになります。

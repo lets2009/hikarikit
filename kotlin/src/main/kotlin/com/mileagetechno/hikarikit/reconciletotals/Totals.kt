@@ -10,6 +10,7 @@ import com.mileagetechno.hikarikit.migrate.MigrateCore.cell
 import com.mileagetechno.hikarikit.migrate.MigrateCore.fmtDec
 import com.mileagetechno.hikarikit.migrate.MigrateCore.isDig
 import com.mileagetechno.hikarikit.migrate.MigrateCore.strip
+import com.mileagetechno.hikarikit.migrate.MigrateErrorCodes
 import java.io.ByteArrayOutputStream
 import java.math.BigInteger
 import java.security.MessageDigest
@@ -141,7 +142,7 @@ object Totals {
         for (r in rows) {
             val c = cell(r.cells, col)
             if (strip(c).isEmpty()) {
-                if (blankMode == 1) throw HikariKitError.invalid(r.idx.toString())
+                if (blankMode == 1) throw HikariKitError.invalid(r.idx.toString(), "不正な値です", ReconcileTotalsErrorCodes.BLANK_NUMBER)
                 continue
             }
             try {
@@ -197,7 +198,7 @@ object Totals {
         val t = MigrateCore.optInt(o, "trim", 0, 1, 0) == 1
         val n = MigrateCore.optCols(o, "num", MAX_COLS)
         val num: List<Int> = n ?: ArrayList()
-        if (cells.size > MAX_COLS) throw HikariKitError.range()
+        if (cells.size > MAX_COLS) throw HikariKitError.range("範囲の外です", ReconcileTotalsErrorCodes.ROW_TOO_WIDE)
         return hex(rowDigest(rowCells(cells, null, cells.size, t, num, 1)), 16)
     }
 
@@ -259,7 +260,7 @@ object Totals {
                 if (v.s > sc) sc = v.s
             }
         }
-        if (sc > MigrateCore.MAX_SCALE_SUM) throw HikariKitError.range()
+        if (sc > MigrateCore.MAX_SCALE_SUM) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.SCALE_TOO_LARGE)
         val out = ArrayList<List<String>>()
         for ((k, g) in groups) {
             val vs = ArrayList(g.vs)
@@ -279,20 +280,20 @@ object Totals {
         val ikind = ArrayList<String>()
         if (so.containsKey("cols")) {
             val parts = MigrateCore.splitStr(so["cols"]!!, ",")
-            if (parts.size > MAX_COLS) throw HikariKitError.invalid("cols")
+            if (parts.size > MAX_COLS) throw HikariKitError.invalid("cols", "不正な値です", ReconcileTotalsErrorCodes.BAD_CONTROL_SPEC)
             for (p in parts) {
                 val cp = p.indexOf(':')
                 val c = if (cp < 0) p else p.substring(0, cp)
                 val k = if (cp < 0) "" else p.substring(cp + 1)
                 if (!isDig(c) || c.length > 4 || c[0] == '0' || c.toInt() > MAX_COLS || !CT_KINDS.contains(k)) {
-                    throw HikariKitError.invalid("cols")
+                    throw HikariKitError.invalid("cols", "不正な値です", ReconcileTotalsErrorCodes.BAD_CONTROL_SPEC)
                 }
                 icol.add(c.toInt())
                 ikind.add(k)
             }
         }
         val tk = so["table"]
-        if (tk != null && tk != "hash" && tk != "ordhash") throw HikariKitError.invalid("table")
+        if (tk != null && tk != "hash" && tk != "ordhash") throw HikariKitError.invalid("table", "不正な値です", ReconcileTotalsErrorCodes.BAD_CONTROL_SPEC)
         val o = rowOpts(options, arrayOf("header", "trim", "num"))
         val rows = MigrateCore.dataRows(table, o.header)
         val out = ArrayList<List<String>>()
@@ -355,7 +356,7 @@ object Totals {
             if (r.size != 3) throw HikariKitError.shape("表の列の数が 3 ではありません") // 表の列の数が決まった形（列|種類|値）と違う
         }
         for (r in all) {
-            if (!isDig(r[0])) throw HikariKitError.invalid()
+            if (!isDig(r[0])) throw HikariKitError.invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BAD_TOTAL_COLUMN)
         }
         val da = TreeMap<TKey, String>()
         val db = TreeMap<TKey, String>()
@@ -455,8 +456,8 @@ object Totals {
     /** 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る。先頭行|末尾行|ハッシュ）。 */
     @JvmStatic
     fun blockHashes(table: List<List<String>>, size: Int, options: String): List<List<String>> {
-        if (size < 1) throw HikariKitError.invalid()
-        if (size > MAX_LEN * 10) throw HikariKitError.range()
+        if (size < 1) throw HikariKitError.invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BAD_BLOCK_SIZE)
+        if (size > MAX_LEN * 10) throw HikariKitError.range("範囲の外です", ReconcileTotalsErrorCodes.BLOCK_SIZE_TOO_LARGE)
         val o = rowOpts(options)
         val rows = MigrateCore.dataRows(table, o.header)
         val w = MigrateCore.width(table)

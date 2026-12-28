@@ -25,7 +25,7 @@ module HikariKit
       def parse_record(text, delim)
         d = Util.delim(delim)
         recs = Util.parse_records(text, d)
-        raise B.parse_error('1 件ではありません') if recs.length != 1
+        raise B.parse_error('1 件ではありません', error_code: ErrorCodes::NOT_ONE_RECORD) if recs.length != 1
 
         recs
       end
@@ -33,7 +33,7 @@ module HikariKit
       # 1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID）
       def format_record(table, delim, mode)
         d = Util.delim(delim)
-        raise B.invalid(nil, '1 行ではありません') if table.length != 1
+        raise B.invalid(nil, '1 行ではありません', error_code: ErrorCodes::NOT_ONE_ROW) if table.length != 1
 
         table[0].map { |c| Util.quote(c, d, mode) }.join(d)
       end

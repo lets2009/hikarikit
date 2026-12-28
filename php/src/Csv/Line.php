@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Csv;
 
 use MileageTechno\HikariKit\Bizcore\Err;
+use MileageTechno\HikariKit\Csv\ErrorCodes as CsvErrorCodes;
 
 /** 項目と 1 件（1 行）の読み書き。quote の mode: 0 必要なときだけ囲む（Excel と同じ）・1 すべて囲む・2 数字だけと空の項目以外を囲む。 */
 final class Line
@@ -41,7 +42,7 @@ final class Line
         $d = Util::delim($delim);
         $recs = Util::parseRecords($text, $d);
         if (count($recs) !== 1) {
-            throw Err::parse('1 件ではありません');
+            throw Err::parse('1 件ではありません', null, CsvErrorCodes::NOT_ONE_RECORD);
         }
         return $recs;
     }
@@ -55,7 +56,7 @@ final class Line
     {
         $d = Util::delim($delim);
         if (count($table) !== 1) {
-            throw Err::invalid(null, '1 行ではありません');
+            throw Err::invalid(null, '1 行ではありません', CsvErrorCodes::NOT_ONE_ROW);
         }
         $cells = [];
         foreach ($table[0] as $c) {

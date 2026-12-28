@@ -8,6 +8,7 @@
 //   - 数は ASCII の数字だけ（`-?[0-9]+`・18 桁まで。小数は `-?[0-9]+(\.[0-9]+)?`）。
 import 'errors.dart';
 import 'num.dart';
+import 'error_codes.dart';
 
 /// spec を {名前: 値の文字列} にする（名前の並びは書いた順）。
 Map<String, String> parseSpec(String text, Iterable<String> allowed, [Iterable<String> required = const [], String where = 'spec']) {
@@ -17,14 +18,14 @@ Map<String, String> parseSpec(String text, Iterable<String> allowed, [Iterable<S
     for (final part in text.split(';')) {
       if (part.isEmpty) continue;
       final eq = part.indexOf('=');
-      if (eq < 0 || eq == 0) throw invalid(where, 'spec の書き方が不正です');
+      if (eq < 0 || eq == 0) throw invalid(where, 'spec の書き方が不正です', BizcoreErrorCodes.specSyntax);
       final name = part.substring(0, eq);
-      if (!allow.contains(name) || out.containsKey(name)) throw invalid(name, 'spec の名前が不正です');
+      if (!allow.contains(name) || out.containsKey(name)) throw invalid(name, 'spec の名前が不正です', BizcoreErrorCodes.specUnknownName);
       out[name] = part.substring(eq + 1);
     }
   }
   for (final name in required) {
-    if (!out.containsKey(name)) throw invalid(name, 'spec に必要な名前がありません');
+    if (!out.containsKey(name)) throw invalid(name, 'spec に必要な名前がありません', BizcoreErrorCodes.specMissingName);
   }
   return out;
 }
@@ -34,7 +35,7 @@ Map<String, String> parseSpec(String text, Iterable<String> allowed, [Iterable<S
 int specInt(Map<String, String> spec, String name, {int? lo, int? hi, int? defaultValue, bool rangeIsError = false}) {
   final v = spec[name];
   if (v == null) {
-    if (defaultValue == null) throw invalid(name, 'spec に必要な名前がありません');
+    if (defaultValue == null) throw invalid(name, 'spec に必要な名前がありません', BizcoreErrorCodes.specMissingName);
     return defaultValue;
   }
   return parseAsciiInt(v, lo: lo, hi: hi, where: name, rangeIsError: rangeIsError);

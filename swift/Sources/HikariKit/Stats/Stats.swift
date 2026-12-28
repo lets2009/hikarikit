@@ -55,17 +55,17 @@ public enum Stats {
     private static func parseP(_ p: String) throws -> (Int, Int) {
         let (m, s) = try Bz.parseDec(p)
         let den = try Bz.pow10(s)
-        if s > 4 || m < 0 || m > den { throw BizError.invalid("位置は 0〜1（小数点以下 4 桁まで）です") }
+        if s > 4 || m < 0 || m > den { throw BizError.invalid("位置は 0〜1（小数点以下 4 桁まで）です", errorCode: StatsErrorCodes.badQuantilePosition) }
         return (m, den)
     }
 
     private static func needMethod(_ m: Int) throws -> Int {
-        if m < 1 || m > 9 { throw BizError.invalid("方法は 1〜9 です") }
+        if m < 1 || m > 9 { throw BizError.invalid("方法は 1〜9 です", errorCode: ComErrorCodes.badEnum) }
         return m
     }
 
     private static func needFlag(_ v: Int) throws -> Int {
-        if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です") }
+        if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です", errorCode: ComErrorCodes.badEnum) }
         return v
     }
 
@@ -213,7 +213,7 @@ public enum Stats {
         let k = try needFlag(kind)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
-        if xs.count != ys.count { throw BizError.invalid("件数が違います") }
+        if xs.count != ys.count { throw BizError.invalid("件数が違います", errorCode: StatsErrorCodes.countMismatch) }
         let n = xs.count
         if n == 0 || (k == 1 && n < 2) { return nil }
         var tx = Big.zero
@@ -234,8 +234,8 @@ public enum Stats {
         let (ws, _) = try Bz.parseDlist(weights)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
-        if xs.count != ws.count { throw BizError.invalid("件数が違います") }
-        if ws.contains(where: { $0 < 0 }) { throw BizError.invalid("重みが負です") }
+        if xs.count != ws.count { throw BizError.invalid("件数が違います", errorCode: StatsErrorCodes.countMismatch) }
+        if ws.contains(where: { $0 < 0 }) { throw BizError.invalid("重みが負です", errorCode: StatsErrorCodes.negativeWeight) }
         if xs.isEmpty { return nil }
         var num = Big.zero
         for i in 0..<xs.count { num = num + Big(xs[i]) * Big(ws[i]) }
@@ -248,7 +248,7 @@ public enum Stats {
         let (mm, s) = try Bz.parseDec(value)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
-        if mm < 0 { throw BizError.invalid("負の値の平方根です") }
+        if mm < 0 { throw BizError.invalid("負の値の平方根です", errorCode: BizcoreErrorCodes.negativeSqrt) }
         return Bz.fmtDec(try Bz.sqrtRatioRound(Big(mm), Big(try Bz.pow10(s)), d, m), d)
     }
 

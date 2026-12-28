@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Csv;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\Csv\ErrorCodes as CsvErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /** Excel の列名（A〜XFD）・セル番地（`B2`・`$B$2`）・範囲（`A1:C3`）。 */
 final class Cell
@@ -21,7 +23,7 @@ final class Cell
         for ($k = 0; $k < $n; $k++) {
             $v = $v * 26 + (ord(strtoupper($letters[$k])) - 64);
             if ($v > Util::MAX_COL) {
-                throw Err::range('列が XFD を超えています');
+                throw Err::range('列が XFD を超えています', CsvErrorCodes::COLUMN_BEYOND_XFD);
             }
         }
         return $v;
@@ -35,10 +37,10 @@ final class Cell
     private static function colName(int $n): string
     {
         if ($n < 1) {
-            throw Err::invalid(null, '列番号は 1 以上です');
+            throw Err::invalid(null, '列番号は 1 以上です', CsvErrorCodes::COLUMN_NUMBER_TOO_SMALL);
         }
         if ($n > Util::MAX_COL) {
-            throw Err::range('列番号が 16384 を超えています');
+            throw Err::range('列番号が 16384 を超えています', CsvErrorCodes::COLUMN_BEYOND_XFD);
         }
         $out = '';
         while ($n > 0) {
@@ -63,18 +65,18 @@ final class Cell
         }
         $letters = Str::sub($s, $i, $j - $i);
         if ($letters === '') {
-            throw Err::invalid(null, '列の英字がありません');
+            throw Err::invalid(null, '列の英字がありません', CsvErrorCodes::BAD_COLUMN_NAME);
         }
         if (Str::sub($s, $j, 1) === '$') {
             $j++;
         }
         $digits = Str::sub($s, $j);
         if ($digits === '' || preg_match('/\A[0-9]+\z/', $digits) !== 1 || $digits[0] === '0') {
-            throw Err::invalid(null, '行番号が不正です');
+            throw Err::invalid(null, '行番号が不正です', CsvErrorCodes::BAD_ROW_NUMBER);
         }
         $col = self::colNum($letters);
         if (strlen($digits) > 7 || (int) $digits > Util::MAX_ROW) {
-            throw Err::range('行が 1048576 を超えています');
+            throw Err::range('行が 1048576 を超えています', CsvErrorCodes::ROW_BEYOND_LIMIT);
         }
         return [$col, (int) $digits];
     }
@@ -83,7 +85,7 @@ final class Cell
     public static function columnToNumber(string $letters): int
     {
         if (!self::isLetters($letters)) {
-            throw Err::invalid(null, '列名ではありません');
+            throw Err::invalid(null, '列名ではありません', CsvErrorCodes::BAD_COLUMN_NAME);
         }
         return self::colNum($letters);
     }
@@ -108,14 +110,14 @@ final class Cell
     public static function formatRef(int $col, int $row, int $absolute): string
     {
         if ($absolute < 0 || $absolute > 3) {
-            throw Err::invalid(null, '絶対参照の番号が不正です');
+            throw Err::invalid(null, '絶対参照の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $name = self::colName($col);
         if ($row < 1) {
-            throw Err::invalid(null, '行番号は 1 以上です');
+            throw Err::invalid(null, '行番号は 1 以上です', CsvErrorCodes::BAD_ROW_NUMBER);
         }
         if ($row > Util::MAX_ROW) {
-            throw Err::range('行が 1048576 を超えています');
+            throw Err::range('行が 1048576 を超えています', CsvErrorCodes::ROW_BEYOND_LIMIT);
         }
         $ca = ($absolute === 1 || $absolute === 2) ? '$' : '';
         $ra = ($absolute === 1 || $absolute === 3) ? '$' : '';
@@ -130,7 +132,7 @@ final class Cell
     public static function parseRange(string $ref): array
     {
         if (substr_count($ref, ':') > 1) {
-            throw Err::invalid(null, '範囲の書き方が不正です');
+            throw Err::invalid(null, '範囲の書き方が不正です', CsvErrorCodes::BAD_RANGE);
         }
         if (strpos($ref, ':') !== false) {
             list($a, $b) = explode(':', $ref);

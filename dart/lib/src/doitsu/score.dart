@@ -1,6 +1,7 @@
 import '../nayose/nayose.dart';
 import 'results.dart';
 import 'hikarikit_doitsu_exception.dart';
+import 'error_codes.dart';
 
 /// 項目の指定（列・種類・重み。block では重みの代わりに長さ）。内部用。
 class DoitsuField {
@@ -24,7 +25,7 @@ const _kinds = {'exact', 'company', 'person', 'kana', 'address', 'phone', 'posta
 class DoitsuCore {
   DoitsuCore._(); // インスタンスを作らせないための private コンストラクタ // coverage:ignore-line
 
-  static HikariKitDoitsuException bad(String m) => HikariKitDoitsuException(m);
+  static HikariKitDoitsuException bad(String m, [String? errorCode]) => HikariKitDoitsuException(m, errorCode);
 
   /// 先頭が 0 でない半角数字だけ（最大 maxLen 桁）なら数値、そうでなければ null
   static int? _number(String s, int maxLen) {
@@ -39,14 +40,14 @@ class DoitsuCore {
 
   static bool _isKindName(String s) => s.isNotEmpty && s.codeUnits.every((c) => c >= 0x61 && c <= 0x7A);
 
-  static List<DoitsuField> _parseFields(String v, int valueMax, int valueLen, String msg) {
+  static List<DoitsuField> _parseFields(String v, int valueMax, int valueLen, String msg, String code) {
     final out = <DoitsuField>[];
     for (final x in v.split(',')) {
       final p = x.split(':');
-      if (p.length != 3) throw bad(msg);
+      if (p.length != 3) throw bad(msg, code);
       final col = _number(p[0], 9);
       final w = _number(p[2], valueLen);
-      if (col == null || w == null || w > valueMax || !_isKindName(p[1]) || !_kinds.contains(p[1])) throw bad(msg);
+      if (col == null || w == null || w > valueMax || !_isKindName(p[1]) || !_kinds.contains(p[1])) throw bad(msg, code);
       out.add(DoitsuField(col, p[1], w));
     }
     return out;
@@ -56,31 +57,31 @@ class DoitsuCore {
     final seen = <String, String>{};
     for (final part in spec.split(';')) {
       final i = part.indexOf('=');
-      if (i < 0) throw bad('spec は 名前=値 を ; でつなぐ');
+      if (i < 0) throw bad('spec は 名前=値 を ; でつなぐ', DoitsuErrorCodes.specSyntax);
       final name = part.substring(0, i);
-      if (!allowed.contains(name) || seen.containsKey(name)) throw bad('spec の名前が不正です: $name');
+      if (!allowed.contains(name) || seen.containsKey(name)) throw bad('spec の名前が不正です: $name', DoitsuErrorCodes.badSpecName);
       seen[name] = part.substring(i + 1);
     }
     final fv = seen['fields'];
-    if (fv == null) throw bad('spec に fields がありません');
+    if (fv == null) throw bad('spec に fields がありません', DoitsuErrorCodes.missingFields);
     final sp = DoitsuSpec();
-    sp.fields = _parseFields(fv, 1000, 4, 'fields は 列:種類:重み を , でつなぐ');
-    if (sp.fields.length > 100) throw bad('fields が多すぎます');
+    sp.fields = _parseFields(fv, 1000, 4, 'fields は 列:種類:重み を , でつなぐ', DoitsuErrorCodes.badFields);
+    if (sp.fields.length > 100) throw bad('fields が多すぎます', DoitsuErrorCodes.tooManyFields);
     final th = seen['threshold'];
     if (th != null) {
       final t = _number(th, 3);
-      if (t == null || t > 100) throw bad('threshold は 1〜100');
+      if (t == null || t > 100) throw bad('threshold は 1〜100', DoitsuErrorCodes.badThreshold);
       sp.threshold = t;
     }
     final bl = seen['block'];
     if (bl != null) {
-      sp.block = _parseFields(bl, 20, 2, 'block は 列:種類:長さ を , でつなぐ');
-      if (sp.block.length > 10) throw bad('block が多すぎます');
+      sp.block = _parseFields(bl, 20, 2, 'block は 列:種類:長さ を , でつなぐ', DoitsuErrorCodes.badBlock);
+      if (sp.block.length > 10) throw bad('block が多すぎます', DoitsuErrorCodes.tooManyBlocks);
     }
     final mp = seen['max_pairs'];
     if (mp != null) {
       final m = _number(mp, 8);
-      if (m == null || m > 10000000) throw bad('max_pairs は 1〜10000000');
+      if (m == null || m > 10000000) throw bad('max_pairs は 1〜10000000', DoitsuErrorCodes.badMaxPairs);
       sp.maxPairs = m;
     }
     return sp;

@@ -33,7 +33,7 @@ var phoneRules = func() map[string]int {
 func FormatPhone(s string) (string, error) {
 	d, ok := phoneDigits(s)
 	if !ok || !strings.HasPrefix(d, "0") {
-		return "", invalid(s)
+		return "", invalid(s, CodeCannotFormatPhone)
 	}
 	n := len(d)
 	if n == 11 && strings.HasPrefix(d, "0800") {
@@ -58,7 +58,7 @@ func FormatPhone(s string) (string, error) {
 			}
 		}
 	}
-	return "", invalid(s)
+	return "", invalid(s, CodeCannotFormatPhone)
 }
 
 // IsValidPhone は電話番号として整形できれば true。
@@ -99,11 +99,11 @@ func FormatPostalCode(s string) (string, error) {
 	t = strings.TrimPrefix(t, "〒")
 	t = Normalize(t)
 	if !isDigits(t, 7) {
-		return "", invalid(s)
+		return "", invalid(s, CodeCannotFormatPostal)
 	}
 	return t[:3] + "-" + t[3:], nil
 }
 
-func invalid(s string) error {
-	return newErr("整形できない番号です: " + s)
+func invalid(s, code string) error {
+	return newErr("整形できない番号です: "+s, code)
 }

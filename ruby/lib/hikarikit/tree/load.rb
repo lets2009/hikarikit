@@ -28,7 +28,7 @@ module HikariKit
         t.rawpar = {}
         for r in Bz::Py.iter(rows)
           if r.length < 2 || r[0] == ''
-            raise Bz.invalid(nil, '行の形が不正です（子|親|…）')
+            raise Bz.invalid(nil, '行の形が不正です（子|親|…）', error_code: ErrorCodes::BAD_ROW)
           end
         end
         for r in Bz::Py.iter(rows)
@@ -56,7 +56,7 @@ module HikariKit
         end
         t.cyc = LoadLib.cycle_set(t.ids, t.par)
         if !tolerant && (!t.dups.empty? || Bz::Py.t(t.cyc))
-          raise Bz.invalid(nil, 'id の重複か循環があります')
+          raise Bz.invalid(nil, 'id の重複か循環があります', error_code: ErrorCodes::DUP_OR_CYCLE)
         end
         t.kids = t.ids.map { |k| [k, []] }.to_h
         t.roots = []

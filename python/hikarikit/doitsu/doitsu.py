@@ -3,6 +3,7 @@
 import re
 
 from ..nayose import Nayose
+from . import error_codes as ec
 from .errors import HikariKitDoitsuError
 
 KINDS = ("exact", "company", "person", "kana", "address", "phone", "postal", "similar")
@@ -24,8 +25,8 @@ _STANDARD = Nayose.STANDARD
 _LOOSE = Nayose.LOOSE
 
 
-def _bad(msg):
-    return HikariKitDoitsuError(msg)
+def _bad(msg, code):
+    return HikariKitDoitsuError(msg, code)
 
 
 def _parse_spec(spec, allowed):
@@ -33,39 +34,39 @@ def _parse_spec(spec, allowed):
     for part in spec.split(";"):
         i = part.find("=")
         if i < 0:
-            raise _bad("spec は 名前=値 を ; でつなぐ")
+            raise _bad("spec は 名前=値 を ; でつなぐ", ec.SPEC_SYNTAX)
         name, value = part[:i], part[i + 1:]
         if name not in allowed or name in seen:
-            raise _bad("spec の名前が不正です: " + name)
+            raise _bad("spec の名前が不正です: " + name, ec.BAD_SPEC_NAME)
         seen[name] = value
     if "fields" not in seen:
-        raise _bad("spec に fields がありません")
+        raise _bad("spec に fields がありません", ec.MISSING_FIELDS)
     fields = []
     for x in seen["fields"].split(","):
         m = _FIELD.match(x)
         if not m or m.group(2) not in KINDS or int(m.group(3)) > _MAX_WEIGHT:
-            raise _bad("fields は 列:種類:重み を , でつなぐ")
+            raise _bad("fields は 列:種類:重み を , でつなぐ", ec.BAD_FIELDS)
         fields.append((int(m.group(1)), m.group(2), int(m.group(3))))
     if len(fields) > _MAX_FIELDS:
-        raise _bad("fields が多すぎます")
+        raise _bad("fields が多すぎます", ec.TOO_MANY_FIELDS)
     sp = {"fields": fields, "threshold": _DEFAULT_THRESHOLD, "block": [], "max_pairs": _DEFAULT_MAX_PAIRS}
     if "threshold" in seen:
         v = seen["threshold"]
         if not _THRESHOLD.match(v) or int(v) > 100:
-            raise _bad("threshold は 1〜100")
+            raise _bad("threshold は 1〜100", ec.BAD_THRESHOLD)
         sp["threshold"] = int(v)
     if "block" in seen:
         for x in seen["block"].split(","):
             m = _BLOCK.match(x)
             if not m or m.group(2) not in KINDS or int(m.group(3)) > _MAX_BLOCK_LEN:
-                raise _bad("block は 列:種類:長さ を , でつなぐ")
+                raise _bad("block は 列:種類:長さ を , でつなぐ", ec.BAD_BLOCK)
             sp["block"].append((int(m.group(1)), m.group(2), int(m.group(3))))
         if len(sp["block"]) > _MAX_BLOCKS:
-            raise _bad("block が多すぎます")
+            raise _bad("block が多すぎます", ec.TOO_MANY_BLOCKS)
     if "max_pairs" in seen:
         v = seen["max_pairs"]
         if not _MAX_PAIRS.match(v) or int(v) > _MAX_PAIRS_LIMIT:
-            raise _bad("max_pairs は 1〜10000000")
+            raise _bad("max_pairs は 1〜10000000", ec.BAD_MAX_PAIRS)
         sp["max_pairs"] = int(v)
     return sp
 
@@ -279,7 +280,7 @@ def _candidates(rows, sp):
     n = len(rows)
     if not sp["block"]:
         if n * (n - 1) // 2 > sp["max_pairs"]:
-            raise _bad("比べる組の数が max_pairs を超えています")
+            raise _bad("比べる組の数が max_pairs を超えています", ec.TOO_MANY_PAIRS)
         return [(i, j) for i in range(n) for j in range(i + 1, n)]
     pairs = set()
     limit = sp["max_pairs"]
@@ -294,7 +295,7 @@ def _candidates(rows, sp):
                 for y in range(x + 1, len(idx)):
                     pairs.add((idx[x], idx[y]))
                     if len(pairs) > limit:
-                        raise _bad("比べる組の数が max_pairs を超えています")
+                        raise _bad("比べる組の数が max_pairs を超えています", ec.TOO_MANY_PAIRS)
     return sorted(pairs)
 
 
@@ -303,7 +304,7 @@ def _prepare(rows, spec):
     if rows:
         w = max(len(r) for r in rows)
         if any(c > w for c in [f[0] for f in sp["fields"]] + [b[0] for b in sp["block"]]):
-            raise _bad("列の番号が表の幅を超えています")
+            raise _bad("列の番号が表の幅を超えています", ec.COLUMN_BEYOND_WIDTH)
     fields = sp["fields"]
     norms = [_norm_row(r, fields) for r in rows]
     edges = []

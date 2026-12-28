@@ -5,7 +5,9 @@ import (
 	"strings"
 	"time"
 
+	"mileage-techno.com/hikarikit/dates"
 	cal "mileage-techno.com/hikarikit/dates_calc"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // format_range の書式。
@@ -174,7 +176,7 @@ func squeezeWS(s []rune) ([]rune, error) {
 				j++
 			}
 			if (isDigit(a) || inRunes(a, kallR)) && (isDigit(s[j]) || inRunes(s[j], kallR)) {
-				return nil, cal.ParseErr("読み取れません")
+				return nil, cal.ParseErr("読み取れません", CodeUnreadable)
 			}
 			continue
 		}
@@ -292,7 +294,7 @@ func readNum(s []rune, i int) (*num, error) {
 		}
 		v, m, f, ok := kanjiValue(s[i:j])
 		if !ok {
-			return nil, cal.ParseErr("読み取れません")
+			return nil, cal.ParseErr("読み取れません", CodeUnreadable)
 		}
 		return &num{'k', v, m, f, j}, nil
 	}
@@ -333,7 +335,7 @@ func gregYearOK(t *num) bool {
 	return (t.form.kind == 'p' && t.form.n == 4) || (t.form.kind == 'l' && t.form.hasSen)
 }
 
-func parseErr() error { return cal.ParseErr("読み取れません") }
+func parseErr() error { return cal.ParseErr("読み取れません", CodeUnreadable) }
 
 // scanned は書き方を読んだだけの結果（意味の検査はしない）。day は年月のとき -1。
 type scanned struct {
@@ -452,39 +454,39 @@ func resolveDate(sc scanned) (int, error) {
 	yv, m, d := sc.year, sc.month, sc.day
 	if sc.era < 0 {
 		if m < 1 || m > 12 || d < 1 || d > cal.Dim(yv, m) {
-			return 0, cal.InvalidErr("不正な値です")
+			return 0, cal.InvalidErr("不正な値です", comcodes.CodeNoSuchDate)
 		}
 		if yv < 1 || yv > 9999 {
-			return 0, cal.RangeErr("日付が範囲外です")
+			return 0, cal.RangeErr("日付が範囲外です", dates.CodeYearOutOfRange)
 		}
 		return cal.ToOrd(yv, m, d), nil
 	}
 	e := cal.Eras[sc.era]
 	if yv < 1 {
-		return 0, cal.InvalidErr("不正な値です")
+		return 0, cal.InvalidErr("不正な値です", dates.CodeBadEraYear)
 	}
 	gy := eraStartYear(sc.era) + yv - 1
 	if yv > bigYr { // 年は丸めた値なので、うるう年の判定は 400 で割った余りで行う
 		gy = 400 + (eraStartYear(sc.era)+sc.yearMod-1)%400
 	}
 	if m < 1 || m > 12 || d < 1 || d > cal.Dim(gy, m) {
-		return 0, cal.InvalidErr("不正な値です")
+		return 0, cal.InvalidErr("不正な値です", comcodes.CodeNoSuchDate)
 	}
 	if yv > bigYr { // はるか先の年: 通日を計算するまでもなく、元号の末日より後（または和暦の範囲より後）
 		if e.HasEnd {
-			return 0, cal.InvalidErr("不正な値です")
+			return 0, cal.InvalidErr("不正な値です", dates.CodeOutsideEra)
 		}
-		return 0, cal.RangeErr("日付が範囲外です")
+		return 0, cal.RangeErr("日付が範囲外です", dates.CodeWarekiOutOfRange)
 	}
 	n := cal.ToOrd(gy, m, d)
 	if n < cal.WarekiMinOrd {
-		return 0, cal.RangeErr("日付が範囲外です")
+		return 0, cal.RangeErr("日付が範囲外です", dates.CodeWarekiOutOfRange)
 	}
 	if n < e.Start || (e.HasEnd && n > e.End) {
-		return 0, cal.InvalidErr("不正な値です")
+		return 0, cal.InvalidErr("不正な値です", dates.CodeOutsideEra)
 	}
 	if n > cal.WarekiMaxOrd {
-		return 0, cal.RangeErr("日付が範囲外です")
+		return 0, cal.RangeErr("日付が範囲外です", dates.CodeWarekiOutOfRange)
 	}
 	return n, nil
 }
@@ -508,7 +510,7 @@ func parseDateOrd(text string) (int, error) {
 		return 0, err
 	}
 	if wd != 0 && cal.IsoWd(n) != wd {
-		return 0, cal.InvalidErr("不正な値です") // 曜日が日付と合わない
+		return 0, cal.InvalidErr("不正な値です", CodeWeekdayMismatch) // 曜日が日付と合わない
 	}
 	return n, nil
 }
@@ -540,7 +542,7 @@ func formatDateOrd(n int, pattern string) (string, error) {
 				}
 			}
 			if j < 0 {
-				return "", cal.InvalidErr("不正な値です") // 決め: 閉じていない引用符は INVALID
+				return "", cal.InvalidErr("不正な値です", CodeUnclosedQuote) // 決め: 閉じていない引用符は INVALID
 			}
 			out.WriteString(string(p[i+1 : j]))
 			i = j + 1
@@ -607,10 +609,10 @@ func formatDateOrd(n int, pattern string) (string, error) {
 
 func formatRangeOrd(a, b, style int) (string, error) {
 	if style < 0 || style > 3 {
-		return "", cal.InvalidErr("不正な値です")
+		return "", cal.InvalidErr("不正な値です", comcodes.CodeBadEnum)
 	}
 	if a > b {
-		return "", cal.InvalidErr("不正な値です")
+		return "", cal.InvalidErr("不正な値です", cal.CodeEndBeforeStart)
 	}
 	if style == 0 || style == 1 {
 		ay, am, ad := cal.FromOrd(a)
@@ -674,34 +676,34 @@ func parseYearMonth(text string) (string, error) {
 	}
 	yv, m := sc.year, sc.month
 	if m < 1 || m > 12 {
-		return "", cal.InvalidErr("不正な値です")
+		return "", cal.InvalidErr("不正な値です", cal.CodeBadMonth)
 	}
 	if sc.era < 0 {
 		if yv < 1 || yv > 9999 {
-			return "", cal.RangeErr("日付が範囲外です")
+			return "", cal.RangeErr("日付が範囲外です", dates.CodeYearOutOfRange)
 		}
 		return cal.FmtYM(yv, m), nil
 	}
 	if yv < 1 {
-		return "", cal.InvalidErr("不正な値です")
+		return "", cal.InvalidErr("不正な値です", dates.CodeBadEraYear)
 	}
 	e := cal.Eras[sc.era]
 	if yv > bigYr {
 		if e.HasEnd {
-			return "", cal.InvalidErr("不正な値です")
+			return "", cal.InvalidErr("不正な値です", dates.CodeOutsideEra)
 		}
-		return "", cal.RangeErr("日付が範囲外です")
+		return "", cal.RangeErr("日付が範囲外です", dates.CodeWarekiOutOfRange)
 	}
 	gy := eraStartYear(sc.era) + yv - 1
 	first, last := cal.ToOrd(gy, m, 1), cal.ToOrd(gy, m, cal.Dim(gy, m))
 	if last < cal.WarekiMinOrd {
-		return "", cal.RangeErr("日付が範囲外です")
+		return "", cal.RangeErr("日付が範囲外です", dates.CodeWarekiOutOfRange)
 	}
 	if last < e.Start || (e.HasEnd && first > e.End) {
-		return "", cal.InvalidErr("不正な値です") // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+		return "", cal.InvalidErr("不正な値です", dates.CodeOutsideEra) // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
 	}
 	if first > cal.WarekiMaxOrd {
-		return "", cal.RangeErr("日付が範囲外です")
+		return "", cal.RangeErr("日付が範囲外です", dates.CodeWarekiOutOfRange)
 	}
 	return cal.FmtYM(gy, m), nil
 }
@@ -715,7 +717,7 @@ func formatYearMonth(ym string, style int) (string, error) {
 		return fmt.Sprintf("%d年%d月", y, m), nil
 	}
 	if style < 1 || style > 3 {
-		return "", cal.InvalidErr("不正な値です")
+		return "", cal.InvalidErr("不正な値です", comcodes.CodeBadEnum)
 	}
 	last := cal.ToOrd(y, m, cal.Dim(y, m)) // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
 	ei, ey, err := cal.EraParts(last)
@@ -771,7 +773,7 @@ func FormatYearMonth(ym string, style int) (string, error) { return formatYearMo
 
 func toOrd(t time.Time) (int, error) {
 	if y := t.Year(); y < 1 || y > 9999 {
-		return 0, cal.RangeErr("日付が範囲外です")
+		return 0, cal.RangeErr("日付が範囲外です", dates.CodeDateOutOfRange)
 	}
 	return cal.OrdOf(t), nil
 }

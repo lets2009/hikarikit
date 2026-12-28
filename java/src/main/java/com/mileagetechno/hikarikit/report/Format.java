@@ -4,6 +4,7 @@ import static com.mileagetechno.hikarikit.bizcore.Scaled.fmtDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec;
 import com.mileagetechno.hikarikit.bizcore.Spec;
@@ -24,7 +25,7 @@ public final class Format {
 
     private static int cpWidth(int o) {
         if (o < 0x20 || o == 0x7F) {
-            throw HikariKitError.invalidMsg("制御文字は幅を決められません");
+            throw HikariKitError.invalidMsg("制御文字は幅を決められません", ReportErrorCodes.CONTROL_CHAR);
         }
         // 0x20 未満は上で INVALID にしてあるので、半角 ASCII は 0x7E 以下だけでよい
         if (o <= 0x7E || (o >= 0xFF61 && o <= 0xFF9F)) {
@@ -45,8 +46,12 @@ public final class Format {
     }
 
     private static int needRange(int v, int lo, int hi) {
+        return needRange(v, lo, hi, ComErrorCodes.BAD_ENUM);
+    }
+
+    private static int needRange(int v, int lo, int hi, String code) {
         if (v < lo || v > hi) {
-            throw HikariKitError.invalidMsg("範囲の外です");
+            throw HikariKitError.invalidMsg("範囲の外です", code);
         }
         return v;
     }
@@ -69,7 +74,7 @@ public final class Format {
         int w = Util.rect(rows);
         for (Integer c : cols) {
             if (c > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています");
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE);
             }
         }
         Set<Integer> starts = new HashSet<Integer>(st);
@@ -104,13 +109,13 @@ public final class Format {
 
     /** 幅 width に整える。align は 0 左・1 右・2 中央、overflow は 0 なら RANGE・1 なら切り詰める。 */
     public static String fit(String text, int width, int align, int overflow) {
-        int w = needRange(width, 0, 1000);
+        int w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH);
         int al = needRange(align, 0, 2);
         int ov = needRange(overflow, 0, 1);
         int tw = width(text);
         if (tw > w) {
             if (ov == 0) {
-                throw HikariKitError.range("幅に入りません");
+                throw HikariKitError.range("幅に入りません", ReportErrorCodes.TEXT_TOO_WIDE);
             }
             StringBuilder cut = new StringBuilder();
             int acc = 0;
@@ -145,7 +150,7 @@ public final class Format {
      */
     public static String amount(String value, int width, int negStyle, boolean comma, boolean fullwidth) {
         Dec d = parseDec(value);
-        int w = needRange(width, 0, 1000);
+        int w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH);
         int ns = needRange(negStyle, 0, 4);
         boolean neg = d.m.signum() < 0;
         String body = fmtDec(d.m.abs(), d.sc);
@@ -198,7 +203,7 @@ public final class Format {
         }
         int tw = width(s);
         if (tw > w && w > 0) {
-            throw HikariKitError.range("幅に入りません");
+            throw HikariKitError.range("幅に入りません", ReportErrorCodes.TEXT_TOO_WIDE);
         }
         String pad = fullwidth ? "　" : " ";
         if (w > 0) {

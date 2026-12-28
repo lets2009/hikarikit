@@ -3,6 +3,8 @@ package dates
 import (
 	"fmt"
 	"time"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // 休みの種類（BusinessCalendar のフラグ）。
@@ -95,7 +97,7 @@ func (c *BusinessCalendar) step(d time.Time, step int) (time.Time, error) {
 	for i := 0; i < maxConsecutiveOff; i++ {
 		d = plusDays(d, step)
 		if d.Year() < 1 || d.Year() > 9999 {
-			return time.Time{}, newErr(KindRange, "日付が範囲外になりました")
+			return time.Time{}, newErr(KindRange, "日付が範囲外になりました", CodeDateOutOfRange)
 		}
 		ok, err := c.IsBusinessDay(d)
 		if err != nil {
@@ -105,7 +107,7 @@ func (c *BusinessCalendar) step(d time.Time, step int) (time.Time, error) {
 			return d, nil
 		}
 	}
-	return time.Time{}, newErr(KindInvalid, "営業日が見つかりません（休みが続きすぎます）")
+	return time.Time{}, newErr(KindInvalid, "営業日が見つかりません（休みが続きすぎます）", CodeNoBusinessDay)
 }
 
 // AddBusinessDays は n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）。
@@ -161,7 +163,7 @@ func (c *BusinessCalendar) Adjust(date time.Time, mode Adjust) (time.Time, error
 		}
 		return c.step(date, 1)
 	}
-	return time.Time{}, newErr(KindInvalid, "寄せ方が不正です")
+	return time.Time{}, newErr(KindInvalid, "寄せ方が不正です", comcodes.CodeBadEnum)
 }
 
 // CountBusinessDays は from〜to（両端を含む）の営業日数。from が後なら負（Excel の NETWORKDAYS と同じ）。
@@ -197,7 +199,7 @@ func (c *BusinessCalendar) CountBusinessDays(from, to time.Time) (int, error) {
 func (c *BusinessCalendar) PaymentDate(date time.Time, closingDay, monthsAfter, payDay int, mode Adjust) (time.Time, error) {
 	date = day(date)
 	if closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120 {
-		return time.Time{}, newErr(KindInvalid, "締め日・支払日の指定が不正です")
+		return time.Time{}, newErr(KindInvalid, "締め日・支払日の指定が不正です", CodeBadPaymentTerms)
 	}
 	y, m := date.Year(), int(date.Month())
 	closeDay := closingDay
@@ -211,7 +213,7 @@ func (c *BusinessCalendar) PaymentDate(date time.Time, closingDay, monthsAfter, 
 	total += monthsAfter
 	y, m = total/12, total%12+1
 	if y > 9999 {
-		return time.Time{}, newErr(KindRange, "日付が範囲外になりました")
+		return time.Time{}, newErr(KindRange, "日付が範囲外になりました", CodeDateOutOfRange)
 	}
 	pd := payDay
 	if payDay == 0 || payDay > daysInMonth(y, m) {
@@ -224,10 +226,10 @@ func (c *BusinessCalendar) PaymentDate(date time.Time, closingDay, monthsAfter, 
 // n=0 や、その月の営業日の数を超える n は INVALID。
 func (c *BusinessCalendar) NthBusinessDayOfMonth(year, month, n int) (time.Time, error) {
 	if n == 0 || month < 1 || month > 12 {
-		return time.Time{}, newErr(KindInvalid, "n または月が不正です")
+		return time.Time{}, newErr(KindInvalid, "n または月が不正です", CodeBadNthOrMonth)
 	}
 	if year < 1 || year > 9999 {
-		return time.Time{}, newErr(KindRange, "日付が範囲外になりました")
+		return time.Time{}, newErr(KindRange, "日付が範囲外になりました", CodeYearOutOfRange)
 	}
 	length := daysInMonth(year, month)
 	target := n
@@ -252,7 +254,7 @@ func (c *BusinessCalendar) NthBusinessDayOfMonth(year, month, n int) (time.Time,
 			}
 		}
 	}
-	return time.Time{}, newErr(KindInvalid, fmt.Sprintf("%d年%d月の営業日は %d 日しかありません", year, month, count))
+	return time.Time{}, newErr(KindInvalid, fmt.Sprintf("%d年%d月の営業日は %d 日しかありません", year, month, count), CodeNotEnoughBusinessDays)
 }
 
 // FirstBusinessDayOfMonth はその月の最初の営業日。

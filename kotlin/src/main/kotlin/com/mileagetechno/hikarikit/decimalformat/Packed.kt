@@ -25,16 +25,16 @@ object Packed {
 
     /** 桁の文字列と負かを返す。形が読めなければ PARSE。 */
     private fun read(data: ByteArray, style: Int, signed: Boolean): Pair<String, Boolean> {
-        if (data.isEmpty()) throw HikariKitError.parse("空です")
+        if (data.isEmpty()) throw HikariKitError.parse("空です", null, DecimalFormatErrorCodes.EMPTY_DATA)
         val nib = Core.nibbles(data)
         val last = nib.size - 1
         val sb = StringBuilder()
         for (i in 0 until last) {
-            if (nib[i] > 9) throw HikariKitError.parse("桁に 0〜9 以外があります")
+            if (nib[i] > 9) throw HikariKitError.parse("桁に 0〜9 以外があります", null, DecimalFormatErrorCodes.BAD_DIGIT_BYTE)
             sb.append('0' + nib[i])
         }
         val neg = packedSign(nib[last], style, signed)
-        if (neg < 0) throw HikariKitError.parse("符号の半バイトが不正です")
+        if (neg < 0) throw HikariKitError.parse("符号の半バイトが不正です", null, DecimalFormatErrorCodes.BAD_SIGN)
         return sb.toString() to (neg == 1)
     }
 
@@ -69,9 +69,9 @@ object Packed {
     fun decode(data: ByteArray, style: Int, signed: Boolean): Long {
         Core.checkEnum(style, 3)
         val (digits, neg) = read(data, style, signed)
-        if (data.size > Core.MAX_PACKED_BYTES) throw HikariKitError.range("バイト数が多すぎます")
+        if (data.size > Core.MAX_PACKED_BYTES) throw HikariKitError.range("バイト数が多すぎます", DecimalFormatErrorCodes.TOO_MANY_BYTES)
         val v = BigInteger(digits) // 1 バイト以上なので、桁は 1 つ以上ある
-        if (v >= BigInteger.TEN.pow(18)) throw HikariKitError.range("18 桁を超えます")
+        if (v >= BigInteger.TEN.pow(18)) throw HikariKitError.range("18 桁を超えます", DecimalFormatErrorCodes.VALUE_TOO_MANY_DIGITS)
         return if (neg) -v.toLong() else v.toLong()
     }
 

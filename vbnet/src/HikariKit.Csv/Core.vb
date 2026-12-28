@@ -27,7 +27,7 @@ Namespace MileageTechno.HikariKit.Csv
         Private Shared ReadOnly Newlines As String() = New String() {ChrW(13) & ChrW(10), ChrW(10), ChrW(13)}
 
         Friend Shared Function Delim(d As Integer) As Char
-            If d < 0 OrElse d > 3 Then Throw Fail.Invalid(Nothing, "区切りの番号が不正です")
+            If d < 0 OrElse d > 3 Then Throw Fail.Invalid(Nothing, "区切りの番号が不正です", ComErrorCodes.BadEnum)
             Return Delims(d)
         End Function
 
@@ -36,7 +36,7 @@ Namespace MileageTechno.HikariKit.Csv
         End Function
 
         Friend Shared Function Newline(n As Integer) As String
-            If n < 0 OrElse n > 2 Then Throw Fail.Invalid(Nothing, "改行の番号が不正です")
+            If n < 0 OrElse n > 2 Then Throw Fail.Invalid(Nothing, "改行の番号が不正です", ComErrorCodes.BadEnum)
             Return Newlines(n)
         End Function
 
@@ -57,7 +57,7 @@ Namespace MileageTechno.HikariKit.Csv
         End Function
 
         Friend Shared Function Quote(s As String, d As Char, mode As Integer) As String
-            If mode < 0 OrElse mode > 2 Then Throw Fail.Invalid(Nothing, "引用の番号が不正です")
+            If mode < 0 OrElse mode > 2 Then Throw Fail.Invalid(Nothing, "引用の番号が不正です", ComErrorCodes.BadEnum)
             Dim need As Boolean = s.IndexOf(d) >= 0 OrElse s.IndexOf(""""c) >= 0 OrElse s.IndexOf(ChrW(13)) >= 0 OrElse s.IndexOf(ChrW(10)) >= 0
             If mode = 1 Then
                 need = True
@@ -79,7 +79,7 @@ Namespace MileageTechno.HikariKit.Csv
                         i += 1
                         Dim buf As New StringBuilder()
                         While True
-                            If i >= n Then Throw Fail.Parse("引用符が閉じていません")
+                            If i >= n Then Throw Fail.Parse("引用符が閉じていません", Nothing, CsvErrorCodes.UnclosedQuote)
                             Dim c As Char = text(i)
                             If c = """"c Then
                                 If i + 1 < n AndAlso text(i + 1) = """"c Then
@@ -95,7 +95,7 @@ Namespace MileageTechno.HikariKit.Csv
                         End While
                         row.Add(buf.ToString())
                         If i < n AndAlso text(i) <> d AndAlso text(i) <> ChrW(13) AndAlso text(i) <> ChrW(10) Then
-                            Throw Fail.Parse("閉じ引用符のあとに余計な文字があります")
+                            Throw Fail.Parse("閉じ引用符のあとに余計な文字があります", Nothing, CsvErrorCodes.TextAfterQuote)
                         End If
                     Else
                         Dim j As Integer = i
@@ -116,7 +116,7 @@ Namespace MileageTechno.HikariKit.Csv
                     Exit While
                 End While
                 recs.Add(row.ToArray())
-                If recs.Count > MaxRecords Then Throw Fail.Range("行が多すぎます")
+                If recs.Count > MaxRecords Then Throw Fail.Range("行が多すぎます", CsvErrorCodes.TooManyRecords)
                 If i < n Then
                     If text(i) = ChrW(13) Then
                         i += If(i + 1 < n AndAlso text(i + 1) = ChrW(10), 2, 1)
@@ -140,7 +140,7 @@ Namespace MileageTechno.HikariKit.Csv
             For Each c As Char In letters
                 Dim ac As Integer = AscW(c)
                 v = v * 26 + If(ac >= AscW("a"c) AndAlso ac <= AscW("z"c), ac - AscW("a"c) + 1, ac - AscW("A"c) + 1)
-                If v > MaxCol Then Throw Fail.Range("列が XFD を超えています")
+                If v > MaxCol Then Throw Fail.Range("列が XFD を超えています", CsvErrorCodes.ColumnBeyondXfd)
             Next
             Return v
         End Function
@@ -159,8 +159,8 @@ Namespace MileageTechno.HikariKit.Csv
         End Function
 
         Friend Shared Function ColName(n As Long) As String
-            If n < 1 Then Throw Fail.Invalid(Nothing, "列番号は 1 以上です")
-            If n > MaxCol Then Throw Fail.Range("列番号が 16384 を超えています")
+            If n < 1 Then Throw Fail.Invalid(Nothing, "列番号は 1 以上です", CsvErrorCodes.ColumnNumberTooSmall)
+            If n > MaxCol Then Throw Fail.Range("列番号が 16384 を超えています", CsvErrorCodes.ColumnBeyondXfd)
             Dim o As New StringBuilder()
             While n > 0
                 Dim r As Long = (n - 1) Mod 26
@@ -178,13 +178,13 @@ Namespace MileageTechno.HikariKit.Csv
                 j += 1
             End While
             Dim letters As String = s.Substring(i, j - i)
-            If letters.Length = 0 Then Throw Fail.Invalid(Nothing, "列の英字がありません")
+            If letters.Length = 0 Then Throw Fail.Invalid(Nothing, "列の英字がありません", CsvErrorCodes.BadColumnName)
             If j < s.Length AndAlso s(j) = "$"c Then j += 1
             Dim digs As String = s.Substring(j)
-            If digs.Length = 0 OrElse Not Digits(digs) OrElse digs(0) = "0"c Then Throw Fail.Invalid(Nothing, "行番号が不正です")
+            If digs.Length = 0 OrElse Not Digits(digs) OrElse digs(0) = "0"c Then Throw Fail.Invalid(Nothing, "行番号が不正です", CsvErrorCodes.BadRowNumber)
             col = ColNum(letters)
             If digs.Length > 7 OrElse Long.Parse(digs, CultureInfo.InvariantCulture) > MaxRow Then
-                Throw Fail.Range("行が 1048576 を超えています")
+                Throw Fail.Range("行が 1048576 を超えています", CsvErrorCodes.RowBeyondLimit)
             End If
             row = Integer.Parse(digs, CultureInfo.InvariantCulture)
         End Sub

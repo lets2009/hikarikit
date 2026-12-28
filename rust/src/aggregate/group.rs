@@ -1,5 +1,6 @@
 //! aggregate.group: キーごとの集計。
 
+use crate::aggregate::error_codes as ec;
 use super::util::col_dec;
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, scaled_div, DIG_FRAC, N_MAX};
 use crate::bizcore::{invalid_w, parse_spec, spec_int, Big, IntOpt, Res};
@@ -25,7 +26,7 @@ pub fn group_by(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     let d = spec_int(&sp, "digits", IntOpt::new(0, DIG_FRAC as i64, Some(2)))?;
     let m = spec_int(&sp, "mode", IntOpt::new(0, 3, Some(1)))?;
     if order != "first" && order != "asc" {
-        return Err(invalid_w("order", "order は first か asc です"));
+        return Err(invalid_w("order", "order は first か asc です").with_code(ec::BAD_ORDER));
     }
     let (xs, s) = col_dec(rows, 1)?;
     if rows.is_empty() {

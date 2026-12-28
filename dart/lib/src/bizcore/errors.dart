@@ -21,12 +21,18 @@ enum ErrorKind {
 }
 
 /// 拡充の新しいモジュールの例外。[where] が場所（無ければ null。空文字と null を区別する）。
+///
+/// [errorCode] がエラー番号（`HK-CSV-0001` など。一覧は docs/error-codes.md。無ければ null）。[message] の先頭にも `[番号] ` が付く。
 class HikariKitError implements Exception {
   final ErrorKind kind;
   final String message;
   final String? where;
 
-  const HikariKitError(this.kind, [this.message = '', this.where]);
+  /// エラー番号（`HK-CSV-0001` など）。無ければ null
+  final String? errorCode;
+
+  const HikariKitError(this.kind, [String message = '', this.where, this.errorCode])
+      : message = errorCode != null ? '[$errorCode] $message' : message;
 
   /// 実行役の書き方（`!RANGE`・`!INVALID@spec` など）
   String get code => '!${kind.code}${where != null ? '@$where' : ''}';
@@ -36,15 +42,17 @@ class HikariKitError implements Exception {
 }
 
 /// 範囲の外。**場所は付けない**（場所 @ は !INVALID だけ）。
-HikariKitError rangeError([String message = '範囲の外です']) => HikariKitError(ErrorKind.range, message);
+HikariKitError rangeError([String message = '範囲の外です', String? errorCode]) =>
+    HikariKitError(ErrorKind.range, message, null, errorCode);
 
 /// 不正な値。[where] が場所。
-HikariKitError invalid([String? where, String message = '不正な値です']) =>
-    HikariKitError(ErrorKind.invalid, where != null && where.isNotEmpty ? '$message（$where）' : message, where);
+HikariKitError invalid([String? where, String message = '不正な値です', String? errorCode]) =>
+    HikariKitError(ErrorKind.invalid, where != null && where.isNotEmpty ? '$message（$where）' : message, where, errorCode);
 
 /// 読み取れない。
-HikariKitError parseError([String message = '読み取れません', String? where]) =>
-    HikariKitError(ErrorKind.parse, message, where);
+HikariKitError parseError([String message = '読み取れません', String? where, String? errorCode]) =>
+    HikariKitError(ErrorKind.parse, message, where, errorCode);
 
 /// 表の形の誤り（実行役では !PROTOCOL）。
-HikariKitError shapeError([String message = '表の列の数が違います']) => HikariKitError(ErrorKind.protocol, message);
+HikariKitError shapeError([String message = '表の列の数が違います', String? errorCode]) =>
+    HikariKitError(ErrorKind.protocol, message, null, errorCode);

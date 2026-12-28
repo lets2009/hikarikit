@@ -15,7 +15,7 @@ namespace MileageTechno.HikariKit.Report
         {
             foreach (string k in ks)
                 if (!(k == "D" || k == "G" || (CodePoints.Length(k) == 2 && k[0] == 'S' && k[1] >= '1' && k[1] <= '8')))
-                    throw Fail.Invalid(null, "行の種類が不正です");
+                    throw Fail.Invalid(null, "行の種類が不正です", ReportErrorCodes.BadRowKind);
             return ks;
         }
 
@@ -25,7 +25,7 @@ namespace MileageTechno.HikariKit.Report
             long keep = sp.IntOr("keep", 1, 0, 1);
             long newpage = sp.IntOr("newpage", 0, 0, ReportCommon.KeyMax);
             long cap = perPage - head;
-            if (cap < 1) throw Fail.Invalid("head", "見出しの行数が 1 ページの行数以上です");
+            if (cap < 1) throw Fail.Invalid("head", "見出しの行数が 1 ページの行数以上です", ReportErrorCodes.HeadTooLarge);
             int n = kinds.Count;
             var starts = new List<int>();
             if (n == 0) return starts;
@@ -69,8 +69,8 @@ namespace MileageTechno.HikariKit.Report
 
         private static long PerPage(long v)
         {
-            if (v < 1) throw Fail.Invalid(null, "1 ページの行数は 1 以上です");
-            if (v > ReportCommon.PerPageMax) throw Fail.Range("1 ページの行数は 1000 までです");
+            if (v < 1) throw Fail.Invalid(null, "1 ページの行数は 1 以上です", ReportErrorCodes.PerPageTooSmall);
+            if (v > ReportCommon.PerPageMax) throw Fail.Range("1 ページの行数は 1000 までです", ReportErrorCodes.PerPageTooLarge);
             return v;
         }
 
@@ -112,7 +112,7 @@ namespace MileageTechno.HikariKit.Report
             Scaled.NeedList(amounts.Count);
             Scaled.NeedList(pages.Count);
             var res = new List<string[]>();
-            if (amounts.Count != pages.Count) throw Fail.Invalid(null, "件数が違います");
+            if (amounts.Count != pages.Count) throw Fail.Invalid(null, "件数が違います", ReportErrorCodes.CountMismatch);
             if (pages.Count == 0) return res;
             bool bad = pages[0] != 1;
             for (int i = 0; i + 1 < pages.Count && !bad; i++)
@@ -120,7 +120,7 @@ namespace MileageTechno.HikariKit.Report
                 long diff = pages[i + 1] - pages[i];
                 if (diff != 0 && diff != 1) bad = true;
             }
-            if (bad) throw Fail.Invalid(null, "ページ番号は 1 から 0 か 1 ずつ増えます");
+            if (bad) throw Fail.Invalid(null, "ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BadPageNumbers);
             var parsed = new List<Dec?>();
             foreach (string a in amounts) parsed.Add(a != "" ? (Dec?)Scaled.ParseDec(a) : null);
             int S = 0;

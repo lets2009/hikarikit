@@ -1,6 +1,8 @@
 //! 値の検査（`validate.value.*`）。
 
 use crate::bizcore::{invalid, Res};
+use crate::com_error_codes as com;
+use crate::validate::error_codes as ec;
 use crate::dates_calc::base as dc;
 use crate::dates_text;
 use crate::migrate::{atoi, dec_cmp, is_dig, read_number};
@@ -71,7 +73,7 @@ pub(super) fn mask_parse(mask: &str) -> Res<Vec<MaskItem>> {
         let c = r[i];
         if c == '\\' {
             if i + 1 >= r.len() {
-                return Err(invalid("不正な値です"));
+                return Err(invalid("不正な値です").with_code(ec::BAD_MASK));
             }
             out.push(MaskItem { lit: true, ch: r[i + 1] });
             i += 2;
@@ -115,7 +117,7 @@ pub(super) fn is_integer_inner(t: &str) -> bool {
 
 pub(super) fn is_decimal_inner(t: &str, prec: i64, scale: i64) -> Res<bool> {
     if !(1..=38).contains(&prec) || scale < 0 || scale > prec {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_DECIMAL_SPEC));
     }
     let body = drop_sign(t);
     let (ip, fp, dot) = match body.find('.') {
@@ -131,7 +133,7 @@ pub(super) fn is_decimal_inner(t: &str, prec: i64, scale: i64) -> Res<bool> {
 
 pub(super) fn is_date_inner(t: &str, mode: i64) -> Res<bool> {
     if !(0..=2).contains(&mode) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     if mode == 2 {
         return Ok(date_ok(t));
@@ -150,7 +152,7 @@ pub(super) fn is_date_inner(t: &str, mode: i64) -> Res<bool> {
 
 pub(super) fn is_time_inner(t: &str, mode: i64) -> Res<bool> {
     if !(0..=2).contains(&mode) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     let r: Vec<char> = t.chars().collect();
     let n = if mode == 2 { 8 } else { 5 };
@@ -182,7 +184,7 @@ pub(super) fn is_year_month_inner(t: &str) -> bool {
 
 pub(super) fn is_postal_inner(t: &str, mode: i64) -> Res<bool> {
     if !(0..=1).contains(&mode) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     let r: Vec<char> = t.chars().collect();
     let sub = |a: usize, b: usize| -> String { r[a..b].iter().collect() };
@@ -198,7 +200,7 @@ fn all_in(set: &str, s: &str) -> bool {
 
 pub(super) fn is_email_inner(t: &str, mode: i64) -> Res<bool> {
     if !(0..=1).contains(&mode) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     if t.chars().count() > 254 || t.matches('@').count() != 1 {
         return Ok(false);
@@ -228,7 +230,7 @@ pub(super) fn is_email_inner(t: &str, mode: i64) -> Res<bool> {
 
 pub(super) fn is_charset_inner(t: &str, cl: i64) -> Res<bool> {
     if !(1..=2047).contains(&cl) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_CHARSET_CLASSES));
     }
     let bits: Vec<i64> = CLASS_BITS.iter().copied().filter(|b| cl & b != 0).collect();
     Ok(t.chars().all(|c| bits.iter().any(|&b| class_matches(b, c as u32))))
@@ -237,7 +239,7 @@ pub(super) fn is_charset_inner(t: &str, cl: i64) -> Res<bool> {
 pub(super) fn matches_mask_inner(t: &str, mask: &str) -> Res<bool> {
     let mk = mask_parse(mask)?;
     if mk.is_empty() {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_MASK));
     }
     let r: Vec<char> = t.chars().collect();
     if r.len() != mk.len() {

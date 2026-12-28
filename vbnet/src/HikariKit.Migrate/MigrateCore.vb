@@ -76,6 +76,17 @@ Namespace MileageTechno.HikariKit.Migrate
             Return TypeOf e Is HikariKitException OrElse TypeOf e Is HikariKitDateException
         End Function
 
+        ''' <summary>例外が持つエラー番号（日付・このモジュール・既存のモジュールの例外。無ければ Nothing）</summary>
+        Public Shared Function ErrorCodeOf(e As Exception) As String
+            Dim p As System.Reflection.PropertyInfo = e.GetType().GetProperty("ErrorCode")
+            Return If(p Is Nothing, Nothing, DirectCast(p.GetValue(e, Nothing), String))
+        End Function
+
+        ''' <summary>種類が Invalid か</summary>
+        Public Shared Function KindIsInvalid(e As Exception) As Boolean
+            Return KindOf(e) = HikariKitErrorKind.Invalid
+        End Function
+
         Private Shared Function KindOf(e As Exception) As HikariKitErrorKind
             Dim he As HikariKitException = TryCast(e, HikariKitException)
             If he IsNot Nothing Then Return he.Kind
@@ -98,9 +109,14 @@ Namespace MileageTechno.HikariKit.Migrate
         ''' </summary>
         Public Shared Function At(e As Exception, [where] As String) As HikariKitException
             Dim kind As HikariKitErrorKind = KindOf(e)
-            If kind = HikariKitErrorKind.Range Then Return Fail.Range()
-            If kind = HikariKitErrorKind.Parse Then kind = HikariKitErrorKind.Invalid
-            Return New HikariKitException(kind, If(kind = HikariKitErrorKind.Invalid, "不正な値です（" & [where] & "）", "表の形が違います"), [where])
+            Dim code As String = ErrorCodeOf(e)
+            If kind = HikariKitErrorKind.Range Then Return Fail.Range(errorCode:=code)
+            ' 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
+            If kind = HikariKitErrorKind.Parse Then
+                kind = HikariKitErrorKind.Invalid
+                code = MigrateErrorCodes.CellUnreadable
+            End If
+            Return New HikariKitException(kind, If(kind = HikariKitErrorKind.Invalid, "不正な値です（" & [where] & "）", "表の形が違います"), [where], code)
         End Function
 
         ''' <summary>
@@ -113,7 +129,7 @@ Namespace MileageTechno.HikariKit.Migrate
             Catch e As Exception When IsCaught(e)
                 Throw
             Catch ex As ArgumentException
-                Throw Fail.Invalid()
+                Throw Fail.Invalid(errorCode:=ErrorCodeOf(ex))
             End Try
         End Function
 
@@ -176,12 +192,12 @@ Namespace MileageTechno.HikariKit.Migrate
         ''' <summary>列番号の並び（<c>1,3,5</c>）。誤りは !INVALID@where</summary>
         Public Shared Function ParseCols(v As String, [where] As String, Optional maxn As Integer = 100) As List(Of Integer)
             Dim parts As String() = v.Split(","c)
-            If parts.Length > maxn Then Throw Fail.Invalid([where])
+            If parts.Length > maxn Then Throw Fail.Invalid([where], "不正な値です", MigrateErrorCodes.BadColumnList)
             Dim output As New List(Of Integer)()
             For Each p As String In parts
-                If Not IsDig(p) OrElse p.Length > 4 OrElse p(0) = "0"c Then Throw Fail.Invalid([where])
+                If Not IsDig(p) OrElse p.Length > 4 OrElse p(0) = "0"c Then Throw Fail.Invalid([where], "不正な値です", MigrateErrorCodes.BadColumnList)
                 Dim n As Integer = Integer.Parse(p, CultureInfo.InvariantCulture)
-                If n < 1 OrElse n > MaxCols OrElse output.Contains(n) Then Throw Fail.Invalid([where])
+                If n < 1 OrElse n > MaxCols OrElse output.Contains(n) Then Throw Fail.Invalid([where], "不正な値です", MigrateErrorCodes.BadColumnList)
                 output.Add(n)
             Next
             Return output
@@ -189,7 +205,7 @@ Namespace MileageTechno.HikariKit.Migrate
 
         ''' <summary>表の行数が上限を超えたら !RANGE</summary>
         Public Shared Sub CheckTable(t As IList(Of String()))
-            If t.Count > MaxRows Then Throw Fail.Range()
+            If t.Count > MaxRows Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.TooManyRows)
         End Sub
 
         ''' <summary>1 始まりの列番号のセル。行が短ければ空</summary>
@@ -208,8 +224,8 @@ Namespace MileageTechno.HikariKit.Migrate
 
         ''' <summary>列番号の確かめ（1 未満は !INVALID・1000 を超えると !RANGE）。c を返す</summary>
         Public Shared Function NeedCol(c As Integer) As Integer
-            If c < 1 Then Throw Fail.Invalid()
-            If c > MaxCols Then Throw Fail.Range()
+            If c < 1 Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadColumnNumber)
+            If c > MaxCols Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.ColumnTooLarge)
             Return c
         End Function
 
@@ -321,14 +337,14 @@ Namespace MileageTechno.HikariKit.Migrate
                 neg += 1
                 s = Strip(s.Substring(0, s.Length - 1))
             End If
-            If neg > 1 OrElse s.Length = 0 Then Throw Fail.Parse()
+            If neg > 1 OrElse s.Length = 0 Then Throw Fail.Parse("読み取れません", Nothing, MigrateErrorCodes.NumberUnreadable)
             Dim ip As String
             Dim fp As String
             Dim dot As Integer = s.IndexOf("."c)
             If dot >= 0 Then
                 ip = s.Substring(0, dot)
                 fp = s.Substring(dot + 1)
-                If Not IsDig(fp) Then Throw Fail.Parse()
+                If Not IsDig(fp) Then Throw Fail.Parse("読み取れません", Nothing, MigrateErrorCodes.NumberUnreadable)
             Else
                 ip = s
                 fp = ""
@@ -346,18 +362,18 @@ Namespace MileageTechno.HikariKit.Migrate
                     If Not IsDig(g(i)) Then ok = False
                     i += 1
                 End While
-                If Not ok Then Throw Fail.Parse()
+                If Not ok Then Throw Fail.Parse("読み取れません", Nothing, MigrateErrorCodes.NumberUnreadable)
                 ip = String.Concat(g)
             End If
-            If Not IsDig(ip) Then Throw Fail.Parse()
+            If Not IsDig(ip) Then Throw Fail.Parse("読み取れません", Nothing, MigrateErrorCodes.NumberUnreadable)
             ip = StripLeadingZeros(ip)
             If mode = 2 Then
                 fp = fp.TrimEnd("0"c)
             ElseIf mode = 1 Then
-                If fp.Trim("0"c).Length <> 0 Then Throw Fail.Invalid()
+                If fp.Trim("0"c).Length <> 0 Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.NotWholeNumber)
                 fp = ""
             End If
-            If If(ip = "0", 0, ip.Length) + fp.Length > MaxDigits Then Throw Fail.Range()      ' 整数部が 0 だけなら 0 桁と数える
+            If If(ip = "0", 0, ip.Length) + fp.Length > MaxDigits Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.NumberTooLong)      ' 整数部が 0 だけなら 0 桁と数える
             Dim v As BigInteger = BigInteger.Parse(ip & fp, CultureInfo.InvariantCulture)
             Return New DecNum(If(neg <> 0 AndAlso Not v.IsZero, BigInteger.Negate(v), v), fp.Length)
         End Function
@@ -416,7 +432,7 @@ Namespace MileageTechno.HikariKit.Migrate
             If Array.IndexOf(BlankTokens, t) >= 0 Then Return Nothing
             If Array.IndexOf(TrueTokens, t) >= 0 Then Return True
             If Array.IndexOf(FalseTokens, t) >= 0 Then Return False
-            Throw Fail.Invalid()
+            Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.BadBool)
         End Function
 
         ' ---------------------------------------------------------------- 長さ・文字
@@ -425,7 +441,7 @@ Namespace MileageTechno.HikariKit.Migrate
         Public Shared Function CharLen(cp As Integer, unit As Integer) As Integer
             If unit = 0 Then Return 1
             If unit = 2 Then Return If(cp < &H80, 1, If(cp < &H800, 2, If(cp < &H10000, 3, 4)))
-            If Not MileageTechno.HikariKit.Text.Cp932.IsCp932Char(cp) Then Throw Fail.Invalid()
+            If Not MileageTechno.HikariKit.Text.Cp932.IsCp932Char(cp) Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.CharNotCp932)
             Return If(cp <= &H7F OrElse (cp >= &HFF61 AndAlso cp <= &HFF9F), 1, 2)
         End Function
 
@@ -447,7 +463,7 @@ Namespace MileageTechno.HikariKit.Migrate
                     i += 2
                     Continue While
                 End If
-                If Char.IsSurrogate(c) Then Throw Fail.Invalid()
+                If Char.IsSurrogate(c) Then Throw Fail.Invalid(Nothing, "不正な値です", MigrateErrorCodes.SurrogateChar)
                 i += 1
             End While
         End Sub
@@ -462,12 +478,12 @@ Namespace MileageTechno.HikariKit.Migrate
             For Each d As DecNum In vals
                 If d.S > sc Then sc = d.S
             Next
-            If sc > MaxScaleSum Then Throw Fail.Range()
+            If sc > MaxScaleSum Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.ScaleTooLarge)
             Dim total As BigInteger = BigInteger.Zero
             For Each d As DecNum In vals
                 total += d.V * Num.Pow10(sc - d.S)
             Next
-            If check AndAlso BigInteger.Abs(total) > I63 Then Throw Fail.Range()
+            If check AndAlso BigInteger.Abs(total) > I63 Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.SumOutOfRange)
             Return New DecNum(total, sc)
         End Function
     End Class

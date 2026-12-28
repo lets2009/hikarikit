@@ -5,7 +5,9 @@
 𠮷 のような 4 バイトの文字も 1 文字として扱う。
 """
 
+from .. import com_error_codes as com
 from . import _tables
+from . import error_codes as ec
 from .errors import HikariKitNayoseError
 
 
@@ -115,7 +117,7 @@ def _load_tables():
 
 def _check_flags(flags):
     if flags < 0 or flags > 255:
-        raise HikariKitNayoseError("flags は 0〜255")
+        raise HikariKitNayoseError("flags は 0〜255", ec.BAD_FLAGS)
 
 
 def _is_kana(c):
@@ -449,7 +451,7 @@ class Nayose:
         """
         _check_flags(flags)
         if corp_mode < 0 or corp_mode > 2:
-            raise HikariKitNayoseError("corp_mode は 0〜2")
+            raise HikariKitNayoseError("corp_mode は 0〜2", com.BAD_ENUM)
         if corp_mode == Nayose.CORP_KEEP:
             return _normalize(s, flags)
         p = Nayose.company_parts(s)

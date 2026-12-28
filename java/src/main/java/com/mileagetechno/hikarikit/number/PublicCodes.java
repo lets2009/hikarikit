@@ -38,7 +38,7 @@ public final class PublicCodes {
      */
     public static int localGovernmentCodeCheckDigit(String body) {
         if (!isDigits(body, 5)) {
-            throw new HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " + body);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " + body);
         }
         int[] w = {6, 5, 4, 3, 2};
         int sum = 0;
@@ -66,7 +66,7 @@ public final class PublicCodes {
     public static int schoolCodeCheckDigit(String body) {
         if (body == null || body.length() != 12 || body.charAt(0) < 'A' || body.charAt(0) > 'H'
                 || !isDigits(body.substring(1), 11)) {
-            throw new HikariKitNumberException("学校コードの先頭 12 桁が不正です: " + body);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "学校コードの先頭 12 桁が不正です: " + body);
         }
         return schoolCd(body, true);
     }
@@ -128,7 +128,7 @@ public final class PublicCodes {
      */
     public static int insurerNumberCheckDigit(String body) {
         if (!isDigits(body, 7) && !isDigits(body, 5)) {
-            throw new HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " + body);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_PUBLIC_CODE_BODY, "保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " + body);
         }
         int sum = 0;
         for (int n = 1; n <= body.length(); n++) {

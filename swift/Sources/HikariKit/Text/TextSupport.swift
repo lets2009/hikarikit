@@ -4,10 +4,13 @@
 public struct HikariKitTextError: Error, CustomStringConvertible {
     public let index: Int
     public let message: String
+    /// エラー番号（`HK-…`。一覧は docs/error-codes.md。番号なしで作ったときは nil）。文面の先頭にも `[番号] ` が付く
+    public let errorCode: String?
 
-    public init(index: Int, message: String) {
+    public init(index: Int, message: String, errorCode: String? = nil) {
         self.index = index
-        self.message = message
+        self.message = errorCode.map { "[\($0)] " + message } ?? message
+        self.errorCode = errorCode
     }
 
     public var description: String { message }

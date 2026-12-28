@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import com.mileagetechno.hikarikit.bizcore.Table
@@ -31,7 +32,7 @@ object Parse {
 
     /** 符号・かっこ・通貨記号・円 を取り除いた本体と、負かどうか。読めなければ PARSE。 */
     private fun stripWrappers(text: String): Pair<String, Boolean> {
-        if (text.codePointCount(0, text.length) > TEXT_MAX) throw HikariKitError.parse("文字列が長すぎます")
+        if (text.codePointCount(0, text.length) > TEXT_MAX) throw HikariKitError.parse("文字列が長すぎます", null, NumtextErrorCodes.TEXT_TOO_LONG)
         var t = strip(toHalf(text), true, true)
         var signCount = 0
         var first = 0.toChar()
@@ -56,10 +57,10 @@ object Parse {
             t = strip(t.substring(1), true, false)
         }
         if (t.endsWith("円")) {
-            if (cur) throw HikariKitError.parse("¥ と 円 が両方あります")
+            if (cur) throw HikariKitError.parse("¥ と 円 が両方あります", null, NumtextErrorCodes.CURRENCY_MARK_CONFLICT)
             t = strip(t.substring(0, t.length - 1), false, true)
         }
-        if (signCount > 1) throw HikariKitError.parse("符号が 2 つあります")
+        if (signCount > 1) throw HikariKitError.parse("符号が 2 つあります", null, NumtextErrorCodes.TOO_MANY_SIGNS)
         val neg = signCount == 1 && (first == '(' || NEG_MARKS.indexOf(first) >= 0)
         return t to neg
     }
@@ -81,13 +82,13 @@ object Parse {
     @JvmStatic
     fun fixed(text: String, scale: Int, rounding: Int): Long {
         Check.mode(rounding)
-        if (scale < 0 || scale > 9) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です")
+        if (scale < 0 || scale > 9) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS)
         val (body, neg) = stripWrappers(text)
         val m = NUM.matcher(body)
-        if (!m.matches()) throw HikariKitError.parse("数字として読めません")
-        val uf = numValue(m.group(), RUN_FRAC_FIXED) ?: throw HikariKitError.range("桁数が多すぎます")
+        if (!m.matches()) throw HikariKitError.parse("数字として読めません", null, NumtextErrorCodes.NOT_A_NUMBER)
+        val uf = numValue(m.group(), RUN_FRAC_FIXED) ?: throw HikariKitError.range("桁数が多すぎます", NumtextErrorCodes.TOO_MANY_DIGITS)
         val v = Num.roundDiv(uf.first.multiply(Num.pow10(scale)), Num.pow10(uf.second), rounding)
-        if (v >= Check.FIXED_LIMIT) throw HikariKitError.range("範囲の外です")
+        if (v >= Check.FIXED_LIMIT) throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         return if (neg) v.negate().toLong() else v.toLong()
     }
 
@@ -114,7 +115,7 @@ object Parse {
     fun amount(text: String, rounding: Int): Long {
         Check.mode(rounding)
         val (body, neg) = stripWrappers(text)
-        if (body.isEmpty()) throw HikariKitError.parse("数字がありません")
+        if (body.isEmpty()) throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER)
         var overflow = false
         val n = body.length
         var pos = 0
@@ -137,7 +138,7 @@ object Parse {
                 }
                 if (pos < n && smallOrder(body[pos]) > 0) {
                     val o = smallOrder(body[pos])
-                    if (o >= lastSmall) throw HikariKitError.parse("単位の順序が不正です")
+                    if (o >= lastSmall) throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER)
                     sec = sec.add((num ?: K).multiply(Num.pow10(o)))
                     lastSmall = o
                     pos++
@@ -150,10 +151,10 @@ object Parse {
                 }
                 break
             }
-            if (!anyTerm) throw HikariKitError.parse("数字がありません")
+            if (!anyTerm) throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER)
             if (pos < n && bigOrder(body[pos]) > 0) {
                 val o = bigOrder(body[pos])
-                if (o >= lastBig) throw HikariKitError.parse("単位の順序が不正です")
+                if (o >= lastBig) throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER)
                 total = total.add(sec.multiply(Num.pow10(4 * o)))
                 lastBig = o
                 pos++
@@ -161,12 +162,12 @@ object Parse {
                 continue
             }
             total = total.add(sec)
-            if (pos != n) throw HikariKitError.parse("読めない文字があります")
+            if (pos != n) throw HikariKitError.parse("読めない文字があります", null, NumtextErrorCodes.NOT_A_NUMBER)
             break
         }
-        if (overflow) throw HikariKitError.range("桁数が多すぎます")
+        if (overflow) throw HikariKitError.range("桁数が多すぎます", NumtextErrorCodes.TOO_MANY_DIGITS)
         val v = Num.roundDiv(total, K, rounding)
-        if (v >= Check.AMOUNT_LIMIT) throw HikariKitError.range("範囲の外です")
+        if (v >= Check.AMOUNT_LIMIT) throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         return if (neg) v.negate().toLong() else v.toLong()
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using MileageTechno.HikariKit.DatesCalc;
+using MileageTechno.HikariKit.Dates;
 
 namespace MileageTechno.HikariKit.DatesCalendar
 {
@@ -55,9 +56,9 @@ namespace MileageTechno.HikariKit.DatesCalendar
 
         private static readonly Dictionary<string, Cal> CalCache = new Dictionary<string, Cal>();
 
-        internal static HikariKitCalendarException InvalidAt(string where = null, string message = "カレンダーの定義が不正です")
+        internal static HikariKitCalendarException InvalidAt(string where = null, string message = "カレンダーの定義が不正です", string errorCode = null)
         {
-            return new HikariKitCalendarException(message + (string.IsNullOrEmpty(where) ? "" : "（" + where + "）"), where);
+            return new HikariKitCalendarException(message + (string.IsNullOrEmpty(where) ? "" : "（" + where + "）"), where, errorCode);
         }
 
         private static string[] Items(string value)
@@ -68,9 +69,9 @@ namespace MileageTechno.HikariKit.DatesCalendar
         private static int ParseMd(string t, string name, int idx)
         {
             string where = name + ":" + DateCore.Str(idx);
-            if (t.Length != 5 || t[2] != '-' || !DateCore.IsDig(t.Substring(0, 2)) || !DateCore.IsDig(t.Substring(3))) throw InvalidAt(where);
+            if (t.Length != 5 || t[2] != '-' || !DateCore.IsDig(t.Substring(0, 2)) || !DateCore.IsDig(t.Substring(3))) throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadYearlyItem);
             int m = (int)DateCore.DigVal(t.Substring(0, 2)), d = (int)DateCore.DigVal(t.Substring(3));
-            if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(2000, m)) throw InvalidAt(where);      // 2/29 は書いてよい（うるう年だけ休み）
+            if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(2000, m)) throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadYearlyItem);      // 2/29 は書いてよい（うるう年だけ休み）
             return m * 100 + d;
         }
 
@@ -78,12 +79,12 @@ namespace MileageTechno.HikariKit.DatesCalendar
         {
             string where = name + ":" + DateCore.Str(idx);
             string[] parts = t.Split(new[] { ".." }, StringSplitOptions.None);
-            if (parts.Length > 2) throw InvalidAt(where);
+            if (parts.Length > 2) throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem);
             int a, b;
-            if (!DateCore.TryParseIso(parts[0], out a)) throw InvalidAt(where);
+            if (!DateCore.TryParseIso(parts[0], out a)) throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem);
             b = a;
-            if (parts.Length == 2 && !DateCore.TryParseIso(parts[1], out b)) throw InvalidAt(where);
-            if (a > b) throw InvalidAt(where);
+            if (parts.Length == 2 && !DateCore.TryParseIso(parts[1], out b)) throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem);
+            if (a > b) throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem);
             return new[] { (long)a, (long)b };
         }
 
@@ -148,17 +149,17 @@ namespace MileageTechno.HikariKit.DatesCalendar
                 int eqi = seg.IndexOf('=');
                 string name = eqi < 0 ? seg : seg.Substring(0, eqi);
                 string value = eqi < 0 ? "" : seg.Substring(eqi + 1);
-                if (Array.IndexOf(CalNames, name) < 0) throw InvalidAt(name);
-                if (!seen.Add(name)) throw InvalidAt(name);
-                if (eqi < 0) throw InvalidAt(name);
+                if (Array.IndexOf(CalNames, name) < 0) throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.UnknownOrDuplicateName);
+                if (!seen.Add(name)) throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.UnknownOrDuplicateName);
+                if (eqi < 0) throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.MissingEquals);
                 if (name == "base")
                 {
-                    if (Array.IndexOf(CalBases, value) < 0) throw InvalidAt(name);
+                    if (Array.IndexOf(CalBases, value) < 0) throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadBaseOrHoliday);
                     cal.Base = value;
                 }
                 else if (name == "holiday")
                 {
-                    if (value != "jp" && value != "none") throw InvalidAt(name);
+                    if (value != "jp" && value != "none") throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadBaseOrHoliday);
                     cal.Holiday = value;
                 }
                 else if (name == "weekly")
@@ -167,7 +168,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
                     for (int i = 0; i < items.Length; i++)
                     {
                         int w = Array.IndexOf(CalWd, items[i]);
-                        if (w < 0) throw InvalidAt("weekly:" + DateCore.Str(i + 1));
+                        if (w < 0) throw InvalidAt("weekly:" + DateCore.Str(i + 1), "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadWeeklyOrNth);
                         cal.Weekly[w + 1] = true;
                     }
                 }
@@ -180,7 +181,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
                         string wd = t.Length >= 3 ? t.Substring(t.Length - 3) : t;
                         string head = t.Length > 3 ? t.Substring(0, t.Length - 3) : "";
                         int w = Array.IndexOf(CalWd, wd);
-                        if (w < 0 || Array.IndexOf(NthHeads, head) < 0) throw InvalidAt("nth:" + DateCore.Str(i + 1));
+                        if (w < 0 || Array.IndexOf(NthHeads, head) < 0) throw InvalidAt("nth:" + DateCore.Str(i + 1), "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadWeeklyOrNth);
                         cal.Nth.Add(new[] { int.Parse(head, System.Globalization.CultureInfo.InvariantCulture), w + 1 });
                     }
                 }
@@ -190,7 +191,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
                     for (int i = 0; i < items.Length; i++)
                     {
                         string[] parts = items[i].Split(new[] { ".." }, StringSplitOptions.None);
-                        if (parts.Length > 2) throw InvalidAt("yearly:" + DateCore.Str(i + 1));
+                        if (parts.Length > 2) throw InvalidAt("yearly:" + DateCore.Str(i + 1), "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadYearlyItem);
                         int a = ParseMd(parts[0], "yearly", i + 1);
                         int b = parts.Length == 1 ? a : ParseMd(parts[1], "yearly", i + 1);
                         cal.Yearly.Add(new[] { a, b });
@@ -264,7 +265,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
             if (InRanges(n, cal.Work)) return null;                     // 決め: work に当たれば祝日の範囲も見ずに営業日
             Ymd p = DateCore.FromOrd(n);
             int y = p.Year, m = p.Month, d = p.Day;
-            if (cal.UsesHoliday && (y < DateCore.HolMin || y > DateCore.HolMax)) throw DateCore.RangeError();
+            if (cal.UsesHoliday && (y < DateCore.HolMin || y > DateCore.HolMax)) throw DateCore.RangeError("祝日は 1955〜2099 年だけです", DatesErrorCodes.HolidayYearOutOfRange);
             int w = DateCore.IsoWd(n);
             if (cal.Base != "none")
             {
@@ -318,15 +319,15 @@ namespace MileageTechno.HikariKit.DatesCalendar
             for (int i = 0; i < DateCore.ListLimit; i++)
             {
                 c += direction;
-                if (c < DateCore.MinOrd || c > DateCore.MaxOrd) throw DateCore.RangeError();
+                if (c < DateCore.MinOrd || c > DateCore.MaxOrd) throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.DateOutOfRange);
                 if (IsBd(cal, c)) return c;
             }
-            throw DateCore.RangeError();
+            throw DateCore.RangeError("3,700 日探しても営業日がありません", DatesCalendarErrorCodes.NoBusinessDayInLimit);
         }
 
         private static long AdjustOrd(long n, int mode, string text)
         {
-            if (mode < 0 || mode > 4) throw InvalidAt();                   // 列挙の番号の誤りは、定義の誤りより先
+            if (mode < 0 || mode > 4) throw InvalidAt(null, "カレンダーの定義が不正です", ComErrorCodes.BadEnum);                   // 列挙の番号の誤りは、定義の誤りより先
             Cal cal = ParseCalendar(text);
             if (mode == 0 || IsBd(cal, n)) return n;
             if (mode == 1) return Step(cal, n, 1);
@@ -357,7 +358,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
         /// <summary>その月の第 k 営業日（負は月末から数える）。無ければ Invalid</summary>
         public static long NthBd(Cal cal, int y, int m, int k)
         {
-            if (k == 0) throw InvalidAt();
+            if (k == 0) throw InvalidAt(null, "何番目かに 0 は渡せません", DatesErrorCodes.BadNthOrMonth);
             List<long> days = MonthDays(y, m);
             if (k < 0) days.Reverse();
             long target = Math.Abs((long)k);
@@ -370,7 +371,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
                     if (c == target) return n;
                 }
             }
-            throw InvalidAt();
+            throw InvalidAt(null, "その月に指定した番目の営業日がありません", DatesErrorCodes.NotEnoughBusinessDays);
         }
 
         // ---- 営業時間
@@ -381,33 +382,49 @@ namespace MileageTechno.HikariKit.DatesCalendar
         /// </summary>
         internal static List<int[]> ParseHours(string text)
         {
-            if (text.Length == 0) throw InvalidAt();
+            if (text.Length == 0) throw InvalidAt(null, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadHours);
             var res = new List<int[]>();
             foreach (string part in text.Split(','))
             {
-                if (part.Length != 11 || part[5] != '-') throw InvalidAt();
-                int a = Hm(part.Substring(0, 5), false), b = Hm(part.Substring(6), true);
-                if (a >= b || (res.Count > 0 && a < res[res.Count - 1][1])) throw InvalidAt();
+                if (part.Length != 11 || part[5] != '-') throw InvalidAt(null, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadHours);
+                int a = Hm(part.Substring(0, 5), false, DatesCalendarErrorCodes.BadHours), b = Hm(part.Substring(6), true, DatesCalendarErrorCodes.BadHours);
+                if (a >= b || (res.Count > 0 && a < res[res.Count - 1][1])) throw InvalidAt(null, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadHours);
                 res.Add(new[] { a, b });
             }
             return res;
         }
 
-        internal static int Hm(string t, bool allow24)
+        internal static int Hm(string t, bool allow24, string errorCode)
         {
-            if (t.Length != 5 || t[2] != ':' || !DateCore.IsDig(t.Substring(0, 2)) || !DateCore.IsDig(t.Substring(3))) throw InvalidAt();
+            if (t.Length != 5 || t[2] != ':' || !DateCore.IsDig(t.Substring(0, 2)) || !DateCore.IsDig(t.Substring(3))) throw InvalidAt(null, "HH:MM の形ではありません", errorCode);
             int h = (int)DateCore.DigVal(t.Substring(0, 2)), mi = (int)DateCore.DigVal(t.Substring(3));
-            if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) throw InvalidAt();
+            if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) throw InvalidAt(null, "時刻が不正です", errorCode);
             return h * 60 + mi;
         }
 
         /// <summary><c>YYYY-MM-DD HH:MM</c> → {通日, 0 時からの分}。形の誤りは Invalid</summary>
         internal static long[] ParseDt(string s)
         {
-            if (s.Length != 16 || s[10] != ' ') throw InvalidAt();
+            s = OneCharPairs(s);
+            if (s.Length != 16 || s[10] != ' ') throw InvalidAt(null, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDatetime);
             long n = DateCore.ParseIso(s.Substring(0, 10));
-            long hm = Hm(s.Substring(11), false);
+            long hm = Hm(s.Substring(11), false, DatesCalendarErrorCodes.BadDatetime);
             return new[] { n, hm };
+        }
+
+        /// <summary>サロゲートペア（UTF-16 で 2 つ）を 1 文字に数える（長さと位置を、手本の 1 文字ずつの数え方にそろえる）。日付や時刻としては読めない文字なので、1 文字の別の文字に置く</summary>
+        private static string OneCharPairs(string s)
+        {
+            bool any = false;
+            foreach (char ch in s) if (char.IsHighSurrogate(ch)) { any = true; break; }
+            if (!any) return s;
+            var sb = new System.Text.StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) { sb.Append('\uFFFD'); i++; }
+                else sb.Append(s[i]);
+            }
+            return sb.ToString();
         }
 
         internal static string FmtDt(long n, long hm)
@@ -502,7 +519,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
                 if (IsBd(cal, n))
                 {
                     res.Add(DateCore.DateOf(n));
-                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError();
+                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong);
                 }
             }
             return res;
@@ -520,7 +537,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
                 if (r != null)
                 {
                     res.Add(new[] { DateCore.FmtDate(n), r });
-                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError();
+                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong);
                 }
             }
             return res;
@@ -554,7 +571,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
         public static string AddBusinessMinutes(string datetimeText, int minutes, string hours, string calendar)
         {
             long[] dt = ParseDt(datetimeText);
-            if (minutes < 0) throw InvalidAt();
+            if (minutes < 0) throw InvalidAt(null, "カレンダーの定義が不正です", DatesCalendarErrorCodes.NegativeMinutes);
             List<int[]> periods = ParseHours(hours);
             Cal cal = ParseCalendar(calendar);
             long day = dt[0], t = dt[1];

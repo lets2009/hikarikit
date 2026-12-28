@@ -7,6 +7,9 @@ namespace MileageTechno\HikariKit\Time;
 use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\Time\ErrorCodes as TimeErrorCodes;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /** 時間（長さ）。分の整数で持つ（0〜5,999,999 分＝99999 時間 59 分）。時間の読み書きと換算（関数 id time.duration.*）。 */
 final class Duration
@@ -27,10 +30,10 @@ final class Duration
         if (strpos($s, ':') !== false) {
             list($h, , $mm) = Util::partition($s, ':');
             if (!(strlen($h) >= 1 && strlen($h) <= 5 && Util::digits($h) && strlen($mm) === 2 && Util::digits($mm))) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
             }
             if ((int) $mm > 59) {
-                throw Err::invalid(null, '分は 00〜59 です');
+                throw Err::invalid(null, '分は 00〜59 です', TimeErrorCodes::MINUTE_OVER_59);
             }
             return (int) $h * 60 + (int) $mm;
         }
@@ -39,20 +42,20 @@ final class Duration
             if (strpos($hp, '.') !== false) {
                 list($ip, , $fp) = Util::partition($hp, '.');
                 if ($rest !== '' || !Util::digits($ip) || strlen($ip) > 5 || !Util::digits($fp)) {
-                    throw Err::parse();
+                    throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
                 }
                 if (strlen($fp) > 4) {
-                    throw Err::invalid(null, '小数点以下は 4 桁までです');
+                    throw Err::invalid(null, '小数点以下は 4 桁までです', BizcoreErrorCodes::TOO_MANY_DECIMALS);
                 }
                 $d = Arith::POW10[strlen($fp)];
                 $num = ((int) $ip * $d + (int) $fp) * 60;
                 if ($num % $d !== 0) {
-                    throw Err::invalid(null, '分で割り切れません（丸めるなら from_decimal）');
+                    throw Err::invalid(null, '分で割り切れません（丸めるなら from_decimal）', TimeErrorCodes::NOT_WHOLE_MINUTE);
                 }
                 return intdiv($num, $d);
             }
             if (!(Util::digits($hp) && strlen($hp) <= 5)) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
             }
             $h = (int) $hp;
             if ($rest === '') {
@@ -65,20 +68,20 @@ final class Duration
                 && Util::digits(Str::sub($rest, 0, strlen($rest) - 3))) {
                 $m = (int) Str::sub($rest, 0, strlen($rest) - 3);
                 if ($m > 59) {
-                    throw Err::invalid(null, '分は 0〜59 です');
+                    throw Err::invalid(null, '分は 0〜59 です', TimeErrorCodes::MINUTE_OVER_59);
                 }
                 return $h * 60 + $m;
             }
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
         }
         if (Util::endsWith($s, '分') && strlen($s) - 3 >= 1 && strlen($s) - 3 <= 7 && Util::digits(Str::sub($s, 0, strlen($s) - 3))) {
             $v = (int) Str::sub($s, 0, strlen($s) - 3);
             if ($v > self::DUR_MAX) {
-                throw Err::range('時間が大きすぎます');
+                throw Err::range('時間が大きすぎます', TimeErrorCodes::DURATION_OUT_OF_RANGE);
             }
             return $v;
         }
-        throw Err::parse();
+        throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
     }
 
     /**
@@ -89,7 +92,7 @@ final class Duration
     {
         $v = self::durationMinutes($text);
         if ($v > self::DUR_MAX) {
-            throw Err::range('時間が大きすぎます');
+            throw Err::range('時間が大きすぎます', TimeErrorCodes::DURATION_OUT_OF_RANGE);
         }
         return $v;
     }
@@ -98,10 +101,10 @@ final class Duration
     public static function format(int $minutes, int $style): string
     {
         if ($style < 0 || $style > 3) {
-            throw Err::invalid(null, '書き方の番号が不正です');
+            throw Err::invalid(null, '書き方の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         if ($minutes < 0 || $minutes > self::DUR_MAX) {
-            throw Err::range('分は 0〜5999999 です');
+            throw Err::range('分は 0〜5999999 です', TimeErrorCodes::DURATION_OUT_OF_RANGE);
         }
         $h = intdiv($minutes, 60);
         $m = $minutes % 60;
@@ -125,10 +128,10 @@ final class Duration
     {
         Arith::checkRoundMode($mode);
         if ($digits < 0 || $digits > 4) {
-            throw Err::invalid(null, '桁数は 0〜4 です');
+            throw Err::invalid(null, '桁数は 0〜4 です', TimeErrorCodes::BAD_DECIMAL_DIGITS);
         }
         if ($minutes < 0 || $minutes > self::DUR_MAX) {
-            throw Err::range('分は 0〜5999999 です');
+            throw Err::range('分は 0〜5999999 です', TimeErrorCodes::DURATION_OUT_OF_RANGE);
         }
         $d = Arith::POW10[$digits];
         $v = Arith::roundDiv($minutes * $d, 60, $mode);
@@ -145,13 +148,13 @@ final class Duration
         $s = Util::readText($text);
         list($ip, $dot, $fp) = Util::partition($s, '.');
         if (!Util::digits($ip) || ($dot !== '' && !Util::digits($fp))) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
         }
         if (strlen($fp) > 4) {
-            throw Err::invalid(null, '小数点以下は 4 桁までです');
+            throw Err::invalid(null, '小数点以下は 4 桁までです', BizcoreErrorCodes::TOO_MANY_DECIMALS);
         }
         if (strlen($ip) > 5) {
-            throw Err::range('時間が大きすぎます');
+            throw Err::range('時間が大きすぎます', TimeErrorCodes::DURATION_OUT_OF_RANGE);
         }
         $d = Arith::POW10[strlen($fp)];
         return Arith::roundDiv(((int) $ip * $d + ($dot !== '' ? (int) $fp : 0)) * 60, $d, $mode);
@@ -163,15 +166,15 @@ final class Duration
         $s = Util::readText($text);
         $parts = explode(':', $s);
         if (count($parts) !== 3) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
         }
         list($h, $m, $sec) = $parts;
         if (!(strlen($h) >= 1 && strlen($h) <= 5 && Util::digits($h) && strlen($m) === 2 && Util::digits($m)
             && strlen($sec) === 2 && Util::digits($sec))) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, TimeErrorCodes::UNREADABLE);
         }
         if ((int) $m > 59 || (int) $sec > 59) {
-            throw Err::invalid(null, '分・秒は 00〜59 です');
+            throw Err::invalid(null, '分・秒は 00〜59 です', TimeErrorCodes::MINUTE_OVER_59);
         }
         return (int) $h * 3600 + (int) $m * 60 + (int) $sec;
     }
@@ -180,7 +183,7 @@ final class Duration
     public static function secondsToHms(int $seconds): string
     {
         if ($seconds < 0 || $seconds > self::SEC_MAX) {
-            throw Err::range('秒は 0〜359999999 です');
+            throw Err::range('秒は 0〜359999999 です', TimeErrorCodes::DURATION_OUT_OF_RANGE);
         }
         return sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
     }
@@ -190,10 +193,10 @@ final class Duration
     {
         Arith::checkRoundMode($mode);
         if ($unit < 1 || $unit > 1440) {
-            throw Err::invalid(null, '単位は 1〜1440 分です');
+            throw Err::invalid(null, '単位は 1〜1440 分です', TimeErrorCodes::BAD_ROUND_UNIT);
         }
         if ($minutes < 0 || $minutes > self::DUR_MAX) {
-            throw Err::range('分は 0〜5999999 です');
+            throw Err::range('分は 0〜5999999 です', TimeErrorCodes::DURATION_OUT_OF_RANGE);
         }
         return Arith::roundDiv($minutes, $unit, $mode) * $unit;
     }

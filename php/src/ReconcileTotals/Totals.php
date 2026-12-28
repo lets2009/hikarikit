@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\ReconcileTotals;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Migrate\Core;
+use MileageTechno\HikariKit\ReconcileTotals\ErrorCodes as ReconcileTotalsErrorCodes;
+use MileageTechno\HikariKit\Migrate\ErrorCodes as MigrateErrorCodes;
 
 /**
  * 移行の照合: 列・行・表のハッシュ（SHA-256 ベース）、合計（小数も正確に）、コントロールトータル、前後の突き合わせ
@@ -216,7 +218,7 @@ final class Totals
             $c = Core::cell($ir[1], $col);
             if (Core::strip($c) === '') {
                 if ($blankMode === 1) {
-                    throw Err::invalid((string) $ir[0]);
+                    throw Err::invalid((string) $ir[0], '不正な値です', ReconcileTotalsErrorCodes::BLANK_NUMBER);
                 }
                 continue;
             }
@@ -296,7 +298,7 @@ final class Totals
         $t = Core::optInt($o, 'trim', 0, 1, 0) === 1;
         $num = Core::optCols($o, 'num', Core::MAX_COLS) ?? [];
         if (count($cells) > Core::MAX_COLS) {
-            throw Err::range();
+            throw Err::range('範囲の外です', ReconcileTotalsErrorCodes::ROW_TOO_WIDE);
         }
         $cs = self::colList(null, count($cells));
         return substr(bin2hex(self::rowDigest(self::rowCells($cells, $cs, $t, self::numSet($num), 1))), 0, 32);
@@ -378,7 +380,7 @@ final class Totals
             }
         }
         if ($sc > Core::MAX_SCALE_SUM) {
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::SCALE_TOO_LARGE);
         }
         ksort($groups, SORT_STRING);
         $out = [];
@@ -403,7 +405,7 @@ final class Totals
         if (array_key_exists('cols', $o)) {
             $parts = explode(',', $o['cols']);
             if (count($parts) > Core::MAX_COLS) {
-                throw Err::invalid('cols');
+                throw Err::invalid('cols', '不正な値です', ReconcileTotalsErrorCodes::BAD_CONTROL_SPEC);
             }
             foreach ($parts as $p) {
                 $i = strpos($p, ':');
@@ -411,14 +413,14 @@ final class Totals
                 $k = $i === false ? '' : substr($p, $i + 1);
                 if (!Core::isDig($c) || strlen($c) > 4 || $c[0] === '0' || (int) $c > Core::MAX_COLS
                     || !in_array($k, self::CT_KINDS, true)) {
-                    throw Err::invalid('cols');
+                    throw Err::invalid('cols', '不正な値です', ReconcileTotalsErrorCodes::BAD_CONTROL_SPEC);
                 }
                 $items[] = [(int) $c, $k];
             }
         }
         $tk = array_key_exists('table', $o) ? $o['table'] : null;
         if ($tk !== null && $tk !== 'hash' && $tk !== 'ordhash') {
-            throw Err::invalid('table');
+            throw Err::invalid('table', '不正な値です', ReconcileTotalsErrorCodes::BAD_CONTROL_SPEC);
         }
         return [$items, $tk];
     }
@@ -533,7 +535,7 @@ final class Totals
         foreach ([$a, $b] as $t) {
             foreach ($t as $r) {
                 if (!Core::isDig($r[0])) {
-                    throw Err::invalid();
+                    throw Err::invalid(null, '不正な値です', ReconcileTotalsErrorCodes::BAD_TOTAL_COLUMN);
                 }
             }
         }
@@ -666,10 +668,10 @@ final class Totals
     public static function blockHashes(array $table, int $size, string $options): array
     {
         if ($size < 1) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ReconcileTotalsErrorCodes::BAD_BLOCK_SIZE);
         }
         if ($size > Core::MAX_LEN * 10) {
-            throw Err::range();
+            throw Err::range('範囲の外です', ReconcileTotalsErrorCodes::BLOCK_SIZE_TOO_LARGE);
         }
         list($h, $t, $num, $cols) = self::rowOpts($options);
         $rows = Core::dataRows($table, $h);

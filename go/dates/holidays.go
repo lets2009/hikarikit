@@ -28,7 +28,7 @@ func HolidayName(date time.Time) (string, error) {
 	date = day(date)
 	if date.Year() < HolidayMinYear || date.Year() > HolidayMaxYear {
 		return "", newErr(KindRange, fmt.Sprintf("祝日は %d〜%d 年だけ扱えます: %s",
-			HolidayMinYear, HolidayMaxYear, date.Format("2006-01-02")))
+			HolidayMinYear, HolidayMaxYear, date.Format("2006-01-02")), CodeHolidayYearOutOfRange)
 	}
 	if name := national(date); name != "" {
 		return name, nil

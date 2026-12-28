@@ -105,7 +105,7 @@ module HikariKit
       end
 
       def invalid(index, c)
-        TextError.new(index, "全銀フォーマットで使えない文字です: 位置 #{index} 「#{[c].pack('U')}」")
+        TextError.new(index, "全銀フォーマットで使えない文字です: 位置 #{index} 「#{[c].pack('U')}」", error_code: ErrorCodes::CHAR_NOT_ZENGIN)
       end
 
       # ---- 口座名義の略語 --------------------------------------------------
@@ -182,7 +182,7 @@ module HikariKit
             next
           end
           unless used.add?(hit.category)
-            raise TextError.new(i, "同じ種類の略語が 2 回あります: 位置 #{i} 「#{hit.name}」")
+            raise TextError.new(i, "同じ種類の略語が 2 回あります: 位置 #{i} 「#{hit.name}」", error_code: ErrorCodes::DUPLICATE_ABBREVIATION)
           end
 
           append_text(out, cps, buf_start, i, after_abbrev, true, ext)

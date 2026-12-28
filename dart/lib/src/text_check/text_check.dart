@@ -4,6 +4,8 @@
 import '../bizcore/errors.dart';
 import '../bizcore/table.dart';
 import '../encoding/encoding_api.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 const int _spaceFull = 0x3000;
 const int _spaceHalf = 0x20;
@@ -28,7 +30,7 @@ bool _hkana(int o) => o >= 0xFF66 && o <= 0xFF9F; // ｦ〜ﾟ（ｰ ﾞ ﾟ を
 bool _hira(int o) => (o >= 0x3041 && o <= 0x3096) || o == 0x309D || o == 0x309E || o == 0x30FC; // ぁ〜ゖ・ゝ・ゞ・ー
 
 void _flagsOk(int flags, int mx) {
-  if (flags < 0 || flags > mx) throw invalid(null, 'flags が不正です');
+  if (flags < 0 || flags > mx) throw invalid(null, 'flags が不正です', TextCheckErrorCodes.badFlags);
 }
 
 bool _alnumCh(int o, int width, bool letters) {
@@ -74,7 +76,7 @@ bool _isCtl(int o, int flags) {
 }
 
 List<int>? _postalDigits(List<int> s, int style) {
-  if (style < 0 || style > 2) throw invalid(null, '形の番号が不正です');
+  if (style < 0 || style > 2) throw invalid(null, '形の番号が不正です', ComErrorCodes.badEnum);
   List<int> d;
   if (s.length == 8 && s[3] == 0x2D && (style == 0 || style == 2)) {
     d = [...s.sublist(0, 3), ...s.sublist(4)];
@@ -133,13 +135,13 @@ abstract final class TextCheckKind {
 
   /// 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも。
   static bool isAlnum(String s, int width) {
-    if (width < 0 || width > 2) throw invalid(null, '幅の番号が不正です');
+    if (width < 0 || width > 2) throw invalid(null, '幅の番号が不正です', ComErrorCodes.badEnum);
     return s != '' && s.runes.every((c) => _alnumCh(c, width, true));
   }
 
   /// 数字だけ。width は isAlnum と同じ。
   static bool isDigits(String s, int width) {
-    if (width < 0 || width > 2) throw invalid(null, '幅の番号が不正です');
+    if (width < 0 || width > 2) throw invalid(null, '幅の番号が不正です', ComErrorCodes.badEnum);
     return s != '' && s.runes.every((c) => _alnumCh(c, width, false));
   }
 
@@ -161,14 +163,14 @@ abstract final class TextCheckKind {
   /// 1 文字でなければ !INVALID。
   static int jisLevel(String ch) {
     final r = cps(ch);
-    if (r.length != 1) throw invalid(null, '1 文字ではありません');
+    if (r.length != 1) throw invalid(null, '1 文字ではありません', TextCheckErrorCodes.notOneChar);
     return _level(r[0]);
   }
 
   /// 全部が JIS X 0208 の字。[maxLevel] 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。
   /// [singleByte] が true なら半角（ASCII・半角カナ）も許す。
   static bool isJisX0208(String s, int maxLevel, bool singleByte) {
-    if (maxLevel != 1 && maxLevel != 2) throw invalid(null, '水準が不正です');
+    if (maxLevel != 1 && maxLevel != 2) throw invalid(null, '水準が不正です', TextCheckErrorCodes.badLevel);
     if (s == '') return false;
     for (final c in s.runes) {
       final lv = _level(c);
@@ -215,7 +217,7 @@ abstract final class TextCheckKind {
   /// どちらの形も受けて、[hyphen] が true なら `123-4567`、false なら `1234567`。形が違えば !INVALID。
   static String formatPostalCode(String s, bool hyphen) {
     final d = _postalDigits(cps(s), 2);
-    if (d == null) throw invalid(null, '郵便番号の形ではありません');
+    if (d == null) throw invalid(null, '郵便番号の形ではありません', TextCheckErrorCodes.badPostalFormat);
     return hyphen ? '${fromCps(d.sublist(0, 3))}-${fromCps(d.sublist(3))}' : fromCps(d);
   }
 
@@ -258,7 +260,7 @@ abstract final class TextCheckKind {
 
   /// カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも。
   static bool isKanaName(String text, int kind, int sep) {
-    if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw invalid(null, '種類・区切りの番号が不正です');
+    if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw invalid(null, '種類・区切りの番号が不正です', ComErrorCodes.badEnum);
     final ok = const [_zkana, _hkana, _hira][kind];
     bool part(List<int> p) => p.isNotEmpty && p.every(ok);
     final s = cps(text);
@@ -273,7 +275,7 @@ abstract final class TextCheckKind {
 Set<int> _ws(int scope) {
   if (scope == 0) return _wsSpaces;
   if (scope == 1) return _wsAll;
-  throw invalid(null, '空白の範囲の番号が不正です');
+  throw invalid(null, '空白の範囲の番号が不正です', ComErrorCodes.badEnum);
 }
 
 /// 文字の整え。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。
@@ -281,7 +283,7 @@ abstract final class TextCheckClean {
   /// 前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ。
   static String trim(String text, int scope, int mode) {
     final ws = _ws(scope);
-    if (mode < 0 || mode > 2) throw invalid(null, '取り除く側の番号が不正です');
+    if (mode < 0 || mode > 2) throw invalid(null, '取り除く側の番号が不正です', ComErrorCodes.badEnum);
     final s = cps(text);
     var a = 0, b = s.length;
     if (mode == 0 || mode == 1) {
@@ -300,7 +302,7 @@ abstract final class TextCheckClean {
   /// 空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す。
   static String squeezeSpaces(String text, int scope, int keep) {
     final ws = _ws(scope);
-    if (keep != 0 && keep != 1) throw invalid(null, '残し方の番号が不正です');
+    if (keep != 0 && keep != 1) throw invalid(null, '残し方の番号が不正です', ComErrorCodes.badEnum);
     final s = cps(text);
     final out = <int>[];
     var i = 0;
@@ -322,7 +324,7 @@ abstract final class TextCheckClean {
 
   /// CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない。
   static String normalizeNewline(String text, int style) {
-    if (style < 0 || style > 2) throw invalid(null, '改行の番号が不正です');
+    if (style < 0 || style > 2) throw invalid(null, '改行の番号が不正です', ComErrorCodes.badEnum);
     final nl = const ['\r\n', '\n', '\r'][style];
     final s = cps(text);
     final out = StringBuffer();

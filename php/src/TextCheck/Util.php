@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\TextCheck;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Encoding\Cp932;
+use MileageTechno\HikariKit\TextCheck\ErrorCodes as TextCheckErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 文字の検査・文字の整え（docs/text-check.md）の内部の部品。文字の位置は「文字（コードポイント）の 0 始まり」（𠮷 も 1 文字）。
@@ -64,7 +66,7 @@ final class Util
     public static function flagsOk(int $flags, int $mx): void
     {
         if ($flags < 0 || $flags > $mx) {
-            throw Err::invalid(null, 'flags が不正です');
+            throw Err::invalid(null, 'flags が不正です', TextCheckErrorCodes::BAD_FLAGS);
         }
     }
 
@@ -135,7 +137,7 @@ final class Util
     public static function postalDigits(string $s, int $style): ?string
     {
         if ($style < 0 || $style > 2) {
-            throw Err::invalid(null, '形の番号が不正です');
+            throw Err::invalid(null, '形の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         if (strlen($s) === 8 && $s[3] === '-' && ($style === 0 || $style === 2)) {
             $d = substr($s, 0, 3) . substr($s, 4);

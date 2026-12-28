@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Text;
 
+use MileageTechno\HikariKit\ComErrorCodes;
+
 /**
  * UTF-8 とコードポイント配列の変換（mbstring に頼らない）。
  * 厳密な UTF-8（RFC 3629）だけを受け付ける。過長表現・サロゲート（U+D800〜DFFF）・U+10FFFF 超は不正。
@@ -49,10 +51,10 @@ final class Utf8
                 $lo = $b === 0xF0 ? 0x90 : 0x80;
                 $hi = $b === 0xF4 ? 0x8F : 0xBF;
             } else {
-                throw self::bad(count($out));
+                throw self::bad(count($out), ComErrorCodes::INVALID_UTF8);
             }
             if ($i + $len > $n) {
-                throw self::bad(count($out));
+                throw self::bad(count($out), ComErrorCodes::INVALID_UTF8);
             }
             for ($k = 1; $k < $len; $k++) {
                 $x = ord($s[$i + $k]);
@@ -60,7 +62,7 @@ final class Utf8
                 $min = $k === 1 ? $lo : 0x80;
                 $max = $k === 1 ? $hi : 0xBF;
                 if ($x < $min || $x > $max) {
-                    throw self::bad(count($out));
+                    throw self::bad(count($out), ComErrorCodes::INVALID_UTF8);
                 }
                 $c = ($c << 6) | ($x & 0x3F);
             }
@@ -100,8 +102,8 @@ final class Utf8
         return implode('', $parts);
     }
 
-    private static function bad(int $index): HikariKitTextException
+    private static function bad(int $index, string $errorCode): HikariKitTextException
     {
-        return new HikariKitTextException($index, '不正な UTF-8 です: 位置 ' . $index);
+        return new HikariKitTextException($index, '不正な UTF-8 です: 位置 ' . $index, $errorCode);
     }
 }

@@ -27,19 +27,19 @@ Namespace MileageTechno.HikariKit.Fixed
         Friend Shared Function W(c As Integer, other As Integer, pos As Integer) As Integer
             Dim wd As Integer? = Cp932.CharWidth(c)
             If Not wd.HasValue Then
-                If other = 0 Then Throw Fail.Invalid(Num.Str(pos))
+                If other = 0 Then Throw Fail.Invalid(Num.Str(pos), "不正な値です", FixedErrorCodes.CharNotInCp932)
                 Return other
             End If
             Return wd.Value
         End Function
 
         Friend Shared Sub OtherOk(other As Integer)
-            If other < 0 OrElse other > 2 Then Throw Fail.Invalid(Nothing, "CP932 に無い文字の扱いが不正です")
+            If other < 0 OrElse other > 2 Then Throw Fail.Invalid(Nothing, "CP932 に無い文字の扱いが不正です", ComErrorCodes.BadEnum)
         End Sub
 
         Friend Shared Sub WidthArg(width As Long)
-            If width < 0 Then Throw Fail.Invalid(Nothing, "幅が負です")
-            If width > MaxWidth Then Throw Fail.Range("幅が大きすぎます")
+            If width < 0 Then Throw Fail.Invalid(Nothing, "幅が負です", FixedErrorCodes.BadWidth)
+            If width > MaxWidth Then Throw Fail.Range("幅が大きすぎます", FixedErrorCodes.WidthTooLarge)
         End Sub
 
         Friend Shared Function ByteLength(cps As Integer(), other As Integer) As Long

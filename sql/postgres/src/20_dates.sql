@@ -37,7 +37,7 @@ create or replace function hikarikit.dates_wareki_era_code(d date) returns int
 language plpgsql immutable strict as $$
 begin
     if d < date '1873-01-01' then
-        raise exception 'RANGE: 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
     end if;
     return case when d >= date '2019-05-01' then 5
                 when d >= date '1989-01-08' then 4
@@ -52,7 +52,7 @@ create or replace function hikarikit.dates_wareki_era_kanji(era int) returns tex
 language plpgsql immutable strict as $$
 begin
     if era < 1 or era > 5 then
-        raise exception 'INVALID: 元号の番号が不正です: %', era using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 元号の番号が不正です: %', era using errcode = 'UF002';
     end if;
     return (array['明治', '大正', '昭和', '平成', '令和'])[era];
 end
@@ -71,23 +71,23 @@ declare
     nm text;
 begin
     if era < 1 or era > 5 then
-        raise exception 'INVALID: 元号の番号が不正です: %', era using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 元号の番号が不正です: %', era using errcode = 'UF002';
     end if;
     nm := (array['明治', '大正', '昭和', '平成', '令和'])[era];
     sy := hikarikit._year(hikarikit._era_start(era));
     if era_year < 1 or era_year > 9999 - sy + 1 then
-        raise exception 'INVALID: 和暦の年が不正です: %', era_year using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0005] 和暦の年が不正です: %', era_year using errcode = 'UF002';
     end if;
     y := sy + era_year - 1;
     if month < 1 or month > 12 or day < 1 or day > hikarikit._days_in_month(y, month) then
-        raise exception 'INVALID: 存在しない日付です: %', nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0002] 存在しない日付です: %', nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
     end if;
     d := make_date(y, month, day);
     if d < date '1873-01-01' then
-        raise exception 'RANGE: 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: %', d using errcode = 'UF001';
     end if;
     if hikarikit.dates_wareki_era_code(d) <> era then
-        raise exception 'INVALID: %の期間外です: %', nm, nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0004] %の期間外です: %', nm, nm || era_year || '年' || month || '月' || day || '日' using errcode = 'UF002';
     end if;
     return d;
 end
@@ -114,7 +114,7 @@ begin
         when 3 then
             return lt || case when ey < 10 then '0' || ey else ey::text end || '.' || lpad(m::text, 2, '0') || '.' || lpad(dd::text, 2, '0');
         else
-            raise exception 'INVALID: 書式の番号が不正です: %', style using errcode = 'UF002';
+            raise exception 'INVALID: [HK-COM-0001] 書式の番号が不正です: %', style using errcode = 'UF002';
     end case;
 end
 $$;
@@ -139,7 +139,7 @@ declare
     sep1 int; sep2 int;
 begin
     if input is null then
-        raise exception 'PARSE: 和暦として読めません: (null)' using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: (null)' using errcode = 'UF003';
     end if;
     -- 正規化: 空白を除き、全角英数記号を半角にする
     for i in 1 .. length(input) loop
@@ -181,7 +181,7 @@ begin
         end if;
     end if;
     if era = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
 
     -- 和暦の年
@@ -192,13 +192,13 @@ begin
         n := 0; ey := 0;
         while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
             if n >= 4 then
-                raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+                raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
             end if;
             ey := ey * 10 + (ascii(substr(s, pos, 1)) - 48);
             pos := pos + 1; n := n + 1;
         end loop;
         if n = 0 then
-            raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
         end if;
     end if;
 
@@ -206,45 +206,45 @@ begin
     ch := substr(s, pos, 1);
     sep1 := case when ch = '年' then 1 when ch in ('.', '/', '-') then 2 else 0 end;
     if sep1 = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     pos := pos + 1;
 
     n := 0; m := 0;
     while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
         if n >= 4 then
-            raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
         end if;
         m := m * 10 + (ascii(substr(s, pos, 1)) - 48);
         pos := pos + 1; n := n + 1;
     end loop;
     if n = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
 
     ch := substr(s, pos, 1);
     sep2 := case when ch = '月' then 1 when ch in ('.', '/', '-') then 2 else 0 end;
     if sep2 = 0 or sep1 <> sep2 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     pos := pos + 1;
 
     n := 0; dd := 0;
     while pos <= length(s) and ascii(substr(s, pos, 1)) between 48 and 57 loop
         if n >= 4 then
-            raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+            raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
         end if;
         dd := dd * 10 + (ascii(substr(s, pos, 1)) - 48);
         pos := pos + 1; n := n + 1;
     end loop;
     if n = 0 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     if sep1 = 1 and substr(s, pos, 1) = '日' then
         pos := pos + 1;
     end if;
     if pos <> length(s) + 1 then
-        raise exception 'PARSE: 和暦として読めません: %', input using errcode = 'UF003';
+        raise exception 'PARSE: [HK-DATE-0006] 和暦として読めません: %', input using errcode = 'UF003';
     end if;
     return hikarikit.dates_wareki_to_date(era, ey, m, dd);
 end
@@ -362,7 +362,7 @@ declare
     y    int := hikarikit._year(d);
 begin
     if d < date '0001-01-01' or y < 1955 or y > 2099 then
-        raise exception 'RANGE: 祝日は 1955〜2099 年だけ扱えます: %', d using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます: %', d using errcode = 'UF001';
     end if;
     name := hikarikit._holiday_national(d);
     if name is not null then
@@ -435,13 +435,13 @@ begin
     for i in 1 .. 366 loop
         x := x + step;
         if x < date '0001-01-01' or x > date '9999-12-31' then
-            raise exception 'RANGE: 日付が範囲外になりました' using errcode = 'UF001';
+            raise exception 'RANGE: [HK-DATE-0002] 日付が範囲外になりました' using errcode = 'UF001';
         end if;
         if hikarikit.dates_business_calendar_is_business_day(x, flags, closed_days) then
             return x;
         end if;
     end loop;
-    raise exception 'INVALID: 営業日が見つかりません（休みが続きすぎます）' using errcode = 'UF002';
+    raise exception 'INVALID: [HK-DATE-0008] 営業日が見つかりません（休みが続きすぎます）' using errcode = 'UF002';
 end
 $$;
 
@@ -475,7 +475,7 @@ begin
         return null;
     end if;
     if mode is null or mode < 0 or mode > 4 then
-        raise exception 'INVALID: 寄せ方の番号が不正です: %', mode using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です: %', mode using errcode = 'UF002';
     end if;
     if mode = 0 or hikarikit.dates_business_calendar_is_business_day(d, flags, closed_days) then
         return d;
@@ -545,7 +545,11 @@ begin
         return null;
     end if;
     if closing_day < 0 or pay_day < 0 or months_after < 0 or months_after > 120 then
-        raise exception 'INVALID: 締め日・支払日の指定が不正です' using errcode = 'UF002';
+        -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
+        if mode is null or mode < 0 or mode > 4 then
+            raise exception 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です: %', mode using errcode = 'UF002';
+        end if;
+        raise exception 'INVALID: [HK-DATE-0009] 締め日・支払日の指定が不正です' using errcode = 'UF002';
     end if;
     ym := date_trunc('month', d)::date;
     dim := hikarikit._days_in_month(hikarikit._year(ym), extract(month from ym)::int);
@@ -555,7 +559,7 @@ begin
     end if;
     ym := (ym + months_after * interval '1 month')::date;
     if hikarikit._year(ym) > 9999 then
-        raise exception 'RANGE: 日付が範囲外になりました' using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0002] 日付が範囲外になりました' using errcode = 'UF001';
     end if;
     dim := hikarikit._days_in_month(hikarikit._year(ym), extract(month from ym)::int);
     pd := case when pay_day = 0 or pay_day > dim then dim else pay_day end;
@@ -575,10 +579,10 @@ declare
     x date;
 begin
     if n is null or n = 0 or month < 1 or month > 12 then
-        raise exception 'INVALID: n または月が不正です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0010] n または月が不正です' using errcode = 'UF002';
     end if;
     if year < 1 or year > 9999 then
-        raise exception 'RANGE: 年が範囲外です: %', year using errcode = 'UF001';
+        raise exception 'RANGE: [HK-DATE-0011] 年が範囲外です: %', year using errcode = 'UF001';
     end if;
     dim := hikarikit._days_in_month(year, month);
     target := abs(n);
@@ -591,7 +595,7 @@ begin
             end if;
         end if;
     end loop;
-    raise exception 'INVALID: %年%月の営業日は % 日しかありません', year, month, cnt using errcode = 'UF002';
+    raise exception 'INVALID: [HK-DATE-0012] %年%月の営業日は % 日しかありません', year, month, cnt using errcode = 'UF002';
 end
 $$;
 
@@ -616,7 +620,7 @@ declare
     a int;
 begin
     if on_date < birth then
-        raise exception 'INVALID: 基準日が生年月日より前です' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-DATE-0007] 基準日が生年月日より前です' using errcode = 'UF002';
     end if;
     a := hikarikit._year(on_date) - hikarikit._year(birth);
     if extract(month from on_date)::int * 100 + extract(day from on_date)::int

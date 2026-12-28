@@ -4,6 +4,8 @@ library;
 
 import '../bizcore/bizcore.dart';
 import 'loaded.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 const int _outlineChars = 10000000; // dfs_order の番号の長さの合計の上限
 
@@ -34,7 +36,7 @@ List<_Pre> _preorder(Loaded t, [int sort = 0, bool nums = false]) {
       if (nums) {
         nn = '$num.${i + 1}';
         used += nn.length;
-        if (used > _outlineChars) throw rangeError('番号が長すぎます');
+        if (used > _outlineChars) throw rangeError('番号が長すぎます', TreeErrorCodes.outlineTooLong);
       }
       stack.add((ch[i], dep + 1, nn));
     }
@@ -43,7 +45,7 @@ List<_Pre> _preorder(Loaded t, [int sort = 0, bool nums = false]) {
 }
 
 void _need(Loaded t, String k) {
-  if (!t.row.containsKey(k)) throw invalid(null, '表に無い id です');
+  if (!t.row.containsKey(k)) throw invalid(null, '表に無い id です', TreeErrorCodes.unknownId);
 }
 
 Loaded _tree(List<List<String>> table) => load(needRows(table));
@@ -71,7 +73,7 @@ List<String> _up(Loaded t, String k) {
 }
 
 int _need01(int v) {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', ComErrorCodes.badEnum);
   return v;
 }
 
@@ -209,7 +211,7 @@ abstract final class Tree {
   /// 子の値の集計（agg 0 合計・1 件数・2 最大・3 最小）。行は 子|親|値
   static List<List<String>> rollup(List<List<String>> table, int agg) {
     final rows = needRows(table);
-    if (agg < 0 || agg > 3) throw invalid(null, '集計は 0〜3 です');
+    if (agg < 0 || agg > 3) throw invalid(null, '集計は 0〜3 です', ComErrorCodes.badEnum);
     final t = load(rows);
     final vals = <String, int>{};
     final ps = <(String, int, int)>[];

@@ -5,6 +5,9 @@
 #include "uf_text.h"
 
 #include <string.h>
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_text_errors.h"
 
 /* CP932 の表（uf_cp932_table.c。tools/embed_cp932.py で生成） */
 extern const unsigned char uf_cp932_bits[8192];
@@ -101,11 +104,11 @@ static int sink_finish(sink *o, size_t outsize)
 {
     if (o->bytes) {
         if (o->len < outsize) o->buf[o->len] = 0;
-        return o->len <= o->cap ? UF_OK : UF_ERR_BUFFER;
+        return o->len <= o->cap ? UF_OK : uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     }
-    if (outsize == 0) return UF_ERR_BUFFER;
+    if (outsize == 0) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     o->buf[o->len < o->cap ? o->len : o->cap] = 0;
-    return o->len <= o->cap ? UF_OK : UF_ERR_BUFFER;
+    return o->len <= o->cap ? UF_OK : uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
 }
 
 /* =================================================================== */
@@ -197,8 +200,8 @@ static int is_ascii_alnum(unsigned long a)
 /* 入出力の共通の前処理。問題があれば UF_ERR_*、なければ UF_OK */
 static int check_args(const char *in, const void *out)
 {
-    if (!in || !out) return UF_ERR_INVALID;
-    if (!utf8_valid(in)) return UF_ERR_PARSE;
+    if (!in || !out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!utf8_valid(in)) return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
     return UF_OK;
 }
 
@@ -401,7 +404,7 @@ static int zengin_common(const char *in, int ext, void *out, size_t outsize, int
     if (zg_convert((const unsigned char *)in, (const unsigned char *)in + strlen(in), 0, ext, &o, &pos)) {
         sink_finish(&o, outsize);
         if (err_pos) *err_pos = pos;
-        return UF_ERR_INVALID;
+        return uf_fail(UF_ERR_INVALID, UF_TEXT_E_CHAR_NOT_ZENGIN);
     }
     rc = sink_finish(&o, outsize);
     if (rc == UF_OK && len) *len = o.len;
@@ -537,6 +540,7 @@ int uf_zengin_account_name(const char *in, int ext, char *out, size_t outsize, s
     size_t start_idx = 0, i_idx, buf_idx, n, pos = 0;
     unsigned used = 0;
     int after_abbrev = 0, invalid = 0;
+    const char *icode = UF_TEXT_E_CHAR_NOT_ZENGIN;
     sink o;
     int rc = check_args(in, out);
     if (rc != UF_OK) { if (out && outsize) out[0] = '\0'; return rc; }
@@ -575,6 +579,7 @@ int uf_zengin_account_name(const char *in, int ext, char *out, size_t outsize, s
         if (used & (1u << hit->category)) {
             pos = i_idx;
             invalid = 1;
+            icode = UF_TEXT_E_DUPLICATE_ABBREVIATION;
             break;
         }
         used |= 1u << hit->category;
@@ -603,7 +608,7 @@ int uf_zengin_account_name(const char *in, int ext, char *out, size_t outsize, s
     rc = sink_finish(&o, outsize);
     if (invalid) {
         if (err_pos) *err_pos = pos;
-        return UF_ERR_INVALID;
+        return uf_fail(UF_ERR_INVALID, icode);
     }
     return rc;
 }
@@ -623,8 +628,8 @@ long uf_cp932_find(const char *in)
     const unsigned char *p = (const unsigned char *)in;
     unsigned long c;
     long idx = 0;
-    if (!in) return UF_ERR_INVALID;
-    if (!utf8_valid(in)) return UF_ERR_PARSE;
+    if (!in) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!utf8_valid(in)) return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
     while (*p) {
         utf8_next(&p, &c);
         if (!uf_cp932_is_char((int)c)) return idx;

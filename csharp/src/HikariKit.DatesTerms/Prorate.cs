@@ -13,11 +13,11 @@ namespace MileageTechno.HikariKit.DatesTerms
 
         private static void Args(long amount, long a, long b, out int y, out int m, out int da, out int db)
         {
-            if (amount < 0) throw Fail.Invalid(null, "金額が負です");
-            if (amount > AmountMax) throw Fail.Range("金額は 10^12 までです");
-            if (a > b) throw Fail.Invalid(null, "開始が終了より後です");
+            if (amount < 0) throw Fail.Invalid(null, "金額が負です", DatesTermsErrorCodes.NegativeAmount);
+            if (amount > AmountMax) throw Fail.Range("金額は 10^12 までです", DatesTermsErrorCodes.AmountTooLarge);
+            if (a > b) throw Fail.Invalid(null, "開始が終了より後です", DatesCalcErrorCodes.EndBeforeStart);
             Ymd pa = DateCore.FromOrd(a), pb = DateCore.FromOrd(b);
-            if (pa.Year != pb.Year || pa.Month != pb.Month) throw Fail.Invalid(null, "開始と終了は同じ月です");
+            if (pa.Year != pb.Year || pa.Month != pb.Month) throw Fail.Invalid(null, "開始と終了は同じ月です", DatesTermsErrorCodes.NotSameMonth);
             y = pa.Year;
             m = pa.Month;
             da = pa.Day;
@@ -54,7 +54,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             {
                 if (CompanyCalendar.IsBd(cal, n)) den++;
             }
-            if (den == 0) throw Fail.Invalid(null, "その月に営業日がありません");
+            if (den == 0) throw Fail.Invalid(null, "その月に営業日がありません", DatesTermsErrorCodes.NoBusinessDayInMonth);
             long num = 0;
             for (long n = a; n <= b; n++)
             {

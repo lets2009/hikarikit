@@ -3,6 +3,9 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_nayose_errors.h"
 
 /* 表（uf_nayose_table.c。tools/embed_nayose_c.py で生成）。平らな unsigned int の配列で、_n は要素数 */
 extern const unsigned int uf_nayose_wide[], uf_nayose_wide_n;
@@ -68,15 +71,15 @@ static int decode(const char *s, buf *out)
         else if (c >= 0xC2 && c <= 0xDF) { extra = 1; c &= 0x1F; min = 0x80; }
         else if (c >= 0xE0 && c <= 0xEF) { extra = 2; c &= 0x0F; min = 0x800; }
         else if (c >= 0xF0 && c <= 0xF4) { extra = 3; c &= 0x07; min = 0x10000; }
-        else return UF_ERR_PARSE;
+        else return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
         p++;
         while (extra-- > 0) {
-            if ((*p & 0xC0) != 0x80) return UF_ERR_PARSE;
+            if ((*p & 0xC0) != 0x80) return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
             c = (c << 6) | (*p & 0x3F);
             p++;
         }
-        if (c < min || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) return UF_ERR_PARSE;
-        if (!buf_add(out, c)) return UF_ERR_BUFFER;
+        if (c < min || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF)) return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
+        if (!buf_add(out, c)) return uf_fail(UF_ERR_BUFFER, NULL);   /* 作業用の領域が取れない（手本には無い）。番号なし */
     }
     return UF_OK;
 }
@@ -97,7 +100,7 @@ static int encode(const buf *b, char *out, size_t outsize)
             t[0] = (unsigned char)(0xF0 | (c >> 18)); t[1] = (unsigned char)(0x80 | ((c >> 12) & 0x3F));
             t[2] = (unsigned char)(0x80 | ((c >> 6) & 0x3F)); t[3] = (unsigned char)(0x80 | (c & 0x3F)); len = 4;
         }
-        if (w + len + 1 > outsize) { out[0] = '\0'; return UF_ERR_BUFFER; }
+        if (w + len + 1 > outsize) { out[0] = '\0'; return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL); }
         for (k = 0; k < len; k++) out[w++] = (char)t[k];
     }
     out[w] = '\0';
@@ -317,9 +320,9 @@ static int run_text(const char *in, int flags, int pre, char *out, size_t outsiz
 {
     buf cur = {NULL, 0, 0};
     int rc;
-    if (!in || !out || outsize == 0) { if (out && outsize) out[0] = '\0'; return UF_ERR_INVALID; }
+    if (!in || !out || outsize == 0) { if (out && outsize) out[0] = '\0'; return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT); }
     out[0] = '\0';
-    if (!check_flags(flags)) return UF_ERR_INVALID;
+    if (!check_flags(flags)) return uf_fail(UF_ERR_INVALID, UF_NAYOSE_E_BAD_FLAGS);
     rc = decode(in, &cur);
     if (rc != UF_OK) { buf_free(&cur); return rc; }
     if (pre == PRE_TRIM) {
@@ -332,7 +335,7 @@ static int run_text(const char *in, int flags, int pre, char *out, size_t outsiz
         }
         flags |= UF_NAYOSE_WIDTH;
     }
-    if (!normalize_buf(&cur, flags)) return UF_ERR_BUFFER;
+    if (!normalize_buf(&cur, flags)) return uf_fail(UF_ERR_BUFFER, NULL);
     rc = encode(&cur, out, outsize);
     buf_free(&cur);
     return rc;
@@ -416,9 +419,9 @@ static int company_core(const char *in, int *type, int *pos, buf *body)
     buf d = {NULL, 0, 0};
     int rc = decode(in, &d);
     if (rc != UF_OK) { buf_free(&d); return rc; }
-    if (!normalize_buf(&d, UF_NAYOSE_COMPAT | UF_NAYOSE_WIDTH | UF_NAYOSE_KANJI)) return UF_ERR_BUFFER;
+    if (!normalize_buf(&d, UF_NAYOSE_COMPAT | UF_NAYOSE_WIDTH | UF_NAYOSE_KANJI)) return uf_fail(UF_ERR_BUFFER, NULL);
     trim_buf(&d);
-    rc = parts_of(&d, type, pos, body) ? UF_OK : UF_ERR_BUFFER;
+    rc = parts_of(&d, type, pos, body) ? UF_OK : uf_fail(UF_ERR_BUFFER, NULL);
     buf_free(&d);
     return rc;
 }
@@ -427,7 +430,7 @@ int uf_nayose_company_parts(const char *in, int *type, int *position, char *body
 {
     buf b = {NULL, 0, 0};
     int t = 0, p = 0, rc;
-    if (!in || !body || bodysize == 0) { if (body && bodysize) body[0] = '\0'; return UF_ERR_INVALID; }
+    if (!in || !body || bodysize == 0) { if (body && bodysize) body[0] = '\0'; return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT); }
     body[0] = '\0';
     rc = company_core(in, &t, &p, &b);
     if (rc == UF_OK) rc = encode(&b, body, bodysize);
@@ -443,9 +446,10 @@ int uf_nayose_normalize_company(const char *in, int flags, int corp_mode, char *
 {
     buf body = {NULL, 0, 0};
     int t = 0, p = 0, rc;
-    if (!in || !out || outsize == 0) { if (out && outsize) out[0] = '\0'; return UF_ERR_INVALID; }
+    if (!in || !out || outsize == 0) { if (out && outsize) out[0] = '\0'; return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT); }
     out[0] = '\0';
-    if (!check_flags(flags) || corp_mode < 0 || corp_mode > 2) return UF_ERR_INVALID;
+    if (!check_flags(flags)) return uf_fail(UF_ERR_INVALID, UF_NAYOSE_E_BAD_FLAGS);
+    if (corp_mode < 0 || corp_mode > 2) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     if (corp_mode == UF_NAYOSE_CORP_KEEP) return run_text(in, flags, PRE_NONE, out, outsize);
     rc = company_core(in, &t, &p, &body);
     if (rc != UF_OK) { buf_free(&body); return rc; }
@@ -460,17 +464,17 @@ int uf_nayose_normalize_company(const char *in, int flags, int corp_mode, char *
                 buf nb = {NULL, 0, 0};
                 if (!buf_addn(&nb, uf_nayose_pool + f[1], f[2]) || !buf_addn(&nb, body.a, body.n)) {
                     buf_free(&nb); buf_free(&body);
-                    return UF_ERR_BUFFER;
+                    return uf_fail(UF_ERR_BUFFER, NULL);
                 }
                 buf_free(&body);
                 body = nb;
             } else if (!buf_addn(&body, uf_nayose_pool + f[1], f[2])) {
                 buf_free(&body);
-                return UF_ERR_BUFFER;
+                return uf_fail(UF_ERR_BUFFER, NULL);
             }
         }
     }
-    if (!normalize_buf(&body, flags)) return UF_ERR_BUFFER;
+    if (!normalize_buf(&body, flags)) return uf_fail(UF_ERR_BUFFER, NULL);
     rc = encode(&body, out, outsize);
     buf_free(&body);
     return rc;
@@ -640,13 +644,13 @@ int uf_nayose_normalize_address(const char *in, int flags, char *out, size_t out
 {
     buf cur = {NULL, 0, 0};
     int rc;
-    if (!in || !out || outsize == 0) { if (out && outsize) out[0] = '\0'; return UF_ERR_INVALID; }
+    if (!in || !out || outsize == 0) { if (out && outsize) out[0] = '\0'; return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT); }
     out[0] = '\0';
-    if (!check_flags(flags)) return UF_ERR_INVALID;
+    if (!check_flags(flags)) return uf_fail(UF_ERR_INVALID, UF_NAYOSE_E_BAD_FLAGS);
     rc = decode(in, &cur);
     if (rc != UF_OK) { buf_free(&cur); return rc; }
-    if (!normalize_buf(&cur, flags | UF_NAYOSE_WIDTH | UF_NAYOSE_COMPAT | UF_NAYOSE_HYPHEN)) return UF_ERR_BUFFER;
-    if (!address_rules(&cur)) return UF_ERR_BUFFER;
+    if (!normalize_buf(&cur, flags | UF_NAYOSE_WIDTH | UF_NAYOSE_COMPAT | UF_NAYOSE_HYPHEN)) return uf_fail(UF_ERR_BUFFER, NULL);
+    if (!address_rules(&cur)) return uf_fail(UF_ERR_BUFFER, NULL);
     rc = encode(&cur, out, outsize);
     buf_free(&cur);
     return rc;

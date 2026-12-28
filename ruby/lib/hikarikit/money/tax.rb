@@ -21,9 +21,9 @@ module HikariKit
       def round(numerator, denominator, mode)
         int!(numerator)
         int!(denominator)
-        raise MoneyError, "割る数は正にしてください: #{denominator}" if denominator <= 0
+        raise MoneyError.new("割る数は正にしてください: #{denominator}", error_code: ErrorCodes::DENOMINATOR_NOT_POSITIVE) if denominator <= 0
         # 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで（docs/boundary-rules.md の 3）
-        raise MoneyError, "範囲外です: #{numerator}" if numerator < -((1 << 63) - 1)
+        raise MoneyError.new("範囲外です: #{numerator}", error_code: ComErrorCodes::INT64_MIN) if numerator < -((1 << 63) - 1)
 
         a = numerator.abs
         q, r = a.divmod(denominator)
@@ -34,7 +34,7 @@ module HikariKit
           when Rounding::UP then r > 0
           when Rounding::HALF_UP then r >= rest
           when Rounding::HALF_EVEN then r > rest || (r == rest && q.odd?)
-          else raise MoneyError, "端数処理の指定が不正です: #{mode.inspect}"
+          else raise MoneyError.new("端数処理の指定が不正です: #{mode.inspect}", error_code: ComErrorCodes::BAD_ENUM)
           end
         v = up ? q + 1 : q
         numerator < 0 ? -v : v
@@ -92,12 +92,12 @@ module HikariKit
 
       def check_amount(a)
         int!(a)
-        raise MoneyError, "金額が範囲外です（絶対値 1,000 兆円未満）: #{a}" if a <= -LIMIT || a >= LIMIT
+        raise MoneyError.new("金額が範囲外です（絶対値 1,000 兆円未満）: #{a}", error_code: ErrorCodes::AMOUNT_OUT_OF_RANGE) if a <= -LIMIT || a >= LIMIT
       end
 
       def check_rate(rate)
         int!(rate)
-        raise MoneyError, "税率が範囲外です（0〜100）: #{rate}" if rate < 0 || rate > 100
+        raise MoneyError.new("税率が範囲外です（0〜100）: #{rate}", error_code: ErrorCodes::RATE_OUT_OF_RANGE) if rate < 0 || rate > 100
       end
     end
   end

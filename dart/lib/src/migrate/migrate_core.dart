@@ -9,6 +9,7 @@ import '../bizcore/spec.dart';
 import '../bizcore/table.dart';
 import '../dates_calc/core.dart' show DateErrorKind, HikariKitDateException;
 import '../text/cp932.dart';
+import 'error_codes.dart';
 
 const int maxRows = 2000000; // 表の行数
 const int maxCols = 1000; // 列番号・定義の規則の数
@@ -42,9 +43,23 @@ String codeOf(Object e) => wireError(e)!.$1;
 /// !RANGE は場所を付けない。!PARSE（欄の中身が読めない）は !INVALID@場所（場所 @ は !INVALID だけ）。
 HikariKitError at(Object e, String where) {
   var kind = kindOf(e);
-  if (kind == ErrorKind.range) return const HikariKitError(ErrorKind.range, '');
-  if (kind == ErrorKind.parse) kind = ErrorKind.invalid;
-  return HikariKitError(kind, '', where);
+  var code = errorCodeOf(e);
+  if (kind == ErrorKind.range) return HikariKitError(ErrorKind.range, '', null, code);
+  // 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
+  if (kind == ErrorKind.parse) {
+    kind = ErrorKind.invalid;
+    code = MigrateErrorCodes.cellUnreadable;
+  }
+  return HikariKitError(kind, '', where, code);
+}
+
+/// 例外のエラー番号（無ければ null）。どの例外の種類にも `errorCode` がある。
+String? errorCodeOf(Object e) {
+  try {
+    return (e as dynamic).errorCode as String?;
+  } catch (_) {
+    return null;
+  }
 }
 
 /// 既存のモジュールの関数を呼ぶ。そのモジュールの例外は !INVALID にする（日付・このモジュールの例外はそのまま）。
@@ -54,7 +69,7 @@ T lib<T>(T Function() f) {
   } catch (e) {
     if (isCatch(e)) rethrow;
     if (e.runtimeType.toString().startsWith('HikariKit') || e is FormatException || e is ArgumentError) {
-      throw invalid();
+      throw invalid(null, '不正な値です', errorCodeOf(e));
     }
     rethrow;
   }
@@ -108,19 +123,19 @@ String foldKey(String s0, int flags) {
 
 List<int> parseCols(String v, String where, [int maxn = 100]) {
   final parts = v.split(',');
-  if (parts.length > maxn) throw invalid(where);
+  if (parts.length > maxn) throw invalid(where, '不正な値です', MigrateErrorCodes.badColumnList);
   final out = <int>[];
   for (final p in parts) {
-    if (!isDig(p) || p.length > 4 || p[0] == '0') throw invalid(where);
+    if (!isDig(p) || p.length > 4 || p[0] == '0') throw invalid(where, '不正な値です', MigrateErrorCodes.badColumnList);
     final n = int.parse(p);
-    if (n < 1 || n > maxCols || out.contains(n)) throw invalid(where);
+    if (n < 1 || n > maxCols || out.contains(n)) throw invalid(where, '不正な値です', MigrateErrorCodes.badColumnList);
     out.add(n);
   }
   return out;
 }
 
 void checkTable(List<List<String>> t) {
-  if (t.length > maxRows) throw rangeError();
+  if (t.length > maxRows) throw rangeError('範囲の外です', MigrateErrorCodes.tooManyRows);
 }
 
 /// 1 始まりの列番号のセル。行が短ければ空。
@@ -135,8 +150,8 @@ int width(List<List<String>> t) {
 }
 
 int needCol(int c) {
-  if (c < 1) throw invalid();
-  if (c > maxCols) throw rangeError();
+  if (c < 1) throw invalid(null, '不正な値です', MigrateErrorCodes.badColumnNumber);
+  if (c > maxCols) throw rangeError('範囲の外です', MigrateErrorCodes.columnTooLarge);
   return c;
 }
 
@@ -175,13 +190,13 @@ int needCol(int c) {
     neg += 1;
     s = strip(s.substring(0, s.length - 1));
   }
-  if (neg > 1 || s == '') throw parseError();
+  if (neg > 1 || s == '') throw parseError('読み取れません', null, MigrateErrorCodes.numberUnreadable);
   String ip, fp;
   final dot = s.indexOf('.');
   if (dot >= 0) {
     ip = s.substring(0, dot);
     fp = s.substring(dot + 1);
-    if (!isDig(fp)) throw parseError();
+    if (!isDig(fp)) throw parseError('読み取れません', null, MigrateErrorCodes.numberUnreadable);
   } else {
     ip = s;
     fp = '';
@@ -189,20 +204,20 @@ int needCol(int c) {
   if (ip.contains(',')) {
     final g = ip.split(',');
     if (!(g[0].isNotEmpty && g[0].length <= 3 && g.skip(1).every((x) => x.length == 3) && g.every(isDig))) {
-      throw parseError();
+      throw parseError('読み取れません', null, MigrateErrorCodes.numberUnreadable);
     }
     ip = g.join();
   }
-  if (!isDig(ip)) throw parseError();
+  if (!isDig(ip)) throw parseError('読み取れません', null, MigrateErrorCodes.numberUnreadable);
   ip = ip.replaceFirst(RegExp(r'^0+'), '');
   if (ip.isEmpty) ip = '0';
   if (mode == 2) {
     fp = fp.replaceFirst(RegExp(r'0+$'), '');
   } else if (mode == 1) {
-    if (fp.replaceAll('0', '') != '') throw invalid();
+    if (fp.replaceAll('0', '') != '') throw invalid(null, '不正な値です', MigrateErrorCodes.notWholeNumber);
     fp = '';
   }
-  if ((ip == '0' ? 0 : ip.length) + fp.length > maxDigits) throw rangeError(); // 整数部が 0 だけなら 0 桁と数える
+  if ((ip == '0' ? 0 : ip.length) + fp.length > maxDigits) throw rangeError('範囲の外です', MigrateErrorCodes.numberTooLong); // 整数部が 0 だけなら 0 桁と数える
   final v = BigInt.parse(ip + fp);
   return (neg != 0 && v != BigInt.zero ? -v : v, fp.length);
 }
@@ -243,14 +258,14 @@ bool? parseBool(String text) {
   if (blankTokens.contains(t)) return null;
   if (trueTokens.contains(t)) return true;
   if (falseTokens.contains(t)) return false;
-  throw invalid();
+  throw invalid(null, '不正な値です', MigrateErrorCodes.badBool);
 }
 
 // ---------------------------------------------------------------- 長さ・文字
 int charLen(int o, int unit) {
   if (unit == 0) return 1;
   if (unit == 2) return o < 0x80 ? 1 : (o < 0x800 ? 2 : (o < 0x10000 ? 3 : 4));
-  if (!Cp932.isCp932Char(o)) throw invalid();
+  if (!Cp932.isCp932Char(o)) throw invalid(null, '不正な値です', MigrateErrorCodes.charNotCp932);
   return (o <= 0x7F || (o >= 0xFF61 && o <= 0xFF9F)) ? 1 : 2;
 }
 
@@ -264,7 +279,7 @@ int textLength(String s, int unit) {
 
 void surrogateFree(String s) {
   for (final c in s.runes) {
-    if (c >= 0xD800 && c <= 0xDFFF) throw invalid();
+    if (c >= 0xD800 && c <= 0xDFFF) throw invalid(null, '不正な値です', MigrateErrorCodes.surrogateChar);
   }
 }
 
@@ -276,12 +291,12 @@ void surrogateFree(String s) {
   for (final v in vals) {
     if (v.$2 > sc) sc = v.$2;
   }
-  if (sc > maxScaleSum) throw rangeError();
+  if (sc > maxScaleSum) throw rangeError('範囲の外です', MigrateErrorCodes.scaleTooLarge);
   var total = BigInt.zero;
   for (final (v, s) in vals) {
     total += v * bigTenPow(sc - s);
   }
-  if (check && total.abs() > bigInt64Max) throw rangeError();
+  if (check && total.abs() > bigInt64Max) throw rangeError('範囲の外です', MigrateErrorCodes.sumOutOfRange);
   return (total, sc);
 }
 

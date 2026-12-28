@@ -46,15 +46,15 @@ public final class Cross {
         int total = (int) Spec.specInt(sp, "total", 0L, 1L, 0L);
         String label = sp.containsKey("label") ? sp.get("label") : "合計";
         if (!agg.equals("sum") && !agg.equals("count")) {
-            throw HikariKitError.invalid("agg", "agg は sum か count です");
+            throw HikariKitError.invalid("agg", "agg は sum か count です", AggregateErrorCodes.BAD_AGG);
         }
         if (!order.equals("first") && !order.equals("asc")) {
-            throw HikariKitError.invalid("order", "order は first か asc です");
+            throw HikariKitError.invalid("order", "order は first か asc です", AggregateErrorCodes.BAD_ORDER);
         }
         boolean isSum = agg.equals("sum");
         for (List<String> r : rows) {
             if (r.size() < (isSum ? 3 : 2)) {
-                throw HikariKitError.invalidMsg("行の列が足りません");
+                throw HikariKitError.invalidMsg("行の列が足りません", AggregateErrorCodes.ROW_TOO_SHORT);
             }
         }
         List<BigInteger> xs;

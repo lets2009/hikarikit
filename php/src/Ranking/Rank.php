@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Ranking;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
+use MileageTechno\HikariKit\Ranking\ErrorCodes as RankingErrorCodes;
 
 /**
  * 順位づけ（ranking.rank.*。順位・順位つきの表・上位 n 件・百分位順位・偏差値）。
@@ -64,10 +65,10 @@ final class Rank
     {
         $rows = Scaled::needRows($table);
         if ($n < 0) {
-            throw Err::invalid(null, '件数が負です');
+            throw Err::invalid(null, '件数が負です', RankingErrorCodes::TOP_N_NEGATIVE);
         }
         if ($n > Scaled::N_MAX) {
-            throw Err::range('件数が多すぎます');
+            throw Err::range('件数が多すぎます', RankingErrorCodes::TOP_N_TOO_LARGE);
         }
         $o = Util::need01($order);
         [$xs] = Util::colDec($rows, 1);

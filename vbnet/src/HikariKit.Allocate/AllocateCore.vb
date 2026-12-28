@@ -22,7 +22,7 @@ Namespace MileageTechno.HikariKit.Allocate
         Public Const ListMax As Integer = 1000
 
         Public Shared Sub CheckEnum(v As Integer, n As Integer)
-            If v < 0 OrElse v >= n Then Throw Fail.Invalid(Nothing, "番号が不正です")
+            If v < 0 OrElse v >= n Then Throw Fail.Invalid(Nothing, "番号が不正です", ComErrorCodes.BadEnum)
         End Sub
 
         Public Shared Sub CheckLongs(xs As IList(Of Long))
@@ -32,14 +32,14 @@ Namespace MileageTechno.HikariKit.Allocate
         End Sub
 
         Public Shared Sub NeedItems(Of T)(xs As IList(Of T))
-            If xs.Count > ListMax Then Throw Fail.Range("件数が多すぎます（" & ListMax.ToString(CultureInfo.InvariantCulture) & " 件まで）")
+            If xs.Count > ListMax Then Throw Fail.Range("件数が多すぎます（" & ListMax.ToString(CultureInfo.InvariantCulture) & " 件まで）", BizcoreErrorCodes.TooManyItems)
         End Sub
 
         ''' <summary>小数の文字列 → 符号つきの整数と小数点以下の桁数。形の誤りは !INVALID、桁数の上限超過は !RANGE</summary>
         Public Shared Function ParseDec(s As String, <Out> ByRef frac As Integer, Optional maxDigits As Integer = 18, Optional maxFrac As Integer = 9) As BigInteger
             Dim v As BigInteger = Decimals.ParseParts(s, frac)
             Dim digits As Integer = s.Length - If(s(0) = "-"c, 1, 0) - If(s.IndexOf("."c) >= 0, 1, 0)
-            If frac > maxFrac OrElse digits > maxDigits Then Throw Fail.Range("桁数が多すぎます")
+            If frac > maxFrac OrElse digits > maxDigits Then Throw Fail.Range("桁数が多すぎます", BizcoreErrorCodes.DecimalTooLong)
             Return v
         End Function
 
@@ -55,12 +55,12 @@ Namespace MileageTechno.HikariKit.Allocate
         End Function
 
         Public Shared Function AmountOk(a As BigInteger) As BigInteger
-            If BigInteger.Abs(a) >= AmountLimit Then Throw Fail.Range("金額が範囲の外です")
+            If BigInteger.Abs(a) >= AmountLimit Then Throw Fail.Range("金額が範囲の外です", AllocateErrorCodes.AmountOutOfRange)
             Return a
         End Function
 
         Public Shared Function FmtDecChecked(u As BigInteger, scale As Integer) As String
-            If BigInteger.Abs(u) >= FixedLimit Then Throw Fail.Range("結果が範囲の外です")
+            If BigInteger.Abs(u) >= FixedLimit Then Throw Fail.Range("結果が範囲の外です", AllocateErrorCodes.ResultOutOfRange)
             Return Decimals.Format(u, scale)
         End Function
 

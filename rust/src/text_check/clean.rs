@@ -1,5 +1,6 @@
 //! 文字の整え（`text_check.clean.*`）。
 
+use crate::com_error_codes as com;
 use super::kind::is_ctl;
 use super::*;
 
@@ -15,7 +16,7 @@ fn is_ws(o: u32, scope: i64) -> bool {
 
 fn check_scope(scope: i64) -> Res<()> {
     if scope != 0 && scope != 1 {
-        return Err(invalid("空白の範囲の番号が不正です"));
+        return Err(invalid("空白の範囲の番号が不正です").with_code(com::BAD_ENUM));
     }
     Ok(())
 }
@@ -24,7 +25,7 @@ fn check_scope(scope: i64) -> Res<()> {
 pub fn trim(s: &str, scope: i64, mode: i64) -> Res<String> {
     check_scope(scope)?;
     if !(0..=2).contains(&mode) {
-        return Err(invalid("取り除く側の番号が不正です"));
+        return Err(invalid("取り除く側の番号が不正です").with_code(com::BAD_ENUM));
     }
     let rs: Vec<char> = s.chars().collect();
     let (mut a, mut b) = (0, rs.len());
@@ -45,7 +46,7 @@ pub fn trim(s: &str, scope: i64, mode: i64) -> Res<String> {
 pub fn squeeze_spaces(s: &str, scope: i64, keep: i64) -> Res<String> {
     check_scope(scope)?;
     if keep != 0 && keep != 1 {
-        return Err(invalid("残し方の番号が不正です"));
+        return Err(invalid("残し方の番号が不正です").with_code(com::BAD_ENUM));
     }
     let rs: Vec<char> = s.chars().collect();
     let mut out = String::new();
@@ -69,7 +70,7 @@ pub fn squeeze_spaces(s: &str, scope: i64, keep: i64) -> Res<String> {
 /// CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない
 pub fn normalize_newline(s: &str, style: i64) -> Res<String> {
     if !(0..=2).contains(&style) {
-        return Err(invalid("改行の番号が不正です"));
+        return Err(invalid("改行の番号が不正です").with_code(com::BAD_ENUM));
     }
     let nl = ["\r\n", "\n", "\r"][style as usize];
     let rs: Vec<char> = s.chars().collect();

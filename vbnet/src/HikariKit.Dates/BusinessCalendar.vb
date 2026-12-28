@@ -107,14 +107,14 @@ Namespace MileageTechno.HikariKit.Dates
         Private Function StepDay(d As DateTime, stepSize As Integer) As DateTime
             For i As Integer = 0 To MaxConsecutiveOff - 1
                 If (stepSize > 0 AndAlso d.Date = DateTime.MaxValue.Date) OrElse (stepSize < 0 AndAlso d.Date = DateTime.MinValue.Date) Then
-                    Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました")
+                    Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange)
                 End If
                 d = d.AddDays(stepSize)
                 If IsBusinessDay(d) Then
                     Return d
                 End If
             Next
-            Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "営業日が見つかりません（休みが続きすぎます）")
+            Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "営業日が見つかりません（休みが続きすぎます）", DatesErrorCodes.NoBusinessDay)
         End Function
 
         ''' <summary>n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）</summary>
@@ -132,7 +132,7 @@ Namespace MileageTechno.HikariKit.Dates
         Public Function AdjustDate([date] As DateTime, mode As Adjust) As DateTime
             [date] = [date].Date
             If mode < Adjust.None OrElse mode > Adjust.ModifiedPreceding Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " & CInt(mode))
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " & CInt(mode), ComErrorCodes.BadEnum)
             End If
             If mode = Adjust.None OrElse IsBusinessDay([date]) Then
                 Return [date]
@@ -181,7 +181,7 @@ Namespace MileageTechno.HikariKit.Dates
         Public Function PaymentDate([date] As DateTime, closingDay As Integer, monthsAfter As Integer, payDay As Integer, mode As Adjust) As DateTime
             [date] = [date].Date
             If closingDay < 0 OrElse payDay < 0 OrElse monthsAfter < 0 OrElse monthsAfter > 120 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です")
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です", DatesErrorCodes.BadPaymentTerms)
             End If
             Dim dim1 As Integer = DateTime.DaysInMonth([date].Year, [date].Month)
             Dim close As Integer = If(closingDay = 0 OrElse closingDay > dim1, dim1, closingDay)
@@ -189,7 +189,7 @@ Namespace MileageTechno.HikariKit.Dates
             Dim y As Integer = idx \ 12
             Dim m As Integer = (idx Mod 12) + 1
             If y > 9999 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました")
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange)
             End If
             dim1 = DateTime.DaysInMonth(y, m)
             Dim pd As Integer = If(payDay = 0 OrElse payDay > dim1, dim1, payDay)
@@ -202,10 +202,10 @@ Namespace MileageTechno.HikariKit.Dates
         ''' </summary>
         Public Function NthBusinessDayOfMonth(year As Integer, month As Integer, n As Integer) As DateTime
             If n = 0 OrElse month < 1 OrElse month > 12 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です")
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です", DatesErrorCodes.BadNthOrMonth)
             End If
             If year < 1 OrElse year > 9999 Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます: " & year.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます: " & year.ToString(System.Globalization.CultureInfo.InvariantCulture), DatesErrorCodes.YearOutOfRange)
             End If
             Dim dim1 As Integer = DateTime.DaysInMonth(year, month)
             Dim count As Integer = 0
@@ -220,7 +220,7 @@ Namespace MileageTechno.HikariKit.Dates
                 End If
             Next
             Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid,
-                year & "年" & month & "月の営業日は " & count & " 日しかありません")
+                year & "年" & month & "月の営業日は " & count & " 日しかありません", DatesErrorCodes.NotEnoughBusinessDays)
         End Function
 
         ''' <summary>その月の最初の営業日</summary>

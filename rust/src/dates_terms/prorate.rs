@@ -1,22 +1,24 @@
 //! 日割り（`dates.terms.prorate` ほか）。
 
+use crate::dates_calc::error_codes as cec;
+use crate::dates_terms::error_codes as ec;
 use super::*;
 use crate::bizcore::{range_msg, round_div};
 
 fn prorate_args(amount: i64, a: i64, b: i64) -> Res<(i64, i64, i64, i64)> {
     if amount < 0 {
-        return Err(invalid("金額が負です"));
+        return Err(invalid("金額が負です").with_code(ec::NEGATIVE_AMOUNT));
     }
     if amount > AMOUNT_MAX_PRORA {
-        return Err(range_msg("金額は 10^12 までです"));
+        return Err(range_msg("金額は 10^12 までです").with_code(ec::AMOUNT_TOO_LARGE));
     }
     if a > b {
-        return Err(invalid("開始が終了より後です"));
+        return Err(invalid("開始が終了より後です").with_code(cec::END_BEFORE_START));
     }
     let (ya, ma, da) = dc::from_ord(a);
     let (yb, mb, db) = dc::from_ord(b);
     if ya != yb || ma != mb {
-        return Err(invalid("開始と終了は同じ月です"));
+        return Err(invalid("開始と終了は同じ月です").with_code(ec::NOT_SAME_MONTH));
     }
     Ok((ya, ma, da, db))
 }
@@ -55,7 +57,7 @@ pub fn prorate_business(amount: i64, from_date: Date, to_date: Date, calendar: &
         }
     }
     if den == 0 {
-        return Err(invalid("その月に営業日がありません"));
+        return Err(invalid("その月に営業日がありません").with_code(ec::NO_BUSINESS_DAY_IN_MONTH));
     }
     let mut num = 0i64;
     for n in a..=b {

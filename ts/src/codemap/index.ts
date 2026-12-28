@@ -3,6 +3,8 @@
 import { invalid, rangeError } from '../bizcore/index.js';
 import { MAX_LIST, at, cell, checkTable, cmpStr, foldKey, isCatch, needCol, optInt, parseOpts, sortedStr, strip } from '../migrate/core.js';
 import type { Caught } from '../migrate/core.js';
+import * as ec from './error_codes.js';
+import * as com from '../com_error_codes.js';
 
 const REASONS_MAP: Record<number, string> = {
   1: '旧コードが空です', 2: '新コードが空です', 3: '同じ行が重複しています',
@@ -28,7 +30,7 @@ function mapOpts(options: string, allowed: readonly string[]): MapOpts {
     blank: optInt(o, 'blank', 0, 1, 0), unmatched: optInt(o, 'unmatched', 0, 2, 0),
     default: o.get('default') ?? null,
   };
-  if (r.missing === 3 && r.default === null) throw invalid('default');
+  if (r.missing === 3 && r.default === null) throw invalid('default', 'default が指定されていません', ec.MISSING_DEFAULT);
   return r;
 }
 
@@ -40,7 +42,7 @@ function loadMap(table: readonly (readonly string[])[], header: number, label = 
   table.forEach((r, idx) => {
     const i = idx + 1;
     if (header && i === 1) return;
-    if (r.length < 2) throw invalid(`${label}:${i}`);
+    if (r.length < 2) throw invalid(`${label}:${i}`, '変換表の行が 2 列ありません', ec.SHORT_MAP_ROW);
     out.push([i, r[0]!, r[1]!]);
   });
   return out;
@@ -63,13 +65,13 @@ function lookup(code: string, idx: Map<string, string[]>, o: MapOpts): string {
   const news = idx.get(key);
   if (news === undefined) {
     const m = o.missing;
-    if (m === 0) throw invalid();
+    if (m === 0) throw invalid(null, '変換表にないコードです', ec.CODE_NOT_FOUND);
     if (m === 1) return code;
     if (m === 2) return '';
     return o.default as string;
   }
   if (new Set(news).size > 1) {
-    if (o.dup === 0) throw invalid();
+    if (o.dup === 0) throw invalid(null, '同じコードに別のコードが対応しています', ec.CONFLICTING_MAPPING);
     return o.dup === 1 ? news[0]! : news[news.length - 1]!;
   }
   return news[0]!;
@@ -157,7 +159,7 @@ const MAP_ALL = ['missing', 'default', 'dup', 'fold', 'header', 'blank'];
 export class CodeMap {
   /** 変換表のキーのゆれをそろえる */
   static normalizeKey(code: string, fold: number): string {
-    if (fold < 0 || fold > 7) throw invalid();
+    if (fold < 0 || fold > 7) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
     return foldKey(code, fold);
   }
 
@@ -170,7 +172,7 @@ export class CodeMap {
   /** コードの一覧をまとめて変える */
   static applyAll(codes: readonly string[], mp: readonly (readonly string[])[], options: string): string[] {
     const o = mapOpts(options, MAP_ALL);
-    if (codes.length > MAX_LIST) throw rangeError();
+    if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
     const idx = indexOf(loadMap(mp, o.header), o.fold);
     const out: string[] = [];
     codes.forEach((c, k) => {
@@ -325,7 +327,7 @@ export class CodeMap {
     const order: string[] = [];
     const olds = new Map<string, string[]>();
     for (const [i, old, nw] of loadMap(mp, o.header)) {
-      if (strip(old) === '' || strip(nw) === '') throw invalid(`map:${i}`);
+      if (strip(old) === '' || strip(nw) === '') throw invalid(`map:${i}`, '空のコードがあります', ec.BLANK_CODE_IN_MAP);
       let l = olds.get(nw);
       if (l === undefined) {
         l = [];
@@ -334,7 +336,7 @@ export class CodeMap {
       }
       if (!l.includes(old)) {
         l.push(old);
-        if (l.length > 1 && o.dup === 0) throw invalid(`map:${i}`);
+        if (l.length > 1 && o.dup === 0) throw invalid(`map:${i}`, '同じコードに別のコードが対応しています', ec.CONFLICTING_MAPPING);
       }
     }
     return order.map((n) => [n, o.dup !== 2 ? olds.get(n)![0]! : olds.get(n)![olds.get(n)!.length - 1]!]);
@@ -343,7 +345,7 @@ export class CodeMap {
   /** 変換表に無いコード（抜け）を探す */
   static unmapped(codes: readonly string[], mp: readonly (readonly string[])[], options: string): string[] {
     const o = mapOpts(options, ['fold', 'header']);
-    if (codes.length > MAX_LIST) throw rangeError();
+    if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
     const keys = new Set(loadMap(mp, o.header).map(([, old]) => foldKey(old, o.fold)));
     const out: string[] = [];
     const seen = new Set<string>();
@@ -360,7 +362,7 @@ export class CodeMap {
   /** 使われていない旧コードを探す */
   static unused(codes: readonly string[], mp: readonly (readonly string[])[], options: string): string[] {
     const o = mapOpts(options, ['fold', 'header']);
-    if (codes.length > MAX_LIST) throw rangeError();
+    if (codes.length > MAX_LIST) throw rangeError('コードの一覧が多すぎます', ec.LIST_TOO_LONG);
     const used = new Set(codes.map((c) => foldKey(c, o.fold)));
     const out: string[] = [];
     const seen = new Set<string>();
@@ -387,10 +389,10 @@ export class CodeMap {
           out.push([old, mid]);
           continue;
         }
-        throw invalid(`a:${i}`);
+        throw invalid(`a:${i}`, 'つなぐ相手がありません', ec.UNMATCHED_MIDDLE);
       }
       if (new Set(news).size > 1) {
-        if (o.dup === 0) throw invalid(`a:${i}`);
+        if (o.dup === 0) throw invalid(`a:${i}`, '同じコードに別のコードが対応しています', ec.CONFLICTING_MAPPING);
         out.push([old, o.dup === 1 ? news[0]! : news[news.length - 1]!]);
       } else {
         out.push([old, news[0]!]);

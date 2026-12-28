@@ -6,6 +6,7 @@
 
 use super::convert::{parse_map, pieces};
 use super::*;
+use crate::encoding::error_codes as ec;
 use std::sync::OnceLock;
 
 struct Tables {
@@ -127,7 +128,7 @@ pub fn encode(s: &str, on_error: i64, replace_map: &str) -> Res<Vec<u8>> {
         let b = match encode_char(c) {
             Some(b) => b,
             None => match on_error {
-                0 => return Err(bad_at(pos)),
+                0 => return Err(bad_at(ec::CHAR_NOT_CONVERTIBLE, pos)),
                 1 => vec![b'?'],
                 2 => encode_char('〓').unwrap_or_default(),
                 _ => continue,
@@ -159,7 +160,7 @@ pub fn decode(d: &[u8], on_error: i64) -> Res<String> {
         match c {
             None => {
                 if on_error == 0 {
-                    return Err(bad_at(i));
+                    return Err(bad_at(ec::BAD_BYTES, i));
                 }
                 if on_error == 1 {
                     out.push('\u{FFFD}');

@@ -52,7 +52,7 @@ public final class Cluster {
         if (sp.block.isEmpty()) {
             long total = (long) n * (n - 1) / 2;
             if (total > sp.maxPairs) {
-                throw Score.bad("比べる組の数が max_pairs を超えています");
+                throw Score.bad(DoitsuErrorCodes.TOO_MANY_PAIRS, "比べる組の数が max_pairs を超えています");
             }
             long[] out = new long[(int) total];
             int k = 0;
@@ -82,7 +82,7 @@ public final class Cluster {
                     for (int y = x + 1; y < idx.size(); y++) {
                         pairs.add(((long) idx.get(x) << 32) | idx.get(y));
                         if (pairs.size() > sp.maxPairs) {
-                            throw Score.bad("比べる組の数が max_pairs を超えています");
+                            throw Score.bad(DoitsuErrorCodes.TOO_MANY_PAIRS, "比べる組の数が max_pairs を超えています");
                         }
                     }
                 }
@@ -107,12 +107,12 @@ public final class Cluster {
             }
             for (Score.Fld f : p.spec.fields) {
                 if (f.col > w) {
-                    throw Score.bad("列の番号が表の幅を超えています");
+                    throw Score.bad(DoitsuErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています");
                 }
             }
             for (Score.Fld f : p.spec.block) {
                 if (f.col > w) {
-                    throw Score.bad("列の番号が表の幅を超えています");
+                    throw Score.bad(DoitsuErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています");
                 }
             }
         }

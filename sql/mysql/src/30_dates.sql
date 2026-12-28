@@ -34,7 +34,7 @@ BEGIN
   -- DATE_ADD は 9999 年を越えるとエラーに、0001-01-01 の前は 0000 年の日付になる。作る前に通日（TO_DAYS: 0001-01-01=366、9999-12-31=3652424）で範囲を判定する
   SET t = CAST(TO_DAYS(p_date) AS SIGNED) + n;
   IF t < 366 OR t > 3652424 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外になりました';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外になりました';
   END IF;
   RETURN FROM_DAYS(t);
 END$$
@@ -53,7 +53,7 @@ CREATE FUNCTION _dates_era_index(p_date DATE) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_date < '1873-01-01' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 1873-01-01 より前は扱えません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません';
   END IF;
   IF p_date >= '2019-05-01' THEN RETURN 5; END IF;
   IF p_date >= '1989-01-08' THEN RETURN 4; END IF;
@@ -72,18 +72,18 @@ BEGIN
   DECLARE r DATE;
   SET sy = ELT(p_era, 1868, 1912, 1926, 1989, 2019);
   IF ey < 1 OR ey > 9999 - sy + 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 和暦の年が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0005] 和暦の年が不正です';
   END IF;
   SET y = sy + ey - 1;
   IF m < 1 OR m > 12 OR d < 1 OR d > _dates_days_in_month(y, m) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 存在しない日付です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です';
   END IF;
   SET r = _dates_make(y, m, d);
   IF r < '1873-01-01' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 1873-01-01 より前は扱えません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません';
   END IF;
   IF _dates_era_index(r) <> p_era THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 元号の期間外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0004] 元号の期間外です';
   END IF;
   RETURN r;
 END$$
@@ -110,7 +110,7 @@ BEGIN
   DECLARE e INT;
   DECLARE ey INT;
   IF p_style IS NULL OR p_style < 0 OR p_style > 3 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 書式の番号が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 書式の番号が不正です';
   END IF;
   SET e = _dates_era_index(p_date);
   SET ey = YEAR(p_date) - ELT(e, 1868, 1912, 1926, 1989, 2019) + 1;
@@ -147,7 +147,7 @@ BEGIN
   DECLARE head1 VARCHAR(4) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
 
   IF p_text IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   -- 全角の英数記号を半角に、空白を除く
   SET n = CHAR_LENGTH(p_text);
@@ -189,7 +189,7 @@ BEGIN
     END IF;
   END IF;
   IF era = 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
 
   -- 年（元 または 数字 1〜4 桁）
@@ -198,7 +198,7 @@ BEGIN
   ELSE
     SET run = _dates_digit_run(s, pos);
     IF run = 0 OR run > 4 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
     END IF;
     SET ey = CAST(SUBSTRING(s, pos, run) AS UNSIGNED), pos = pos + run;
   END IF;
@@ -208,12 +208,12 @@ BEGIN
   ELSEIF ch IN ('.', '/', '-') THEN SET sep1 = 2, pos = pos + 1;
   END IF;
   IF sep1 = 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   -- 月
   SET run = _dates_digit_run(s, pos);
   IF run = 0 OR run > 4 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   SET mo = CAST(SUBSTRING(s, pos, run) AS UNSIGNED), pos = pos + run;
   SET ch = SUBSTRING(s, pos, 1);
@@ -221,17 +221,17 @@ BEGIN
   ELSEIF ch IN ('.', '/', '-') THEN SET sep2 = 2, pos = pos + 1;
   END IF;
   IF sep2 = 0 OR sep1 <> sep2 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   -- 日
   SET run = _dates_digit_run(s, pos);
   IF run = 0 OR run > 4 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   SET dd = CAST(SUBSTRING(s, pos, run) AS UNSIGNED), pos = pos + run;
   IF sep1 = 1 AND SUBSTRING(s, pos, 1) = '日' THEN SET pos = pos + 1; END IF;
   IF pos <> CHAR_LENGTH(s) + 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   RETURN _dates_wareki_to_date(era, ey, mo, dd);
 END$$
@@ -349,7 +349,7 @@ BEGIN
   DECLARE k DATE;
   DECLARE prev DATE;
   IF YEAR(p_date) < 1955 OR YEAR(p_date) > 2099 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 祝日は 1955〜2099 年だけ扱えます';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます';
   END IF;
   SET nm = _dates_national_holiday(p_date);
   IF nm IS NOT NULL THEN RETURN nm; END IF;
@@ -426,7 +426,7 @@ BEGIN
     IF dates_business_calendar_is_business_day(d, p_flags, p_closed_days) THEN RETURN d; END IF;
     SET i = i + 1;
   END WHILE;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 営業日が見つかりません（休みが続きすぎます）';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0008] 営業日が見つかりません（休みが続きすぎます）';
   RETURN NULL;
 END$$
 
@@ -453,7 +453,7 @@ BEGIN
   DECLARE f DATE;
   DECLARE p DATE;
   IF p_mode IS NULL OR p_mode < 0 OR p_mode > 4 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 寄せ方の番号が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です';
   END IF;
   IF p_mode = 0 OR dates_business_calendar_is_business_day(p_date, p_flags, p_closed_days) THEN RETURN p_date; END IF;
   IF p_mode = 1 THEN RETURN _dates_bd_step(p_date, 1, p_flags, p_closed_days); END IF;
@@ -500,7 +500,11 @@ BEGIN
   DECLARE pd INT;
   DECLARE total INT;
   IF p_closing_day < 0 OR p_pay_day < 0 OR p_months_after < 0 OR p_months_after > 120 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 締め日・支払日の指定が不正です';
+    -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
+    IF p_mode IS NULL OR p_mode < 0 OR p_mode > 4 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です';
+    END IF;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0009] 締め日・支払日の指定が不正です';
   END IF;
   SET len = _dates_days_in_month(y, m);
   SET close_day = IF(p_closing_day = 0 OR p_closing_day > len, len, p_closing_day);
@@ -509,7 +513,7 @@ BEGIN
   SET total = total + p_months_after;
   SET y = total DIV 12, m = total % 12 + 1;
   IF y > 9999 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外になりました';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外になりました';
   END IF;
   SET len = _dates_days_in_month(y, m);
   SET pd = IF(p_pay_day = 0 OR p_pay_day > len, len, p_pay_day);
@@ -527,10 +531,10 @@ BEGIN
   DECLARE i INT DEFAULT 1;
   DECLARE d DATE;
   IF p_n = 0 OR p_month < 1 OR p_month > 12 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: n または月が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0010] n または月が不正です';
   END IF;
   IF p_year < 1 OR p_year > 9999 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 年が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0011] 年が範囲外です';
   END IF;
   SET len = _dates_days_in_month(p_year, p_month);
   SET target = ABS(p_n);
@@ -542,7 +546,7 @@ BEGIN
     END IF;
     SET i = i + 1;
   END WHILE;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その月の営業日が足りません';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0012] その月の営業日が足りません';
   RETURN NULL;
 END$$
 
@@ -555,7 +559,7 @@ CREATE FUNCTION dates_ages_age(p_birth DATE, p_on DATE) RETURNS INT
 BEGIN
   DECLARE a INT;
   IF p_on < p_birth THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 基準日が生年月日より前です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0007] 基準日が生年月日より前です';
   END IF;
   SET a = YEAR(p_on) - YEAR(p_birth);
   IF MONTH(p_on) * 100 + DAY(p_on) < MONTH(p_birth) * 100 + DAY(p_birth) THEN SET a = a - 1; END IF;

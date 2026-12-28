@@ -8,7 +8,9 @@ open class HikariKitDateException(
     /** 原因の種類 */
     val kind: Kind,
     message: String,
-) : IllegalArgumentException(message) {
+    /** エラー番号（一覧は docs/error-codes.md。まだ番号の無いエラーは null） */
+    val errorCode: String? = null,
+) : IllegalArgumentException(if (errorCode == null) message else "[$errorCode] $message") {
 
     /** 原因の種類 */
     enum class Kind {

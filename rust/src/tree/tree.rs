@@ -1,5 +1,7 @@
 //! tree.tree: 親子の表。表は `子|親|…`（親が空なら根。3 列目は path なら表示名・rollup なら値）。
 
+use crate::com_error_codes as com;
+use crate::tree::error_codes as ec;
 use super::load::{load, Loaded};
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, parse_dec, rescale, N_MAX};
 use crate::bizcore::{invalid, range_msg, Res};
@@ -40,7 +42,7 @@ fn preorder(t: &Loaded, sort: i64, nums: bool) -> Res<Vec<Visit>> {
                 let s = format!("{}.{}", num, i + 1);
                 used += s.chars().count();
                 if used > OUTLINE_CHARS {
-                    return Err(range_msg("番号が長すぎます"));
+                    return Err(range_msg("番号が長すぎます").with_code(ec::OUTLINE_TOO_LONG));
                 }
                 nn = Some(s);
             }
@@ -53,7 +55,7 @@ fn preorder(t: &Loaded, sort: i64, nums: bool) -> Res<Vec<Visit>> {
 
 /// id が表にあるか確かめて番号を返す（無ければ !INVALID）
 fn need(t: &Loaded, k: &str) -> Res<usize> {
-    t.index.get(k).copied().ok_or_else(|| invalid("表に無い id です"))
+    t.index.get(k).copied().ok_or_else(|| invalid("表に無い id です").with_code(ec::UNKNOWN_ID))
 }
 
 /// 表を読む（行数の上限・重複と循環の検査つき）
@@ -87,7 +89,7 @@ fn up(t: &Loaded, k: usize) -> Vec<usize> {
 /// 0 か 1 であることを確かめる
 fn need01(v: i64) -> Res<i64> {
     if !(0..=1).contains(&v) {
-        return Err(invalid("0 か 1 です"));
+        return Err(invalid("0 か 1 です").with_code(com::BAD_ENUM));
     }
     Ok(v)
 }
@@ -268,7 +270,7 @@ pub fn dfs_order(table: &[Vec<String>], sort: i64) -> Res<Vec<Vec<String>>> {
 pub fn rollup(table: &[Vec<String>], agg: i64) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     if !(0..=3).contains(&agg) {
-        return Err(invalid("集計は 0〜3 です"));
+        return Err(invalid("集計は 0〜3 です").with_code(com::BAD_ENUM));
     }
     let t = load(table, false)?;
     let n = t.ids.len();

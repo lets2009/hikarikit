@@ -74,7 +74,7 @@ function PairRowToStrings(const R: TPairRow): TUniStringArray;
 implementation
 
 uses
-  HikariKit.Nayose;
+  HikariKit.Nayose, HikariKit.Doitsu.ErrorCodes;
 
 const
   K_EXACT = 0;
@@ -128,9 +128,9 @@ type
   end;
   TEdgeArray = array of TEdge;
 
-procedure Bad(const Msg: UnicodeString);
+procedure Bad(const Msg, Code: UnicodeString);
 begin
-  raise EHikariKitDoitsuError.CreateKind(ukInvalid, Msg);
+  raise EHikariKitDoitsuError.CreateCoded(ukInvalid, Code, Msg);
 end;
 
 { ---- spec の読み取り ---- }
@@ -173,14 +173,14 @@ begin
 end;
 
 { 列:種類:数 を読む。LastMax はその数の最大の桁数、LastLimit は最大値 }
-function ParseFld(const X: UnicodeString; LastDigits, LastLimit: Integer; const What: UnicodeString): TFld;
+function ParseFld(const X: UnicodeString; LastDigits, LastLimit: Integer; const What, Code: UnicodeString): TFld;
 var
   P: TUniStringArray;
 begin
   P := SplitChar(X, ':');
   if (Length(P) <> 3) or not IsNum(P[0], 9) or (KindIndex(P[1]) < 0) or not IsNum(P[2], LastDigits)
     or (ToInt(P[2]) > LastLimit) then
-    Bad(What);
+    Bad(What, Code);
   Result.Col := ToInt(P[0]);
   Result.Kind := KindIndex(P[1]);
   Result.Num := ToInt(P[2]);
@@ -215,14 +215,14 @@ begin
   begin
     P := IndexOfChar(Parts[I], '=');
     if P < 1 then
-      Bad('spec は 名前=値 を ; でつなぐ');
+      Bad('spec は 名前=値 を ; でつなぐ', DOITSU_E_SPEC_SYNTAX);
     Name := Copy(Parts[I], 1, P - 1);
     Ok := False;
     for K := 0 to High(Allowed) do
       if Allowed[K] = Name then
         Ok := True;
     if (not Ok) or (Seen(Name) >= 0) then
-      Bad('spec の名前が不正です: ' + Name);
+      Bad('spec の名前が不正です: ' + Name, DOITSU_E_BAD_SPEC_NAME);
     SetLength(Names, Length(Names) + 1);
     SetLength(Vals, Length(Vals) + 1);
     Names[High(Names)] := Name;
@@ -230,7 +230,7 @@ begin
   end;
   K := Seen('fields');
   if K < 0 then
-    Bad('spec に fields がありません');
+    Bad('spec に fields がありません', DOITSU_E_MISSING_FIELDS);
   Result.Fields := nil;
   Result.Block := nil;
   Result.Threshold := DEFAULT_THRESHOLD;
@@ -238,14 +238,14 @@ begin
   Xs := SplitChar(Vals[K], ',');
   SetLength(Result.Fields, Length(Xs));
   for I := 0 to High(Xs) do
-    Result.Fields[I] := ParseFld(Xs[I], 4, MAX_WEIGHT, 'fields は 列:種類:重み を , でつなぐ');
+    Result.Fields[I] := ParseFld(Xs[I], 4, MAX_WEIGHT, 'fields は 列:種類:重み を , でつなぐ', DOITSU_E_BAD_FIELDS);
   if Length(Result.Fields) > MAX_FIELDS then
-    Bad('fields が多すぎます');
+    Bad('fields が多すぎます', DOITSU_E_TOO_MANY_FIELDS);
   K := Seen('threshold');
   if K >= 0 then
   begin
     if (not IsNum(Vals[K], 3)) or (ToInt(Vals[K]) > 100) then
-      Bad('threshold は 1〜100');
+      Bad('threshold は 1〜100', DOITSU_E_BAD_THRESHOLD);
     Result.Threshold := ToInt(Vals[K]);
   end;
   K := Seen('block');
@@ -254,15 +254,15 @@ begin
     Xs := SplitChar(Vals[K], ',');
     SetLength(Result.Block, Length(Xs));
     for I := 0 to High(Xs) do
-      Result.Block[I] := ParseFld(Xs[I], 2, MAX_BLOCK_LEN, 'block は 列:種類:長さ を , でつなぐ');
+      Result.Block[I] := ParseFld(Xs[I], 2, MAX_BLOCK_LEN, 'block は 列:種類:長さ を , でつなぐ', DOITSU_E_BAD_BLOCK);
     if Length(Result.Block) > MAX_BLOCKS then
-      Bad('block が多すぎます');
+      Bad('block が多すぎます', DOITSU_E_TOO_MANY_BLOCKS);
   end;
   K := Seen('max_pairs');
   if K >= 0 then
   begin
     if (not IsNum(Vals[K], 8)) or (ToInt(Vals[K]) > MAX_PAIRS_LIMIT) then
-      Bad('max_pairs は 1〜10000000');
+      Bad('max_pairs は 1〜10000000', DOITSU_E_BAD_MAX_PAIRS);
     Result.MaxPairs := ToInt(Vals[K]);
   end;
 end;
@@ -806,7 +806,7 @@ begin
     K := RunEnd - RunStart + 1;
     Total := Total + Int64(K) * (K - 1) div 2;
     if Total > MaxPairs then
-      Bad('比べる組の数が max_pairs を超えています');
+      Bad('比べる組の数が max_pairs を超えています', DOITSU_E_TOO_MANY_PAIRS);
     RunStart := RunEnd + 1;
   end;
   SetLength(Result, Integer(Total));
@@ -840,7 +840,7 @@ begin
   begin
     Total := Int64(N) * (N - 1) div 2;
     if Total > Sp.MaxPairs then
-      Bad('比べる組の数が max_pairs を超えています');
+      Bad('比べる組の数が max_pairs を超えています', DOITSU_E_TOO_MANY_PAIRS);
     SetLength(Result, Integer(Total));
     K := 0;
     for I := 0 to N - 1 do
@@ -855,7 +855,7 @@ begin
   begin
     Result := MergeUnique(Result, BlockPairs(Rows, Sp.Block[K], Sp.MaxPairs));
     if Length(Result) > Sp.MaxPairs then
-      Bad('比べる組の数が max_pairs を超えています');
+      Bad('比べる組の数が max_pairs を超えています', DOITSU_E_TOO_MANY_PAIRS);
   end;
 end;
 
@@ -875,10 +875,10 @@ begin
         W := Length(Rows[I]);
     for I := 0 to High(Sp.Fields) do
       if Sp.Fields[I].Col > W then
-        Bad('列の番号が表の幅を超えています');
+        Bad('列の番号が表の幅を超えています', DOITSU_E_COLUMN_BEYOND_WIDTH);
     for I := 0 to High(Sp.Block) do
       if Sp.Block[I].Col > W then
-        Bad('列の番号が表の幅を超えています');
+        Bad('列の番号が表の幅を超えています', DOITSU_E_COLUMN_BEYOND_WIDTH);
   end;
   Norms := nil;
   SetLength(Norms, Length(Rows));

@@ -5,6 +5,7 @@ import (
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	enc "mileage-techno.com/hikarikit/encoding"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -21,7 +22,7 @@ func hira(o rune) bool {
 
 func flagsOK(flags, mx int) {
 	if flags < 0 || flags > mx {
-		panic(bz.Invalid("flags が不正です"))
+		panic(bz.Invalid("flags が不正です", CodeBadFlags))
 	}
 }
 
@@ -120,7 +121,7 @@ func allDigits(s []rune) bool {
 
 func postalDigits(s string, style int) ([]rune, bool) {
 	if style < 0 || style > 2 {
-		panic(bz.Invalid("形の番号が不正です"))
+		panic(bz.Invalid("形の番号が不正です", comcodes.CodeBadEnum))
 	}
 	r := []rune(s)
 	var d []rune
@@ -201,7 +202,7 @@ func KindIsHiragana(s string, flags int) (r bool, err error) {
 
 func isAlnum(s string, width int, letters bool) bool {
 	if width < 0 || width > 2 {
-		panic(bz.Invalid("幅の番号が不正です"))
+		panic(bz.Invalid("幅の番号が不正です", comcodes.CodeBadEnum))
 	}
 	if s == "" {
 		return false
@@ -245,7 +246,7 @@ func KindJisLevel(ch string) (r int, err error) {
 	defer bz.Catch(&err)
 	rs := []rune(ch)
 	if len(rs) != 1 {
-		panic(bz.Invalid("1 文字ではありません"))
+		panic(bz.Invalid("1 文字ではありません", CodeNotOneChar))
 	}
 	return level(rs[0]), nil
 }
@@ -255,7 +256,7 @@ func KindJisLevel(ch string) (r int, err error) {
 func KindIsJisX0208(s string, maxLevel int, singleByte bool) (r bool, err error) {
 	defer bz.Catch(&err)
 	if maxLevel != 1 && maxLevel != 2 {
-		panic(bz.Invalid("水準が不正です"))
+		panic(bz.Invalid("水準が不正です", CodeBadLevel))
 	}
 	if s == "" {
 		return false, nil
@@ -325,7 +326,7 @@ func KindFormatPostalCode(s string, hyphen bool) (r string, err error) {
 	defer bz.Catch(&err)
 	d, ok := postalDigits(s, 2)
 	if !ok {
-		panic(bz.Invalid("郵便番号の形ではありません"))
+		panic(bz.Invalid("郵便番号の形ではありません", CodeBadPostalFormat))
 	}
 	if hyphen {
 		return string(d[:3]) + "-" + string(d[3:]), nil
@@ -376,7 +377,7 @@ func KindIsEmail(s string, legacy bool) (r bool, err error) {
 func KindIsKanaName(s string, kind, sep int) (r bool, err error) {
 	defer bz.Catch(&err)
 	if kind < 0 || kind > 2 || sep < 0 || sep > 2 {
-		panic(bz.Invalid("種類・区切りの番号が不正です"))
+		panic(bz.Invalid("種類・区切りの番号が不正です", comcodes.CodeBadEnum))
 	}
 	ok := []func(rune) bool{zkana, hkana, hira}[kind]
 	part := func(p []rune) bool {
@@ -424,7 +425,7 @@ func isWS(o rune, scope int) bool {
 
 func checkScope(scope int) {
 	if scope != 0 && scope != 1 {
-		panic(bz.Invalid("空白の範囲の番号が不正です"))
+		panic(bz.Invalid("空白の範囲の番号が不正です", comcodes.CodeBadEnum))
 	}
 }
 
@@ -433,7 +434,7 @@ func CleanTrim(s string, scope, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkScope(scope)
 	if mode < 0 || mode > 2 {
-		panic(bz.Invalid("取り除く側の番号が不正です"))
+		panic(bz.Invalid("取り除く側の番号が不正です", comcodes.CodeBadEnum))
 	}
 	rs := []rune(s)
 	a, b := 0, len(rs)
@@ -455,7 +456,7 @@ func CleanSqueezeSpaces(s string, scope, keep int) (r string, err error) {
 	defer bz.Catch(&err)
 	checkScope(scope)
 	if keep != 0 && keep != 1 {
-		panic(bz.Invalid("残し方の番号が不正です"))
+		panic(bz.Invalid("残し方の番号が不正です", comcodes.CodeBadEnum))
 	}
 	rs := []rune(s)
 	var out []rune
@@ -483,7 +484,7 @@ func CleanSqueezeSpaces(s string, scope, keep int) (r string, err error) {
 func CleanNormalizeNewline(s string, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	if style < 0 || style > 2 {
-		panic(bz.Invalid("改行の番号が不正です"))
+		panic(bz.Invalid("改行の番号が不正です", comcodes.CodeBadEnum))
 	}
 	nl := []string{"\r\n", "\n", "\r"}[style]
 	rs := []rune(s)

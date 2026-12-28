@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'allocate/error_codes'
+require_relative 'com_error_codes'
 require_relative 'bizcore'
 require_relative 'money'
 require_relative 'allocate/util'

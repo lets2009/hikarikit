@@ -81,19 +81,19 @@ public final class Utf8 {
                 lo = 0x80;
                 hi = 0x8F;
             } else {
-                throw HikariKitError.invalid(Integer.toString(i));
+                throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF8);
             }
             if (i + need >= n) {
-                throw HikariKitError.invalid(Integer.toString(i));
+                throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF8);
             }
             int b1 = d[i + 1] & 0xFF;
             if (b1 < lo || b1 > hi) {
-                throw HikariKitError.invalid(Integer.toString(i));
+                throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF8);
             }
             for (int k = 2; k <= need; k++) {
                 int bk = d[i + k] & 0xFF;
                 if (bk < 0x80 || bk > 0xBF) {
-                    throw HikariKitError.invalid(Integer.toString(i));
+                    throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF8);
                 }
             }
             int o;

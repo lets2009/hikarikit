@@ -17,11 +17,11 @@ module HikariKit
       end
 
       def key_cols(cols)
-        raise B.invalid if cols.empty? || cols.length > 20
+        raise B.invalid(error_code: ErrorCodes::BAD_KEY_COLUMNS) if cols.empty? || cols.length > 20
 
         out = []
         cols.each do |c|
-          raise B.invalid if !K.isdig(c) || c.length > 4 || c[0] == '0' || c.to_i > K::MAX_COLS || out.include?(c.to_i)
+          raise B.invalid(error_code: ErrorCodes::BAD_KEY_COLUMNS) if !K.isdig(c) || c.length > 4 || c[0] == '0' || c.to_i > K::MAX_COLS || out.include?(c.to_i)
 
           out << c.to_i
         end
@@ -29,38 +29,38 @@ module HikariKit
       end
 
       def row_col(x, w)
-        raise B.invalid(w) if !K.isdig(x) || x.length > 4 || x[0] == '0' || x.to_i > K::MAX_COLS
+        raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if !K.isdig(x) || x.length > 4 || x[0] == '0' || x.to_i > K::MAX_COLS
 
         x.to_i
       end
 
       def prep_row_rules(rr)
-        raise B.range_error if rr.length > 10_000
+        raise B.range_error(error_code: ErrorCodes::TOO_MANY_RULES) if rr.length > 10_000
 
         out = []
         rr.each_with_index do |r, idx|
           w = "rules:#{idx + 1}"
-          raise B.invalid(w) if r.empty? || !ROW_KINDS.include?(r[0])
+          raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if r.empty? || !ROW_KINDS.include?(r[0])
 
           k = r[0]
           if %w[le lt eq ne].include?(k)
-            raise B.invalid(w) if ![3, 4].include?(r.length) || (r.length == 4 && !%w[n d s].include?(r[3]))
+            raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if ![3, 4].include?(r.length) || (r.length == 4 && !%w[n d s].include?(r[3]))
 
             out << [k, [row_col(r[1], w), row_col(r[2], w)], r.length == 4 ? r[3] : 'n']
           elsif k == 'sumeq'
-            raise B.invalid(w) if r.length < 3
+            raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if r.length < 3
 
             out << [k, r[1..].map { |x| row_col(x, w) }, nil]
           elsif k == 'prodeq'
-            raise B.invalid(w) if r.length != 4
+            raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if r.length != 4
 
             out << [k, r[1..].map { |x| row_col(x, w) }, nil]
           elsif k == 'reqif'
-            raise B.invalid(w) if r.length != 4
+            raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if r.length != 4
 
             out << [k, [row_col(r[1], w), row_col(r[3], w)], r[2]]
           else
-            raise B.invalid(w) if r.length < 3
+            raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if r.length < 3
 
             out << [k, r[1..].map { |x| row_col(x, w) }, nil]
           end
@@ -127,10 +127,10 @@ module HikariKit
 
       # 誤りの一覧を理由ごとに数える
       def summary(errors)
-        errors.each { |r| raise B.shape_error if r.length != 5 }
+        errors.each { |r| raise B.shape_error(error_code: ErrorCodes::BAD_ERROR_LIST) if r.length != 5 }
         cnt = {}
         errors.each do |r|
-          raise B.invalid unless K.isdig(r[2])
+          raise B.invalid(error_code: ErrorCodes::BAD_ERROR_LIST) unless K.isdig(r[2])
 
           cnt[r[2].to_i] = (cnt[r[2].to_i] || 0) + 1
         end
@@ -169,7 +169,7 @@ module HikariKit
         skip = K.opt_int(o, 'skip_blank', 0, 1, 1)
         kc = key_cols(cols)
         rc = key_cols(refcols)
-        raise B.invalid if kc.length != rc.length
+        raise B.invalid(error_code: ErrorCodes::KEY_COLUMN_COUNT_MISMATCH) if kc.length != rc.length
 
         keys = {}
         K.data_rows(ref, rheader.positive?).each { |_, r| keys[rc.map { |c| K.fold_key(K.cell(r, c), fold) }] = true }
@@ -250,7 +250,7 @@ module HikariKit
         o = K.parse_opts(spec, %w[key value tkey tvalue header total_header trim], %w[key value tkey tvalue])
         cs = %w[key value tkey tvalue].map do |name|
           v = o[name]
-          raise B.invalid(name) if !K.isdig(v) || v.length > 4 || v[0] == '0' || v.to_i > K::MAX_COLS
+          raise B.invalid(name, error_code: ErrorCodes::BAD_SUM_COLUMN) if !K.isdig(v) || v.length > 4 || v[0] == '0' || v.to_i > K::MAX_COLS
 
           v.to_i
         end

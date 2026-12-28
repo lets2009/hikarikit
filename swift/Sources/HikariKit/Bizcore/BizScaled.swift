@@ -19,8 +19,8 @@ extension Bz {
 
     /// 小数の文字列 → (整数, 小数点以下の桁数)。形の誤りは !INVALID、数字が 15 個・小数が 9 桁を超えれば !RANGE
     public static func parseDec(_ s: String) throws -> (Int, Int) {
-        guard let (neg, ip, fp) = splitDecimal(s) else { throw BizError.invalid("小数ではありません") }
-        if ip.count + fp.count > digTotal || fp.count > digFrac { throw BizError.range("小数の桁が多すぎます") }
+        guard let (neg, ip, fp) = splitDecimal(s) else { throw BizError.invalid("小数ではありません", errorCode: BizcoreErrorCodes.notDecimal) }
+        if ip.count + fp.count > digTotal || fp.count > digFrac { throw BizError.range("小数の桁が多すぎます", errorCode: BizcoreErrorCodes.decimalTooLong) }
         var v = 0
         for c in ip { v = v * 10 + Int(c - 0x30) }
         for c in fp { v = v * 10 + Int(c - 0x30) }
@@ -29,8 +29,8 @@ extension Bz {
 
     /// spec の小数 → (整数, 桁数)。形・桁数の誤りは !INVALID@名前
     public static func sDec(_ sp: Spec, _ name: String) throws -> (Int, Int) {
-        guard let v = sp.get(name) else { throw BizError.invalid(at: name, "spec に必要な名前がありません") }
-        do { return try parseDec(v) } catch { throw BizError.invalid(at: name, "小数の指定が不正です") }
+        guard let v = sp.get(name) else { throw BizError.invalid(at: name, "spec に必要な名前がありません", errorCode: BizcoreErrorCodes.specMissingName) }
+        do { return try parseDec(v) } catch { throw BizError.invalid(at: name, "小数の指定が不正です", errorCode: BizcoreErrorCodes.badDecimalSpec) }
     }
 
     /// 桁数 sc の整数 m を桁数 S（S >= sc）にそろえる。絶対値が 10^15 以上なら !RANGE
@@ -39,11 +39,11 @@ extension Bz {
         var k = S - sc
         while k > 0 {
             let (y, o) = x.multipliedReportingOverflow(by: 10)
-            if o { throw BizError.range("値が大きすぎます") }
+            if o { throw BizError.range("値が大きすぎます", errorCode: BizcoreErrorCodes.valueTooLarge) }
             x = y
             k -= 1
         }
-        if (x < 0 ? -x : x) >= scaledMax { throw BizError.range("値が大きすぎます") }
+        if (x < 0 ? -x : x) >= scaledMax { throw BizError.range("値が大きすぎます", errorCode: BizcoreErrorCodes.valueTooLarge) }
         return x
     }
 
@@ -53,7 +53,7 @@ extension Bz {
         var ps: [(Int, Int)] = []
         ps.reserveCapacity(items.count)
         for p in items { ps.append(try parseDec(p)) }
-        if ps.count > nmax { throw BizError.range("件数が多すぎます") }
+        if ps.count > nmax { throw BizError.range("件数が多すぎます", errorCode: BizcoreErrorCodes.tooManyItems) }
         var S = 0
         for (_, sc) in ps where sc > S { S = sc }
         return (try ps.map { try rescale($0.0, $0.1, S) }, S)
@@ -67,14 +67,14 @@ extension Bz {
     /// 文字列の一覧の件数を確かめる（nmax を超えたら !RANGE）
     @discardableResult
     public static func needList<T>(_ items: [T], nmax: Int = nMax) throws -> [T] {
-        if items.count > nmax { throw BizError.range("件数が多すぎます") }
+        if items.count > nmax { throw BizError.range("件数が多すぎます", errorCode: BizcoreErrorCodes.tooManyItems) }
         return items
     }
 
     /// 表の行数を確かめる（nmax を超えたら !RANGE）
     @discardableResult
     public static func needRows(_ rows: [[String]], nmax: Int = nMax) throws -> [[String]] {
-        if rows.count > nmax { throw BizError.range("行が多すぎます") }
+        if rows.count > nmax { throw BizError.range("行が多すぎます", errorCode: BizcoreErrorCodes.tooManyRows) }
         return rows
     }
 
@@ -101,7 +101,7 @@ extension Bz {
 
     /// 小数点以下の桁数 0〜9（外は !INVALID）
     public static func pDigits(_ d: Int) throws -> Int {
-        if d < 0 || d > digFrac { throw BizError.invalid("桁数が 0〜9 ではありません") }
+        if d < 0 || d > digFrac { throw BizError.invalid("桁数が 0〜9 ではありません", errorCode: BizcoreErrorCodes.badDigits) }
         return d
     }
 
@@ -143,10 +143,10 @@ extension Bz {
 
 extension Bz {
     /// 表の c 列目（0 始まり）を小数として読み、共通の桁数にそろえる。行の列が足りなければ !INVALID
-    public static func colDec(_ rows: [[String]], _ c: Int) throws -> ([Int], Int) {
+    public static func colDec(_ rows: [[String]], _ c: Int, rowTooShort: String? = nil) throws -> ([Int], Int) {
         var ps: [(Int, Int)] = []
         for r in rows {
-            if r.count <= c { throw BizError.invalid("行の列が足りません") }
+            if r.count <= c { throw BizError.invalid("行の列が足りません", errorCode: rowTooShort) }
             ps.append(try Bz.parseDec(r[c]))
         }
         if ps.isEmpty { return ([], 0) }

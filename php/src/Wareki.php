@@ -6,6 +6,7 @@ namespace MileageTechno\HikariKit\Dates;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 和暦（元号）の変換。
@@ -44,7 +45,7 @@ final class Wareki
 
     private static function rangeError(string $date): HikariKitDateException
     {
-        return new HikariKitDateException(HikariKitDateException::RANGE, '1873-01-01 より前は扱えません: ' . $date);
+        return new HikariKitDateException(HikariKitDateException::RANGE, '1873-01-01 より前は扱えません: ' . $date, DateErrorCodes::WAREKI_OUT_OF_RANGE);
     }
 
     private static function eraOfSerial(int $z): Era
@@ -82,18 +83,18 @@ final class Wareki
     public static function toDate(Era $era, int $eraYear, int $month, int $day): DateTimeImmutable
     {
         if ($eraYear < 1 || $eraYear > 9999 - $era->startYear() + 1) {
-            throw self::invalid('和暦の年が不正です: ' . $eraYear);
+            throw self::invalid('和暦の年が不正です: ' . $eraYear, DateErrorCodes::BAD_ERA_YEAR);
         }
         $y = $era->startYear() + $eraYear - 1;
         if ($month < 1 || $month > 12 || $day < 1 || $day > DateUtil::daysInMonth($y, $month)) {
-            throw self::invalid('存在しない日付です: ' . $era->kanji() . $eraYear . '年' . $month . '月' . $day . '日');
+            throw self::invalid('存在しない日付です: ' . $era->kanji() . $eraYear . '年' . $month . '月' . $day . '日', ComErrorCodes::NO_SUCH_DATE);
         }
         $z = DateUtil::serial($y, $month, $day);
         if ($z < self::minSerial()) {
             throw self::rangeError(sprintf('%04d-%02d-%02d', $y, $month, $day));
         }
         if (self::eraOfSerial($z) !== $era) {
-            throw self::invalid($era->kanji() . 'の期間外です: ' . $era->kanji() . $eraYear . '年' . $month . '月' . $day . '日');
+            throw self::invalid($era->kanji() . 'の期間外です: ' . $era->kanji() . $eraYear . '年' . $month . '月' . $day . '日', DateErrorCodes::OUTSIDE_ERA);
         }
         return DateUtil::make($y, $month, $day);
     }
@@ -115,7 +116,7 @@ final class Wareki
             case self::ALPHA_PAD:
                 return sprintf('%s%02d.%02d.%02d', $era->letter(), $ey, $m, $d);
             default:
-                throw self::invalid('書式の番号が不正です: ' . $style);
+                throw self::invalid('書式の番号が不正です: ' . $style, ComErrorCodes::BAD_ENUM);
         }
     }
 
@@ -273,11 +274,11 @@ final class Wareki
 
     private static function parseError(?string $text): HikariKitDateException
     {
-        return new HikariKitDateException(HikariKitDateException::PARSE, '和暦として読めません: ' . ($text === null ? 'null' : $text));
+        return new HikariKitDateException(HikariKitDateException::PARSE, '和暦として読めません: ' . ($text === null ? 'null' : $text), DateErrorCodes::WAREKI_UNREADABLE);
     }
 
-    private static function invalid(string $message): HikariKitDateException
+    private static function invalid(string $message, string $errorCode): HikariKitDateException
     {
-        return new HikariKitDateException(HikariKitDateException::INVALID, $message);
+        return new HikariKitDateException(HikariKitDateException::INVALID, $message, $errorCode);
     }
 }

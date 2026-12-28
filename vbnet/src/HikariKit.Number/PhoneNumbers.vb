@@ -45,7 +45,7 @@ Namespace MileageTechno.HikariKit.Number
         Public Shared Function FormatPhone(s As String) As String
             Dim d As String = PhoneDigits(s)
             If d Is Nothing OrElse Not d.StartsWith("0", StringComparison.Ordinal) Then
-                Throw Invalid(s)
+                Throw Invalid(s, NumberErrorCodes.CannotFormatPhone)
             End If
             Dim n As Integer = d.Length
             If n = 11 AndAlso d.StartsWith("0800", StringComparison.Ordinal) Then
@@ -71,7 +71,7 @@ Namespace MileageTechno.HikariKit.Number
                     Next
                 End If
             End If
-            Throw Invalid(s)
+            Throw Invalid(s, NumberErrorCodes.CannotFormatPhone)
         End Function
 
         ''' <summary>電話番号として整形できれば true</summary>
@@ -116,7 +116,7 @@ Namespace MileageTechno.HikariKit.Number
         ''' </summary>
         Public Shared Function FormatPostalCode(s As String) As String
             If s Is Nothing Then
-                Throw Invalid(Nothing)
+                Throw Invalid(Nothing, NumberErrorCodes.CannotFormatPostal)
             End If
             Dim t As String = s
             Dim a As Integer = 0
@@ -133,18 +133,18 @@ Namespace MileageTechno.HikariKit.Number
             End If
             t = CheckDigits.Normalize(t)
             If t.Length <> 7 Then
-                Throw Invalid(s)
+                Throw Invalid(s, NumberErrorCodes.CannotFormatPostal)
             End If
             For i As Integer = 0 To 6
                 If t(i) < "0"c OrElse t(i) > "9"c Then
-                    Throw Invalid(s)
+                    Throw Invalid(s, NumberErrorCodes.CannotFormatPostal)
                 End If
             Next
             Return t.Substring(0, 3) & "-" & t.Substring(3)
         End Function
 
-        Private Shared Function Invalid(s As String) As HikariKitNumberException
-            Return New HikariKitNumberException("整形できない番号です: " & s)
+        Private Shared Function Invalid(s As String, Optional errorCode As String = Nothing) As HikariKitNumberException
+            Return New HikariKitNumberException("整形できない番号です: " & s, errorCode)
         End Function
 
     End Class

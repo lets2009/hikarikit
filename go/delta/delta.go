@@ -26,7 +26,7 @@ func deltaSpec(text string) spec {
 		for _, c := range s.cols {
 			for _, k := range s.key {
 				if c == k {
-					panic(bz.InvalidW("cols", ""))
+					panic(bz.InvalidW("cols", "", CodeColsOverlapKey))
 				}
 			}
 		}
@@ -101,7 +101,7 @@ func loadKeyed(table [][]string, s spec, label string) []keyed {
 				mn = d
 			}
 		}
-		panic(bz.InvalidW(label+":"+strconv.Itoa(mn), "")) // 2 回目以降の行のうち、いちばん若い行
+		panic(bz.InvalidW(label+":"+strconv.Itoa(mn), "", CodeDuplicateKey)) // 2 回目以降の行のうち、いちばん若い行
 	}
 	return out
 }

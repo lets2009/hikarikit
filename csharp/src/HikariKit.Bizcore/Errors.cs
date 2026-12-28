@@ -26,11 +26,16 @@ namespace MileageTechno.HikariKit.Bizcore
         public string Where { get; }
 
         /// <summary>例外を作る</summary>
-        public HikariKitException(HikariKitErrorKind kind, string message, string where) : base(message)
+        public HikariKitException(HikariKitErrorKind kind, string message, string where, string errorCode = null)
+            : base(errorCode != null ? "[" + errorCode + "] " + message : message)
         {
             Kind = kind;
             Where = where;
+            ErrorCode = errorCode;
         }
+
+        /// <summary>エラー番号（<c>HK-CSV-0001</c> など。一覧は docs/error-codes.md）。無ければ null。文面の先頭にも付く</summary>
+        public string ErrorCode { get; }
 
         /// <summary>実行役の書き方（<c>!RANGE</c>・<c>!INVALID@spec</c> など）</summary>
         public string Code
@@ -43,22 +48,22 @@ namespace MileageTechno.HikariKit.Bizcore
     public static class Fail
     {
         /// <summary>範囲の外（場所は付けない）</summary>
-        public static HikariKitException Range(string message = "範囲の外です")
+        public static HikariKitException Range(string message = "範囲の外です", string errorCode = null)
         {
-            return new HikariKitException(HikariKitErrorKind.Range, message, null);
+            return new HikariKitException(HikariKitErrorKind.Range, message, null, errorCode);
         }
 
         /// <summary>不正な値（場所は null か文字列）</summary>
-        public static HikariKitException Invalid(string where = null, string message = "不正な値です")
+        public static HikariKitException Invalid(string where = null, string message = "不正な値です", string errorCode = null)
         {
             return new HikariKitException(HikariKitErrorKind.Invalid,
-                message + (!string.IsNullOrEmpty(where) ? "（" + where + "）" : ""), where);
+                message + (!string.IsNullOrEmpty(where) ? "（" + where + "）" : ""), where, errorCode);
         }
 
         /// <summary>読み取れない</summary>
-        public static HikariKitException Parse(string message = "読み取れません", string where = null)
+        public static HikariKitException Parse(string message = "読み取れません", string where = null, string errorCode = null)
         {
-            return new HikariKitException(HikariKitErrorKind.Parse, message, where);
+            return new HikariKitException(HikariKitErrorKind.Parse, message, where, errorCode);
         }
 
         /// <summary>表の列の数が違う（!PROTOCOL）</summary>

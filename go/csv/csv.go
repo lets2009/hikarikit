@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -19,7 +20,7 @@ var newlines = []string{"\r\n", "\n", "\r"}
 
 func delimOf(d int) rune {
 	if d < 0 || d > 3 {
-		panic(bz.Invalid("区切りの番号が不正です"))
+		panic(bz.Invalid("区切りの番号が不正です", comcodes.CodeBadEnum))
 	}
 	return delims[d]
 }
@@ -49,7 +50,7 @@ func isPlainNumber(s string) bool {
 
 func quote(s string, d rune, mode int) string {
 	if mode < 0 || mode > 2 {
-		panic(bz.Invalid("引用の番号が不正です"))
+		panic(bz.Invalid("引用の番号が不正です", comcodes.CodeBadEnum))
 	}
 	need := strings.ContainsRune(s, d) || strings.ContainsAny(s, "\"\r\n")
 	if mode == 1 {
@@ -75,7 +76,7 @@ func parseRecords(text []rune, d rune) [][]string {
 				var buf []rune
 				for {
 					if i >= n {
-						panic(bz.ParseErr("引用符が閉じていません"))
+						panic(bz.ParseErr("引用符が閉じていません", CodeUnclosedQuote))
 					}
 					c := text[i]
 					if c == '"' {
@@ -92,7 +93,7 @@ func parseRecords(text []rune, d rune) [][]string {
 				}
 				row = append(row, string(buf))
 				if i < n && text[i] != d && text[i] != '\r' && text[i] != '\n' {
-					panic(bz.ParseErr("閉じ引用符のあとに余計な文字があります"))
+					panic(bz.ParseErr("閉じ引用符のあとに余計な文字があります", CodeTextAfterQuote))
 				}
 			} else {
 				j := i
@@ -114,7 +115,7 @@ func parseRecords(text []rune, d rune) [][]string {
 		}
 		recs = append(recs, row)
 		if len(recs) > maxRecords {
-			panic(bz.RangeErr("行が多すぎます"))
+			panic(bz.RangeErr("行が多すぎます", CodeTooManyRecords))
 		}
 		if i < n {
 			if text[i] == '\r' {
@@ -173,7 +174,7 @@ func LineParseRecord(text string, delim int) (r [][]string, err error) {
 	d := delimOf(delim)
 	recs := parseRecords([]rune(text), d)
 	if len(recs) != 1 {
-		panic(bz.ParseErr("1 件ではありません"))
+		panic(bz.ParseErr("1 件ではありません", CodeNotOneRecord))
 	}
 	return recs, nil
 }
@@ -183,7 +184,7 @@ func LineFormatRecord(table [][]string, delim, mode int) (r string, err error) {
 	defer bz.Catch(&err)
 	d := delimOf(delim)
 	if len(table) != 1 {
-		panic(bz.Invalid("1 行ではありません"))
+		panic(bz.Invalid("1 行ではありません", CodeNotOneRow))
 	}
 	return quoteRow(table[0], d, mode), nil
 }
@@ -199,10 +200,10 @@ func SheetFormat(table [][]string, delim, newline, mode, flags int) (r string, e
 	defer bz.Catch(&err)
 	d := delimOf(delim)
 	if newline < 0 || newline > 2 {
-		panic(bz.Invalid("改行の番号が不正です"))
+		panic(bz.Invalid("改行の番号が不正です", comcodes.CodeBadEnum))
 	}
 	if flags < 0 || flags > 3 {
-		panic(bz.Invalid("flags が不正です"))
+		panic(bz.Invalid("flags が不正です", CodeBadFlags))
 	}
 	nl := newlines[newline]
 	rows := make([]string, len(table))
@@ -285,7 +286,7 @@ func SheetColumnCounts(text string, delim int) (r []int, err error) {
 func SheetCheckColumns(text string, delim int, expected int64) (r int64, err error) {
 	defer bz.Catch(&err)
 	if expected < 0 {
-		panic(bz.Invalid("項目の数が負です"))
+		panic(bz.Invalid("項目の数が負です", CodeNegativeColumnCount))
 	}
 	counts := columnCounts(text, delim)
 	if len(counts) == 0 {
@@ -307,7 +308,7 @@ func SheetCheckColumns(text string, delim int, expected int64) (r int64, err err
 func SheetGetCell(text string, delim int, row, col int64) (r string, ok bool, err error) {
 	defer bz.Catch(&err)
 	if row < 1 || col < 1 {
-		panic(bz.Invalid("行・列は 1 以上です"))
+		panic(bz.Invalid("行・列は 1 以上です", CodeRowColTooSmall))
 	}
 	recs := sheetParse(text, delim, true)
 	if row > int64(len(recs)) || col > int64(len(recs[row-1])) {
@@ -326,7 +327,7 @@ func colNum(letters string) int {
 		}
 		v = v*26 + int(c-64)
 		if v > maxCol {
-			panic(bz.RangeErr("列が XFD を超えています"))
+			panic(bz.RangeErr("列が XFD を超えています", CodeColumnBeyondXfd))
 		}
 	}
 	return v
@@ -346,10 +347,10 @@ func isLetters(s string) bool {
 
 func colName(n int64) string {
 	if n < 1 {
-		panic(bz.Invalid("列番号は 1 以上です"))
+		panic(bz.Invalid("列番号は 1 以上です", CodeColumnNumberTooSmall))
 	}
 	if n > maxCol {
-		panic(bz.RangeErr("列番号が 16384 を超えています"))
+		panic(bz.RangeErr("列番号が 16384 を超えています", CodeColumnBeyondXfd))
 	}
 	var out []byte
 	for k := int(n); k > 0; {
@@ -372,22 +373,22 @@ func parseRef(s string) (int, int) {
 	}
 	letters := string(rs[i:j])
 	if letters == "" {
-		panic(bz.Invalid("列の英字がありません"))
+		panic(bz.Invalid("列の英字がありません", CodeBadColumnName))
 	}
 	if j < len(rs) && rs[j] == '$' {
 		j++
 	}
 	dg := string(rs[j:])
 	if dg == "" || !digits(dg) || dg[0] == '0' {
-		panic(bz.Invalid("行番号が不正です"))
+		panic(bz.Invalid("行番号が不正です", CodeBadRowNumber))
 	}
 	col := colNum(letters)
 	if len(dg) > 7 {
-		panic(bz.RangeErr("行が 1048576 を超えています"))
+		panic(bz.RangeErr("行が 1048576 を超えています", CodeRowBeyondLimit))
 	}
 	row, _ := strconv.Atoi(dg)
 	if row > maxRow {
-		panic(bz.RangeErr("行が 1048576 を超えています"))
+		panic(bz.RangeErr("行が 1048576 を超えています", CodeRowBeyondLimit))
 	}
 	return col, row
 }
@@ -396,7 +397,7 @@ func parseRef(s string) (int, int) {
 func CellColumnToNumber(letters string) (r int, err error) {
 	defer bz.Catch(&err)
 	if !isLetters(letters) {
-		panic(bz.Invalid("列名ではありません"))
+		panic(bz.Invalid("列名ではありません", CodeBadColumnName))
 	}
 	return colNum(letters), nil
 }
@@ -418,14 +419,14 @@ func CellParseRef(ref string) (r []int, err error) {
 func CellFormatRef(col, row int64, absolute int) (r string, err error) {
 	defer bz.Catch(&err)
 	if absolute < 0 || absolute > 3 {
-		panic(bz.Invalid("絶対参照の番号が不正です"))
+		panic(bz.Invalid("絶対参照の番号が不正です", comcodes.CodeBadEnum))
 	}
 	name := colName(col)
 	if row < 1 {
-		panic(bz.Invalid("行番号は 1 以上です"))
+		panic(bz.Invalid("行番号は 1 以上です", CodeBadRowNumber))
 	}
 	if row > maxRow {
-		panic(bz.RangeErr("行が 1048576 を超えています"))
+		panic(bz.RangeErr("行が 1048576 を超えています", CodeRowBeyondLimit))
 	}
 	ca, ra := "", ""
 	if absolute == 1 || absolute == 2 {
@@ -441,7 +442,7 @@ func CellFormatRef(col, row int64, absolute int) (r string, err error) {
 func CellParseRange(ref string) (r []int, err error) {
 	defer bz.Catch(&err)
 	if strings.Count(ref, ":") > 1 {
-		panic(bz.Invalid("範囲の書き方が不正です"))
+		panic(bz.Invalid("範囲の書き方が不正です", CodeBadRange))
 	}
 	a, b := ref, ref
 	if i := strings.Index(ref, ":"); i >= 0 {

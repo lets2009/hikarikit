@@ -66,7 +66,7 @@ namespace MileageTechno.HikariKit.Codemap
                 Unmatched = (int)MigrateCore.OptInt(o, "unmatched", 0, 2, 0),
                 Default = o.Get("default"),
             };
-            if (r.Missing == 3 && r.Default == null) throw Fail.Invalid("default");
+            if (r.Missing == 3 && r.Default == null) throw Fail.Invalid("default", "不正な値です", CodemapErrorCodes.MissingDefault);
             return r;
         }
 
@@ -78,7 +78,7 @@ namespace MileageTechno.HikariKit.Codemap
             {
                 string[] r = table[i - 1];
                 if (header != 0 && i == 1) continue;
-                if (r.Length < 2) throw Fail.Invalid(label + ":" + S(i));
+                if (r.Length < 2) throw Fail.Invalid(label + ":" + S(i), "不正な値です", CodemapErrorCodes.ShortMapRow);
                 output.Add(new Entry { I = i, Old = r[0], New = r[1] });
             }
             return output;
@@ -110,14 +110,14 @@ namespace MileageTechno.HikariKit.Codemap
             List<string> news;
             if (!idx.TryGetValue(key, out news))
             {
-                if (o.Missing == 0) throw Fail.Invalid();
+                if (o.Missing == 0) throw Fail.Invalid(null, "不正な値です", CodemapErrorCodes.CodeNotFound);
                 if (o.Missing == 1) return code;
                 if (o.Missing == 2) return "";
                 return o.Default;
             }
             if (HasDistinct(news))
             {
-                if (o.Dup == 0) throw Fail.Invalid();
+                if (o.Dup == 0) throw Fail.Invalid(null, "不正な値です", CodemapErrorCodes.ConflictingMapping);
                 return o.Dup == 1 ? news[0] : news[news.Count - 1];
             }
             return news[0];
@@ -232,7 +232,7 @@ namespace MileageTechno.HikariKit.Codemap
         /// <summary>変換表のキーのゆれをそろえる（fold 0〜7）</summary>
         public static string NormalizeKey(string code, int fold)
         {
-            if (fold < 0 || fold > 7) throw Fail.Invalid();
+            if (fold < 0 || fold > 7) throw Fail.Invalid(null, "不正な値です", ComErrorCodes.BadEnum);
             return MigrateCore.FoldKey(code, fold);
         }
 
@@ -247,7 +247,7 @@ namespace MileageTechno.HikariKit.Codemap
         public static List<string> ApplyAll(IList<string> codes, IList<string[]> mp, string options)
         {
             MapOpts o = ReadOpts(options, AllOpts);
-            if (codes.Count > MigrateCore.MaxList) throw Fail.Range();
+            if (codes.Count > MigrateCore.MaxList) throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong);
             Dictionary<string, List<string>> idx = Index(LoadMap(mp, o.Header, "map"), o.Fold);
             var output = new List<string>();
             for (int i = 1; i <= codes.Count; i++)
@@ -431,7 +431,7 @@ namespace MileageTechno.HikariKit.Codemap
             var olds = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (Entry e in LoadMap(mp, header, "map"))
             {
-                if (MigrateCore.Strip(e.Old).Length == 0 || MigrateCore.Strip(e.New).Length == 0) throw Fail.Invalid("map:" + S(e.I));
+                if (MigrateCore.Strip(e.Old).Length == 0 || MigrateCore.Strip(e.New).Length == 0) throw Fail.Invalid("map:" + S(e.I), "不正な値です", CodemapErrorCodes.BlankCodeInMap);
                 List<string> l;
                 if (!olds.TryGetValue(e.New, out l))
                 {
@@ -441,7 +441,7 @@ namespace MileageTechno.HikariKit.Codemap
                 if (!l.Contains(e.Old))
                 {
                     l.Add(e.Old);
-                    if (l.Count > 1 && dup == 0) throw Fail.Invalid("map:" + S(e.I));
+                    if (l.Count > 1 && dup == 0) throw Fail.Invalid("map:" + S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping);
                 }
             }
             var output = new List<string[]>();
@@ -453,7 +453,7 @@ namespace MileageTechno.HikariKit.Codemap
         public static List<string> Unmapped(IList<string> codes, IList<string[]> mp, string options)
         {
             MapOpts o = ReadOpts(options, CheckOpts);
-            if (codes.Count > MigrateCore.MaxList) throw Fail.Range();
+            if (codes.Count > MigrateCore.MaxList) throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong);
             var keys = new HashSet<string>(StringComparer.Ordinal);
             foreach (Entry e in LoadMap(mp, o.Header, "map")) keys.Add(MigrateCore.FoldKey(e.Old, o.Fold));
             var output = new List<string>();
@@ -474,7 +474,7 @@ namespace MileageTechno.HikariKit.Codemap
         public static List<string> Unused(IList<string> codes, IList<string[]> mp, string options)
         {
             MapOpts o = ReadOpts(options, CheckOpts);
-            if (codes.Count > MigrateCore.MaxList) throw Fail.Range();
+            if (codes.Count > MigrateCore.MaxList) throw Fail.Range("範囲の外です", CodemapErrorCodes.ListTooLong);
             var used = new HashSet<string>(StringComparer.Ordinal);
             foreach (string c in codes) used.Add(MigrateCore.FoldKey(c, o.Fold));
             var output = new List<string>();
@@ -508,11 +508,11 @@ namespace MileageTechno.HikariKit.Codemap
                         output.Add(new[] { e.Old, e.New });
                         continue;
                     }
-                    throw Fail.Invalid("a:" + S(e.I));
+                    throw Fail.Invalid("a:" + S(e.I), "不正な値です", CodemapErrorCodes.UnmatchedMiddle);
                 }
                 if (HasDistinct(news))
                 {
-                    if (o.Dup == 0) throw Fail.Invalid("a:" + S(e.I));
+                    if (o.Dup == 0) throw Fail.Invalid("a:" + S(e.I), "不正な値です", CodemapErrorCodes.ConflictingMapping);
                     output.Add(new[] { e.Old, o.Dup == 1 ? news[0] : news[news.Count - 1] });
                 }
                 else output.Add(new[] { e.Old, news[0] });

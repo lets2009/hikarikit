@@ -17,7 +17,9 @@ class DateErrorKind(Enum):
 class HikariKitDateError(ValueError):
     """JP Hikari Kit 日付モジュールの例外。``kind`` で原因の種類（RANGE / INVALID / PARSE）が分かる。"""
 
-    def __init__(self, kind, message):
-        super().__init__(message)
+    def __init__(self, kind, message, error_code=None):
+        super().__init__("[%s] %s" % (error_code, message) if error_code else message)
         #: 原因の種類（:class:`DateErrorKind`）
         self.kind = kind
+        #: エラー番号（``HK-DATE-0001`` など。まだ番号の無いエラーは None。一覧は docs/error-codes.md）
+        self.error_code = error_code

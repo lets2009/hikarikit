@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat;
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import java.math.BigInteger;
@@ -82,7 +83,7 @@ public final class Binary {
         Core.checkDigits(digits);
         int size = binSize(digits, table);
         if (data.length != size) {
-            throw HikariKitError.parse("バイト数が合いません");
+            throw HikariKitError.parse("バイト数が合いません", null, DecimalFormatErrorCodes.BYTE_LENGTH_MISMATCH);
         }
         BigInteger v = BigInteger.ZERO;
         for (int i = 0; i < size; i++) {
@@ -93,10 +94,10 @@ public final class Binary {
             v = v.subtract(BigInteger.ONE.shiftLeft(size * 8));
         }
         if (v.abs().compareTo(Num.I64) > 0) {
-            throw HikariKitError.range("64 ビットに入りません");
+            throw HikariKitError.range("64 ビットに入りません", BizcoreErrorCodes.INT64_OVERFLOW);
         }
         if (check && v.abs().compareTo(BigInteger.TEN.pow(digits)) >= 0) {
-            throw HikariKitError.range("PICTURE の桁数に収まりません");
+            throw HikariKitError.range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PICTURE_OVERFLOW);
         }
         return v.longValue();
     }

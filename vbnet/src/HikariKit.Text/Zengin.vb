@@ -138,7 +138,7 @@ Namespace MileageTechno.HikariKit.Text
 
         Private Shared Function Invalid(index As Integer, c As Integer) As HikariKitTextException
             Return New HikariKitTextException(index,
-                "全銀フォーマットで使えない文字です: 位置 " & index & " 「" & CodePoints.ToStr(c) & "」")
+                "全銀フォーマットで使えない文字です: 位置 " & index & " 「" & CodePoints.ToStr(c) & "」", TextErrorCodes.CharNotZengin)
         End Function
 
         ' ---- 口座名義の略語 --------------------------------------------------
@@ -290,7 +290,7 @@ Namespace MileageTechno.HikariKit.Text
                     Continue While
                 End If
                 If Not used.Add(hit.Category) Then
-                    Throw New HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " & i & " 「" & hit.Name & "」")
+                    Throw New HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " & i & " 「" & hit.Name & "」", TextErrorCodes.DuplicateAbbreviation)
                 End If
                 AppendText(output, cps, bufStart, i, afterAbbrev, True, ext)
                 Dim len As Integer = CodePoints.ToArray(hit.Name).Length

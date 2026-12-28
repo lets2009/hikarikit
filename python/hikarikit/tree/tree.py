@@ -3,6 +3,8 @@
 from hikarikit.bizcore import invalid, range_error
 from ..bizcore.scaled import ck, fmt_dec, need_rows, parse_dec, rescale
 
+from .. import com_error_codes as com
+from . import error_codes as ec
 from ._load import load
 
 OUTLINE_CHARS = 10000000       # dfs_order の番号の長さの合計の上限（深い木で番号が 2 乗に増えるのを防ぐ）
@@ -32,14 +34,14 @@ def _preorder(t, sort=0, nums=False):
                 nn = num + "." + str(i + 1)
                 used += len(nn)
                 if used > OUTLINE_CHARS:
-                    raise range_error("番号が長すぎます")
+                    raise range_error("番号が長すぎます", ec.OUTLINE_TOO_LONG)
             stack.append((ch[i], dep + 1, nn))
     return out
 
 
 def _need(t, k):
     if k not in t.row:
-        raise invalid(message="表に無い id です")
+        raise invalid(message="表に無い id です", code=ec.UNKNOWN_ID)
 
 
 def _tree(table):
@@ -68,7 +70,7 @@ def _up(t, k):
 
 def _need01(v):
     if v < 0 or v > 1:
-        raise invalid(message="0 か 1 です")
+        raise invalid(message="0 か 1 です", code=com.BAD_ENUM)
     return v
 
 
@@ -197,7 +199,7 @@ class Tree(object):
     def rollup(table, agg):
         rows = need_rows(table)
         if agg < 0 or agg > 3:
-            raise invalid(message="集計は 0〜3 です")
+            raise invalid(message="集計は 0〜3 です", code=com.BAD_ENUM)
         t = load(rows)
         vals = {}
         ps = []

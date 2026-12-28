@@ -1,5 +1,8 @@
 //! 時間（分）（`time.duration.*`）。
 
+use crate::bizcore::error_codes as bec;
+use crate::com_error_codes as com;
+use crate::time::error_codes as ec;
 use super::*;
 use crate::bizcore::{check_round_mode, invalid, parse_err, range_msg, round_div};
 
@@ -9,14 +12,14 @@ const SEC_MAX: i64 = (DUR_MAX + 1) * 60 - 1; // 秒の上限
 fn duration_minutes(text: &str) -> Res<i64> {
     let s = read_text(text);
     let s = s.as_str();
-    let bad = || parse_err("読み取れません");
+    let bad = || parse_err("読み取れません").with_code(ec::UNREADABLE);
     if s.contains(':') {
         let (h, _, mm) = partition(s, ":");
         if !((1..=5).contains(&h.len()) && digits(h) && mm.len() == 2 && digits(mm)) {
             return Err(bad());
         }
         if atoi(mm) > 59 {
-            return Err(invalid("分は 00〜59 です"));
+            return Err(invalid("分は 00〜59 です").with_code(ec::MINUTE_OVER_59));
         }
         return Ok(atoi(h) * 60 + atoi(mm));
     }
@@ -28,12 +31,12 @@ fn duration_minutes(text: &str) -> Res<i64> {
                 return Err(bad());
             }
             if fp.len() > 4 {
-                return Err(invalid("小数点以下は 4 桁までです"));
+                return Err(invalid("小数点以下は 4 桁までです").with_code(bec::TOO_MANY_DECIMALS));
             }
             let d = 10i64.pow(fp.len() as u32);
             let num = (atoi(ip) * d + atoi(fp)) * 60;
             if num % d != 0 {
-                return Err(invalid("分で割り切れません（丸めるなら from_decimal）"));
+                return Err(invalid("分で割り切れません（丸めるなら from_decimal）").with_code(ec::NOT_WHOLE_MINUTE));
             }
             return Ok(num / d);
         }
@@ -51,7 +54,7 @@ fn duration_minutes(text: &str) -> Res<i64> {
             if (1..=2).contains(&body.len()) && digits(body) {
                 let m = atoi(body);
                 if m > 59 {
-                    return Err(invalid("分は 0〜59 です"));
+                    return Err(invalid("分は 0〜59 です").with_code(ec::MINUTE_OVER_59));
                 }
                 return Ok(h * 60 + m);
             }
@@ -62,7 +65,7 @@ fn duration_minutes(text: &str) -> Res<i64> {
         if (1..=7).contains(&body.len()) && digits(body) {
             let v = atoi(body);
             if v > DUR_MAX {
-                return Err(range_msg("時間が大きすぎます"));
+                return Err(range_msg("時間が大きすぎます").with_code(ec::DURATION_OUT_OF_RANGE));
             }
             return Ok(v);
         }
@@ -80,10 +83,10 @@ pub fn parse(text: &str) -> Res<i64> {
 /// 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分
 pub fn format(minutes: i64, style: i64) -> Res<String> {
     if !(0..=3).contains(&style) {
-        return Err(invalid("書き方の番号が不正です"));
+        return Err(invalid("書き方の番号が不正です").with_code(com::BAD_ENUM));
     }
     if !(0..=DUR_MAX).contains(&minutes) {
-        return Err(range_msg("分は 0〜5999999 です"));
+        return Err(range_msg("分は 0〜5999999 です").with_code(ec::DURATION_OUT_OF_RANGE));
     }
     let (h, m) = (minutes / 60, minutes % 60);
     Ok(match style {
@@ -106,10 +109,10 @@ pub fn format(minutes: i64, style: i64) -> Res<String> {
 pub fn to_decimal(minutes: i64, digits_n: i64, mode: i64) -> Res<String> {
     let mode = check_round_mode(mode, false)?;
     if !(0..=4).contains(&digits_n) {
-        return Err(invalid("桁数は 0〜4 です"));
+        return Err(invalid("桁数は 0〜4 です").with_code(ec::BAD_DECIMAL_DIGITS));
     }
     if !(0..=DUR_MAX).contains(&minutes) {
-        return Err(range_msg("分は 0〜5999999 です"));
+        return Err(range_msg("分は 0〜5999999 です").with_code(ec::DURATION_OUT_OF_RANGE));
     }
     let d = 10i64.pow(digits_n as u32);
     let v = round_div(minutes * d, 60, mode)?;
@@ -125,13 +128,13 @@ pub fn from_decimal(text: &str, mode: i64) -> Res<i64> {
     let s = read_text(text);
     let (ip, dot, fp) = partition(&s, ".");
     if !digits(ip) || (!dot.is_empty() && !digits(fp)) {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
     if fp.len() > 4 {
-        return Err(invalid("小数点以下は 4 桁までです"));
+        return Err(invalid("小数点以下は 4 桁までです").with_code(bec::TOO_MANY_DECIMALS));
     }
     if ip.len() > 5 {
-        return Err(range_msg("時間が大きすぎます"));
+        return Err(range_msg("時間が大きすぎます").with_code(ec::DURATION_OUT_OF_RANGE));
     }
     let d = 10i64.pow(fp.len() as u32);
     let f = if dot.is_empty() { 0 } else { atoi(fp) };
@@ -143,14 +146,14 @@ pub fn hms_to_seconds(text: &str) -> Res<i64> {
     let s = read_text(text);
     let parts: Vec<&str> = s.split(':').collect();
     if parts.len() != 3 {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
     let (h, m, sec) = (parts[0], parts[1], parts[2]);
     if !((1..=5).contains(&h.len()) && digits(h) && m.len() == 2 && digits(m) && sec.len() == 2 && digits(sec)) {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
     if atoi(m) > 59 || atoi(sec) > 59 {
-        return Err(invalid("分・秒は 00〜59 です"));
+        return Err(invalid("分・秒は 00〜59 です").with_code(ec::MINUTE_OVER_59));
     }
     Ok(atoi(h) * 3600 + atoi(m) * 60 + atoi(sec))
 }
@@ -158,7 +161,7 @@ pub fn hms_to_seconds(text: &str) -> Res<i64> {
 /// 秒を H:MM:SS にする。0〜359,999,999 秒の外は !RANGE
 pub fn seconds_to_hms(seconds: i64) -> Res<String> {
     if !(0..=SEC_MAX).contains(&seconds) {
-        return Err(range_msg("秒は 0〜359999999 です"));
+        return Err(range_msg("秒は 0〜359999999 です").with_code(ec::DURATION_OUT_OF_RANGE));
     }
     Ok(format!("{}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60))
 }
@@ -167,10 +170,10 @@ pub fn seconds_to_hms(seconds: i64) -> Res<String> {
 pub fn round_minutes(minutes: i64, unit: i64, mode: i64) -> Res<i64> {
     let mode = check_round_mode(mode, false)?;
     if !(1..=1440).contains(&unit) {
-        return Err(invalid("単位は 1〜1440 分です"));
+        return Err(invalid("単位は 1〜1440 分です").with_code(ec::BAD_ROUND_UNIT));
     }
     if !(0..=DUR_MAX).contains(&minutes) {
-        return Err(range_msg("分は 0〜5999999 です"));
+        return Err(range_msg("分は 0〜5999999 です").with_code(ec::DURATION_OUT_OF_RANGE));
     }
     Ok(round_div(minutes, unit, mode)? * unit)
 }

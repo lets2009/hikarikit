@@ -2,6 +2,7 @@
 import '../bizcore/errors.dart';
 import '../dates_calc/date_calc.dart';
 import 'terms_util.dart';
+import 'error_codes.dart';
 
 const String _ka = 'かヶケカヵ箇';
 
@@ -9,15 +10,15 @@ const String _ka = 'かヶケカヵ箇';
 /// 月の仲間（年・月）と日の仲間（週・日）を混ぜると !PARSE。0 は !INVALID。
 (String, int) parsePeriod(String text) {
   final s = squash(text);
-  if (s.isEmpty) throw parseError();
+  if (s.isEmpty) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
   var i = 0;
   int? months, days;
   final lastRank = {'m': -1, 'd': -1};
   while (i < s.length) {
-    if (!isDigitAt(s, i)) throw parseError();
+    if (!isDigitAt(s, i)) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
     final (v, j0) = digitsAt(s, i, 7);
     var j = j0;
-    if (j >= s.length) throw parseError();
+    if (j >= s.length) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
     String grp;
     int rank, mult;
     final c = s[j];
@@ -56,9 +57,9 @@ const String _ka = 'かヶケカヵ箇';
       mult = 1;
       j += 1;
     } else {
-      throw parseError();
+      throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
     }
-    if (rank <= lastRank[grp]!) throw parseError();
+    if (rank <= lastRank[grp]!) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
     lastRank[grp] = rank;
     if (j < s.length && s[j] == 0x9593 && !(rank == 0 && grp == 'd')) j += 1; // 間
     if (grp == 'm') {
@@ -68,14 +69,14 @@ const String _ka = 'かヶケカヵ箇';
     }
     i = j;
   }
-  if (months != null && days != null) throw parseError();
+  if (months != null && days != null) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
   if (months != null) {
-    if (months == 0) throw invalid(null, '期間が 0 です');
-    if (months > termMonthsMax) throw rangeError('期間が長すぎます');
+    if (months == 0) throw invalid(null, '期間が 0 です', DatesTermsErrorCodes.badTermLength);
+    if (months > termMonthsMax) throw rangeError('期間が長すぎます', DatesTermsErrorCodes.termTooLong);
     return ('m', months);
   }
-  if (days == 0) throw invalid(null, '期間が 0 です');
-  if (days! > termDaysMax) throw rangeError('期間が長すぎます');
+  if (days == 0) throw invalid(null, '期間が 0 です', DatesTermsErrorCodes.badTermLength);
+  if (days! > termDaysMax) throw rangeError('期間が長すぎます', DatesTermsErrorCodes.termTooLong);
   return ('d', days);
 }
 
@@ -114,8 +115,8 @@ abstract final class Contract {
   static Ymd renewalEnd(Ymd start, String term, int n, int firstDay) {
     _needFirstDay(firstDay);
     final (kind, k) = parsePeriod(term);
-    if (n < 0) throw invalid(null, '更新の回数が負です');
-    if (n > renewLimit) throw rangeError('更新の回数は 10000 までです');
+    if (n < 0) throw invalid(null, '更新の回数が負です', DatesTermsErrorCodes.badCount);
+    if (n > renewLimit) throw rangeError('更新の回数は 10000 までです', DatesTermsErrorCodes.tooManyRenewals);
     var e = periodEndOrd(_firstBase(DatesCore.ordOf(start), firstDay), kind, k);
     for (var i = 0; i < n; i++) {
       e = periodEndOrd(DatesCore.chk(e + 1), kind, k);
@@ -129,7 +130,7 @@ abstract final class Contract {
     final (kind, k) = parsePeriod(term);
     final s = DatesCore.ordOf(start), o = DatesCore.ordOf(on);
     final base = _firstBase(s, firstDay);
-    if (o < s) throw invalid(null, '調べる日が開始日より前です');
+    if (o < s) throw invalid(null, '調べる日が開始日より前です', DatesTermsErrorCodes.onBeforeStart);
     var frm = s;
     var e = periodEndOrd(base, kind, k);
     var cnt = 0;
@@ -137,7 +138,7 @@ abstract final class Contract {
       frm = DatesCore.chk(e + 1);
       e = periodEndOrd(frm, kind, k);
       cnt += 1;
-      if (cnt > renewLimit) throw rangeError('更新の回数が 10000 を超えます');
+      if (cnt > renewLimit) throw rangeError('更新の回数が 10000 を超えます', DatesTermsErrorCodes.tooManyRenewals);
     }
     return [DatesCore.dateOf(frm), DatesCore.dateOf(e)];
   }

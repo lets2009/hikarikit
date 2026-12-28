@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.csv
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
 /** CSV 全体の読み書き。 */
@@ -12,8 +13,8 @@ object Sheet {
     @JvmStatic
     fun format(table: List<List<String>>, delim: Int, newline: Int, mode: Int, flags: Int): String {
         val d = Fmt.delim(delim)
-        if (newline < 0 || newline > 2) throw HikariKitError.invalidMsg("改行の番号が不正です")
-        if (flags < 0 || flags > 3) throw HikariKitError.invalidMsg("flags が不正です")
+        if (newline < 0 || newline > 2) throw HikariKitError.invalidMsg("改行の番号が不正です", ComErrorCodes.BAD_ENUM)
+        if (flags < 0 || flags > 3) throw HikariKitError.invalidMsg("flags が不正です", CsvErrorCodes.BAD_FLAGS)
         val nl = if (newline == 0) "\r\n" else if (newline == 1) "\n" else "\r"
         val sb = StringBuilder()
         if ((flags and 1) != 0) sb.append(Fmt.BOM)
@@ -79,7 +80,7 @@ object Sheet {
     /** 項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID。 */
     @JvmStatic
     fun checkColumns(text: String, delim: Int, expected: Long): Long {
-        if (expected < 0) throw HikariKitError.invalidMsg("項目の数が負です")
+        if (expected < 0) throw HikariKitError.invalidMsg("項目の数が負です", CsvErrorCodes.NEGATIVE_COLUMN_COUNT)
         val counts = columnCounts(text, delim)
         if (counts.isEmpty()) return 0
         val want = if (expected == 0L) counts[0].toLong() else expected
@@ -92,7 +93,7 @@ object Sheet {
     /** row 行目（1 始まり）・col 列目の項目。範囲の外は null（実行役では !NULL）。row・col が 1 未満は !INVALID。 */
     @JvmStatic
     fun getCell(text: String, delim: Int, row: Long, col: Long): String? {
-        if (row < 1 || col < 1) throw HikariKitError.invalidMsg("行・列は 1 以上です")
+        if (row < 1 || col < 1) throw HikariKitError.invalidMsg("行・列は 1 以上です", CsvErrorCodes.ROW_COL_TOO_SMALL)
         val recs = Fmt.sheetParse(text, delim, true)
         if (row > recs.size || col > recs[(row - 1).toInt()].size) return null
         return recs[(row - 1).toInt()][(col - 1).toInt()]

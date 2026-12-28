@@ -8,6 +8,7 @@ import (
 	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	enc "mileage-techno.com/hikarikit/encoding"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -19,7 +20,7 @@ func charWidth(c rune, other, pos int) int {
 	w, ok := enc.Cp932CharWidth(c)
 	if !ok {
 		if other == 0 {
-			panic(bz.InvalidW(strconv.Itoa(pos), ""))
+			panic(bz.InvalidW(strconv.Itoa(pos), "", CodeCharNotInCp932))
 		}
 		return other
 	}
@@ -28,16 +29,16 @@ func charWidth(c rune, other, pos int) int {
 
 func otherOK(other int) {
 	if other < 0 || other > 2 {
-		panic(bz.Invalid("CP932 に無い文字の扱いが不正です"))
+		panic(bz.Invalid("CP932 に無い文字の扱いが不正です", comcodes.CodeBadEnum))
 	}
 }
 
 func widthArg(width int64) {
 	if width < 0 {
-		panic(bz.Invalid("幅が負です"))
+		panic(bz.Invalid("幅が負です", CodeBadWidth))
 	}
 	if width > maxWidth {
-		panic(bz.RangeErr("幅が大きすぎます"))
+		panic(bz.RangeErr("幅が大きすぎます", CodeWidthTooLarge))
 	}
 }
 
@@ -87,11 +88,11 @@ func WidthTruncate(s string, width int64, other int) (r string, err error) {
 func fillWidth(fill string) int {
 	rs := []rune(fill)
 	if len(rs) != 1 {
-		panic(bz.Invalid("埋め文字は 1 文字です"))
+		panic(bz.Invalid("埋め文字は 1 文字です", CodeBadFillLength))
 	}
 	w, ok := enc.Cp932CharWidth(rs[0])
 	if !ok {
-		panic(bz.Invalid("埋め文字が CP932 に無い文字です"))
+		panic(bz.Invalid("埋め文字が CP932 に無い文字です", CodeFillNotInCp932))
 	}
 	return w
 }
@@ -100,14 +101,14 @@ func pad(s string, width int64, fill string, overflow, other int, left bool) str
 	otherOK(other)
 	widthArg(width)
 	if overflow != 0 && overflow != 1 {
-		panic(bz.Invalid("あふれたときの扱いが不正です"))
+		panic(bz.Invalid("あふれたときの扱いが不正です", comcodes.CodeBadEnum))
 	}
 	fw := fillWidth(fill)
 	rs := []rune(s)
 	n := byteLength(rs, other)
 	if int64(n) > width {
 		if overflow == 0 {
-			panic(bz.RangeErr("幅を超えています"))
+			panic(bz.RangeErr("幅を超えています", CodeValueTooLong))
 		}
 		rs = truncate(rs, int(width), other)
 		n = byteLength(rs, other)
@@ -147,25 +148,25 @@ func PadZeroPad(n, width int64, sign int) (r string, err error) {
 	defer bz.Catch(&err)
 	widthArg(width)
 	if sign != 0 && sign != 1 {
-		panic(bz.Invalid("符号の扱いが不正です"))
+		panic(bz.Invalid("符号の扱いが不正です", comcodes.CodeBadEnum))
 	}
 	if width < 1 {
-		panic(bz.Invalid("幅は 1 以上です"))
+		panic(bz.Invalid("幅は 1 以上です", CodeBadWidth))
 	}
 	w := int(width)
 	if n < 0 {
 		if sign == 0 {
-			panic(bz.Invalid("負の数です"))
+			panic(bz.Invalid("負の数です", CodeNegativeNotAllowed))
 		}
 		d := absStr(n)
 		if len(d)+1 > w {
-			panic(bz.RangeErr("桁があふれます"))
+			panic(bz.RangeErr("桁があふれます", CodeDigitsOverflow))
 		}
 		return "-" + strings.Repeat("0", w-1-len(d)) + d, nil
 	}
 	d := absStr(n)
 	if len(d) > w {
-		panic(bz.RangeErr("桁があふれます"))
+		panic(bz.RangeErr("桁があふれます", CodeDigitsOverflow))
 	}
 	return strings.Repeat("0", w-len(d)) + d, nil
 }
@@ -196,11 +197,11 @@ func isName(n string) bool {
 // parseSpec は [(名前, 位置(1 始まり), 長さ, 種類)]。誤りは !INVALID@何番目（1 始まり）、大きすぎるのは !RANGE。
 func parseSpec(spec string) []field {
 	if spec == "" {
-		panic(bz.InvalidW("1", ""))
+		panic(bz.InvalidW("1", "", CodeSpecEmpty))
 	}
 	items := strings.Split(spec, ",")
 	if len(items) > maxFields {
-		panic(bz.RangeErr("項目が多すぎます"))
+		panic(bz.RangeErr("項目が多すぎます", CodeTooManyFields))
 	}
 	var out []field
 	names := map[string]bool{}
@@ -208,27 +209,27 @@ func parseSpec(spec string) []field {
 		n := strconv.Itoa(i + 1)
 		p := strings.Split(it, ":")
 		if len(p) != 4 || !isName(p[0]) || len(p[3]) != 1 || !strings.Contains("XMC9S", p[3]) {
-			panic(bz.InvalidW(n, ""))
+			panic(bz.InvalidW(n, "", CodeBadFieldDefinition))
 		}
 		for _, x := range p[1:3] {
 			if !bizcore.IsASCIIDigits(x) || len(x) > 9 {
-				panic(bz.InvalidW(n, ""))
+				panic(bz.InvalidW(n, "", CodeBadFieldDefinition))
 			}
 		}
 		pos, _ := strconv.Atoi(p[1])
 		ln, _ := strconv.Atoi(p[2])
 		if pos < 1 || ln < 1 {
-			panic(bz.InvalidW(n, ""))
+			panic(bz.InvalidW(n, "", CodeBadFieldDefinition))
 		}
 		if pos+ln-1 > maxWidth {
-			panic(bz.RangeErr("レコードが長すぎます"))
+			panic(bz.RangeErr("レコードが長すぎます", CodeRecordTooLong))
 		}
 		if p[3] == "M" && ln%2 != 0 {
-			panic(bz.InvalidW(n, ""))
+			panic(bz.InvalidW(n, "", CodeBadFieldDefinition))
 		}
 		if p[0][0] != '_' {
 			if names[p[0]] {
-				panic(bz.InvalidW(n, ""))
+				panic(bz.InvalidW(n, "", CodeBadFieldDefinition))
 			}
 			names[p[0]] = true
 		}
@@ -255,7 +256,7 @@ func parseSpec(spec string) []field {
 			if b.i > m {
 				m = b.i
 			}
-			panic(bz.InvalidW(strconv.Itoa(m), ""))
+			panic(bz.InvalidW(strconv.Itoa(m), "", CodeBadFieldDefinition))
 		}
 	}
 	return out
@@ -291,7 +292,7 @@ func decodeField(raw []byte, kind byte) string {
 	for i := 0; i < len(raw); {
 		c, ok, n := enc.Cp932DecodeAt(raw, i)
 		if !ok {
-			panic(bz.ParseErr("CP932 として読めません"))
+			panic(bz.ParseErr("CP932 として読めません", CodeBadCp932Bytes))
 		}
 		chars = append(chars, dchar{c, n})
 		i += n
@@ -307,14 +308,14 @@ func decodeField(raw []byte, kind byte) string {
 	case 'X':
 		for _, c := range chars {
 			if c.n != 1 {
-				panic(bz.ParseErr("半角の項目に全角があります"))
+				panic(bz.ParseErr("半角の項目に全角があります", CodeFieldKindMismatch))
 			}
 		}
 		return strings.TrimRight(str(), " ")
 	case 'M':
 		for _, c := range chars {
 			if c.n != 2 {
-				panic(bz.ParseErr("全角の項目に半角があります"))
+				panic(bz.ParseErr("全角の項目に半角があります", CodeFieldKindMismatch))
 			}
 		}
 		return strings.TrimRight(str(), "　")
@@ -323,7 +324,7 @@ func decodeField(raw []byte, kind byte) string {
 	}
 	for _, b := range raw {
 		if b >= 0x80 {
-			panic(bz.ParseErr("数字の項目に半角英数以外があります"))
+			panic(bz.ParseErr("数字の項目に半角英数以外があります", CodeNotANumber))
 		}
 	}
 	t := string(raw)
@@ -337,7 +338,7 @@ func decodeField(raw []byte, kind byte) string {
 		t = t[1:]
 	}
 	if t == "" || !isDigitsStr(t) {
-		panic(bz.ParseErr("数字の項目が数字ではありません"))
+		panic(bz.ParseErr("数字の項目が数字ではありません", CodeNotANumber))
 	}
 	t = strings.TrimLeft(t, "0")
 	if t == "" {
@@ -352,7 +353,7 @@ func decodeField(raw []byte, kind byte) string {
 func splitBytes(data []byte, spec string) [][]string {
 	fs := parseSpec(spec)
 	if len(data) != recLen(fs) {
-		panic(bz.ParseErr("レコードの長さが定義と違います"))
+		panic(bz.ParseErr("レコードの長さが定義と違います", CodeRecordLengthMismatch))
 	}
 	out := [][]string{}
 	for _, f := range fs {
@@ -369,7 +370,7 @@ func lineBytes(line string) []byte {
 	for i, c := range []rune(line) {
 		b, ok := enc.Cp932EncodeChar(c)
 		if !ok {
-			panic(bz.InvalidW(strconv.Itoa(i), ""))
+			panic(bz.InvalidW(strconv.Itoa(i), "", CodeCharNotInCp932))
 		}
 		out = append(out, b...)
 	}
@@ -380,7 +381,7 @@ func lineBytes(line string) []byte {
 func encodeField(name, value string, ln int, kind byte) []byte {
 	var b []byte
 	if e := tryInvalid(func() { b = lineBytes(value) }); e {
-		panic(bz.InvalidAt(name, ""))
+		panic(bz.InvalidAt(name, "", CodeCharNotInCp932))
 	}
 	vr := []rune(value)
 	var pad []byte
@@ -388,13 +389,13 @@ func encodeField(name, value string, ln int, kind byte) []byte {
 	case 'X':
 		for _, x := range b {
 			if x >= 0x80 && !(x >= 0xA1 && x <= 0xDF) {
-				panic(bz.InvalidAt(name, ""))
+				panic(bz.InvalidAt(name, "", CodeValueKindMismatch))
 			}
 		}
 		pad = []byte{' '} // 1 バイトの文字だけが残るので、バイト数と文字数は同じ
 	case 'M':
 		if len(b) != 2*len(vr) {
-			panic(bz.InvalidAt(name, ""))
+			panic(bz.InvalidAt(name, "", CodeValueKindMismatch))
 		}
 		pad, _ = enc.Cp932EncodeChar('　')
 	case 'C':
@@ -409,7 +410,7 @@ func encodeField(name, value string, ln int, kind byte) []byte {
 			neg, t = true, t[1:]
 		}
 		if t == "" || !isDigitsStr(t) {
-			panic(bz.InvalidAt(name, ""))
+			panic(bz.InvalidAt(name, "", CodeValueNotANumber))
 		}
 		t = strings.TrimLeft(t, "0")
 		if t == "" {
@@ -423,7 +424,7 @@ func encodeField(name, value string, ln int, kind byte) []byte {
 			digits = "-" + t
 		}
 		if len(digits) > ln {
-			panic(bz.RangeErr("桁があふれます"))
+			panic(bz.RangeErr("桁があふれます", CodeDigitsOverflow))
 		}
 		if neg {
 			return []byte("-" + strings.Repeat("0", ln-len(digits)) + t)
@@ -431,7 +432,7 @@ func encodeField(name, value string, ln int, kind byte) []byte {
 		return []byte(strings.Repeat("0", ln-len(digits)) + t)
 	}
 	if len(b) > ln {
-		panic(bz.RangeErr("項目の長さを超えています"))
+		panic(bz.RangeErr("項目の長さを超えています", CodeValueTooLong))
 	}
 	out := append([]byte{}, b...)
 	for k := 0; k < (ln-len(b))/len(pad); k++ {
@@ -450,7 +451,7 @@ func joinBytes(spec string, table [][]string) []byte {
 	var order []string
 	for _, row := range table {
 		if _, dup := vals[row[0]]; dup {
-			panic(bz.InvalidAt(row[0], ""))
+			panic(bz.InvalidAt(row[0], "", CodeFieldNameMismatch))
 		}
 		vals[row[0]] = row[1]
 		order = append(order, row[0])
@@ -463,7 +464,7 @@ func joinBytes(spec string, table [][]string) []byte {
 	}
 	for _, k := range order {
 		if !names[k] {
-			panic(bz.InvalidAt(k, ""))
+			panic(bz.InvalidAt(k, "", CodeFieldNameMismatch))
 		}
 	}
 	buf := []byte(strings.Repeat(" ", recLen(fs)))
@@ -473,7 +474,7 @@ func joinBytes(spec string, table [][]string) []byte {
 		}
 		v, ok := vals[f.name]
 		if !ok {
-			panic(bz.InvalidAt(f.name, ""))
+			panic(bz.InvalidAt(f.name, "", CodeFieldNameMismatch))
 		}
 		copy(buf[f.pos-1:f.pos-1+f.ln], encodeField(f.name, v, f.ln, f.kind))
 	}

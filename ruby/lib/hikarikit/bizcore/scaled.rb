@@ -23,11 +23,11 @@ module HikariKit
       # 小数の文字列 → [整数, 小数点以下の桁数]。形の誤りは !INVALID、数字が 15 個・小数が 9 桁を超えれば !RANGE
       def parse_dec(s)
         m = s.is_a?(String) ? Bizcore::DEC_RE.match(s) : nil
-        raise Bizcore.invalid(nil, '小数ではありません') unless m
+        raise Bizcore.invalid(nil, '小数ではありません', error_code: ErrorCodes::NOT_DECIMAL) unless m
 
         ip = m[2]
         fp = m[3] || ''
-        raise Bizcore.range_error('小数の桁が多すぎます') if ip.length + fp.length > DIG_TOTAL || fp.length > DIG_FRAC
+        raise Bizcore.range_error('小数の桁が多すぎます', error_code: ErrorCodes::DECIMAL_TOO_LONG) if ip.length + fp.length > DIG_TOTAL || fp.length > DIG_FRAC
 
         v = (ip + fp).to_i
         [m[1].empty? ? v : -v, fp.length]
@@ -37,13 +37,13 @@ module HikariKit
       def s_dec(spec, name)
         parse_dec(spec[name])
       rescue Bizcore::Error
-        raise Bizcore.invalid(name, '小数の指定が不正です')
+        raise Bizcore.invalid(name, '小数の指定が不正です', error_code: ErrorCodes::BAD_DECIMAL_SPEC)
       end
 
       # 桁数 sc の整数 m を桁数 s（s >= sc）にそろえる。絶対値が 10^15 以上なら !RANGE
       def rescale(m, sc, s)
         x = m * (10**(s - sc))
-        raise Bizcore.range_error('値が大きすぎます') if x.abs >= SCALED_MAX
+        raise Bizcore.range_error('値が大きすぎます', error_code: ErrorCodes::VALUE_TOO_LARGE) if x.abs >= SCALED_MAX
 
         x
       end
@@ -53,7 +53,7 @@ module HikariKit
         return [[], 0] if items.empty?
 
         ps = items.map { |p| parse_dec(p) }
-        raise Bizcore.range_error('件数が多すぎます') if ps.length > nmax
+        raise Bizcore.range_error('件数が多すぎます', error_code: ErrorCodes::TOO_MANY_ITEMS) if ps.length > nmax
 
         s = ps.map { |_, sc| sc }.max
         [ps.map { |m, sc| rescale(m, sc, s) }, s]
@@ -65,13 +65,13 @@ module HikariKit
       end
 
       def need_list(items, nmax = N_MAX)
-        raise Bizcore.range_error('件数が多すぎます') if items.length > nmax
+        raise Bizcore.range_error('件数が多すぎます', error_code: ErrorCodes::TOO_MANY_ITEMS) if items.length > nmax
 
         items
       end
 
       def need_rows(rows, nmax = N_MAX)
-        raise Bizcore.range_error('行が多すぎます') if rows.length > nmax
+        raise Bizcore.range_error('行が多すぎます', error_code: ErrorCodes::TOO_MANY_ROWS) if rows.length > nmax
 
         rows
       end
@@ -100,7 +100,7 @@ module HikariKit
 
       # 小数点以下の桁数 0〜9（外は !INVALID）
       def p_digits(d)
-        raise Bizcore.invalid(nil, '桁数が 0〜9 ではありません') if !d.is_a?(Integer) || d.negative? || d > DIG_FRAC
+        raise Bizcore.invalid(nil, '桁数が 0〜9 ではありません', error_code: ErrorCodes::BAD_DIGITS) if !d.is_a?(Integer) || d.negative? || d > DIG_FRAC
 
         d
       end
@@ -139,7 +139,7 @@ module HikariKit
 
       # 10^k（k は 0〜18。外は !RANGE）
       def pow10(k)
-        raise Bizcore.range_error('桁が大きすぎます') if k.negative? || k > 18
+        raise Bizcore.range_error('桁が大きすぎます', error_code: ErrorCodes::VALUE_TOO_LARGE) if k.negative? || k > 18
 
         10**k
       end

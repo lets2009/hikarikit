@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>エラー番号を調べる｜JP Hikari Kit</title>
 <meta name="description" content="JP Hikari Kit のエラー番号（HK-DATE-0001 など）から、原因と直し方を調べられます。">
+<link rel="canonical" href="https://hikarikit.mileage-techno.com/errors/">
 <!-- tools/gen_error_codes.py で生成。手で編集しない（正本は catalog/error-codes/）・tools/error_page_template.html -->
 <style>
 :root{--ink:#1b2430;--sub:#4a5565;--line:#dfe4ea;--bg:#f6f8fa;--main:#0b4f8a;--main-dark:#083a66;--accent:#e8a100;--ng:#b3261e}
@@ -38,6 +39,8 @@ dd{margin:0;min-width:0;overflow-wrap:anywhere}
 @media (max-width:600px){.fields{flex-wrap:nowrap;overflow-x:auto;margin-right:-20px;padding:0 20px 6px 0}.fields button{flex:none;padding:9px 12px}dl{grid-template-columns:1fr;gap:0}dt{margin-top:8px}article{scroll-margin-top:90px}}
 code{font-family:"SFMono-Regular",Consolas,monospace;font-size:.9em;background:#eef3f8;border-radius:4px;padding:1px 5px}
 .none{padding:28px 0}
+.by{font-size:18px;margin:32px 0 6px}
+.crumb{font-size:14px;margin:20px 0 -16px}
 [hidden]{display:none!important}
 footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 </style>
@@ -50,7 +53,6 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 <main class="wrap">
   <h1>エラー番号を調べる</h1>
   <p class="lead">番号のほか、言葉や関数名でも探せます。ログの行をそのまま貼っても構いません。載せているのは、公開している中核の分野の番号です。業務パックの分野の番号は載せていません。</p>
-  <p class="lead"><strong>番号は、次の公開版からエラーの文の先頭に付きます。いま公開している版のエラーには、まだ番号が出ません。</strong></p>
   <div class="search">
     <input id="q" type="search" aria-label="エラー番号・言葉・関数名" placeholder="例）HK-DATE-0001、存在しない日付" autocomplete="off" spellcheck="false">
   </div>
@@ -93,6 +95,7 @@ footer{padding:28px 0;font-size:13px;color:var(--sub);text-align:center}
 <dl class="fix"><dt>直し方</dt><dd>-9223372036854775807 以上の値を渡してください。</dd></dl>
 <dl><dt>種類</dt><dd>不正な値（<code>INVALID</code>）</dd></dl>
 <dl><dt>起きる所</dt><dd>64 ビットの整数を受け取る関数</dd></dl>
+<dl><dt>出ない言語</dt><dd>COBOL</dd></dl>
 <dl><dt>C の戻り値</dt><dd><code>UF_ERR_RANGE</code></dd></dl>
 </article>
 <article id="HK-COM-0006" data-field="com">

@@ -1,5 +1,6 @@
 /** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。 */
 import { HikariKitTsugoError } from './error.js';
+import * as ec from './error_codes.js';
 
 const AMOUNT_MAX = 1000000000000000n;
 const MAX_RE = /^[1-9][0-9]{0,2}$/;
@@ -21,7 +22,7 @@ export function find(amounts: readonly bigint[], target: bigint, spec = ''): num
     for (const part of spec.split(';')) {
       const i = part.indexOf('=');
       if (i < 0) {
-        throw new HikariKitTsugoError('spec は 名前=値 を ; でつなぐ');
+        throw new HikariKitTsugoError('spec は 名前=値 を ; でつなぐ', ec.SPEC_SYNTAX);
       }
       const name = part.slice(0, i);
       const v = part.slice(i + 1);
@@ -32,20 +33,20 @@ export function find(amounts: readonly bigint[], target: bigint, spec = ''): num
       } else if (!seen.has(name) && name === 'limit' && LIMIT_RE.test(v)) {
         limit = Number(v);
       } else {
-        throw new HikariKitTsugoError('spec が不正です: ' + part);
+        throw new HikariKitTsugoError('spec が不正です: ' + part, ec.BAD_FIND_SPEC);
       }
       seen.add(name);
     }
     if (mx > 100) {
-      throw new HikariKitTsugoError('max は 1〜100');
+      throw new HikariKitTsugoError('max は 1〜100', ec.MAX_TOO_LARGE);
     }
   }
   if (target < 0n || target > AMOUNT_MAX) {
-    throw new HikariKitTsugoError('金額は 0〜10^15');
+    throw new HikariKitTsugoError('金額は 0〜10^15', ec.AMOUNT_OUT_OF_RANGE);
   }
   for (const a of amounts) {
     if (a < 0n || a > AMOUNT_MAX) {
-      throw new HikariKitTsugoError('金額は 0〜10^15');
+      throw new HikariKitTsugoError('金額は 0〜10^15', ec.AMOUNT_OUT_OF_RANGE);
     }
   }
   const n = amounts.length;

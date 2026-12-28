@@ -19,7 +19,8 @@ type
     FWhere: UnicodeString;
     FHasWhere: Boolean;
   public
-    constructor CreateAt(const AMessage: UnicodeString; AHasWhere: Boolean; const AWhere: UnicodeString);
+    constructor CreateAt(const AMessage: UnicodeString; AHasWhere: Boolean; const AWhere: UnicodeString;
+      const ACode: UnicodeString = '');
     property Where: UnicodeString read FWhere;
     property HasWhere: Boolean read FHasWhere;
   end;
@@ -114,7 +115,7 @@ function DcStep(const Cal: TCalDef; N: Int64; Direction: Integer): Int64;
 { 営業時間の定義（09:00-12:00,13:00-18:00）→ 時間帯 }
 function DcParseHours(const Text: UnicodeString): TPeriods;
 { HH:MM → 0 時からの分（Allow24 なら 24:00 も可）。誤りは INVALID }
-function DcHm(const T: UnicodeString; Allow24: Boolean): Integer;
+function DcHm(const T: UnicodeString; Allow24: Boolean; const Code: UnicodeString): Integer;
 { YYYY-MM-DD HH:MM → 通日と 0 時からの分 }
 procedure DcParseDt(const S: UnicodeString; out N: Int64; out T: Integer);
 { 通日と分 → YYYY-MM-DD HH:MM（分が 1440 以上なら翌日） }
@@ -123,6 +124,9 @@ function DcFmtDt(N: Int64; T: Integer): UnicodeString;
 procedure DcMonthDays(Y, M: Int64; out First: Int64; out Count: Integer);
 
 implementation
+
+uses
+  HikariKit.ComErrorCodes, HikariKit.DatesCalendar.ErrorCodes, HikariKit.Dates.ErrorCodes, HikariKit.DatesCalc.ErrorCodes;
 
 const
   WS_CHARS = ' ' + #9 + #13 + #10 + '　';
@@ -143,28 +147,28 @@ var
   GCacheLock: TCriticalSection;
 
 constructor EHikariKitCalendarError.CreateAt(const AMessage: UnicodeString; AHasWhere: Boolean;
-  const AWhere: UnicodeString);
+  const AWhere: UnicodeString; const ACode: UnicodeString);
 begin
-  inherited CreateKind(ukInvalid, AMessage);
+  inherited CreateCoded(ukInvalid, ACode, AMessage);
   FHasWhere := AHasWhere;
   FWhere := AWhere;
 end;
 
 { 場所つきの INVALID }
-procedure InvalidAt(const Where: UnicodeString);
+procedure InvalidAt(const Where: UnicodeString; const Code: UnicodeString = '');
 var
   Msg: UnicodeString;
 begin
   Msg := 'カレンダーの定義が不正です';
   if Where <> '' then
     Msg := Msg + '（' + Where + '）';
-  raise EHikariKitCalendarError.CreateAt(Msg, True, Where);
+  raise EHikariKitCalendarError.CreateAt(Msg, True, Where, Code);
 end;
 
 { 場所の無い INVALID }
-procedure InvalidNoWhere;
+procedure InvalidNoWhere(const Code: UnicodeString = '');
 begin
-  raise EHikariKitCalendarError.CreateAt('カレンダーの定義が不正です', False, '');
+  raise EHikariKitCalendarError.CreateAt('カレンダーの定義が不正です', False, '', Code);
 end;
 
 function IsWs(C: WideChar): Boolean;
@@ -231,11 +235,11 @@ function ParseMd(const T, Name: UnicodeString; Idx: Integer; out M, D: Integer):
 begin
   Result := False;
   if (Length(T) <> 5) or (T[3] <> '-') or not DxIsDig(Copy(T, 1, 2)) or not DxIsDig(Copy(T, 4, 2)) then
-    InvalidAt(Name + ':' + IntStr(Idx));
+    InvalidAt(Name + ':' + IntStr(Idx), DATES_CALENDAR_E_BAD_YEARLY_ITEM);
   M := Integer(DxDigitsToInt(Copy(T, 1, 2)));
   D := Integer(DxDigitsToInt(Copy(T, 4, 2)));
   if (M < 1) or (M > 12) or (D < 1) or (D > DxDim(2000, M)) then    // 2/29 は書いてよい（うるう年だけ休み）
-    InvalidAt(Name + ':' + IntStr(Idx));
+    InvalidAt(Name + ':' + IntStr(Idx), DATES_CALENDAR_E_BAD_YEARLY_ITEM);
   Result := True;
 end;
 
@@ -246,7 +250,7 @@ var
 begin
   Parts := SplitDots(T);
   if Length(Parts) > 2 then
-    InvalidAt(Name + ':' + IntStr(Idx));
+    InvalidAt(Name + ':' + IntStr(Idx), DATES_CALENDAR_E_BAD_DATE_ITEM);
   A := 0;
   B := 0;
   try
@@ -257,10 +261,10 @@ begin
       B := DxParseIso(Parts[1]);
   except
     on E: ECalcDateError do
-      InvalidAt(Name + ':' + IntStr(Idx));
+      InvalidAt(Name + ':' + IntStr(Idx), DATES_CALENDAR_E_BAD_DATE_ITEM);
   end;
   if A > B then
-    InvalidAt(Name + ':' + IntStr(Idx));
+    InvalidAt(Name + ':' + IntStr(Idx), DATES_CALENDAR_E_BAD_DATE_ITEM);
   Result.A := A;
   Result.B := B;
 end;
@@ -418,12 +422,12 @@ begin
       if CAL_NAMES[I] = Name then
         Nm := I;
     if Nm < 0 then
-      InvalidAt(Name);
+      InvalidAt(Name, DATES_CALENDAR_E_UNKNOWN_OR_DUPLICATE_NAME);
     if Seen[Nm] then
-      InvalidAt(Name);
+      InvalidAt(Name, DATES_CALENDAR_E_UNKNOWN_OR_DUPLICATE_NAME);
     Seen[Nm] := True;
     if not Eq then
-      InvalidAt(Name);
+      InvalidAt(Name, DATES_CALENDAR_E_MISSING_EQUALS);
     case Nm of
       0:  // base
         begin
@@ -432,13 +436,13 @@ begin
             if CAL_BASES[I] = Value then
               T := I;
           if T < 0 then
-            InvalidAt(Name);
+            InvalidAt(Name, DATES_CALENDAR_E_BAD_BASE_OR_HOLIDAY);
           Result.BaseKind := T;
         end;
       4:  // holiday
         begin
           if (Value <> 'jp') and (Value <> 'none') then
-            InvalidAt(Name);
+            InvalidAt(Name, DATES_CALENDAR_E_BAD_BASE_OR_HOLIDAY);
           Result.HolJp := Value = 'jp';
         end;
       1:  // weekly
@@ -448,7 +452,7 @@ begin
           begin
             Wi := WdIndex(Its[I]);
             if Wi < 0 then
-              InvalidAt('weekly:' + IntStr(I + 1));
+              InvalidAt('weekly:' + IntStr(I + 1), DATES_CALENDAR_E_BAD_WEEKLY_OR_NTH);
             Result.Weekly := Result.Weekly or (1 shl Wi);
           end;
         end;
@@ -474,7 +478,7 @@ begin
               if NTH_HEADS[J] = Head then
                 OkHead := True;
             if (Wi < 0) or not OkHead then
-              InvalidAt('nth:' + IntStr(I + 1));
+              InvalidAt('nth:' + IntStr(I + 1), DATES_CALENDAR_E_BAD_WEEKLY_OR_NTH);
             Nt.N := ParseInt(Head);
             Nt.W := Wi + 1;
             AddNth(Result.Nth, Nt);
@@ -487,7 +491,7 @@ begin
           begin
             Parts := SplitDots(Its[I]);
             if Length(Parts) > 2 then
-              InvalidAt('yearly:' + IntStr(I + 1));
+              InvalidAt('yearly:' + IntStr(I + 1), DATES_CALENDAR_E_BAD_YEARLY_ITEM);
             ParseMd(Parts[0], 'yearly', I + 1, M1, D1);
             if Length(Parts) = 1 then
             begin
@@ -660,7 +664,7 @@ begin
     Exit;                            // 決め: work に当たれば祝日の範囲も見ずに営業日
   DxFromOrd(N, Y, M, D);
   if Cal.UsesHoliday and ((Y < DX_HOL_MIN) or (Y > DX_HOL_MAX)) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
   W := DxIsoWd(N);
   if Cal.BaseKind <> 0 then
   begin
@@ -759,14 +763,14 @@ begin
   begin
     C := C + Direction;
     if (C < DX_MIN_ORD) or (C > DX_MAX_ORD) then
-      DxRaiseRange;
+      DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
     if IsBd(Cal, C) then
     begin
       Result := C;
       Exit;
     end;
   end;
-  DxRaiseRange;
+  DxRaiseRange('日付が範囲外です', DATES_CALENDAR_E_NO_BUSINESS_DAY_IN_LIMIT);
   Result := 0;
 end;
 
@@ -777,7 +781,7 @@ var
   M1, M2, D1: Integer;
 begin
   if (Mode < 0) or (Mode > 4) then
-    InvalidNoWhere;                  // 列挙の番号の誤りは、定義の誤りより先
+    InvalidNoWhere(COM_E_BAD_ENUM);                  // 列挙の番号の誤りは、定義の誤りより先
   Cal := ParseCalendar(Text);
   if (Mode = 0) or IsBd(Cal, N) then
   begin
@@ -826,7 +830,7 @@ var
   Want: Int64;
 begin
   if K = 0 then
-    InvalidNoWhere;
+    InvalidNoWhere(DATES_E_BAD_NTH_OR_MONTH);
   NeedMonthDays(Y, M);
   First := DxToOrd(Y, Integer(M), 1);
   Dm := DxDim(Y, Integer(M));
@@ -862,21 +866,21 @@ begin
       end;
   end;
   Result := 0;
-  InvalidNoWhere;
+  InvalidNoWhere(DATES_E_NOT_ENOUGH_BUSINESS_DAYS);
 end;
 
 { ---- 営業時間 ---- }
 
-function Hm(const T: UnicodeString; Allow24: Boolean): Integer;
+function Hm(const T: UnicodeString; Allow24: Boolean; const Code: UnicodeString): Integer;
 var
   H, Mi: Integer;
 begin
   if (Length(T) <> 5) or (T[3] <> ':') or not DxIsDig(Copy(T, 1, 2)) or not DxIsDig(Copy(T, 4, 2)) then
-    InvalidNoWhere;
+    InvalidNoWhere(Code);
   H := Integer(DxDigitsToInt(Copy(T, 1, 2)));
   Mi := Integer(DxDigitsToInt(Copy(T, 4, 2)));
   if (Mi > 59) or (H > 24) or ((H = 24) and ((Mi <> 0) or not Allow24)) then
-    InvalidNoWhere;
+    InvalidNoWhere(Code);
   Result := H * 60 + Mi;
 end;
 
@@ -888,17 +892,17 @@ var
   I, A, B: Integer;
 begin
   if Text = '' then
-    InvalidNoWhere;
+    InvalidNoWhere(DATES_CALENDAR_E_BAD_HOURS);
   Result := nil;
   Parts := SplitChar(Text, ',');
   for I := 0 to High(Parts) do
   begin
     if (Length(Parts[I]) <> 11) or (Parts[I][6] <> '-') then
-      InvalidNoWhere;
-    A := Hm(Copy(Parts[I], 1, 5), False);
-    B := Hm(Copy(Parts[I], 7, 5), True);
+      InvalidNoWhere(DATES_CALENDAR_E_BAD_HOURS);
+    A := Hm(Copy(Parts[I], 1, 5), False, DATES_CALENDAR_E_BAD_HOURS);
+    B := Hm(Copy(Parts[I], 7, 5), True, DATES_CALENDAR_E_BAD_HOURS);
     if (A >= B) or ((I > 0) and (A < Result[I - 1].E)) then
-      InvalidNoWhere;
+      InvalidNoWhere(DATES_CALENDAR_E_BAD_HOURS);
     SetLength(Result, I + 1);
     Result[I].S := A;
     Result[I].E := B;
@@ -907,11 +911,14 @@ end;
 
 { YYYY-MM-DD HH:MM → 通日・0 時からの分。形の誤りは INVALID }
 procedure ParseDt(const S: UnicodeString; out N: Int64; out T: Integer);
+var
+  Cps: TUniCodePoints;
 begin
-  if (Length(S) <> 16) or (S[11] <> ' ') then
-    InvalidNoWhere;
-  N := DxParseIso(Copy(S, 1, 10));
-  T := Hm(Copy(S, 12, 5), False);
+  Cps := ToCodePoints(S);   // 長さはコードポイントで数える（手本と同じ）
+  if (Length(Cps) <> 16) or (Cps[10] <> 32) then
+    InvalidNoWhere(DATES_CALENDAR_E_BAD_DATETIME);
+  N := DxParseIso(FromCodePoints(Cps, 0, 10));
+  T := Hm(FromCodePoints(Cps, 11, 16), False, DATES_CALENDAR_E_BAD_DATETIME);
 end;
 
 function FmtDt(N: Int64; T: Integer): UnicodeString;
@@ -947,9 +954,9 @@ begin
   Result := ParseHours(Text);
 end;
 
-function DcHm(const T: UnicodeString; Allow24: Boolean): Integer;
+function DcHm(const T: UnicodeString; Allow24: Boolean; const Code: UnicodeString): Integer;
 begin
-  Result := Hm(T, Allow24);
+  Result := Hm(T, Allow24, Code);
 end;
 
 procedure DcParseDt(const S: UnicodeString; out N: Int64; out T: Integer);
@@ -1094,7 +1101,7 @@ begin
       Result[Cnt] := DxDateOf(N);
       Inc(Cnt);
       if Cnt > DX_LIST_LIMIT then
-        DxRaiseRange;
+        DxRaiseRange('日付が範囲外です', DATES_CALC_E_LIST_TOO_LONG);
     end;
     Inc(N);
   end;
@@ -1126,7 +1133,7 @@ begin
       Result[Cnt][1] := R;
       Inc(Cnt);
       if Cnt > DX_LIST_LIMIT then
-        DxRaiseRange;
+        DxRaiseRange('日付が範囲外です', DATES_CALC_E_LIST_TOO_LONG);
     end;
     Inc(N);
   end;
@@ -1169,7 +1176,7 @@ var
 begin
   ParseDt(ADateTime, Day, T);
   if Minutes < 0 then
-    InvalidNoWhere;
+    InvalidNoWhere(DATES_CALENDAR_E_NEGATIVE_MINUTES);
   Periods := ParseHours(AHours);
   Cal := ParseCalendar(ACalendar);
   if not IsBd(Cal, Day) then
@@ -1279,7 +1286,7 @@ begin
       Result[Cnt][1] := H;
       Inc(Cnt);
       if Cnt > DX_LIST_LIMIT then
-        DxRaiseRange;
+        DxRaiseRange('日付が範囲外です', DATES_CALC_E_LIST_TOO_LONG);
     end;
     Inc(N);
   end;
@@ -1289,7 +1296,7 @@ end;
 class function THolidayList.ListYear(Year: Int64): TCalcTable;
 begin
   if (Year < DX_HOL_MIN) or (Year > DX_HOL_MAX) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
   Result := HolRows(DxToOrd(Year, 1, 1), DxToOrd(Year, 12, 31));
 end;
 
@@ -1300,9 +1307,9 @@ begin
   A := DxOrdOf(AFrom);
   B := DxOrdOf(ATo);
   if (DxYearOf(A) < DX_HOL_MIN) or (DxYearOf(A) > DX_HOL_MAX) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
   if (DxYearOf(B) < DX_HOL_MIN) or (DxYearOf(B) > DX_HOL_MAX) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
   Result := HolRows(A, B);
 end;
 
@@ -1315,7 +1322,7 @@ begin
   N := DxOrdOf(ADate);
   Y := DxYearOf(N);
   if (Y < DX_HOL_MIN) or (Y > DX_HOL_MAX) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
   Last := DxToOrd(DX_HOL_MAX, 12, 31);
   C := N + 1;
   while C <= Last do
@@ -1331,7 +1338,7 @@ begin
     Inc(C);
   end;
   Result := nil;
-  DxRaiseRange;
+  DxRaiseRange('日付が範囲外です', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
 end;
 
 initialization

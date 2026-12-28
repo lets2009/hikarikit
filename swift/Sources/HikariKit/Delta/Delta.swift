@@ -16,7 +16,7 @@ public enum DeltaDiff {
         let o = try M.parseOpts(text, ["key", "cols", "header", "dupkey", "trim", "num"], ["key"])
         let key = try M.parseCols(o.get("key") ?? "", "key", 20)
         let cols = try M.optCols(o, "cols", M.maxCols)
-        if let cs = cols, cs.contains(where: { key.contains($0) }) { throw BizError.invalid(at: "cols", "") }
+        if let cs = cols, cs.contains(where: { key.contains($0) }) { throw BizError.invalid(at: "cols", "", errorCode: DeltaErrorCodes.colsOverlapKey) }
         let num = try M.optCols(o, "num", M.maxCols) ?? []
         return DSpec(key: key, cols: cols, header: try M.optInt(o, "header", 0, 1, 0), dupkey: try M.optInt(o, "dupkey", 0, 2, 0),
                      trim: try M.optInt(o, "trim", 0, 1, 0), num: num)
@@ -52,7 +52,7 @@ public enum DeltaDiff {
             out.append(Keyed(k: it.k, row: it.row))
         }
         if !dups.isEmpty && s.dupkey == 0 {
-            throw BizError.invalid(at: "\(label):\(dups.min() ?? 0)", "")
+            throw BizError.invalid(at: "\(label):\(dups.min() ?? 0)", "", errorCode: DeltaErrorCodes.duplicateKey)
         }
         return out
     }

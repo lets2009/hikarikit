@@ -3,6 +3,7 @@ package HikariKit::Tsugo;
 # 名寄せ（HikariKit::Nayose）に依存する。浮動小数点は使わない。
 use strict;
 use warnings;
+use HikariKit::Tsugo::ErrorCodes;
 use utf8;
 
 use HikariKit::Error;
@@ -36,7 +37,7 @@ my %KIND = map { $_ => 1 } qw(text amount date number);
 my @STATUSES = qw(MATCH DIFF LEFT RIGHT BAD);
 use constant AMOUNT_MAX => 1_000_000_000_000_000;
 
-sub _bad { HikariKit::Error->throw(kind => 'INVALID', message => $_[0]) }
+sub _bad { HikariKit::Error->throw(kind => 'INVALID', message => $_[0], error_code => $_[1]) }
 
 # 空の文字列は ('') にする（空の部分を不正として扱うため）。末尾の空の部分も残す。
 sub _spl {
@@ -46,8 +47,8 @@ sub _spl {
 }
 
 sub _cols {
-    my ($a, $b) = @_;
-    _bad('列の組が不正です') unless $a =~ /\A[1-9][0-9]{0,8}\z/ && $b =~ /\A[1-9][0-9]{0,8}\z/;
+    my ($a, $b, $code) = @_;
+    _bad('列の組が不正です', $code) unless $a =~ /\A[1-9][0-9]{0,8}\z/ && $b =~ /\A[1-9][0-9]{0,8}\z/;
     return [ 0 + $a, 0 + $b ];
 }
 
@@ -56,36 +57,36 @@ sub _parse_spec {
     my %seen;
     for my $part (_spl($spec, ';')) {
         my $i = index($part, '=');
-        _bad('spec は 名前=値 を ; でつなぐ') if $i < 0;
+        _bad('spec は 名前=値 を ; でつなぐ', HikariKit::Tsugo::ErrorCodes::SPEC_SYNTAX) if $i < 0;
         my ($name, $value) = (substr($part, 0, $i), substr($part, $i + 1));
-        _bad("spec の名前が不正です: $name") if $name !~ /\A(?:key|cmp|norm|match)\z/ || exists $seen{$name};
+        _bad("spec の名前が不正です: $name", HikariKit::Tsugo::ErrorCodes::BAD_SPEC_NAME) if $name !~ /\A(?:key|cmp|norm|match)\z/ || exists $seen{$name};
         $seen{$name} = $value;
     }
-    _bad('spec に key がありません') unless exists $seen{key};
+    _bad('spec に key がありません', HikariKit::Tsugo::ErrorCodes::MISSING_KEY) unless exists $seen{key};
     my @keys;
     for my $x (_spl($seen{key}, ',')) {
         my @f = _spl($x, ':');
-        _bad('key の列の組が不正です') if @f != 2;
-        push @keys, _cols(@f);
+        _bad('key の列の組が不正です', HikariKit::Tsugo::ErrorCodes::BAD_KEY) if @f != 2;
+        push @keys, _cols(@f, HikariKit::Tsugo::ErrorCodes::BAD_KEY);
     }
     my @cmps;
     if (exists $seen{cmp}) {
         for my $x (_spl($seen{cmp}, ',')) {
             my @f = _spl($x, ':');
-            _bad('cmp の項目が不正です') if @f != 4 || !$KIND{ $f[2] } || $f[3] !~ /\A(?:0|[1-9][0-9]{0,17})\z/;
-            my $c = _cols($f[0], $f[1]);
+            _bad('cmp の項目が不正です', HikariKit::Tsugo::ErrorCodes::BAD_CMP) if @f != 4 || !$KIND{ $f[2] } || $f[3] !~ /\A(?:0|[1-9][0-9]{0,17})\z/;
+            my $c = _cols($f[0], $f[1], HikariKit::Tsugo::ErrorCodes::BAD_CMP);
             my $tol = 0 + $f[3];
-            _bad('text・number の許容は 0') if ($f[2] eq 'text' || $f[2] eq 'number') && $tol != 0;
+            _bad('text・number の許容は 0', HikariKit::Tsugo::ErrorCodes::BAD_CMP) if ($f[2] eq 'text' || $f[2] eq 'number') && $tol != 0;
             push @cmps, [ $c->[0], $c->[1], $f[2], $tol ];
         }
     }
     my $norm = 0;
     if (exists $seen{norm}) {
-        _bad('norm は 0〜255') if $seen{norm} !~ /\A(?:0|[1-9][0-9]{0,2})\z/ || $seen{norm} > 255;
+        _bad('norm は 0〜255', HikariKit::Tsugo::ErrorCodes::BAD_NORM) if $seen{norm} !~ /\A(?:0|[1-9][0-9]{0,2})\z/ || $seen{norm} > 255;
         $norm = 0 + $seen{norm};
     }
     my $mode = exists $seen{match} ? $seen{match} : 'order';
-    _bad('match は order か best') unless $mode eq 'order' || $mode eq 'best';
+    _bad('match は order か best', HikariKit::Tsugo::ErrorCodes::BAD_MATCH_MODE) unless $mode eq 'order' || $mode eq 'best';
     return (\@keys, \@cmps, $norm, $mode);
 }
 
@@ -157,7 +158,7 @@ sub reconcile {
         my $width = 0;
         for my $r (@$tbl) { $width = @$r if @$r > $width }
         for my $c ((map { $_->[$side] } @$keys), (map { $_->[$side] } @$cmps)) {
-            _bad('列の番号が表の幅を超えています') if $c > $width;
+            _bad('列の番号が表の幅を超えています', HikariKit::Tsugo::ErrorCodes::COLUMN_BEYOND_WIDTH) if $c > $width;
         }
     }
     my $keyof = sub {
@@ -231,7 +232,7 @@ sub summary {
     my ($rows) = @_;
     my %c = map { $_ => 0 } @STATUSES;
     for my $r (@$rows) {
-        _bad('状態が不正です: ' . (defined $r->{status} ? $r->{status} : '')) unless defined $r->{status} && exists $c{ $r->{status} };
+        _bad('状態が不正です: ' . (defined $r->{status} ? $r->{status} : ''), HikariKit::Tsugo::ErrorCodes::BAD_STATUS) unless defined $r->{status} && exists $c{ $r->{status} };
         $c{ $r->{status} }++;
     }
     return join('|', map { "$_ $c{$_}" } @STATUSES);
@@ -252,16 +253,16 @@ sub find {
         my %seen;
         for my $part (_spl($spec, ';')) {
             my $i = index($part, '=');
-            _bad('spec は 名前=値 を ; でつなぐ') if $i < 0;
+            _bad('spec は 名前=値 を ; でつなぐ', HikariKit::Tsugo::ErrorCodes::SPEC_SYNTAX) if $i < 0;
             my ($name, $value) = (substr($part, 0, $i), substr($part, $i + 1));
-            _bad("spec が不正です: $part") if !$pat{$name} || $seen{$name}++ || $value !~ $pat{$name};
+            _bad("spec が不正です: $part", HikariKit::Tsugo::ErrorCodes::BAD_FIND_SPEC) if !$pat{$name} || $seen{$name}++ || $value !~ $pat{$name};
             if    ($name eq 'max') { $mx = 0 + $value }
             elsif ($name eq 'tol') { $tol = 0 + $value }
             else                   { $limit = 0 + $value }
         }
-        _bad('max は 1〜100') if $mx > 100;
+        _bad('max は 1〜100', HikariKit::Tsugo::ErrorCodes::MAX_TOO_LARGE) if $mx > 100;
     }
-    _bad('金額は 0〜10^15') if $target < 0 || $target > AMOUNT_MAX || grep { $_ < 0 || $_ > AMOUNT_MAX } @$amounts;
+    _bad('金額は 0〜10^15', HikariKit::Tsugo::ErrorCodes::AMOUNT_OUT_OF_RANGE) if $target < 0 || $target > AMOUNT_MAX || grep { $_ < 0 || $_ > AMOUNT_MAX } @$amounts;
     my $n = @$amounts;
     my $examined = 0;
     my $kmax = $mx < $n ? $mx : $n;

@@ -1,5 +1,6 @@
 //! 外字の置き換え表（`encoding.convert.*`）。U+XXXX=U+YYYY,U+ZZZZ;…
 
+use crate::encoding::error_codes as ec;
 use super::*;
 use std::collections::HashMap;
 
@@ -26,11 +27,11 @@ pub(super) fn parse_map(m: &str) -> Res<HashMap<char, Vec<char>>> {
     }
     let items: Vec<&str> = m.split(';').collect();
     if items.len() > MAX_MAP {
-        return Err(crate::bizcore::range_msg("置き換え表の項目が多すぎます"));
+        return Err(crate::bizcore::range_msg("置き換え表の項目が多すぎます").with_code(ec::TABLE_TOO_LARGE));
     }
     for (n, item) in items.iter().enumerate() {
         let where_ = format!("map:{}", n + 1);
-        let bad = || invalid_w(&where_, "");
+        let bad = || invalid_w(&where_, "").with_code(ec::BAD_REPLACE_TABLE);
         let i = item.find('=').ok_or_else(bad)?;
         let (left, right) = (&item[..i], &item[i + 1..]);
         let src = parse_u(left).ok_or_else(bad)?;

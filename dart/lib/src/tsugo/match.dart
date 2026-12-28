@@ -1,6 +1,7 @@
 import '../nayose/nayose.dart';
 import 'match_row.dart';
 import 'hikarikit_tsugo_exception.dart';
+import 'error_codes.dart';
 
 class _Cmp {
   final int left;
@@ -39,44 +40,44 @@ class Match {
   static const List<String> _kinds = ['text', 'amount', 'date', 'number'];
   static const List<String> _statuses = ['MATCH', 'DIFF', 'LEFT', 'RIGHT', 'BAD'];
 
-  static HikariKitTsugoException _bad(String msg) => HikariKitTsugoException(msg);
+  static HikariKitTsugoException _bad(String msg, [String? errorCode]) => HikariKitTsugoException(msg, errorCode);
 
   static _Spec _parseSpec(String spec) {
     final seen = <String, String>{};
     for (final part in spec.split(';')) {
       final i = part.indexOf('=');
-      if (i < 0) throw _bad('spec は 名前=値 を ; でつなぐ');
+      if (i < 0) throw _bad('spec は 名前=値 を ; でつなぐ', TsugoErrorCodes.specSyntax);
       final name = part.substring(0, i);
       if (!(name == 'key' || name == 'cmp' || name == 'norm' || name == 'match') || seen.containsKey(name)) {
-        throw _bad('spec の名前が不正です: $name');
+        throw _bad('spec の名前が不正です: $name', TsugoErrorCodes.badSpecName);
       }
       seen[name] = part.substring(i + 1);
     }
-    if (!seen.containsKey('key')) throw _bad('spec に key がありません');
+    if (!seen.containsKey('key')) throw _bad('spec に key がありません', TsugoErrorCodes.missingKey);
     final s = _Spec();
     for (final x in seen['key']!.split(',')) {
       final m = _cols.firstMatch(x);
-      if (m == null) throw _bad('key の列の組が不正です');
+      if (m == null) throw _bad('key の列の組が不正です', TsugoErrorCodes.badKey);
       s.keys.add((int.parse(m.group(1)!), int.parse(m.group(2)!)));
     }
     if (seen.containsKey('cmp')) {
       for (final x in seen['cmp']!.split(',')) {
         final f = x.split(':');
-        if (f.length != 4 || !_kinds.contains(f[2]) || !_tol.hasMatch(f[3])) throw _bad('cmp の項目が不正です');
+        if (f.length != 4 || !_kinds.contains(f[2]) || !_tol.hasMatch(f[3])) throw _bad('cmp の項目が不正です', TsugoErrorCodes.badCmp);
         final m = _cols.firstMatch('${f[0]}:${f[1]}');
-        if (m == null) throw _bad('cmp の列の組が不正です');
+        if (m == null) throw _bad('cmp の列の組が不正です', TsugoErrorCodes.badCmp);
         final tol = BigInt.parse(f[3]);
-        if ((f[2] == 'text' || f[2] == 'number') && tol != BigInt.zero) throw _bad('text・number の許容は 0');
+        if ((f[2] == 'text' || f[2] == 'number') && tol != BigInt.zero) throw _bad('text・number の許容は 0', TsugoErrorCodes.badCmp);
         s.cmps.add(_Cmp(int.parse(m.group(1)!), int.parse(m.group(2)!), f[2], tol));
       }
     }
     if (seen.containsKey('norm')) {
       final v = seen['norm']!;
-      if (!_norm.hasMatch(v) || int.parse(v) > 255) throw _bad('norm は 0〜255');
+      if (!_norm.hasMatch(v) || int.parse(v) > 255) throw _bad('norm は 0〜255', TsugoErrorCodes.badNorm);
       s.norm = int.parse(v);
     }
     final match = seen['match'] ?? 'order';
-    if (!(match == 'order' || match == 'best')) throw _bad('match は order か best');
+    if (!(match == 'order' || match == 'best')) throw _bad('match は order か best', TsugoErrorCodes.badMatchMode);
     s.best = match == 'best';
     return s;
   }
@@ -170,10 +171,10 @@ class Match {
         if (r.length > width) width = r.length;
       }
       for (final k in sp.keys) {
-        if ((side == 0 ? k.$1 : k.$2) > width) throw _bad('列の番号が表の幅を超えています');
+        if ((side == 0 ? k.$1 : k.$2) > width) throw _bad('列の番号が表の幅を超えています', TsugoErrorCodes.columnBeyondWidth);
       }
       for (final c in sp.cmps) {
-        if ((side == 0 ? c.left : c.right) > width) throw _bad('列の番号が表の幅を超えています');
+        if ((side == 0 ? c.left : c.right) > width) throw _bad('列の番号が表の幅を超えています', TsugoErrorCodes.columnBeyondWidth);
       }
     }
     final lkeys = <String?>[];
@@ -256,7 +257,7 @@ class Match {
     final counts = List<int>.filled(_statuses.length, 0);
     for (final r in result) {
       final i = _statuses.indexOf(r.status);
-      if (i < 0) throw _bad('状態が不正です: ${r.status}');
+      if (i < 0) throw _bad('状態が不正です: ${r.status}', TsugoErrorCodes.badStatus);
       counts[i]++;
     }
     return [for (var i = 0; i < counts.length; i++) '${_statuses[i]} ${counts[i]}'].join('|');

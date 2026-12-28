@@ -22,13 +22,13 @@ module HikariKit
 
       # [絶対値の桁の文字列, 負か]。形が読めなければ !PARSE
       def packed_read(h, style, signed)
-        raise B.parse_error('空です') if h.empty?
+        raise B.parse_error('空です', error_code: ErrorCodes::EMPTY_DATA) if h.empty?
 
         nib = h.each_char.map { |c| c.to_i(16) }
-        raise B.parse_error('桁に 0〜9 以外があります') if nib[0...-1].any? { |d| d > 9 }
+        raise B.parse_error('桁に 0〜9 以外があります', error_code: ErrorCodes::BAD_DIGIT_BYTE) if nib[0...-1].any? { |d| d > 9 }
 
         neg = packed_sign(nib[-1], style, signed)
-        raise B.parse_error('符号の半バイトが不正です') if neg.nil?
+        raise B.parse_error('符号の半バイトが不正です', error_code: ErrorCodes::BAD_SIGN) if neg.nil?
 
         [nib[0...-1].map(&:to_s).join, neg]
       end
@@ -57,10 +57,10 @@ module HikariKit
         Util.check_enum(style, 3)
         h = Util.hex_of(data)
         digits, neg = packed_read(h, style, signed)
-        raise B.range_error('バイト数が多すぎます') if h.length / 2 > MAX_PACKED_BYTES
+        raise B.range_error('バイト数が多すぎます', error_code: ErrorCodes::TOO_MANY_BYTES) if h.length / 2 > MAX_PACKED_BYTES
 
         v = digits.to_i # 1 バイト以上なので桁は 1 つ以上ある
-        raise B.range_error('18 桁を超えます') if v >= 10**18
+        raise B.range_error('18 桁を超えます', error_code: ErrorCodes::VALUE_TOO_MANY_DIGITS) if v >= 10**18
 
         neg ? -v : v
       end

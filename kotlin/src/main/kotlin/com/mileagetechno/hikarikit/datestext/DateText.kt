@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.datestext
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.datescalc.DateCore
 import com.mileagetechno.hikarikit.datescalc.DateCore.EraRow
 import com.mileagetechno.hikarikit.datescalc.DateCore.WAREKI_MAX_ORD
@@ -15,6 +17,7 @@ import com.mileagetechno.hikarikit.datescalc.DateCore.parseError
 import com.mileagetechno.hikarikit.datescalc.DateCore.rangeError
 import com.mileagetechno.hikarikit.datescalc.DateCore.toOrdL
 import com.mileagetechno.hikarikit.datescalc.DateCore.zpad
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes
 import java.time.LocalDate
 
 /**
@@ -112,7 +115,7 @@ object DateText {
                 while (isWs(s[j])) j++
                 val aNum = isDigit(a) || KALL.indexOf(a) >= 0
                 val bNum = isDigit(s[j]) || KALL.indexOf(s[j]) >= 0
-                if (aNum && bNum) throw parseError()
+                if (aNum && bNum) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
                 continue
             }
             out.append(c)
@@ -186,7 +189,7 @@ object DateText {
         if (KALL.indexOf(c) >= 0) {
             var j = i
             while (j < s.length && KALL.indexOf(s[j]) >= 0) j++
-            val r = kanjiValue(s.substring(i, j)) ?: throw parseError()
+            val r = kanjiValue(s.substring(i, j)) ?: throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
             return Num(r.kind, r.value, r.digits, r.place, r.hasSen, j)
         }
         return null
@@ -236,20 +239,20 @@ object DateText {
                 ykind = 'g'
                 i += 1
             } else {
-                val t = readNum(s, i) ?: throw parseError()
-                if (t.kind == 'a' && t.digits > 3) throw parseError()
+                val t = readNum(s, i) ?: throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
+                if (t.kind == 'a' && t.digits > 3) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
                 ykind = t.kind
                 yv = t.value
                 i = t.next
             }
         } else {
             val t = readNum(s, i)
-            if (t == null || !gregYearOk(t)) throw parseError()
+            if (t == null || !gregYearOk(t)) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
             ykind = t.kind
             yv = t.value
             i = t.next
         }
-        if (i >= s.length) throw parseError()
+        if (i >= s.length) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
         val sep = s[i]
         val marker: Boolean
         if (sep == '年') {
@@ -257,60 +260,60 @@ object DateText {
         } else if ((sep == '.' || sep == '/' || sep == '-') && !gan && ykind == 'a') {
             marker = false // 記号の区切りは半角の数だけ
         } else {
-            throw parseError()
+            throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
         }
         i++
         var t = readNum(s, i)
-        if (t == null || (t.kind == 'a' && t.digits > 2) || (!marker && t.kind != 'a')) throw parseError()
+        if (t == null || (t.kind == 'a' && t.digits > 2) || (!marker && t.kind != 'a')) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
         val mv = minOf(t.value, Int.MAX_VALUE.toLong()).toInt()
         i = t.next
         var dv = 0
         if (marker) {
-            if (!s.startsWith("月", i)) throw parseError()
+            if (!s.startsWith("月", i)) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
             i++
             if (withDay) {
                 t = readNum(s, i)
-                if (t == null || (t.kind == 'a' && t.digits > 2)) throw parseError()
+                if (t == null || (t.kind == 'a' && t.digits > 2)) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
                 dv = minOf(t.value, Int.MAX_VALUE.toLong()).toInt()
                 i = t.next
-                if (!s.startsWith("日", i)) throw parseError()
+                if (!s.startsWith("日", i)) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
                 i++
             }
         } else if (withDay) {
-            if (!s.startsWith(sep.toString(), i)) throw parseError()
+            if (!s.startsWith(sep.toString(), i)) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
             t = readNum(s, i + 1)
-            if (t == null || t.kind != 'a' || t.digits > 2) throw parseError()
+            if (t == null || t.kind != 'a' || t.digits > 2) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
             dv = t.value.toInt()
             i = t.next
         }
-        if (i != s.length) throw parseError()
+        if (i != s.length) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
         return Scan(era, yv, mv, dv)
     }
 
     private fun resolveDate(era: EraRow?, yv: Long, m: Int, d: Int): Int {
         if (era == null) {
-            if (m < 1 || m > 12 || d < 1 || d > dim(yv, m)) throw invalid()
-            if (yv < 1 || yv > 9999) throw rangeError()
+            if (m < 1 || m > 12 || d < 1 || d > dim(yv, m)) throw invalid("存在しない日付です", ComErrorCodes.NO_SUCH_DATE)
+            if (yv < 1 || yv > 9999) throw rangeError("年は 1〜9999 です", DateErrorCodes.YEAR_OUT_OF_RANGE)
             return toOrdL(yv, m, d).toInt()
         }
-        if (yv < 1) throw invalid()
+        if (yv < 1) throw invalid("和暦の年は 1 以上です", DateErrorCodes.BAD_ERA_YEAR)
         val gy = fromOrd(era.first)[0] + yv - 1
-        if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) throw invalid()
+        if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) throw invalid("存在しない日付です", ComErrorCodes.NO_SUCH_DATE)
         val n = toOrdL(gy, m, d)
-        if (n < WAREKI_MIN_ORD) throw rangeError()
-        if (n < era.first || (era.hasLast() && n > era.last)) throw invalid()
-        if (n > WAREKI_MAX_ORD) throw rangeError()
+        if (n < WAREKI_MIN_ORD) throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE)
+        if (n < era.first || (era.hasLast() && n > era.last)) throw invalid("その元号の期間にない日です", DateErrorCodes.OUTSIDE_ERA)
+        if (n > WAREKI_MAX_ORD) throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         return n.toInt()
     }
 
     private fun parseDateOrd(text: String): Int {
         val sp = stripWeekday(stripWs(norm(text)))
         var s = sp.rest
-        if (s.isEmpty()) throw parseError()
+        if (s.isEmpty()) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
         s = squeezeWs(s)
         val sc = scan(s, true)
         val n = resolveDate(sc.era, sc.yv, sc.mv, sc.dv)
-        if (sp.wd != 0 && isoWd(n) != sp.wd) throw invalid() // 曜日が日付と合わない
+        if (sp.wd != 0 && isoWd(n) != sp.wd) throw invalid("曜日が日付と合いません", DatesTextErrorCodes.WEEKDAY_MISMATCH) // 曜日が日付と合わない
         return n
     }
 
@@ -332,7 +335,7 @@ object DateText {
             val c = pattern[i]
             if (c == '"') {
                 val j = pattern.indexOf('"', i + 1)
-                if (j < 0) throw invalid() // 決め: 閉じていない引用符は INVALID
+                if (j < 0) throw invalid("引用符が閉じていません", DatesTextErrorCodes.UNCLOSED_QUOTE) // 決め: 閉じていない引用符は INVALID
                 out.append(pattern, i + 1, j)
                 i = j + 1
                 continue
@@ -379,8 +382,8 @@ object DateText {
     }
 
     private fun formatRangeOrd(a: Int, b: Int, style: Int): String {
-        if (style < 0 || style > 3) throw invalid()
-        if (a > b) throw invalid()
+        if (style < 0 || style > 3) throw invalid("書式の番号が不正です", ComErrorCodes.BAD_ENUM)
+        if (a > b) throw invalid("終了日が開始日より前です", DatesCalcErrorCodes.END_BEFORE_START)
         if (style == 0 || style == 1) {
             val av = fromOrd(a)
             val bv = fromOrd(b)
@@ -418,25 +421,25 @@ object DateText {
         if (s.length > 1 && (s[s.length - 1] == '分' || s[s.length - 1] == '度')) {
             s = s.substring(0, s.length - 1) // 決め: 「分」「度」はどの書き方の後ろにもつけてよい
         }
-        if (s.isEmpty()) throw parseError()
+        if (s.isEmpty()) throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE)
         val sc = scan(s, false)
         val m = sc.mv
         val yv = sc.yv
-        if (m < 1 || m > 12) throw invalid()
+        if (m < 1 || m > 12) throw invalid("月は 1〜12 です", DatesCalcErrorCodes.BAD_MONTH)
         val era = sc.era
         if (era == null) {
-            if (yv < 1 || yv > 9999) throw rangeError()
+            if (yv < 1 || yv > 9999) throw rangeError("年は 1〜9999 です", DateErrorCodes.YEAR_OUT_OF_RANGE)
             return DateCore.fmtYm(yv.toInt(), m)
         }
-        if (yv < 1) throw invalid()
+        if (yv < 1) throw invalid("和暦の年は 1 以上です", DateErrorCodes.BAD_ERA_YEAR)
         val gy = fromOrd(era.first)[0] + yv - 1
         val first = toOrdL(gy, m, 1)
         val last = toOrdL(gy, m, dim(gy, m))
-        if (last < WAREKI_MIN_ORD) throw rangeError()
+        if (last < WAREKI_MIN_ORD) throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         if (last < era.first || (era.hasLast() && first > era.last)) {
-            throw invalid() // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+            throw invalid("その元号の期間にない月です", DateErrorCodes.OUTSIDE_ERA) // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
         }
-        if (first > WAREKI_MAX_ORD) throw rangeError()
+        if (first > WAREKI_MAX_ORD) throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         return DateCore.fmtYm(gy.toInt(), m)
     }
 
@@ -445,7 +448,7 @@ object DateText {
         val y = v[0]
         val m = v[1]
         if (style == 0) return "${y}年${m}月"
-        if (style < 1 || style > 3) throw invalid()
+        if (style < 1 || style > 3) throw invalid("書式の番号が不正です", ComErrorCodes.BAD_ENUM)
         val last = toOrdL(y.toLong(), m, dim(y, m)).toInt() // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
         val e = DateCore.eraOfOrd(last)
         val ey = DateCore.eraYear(last, e)

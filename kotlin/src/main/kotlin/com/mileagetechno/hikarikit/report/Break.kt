@@ -46,21 +46,21 @@ object Break {
         if (sp.containsKey("labelcol")) {
             val lcs = Util.cols(sp["labelcol"]!!, "labelcol")
             if (lcs.size != 1) {
-                throw HikariKitError.invalid("labelcol", "labelcol は列 1 つです")
+                throw HikariKitError.invalid("labelcol", "labelcol は列 1 つです", ReportErrorCodes.BAD_LABEL_COLUMN)
             }
             labelcol = lcs[0]
         }
         if (keys.size > Util.KEY_MAX) {
-            throw HikariKitError.invalid("keys", "キーは 8 つまでです")
+            throw HikariKitError.invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TOO_MANY_KEYS)
         }
         val ks = HashSet<Int>(keys)
         for (s in sums) {
             if (ks.contains(s)) {
-                throw HikariKitError.invalid("sum", "キーの列は合計できません")
+                throw HikariKitError.invalid("sum", "キーの列は合計できません", ReportErrorCodes.SUM_KEY_OVERLAP)
             }
         }
         if (labelcol != null && (keys.contains(labelcol) || sums.contains(labelcol))) {
-            throw HikariKitError.invalid("labelcol", "見出しの列がキー・合計の列と重なっています")
+            throw HikariKitError.invalid("labelcol", "見出しの列がキー・合計の列と重なっています", ReportErrorCodes.BAD_LABEL_COLUMN)
         }
         val nKeys = keys.size
         val labels = arrayOfNulls<String>(nKeys + 1)
@@ -70,7 +70,7 @@ object Break {
         val glabel = if (sp.containsKey("g")) sp["g"]!! else "合計"
         for (name in sp.keys) {
             if (name.startsWith("s") && Util.digits(name.substring(1)) && name.substring(1).toInt() > nKeys) {
-                throw HikariKitError.invalid(name, "キーの数より大きい段の見出しです")
+                throw HikariKitError.invalid(name, "キーの数より大きい段の見出しです", ReportErrorCodes.BAD_LEVEL_LABEL)
             }
         }
         val w = Util.rect(rows)
@@ -81,7 +81,7 @@ object Break {
         }
         for (c in all) {
             if (c > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています")
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE)
             }
         }
         val out = ArrayList<List<String>>()
@@ -172,12 +172,12 @@ object Break {
         val rows = Scaled.needRows(table)
         val ks = Util.cols(keys, "keys")
         if (ks.size > Util.KEY_MAX) {
-            throw HikariKitError.invalid("keys", "キーは 8 つまでです")
+            throw HikariKitError.invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TOO_MANY_KEYS)
         }
         val w = Util.rect(rows)
         for (k in ks) {
             if (k > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています")
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE)
             }
         }
         val out = ArrayList<Int>()
@@ -195,17 +195,17 @@ object Break {
         val keys = Util.cols(if (sp.containsKey("keys")) sp["keys"]!! else "", "keys")
         val sc = Util.cols(if (sp.containsKey("sum")) sp["sum"]!! else "", "sum")
         if (sc.size != 1) {
-            throw HikariKitError.invalid("sum", "sum は列 1 つです")
+            throw HikariKitError.invalid("sum", "sum は列 1 つです", ReportErrorCodes.BAD_SUM_COUNT)
         }
         if (keys.size > Util.KEY_MAX) {
-            throw HikariKitError.invalid("keys", "キーは 8 つまでです")
+            throw HikariKitError.invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TOO_MANY_KEYS)
         }
         val w = Util.rect(rows)
         val all = ArrayList<Int>(keys)
         all.addAll(sc)
         for (k in all) {
             if (k > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています")
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE)
             }
         }
         val ps = ArrayList<Scaled.Dec>()

@@ -32,7 +32,7 @@ final class Holidays
             throw new HikariKitDateException(
                 HikariKitDateException::RANGE,
                 '祝日は ' . self::MIN_YEAR . '〜' . self::MAX_YEAR . ' 年だけ扱えます: ' . $date->format('Y-m-d')
-            );
+            , DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         $name = self::national($z);
         if ($name !== null) {

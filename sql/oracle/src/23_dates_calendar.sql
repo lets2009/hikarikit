@@ -91,10 +91,10 @@ create or replace package body uf_cal as
         m number;
         d number;
     begin
-        if t is null or not regexp_like(t, '^[0-9]{2}-[0-9]{2}$') then uf_dc.e_invalid_at(nm || ':' || idx); end if;
+        if t is null or not regexp_like(t, '^[0-9]{2}-[0-9]{2}$') then uf_dc.e_invalid_at('HK-CAL-0005', nm || ':' || idx); end if;
         m := to_number(substr(t, 1, 2));
         d := to_number(substr(t, 4, 2));
-        if m < 1 or m > 12 or d < 1 or d > uf_dc.dim(2000, m) then uf_dc.e_invalid_at(nm || ':' || idx); end if;
+        if m < 1 or m > 12 or d < 1 or d > uf_dc.dim(2000, m) then uf_dc.e_invalid_at('HK-CAL-0005', nm || ':' || idx); end if;
         return substr(t, 1, 2) || substr(t, 4, 2);
     end;
 
@@ -152,26 +152,26 @@ create or replace package body uf_cal as
             if eq = 0 then nm := seg; val := null; else nm := substr(seg, 1, eq - 1); val := substr(seg, eq + 1); end if;
             if nm is null then
                 -- 名前が空（'=' や '=std'）: 場所は空文字（NULL の場所は付けない決まりと区別して 'INVALID@:' にする）
-                raise_application_error(-20002, 'INVALID@: カレンダーの定義が不正です');
+                raise_application_error(-20002, 'INVALID@: [HK-CAL-0001] カレンダーの定義が不正です');
             end if;
             if nm not in ('base', 'weekly', 'nth', 'yearly', 'holiday', 'dates', 'work') then
-                uf_dc.e_invalid_at(nm);
+                uf_dc.e_invalid_at('HK-CAL-0001', nm);
             end if;
-            if instr(seen, ',' || nm || ',') > 0 then uf_dc.e_invalid_at(nm); end if;
+            if instr(seen, ',' || nm || ',') > 0 then uf_dc.e_invalid_at('HK-CAL-0001', nm); end if;
             seen := seen || nm || ',';
-            if eq = 0 then uf_dc.e_invalid_at(nm); end if;
+            if eq = 0 then uf_dc.e_invalid_at('HK-CAL-0002', nm); end if;
             if nm = 'base' then
-                if val is null or val not in ('none', 'std', 'bank', 'gov') then uf_dc.e_invalid_at(nm); end if;
+                if val is null or val not in ('none', 'std', 'bank', 'gov') then uf_dc.e_invalid_at('HK-CAL-0003', nm); end if;
                 base_ := val;
             elsif nm = 'holiday' then
-                if val is null or val not in ('jp', 'none') then uf_dc.e_invalid_at(nm); end if;
+                if val is null or val not in ('jp', 'none') then uf_dc.e_invalid_at('HK-CAL-0003', nm); end if;
                 hol := val;
             else
                 items := split(val, ',');
                 if nm = 'weekly' then
                     for i in 1 .. items.count loop
                         w := wd_idx(items(i));
-                        if w = 0 then uf_dc.e_invalid_at('weekly:' || i); end if;
+                        if w = 0 then uf_dc.e_invalid_at('HK-CAL-0004', 'weekly:' || i); end if;
                         weekly := keys_add(weekly, to_char(w));
                     end loop;
                 elsif nm = 'nth' then
@@ -181,14 +181,14 @@ create or replace package body uf_cal as
                         head := case when length(t) >= 3 then substr(t, 1, length(t) - 3) else null end;
                         if t is null or length(t) < 3 or w = 0 or head is null
                            or head not in ('1', '2', '3', '4', '5', '-1', '-2', '-3', '-4', '-5') then
-                            uf_dc.e_invalid_at('nth:' || i);
+                            uf_dc.e_invalid_at('HK-CAL-0004', 'nth:' || i);
                         end if;
                         nth := keys_add(nth, w || lpad(to_char(to_number(head) + 10), 2, '0'));
                     end loop;
                 elsif nm = 'yearly' then
                     for i in 1 .. items.count loop
                         parts := split(items(i), '..');
-                        if items(i) is null or parts.count > 2 then uf_dc.e_invalid_at('yearly:' || i); end if;
+                        if items(i) is null or parts.count > 2 then uf_dc.e_invalid_at('HK-CAL-0005', 'yearly:' || i); end if;
                         ka := cal_md(parts(1), 'yearly', i);
                         kb := case when parts.count = 1 then ka else cal_md(parts(2), 'yearly', i) end;
                         yearly := keys_add(yearly, ka || kb);
@@ -196,10 +196,10 @@ create or replace package body uf_cal as
                 else
                     for i in 1 .. items.count loop
                         parts := split(items(i), '..');
-                        if items(i) is null or parts.count > 2 then uf_dc.e_invalid_at(nm || ':' || i); end if;
+                        if items(i) is null or parts.count > 2 then uf_dc.e_invalid_at('HK-CAL-0006', nm || ':' || i); end if;
                         ka := cal_iso(parts(1));
                         kb := case when parts.count = 1 then ka else cal_iso(parts(2)) end;
-                        if ka is null or kb is null or ka > kb then uf_dc.e_invalid_at(nm || ':' || i); end if;
+                        if ka is null or kb is null or ka > kb then uf_dc.e_invalid_at('HK-CAL-0006', nm || ':' || i); end if;
                         if nm = 'dates' then dates_ := keys_add(dates_, ka || kb);
                         else work_ := keys_add(work_, ka || kb); end if;
                     end loop;
@@ -325,7 +325,7 @@ create or replace package body uf_cal as
         base_ := nvl(sec(nc, 'base'), 'none');
         if in_ranges(ds, sec(nc, 'work')) then return null; end if;
         uses := base_ <> 'none' or nvl(sec(nc, 'holiday'), 'none') = 'jp';
-        if uses and (y < 1955 or y > 2099) then uf_dc.e_range(); end if;
+        if uses and (y < 1955 or y > 2099) then uf_dc.e_range('HK-DATE-0001'); end if;
         w := uf_dc.iso(n);
         if base_ <> 'none' then
             if w = 6 then return '土曜'; end if;
@@ -382,10 +382,10 @@ create or replace package body uf_cal as
     begin
         for i in 1 .. 3700 loop
             c := c + direction;
-            if c < 1 or c > 3652059 then uf_dc.e_range(); end if;
+            if c < 1 or c > 3652059 then uf_dc.e_range('HK-DATE-0002'); end if;
             if reason(c, nc) is null then return c; end if;
         end loop;
-        uf_dc.e_range();
+        uf_dc.e_range('HK-CAL-0010');
         return null;
     end;
 
@@ -396,7 +396,7 @@ create or replace package body uf_cal as
         c  number := 0;
         d  number;
     begin
-        if k = 0 then uf_dc.e_invalid_at(); end if;
+        if k = 0 then uf_dc.e_invalid_at('HK-DATE-0010'); end if;
         uf_dc.need_month(m);
         uf_dc.need_year(y);
         f := uf_dc.to_ord(y, m, 1);
@@ -408,18 +408,18 @@ create or replace package body uf_cal as
                 if c = abs(k) then return d; end if;
             end if;
         end loop;
-        uf_dc.e_invalid_at();
+        uf_dc.e_invalid_at('HK-DATE-0012');
         return null;
     end;
 
-    function hm(t varchar2, allow24 boolean) return number is
+    function hm(t varchar2, allow24 boolean, p_code varchar2) return number is
         h  number;
         mi number;
     begin
-        if t is null or not regexp_like(t, '^[0-9]{2}:[0-9]{2}$') then uf_dc.e_invalid_at(); end if;
+        if t is null or not regexp_like(t, '^[0-9]{2}:[0-9]{2}$') then uf_dc.e_invalid_at(p_code); end if;
         h := to_number(substr(t, 1, 2));
         mi := to_number(substr(t, 4, 2));
-        if mi > 59 or h > 24 or (h = 24 and (mi <> 0 or not allow24)) then uf_dc.e_invalid_at(); end if;
+        if mi > 59 or h > 24 or (h = 24 and (mi <> 0 or not allow24)) then uf_dc.e_invalid_at(p_code); end if;
         return h * 60 + mi;
     end;
 
@@ -432,14 +432,14 @@ create or replace package body uf_cal as
         last_end number := -1;
         res      varchar2(4000 char);
     begin
-        if p_text is null then uf_dc.e_invalid_at(); end if;
+        if p_text is null then uf_dc.e_invalid_at('HK-CAL-0007'); end if;
         l := split(p_text, ',');
         for i in 1 .. l.count loop
             part := l(i);
-            if part is null or length(part) <> 11 or substr(part, 6, 1) <> '-' then uf_dc.e_invalid_at(); end if;
-            a := hm(substr(part, 1, 5), false);
-            b := hm(substr(part, 7, 5), true);
-            if a >= b or (last_end >= 0 and a < last_end) then uf_dc.e_invalid_at(); end if;
+            if part is null or length(part) <> 11 or substr(part, 6, 1) <> '-' then uf_dc.e_invalid_at('HK-CAL-0007'); end if;
+            a := hm(substr(part, 1, 5), false, 'HK-CAL-0007');
+            b := hm(substr(part, 7, 5), true, 'HK-CAL-0007');
+            if a >= b or (last_end >= 0 and a < last_end) then uf_dc.e_invalid_at('HK-CAL-0007'); end if;
             last_end := b;
             res := res || case when res is null then '' else ',' end || a || '-' || b;
         end loop;
@@ -450,11 +450,16 @@ create or replace package body uf_cal as
     function cdt(s varchar2) return number is
         iso varchar2(8);
     begin
-        if s is null or length(s) <> 16 or substr(s, 11, 1) <> ' ' then uf_dc.e_invalid_at(); end if;
+        if s is null or length(s) <> 16 or substr(s, 11, 1) <> ' ' then uf_dc.e_invalid_at('HK-CAL-0008'); end if;
         iso := cal_iso(substr(s, 1, 10));
-        if iso is null then uf_dc.e_invalid(); end if;
+        if iso is null then   -- 手本は parse_iso の誤りをそのまま出す（形の誤りと、存在しない日で番号が分かれる）
+            if not regexp_like(substr(s, 1, 10), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then
+                uf_dc.e_invalid('HK-CALC-0001');
+            end if;
+            uf_dc.e_invalid('HK-COM-0002');
+        end if;
         return uf_dc.to_ord(to_number(substr(iso, 1, 4)), to_number(substr(iso, 5, 2)), to_number(substr(iso, 7, 2))) * 10000
-               + hm(substr(s, 12, 5), false);
+               + hm(substr(s, 12, 5), false, 'HK-CAL-0008');
     end;
 
 end uf_cal;
@@ -533,7 +538,7 @@ create or replace function dates_calendar_adjust(d in date, p_mode in number, ca
 begin
     if d is null or p_mode is null then return null; end if;
     n := uf_dc.ordn(d);
-    if p_mode not in (0, 1, 2, 3, 4) then uf_dc.e_invalid_at(); end if;
+    if p_mode not in (0, 1, 2, 3, 4) then uf_dc.e_invalid_at('HK-COM-0001'); end if;
     nc := uf_cal.normalize(calendar);
     if p_mode = 0 or uf_cal.reason(n, nc) is null then return uf_dc.dt(n); end if;
     if p_mode = 1 then return uf_dc.dt(uf_cal.step(n, 1, nc)); end if;
@@ -584,7 +589,7 @@ begin
     for c in a .. b loop
         if uf_cal.reason(c, nc) is null then
             k := k + 1;
-            if k > 3700 then uf_dc.e_range(); end if;
+            if k > 3700 then uf_dc.e_range('HK-CALC-0009'); end if;
             pipe row (dc_date_row(k, uf_dc.dt(c)));
         end if;
     end loop;
@@ -609,7 +614,7 @@ begin
         r := uf_cal.reason(c, nc);
         if r is not null then
             k := k + 1;
-            if k > 3700 then uf_dc.e_range(); end if;
+            if k > 3700 then uf_dc.e_range('HK-CALC-0009'); end if;
             pipe row (dc_closed_row(k, uf_dc.dt(c), r));
         end if;
     end loop;
@@ -671,7 +676,7 @@ create or replace function dates_calendar_add_business_minutes(datetime_text in 
 begin
     if minutes is null then return null; end if;
     dtv := uf_cal.cdt(datetime_text);
-    if minutes < 0 then uf_dc.e_invalid_at(); end if;
+    if minutes < 0 then uf_dc.e_invalid_at('HK-CAL-0009'); end if;
     ph := uf_cal.hours(hours);
     nc := uf_cal.normalize(calendar);
     periods := uf_cal.split(ph, ',');
@@ -693,7 +698,7 @@ begin
                 mm := st + remaining;
                 if mm >= 1440 then
                     day_ := day_ + 1;
-                    if day_ > 3652059 then uf_dc.e_range(); end if;
+                    if day_ > 3652059 then uf_dc.e_range('HK-DATE-0002'); end if;
                     mm := mm - 1440;
                 end if;
                 return uf_cal.fmt_date(day_) || ' ' || lpad(to_char(trunc(mm / 60)), 2, '0') || ':' || lpad(to_char(mod(mm, 60)), 2, '0');
@@ -742,7 +747,7 @@ end;
 create or replace function dates_holidays_list_year(p_year in number) return dc_hol_list pipelined is
 begin
     if p_year is null then return; end if;
-    if p_year < 1955 or p_year > 2099 then uf_dc.e_range(); end if;
+    if p_year < 1955 or p_year > 2099 then uf_dc.e_range('HK-DATE-0001'); end if;
     for r in (select row_number() over (order by h.hday) rn, h.hday, h.hname
                 from calendar_holiday h
                where h.hday between uf_dc.mk(p_year, 1, 1) and uf_dc.mk(p_year, 12, 31) order by h.hday) loop
@@ -761,10 +766,10 @@ begin
     n := uf_dc.ordn(p_to);
     if extract(year from p_from) < 1955 or extract(year from p_from) > 2099
        or extract(year from p_to) < 1955 or extract(year from p_to) > 2099 then
-        uf_dc.e_range();
+        uf_dc.e_range('HK-DATE-0001');
     end if;
     select count(*) into cnt from calendar_holiday h where h.hday between p_from and p_to;
-    if cnt > 3700 then uf_dc.e_range(); end if;
+    if cnt > 3700 then uf_dc.e_range('HK-CALC-0009'); end if;
     for r in (select row_number() over (order by h.hday) rn, h.hday, h.hname
                 from calendar_holiday h where h.hday between p_from and p_to order by h.hday) loop
         pipe row (dc_hol_row(r.rn, r.hday, r.hname));
@@ -781,13 +786,13 @@ create or replace function dates_holidays_next_holiday(d in date) return dc_hol_
 begin
     if d is null then return; end if;
     n := uf_dc.ordn(d);
-    if extract(year from d) < 1955 or extract(year from d) > 2099 then uf_dc.e_range(); end if;
+    if extract(year from d) < 1955 or extract(year from d) > 2099 then uf_dc.e_range('HK-DATE-0001'); end if;
     begin
         select hday, hname into dd, nn
           from (select h.hday, h.hname from calendar_holiday h where h.hday > d order by h.hday)
          where rownum = 1;
     exception when no_data_found then
-        uf_dc.e_range();
+        uf_dc.e_range('HK-DATE-0001');
     end;
     pipe row (dc_hol_row(1, dd, nn));
     return;

@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\TextCheck;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /** 文字の整え。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。 */
 final class Clean
@@ -24,7 +25,7 @@ final class Clean
         if ($scope === 1) {
             return Util::wsAll();
         }
-        throw Err::invalid(null, '空白の範囲の番号が不正です');
+        throw Err::invalid(null, '空白の範囲の番号が不正です', ComErrorCodes::BAD_ENUM);
     }
 
     /** 前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ。 */
@@ -32,7 +33,7 @@ final class Clean
     {
         $ws = self::ws($scope);
         if ($mode < 0 || $mode > 2) {
-            throw Err::invalid(null, '取り除く側の番号が不正です');
+            throw Err::invalid(null, '取り除く側の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $cps = U8::cps($s);
         $a = 0;
@@ -55,7 +56,7 @@ final class Clean
     {
         $ws = self::ws($scope);
         if ($keep !== 0 && $keep !== 1) {
-            throw Err::invalid(null, '残し方の番号が不正です');
+            throw Err::invalid(null, '残し方の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $cps = U8::cps($s);
         $n = count($cps);
@@ -81,7 +82,7 @@ final class Clean
     public static function normalizeNewline(string $s, int $style): string
     {
         if ($style < 0 || $style > 2) {
-            throw Err::invalid(null, '改行の番号が不正です');
+            throw Err::invalid(null, '改行の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $nl = ["\r\n", "\n", "\r"][$style];
         $out = '';

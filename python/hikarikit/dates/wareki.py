@@ -9,6 +9,8 @@ from enum import Enum
 
 from ._util import days_in_month, to_date
 from .era import Era
+from .. import com_error_codes as com
+from . import error_codes as ec
 from .errors import DateErrorKind, HikariKitDateError
 
 _ERAS = list(Era)
@@ -28,12 +30,12 @@ class WarekiStyle(Enum):
     ALPHA_PAD = 3
 
 
-def _invalid(message):
-    return HikariKitDateError(DateErrorKind.INVALID, message)
+def _invalid(message, code):
+    return HikariKitDateError(DateErrorKind.INVALID, message, code)
 
 
 def _parse_error(text):
-    return HikariKitDateError(DateErrorKind.PARSE, "和暦として読めません: %s" % (text,))
+    return HikariKitDateError(DateErrorKind.PARSE, "和暦として読めません: %s" % (text,), ec.WAREKI_UNREADABLE)
 
 
 class Wareki:
@@ -50,7 +52,7 @@ class Wareki:
         """日付の元号。範囲外（1873-01-01 より前）は RANGE。"""
         date = to_date(date)
         if date < Wareki.MIN_DATE:
-            raise HikariKitDateError(DateErrorKind.RANGE, "1873-01-01 より前は扱えません: %s" % date.isoformat())
+            raise HikariKitDateError(DateErrorKind.RANGE, "1873-01-01 より前は扱えません: %s" % date.isoformat(), ec.WAREKI_OUT_OF_RANGE)
         for e in reversed(_ERAS):
             if date >= e.start:
                 return e
@@ -71,15 +73,15 @@ class Wareki:
         if not isinstance(era, Era):
             raise TypeError("era は Era で指定してください: %r" % (era,))
         if era_year < 1 or era_year > 9999 - era.start.year + 1:
-            raise _invalid("和暦の年が不正です: %s" % era_year)
+            raise _invalid("和暦の年が不正です: %s" % era_year, ec.BAD_ERA_YEAR)
         y = era.start.year + era_year - 1
         if month < 1 or month > 12 or day < 1 or day > days_in_month(y, month):
-            raise _invalid("存在しない日付です: %s%s年%s月%s日" % (era.kanji, era_year, month, day))
+            raise _invalid("存在しない日付です: %s%s年%s月%s日" % (era.kanji, era_year, month, day), com.NO_SUCH_DATE)
         d = datetime.date(y, month, day)
         if d < Wareki.MIN_DATE:
-            raise HikariKitDateError(DateErrorKind.RANGE, "1873-01-01 より前は扱えません: %s" % d.isoformat())
+            raise HikariKitDateError(DateErrorKind.RANGE, "1873-01-01 より前は扱えません: %s" % d.isoformat(), ec.WAREKI_OUT_OF_RANGE)
         if Wareki.era_of(d) is not era:
-            raise _invalid("%sの期間外です: %s%s年%s月%s日" % (era.kanji, era.kanji, era_year, month, day))
+            raise _invalid("%sの期間外です: %s%s年%s月%s日" % (era.kanji, era.kanji, era_year, month, day), ec.OUTSIDE_ERA)
         return d
 
     @staticmethod

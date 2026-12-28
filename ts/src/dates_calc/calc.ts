@@ -11,6 +11,9 @@ import {
   parseError, parseIso, parseYm, rangeError, tdiv, toOrd, ymAdd,
 } from './core.js';
 import type { DateInput, EraRow } from './core.js';
+import * as com from '../com_error_codes.js';
+import * as dtec from '../dates/error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 曜日の番号の付け方 */
 export const WEEKDAY_ISO = 0; // 1=月 … 7=日
@@ -36,7 +39,7 @@ const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
 
 /** 内部用: 月を足した通日 */
 export function addMonthsOrd(n: number, k: number, mode: number): number {
-  if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid('月末の扱いは 0・1・2 です');
+  if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid('月末の扱いは 0・1・2 です', com.BAD_ENUM);
   const [y, m, d] = fromOrd(n);
   const [y2, m2] = ymAdd(y, m, k);
   const dm = dim(y2, m2);
@@ -57,11 +60,11 @@ function diffMonthsOrd(a: number, b: number): number {
 function weekOffset(n: number, start: number): number {
   if (start === 0) return isoWd(n) - 1;
   if (start === 1) return isoWd(n) % 7;
-  throw invalid('週の始まりは 0（月曜）か 1（日曜）です');
+  throw invalid('週の始まりは 0（月曜）か 1（日曜）です', com.BAD_ENUM);
 }
 
 function needStart(sm: number): void {
-  if (!(sm >= 1 && sm <= 12)) throw invalid('年度の始まりの月は 1〜12 です');
+  if (!(sm >= 1 && sm <= 12)) throw invalid('年度の始まりの月は 1〜12 です', ec.BAD_FISCAL_START_MONTH);
 }
 
 /** [年, 月, 年度の最初の月から何か月目か（0〜11）] */
@@ -85,16 +88,16 @@ function eraByName(tok: string): EraRow | null {
 /** 半角数字 width けたを確かめ、[元号の番号, 年] を返す（元号の番号は ERAS の並び順 + 1） */
 function splitCode(text: unknown, width: number): [number, number] {
   if (typeof text !== 'string' || text.length !== width || !/^[0-9]+$/.test(text)) {
-    throw parseError(`半角数字 ${width} けたで書いてください`);
+    throw parseError(`半角数字 ${width} けたで書いてください`, ec.CODE_DIGITS);
   }
   const g = Number(text.slice(0, 1));
   const yy = Number(text.slice(1, 3));
-  if (g < 1 || g > 5 || yy < 1) throw invalid('元号の番号（1〜5）か年が不正です');
+  if (g < 1 || g > 5 || yy < 1) throw invalid('元号の番号（1〜5）か年が不正です', ec.BAD_ERA_NUMBER_OR_YEAR);
   return [g, yy];
 }
 
 function needRule(rule: number): number {
-  if (rule !== 0 && rule !== 1) throw invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+  if (rule !== 0 && rule !== 1) throw invalid('rule は 0（法律どおり）か 1（年度で切り替え）です', com.BAD_ENUM);
   return rule;
 }
 
@@ -114,8 +117,8 @@ function eraYears(g: number, rule: number): [number, number | null] {
 function codeYear(g: number, yy: number, rule: number): number {
   const [first, last] = eraYears(g, rule);
   const gy = fromOrd(ERAS[g - 1]!.first)[0] + yy - 1;
-  if (gy < first || (last !== null && gy > last)) throw invalid('その元号にない年です');
-  if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError('和暦は 1873〜2099 年だけです');
+  if (gy < first || (last !== null && gy > last)) throw invalid('その元号にない年です', ec.NO_SUCH_ERA_YEAR);
+  if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError('和暦は 1873〜2099 年だけです', dtec.WAREKI_OUT_OF_RANGE);
   return gy;
 }
 
@@ -145,7 +148,7 @@ export function weekday(date: DateInput, style: number = 0): number {
   const w = isoWd(ordOf(date));
   if (style === 0) return w;
   if (style === 1) return w % 7;
-  throw invalid('style は 0 か 1 です');
+  throw invalid('style は 0 か 1 です', com.BAD_ENUM);
 }
 
 /** 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。 */
@@ -155,7 +158,7 @@ export function weekdayName(date: DateInput, style: number = 0): string {
   if (style === 1) return WD_KANJI[w]! + '曜日';
   if (style === 2) return WD_EN3[w]!;
   if (style === 3) return WD_EN[w]!;
-  throw invalid('style は 0〜3 です');
+  throw invalid('style は 0〜3 です', com.BAD_ENUM);
 }
 
 export function isWeekend(date: DateInput): boolean {
@@ -165,7 +168,7 @@ export function isWeekend(date: DateInput): boolean {
 /** その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。 */
 export function nextWeekday(date: DateInput, weekday: number, include: boolean = false): string {
   const n = ordOf(date);
-  if (!(weekday >= 1 && weekday <= 7)) throw invalid('曜日は 1〜7 です');
+  if (!(weekday >= 1 && weekday <= 7)) throw invalid('曜日は 1〜7 です', com.BAD_ENUM);
   let delta = mod(weekday - isoWd(n), 7);
   if (delta === 0 && !include) delta = 7;
   return dateOf(n + delta);
@@ -173,7 +176,7 @@ export function nextWeekday(date: DateInput, weekday: number, include: boolean =
 
 export function prevWeekday(date: DateInput, weekday: number, include: boolean = false): string {
   const n = ordOf(date);
-  if (!(weekday >= 1 && weekday <= 7)) throw invalid('曜日は 1〜7 です');
+  if (!(weekday >= 1 && weekday <= 7)) throw invalid('曜日は 1〜7 です', com.BAD_ENUM);
   let delta = mod(isoWd(n) - weekday, 7);
   if (delta === 0 && !include) delta = 7;
   return dateOf(n - delta);
@@ -182,14 +185,14 @@ export function prevWeekday(date: DateInput, weekday: number, include: boolean =
 /** 第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。 */
 export function nthWeekday(year: number, month: number, n: number, weekday: number): string {
   needMonth(month);
-  if (!(weekday >= 1 && weekday <= 7) || n === 0 || !(n <= 5) || !(n >= -5)) throw invalid('n か曜日が範囲外です');
+  if (!(weekday >= 1 && weekday <= 7) || n === 0 || !(n <= 5) || !(n >= -5)) throw invalid('n か曜日が範囲外です', ec.BAD_NTH_OR_WEEKDAY);
   needYear(year);
   const first = toOrd(year, month, 1);
   const dm = dim(year, month);
   const day = n > 0
     ? 1 + mod(weekday - isoWd(first), 7) + 7 * (n - 1)
     : dm - mod(isoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1);
-  if (day < 1 || day > dm) throw invalid('その月に該当の日がありません');
+  if (day < 1 || day > dm) throw invalid('その月に該当の日がありません', ec.NO_SUCH_WEEKDAY_IN_MONTH);
   return dateOf(first + day - 1);
 }
 
@@ -208,7 +211,7 @@ export function addMonths(date: DateInput, n: number, endMode: number = 0): stri
 
 /** 年を足す。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。 */
 export function addYears(date: DateInput, n: number, leapMode: number = 0): string {
-  if (leapMode !== 0 && leapMode !== 1) throw invalid('leap_mode は 0 か 1 です');
+  if (leapMode !== 0 && leapMode !== 1) throw invalid('leap_mode は 0 か 1 です', com.BAD_ENUM);
   const [y, m, d] = fromOrd(ordOf(date));
   const y2 = y + n;
   needYear(y2);
@@ -247,7 +250,7 @@ export function diffYears(from: DateInput, to: DateInput): number {
 export function diffYmd(from: DateInput, to: DateInput): number[] {
   const a = ordOf(from);
   const b = ordOf(to);
-  if (b < a) throw invalid('終了日が開始日より前です');
+  if (b < a) throw invalid('終了日が開始日より前です', ec.END_BEFORE_START);
   const m = diffMonthsOrd(a, b);
   const base = addMonthsOrd(a, m, 0);
   return [fdiv(m, 12), mod(m, 12), b - base];
@@ -298,7 +301,7 @@ export function listYearMonths(fromYm: string, toYm: string): string[] {
   const [ty, tm] = parseYm(toYm);
   const cnt = ty * 12 + tm - (fy * 12 + fm) + 1;
   if (cnt <= 0) return [];
-  if (cnt > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます');
+  if (cnt > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', ec.LIST_TOO_LONG);
   const out: string[] = [];
   for (let i = 0; i < cnt; i++) {
     const [y, m] = ymAdd(fy, fm, i);
@@ -390,7 +393,7 @@ export function overlaps(aFrom: DateInput, aTo: DateInput, bFrom: DateInput, bTo
   const at = ordOf(aTo);
   const bf = ordOf(bFrom);
   const bt = ordOf(bTo);
-  if (af > at || bf > bt) throw invalid('期間の始めが終わりより後です');
+  if (af > at || bf > bt) throw invalid('期間の始めが終わりより後です', ec.PERIOD_REVERSED);
   return Math.max(af, bf) <= Math.min(at, bt);
 }
 
@@ -399,7 +402,7 @@ export function overlapDays(aFrom: DateInput, aTo: DateInput, bFrom: DateInput, 
   const at = ordOf(aTo);
   const bf = ordOf(bFrom);
   const bt = ordOf(bTo);
-  if (af > at || bf > bt) throw invalid('期間の始めが終わりより後です');
+  if (af > at || bf > bt) throw invalid('期間の始めが終わりより後です', ec.PERIOD_REVERSED);
   return Math.max(0, Math.min(at, bt) - Math.max(af, bf) + 1);
 }
 
@@ -407,12 +410,12 @@ export function overlapDays(aFrom: DateInput, aTo: DateInput, bFrom: DateInput, 
 export function listDays(from: DateInput, to: DateInput, weekdays: number = 127): string[] {
   const f = ordOf(from);
   const t = ordOf(to);
-  if (!(weekdays >= 1 && weekdays <= 127)) throw invalid('weekdays は 1〜127 です');
+  if (!(weekdays >= 1 && weekdays <= 127)) throw invalid('weekdays は 1〜127 です', ec.BAD_WEEKDAY_MASK);
   const out: string[] = [];
   for (let n = f; n <= t; n++) {
     if ((weekdays & (1 << (isoWd(n) - 1))) !== 0) {
       out.push(fmtDate(n));
-      if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます');
+      if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', ec.LIST_TOO_LONG);
     }
   }
   return out;
@@ -449,10 +452,10 @@ export function eras(): string[][] {
 /** 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。 */
 export function toSeireki(era: string, year: number): number {
   const e = eraByName(era);
-  if (e === null || year < 1) throw invalid('元号か年が不正です');
+  if (e === null || year < 1) throw invalid('元号か年が不正です', ec.BAD_ERA_NAME_OR_YEAR);
   const gy = fromOrd(e.first)[0] + year - 1;
-  if (e.last !== null && gy > fromOrd(e.last)[0]) throw invalid('その元号にない年です');
-  if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError('和暦は 1873〜2099 年だけです');
+  if (e.last !== null && gy > fromOrd(e.last)[0]) throw invalid('その元号にない年です', ec.NO_SUCH_ERA_YEAR);
+  if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError('和暦は 1873〜2099 年だけです', dtec.WAREKI_OUT_OF_RANGE);
   return gy;
 }
 
@@ -480,9 +483,9 @@ export function fromCode(text: string, rule: number = 0): string {
   const gy = codeYear(g, yy, r);
   const m = Number(text.slice(3, 5));
   const d = Number(text.slice(5, 7));
-  if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) throw invalid('存在しない日です');
+  if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) throw invalid('存在しない日です', com.NO_SUCH_DATE);
   const n = toOrd(gy, m, d);
-  if (eraIndex(n, r) !== g) throw invalid('その元号の期間にない日です');
+  if (eraIndex(n, r) !== g) throw invalid('その元号の期間にない日です', dtec.OUTSIDE_ERA);
   return dateOf(n);
 }
 
@@ -507,11 +510,11 @@ export function codeToYmd(text: string, rule: number = 0): string {
  * 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
  */
 export function ymdToCode(text: string, rule: number = 0): string {
-  if (typeof text !== 'string' || !/^[0-9]{8}$/.test(text)) throw parseError('半角数字 8 けたで書いてください');
+  if (typeof text !== 'string' || !/^[0-9]{8}$/.test(text)) throw parseError('半角数字 8 けたで書いてください', ec.CODE_DIGITS);
   const y = Number(text.slice(0, 4));
   const m = Number(text.slice(4, 6));
   const d = Number(text.slice(6, 8));
-  if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid('存在しない日です');
+  if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid('存在しない日です', com.NO_SUCH_DATE);
   return toCode(dateOf(toOrd(y, m, d)), rule);
 }
 
@@ -522,7 +525,7 @@ export function ymdToCode(text: string, rule: number = 0): string {
 export function formatWithRule(date: DateInput, style: number, rule: number): string {
   const n = ordOf(date);
   eraOfOrd(n); // 1873〜2099 年の外は RANGE（style・rule より先）
-  if (!Number.isInteger(style) || style < 0 || style > 3) throw invalid('style は 0〜3 です');
+  if (!Number.isInteger(style) || style < 0 || style > 3) throw invalid('style は 0〜3 です', com.BAD_ENUM);
   const r = needRule(rule);
   const [g, ey] = eraIndexYear(n, r);
   const [, m, d] = fromOrd(n);
@@ -552,7 +555,7 @@ export function etoOfDay(date: DateInput): string {
 export function schoolGrade(birth: DateInput, on: DateInput): number {
   const b = ordOf(birth);
   const o = ordOf(on);
-  if (o < b) throw invalid('基準日が生年月日より前です');
+  if (o < b) throw invalid('基準日が生年月日より前です', dtec.BASE_BEFORE_BIRTH);
   const [by, bm, bd] = fromOrd(b);
   const [oy, om] = fromOrd(o);
   const schoolYear = om >= 4 ? oy : oy - 1;

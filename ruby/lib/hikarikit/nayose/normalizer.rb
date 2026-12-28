@@ -108,7 +108,7 @@ module HikariKit
       end
 
       def check_flags(flags)
-        raise NayoseError, 'flags は 0〜255' unless flags.is_a?(Integer) && flags >= 0 && flags <= 255
+        raise NayoseError.new('flags は 0〜255', error_code: ErrorCodes::BAD_FLAGS) unless flags.is_a?(Integer) && flags >= 0 && flags <= 255
       end
 
       def kana?(c)
@@ -272,7 +272,7 @@ module HikariKit
       # flags・corp_mode が範囲外のとき NayoseError。
       def normalize_company(s, flags, corp_mode)
         check_flags(flags)
-        raise NayoseError, 'corp_mode は 0〜2' unless corp_mode.is_a?(Integer) && corp_mode >= 0 && corp_mode <= 2
+        raise NayoseError.new('corp_mode は 0〜2', error_code: ComErrorCodes::BAD_ENUM) unless corp_mode.is_a?(Integer) && corp_mode >= 0 && corp_mode <= 2
         return normalize_text(s, flags) if corp_mode == CORP_KEEP
 
         p = company_parts(s)

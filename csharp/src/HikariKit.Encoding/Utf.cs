@@ -28,12 +28,12 @@ namespace MileageTechno.HikariKit.CharEncoding
                 else if (b == 0xF0) { need = 3; lo = 0x90; hi = 0xBF; }
                 else if (b >= 0xF1 && b <= 0xF3) { need = 3; lo = 0x80; hi = 0xBF; }
                 else if (b == 0xF4) { need = 3; lo = 0x80; hi = 0x8F; }
-                else throw Fail.Invalid(Num.Str(i));
-                if (i + need >= n) throw Fail.Invalid(Num.Str(i));
-                if (d[i + 1] < lo || d[i + 1] > hi) throw Fail.Invalid(Num.Str(i));
+                else throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8);
+                if (i + need >= n) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8);
+                if (d[i + 1] < lo || d[i + 1] > hi) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8);
                 for (int k = 2; k <= need; k++)
                 {
-                    if (d[i + k] < 0x80 || d[i + k] > 0xBF) throw Fail.Invalid(Num.Str(i));
+                    if (d[i + k] < 0x80 || d[i + k] > 0xBF) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8);
                 }
                 int o;
                 if (need == 1) o = ((b & 0x1F) << 6) | (d[i + 1] & 0x3F);
@@ -101,7 +101,7 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// <summary>文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける</summary>
         public static byte[] Encode(string s, int endian, bool bom)
         {
-            if (endian != 0 && endian != 1) throw Fail.Invalid(null, "バイト順が不正です");
+            if (endian != 0 && endian != 1) throw Fail.Invalid(null, "バイト順が不正です", ComErrorCodes.BadEnum);
             var units = new List<int>();
             if (bom) units.Add(0xFEFF);
             foreach (int c0 in CodePoints.ToArray(s))
@@ -130,31 +130,31 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// </summary>
         public static string Decode(byte[] data, int endian)
         {
-            if (endian < 0 || endian > 2) throw Fail.Invalid(null, "バイト順が不正です");
+            if (endian < 0 || endian > 2) throw Fail.Invalid(null, "バイト順が不正です", ComErrorCodes.BadEnum);
             byte[] d = data;
             int start = 0;
             if (endian == 2)
             {
                 if (d.Length >= 2 && d[0] == 0xFE && d[1] == 0xFF) endian = 0;
                 else if (d.Length >= 2 && d[0] == 0xFF && d[1] == 0xFE) endian = 1;
-                else throw Fail.Invalid("0");
+                else throw Fail.Invalid("0", "不正な値です", EncodingErrorCodes.NoBom);
                 start = 2;
             }
             var sb = new StringBuilder();
             int i = start, n = d.Length;
             while (i < n)
             {
-                if (i + 1 >= n) throw Fail.Invalid(Num.Str(i));
+                if (i + 1 >= n) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
                 int u = endian == 0 ? ((d[i] << 8) | d[i + 1]) : ((d[i + 1] << 8) | d[i]);
                 if (u >= 0xD800 && u <= 0xDBFF)
                 {
-                    if (i + 3 >= n) throw Fail.Invalid(Num.Str(i));
+                    if (i + 3 >= n) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
                     int v = endian == 0 ? ((d[i + 2] << 8) | d[i + 3]) : ((d[i + 3] << 8) | d[i + 2]);
-                    if (v < 0xDC00 || v > 0xDFFF) throw Fail.Invalid(Num.Str(i));
+                    if (v < 0xDC00 || v > 0xDFFF) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
                     sb.Append(CodePoints.ToStr(0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00)));
                     i += 4;
                 }
-                else if (u >= 0xDC00 && u <= 0xDFFF) throw Fail.Invalid(Num.Str(i));
+                else if (u >= 0xDC00 && u <= 0xDFFF) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16);
                 else
                 {
                     sb.Append((char)u);

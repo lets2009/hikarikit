@@ -6,6 +6,10 @@
 
 #include "uf_dates_calc.h"
 #include "uf_dates_terms.h"
+#include "uf_aggregate_errors.h"
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
+#include "uf_dates_calc_errors.h"
 
 #define SPAN_MAX 36600
 #define AGE_MAX 200
@@ -16,19 +20,9 @@
 static uf_ymd pdate(uf_ctx *c, const char *s)
 {
     uf_ymd d;
-    char a[5], b[3], e[3];
-    long long dim = 0;
-    if (strlen(s) != 10 || s[4] != '-' || s[7] != '-') uf_invalid(c, NULL);
-    memcpy(a, s, 4); a[4] = '\0';
-    memcpy(b, s + 5, 2); b[2] = '\0';
-    memcpy(e, s + 8, 2); e[2] = '\0';
-    if (!uf_is_ascii_digits(a) || !uf_is_ascii_digits(b) || !uf_is_ascii_digits(e)) uf_invalid(c, NULL);
-    d.y = (a[0] - '0') * 1000 + (a[1] - '0') * 100 + (a[2] - '0') * 10 + (a[3] - '0');
-    d.m = (b[0] - '0') * 10 + (b[1] - '0');
-    d.d = (e[0] - '0') * 10 + (e[1] - '0');
-    if (d.y < 1 || d.m < 1 || d.m > 12) uf_invalid(c, NULL);
-    (void)uf_calc_days_in_month(d.y, d.m, &dim);
-    if (d.d < 1 || d.d > dim) uf_invalid(c, NULL);
+    long ord;
+    uf_chk(c, uf_calc_parse_iso(s, &ord));   /* 形の誤り・存在しない日の番号は日付の部品のまま（手本と同じ） */
+    uf_chk(c, uf_calc_date_of(ord, &d));
     return d;
 }
 
@@ -39,7 +33,7 @@ static long long *col_dec(uf_ctx *c, const uf_rows *t, size_t col, int *S)
     int *scs = (int *)uf_alloc(c, (n ? n : 1) * sizeof *scs);
     int mx = 0;
     for (i = 0; i < n; i++) {
-        if (t->rows[i].n <= col) uf_invalid(c, NULL);
+        if (t->rows[i].n <= col) uf_invalid_code(c, UF_AGGREGATE_E_ROW_TOO_SHORT, NULL);
         ms[i] = uf_sc_parse_dec(c, t->rows[i].cells[col], &scs[i]);
         if (scs[i] > mx) mx = scs[i];
     }
@@ -55,16 +49,16 @@ static void period_args(uf_ctx *c, const char *spec, long long unit, long long *
 {
     static const char *const known[] = {"start", "closing", "naming", "fill", NULL};
     uf_spec *sp = uf_spec_parse(c, spec, known, NULL, NULL);
-    if ((unit == 3 || unit == 4 || unit == 5) && !uf_spec_has(sp, "start")) uf_invalid(c, "start");
-    if (unit == 7 && !uf_spec_has(sp, "closing")) uf_invalid(c, "closing");
+    if ((unit == 3 || unit == 4 || unit == 5) && !uf_spec_has(sp, "start")) uf_invalid_code(c, UF_BIZCORE_E_SPEC_MISSING_NAME, "start");
+    if (unit == 7 && !uf_spec_has(sp, "closing")) uf_invalid_code(c, UF_BIZCORE_E_SPEC_MISSING_NAME, "closing");
     *start = uf_spec_int(c, sp, "start", &(uf_int_opt){.has_lo = 1, .lo = 1, .has_hi = 1, .hi = 12, .has_def = 1, .def = 4});
     *closing = uf_spec_int(c, sp, "closing", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 31, .has_def = 1, .def = 31});
     *naming = uf_spec_int(c, sp, "naming", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 0});
-    if (unit == 7 && *naming == 1 && *closing > 28) uf_invalid(c, "naming");
+    if (unit == 7 && *naming == 1 && *closing > 28) uf_invalid_code(c, UF_AGGREGATE_E_BAD_NAMING_CLOSING, "naming");
     *fill = uf_spec_int(c, sp, "fill", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 0});
 }
 
-static void need_unit(uf_ctx *c, long long u) { if (u < 0 || u > 7) uf_invalid(c, NULL); }
+static void need_unit(uf_ctx *c, long long u) { if (u < 0 || u > 7) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL); }
 
 static char *period_label(uf_ctx *c, uf_ymd d, long long unit, long long start, long long closing, long long naming)
 {
@@ -105,7 +99,7 @@ static char **all_labels(uf_ctx *c, uf_ymd d1, uf_ymd d2, long long unit, long l
     long n1 = uf_calc_to_ord(d1.y, d1.m, d1.d), n2 = uf_calc_to_ord(d2.y, d2.m, d2.d), k;
     char **labs;
     size_t cnt = 0, i, u = 0;
-    if (n2 - n1 > SPAN_MAX) uf_range(c);
+    if (n2 - n1 > SPAN_MAX) uf_range_code(c, UF_AGGREGATE_E_PERIOD_TOO_LONG);
     labs = (char **)uf_alloc(c, (size_t)(n2 - n1 + 1) * sizeof *labs);
     for (k = n1; k <= n2; k++) {
         uf_ymd d;
@@ -142,7 +136,7 @@ int uf_aggregate_list_periods(uf_err *err, const char *from_date, const char *to
     out->n = 0;
     need_unit(c, unit);
     period_args(c, spec, unit, &st, &cl, &nm, &fl);
-    if (uf_calc_to_ord(a.y, a.m, a.d) > uf_calc_to_ord(b.y, b.m, b.d)) uf_invalid(c, NULL);
+    if (uf_calc_to_ord(a.y, a.m, a.d) > uf_calc_to_ord(b.y, b.m, b.d)) uf_invalid_code(c, UF_DATES_CALC_E_PERIOD_REVERSED, NULL);
     labs = all_labels(c, a, b, unit, st, cl, nm, &n);
     cells = (char **)uf_xalloc(c, (n ? n : 1) * sizeof *cells);
     for (i = 0; i < n; i++) cells[i] = uf_xstrdup(c, labs[i]);
@@ -172,7 +166,7 @@ int uf_aggregate_by_period(uf_err *err, const uf_rows *table, long long unit, co
     period_args(c, spec, unit, &st, &cl, &nm, &fill);
     ds = (uf_ymd *)uf_alloc(c, (n ? n : 1) * sizeof *ds);
     for (i = 0; i < n; i++) {
-        if (table->rows[i].n < 2) uf_invalid(c, NULL);
+        if (table->rows[i].n < 2) uf_invalid_code(c, UF_AGGREGATE_E_ROW_TOO_SHORT, NULL);
         ds[i] = pdate(c, table->rows[i].cells[0]);
     }
     xs = col_dec(c, table, 1, &S);
@@ -218,9 +212,9 @@ int uf_aggregate_by_period(uf_err *err, const uf_rows *table, long long unit, co
 /* ---- 年齢階級 ---- */
 static void need_band(uf_ctx *c, long long width, long long open_from)
 {
-    if (width < 1 || width > 100) uf_invalid(c, NULL);
-    if (open_from < 0 || open_from > AGE_MAX) uf_invalid(c, NULL);
-    if (open_from > 0 && open_from % width != 0) uf_invalid(c, NULL);
+    if (width < 1 || width > 100) uf_invalid_code(c, UF_AGGREGATE_E_BAD_BAND_WIDTH, NULL);
+    if (open_from < 0 || open_from > AGE_MAX) uf_invalid_code(c, UF_AGGREGATE_E_BAD_OPEN_FROM, NULL);
+    if (open_from > 0 && open_from % width != 0) uf_invalid_code(c, UF_AGGREGATE_E_BAD_OPEN_FROM, NULL);
 }
 
 int uf_aggregate_age_band(uf_err *err, long long age, long long width, long long open_from, char **out)
@@ -228,8 +222,8 @@ int uf_aggregate_age_band(uf_err *err, long long age, long long width, long long
     UF_BEGIN(cx, err);
     uf_ctx *c = &cx;
     long long lo;
-    if (age < 0) uf_invalid(c, NULL);
-    if (age > AGE_MAX) uf_range(c);
+    if (age < 0) uf_invalid_code(c, UF_AGGREGATE_E_AGE_NEGATIVE, NULL);
+    if (age > AGE_MAX) uf_range_code(c, UF_AGGREGATE_E_AGE_TOO_LARGE);
     need_band(c, width, open_from);
     if (open_from > 0 && age >= open_from) *out = uf_xstrdup(c, uf_sprintf(c, "%lld+", open_from));
     else {
@@ -256,7 +250,7 @@ int uf_aggregate_by_age_band(uf_err *err, char *const *births, size_t n, const c
     ds = (uf_ymd *)uf_alloc(c, (n ? n : 1) * sizeof *ds);
     for (i = 0; i < n; i++) ds[i] = pdate(c, births[i]);
     for (i = 0; i < n; i++)
-        if (uf_calc_to_ord(ds[i].y, ds[i].m, ds[i].d) > uf_calc_to_ord(on.y, on.m, on.d)) uf_invalid(c, NULL);
+        if (uf_calc_to_ord(ds[i].y, ds[i].m, ds[i].d) > uf_calc_to_ord(on.y, on.m, on.d)) uf_invalid_code(c, UF_AGGREGATE_E_BIRTH_AFTER_BASE_DATE, NULL);
     uf_tb_init(&tb);
     if (n > 0) {
         long long mxa = -1;
@@ -267,7 +261,7 @@ int uf_aggregate_by_age_band(uf_err *err, char *const *births, size_t n, const c
             if (a > mxa) mxa = a;
             key[i] = a;
         }
-        if (mxa > AGE_MAX) uf_range(c);
+        if (mxa > AGE_MAX) uf_range_code(c, UF_AGGREGATE_E_AGE_TOO_LARGE);
         lo = hi = -1;
         for (i = 0; i < n; i++) {
             key[i] = (open_from > 0 && key[i] >= open_from) ? open_from : key[i] / width * width;
@@ -311,7 +305,7 @@ int uf_aggregate_bins(uf_err *err, char *const *values, size_t n, const char *sp
     wm = uf_sc_s_dec(c, sp, "width", &ws);
     if (uf_spec_has(sp, "start")) sm = uf_sc_s_dec(c, sp, "start", &ss);
     right = uf_spec_int(c, sp, "right", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 0});
-    if (wm <= 0) uf_invalid(c, "width");
+    if (wm <= 0) uf_invalid_code(c, UF_AGGREGATE_E_BAD_CLASS_WIDTH, "width");
     uf_tb_init(&tb);
     if (n > 0) {
         sh = S > ws ? S : ws;
@@ -326,7 +320,7 @@ int uf_aggregate_bins(uf_err *err, char *const *values, size_t n, const char *sp
             if (i == 0 || ks[i] < k0) k0 = ks[i];
             if (i == 0 || ks[i] > k1) k1 = ks[i];
         }
-        if (k1 - k0 + 1 > HIST_MAX) uf_range(c);
+        if (k1 - k0 + 1 > HIST_MAX) uf_range_code(c, UF_AGGREGATE_E_TOO_MANY_CLASSES);
         cnt = (long long *)uf_alloc(c, (size_t)(k1 - k0 + 1) * sizeof *cnt);
         for (i = 0; i < n; i++) cnt[ks[i] - k0]++;
         for (k = k0; k <= k1; k++) {
@@ -350,8 +344,8 @@ int uf_aggregate_class_of(uf_err *err, const char *value, const char *width, con
     vm = uf_sc_parse_dec(c, value, &vs);
     wm = uf_sc_parse_dec(c, width, &ws);
     sm = uf_sc_parse_dec(c, start, &ss);
-    if (right < 0 || right > 1) uf_invalid(c, NULL);
-    if (wm <= 0) uf_invalid(c, NULL);
+    if (right < 0 || right > 1) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
+    if (wm <= 0) uf_invalid_code(c, UF_AGGREGATE_E_BAD_CLASS_WIDTH, NULL);
     sh = vs > ws ? vs : ws;
     if (ss > sh) sh = ss;
     x = uf_sc_rescale(c, vm, vs, sh);
@@ -409,11 +403,11 @@ int uf_aggregate_crosstab(uf_err *err, const uf_rows *table, const char *spec, u
     order = (v = uf_spec_get(sp, "order")) ? v : "first";
     total = uf_spec_int(c, sp, "total", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 0});
     label = (v = uf_spec_get(sp, "label")) ? v : "合計";
-    if (strcmp(agg, "sum") != 0 && strcmp(agg, "count") != 0) uf_invalid(c, "agg");
-    if (strcmp(order, "first") != 0 && strcmp(order, "asc") != 0) uf_invalid(c, "order");
+    if (strcmp(agg, "sum") != 0 && strcmp(agg, "count") != 0) uf_invalid_code(c, UF_AGGREGATE_E_BAD_AGG, "agg");
+    if (strcmp(order, "first") != 0 && strcmp(order, "asc") != 0) uf_invalid_code(c, UF_AGGREGATE_E_BAD_ORDER, "order");
     is_sum = strcmp(agg, "sum") == 0;
     asc = strcmp(order, "asc") == 0;
-    for (i = 0; i < n; i++) if (table->rows[i].n < (is_sum ? 3u : 2u)) uf_invalid(c, NULL);
+    for (i = 0; i < n; i++) if (table->rows[i].n < (is_sum ? 3u : 2u)) uf_invalid_code(c, UF_AGGREGATE_E_ROW_TOO_SHORT, NULL);
     if (is_sum) xs = col_dec(c, table, 2, &S);
     uf_tb_init(&tb);
     if (n > 0) {
@@ -421,7 +415,7 @@ int uf_aggregate_crosstab(uf_err *err, const uf_rows *table, const char *spec, u
         cidx = uf_map_new(c);
         rkeys = uniq_keys(c, table, 0, asc, &nr, ridx);
         ckeys = uniq_keys(c, table, 1, asc, &nc, cidx);
-        if ((long)nr * (long)nc > CELL_MAX) uf_range(c);
+        if ((long)nr * (long)nc > CELL_MAX) uf_range_code(c, UF_BIZCORE_E_TOO_MANY_ROWS);
         cell = (uf_big **)uf_alloc(c, nr * nc * sizeof *cell);
         for (i = 0; i < n; i++) {
             void *a, *b;
@@ -488,7 +482,7 @@ int uf_aggregate_group_by(uf_err *err, const uf_rows *table, const char *spec, u
     order = (v = uf_spec_get(sp, "order")) ? v : "first";
     d = uf_spec_int(c, sp, "digits", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = UF_SC_DIG_FRAC, .has_def = 1, .def = 2});
     m = uf_spec_int(c, sp, "mode", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 3, .has_def = 1, .def = 1});
-    if (strcmp(order, "first") != 0 && strcmp(order, "asc") != 0) uf_invalid(c, "order");
+    if (strcmp(order, "first") != 0 && strcmp(order, "asc") != 0) uf_invalid_code(c, UF_AGGREGATE_E_BAD_ORDER, "order");
     asc = strcmp(order, "asc") == 0;
     xs = col_dec(c, table, 1, &S);
     uf_tb_init(&tb);

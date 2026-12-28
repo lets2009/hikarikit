@@ -7,6 +7,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_dates_calendar_errors.h"
+#include "uf_date_errors.h"
+#include "uf_dates_calc_errors.h"
 
 typedef long long ll;
 
@@ -53,14 +58,14 @@ static void err_clear(uf_cal_err *e)
 }
 
 /* 場所つきの INVALID。idx が 0 以下なら名前だけ */
-static int bad(uf_cal_err *e, const char *name, int idx)
+static int bad(uf_cal_err *e, const char *name, int idx, const char *code)
 {
     if (e) {
         e->has_where = 1;
         if (idx > 0) snprintf(e->where, sizeof e->where, "%.100s:%d", name, idx);
         else snprintf(e->where, sizeof e->where, "%.120s", name);
     }
-    return UF_ERR_INVALID;
+    return uf_fail(UF_ERR_INVALID, code);
 }
 
 /* 配列に 1 つ足す（失敗は 0） */
@@ -123,10 +128,10 @@ static int all_digits(const char *s, size_t n)
 
 static int parse_md(const char *t, const char *name, int idx, uf_cal_err *e, int *m, int *d)
 {
-    if (strlen(t) != 5 || t[2] != '-' || !all_digits(t, 2) || !all_digits(t + 3, 2)) return bad(e, name, idx);
+    if (strlen(t) != 5 || t[2] != '-' || !all_digits(t, 2) || !all_digits(t + 3, 2)) return bad(e, name, idx, UF_DATES_CALENDAR_E_BAD_YEARLY_ITEM);
     *m = (t[0] - '0') * 10 + (t[1] - '0');
     *d = (t[3] - '0') * 10 + (t[4] - '0');
-    if (*m < 1 || *m > 12 || *d < 1 || *d > uf_calc_dim(2000, *m)) return bad(e, name, idx);   /* 2/29 は書いてよい */
+    if (*m < 1 || *m > 12 || *d < 1 || *d > uf_calc_dim(2000, *m)) return bad(e, name, idx, UF_DATES_CALENDAR_E_BAD_YEARLY_ITEM);   /* 2/29 は書いてよい */
     return UF_OK;
 }
 
@@ -136,11 +141,11 @@ static int parse_date_item(char *t, const char *name, int idx, uf_cal_err *e, rn
     long a, b;
     if (dd) {
         *dd = '\0';
-        if (strstr(dd + 2, "..")) return bad(e, name, idx);       /* 3 つ以上に分かれる */
+        if (strstr(dd + 2, "..")) return bad(e, name, idx, UF_DATES_CALENDAR_E_BAD_DATE_ITEM);       /* 3 つ以上に分かれる */
     }
-    if (uf_calc_parse_iso(t, &a) != 0) return bad(e, name, idx);
-    if (dd) { if (uf_calc_parse_iso(dd + 2, &b) != 0) return bad(e, name, idx); } else b = a;
-    if (a > b) return bad(e, name, idx);
+    if (uf_calc_parse_iso(t, &a) != 0) return bad(e, name, idx, UF_DATES_CALENDAR_E_BAD_DATE_ITEM);
+    if (dd) { if (uf_calc_parse_iso(dd + 2, &b) != 0) return bad(e, name, idx, UF_DATES_CALENDAR_E_BAD_DATE_ITEM); } else b = a;
+    if (a > b) return bad(e, name, idx, UF_DATES_CALENDAR_E_BAD_DATE_ITEM);
     r->a = a;
     r->b = b;
     return UF_OK;
@@ -178,7 +183,7 @@ static int cal_parse(const char *text, cal_t *c, uf_cal_err *e)
     err_clear(e);
     memset(c, 0, sizeof *c);
     s = (char *)malloc(len + 1);
-    if (!s) return UF_ERR_INVALID;
+    if (!s) return uf_fail(UF_ERR_NOMEM, NULL);
     for (i = 0; i < len; i++) {      /* 空白（半角・タブ・改行・全角空白）を取り除く */
         unsigned char ch = (unsigned char)text[i];
         if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') continue;
@@ -197,19 +202,19 @@ static int cal_parse(const char *text, cal_t *c, uf_cal_err *e)
             eq = strchr(seg, '=');
             if (eq) { *eq = '\0'; value = eq + 1; } else value = seg + strlen(seg);
             for (k = 0; k < 7; k++) if (strcmp(seg, CAL_NAMES[k]) == 0) break;
-            if (k == 7) { rc = bad(e, seg, 0); goto fail; }
-            if (c->seen & (1u << k)) { rc = bad(e, seg, 0); goto fail; }
+            if (k == 7) { rc = bad(e, seg, 0, UF_DATES_CALENDAR_E_UNKNOWN_OR_DUPLICATE_NAME); goto fail; }
+            if (c->seen & (1u << k)) { rc = bad(e, seg, 0, UF_DATES_CALENDAR_E_UNKNOWN_OR_DUPLICATE_NAME); goto fail; }
             c->seen |= 1u << k;
-            if (!eq) { rc = bad(e, seg, 0); goto fail; }
+            if (!eq) { rc = bad(e, seg, 0, UF_DATES_CALENDAR_E_MISSING_EQUALS); goto fail; }
             if (k == 0) {
                 int b;
                 for (b = 0; b < 4; b++) if (strcmp(value, CAL_BASES[b]) == 0) break;
-                if (b == 4) { rc = bad(e, seg, 0); goto fail; }
+                if (b == 4) { rc = bad(e, seg, 0, UF_DATES_CALENDAR_E_BAD_BASE_OR_HOLIDAY); goto fail; }
                 c->base = b;
             } else if (k == 4) {
                 if (strcmp(value, "jp") == 0) c->holiday = 1;
                 else if (strcmp(value, "none") == 0) c->holiday = 0;
-                else { rc = bad(e, seg, 0); goto fail; }
+                else { rc = bad(e, seg, 0, UF_DATES_CALENDAR_E_BAD_BASE_OR_HOLIDAY); goto fail; }
             } else if (*value != '\0') {
                 p = value;
                 idx = 0;
@@ -220,7 +225,7 @@ static int cal_parse(const char *text, cal_t *c, uf_cal_err *e)
                     if (k == 1) {
                         int q;
                         for (q = 0; q < 7; q++) if (strcmp(p, CAL_WD[q]) == 0) break;
-                        if (q == 7) { rc = bad(e, "weekly", idx); goto fail; }
+                        if (q == 7) { rc = bad(e, "weekly", idx, UF_DATES_CALENDAR_E_BAD_WEEKLY_OR_NTH); goto fail; }
                         c->weekly |= 1u << q;
                     } else if (k == 2) {
                         size_t tl = strlen(p);
@@ -231,26 +236,26 @@ static int cal_parse(const char *text, cal_t *c, uf_cal_err *e)
                         nth_t it;
                         for (q = 0; q < 7; q++) if (strcmp(wd, CAL_WD[q]) == 0) break;
                         for (nn = 0; nn < 10; nn++) if (strlen(HEADS[nn]) == hl && strncmp(p, HEADS[nn], hl) == 0) { okh = 1; break; }
-                        if (q == 7 || !okh) { rc = bad(e, "nth", idx); goto fail; }
+                        if (q == 7 || !okh) { rc = bad(e, "nth", idx, UF_DATES_CALENDAR_E_BAD_WEEKLY_OR_NTH); goto fail; }
                         it.n = nn < 5 ? nn + 1 : -(nn - 4);
                         it.w = q + 1;
-                        if (!push((void **)&c->nth, &c->nnth, sizeof it, &it)) { rc = UF_ERR_INVALID; goto fail; }
+                        if (!push((void **)&c->nth, &c->nnth, sizeof it, &it)) { rc = uf_fail(UF_ERR_NOMEM, NULL); goto fail; }
                     } else if (k == 3) {
                         yr_t it;
                         char *dd = strstr(p, "..");
                         if (dd) {
                             *dd = '\0';
-                            if (strstr(dd + 2, "..")) { rc = bad(e, "yearly", idx); goto fail; }
+                            if (strstr(dd + 2, "..")) { rc = bad(e, "yearly", idx, UF_DATES_CALENDAR_E_BAD_YEARLY_ITEM); goto fail; }
                         }
                         if ((rc = parse_md(p, "yearly", idx, e, &it.m1, &it.d1)) != 0) goto fail;
                         if (dd) { if ((rc = parse_md(dd + 2, "yearly", idx, e, &it.m2, &it.d2)) != 0) goto fail; }
                         else { it.m2 = it.m1; it.d2 = it.d1; }
-                        if (!push((void **)&c->yearly, &c->nyearly, sizeof it, &it)) { rc = UF_ERR_INVALID; goto fail; }
+                        if (!push((void **)&c->yearly, &c->nyearly, sizeof it, &it)) { rc = uf_fail(UF_ERR_NOMEM, NULL); goto fail; }
                     } else {                /* dates / work */
                         rng_t it;
                         if ((rc = parse_date_item(p, CAL_NAMES[k], idx, e, &it)) != 0) goto fail;
-                        if (k == 5) { if (!push((void **)&c->dates, &c->ndates, sizeof it, &it)) { rc = UF_ERR_INVALID; goto fail; } }
-                        else if (!push((void **)&c->work, &c->nwork, sizeof it, &it)) { rc = UF_ERR_INVALID; goto fail; }
+                        if (k == 5) { if (!push((void **)&c->dates, &c->ndates, sizeof it, &it)) { rc = uf_fail(UF_ERR_NOMEM, NULL); goto fail; } }
+                        else if (!push((void **)&c->work, &c->nwork, sizeof it, &it)) { rc = uf_fail(UF_ERR_NOMEM, NULL); goto fail; }
                     }
                     if (!comma) break;
                     p = comma + 1;
@@ -324,8 +329,8 @@ static int cal_parse(const char *text, cal_t *c, uf_cal_err *e)
         }
 #undef PART_START
     }
-    if (out.oom) { free(out.p); cal_free(c); return UF_ERR_INVALID; }
-    if (!out.p) { out.p = (char *)malloc(1); if (!out.p) { cal_free(c); return UF_ERR_INVALID; } out.p[0] = '\0'; }
+    if (out.oom) { free(out.p); cal_free(c); return uf_fail(UF_ERR_NOMEM, NULL); }
+    if (!out.p) { out.p = (char *)malloc(1); if (!out.p) { cal_free(c); return uf_fail(UF_ERR_NOMEM, NULL); } out.p[0] = '\0'; }
     c->text = out.p;
     return UF_OK;
 fail:
@@ -356,7 +361,7 @@ static int closed_reason(const cal_t *c, long n, char *reason, int *closed)
     if (in_ranges(n, c->work, c->nwork)) return UF_OK;       /* work に当たれば祝日の範囲も見ずに営業日 */
     uf_calc_from_ord(n, &yy, &m, &d);
     y = (int)yy;
-    if (c->uses_holiday && (y < HOL_MIN || y > HOL_MAX)) return UF_ERR_RANGE;
+    if (c->uses_holiday && (y < HOL_MIN || y > HOL_MAX)) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
     w = uf_calc_iso_wd(n);
     if (c->base != 0) {
         if (w == 6) { strcpy(reason, "土曜"); *closed = 1; return UF_OK; }
@@ -411,11 +416,11 @@ static int step(const cal_t *c, long n, int dir, long *out)
     for (i = 0; i < UF_LIST_LIMIT; i++) {
         int bd, rc;
         cur += dir;
-        if (cur < MIN_ORD || cur > MAX_ORD) return UF_ERR_RANGE;
+        if (cur < MIN_ORD || cur > MAX_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
         if ((rc = is_bd(c, cur, &bd)) != 0) return rc;
         if (bd) { *out = cur; return UF_OK; }
     }
-    return UF_ERR_RANGE;
+    return uf_fail(UF_ERR_RANGE, UF_DATES_CALENDAR_E_NO_BUSINESS_DAY_IN_LIMIT);
 }
 
 /* ---- 内部の部品（uf_dates_calendar.h の「内部の部品」。dates_terms が使う） ---- */
@@ -533,7 +538,7 @@ int uf_cal_adjust(uf_ymd d, int mode, const char *calendar, uf_ymd *out, uf_cal_
     long r = 0;
     int rc = UF_OK, bd;
     ORD(d, n);
-    if (mode < 0 || mode > 4) { err_clear(err); return UF_ERR_INVALID; }   /* 列挙の番号の誤りは、定義の誤りより先 */
+    if (mode < 0 || mode > 4) { err_clear(err); return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM); }   /* 列挙の番号の誤りは、定義の誤りより先 */
     LOAD(c, calendar, err);
     if (mode == 0) r = n;
     else if ((rc = is_bd(&c, n, &bd)) != 0) { DONE(c, rc); }
@@ -589,7 +594,7 @@ int uf_cal_list_business_days(uf_ymd from, uf_ymd to, const char *calendar, uf_y
     cap = (size_t)(b - a + 1);
     if (cap > UF_LIST_LIMIT + 1) cap = UF_LIST_LIMIT + 1;
     v = (uf_ymd *)malloc(cap * sizeof *v);
-    if (!v) DONE(c, UF_ERR_INVALID);
+    if (!v) DONE(c, uf_fail(UF_ERR_INVALID, NULL));
     for (n = a; n <= b; n++) {
         int bd;
         if ((rc = is_bd(&c, n, &bd)) != 0) break;
@@ -599,7 +604,7 @@ int uf_cal_list_business_days(uf_ymd from, uf_ymd to, const char *calendar, uf_y
             uf_calc_from_ord(n, &y, &m, &d);
             v[cnt].y = (int)y; v[cnt].m = m; v[cnt].d = d;
             cnt++;
-            if (cnt > UF_LIST_LIMIT) { rc = UF_ERR_RANGE; break; }
+            if (cnt > UF_LIST_LIMIT) { rc = uf_fail(UF_ERR_RANGE, UF_DATES_CALC_E_LIST_TOO_LONG); break; }
         }
     }
     if (rc != 0 || cnt == 0) { free(v); DONE(c, rc); }
@@ -643,8 +648,8 @@ int uf_cal_list_closed_days(uf_ymd from, uf_ymd to, const char *calendar, uf_tab
         if ((rc = closed_reason(&c, n, r, &closed)) != 0) break;
         if (closed) {
             uf_calc_fmt_date(n, dt);
-            if (!table_add(out, &cap, dt, r)) { rc = UF_ERR_INVALID; break; }
-            if (out->nrows > UF_LIST_LIMIT) { rc = UF_ERR_RANGE; break; }
+            if (!table_add(out, &cap, dt, r)) { rc = uf_fail(UF_ERR_INVALID, NULL); break; }
+            if (out->nrows > UF_LIST_LIMIT) { rc = uf_fail(UF_ERR_RANGE, UF_DATES_CALC_E_LIST_TOO_LONG); break; }
         }
     }
     if (rc != 0) uf_table_free(out);
@@ -655,8 +660,8 @@ int uf_cal_list_closed_days(uf_ymd from, uf_ymd to, const char *calendar, uf_tab
 /* 月の日の通日の範囲。年・月の誤りは INVALID / RANGE */
 static int month_range(ll y, ll m, long *first, int *dm)
 {
-    if (m < 1 || m > 12) return UF_ERR_INVALID;
-    if (y < 1 || y > 9999) return UF_ERR_RANGE;
+    if (m < 1 || m > 12) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_MONTH);
+    if (y < 1 || y > 9999) return uf_fail(UF_ERR_RANGE, UF_DATE_E_YEAR_OUT_OF_RANGE);
     *first = uf_calc_to_ord(y, (int)m, 1);
     *dm = uf_calc_dim(y, (int)m);
     return UF_OK;
@@ -683,7 +688,7 @@ static int nth_bd(const cal_t *c, ll y, ll m, ll k, uf_ymd *out)
     long first;
     int dm, rc, i;
     ll cnt = 0, want;
-    if (k == 0) return UF_ERR_INVALID;
+    if (k == 0) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_NTH_OR_MONTH);
     if ((rc = month_range(y, m, &first, &dm)) != 0) return rc;
     want = k < 0 ? -k : k;
     for (i = 0; i < dm; i++) {
@@ -695,7 +700,7 @@ static int nth_bd(const cal_t *c, ll y, ll m, ll k, uf_ymd *out)
             if (cnt == want) return uf_calc_date_of(n, out);
         }
     }
-    return UF_ERR_INVALID;
+    return uf_fail(UF_ERR_INVALID, UF_DATE_E_NOT_ENOUGH_BUSINESS_DAYS);
 }
 
 int uf_cal_nth_business_day(ll year, ll month, ll n, const char *calendar, uf_ymd *out, uf_cal_err *err)
@@ -718,13 +723,13 @@ int uf_cal_last_business_day(ll year, ll month, const char *calendar, uf_ymd *ou
 
 typedef struct { int s, e; } period;
 
-static int hm(const char *t, int allow24, int *out)
+static int hm(const char *t, int allow24, int *out, const char *code)
 {
     int h, mi;
-    if (strlen(t) < 5 || t[2] != ':' || !all_digits(t, 2) || !all_digits(t + 3, 2)) return UF_ERR_INVALID;
+    if (strlen(t) < 5 || t[2] != ':' || !all_digits(t, 2) || !all_digits(t + 3, 2)) return uf_fail(UF_ERR_INVALID, code);
     h = (t[0] - '0') * 10 + (t[1] - '0');
     mi = (t[3] - '0') * 10 + (t[4] - '0');
-    if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) return UF_ERR_INVALID;
+    if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) return uf_fail(UF_ERR_INVALID, code);
     *out = h * 60 + mi;
     return UF_OK;
 }
@@ -734,23 +739,23 @@ static int parse_hours(const char *text, period **out, size_t *n)
 {
     size_t i, len = strlen(text), cnt = 0;
     period *v;
-    if (len == 0) return UF_ERR_INVALID;
+    if (len == 0) return uf_fail(UF_ERR_INVALID, UF_DATES_CALENDAR_E_BAD_HOURS);
     v = (period *)malloc((len / 11 + 2) * sizeof *v);
-    if (!v) return UF_ERR_INVALID;
+    if (!v) return uf_fail(UF_ERR_INVALID, NULL);   /* 作業用の領域が取れない（手本には無い）。番号なし */
     for (i = 0;; i += 12) {
         char part[16];
         int a, b;
-        if (len - i < 11 || (len - i > 11 && text[i + 11] != ',')) { free(v); return UF_ERR_INVALID; }
+        if (len - i < 11 || (len - i > 11 && text[i + 11] != ',')) { free(v); return uf_fail(UF_ERR_INVALID, UF_DATES_CALENDAR_E_BAD_HOURS); }
         memcpy(part, text + i, 11);
         part[11] = '\0';
-        if (part[5] != '-' || strlen(part) != 11) { free(v); return UF_ERR_INVALID; }
+        if (part[5] != '-' || strlen(part) != 11) { free(v); return uf_fail(UF_ERR_INVALID, UF_DATES_CALENDAR_E_BAD_HOURS); }
         {
             char left[8], right[8];
             memcpy(left, part, 5); left[5] = '\0';
             memcpy(right, part + 6, 5); right[5] = '\0';
-            if (hm(left, 0, &a) != 0 || hm(right, 1, &b) != 0) { free(v); return UF_ERR_INVALID; }
+            if (hm(left, 0, &a, UF_DATES_CALENDAR_E_BAD_HOURS) != 0 || hm(right, 1, &b, UF_DATES_CALENDAR_E_BAD_HOURS) != 0) { free(v); return uf_fail(UF_ERR_INVALID, UF_DATES_CALENDAR_E_BAD_HOURS); }
         }
-        if (a >= b || (cnt && a < v[cnt - 1].e)) { free(v); return UF_ERR_INVALID; }
+        if (a >= b || (cnt && a < v[cnt - 1].e)) { free(v); return uf_fail(UF_ERR_INVALID, UF_DATES_CALENDAR_E_BAD_HOURS); }
         v[cnt].s = a;
         v[cnt].e = b;
         cnt++;
@@ -761,16 +766,39 @@ static int parse_hours(const char *text, period **out, size_t *n)
     return UF_OK;
 }
 
-/* "YYYY-MM-DD HH:MM" → (通日, 分) */
-static int parse_dt(const char *s, long *n, int *minutes)
+/* 長さをコードポイントで数えるための小さな部品（不正なバイトは 1 バイト 1 文字。bizcore に依存しないよう、ここに持つ） */
+static void cal_u8_next(const char **pp)
 {
-    char d[16];
+    const unsigned char *p = (const unsigned char *)*pp;
+    unsigned c0 = p[0], cp;
+    int need, i;
+    if (c0 < 0x80) { *pp += 1; return; }
+    if (c0 >= 0xC2 && c0 <= 0xDF) { need = 1; cp = c0 & 0x1Fu; }
+    else if (c0 >= 0xE0 && c0 <= 0xEF) { need = 2; cp = c0 & 0x0Fu; }
+    else if (c0 >= 0xF0 && c0 <= 0xF4) { need = 3; cp = c0 & 0x07u; }
+    else { *pp += 1; return; }
+    for (i = 1; i <= need; i++) {
+        if ((p[i] & 0xC0u) != 0x80u) { *pp += 1; return; }
+        cp = (cp << 6) | (p[i] & 0x3Fu);
+    }
+    if ((need == 2 && (cp < 0x800 || (cp >= 0xD800 && cp <= 0xDFFF))) || (need == 3 && (cp < 0x10000 || cp > 0x10FFFF))) { *pp += 1; return; }
+    *pp += need + 1;
+}
+static const char *cal_u8_skip(const char *s, size_t n) { while (n-- > 0 && *s) cal_u8_next(&s); return s; }
+static size_t cal_u8_len(const char *s) { size_t n = 0; while (*s) { cal_u8_next(&s); n++; } return n; }
+
+/* "YYYY-MM-DD HH:MM" → (通日, 分) */
+int uf_cal_parse_datetime(const char *s, long *n, int *minutes)
+{
+    char d[64];
+    const char *r = cal_u8_skip(s, 10);   /* 長さはコードポイントで数える（手本と同じ） */
+    size_t dl = (size_t)(r - s);
     int rc;
-    if (strlen(s) != 16 || s[10] != ' ') return UF_ERR_INVALID;
-    memcpy(d, s, 10);
-    d[10] = '\0';
+    if (cal_u8_len(s) != 16 || r[0] != ' ') return uf_fail(UF_ERR_INVALID, UF_DATES_CALENDAR_E_BAD_DATETIME);
+    memcpy(d, s, dl);
+    d[dl] = '\0';
     if ((rc = uf_calc_parse_iso(d, n)) != 0) return rc;
-    return hm(s + 11, 0, minutes);
+    return hm(r + 1, 0, minutes, UF_DATES_CALENDAR_E_BAD_DATETIME);
 }
 
 int uf_cal_add_business_minutes(const char *datetime, ll minutes, const char *hours, const char *calendar,
@@ -783,8 +811,8 @@ int uf_cal_add_business_minutes(const char *datetime, ll minutes, const char *ho
     ll remaining;
     char out[32], dt[16];
     err_clear(err);
-    if ((rc = parse_dt(datetime, &n, &t)) != 0) return rc;
-    if (minutes < 0) return UF_ERR_INVALID;
+    if ((rc = uf_cal_parse_datetime(datetime, &n, &t)) != 0) return rc;
+    if (minutes < 0) return uf_fail(UF_ERR_INVALID, UF_DATES_CALENDAR_E_NEGATIVE_MINUTES);
     if ((rc = parse_hours(hours, &ps, &np)) != 0) return rc;
     {
         cal_t c;
@@ -808,7 +836,7 @@ int uf_cal_add_business_minutes(const char *datetime, ll minutes, const char *ho
                     if (hmv >= 1440) {
                         dd = day + 1;
                         hmv -= 1440;
-                        if (dd > MAX_ORD) { rc = UF_ERR_RANGE; goto done; }
+                        if (dd > MAX_ORD) { rc = uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE); goto done; }
                     }
                     uf_calc_fmt_date(dd, dt);
                     sprintf(out, "%s %02d:%02d", dt, (int)(hmv / 60), (int)(hmv % 60));
@@ -837,8 +865,8 @@ int uf_cal_business_minutes_between(const char *from_datetime, const char *to_da
     size_t np = 0, i;
     ll total = 0;
     err_clear(err);
-    if ((rc = parse_dt(from_datetime, &an, &at)) != 0) return rc;
-    if ((rc = parse_dt(to_datetime, &bn, &bt)) != 0) return rc;
+    if ((rc = uf_cal_parse_datetime(from_datetime, &an, &at)) != 0) return rc;
+    if ((rc = uf_cal_parse_datetime(to_datetime, &bn, &bt)) != 0) return rc;
     if ((rc = parse_hours(hours, &ps, &np)) != 0) return rc;
     {
         cal_t c;
@@ -882,8 +910,8 @@ static int hol_rows(long a, long b, uf_table *out)
         if (h) {
             char dt[16];
             uf_calc_fmt_date(n, dt);
-            if (!table_add(out, &cap, dt, h)) { uf_table_free(out); return UF_ERR_INVALID; }
-            if (out->nrows > UF_LIST_LIMIT) { uf_table_free(out); return UF_ERR_RANGE; }
+            if (!table_add(out, &cap, dt, h)) { uf_table_free(out); return uf_fail(UF_ERR_INVALID, NULL); }
+            if (out->nrows > UF_LIST_LIMIT) { uf_table_free(out); return uf_fail(UF_ERR_RANGE, UF_DATES_CALC_E_LIST_TOO_LONG); }
         }
     }
     if (out->nrows == 0) { free(out->cells); out->cells = NULL; out->ncols = 0; }
@@ -893,7 +921,7 @@ static int hol_rows(long a, long b, uf_table *out)
 int uf_hol_list_year(ll year, uf_table *out)
 {
     out->nrows = out->ncols = 0; out->cells = NULL;
-    if (year < HOL_MIN || year > HOL_MAX) return UF_ERR_RANGE;
+    if (year < HOL_MIN || year > HOL_MAX) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
     return hol_rows(uf_calc_to_ord(year, 1, 1), uf_calc_to_ord(year, 12, 31), out);
 }
 
@@ -903,7 +931,7 @@ int uf_hol_list_range(uf_ymd from, uf_ymd to, uf_table *out)
     {
         ORD(from, a);
         ORD(to, b);
-        if (from.y < HOL_MIN || from.y > HOL_MAX || to.y < HOL_MIN || to.y > HOL_MAX) return UF_ERR_RANGE;
+        if (from.y < HOL_MIN || from.y > HOL_MAX || to.y < HOL_MIN || to.y > HOL_MAX) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
         return hol_rows(a, b, out);
     }
 }
@@ -912,7 +940,7 @@ int uf_hol_next_holiday(uf_ymd d, uf_ymd *date, const char **name)
 {
     long c, last;
     ORD(d, n);
-    if (d.y < HOL_MIN || d.y > HOL_MAX) return UF_ERR_RANGE;
+    if (d.y < HOL_MIN || d.y > HOL_MAX) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
     last = uf_calc_to_ord(HOL_MAX, 12, 31);
     for (c = n + 1; c <= last; c++) {
         const char *h;
@@ -924,5 +952,5 @@ int uf_hol_next_holiday(uf_ymd d, uf_ymd *date, const char **name)
             return UF_OK;
         }
     }
-    return UF_ERR_RANGE;
+    return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
 }

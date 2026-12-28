@@ -6,6 +6,7 @@ use utf8;
 
 use HikariKit::Error;
 use HikariKit::Dates;
+use HikariKit::Dates::ErrorCodes;
 
 =head1 NAME
 
@@ -34,7 +35,7 @@ use constant {
 # 休みが続きすぎる設定で止まらないための上限
 use constant MAX_CONSECUTIVE_OFF => 366;
 
-sub _throw { HikariKit::Error->throw(kind => $_[0], message => $_[1]) }
+sub _throw { HikariKit::Error->throw(kind => $_[0], message => $_[1], error_code => $_[2]) }
 
 =head2 new(flags => $flags, closed_days => [...])
 
@@ -84,7 +85,7 @@ sub _is_bd {
     return 0 if ($f & OFF_BANK) && (($m == 12 && $d == 31) || ($m == 1 && $d <= 3));
     if ($f & OFF_HOLIDAY) {
         my ($y) = HikariKit::Dates::civil_from_days($n);
-        _throw('RANGE', '祝日は 1955〜2099 年だけ扱えます: ' . HikariKit::Dates::from_days($n))
+        _throw('RANGE', '祝日は 1955〜2099 年だけ扱えます: ' . HikariKit::Dates::from_days($n), HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
             if $y < HikariKit::Dates::MIN_YEAR_HOLIDAYS() || $y > HikariKit::Dates::MAX_YEAR_HOLIDAYS();
         return 0 if defined HikariKit::Dates::holiday_name_of_days($n);
     }
@@ -104,10 +105,10 @@ sub _step {
     for (1 .. MAX_CONSECUTIVE_OFF) {
         $n += $step;
         my ($y) = HikariKit::Dates::civil_from_days($n);
-        _throw('RANGE', '日付が範囲外になりました') if $y < 1 || $y > 9999;
+        _throw('RANGE', '日付が範囲外になりました', HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if $y < 1 || $y > 9999;
         return $n if $self->_is_bd($n);
     }
-    _throw('INVALID', '営業日が見つかりません（休みが続きすぎます）');
+    _throw('INVALID', '営業日が見つかりません（休みが続きすぎます）', HikariKit::Dates::ErrorCodes::NO_BUSINESS_DAY);
 }
 
 =head2 add_business_days($date, $n)
@@ -199,7 +200,7 @@ sub count_business_days {
 sub payment_date {
     my ($self, $date, $closing_day, $months_after, $pay_day, $mode) = @_;
     my $n = HikariKit::Dates::to_days($date);
-    _throw('INVALID', '締め日・支払日の指定が不正です')
+    _throw('INVALID', '締め日・支払日の指定が不正です', HikariKit::Dates::ErrorCodes::BAD_PAYMENT_TERMS)
         if $closing_day < 0 || $pay_day < 0 || $months_after < 0 || $months_after > 120;
     my ($y, $m, $d) = HikariKit::Dates::civil_from_days($n);
     my $len = HikariKit::Dates::days_in_month($y, $m);
@@ -209,7 +210,7 @@ sub payment_date {
     $idx += $months_after;
     $y = int($idx / 12);
     $m = $idx % 12 + 1;
-    _throw('RANGE', '日付が範囲外になりました') if $y > 9999;
+    _throw('RANGE', '日付が範囲外になりました', HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if $y > 9999;
     $len = HikariKit::Dates::days_in_month($y, $m);
     my $pd = ($pay_day == 0 || $pay_day > $len) ? $len : $pay_day;
     return HikariKit::Dates::from_days(
@@ -225,8 +226,8 @@ sub payment_date {
 
 sub nth_business_day_of_month {
     my ($self, $year, $month, $n) = @_;
-    _throw('INVALID', 'n または月が不正です') if !$n || $month < 1 || $month > 12;
-    _throw('RANGE', "年が範囲外です（1〜9999）: $year") if $year < 1 || $year > 9999;
+    _throw('INVALID', 'n または月が不正です', HikariKit::Dates::ErrorCodes::BAD_NTH_OR_MONTH) if !$n || $month < 1 || $month > 12;
+    _throw('RANGE', "年が範囲外です（1〜9999）: $year", HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if $year < 1 || $year > 9999;
     my $len = HikariKit::Dates::days_in_month($year, $month);
     my $first = HikariKit::Dates::days_from_civil($year, $month, 1);
     my $count = 0;
@@ -237,7 +238,7 @@ sub nth_business_day_of_month {
             return HikariKit::Dates::from_days($day);
         }
     }
-    _throw('INVALID', "${year}年${month}月の営業日は $count 日しかありません");
+    _throw('INVALID', "${year}年${month}月の営業日は $count 日しかありません", HikariKit::Dates::ErrorCodes::NOT_ENOUGH_BUSINESS_DAYS);
 }
 
 =head2 first_business_day_of_month($year, $month) / last_business_day_of_month($year, $month)

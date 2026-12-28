@@ -31,16 +31,19 @@ module HikariKit
 
       module_function
 
-      def range_error(message = '日付が範囲外です')
-        DateError.new(:range, message)
+      # 日付が範囲外のときの番号（dates の DATE_OUT_OF_RANGE）。dates_calc に依存する分野が、dates を直接は参照しないで使えるようにする。
+      DATE_OUT_OF_RANGE_CODE = HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE
+
+      def range_error(message = '日付が範囲外です', error_code: DATE_OUT_OF_RANGE_CODE)
+        DateError.new(:range, message, error_code: error_code)
       end
 
-      def invalid(message = '不正な値です')
-        DateError.new(:invalid, message)
+      def invalid(message = '不正な値です', error_code: nil)
+        DateError.new(:invalid, message, error_code: error_code)
       end
 
-      def parse_error(message = '読み取れません')
-        DateError.new(:parse, message)
+      def parse_error(message = '読み取れません', error_code: nil)
+        DateError.new(:parse, message, error_code: error_code)
       end
 
       def leap?(y)
@@ -114,25 +117,25 @@ module HikariKit
       # YYYY-MM-DD（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID。
       def parse_iso(s)
         unless s.length == 10 && s[4] == '-' && s[7] == '-' && isdig(s[0, 4]) && isdig(s[5, 2]) && isdig(s[8, 2])
-          raise invalid('YYYY-MM-DD の形ではありません')
+          raise invalid('YYYY-MM-DD の形ではありません', error_code: ErrorCodes::DATE_FORMAT)
         end
 
         y = s[0, 4].to_i
         m = s[5, 2].to_i
         d = s[8, 2].to_i
-        raise invalid('存在しない日付です') if y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)
+        raise invalid('存在しない日付です', error_code: ComErrorCodes::NO_SUCH_DATE) if y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)
 
         to_ord(y, m, d)
       end
 
       # YYYY-MM → [年, 月]。形の誤り・月が 1〜12 以外は INVALID、0000 年は RANGE。
       def parse_ym(s)
-        raise invalid('YYYY-MM の形ではありません') unless s.is_a?(String) && s.length == 7 && s[4] == '-' &&
+        raise invalid('YYYY-MM の形ではありません', error_code: ErrorCodes::YEAR_MONTH_FORMAT) unless s.is_a?(String) && s.length == 7 && s[4] == '-' &&
                                                           isdig(s[0, 4]) && isdig(s[5, 2])
 
         y = s[0, 4].to_i
         m = s[5, 2].to_i
-        raise invalid('月は 1〜12 です') if m < 1 || m > 12
+        raise invalid('月は 1〜12 です', error_code: ErrorCodes::BAD_MONTH) if m < 1 || m > 12
         raise range_error if y < 1
 
         [y, m]
@@ -153,11 +156,11 @@ module HikariKit
       end
 
       def need_year(y)
-        raise range_error('年は 1〜9999 です') if y < 1 || y > 9999
+        raise range_error('年は 1〜9999 です', error_code: HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if y < 1 || y > 9999
       end
 
       def need_month(m)
-        raise invalid('月は 1〜12 です') if m < 1 || m > 12
+        raise invalid('月は 1〜12 です', error_code: ErrorCodes::BAD_MONTH) if m < 1 || m > 12
       end
 
       # ---- 曜日の名前
@@ -178,7 +181,7 @@ module HikariKit
 
       # 通日の元号の行（1873-01-01〜2099-12-31 の外は RANGE）
       def era_of_ord(n)
-        raise range_error('和暦は 1873-01-01〜2099-12-31 だけです') if n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD
+        raise range_error('和暦は 1873-01-01〜2099-12-31 だけです', error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD
 
         ERAS.reverse_each { |e| return e if n >= e[3] }
         raise '到達しない'
@@ -198,7 +201,7 @@ module HikariKit
         return HOL_CACHE[n] if HOL_CACHE.key?(n)
 
         y, m, d = from_ord(n)
-        raise range_error('祝日は 1955〜2099 年だけです') if y < HOL_MIN || y > HOL_MAX
+        raise range_error('祝日は 1955〜2099 年だけです', error_code: HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if y < HOL_MIN || y > HOL_MAX
 
         HOL_CACHE.clear if HOL_CACHE.size > 20_000
         HOL_CACHE[n] = HikariKit::Dates::Holidays.name_of(Date.new(y, m, d, Date::GREGORIAN))

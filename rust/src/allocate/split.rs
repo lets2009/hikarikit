@@ -1,5 +1,6 @@
 //! 比で配る・等分・値引きの配分・税の按分（`allocate.split.*`）。
 
+use crate::allocate::error_codes as ec;
 use super::*;
 use crate::bizcore::muldiv;
 use crate::money::{tax, Rounding};
@@ -22,7 +23,7 @@ fn split_abs(total: i64, w: &[i64], mode: i32) -> Res<Vec<i64>> {
         let last = pos[pos.len() - 1];
         shares[last] += total - sum;
         if shares[last] < 0 {
-            return Err(range_msg("調整した値が負になります"));
+            return Err(range_msg("調整した値が負になります").with_code(ec::ADJUSTED_NEGATIVE));
         }
         return Ok(shares);
     }
@@ -58,11 +59,11 @@ fn split_abs(total: i64, w: &[i64], mode: i32) -> Res<Vec<i64>> {
 fn by_ratio_inner(total: i64, weights: &[i64], mode: i32) -> Res<Vec<i64>> {
     let sum_w = sum_big(weights);
     if weights.is_empty() || weights.iter().any(|&x| x < 0) || sum_w.is_zero() {
-        return Err(invalid("重みが不正です"));
+        return Err(invalid("重みが不正です").with_code(ec::WEIGHTS_INVALID));
     }
     amount_ok(&bi(total))?;
     if sum_w >= bi(AMOUNT_LIMIT) {
-        return Err(range_msg("重みの合計が範囲の外です"));
+        return Err(range_msg("重みの合計が範囲の外です").with_code(ec::SUM_OUT_OF_RANGE));
     }
     let mut sh = split_abs(total.abs(), weights, mode)?;
     if total < 0 {
@@ -90,11 +91,11 @@ pub fn equal(total: i64, n: i64, remainder: i64) -> Res<Vec<i64>> {
     let mode = check_enum(remainder, 4)?;
     check_longs(&[total])?;
     if n < 1 {
-        return Err(invalid("人数が 1 未満です"));
+        return Err(invalid("人数が 1 未満です").with_code(ec::PEOPLE_LESS_THAN_1));
     }
     amount_ok(&bi(total))?;
     if n > 1000 {
-        return Err(range_msg("人数が多すぎます"));
+        return Err(range_msg("人数が多すぎます").with_code(ec::PEOPLE_TOO_MANY));
     }
     let a = total.abs();
     let (q, rm) = (a / n, (a % n) as usize);
@@ -122,7 +123,7 @@ pub fn discount_shares(amounts: &[i64], discount: i64, remainder: i64) -> Res<Ve
     check_longs(amounts)?;
     check_longs(&[discount])?;
     if amounts.is_empty() || amounts.iter().any(|&x| x < 0) || discount < 0 || bi(discount) > sum_big(amounts) {
-        return Err(invalid("明細・値引きが不正です"));
+        return Err(invalid("明細・値引きが不正です").with_code(ec::LINES_DISCOUNT_INVALID));
     }
     discount_shares_inner(amounts, discount, mode)
 }
@@ -137,14 +138,14 @@ pub fn discount(amounts: &[i64], discount: i64, remainder: i64) -> Res<Vec<i64>>
     need_items(amounts.len())?;
     let total = sum_big(amounts);
     if amounts.is_empty() || amounts.iter().any(|&x| x < 0) || discount < 0 || bi(discount) > total {
-        return Err(invalid("明細・値引きが不正です"));
+        return Err(invalid("明細・値引きが不正です").with_code(ec::LINES_DISCOUNT_INVALID));
     }
     if discount == 0 {
         return Ok(amounts.to_vec());
     }
     amount_ok(&bi(discount))?;
     if total >= bi(AMOUNT_LIMIT) {
-        return Err(range_msg("明細の合計が範囲の外です"));
+        return Err(range_msg("明細の合計が範囲の外です").with_code(ec::SUM_OUT_OF_RANGE));
     }
     let sh = discount_shares_inner(amounts, discount, mode)?;
     Ok(amounts.iter().zip(sh).map(|(a, s)| a - s).collect())
@@ -158,7 +159,7 @@ pub fn tax_to_lines(nets: &[i64], rate: i64, rounding: i64, remainder: i64) -> R
     check_longs(nets)?;
     need_items(nets.len())?;
     if nets.is_empty() || nets.iter().any(|&x| x < 0) || !(0..=100).contains(&rate) {
-        return Err(invalid("明細・税率が不正です"));
+        return Err(invalid("明細・税率が不正です").with_code(ec::LINES_TAX_INVALID));
     }
     let total = sum_big(nets);
     let total_i = amount_ok(&total)?;

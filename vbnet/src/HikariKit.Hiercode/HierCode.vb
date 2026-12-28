@@ -47,11 +47,11 @@ Namespace MileageTechno.HikariKit.Hiercode
             Dim ws As String() = sp.Str("widths").Split(","c)
             For Each w As String In ws
                 If Not ((w.Length = 1) AndAlso (w(0) >= "0"c) AndAlso (w(0) <= "9"c)) Then
-                    Throw Fail.Invalid("widths", "widths の書き方が不正です")
+                    Throw Fail.Invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BadWidths)
                 End If
             Next
             If ws.Length > LevelMax Then
-                Throw Fail.Invalid("widths", "widths の書き方が不正です")
+                Throw Fail.Invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BadWidths)
             End If
             c.W = New Integer((ws.Length) - 1) {}
             Dim total As Integer = 0
@@ -64,16 +64,16 @@ Namespace MileageTechno.HikariKit.Hiercode
                 mx = Math.Max(mx, c.W(i))
             Next
             If (mn < 1) OrElse (mx > WidthMax) OrElse (total > TotalMax) Then
-                Throw Fail.Invalid("widths", "widths の範囲が不正です")
+                Throw Fail.Invalid("widths", "widths の範囲が不正です", HiercodeErrorCodes.BadWidths)
             End If
             c.Sep = If(sp.Has("sep"), sp.[Get]("sep"), "")
             If Array.IndexOf(Seps, c.Sep) < 0 Then
-                Throw Fail.Invalid("sep", "sep が不正です")
+                Throw Fail.Invalid("sep", "sep が不正です", HiercodeErrorCodes.BadSep)
             End If
             c.Pad = CInt(sp.IntOr("pad", 0, 0, 1))
             Dim ch As String = If(sp.Has("chars"), sp.[Get]("chars"), "digit")
             If (ch <> "digit") AndAlso (ch <> "alnum") Then
-                Throw Fail.Invalid("chars", "chars は digit か alnum です")
+                Throw Fail.Invalid("chars", "chars は digit か alnum です", HiercodeErrorCodes.BadChars)
             End If
             c.Alnum = ch = "alnum"
             c.K = c.W.Length
@@ -103,7 +103,7 @@ Namespace MileageTechno.HikariKit.Hiercode
         ''' <summary>コード → 段ごとの文字列のリスト。誤りは !INVALID</summary>
         Private Shared Function ParseCode(code As String, c As HierCode.Cfg) As List(Of String)
             If String.Equals(code, "") Then
-                Throw Fail.Invalid(Nothing, "コードが空です")
+                Throw Fail.Invalid(Nothing, "コードが空です", HiercodeErrorCodes.CodeEmpty)
             End If
             Dim parts As List(Of String) = New List(Of String)()
             If Not String.Equals(c.Sep, "") Then
@@ -119,12 +119,12 @@ Namespace MileageTechno.HikariKit.Hiercode
                 Dim L As Integer
                 If c.Pad = 1 Then
                     If n <> tot Then
-                        Throw Fail.Invalid(Nothing, "コードの長さが不正です")
+                        Throw Fail.Invalid(Nothing, "コードの長さが不正です", HiercodeErrorCodes.BadCodeLength)
                     End If
                     L = c.K
                 Else
                     If Not cuts.Contains(n) Then
-                        Throw Fail.Invalid(Nothing, "コードの長さが不正です")
+                        Throw Fail.Invalid(Nothing, "コードの長さが不正です", HiercodeErrorCodes.BadCodeLength)
                     End If
                     L = cuts.IndexOf(n) + 1
                 End If
@@ -138,14 +138,14 @@ Namespace MileageTechno.HikariKit.Hiercode
             End If
             If c.Pad = 1 Then
                 If parts.Count <> c.K Then
-                    Throw Fail.Invalid(Nothing, "段の数が不正です")
+                    Throw Fail.Invalid(Nothing, "段の数が不正です", HiercodeErrorCodes.BadLevelCount)
                 End If
             ElseIf parts.Count > c.K Then
-                Throw Fail.Invalid(Nothing, "段の数が不正です")
+                Throw Fail.Invalid(Nothing, "段の数が不正です", HiercodeErrorCodes.BadLevelCount)
             End If
             For i As Integer = 0 To (parts.Count) - 1
                 If Not OkSeg(parts(i), c.W(i), c) Then
-                    Throw Fail.Invalid(Nothing, "段の書き方が不正です")
+                    Throw Fail.Invalid(Nothing, "段の書き方が不正です", HiercodeErrorCodes.BadSegment)
                 End If
             Next
             Dim segs As List(Of String) = New List(Of String)(parts)
@@ -155,11 +155,11 @@ Namespace MileageTechno.HikariKit.Hiercode
                 End While
             End If
             If segs.Count = 0 Then
-                Throw Fail.Invalid(Nothing, "コードが全部 0 です")
+                Throw Fail.Invalid(Nothing, "コードが全部 0 です", HiercodeErrorCodes.ZeroSegment)
             End If
             For i As Integer = 0 To (segs.Count) - 1
                 If String.Equals(segs(i), Zeros(c.W(i))) Then
-                    Throw Fail.Invalid(Nothing, "段が 0 です")
+                    Throw Fail.Invalid(Nothing, "段が 0 です", HiercodeErrorCodes.ZeroSegment)
                 End If
             Next
             Return segs
@@ -207,7 +207,7 @@ Namespace MileageTechno.HikariKit.Hiercode
                 s = v.ToString(System.Globalization.CultureInfo.InvariantCulture)
             End If
             If s.Length > w Then
-                Throw Fail.Range("段の桁数に入りません")
+                Throw Fail.Range("段の桁数に入りません", HiercodeErrorCodes.SegmentOverflow)
             End If
             Return s.PadLeft(w, "0"c)
         End Function
@@ -252,11 +252,11 @@ Namespace MileageTechno.HikariKit.Hiercode
             Dim c As HierCode.Cfg = MakeCfg(spec)
             Scaled.NeedList(segments.Count)
             If (segments.Count = 0) OrElse (segments.Count > c.K) Then
-                Throw Fail.Invalid(Nothing, "段の数が不正です")
+                Throw Fail.Invalid(Nothing, "段の数が不正です", HiercodeErrorCodes.BadLevelCount)
             End If
             For i As Integer = 0 To (segments.Count) - 1
                 If (Not OkSeg(segments(i), c.W(i), c)) OrElse (String.Equals(segments(i), Zeros(c.W(i)))) Then
-                    Throw Fail.Invalid(Nothing, "段の書き方が不正です")
+                    Throw Fail.Invalid(Nothing, "段の書き方が不正です", HiercodeErrorCodes.BadSegment)
                 End If
             Next
             Return FmtCode(segments, c)
@@ -356,7 +356,7 @@ Namespace MileageTechno.HikariKit.Hiercode
                 sp.RemoveAt(top)
                 Dim L As Integer = psegs.Count + 1
                 If L > c.K Then
-                    Throw Fail.Range("段の数が多すぎます")
+                    Throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels)
                 End If
                 Dim segs As List(Of String) = New List(Of String)(psegs) From {SegStr(no, c.W(L - 1), c)}
                 res.Add(New String() {k, FmtCode(segs, c)})
@@ -374,7 +374,7 @@ Namespace MileageTechno.HikariKit.Hiercode
         Public Shared Function NextSibling(codes As IList(Of String), parent As String, spec As String, fill As Long) As String
             Dim c As HierCode.Cfg = MakeCfg(spec)
             If (fill < 0) OrElse (fill > 1) Then
-                Throw Fail.Invalid(Nothing, "fill は 0 か 1 です")
+                Throw Fail.Invalid(Nothing, "fill は 0 か 1 です", ComErrorCodes.BadEnum)
             End If
             Scaled.NeedList(codes.Count)
             Dim cs As List(Of List(Of String)) = New List(Of List(Of String))()
@@ -384,7 +384,7 @@ Namespace MileageTechno.HikariKit.Hiercode
             Dim psegs As List(Of String) = If(String.Equals(parent, ""), New List(Of String)(), ParseCode(parent, c))
             Dim L As Integer = psegs.Count + 1
             If L > c.K Then
-                Throw Fail.Range("段の数が多すぎます")
+                Throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels)
             End If
             Dim used As HashSet(Of Long) = New HashSet(Of Long)()
             For Each s As List(Of String) In cs

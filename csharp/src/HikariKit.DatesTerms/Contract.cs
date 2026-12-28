@@ -24,17 +24,17 @@ namespace MileageTechno.HikariKit.DatesTerms
         internal static Period ParsePeriod(string text)
         {
             string s = TermsUtil.Squash(text);
-            if (s.Length == 0) throw Fail.Parse();
+            if (s.Length == 0) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
             int i = 0;
             bool hasM = false, hasD = false;
             long months = 0, days = 0;
             int lastM = -1, lastD = -1;
             while (i < s.Length)
             {
-                if (!(s[i] >= '0' && s[i] <= '9')) throw Fail.Parse();
+                if (!(s[i] >= '0' && s[i] <= '9')) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
                 int j;
                 long v = TermsUtil.DigitsAt(s, i, 7, out j);
-                if (j >= s.Length) throw Fail.Parse();
+                if (j >= s.Length) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
                 bool grpM;
                 int rank;
                 long mult;
@@ -45,26 +45,26 @@ namespace MileageTechno.HikariKit.DatesTerms
                 else if (TermsUtil.StartsAt(s, j, "週間")) { grpM = false; rank = 0; mult = 7; j += 2; }
                 else if (c == '週' || c == 'w') { grpM = false; rank = 0; mult = 7; j += 1; }
                 else if (c == '日' || c == 'd') { grpM = false; rank = 1; mult = 1; j += 1; }
-                else throw Fail.Parse();
-                if (rank <= (grpM ? lastM : lastD)) throw Fail.Parse();
+                else throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
+                if (rank <= (grpM ? lastM : lastD)) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
                 if (grpM) lastM = rank; else lastD = rank;
                 if (j < s.Length && s[j] == '間' && !(rank == 0 && !grpM)) j += 1;
                 if (grpM) { hasM = true; months += v * mult; }
                 else { hasD = true; days += v * mult; }
                 i = j;
             }
-            if (hasM && hasD) throw Fail.Parse();
+            if (hasM && hasD) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
             var p = new Period();
             if (hasM)
             {
-                if (months == 0) throw Fail.Invalid(null, "期間が 0 です");
-                if (months > TermsUtil.TermMonthsMax) throw Fail.Range("期間が長すぎます");
+                if (months == 0) throw Fail.Invalid(null, "期間が 0 です", DatesTermsErrorCodes.BadTermLength);
+                if (months > TermsUtil.TermMonthsMax) throw Fail.Range("期間が長すぎます", DatesTermsErrorCodes.TermTooLong);
                 p.Kind = 'm';
                 p.N = months;
                 return p;
             }
-            if (days == 0) throw Fail.Invalid(null, "期間が 0 です");
-            if (days > TermsUtil.TermDaysMax) throw Fail.Range("期間が長すぎます");
+            if (days == 0) throw Fail.Invalid(null, "期間が 0 です", DatesTermsErrorCodes.BadTermLength);
+            if (days > TermsUtil.TermDaysMax) throw Fail.Range("期間が長すぎます", DatesTermsErrorCodes.TermTooLong);
             p.Kind = 'd';
             p.N = days;
             return p;
@@ -110,8 +110,8 @@ namespace MileageTechno.HikariKit.DatesTerms
         {
             NeedFirstDay(firstDay);
             Period p = ParsePeriod(term);
-            if (n < 0) throw Fail.Invalid(null, "更新の回数が負です");
-            if (n > TermsUtil.RenewLimit) throw Fail.Range("更新の回数は 10000 までです");
+            if (n < 0) throw Fail.Invalid(null, "更新の回数が負です", DatesTermsErrorCodes.BadCount);
+            if (n > TermsUtil.RenewLimit) throw Fail.Range("更新の回数は 10000 までです", DatesTermsErrorCodes.TooManyRenewals);
             long e = PeriodEnd(FirstBase(DateCore.OrdOf(start), firstDay), p.Kind, p.N);
             for (int k = 0; k < n; k++) e = PeriodEnd(DateCore.Chk(e + 1), p.Kind, p.N);
             return DateCore.DateOf(e);
@@ -124,7 +124,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             Period p = ParsePeriod(term);
             long s = DateCore.OrdOf(start), o = DateCore.OrdOf(on);
             long b = FirstBase(s, firstDay);
-            if (o < s) throw Fail.Invalid(null, "調べる日が開始日より前です");
+            if (o < s) throw Fail.Invalid(null, "調べる日が開始日より前です", DatesTermsErrorCodes.OnBeforeStart);
             long frm = s, e = PeriodEnd(b, p.Kind, p.N);
             int cnt = 0;
             while (e < o)
@@ -132,7 +132,7 @@ namespace MileageTechno.HikariKit.DatesTerms
                 frm = DateCore.Chk(e + 1);
                 e = PeriodEnd(frm, p.Kind, p.N);
                 cnt++;
-                if (cnt > TermsUtil.RenewLimit) throw Fail.Range("更新の回数が 10000 を超えます");
+                if (cnt > TermsUtil.RenewLimit) throw Fail.Range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TooManyRenewals);
             }
             return new List<DateTime> { DateCore.DateOf(frm), DateCore.DateOf(e) };
         }

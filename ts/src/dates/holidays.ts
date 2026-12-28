@@ -9,6 +9,7 @@
 import { fromDays, parseInput, toDays, weekday } from './civil.js';
 import type { DateInput } from './civil.js';
 import { HikariKitDateError } from './error.js';
+import * as ec from './error_codes.js';
 
 export const MIN_YEAR = 1955;
 export const MAX_YEAR = 2099;
@@ -32,7 +33,7 @@ export function isHoliday(date: DateInput): boolean {
 export function nameOfDays(n: number): string | null {
   const y = fromDays(n).y;
   if (y < MIN_YEAR || y > MAX_YEAR) {
-    throw new HikariKitDateError('RANGE', '祝日は ' + MIN_YEAR + '〜' + MAX_YEAR + ' 年だけ扱えます: ' + y + ' 年');
+    throw new HikariKitDateError('RANGE', '祝日は ' + MIN_YEAR + '〜' + MAX_YEAR + ' 年だけ扱えます: ' + y + ' 年', ec.HOLIDAY_YEAR_OUT_OF_RANGE);
   }
   const name = national(n);
   if (name !== null) {

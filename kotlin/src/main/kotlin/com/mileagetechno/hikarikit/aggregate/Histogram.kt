@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec
@@ -32,7 +33,7 @@ object Histogram {
         val w0 = sDec(sp, "width")
         val s0 = if (sp.containsKey("start")) sDec(sp, "start") else Dec(BigInteger.ZERO, 0)
         val right = Spec.specInt(sp, "right", 0L, 1L, 0L).toInt()
-        if (w0.m.signum() <= 0) throw HikariKitError.invalid("width", "階級の幅は正です")
+        if (w0.m.signum() <= 0) throw HikariKitError.invalid("width", "階級の幅は正です", AggregateErrorCodes.BAD_CLASS_WIDTH)
         val out = ArrayList<List<String>>()
         if (l.xs.isEmpty()) return out
         val sh = maxOf(l.s, maxOf(w0.sc, s0.sc))
@@ -51,7 +52,7 @@ object Histogram {
         val lo0 = k0!!
         val hi1 = k1!!
         if (hi1.subtract(lo0).add(BigInteger.ONE) > BigInteger.valueOf(HIST_MAX.toLong())) {
-            throw HikariKitError.range("階級が多すぎます")
+            throw HikariKitError.range("階級が多すぎます", AggregateErrorCodes.TOO_MANY_CLASSES)
         }
         val cnt = HashMap<BigInteger, Int>()
         for (k in ks) {
@@ -74,8 +75,8 @@ object Histogram {
         val v = parseDec(value)
         val w0 = parseDec(width)
         val s0 = parseDec(start)
-        if (right < 0 || right > 1) throw HikariKitError.invalidMsg("right は 0 か 1 です")
-        if (w0.m.signum() <= 0) throw HikariKitError.invalidMsg("階級の幅は正です")
+        if (right < 0 || right > 1) throw HikariKitError.invalidMsg("right は 0 か 1 です", ComErrorCodes.BAD_ENUM)
+        if (w0.m.signum() <= 0) throw HikariKitError.invalidMsg("階級の幅は正です", AggregateErrorCodes.BAD_CLASS_WIDTH)
         val sh = maxOf(v.sc, maxOf(w0.sc, s0.sc))
         val x = rescale(v.m, v.sc, sh)
         val w = rescale(w0.m, w0.sc, sh)

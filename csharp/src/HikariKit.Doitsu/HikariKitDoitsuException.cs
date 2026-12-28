@@ -6,9 +6,13 @@ namespace MileageTechno.HikariKit.Doitsu
     [Serializable]
     public class HikariKitDoitsuException : ArgumentException
     {
-        /// <summary>例外を作る</summary>
-        public HikariKitDoitsuException(string message) : base(message)
+        /// <summary>エラー番号（<c>HK-LAW-0012</c> など。一覧は docs/error-codes.md）。無ければ null。文面の先頭にも付く</summary>
+        public string ErrorCode { get; }
+
+        /// <summary>例外を作る（errorCode は省略できる）</summary>
+        public HikariKitDoitsuException(string message, string errorCode = null) : base(errorCode != null ? "[" + errorCode + "] " + message : message)
         {
+            ErrorCode = errorCode;
         }
     }
 }

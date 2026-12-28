@@ -30,20 +30,20 @@ module HikariKit
         c = Cfg_.new()
         ws = Bz::Py.split(sp['widths'], ',')
         if !ws.all? { |w| w.length == 1 && '0' <= w && w <= '9' } || ws.length > LEVEL_MAX
-          raise Bz.invalid('widths', 'widths の書き方が不正です')
+          raise Bz.invalid('widths', 'widths の書き方が不正です', error_code: ErrorCodes::BAD_WIDTHS)
         end
         c.w = ws.map { |w| Bz::Py.int(w) }
         if c.w.min < 1 || c.w.max > WIDTH_MAX || c.w.sum > TOTAL_MAX
-          raise Bz.invalid('widths', 'widths の範囲が不正です')
+          raise Bz.invalid('widths', 'widths の範囲が不正です', error_code: ErrorCodes::BAD_WIDTHS)
         end
         c.sep = sp.fetch('sep', '')
         if !SEPS.include?(c.sep)
-          raise Bz.invalid('sep', 'sep が不正です')
+          raise Bz.invalid('sep', 'sep が不正です', error_code: ErrorCodes::BAD_SEP)
         end
         c.pad = Bz.spec_int(sp, 'pad', 0, 1, 0)
         ch = sp.fetch('chars', 'digit')
         if !['digit', 'alnum'].include?(ch)
-          raise Bz.invalid('chars', 'chars は digit か alnum です')
+          raise Bz.invalid('chars', 'chars は digit か alnum です', error_code: ErrorCodes::BAD_CHARS)
         end
         c.alnum = ch == 'alnum'
         c.K = c.w.length
@@ -69,7 +69,7 @@ module HikariKit
       # コード → 段ごとの文字列のリスト。誤りは !INVALID。
       def self._parse_code(code, c)
         if code == ''
-          raise Bz.invalid(nil, 'コードが空です')
+          raise Bz.invalid(nil, 'コードが空です', error_code: ErrorCodes::CODE_EMPTY)
         end
         if c.sep != ''
           parts = Bz::Py.split(code, c.sep)
@@ -83,12 +83,12 @@ module HikariKit
           end
           if c.pad == 1
             if n != tot
-              raise Bz.invalid(nil, 'コードの長さが不正です')
+              raise Bz.invalid(nil, 'コードの長さが不正です', error_code: ErrorCodes::BAD_CODE_LENGTH)
             end
             l_u = c.K
           else
             if !cuts.include?(n)
-              raise Bz.invalid(nil, 'コードの長さが不正です')
+              raise Bz.invalid(nil, 'コードの長さが不正です', error_code: ErrorCodes::BAD_CODE_LENGTH)
             end
             l_u = cuts.index(n) + 1
           end
@@ -101,14 +101,14 @@ module HikariKit
         end
         if c.pad == 1
           if parts.length != c.K
-            raise Bz.invalid(nil, '段の数が不正です')
+            raise Bz.invalid(nil, '段の数が不正です', error_code: ErrorCodes::BAD_LEVEL_COUNT)
           end
         elsif parts.length > c.K
-          raise Bz.invalid(nil, '段の数が不正です')
+          raise Bz.invalid(nil, '段の数が不正です', error_code: ErrorCodes::BAD_LEVEL_COUNT)
         end
         for s, i in parts.each_with_index
           if !CodeLib._okseg(s, c.w[i], c)
-            raise Bz.invalid(nil, '段の書き方が不正です')
+            raise Bz.invalid(nil, '段の書き方が不正です', error_code: ErrorCodes::BAD_SEGMENT)
           end
         end
         zero = c.w.map { |w| '0' * w }
@@ -119,11 +119,11 @@ module HikariKit
           end
         end
         if segs.empty?
-          raise Bz.invalid(nil, 'コードが全部 0 です')
+          raise Bz.invalid(nil, 'コードが全部 0 です', error_code: ErrorCodes::ZERO_SEGMENT)
         end
         for s, i in segs.each_with_index
           if s == zero[i]
-            raise Bz.invalid(nil, '段が 0 です')
+            raise Bz.invalid(nil, '段が 0 です', error_code: ErrorCodes::ZERO_SEGMENT)
           end
         end
         return segs
@@ -143,7 +143,7 @@ module HikariKit
 
       def self._segstr(v, w, c)
         if v < 1  # nocov: 呼び出し側の段の番号は 1 以上
-          raise Bz.invalid(nil, '段の番号は 1 以上です')  # nocov: 同上
+          raise Bz.invalid(nil, '段の番号は 1 以上です', error_code: ErrorCodes::BAD_SEGMENT)  # nocov: 同上
         end
         if c.alnum
           digs = []
@@ -157,7 +157,7 @@ module HikariKit
           s = v.to_s
         end
         if s.length > w
-          raise Bz.range_error('段の桁数に入りません')
+          raise Bz.range_error('段の桁数に入りません', error_code: ErrorCodes::SEGMENT_OVERFLOW)
         end
         return s.rjust(w, '0')
       end
@@ -190,11 +190,11 @@ module HikariKit
           c = CodeLib._cfg(spec)
           segs = Sc.need_list(segments)
           if segs.empty? || segs.length > c.K
-            raise Bz.invalid(nil, '段の数が不正です')
+            raise Bz.invalid(nil, '段の数が不正です', error_code: ErrorCodes::BAD_LEVEL_COUNT)
           end
           for s, i in segs.each_with_index
             if !CodeLib._okseg(s, c.w[i], c) || s == '0' * c.w[i]
-              raise Bz.invalid(nil, '段の書き方が不正です')
+              raise Bz.invalid(nil, '段の書き方が不正です', error_code: ErrorCodes::BAD_SEGMENT)
             end
           end
           return CodeLib._fmt_code(segs, c)
@@ -252,7 +252,7 @@ module HikariKit
             k, no, psegs = stack.pop
             l_u = psegs.length + 1
             if l_u > c.K
-              raise Bz.range_error('段の数が多すぎます')
+              raise Bz.range_error('段の数が多すぎます', error_code: ErrorCodes::TOO_MANY_LEVELS)
             end
             segs = psegs + [CodeLib._segstr(no, c.w[l_u - 1], c)]
             out << [k, CodeLib._fmt_code(segs, c)]
@@ -267,13 +267,13 @@ module HikariKit
         def self.next_sibling(codes, parent, spec, fill)
           c = CodeLib._cfg(spec)
           if fill < 0 || fill > 1
-            raise Bz.invalid(nil, 'fill は 0 か 1 です')
+            raise Bz.invalid(nil, 'fill は 0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
           end
           cs = Sc.need_list(codes).map { |x| CodeLib._parse_code(x, c) }
           psegs = (parent == '') ? [] : CodeLib._parse_code(parent, c)
           l_u = psegs.length + 1
           if l_u > c.K
-            raise Bz.range_error('段の数が多すぎます')
+            raise Bz.range_error('段の数が多すぎます', error_code: ErrorCodes::TOO_MANY_LEVELS)
           end
           used = Set.new
           for s in cs

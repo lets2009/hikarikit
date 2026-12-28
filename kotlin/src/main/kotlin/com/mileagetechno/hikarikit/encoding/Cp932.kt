@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import java.io.ByteArrayOutputStream
 
@@ -90,14 +91,14 @@ object Cp932 {
      */
     @JvmStatic
     fun encode(s: String, onError: Int, replaceMap: String): ByteArray {
-        if (onError < 0 || onError > 3) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です")
+        if (onError < 0 || onError > 3) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM)
         val pc = pieces(s, ReplaceMap.parse(replaceMap))
         val out = ByteArrayOutputStream()
         for (k in pc.pos.indices) {
             var b = encodeChar(pc.cp[k])
             if (b == null) {
                 when (onError) {
-                    0 -> throw HikariKitError.invalid(pc.pos[k].toString())
+                    0 -> throw HikariKitError.invalid(pc.pos[k].toString(), "不正な値です", EncodingErrorCodes.CHAR_NOT_CONVERTIBLE)
                     1 -> b = byteArrayOf('?'.code.toByte())
                     2 -> b = encodeChar(0x3013)
                     else -> continue
@@ -125,13 +126,13 @@ object Cp932 {
      */
     @JvmStatic
     fun decode(data: ByteArray, onError: Int): String {
-        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です")
+        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM)
         val out = StringBuilder()
         var i = 0
         while (i < data.size) {
             val a = decodeAt(data, i)
             if (a.cp < 0) {
-                if (onError == 0) throw HikariKitError.invalid(i.toString())
+                if (onError == 0) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_BYTES)
                 if (onError == 1) out.append('�')
             } else {
                 out.appendCodePoint(a.cp)

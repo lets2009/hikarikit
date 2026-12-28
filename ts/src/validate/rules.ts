@@ -4,6 +4,7 @@ import { DateText } from '../dates_text/index.js';
 import { MAX_COLS, MAX_LEN, decCmp, isCatch, isDig, parseBool, readNumber, strip, textLength } from '../migrate/core.js';
 import { CheckDigits, PhoneNumbers } from '../number/index.js';
 import { ValueCheck, dateParts, maskParse } from './value.js';
+import * as ec from './error_codes.js';
 
 // ---------------------------------------------------------------- 理由の番号
 export const REASONS: ReadonlyMap<number, string> = new Map([
@@ -146,13 +147,13 @@ export const RULES: Record<string, Rule> = {
 const hasRule = (k: string): boolean => Object.prototype.hasOwnProperty.call(RULES, k);
 
 export function normRuleParams(kind: string, params: readonly string[]): Param[] {
-  if (!hasRule(kind)) throw invalid();
+  if (!hasRule(kind)) throw invalid(null, '検査の種類がありません', ec.UNKNOWN_RULE);
   const spec = RULES[kind]!.spec;
   if (spec.length === 1 && spec[0] === 'list') {
-    if (params.length === 0) throw invalid();
+    if (params.length === 0) throw invalid(null, '検査の引数が不正です', ec.BAD_RULE_PARAM);
     return [...params];
   }
-  if (params.length > spec.length) throw invalid();
+  if (params.length > spec.length) throw invalid(null, '検査の引数が不正です', ec.BAD_RULE_PARAM);
   const out: Param[] = [];
   spec.forEach((sp, i) => {
     if (i >= params.length) {
@@ -160,28 +161,28 @@ export function normRuleParams(kind: string, params: readonly string[]): Param[]
         out.push(sp.d);
         return;
       }
-      throw invalid();
+      throw invalid(null, '検査の引数が不正です', ec.BAD_RULE_PARAM);
     }
     const p = params[i]!;
     if (sp === 'dec') {
       out.push(readNumber(p, 0));
     } else if (sp === 'date') {
-      if (!dateParts(p, '-')) throw invalid();
+      if (!dateParts(p, '-')) throw invalid(null, '検査の引数が不正です', ec.BAD_RULE_PARAM);
       out.push(p);
     } else if (sp === 'mask') {
       maskParse(p);
-      if (p === '') throw invalid();
+      if (p === '') throw invalid(null, 'マスクの指定が不正です', ec.BAD_MASK);
       out.push(p);
     } else if (typeof sp === 'object' && sp.t === 'int') {
-      if (!isDig(p) || p.length > 9 || !(sp.lo <= Number(p) && Number(p) <= sp.hi)) throw invalid();
+      if (!isDig(p) || p.length > 9 || !(sp.lo <= Number(p) && Number(p) <= sp.hi)) throw invalid(null, '検査の引数が不正です', ec.BAD_RULE_PARAM);
       out.push(Number(p));
     } else {
       const s = sp as { t: 'str'; empty: boolean };
-      if (p === '' && !s.empty) throw invalid();
+      if (p === '' && !s.empty) throw invalid(null, '検査の引数が不正です', ec.BAD_RULE_PARAM);
       out.push(p);
     }
   });
-  if (kind === 'decimal' && (out[1] as number) > (out[0] as number)) throw invalid();
+  if (kind === 'decimal' && (out[1] as number) > (out[0] as number)) throw invalid(null, '検査の引数が不正です', ec.BAD_RULE_PARAM);
   return out;
 }
 
@@ -190,17 +191,17 @@ export function runRule(kind: string, v: string, p: readonly Param[]): boolean {
 }
 
 export function prepRules(rules: readonly (readonly string[])[]): Map<number, Array<[string, Param[]]>> {
-  if (rules.length > 10000) throw rangeError();
+  if (rules.length > 10000) throw rangeError('規則の行が多すぎます', ec.TOO_MANY_RULES);
   const cols = new Map<number, Array<[string, Param[]]>>();
   rules.forEach((r, idx) => {
     const w = 'rules:' + (idx + 1);
-    if (r.length < 2 || !isDig(r[0]!) || r[0]!.length > 4 || r[0]![0] === '0' || Number(r[0]) > MAX_COLS) throw invalid(w);
+    if (r.length < 2 || !isDig(r[0]!) || r[0]!.length > 4 || r[0]![0] === '0' || Number(r[0]) > MAX_COLS) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
     let p: Param[];
     try {
       p = normRuleParams(r[1]!, r.slice(2));
     } catch (e) {
       /* node:coverage ignore next 4 */
-      if (isCatch(e)) throw invalid(w);
+      if (isCatch(e)) throw invalid(w, '不正な値です', e.kind === 'INVALID' ? e.errorCode : ec.BAD_RULE_ROW);
       throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
     }
     const c = Number(r[0]);

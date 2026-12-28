@@ -2,7 +2,9 @@
 
 from ..dates_text import DateText
 from ..dates_calc._core import dim
+from .. import com_error_codes as com
 from ..bizcore import invalid
+from . import error_codes as ec
 from ..migrate._core import (CATCH, _isdig, dec_cmp, read_number)
 
 
@@ -50,7 +52,7 @@ def _mask_parse(mask):
         c = mask[i]
         if c == "\\":
             if i + 1 >= len(mask):
-                raise invalid()
+                raise invalid(code=ec.BAD_MASK)
             out.append(("lit", mask[i + 1]))
             i += 2
         else:
@@ -96,7 +98,7 @@ class ValueCheck:
     def is_decimal(t, prec, scale):
         """DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる"""
         if prec < 1 or prec > 38 or scale < 0 or scale > prec:
-            raise invalid()
+            raise invalid(code=ec.BAD_DECIMAL_SPEC)
         body = t[1:] if t[:1] in ("+", "-") else t
         ip, dot, fp = body.partition(".")
         if not _isdig(ip) or (dot and not _isdig(fp)):
@@ -108,7 +110,7 @@ class ValueCheck:
     def is_date(t, mode):
         """日付の形か調べる"""
         if mode not in (0, 1, 2):
-            raise invalid()
+            raise invalid(code=com.BAD_ENUM)
         if mode == 2:
             return _date_ok(t)
         if _date_parts(t, "-"):
@@ -119,7 +121,7 @@ class ValueCheck:
     def is_time(t, mode):
         """時刻の形か調べる"""
         if mode not in (0, 1, 2):
-            raise invalid()
+            raise invalid(code=com.BAD_ENUM)
         n = 8 if mode == 2 else 5
         if len(t) != n or t[2] != ":" or (mode == 2 and t[5] != ":"):
             return False
@@ -143,7 +145,7 @@ class ValueCheck:
     def is_postal(t, mode):
         """郵便番号の形か調べる（存在は調べない）"""
         if mode not in (0, 1):
-            raise invalid()
+            raise invalid(code=com.BAD_ENUM)
         if len(t) == 8 and t[3] == "-":
             return _isdig(t[:3]) and _isdig(t[4:])
         return mode == 1 and len(t) == 7 and _isdig(t)
@@ -152,7 +154,7 @@ class ValueCheck:
     def is_email(t, mode):
         """メールアドレスの形か調べる"""
         if mode not in (0, 1):
-            raise invalid()
+            raise invalid(code=com.BAD_ENUM)
         if len(t) > 254 or t.count("@") != 1:
             return False
         local, _, domain = t.partition("@")
@@ -172,7 +174,7 @@ class ValueCheck:
     def is_charset(t, classes):
         """使える文字の種類だけでできているか調べる"""
         if classes < 1 or classes > 2047:
-            raise invalid()
+            raise invalid(code=ec.BAD_CHARSET_CLASSES)
         fs = [f for bit, f in _CLASSES if classes & bit]
         return all(any(f(ord(c)) for f in fs) for c in t)
 
@@ -181,7 +183,7 @@ class ValueCheck:
         """型（マスク）に合うか調べる（999-9999 など）"""
         m = _mask_parse(mask)
         if len(m) == 0:
-            raise invalid()
+            raise invalid(code=ec.BAD_MASK)
         if len(t) != len(m):
             return False
         return all(_mask_ok(k, ch, c) for (k, ch), c in zip(m, t))

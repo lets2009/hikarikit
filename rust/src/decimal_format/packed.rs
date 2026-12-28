@@ -1,5 +1,6 @@
 //! パック 10 進（COMP-3。`decimal_format.packed.*`）。
 
+use crate::decimal_format::error_codes as ec;
 use super::*;
 use crate::bizcore::parse_err;
 
@@ -32,28 +33,28 @@ fn packed_sign(sign: u8, style: i64, signed: bool) -> (bool, bool) {
 }
 
 /// (絶対値の桁の文字列, 負か)。形が読めなければ None（!PARSE）
-fn packed_read(data: &[u8], style: i64, signed: bool) -> Option<(String, bool)> {
+fn packed_read(data: &[u8], style: i64, signed: bool) -> Result<(String, bool), &'static str> {
     if data.is_empty() {
-        return None;
+        return Err(ec::EMPTY_DATA);
     }
     let mut nib = Vec::with_capacity(data.len() * 2);
     for &b in data {
         nib.push(b >> 4);
         nib.push(b & 15);
     }
-    let (last, body) = nib.split_last()?;
+    let (last, body) = nib.split_last().ok_or(ec::EMPTY_DATA)?;
     let mut digits = String::new();
     for &d in body {
         if d > 9 {
-            return None;
+            return Err(ec::BAD_DIGIT_BYTE);
         }
         digits.push((b'0' + d) as char);
     }
     let (neg, ok) = packed_sign(*last, style, signed);
     if !ok {
-        return None;
+        return Err(ec::BAD_SIGN);
     }
-    Some((digits, neg))
+    Ok((digits, neg))
 }
 
 /// 値をパック 10 進にする。positive_sign: 0 は C・1 は F（符号つきの正）。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。
@@ -85,9 +86,9 @@ pub fn encode(value: i64, digits: i64, signed: bool, positive_sign: i64, overflo
 /// 読めなければ !PARSE。16 バイトを超える・18 桁を超える値は !RANGE
 pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
     check_enum(style, 3)?;
-    let (digits, neg) = packed_read(data, style, signed).ok_or_else(|| parse_err("読み取れません"))?;
+    let (digits, neg) = packed_read(data, style, signed).map_err(|c| parse_err("読み取れません").with_code(c))?;
     if data.len() > MAX_PACKED_BYTES {
-        return Err(range_msg("バイト数が多すぎます"));
+        return Err(range_msg("バイト数が多すぎます").with_code(ec::TOO_MANY_BYTES));
     }
     let v = digits_to_int(&digits)?;
     Ok(if neg { -v } else { v })
@@ -96,5 +97,5 @@ pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
 /// パック 10 進として正しいか（数値クラステスト）。形が読めなければ偽。style の番号の誤りは !INVALID
 pub fn is_valid(data: &[u8], style: i64, signed: bool) -> Res<bool> {
     check_enum(style, 3)?;
-    Ok(packed_read(data, style, signed).is_some())
+    Ok(packed_read(data, style, signed).is_ok())
 }

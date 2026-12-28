@@ -5,6 +5,7 @@
 // 途中の積・合計は 64 ビットを超えるので BigInt で計算する。答えだけを [ck] で確かめる。
 import 'errors.dart';
 import 'num.dart';
+import 'error_codes.dart';
 
 const int nMax = 100000; // 一覧の長さ・表の行数の上限
 const int digTotal = 15; // 小数 1 つの数字の個数の上限
@@ -19,10 +20,10 @@ int ck(BigInt x) => bigToInt(x);
 /// 小数の文字列 → (整数, 小数点以下の桁数)。形の誤りは !INVALID、数字が 15 個・小数が 9 桁を超えれば !RANGE。
 (int, int) parseDec(String s) {
   final m = _dec.firstMatch(s);
-  if (m == null) throw invalid(null, '小数ではありません');
+  if (m == null) throw invalid(null, '小数ではありません', BizcoreErrorCodes.notDecimal);
   final ip = m.group(2)!;
   final fp = m.group(3) ?? '';
-  if (ip.length + fp.length > digTotal || fp.length > digFrac) throw rangeError('小数の桁が多すぎます');
+  if (ip.length + fp.length > digTotal || fp.length > digFrac) throw rangeError('小数の桁が多すぎます', BizcoreErrorCodes.decimalTooLong);
   final v = int.parse(ip + fp);
   return (m.group(1)!.isNotEmpty ? -v : v, fp.length);
 }
@@ -32,7 +33,7 @@ int ck(BigInt x) => bigToInt(x);
   try {
     return parseDec(spec[name]!);
   } on HikariKitError {
-    throw invalid(name, '小数の指定が不正です');
+    throw invalid(name, '小数の指定が不正です', BizcoreErrorCodes.badDecimalSpec);
   }
 }
 
@@ -40,7 +41,7 @@ int ck(BigInt x) => bigToInt(x);
 int rescale(int m, int sc, int S) {
   final k = S - sc;
   final a = m < 0 ? -m : m;
-  if (a != 0 && (k >= 15 || a >= tenPow(15 - k))) throw rangeError('値が大きすぎます');
+  if (a != 0 && (k >= 15 || a >= tenPow(15 - k))) throw rangeError('値が大きすぎます', BizcoreErrorCodes.valueTooLarge);
   return m * tenPow(k);
 }
 
@@ -48,7 +49,7 @@ int rescale(int m, int sc, int S) {
 (List<int>, int) parseDlist(List<String> items, [int nmax = nMax]) {
   if (items.isEmpty) return (<int>[], 0);
   final ps = [for (final p in items) parseDec(p)];
-  if (ps.length > nmax) throw rangeError('件数が多すぎます');
+  if (ps.length > nmax) throw rangeError('件数が多すぎます', BizcoreErrorCodes.tooManyItems);
   var S = 0;
   for (final p in ps) {
     if (p.$2 > S) S = p.$2;
@@ -61,13 +62,13 @@ List<int> realign(List<int> xs, int S, int s2) => [for (final x in xs) rescale(x
 
 /// 文字列の一覧の件数を確かめる（nmax を超えたら !RANGE）。
 List<T> needList<T>(List<T> items, [int nmax = nMax]) {
-  if (items.length > nmax) throw rangeError('件数が多すぎます');
+  if (items.length > nmax) throw rangeError('件数が多すぎます', BizcoreErrorCodes.tooManyItems);
   return items;
 }
 
 /// 表の行数を確かめる（nmax を超えたら !RANGE）。
 List<T> needRows<T>(List<T> rows, [int nmax = nMax]) {
-  if (rows.length > nmax) throw rangeError('行が多すぎます');
+  if (rows.length > nmax) throw rangeError('行が多すぎます', BizcoreErrorCodes.tooManyRows);
   return rows;
 }
 
@@ -93,7 +94,7 @@ int pMode(int mode) => checkRoundMode(mode);
 
 /// 小数点以下の桁数 0〜9（外は !INVALID）。
 int pDigits(int d) {
-  if (d < 0 || d > digFrac) throw invalid(null, '桁数が 0〜9 ではありません');
+  if (d < 0 || d > digFrac) throw invalid(null, '桁数が 0〜9 ではありません', BizcoreErrorCodes.badDigits);
   return d;
 }
 
@@ -130,12 +131,12 @@ int sqrtRatioRound(BigInt W, BigInt D, int e, int mode) {
 
 /// 10^k（k は 0〜18。外は !RANGE）。
 int pow10(int k) {
-  if (k < 0 || k > 18) throw rangeError('桁が大きすぎます');
+  if (k < 0 || k > 18) throw rangeError('桁が大きすぎます', BizcoreErrorCodes.int64Overflow);
   return bigTenPow(k).toInt();
 }
 
 BigInt pow10B(int k) {
-  if (k < 0 || k > 18) throw rangeError('桁が大きすぎます');
+  if (k < 0 || k > 18) throw rangeError('桁が大きすぎます', BizcoreErrorCodes.int64Overflow);
   return bigTenPow(k);
 }
 

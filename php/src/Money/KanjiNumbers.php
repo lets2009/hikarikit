@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Money;
 
+use MileageTechno\HikariKit\Money\ErrorCodes as MoneyErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+
 /**
  * 数を漢数字・大字で書く。0 以上 1 京（10^16）未満。
  *
@@ -37,7 +40,7 @@ final class KanjiNumbers
     public static function receiptAmount(int $n): string
     {
         if ($n <= 0 || $n >= self::MAX) {
-            throw new HikariKitMoneyException('金額が範囲外です（1 以上 1 京未満）: ' . $n);
+            throw new HikariKitMoneyException('金額が範囲外です（1 以上 1 京未満）: ' . $n, MoneyErrorCodes::RECEIPT_AMOUNT_OUT_OF_RANGE);
         }
         return '金' . self::toDaiji($n) . '円也';
     }
@@ -46,7 +49,7 @@ final class KanjiNumbers
     public static function withCommas(int $n): string
     {
         if ($n === PHP_INT_MIN) {
-            throw new HikariKitMoneyException('範囲外です');
+            throw new HikariKitMoneyException('範囲外です', ComErrorCodes::INT64_MIN);
         }
         $s = (string) abs($n);
         $len = strlen($s);
@@ -61,10 +64,10 @@ final class KanjiNumbers
     private static function build(int $n, bool $daiji): string
     {
         if (PHP_INT_SIZE !== 8) {
-            throw new HikariKitMoneyException('64 ビット版の PHP が必要です（PHP_INT_SIZE=' . PHP_INT_SIZE . '）');
+            throw new HikariKitMoneyException('64 ビット版の PHP が必要です（PHP_INT_SIZE=' . PHP_INT_SIZE . '）', MoneyErrorCodes::KANJI_OUT_OF_RANGE);
         }
         if ($n < 0 || $n >= self::MAX) {
-            throw new HikariKitMoneyException('範囲外です（0 以上 1 京未満）: ' . $n);
+            throw new HikariKitMoneyException('範囲外です（0 以上 1 京未満）: ' . $n, MoneyErrorCodes::KANJI_OUT_OF_RANGE);
         }
         if ($n === 0) {
             return '零';

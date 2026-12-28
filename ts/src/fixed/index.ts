@@ -4,6 +4,8 @@
 // 項目の定義（spec）は `名前:位置:長さ:種類` を `,` でつなぐ（種類 X 半角・M 全角・C 混在・9 数字・S 符号つき数字。名前が `_` で始まる項目は読み飛ばす）。
 import { HikariKitError, invalid, needColumns, parseError, rangeError } from '../bizcore/index.js';
 import { Cp932 } from '../encoding/index.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 幅・レコードの長さの上限（バイト） */
 const MAX_WIDTH = 100000;
@@ -13,19 +15,19 @@ const MAX_WIDTH_N = BigInt(MAX_WIDTH);
 function wOf(c: string, other: number, pos: number): number {
   const w = Cp932.charWidth(c);
   if (w === null) {
-    if (other === 0) throw invalid(String(pos));
+    if (other === 0) throw invalid(String(pos), 'CP932 に無い文字があります', ec.CHAR_NOT_IN_CP932);
     return other;
   }
   return w;
 }
 
 function otherOk(other: number): void {
-  if (other !== 0 && other !== 1 && other !== 2) throw invalid(null, 'CP932 に無い文字の扱いが不正です');
+  if (other !== 0 && other !== 1 && other !== 2) throw invalid(null, 'CP932 に無い文字の扱いが不正です', com.BAD_ENUM);
 }
 
 function widthArg(width: bigint): void {
-  if (width < 0n) throw invalid(null, '幅が負です');
-  if (width > MAX_WIDTH_N) throw rangeError('幅が大きすぎます');
+  if (width < 0n) throw invalid(null, '幅が負です', ec.BAD_WIDTH);
+  if (width > MAX_WIDTH_N) throw rangeError('幅が大きすぎます', ec.WIDTH_TOO_LARGE);
 }
 
 function byteLengthOf(cs: readonly string[], other: number): number {
@@ -71,9 +73,9 @@ export class Width {
 
 function fillWidth(fill: string): number {
   const cs = Array.from(fill);
-  if (cs.length !== 1) throw invalid(null, '埋め文字は 1 文字です');
+  if (cs.length !== 1) throw invalid(null, '埋め文字は 1 文字です', ec.BAD_FILL_LENGTH);
   const w = Cp932.charWidth(fill);
-  if (w === null) throw invalid(null, '埋め文字が CP932 に無い文字です');
+  if (w === null) throw invalid(null, '埋め文字が CP932 に無い文字です', ec.FILL_NOT_IN_CP932);
   return w;
 }
 
@@ -81,12 +83,12 @@ function padOf(s: string, width0: bigint, fill: string, overflow: number, other:
   otherOk(other);
   widthArg(width0);
   const width = Number(width0);
-  if (overflow !== 0 && overflow !== 1) throw invalid(null, 'あふれたときの扱いが不正です');
+  if (overflow !== 0 && overflow !== 1) throw invalid(null, 'あふれたときの扱いが不正です', com.BAD_ENUM);
   const fw = fillWidth(fill);
   let cs = Array.from(s);
   let n = byteLengthOf(cs, other);
   if (n > width) {
-    if (overflow === 0) throw rangeError('幅を超えています');
+    if (overflow === 0) throw rangeError('幅を超えています', ec.VALUE_TOO_LONG);
     cs = truncateOf(cs, width, other);
     n = byteLengthOf(cs, other);
   }
@@ -111,17 +113,17 @@ export class Pad {
   /** 数を width 桁に 0 埋め。sign 0 負の数は !INVALID・1 先頭に - を付ける（- も 1 桁に数える）。width が 1 未満は !INVALID */
   static zeroPad(n: bigint, width0: bigint, sign: number): string {
     widthArg(width0);
-    if (sign !== 0 && sign !== 1) throw invalid(null, '符号の扱いが不正です');
-    if (width0 < 1n) throw invalid(null, '幅は 1 以上です');
+    if (sign !== 0 && sign !== 1) throw invalid(null, '符号の扱いが不正です', com.BAD_ENUM);
+    if (width0 < 1n) throw invalid(null, '幅は 1 以上です', ec.BAD_WIDTH);
     const width = Number(width0);
     if (n < 0n) {
-      if (sign === 0) throw invalid(null, '負の数です');
+      if (sign === 0) throw invalid(null, '負の数です', ec.NEGATIVE_NOT_ALLOWED);
       const d = (-n).toString();
-      if (d.length + 1 > width) throw rangeError('桁があふれます');
+      if (d.length + 1 > width) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
       return '-' + '0'.repeat(width - 1 - d.length) + d;
     }
     const d = n.toString();
-    if (d.length > width) throw rangeError('桁があふれます');
+    if (d.length > width) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
     return '0'.repeat(width - d.length) + d;
   }
 }
@@ -142,25 +144,25 @@ type Field = [name: string, pos: number, len: number, kind: string];
 
 /** → [[名前, 位置(1 始まり), 長さ, 種類]]。誤りは !INVALID@何番目（1 始まり）、大きすぎるのは !RANGE */
 function parseSpecDef(spec: string): Field[] {
-  if (spec === '') throw invalid('1');
+  if (spec === '') throw invalid('1', '項目の定義が空です', ec.SPEC_EMPTY);
   const items = spec.split(',');
-  if (items.length > MAX_FIELDS) throw rangeError('項目が多すぎます');
+  if (items.length > MAX_FIELDS) throw rangeError('項目が多すぎます', ec.TOO_MANY_FIELDS);
   const out: Field[] = [];
   const names = new Set<string>();
   items.forEach((it, idx) => {
     const n = idx + 1;
     const p = it.split(':');
-    if (p.length !== 4 || !isName(p[0]!) || !KINDS.includes(p[3]!)) throw invalid(String(n));
+    if (p.length !== 4 || !isName(p[0]!) || !KINDS.includes(p[3]!)) throw invalid(String(n), '項目の定義が不正です', ec.BAD_FIELD_DEFINITION);
     for (const x of [p[1]!, p[2]!]) {
-      if (x === '' || ![...x].every(isDigit) || x.length > 9) throw invalid(String(n));
+      if (x === '' || ![...x].every(isDigit) || x.length > 9) throw invalid(String(n), '項目の定義が不正です', ec.BAD_FIELD_DEFINITION);
     }
     const pos = Number(p[1]);
     const ln = Number(p[2]);
-    if (pos < 1 || ln < 1) throw invalid(String(n));
-    if (pos + ln - 1 > MAX_WIDTH) throw rangeError('レコードが長すぎます');
-    if (p[3] === 'M' && ln % 2) throw invalid(String(n));
+    if (pos < 1 || ln < 1) throw invalid(String(n), '項目の定義が不正です', ec.BAD_FIELD_DEFINITION);
+    if (pos + ln - 1 > MAX_WIDTH) throw rangeError('レコードが長すぎます', ec.RECORD_TOO_LONG);
+    if (p[3] === 'M' && ln % 2) throw invalid(String(n), '項目の定義が不正です', ec.BAD_FIELD_DEFINITION);
     if (p[0]![0] !== '_') {
-      if (names.has(p[0]!)) throw invalid(String(n));
+      if (names.has(p[0]!)) throw invalid(String(n), '項目の定義が不正です', ec.BAD_FIELD_DEFINITION);
       names.add(p[0]!);
     }
     out.push([p[0]!, pos, ln, p[3]!]);
@@ -170,7 +172,7 @@ function parseSpecDef(spec: string): Field[] {
   for (let i = 0; i + 1 < spans.length; i++) {
     const a = spans[i]!;
     const b = spans[i + 1]!;
-    if (b[0] <= a[1]) throw invalid(String(Math.max(a[2], b[2])));
+    if (b[0] <= a[1]) throw invalid(String(Math.max(a[2], b[2])), '項目の定義が不正です', ec.BAD_FIELD_DEFINITION);
   }
   return out;
 }
@@ -193,20 +195,20 @@ function decodeField(raw: Uint8Array, kind: string): string {
   let i = 0;
   while (i < raw.length) {
     const [c, n] = Cp932.decodeAt(raw, i);
-    if (c === null) throw parseError('CP932 として読めません');
+    if (c === null) throw parseError('CP932 として読めません', null, ec.BAD_CP932_BYTES);
     chars.push([c, n]);
     i += n;
   }
   if (kind === 'X') {
-    if (chars.some(([, n]) => n !== 1)) throw parseError('半角の項目に全角があります');
+    if (chars.some(([, n]) => n !== 1)) throw parseError('半角の項目に全角があります', null, ec.FIELD_KIND_MISMATCH);
     return rstripCh(chars.map(([c]) => c).join(''), ' ');
   }
   if (kind === 'M') {
-    if (chars.some(([, n]) => n !== 2)) throw parseError('全角の項目に半角があります');
+    if (chars.some(([, n]) => n !== 2)) throw parseError('全角の項目に半角があります', null, ec.FIELD_KIND_MISMATCH);
     return rstripCh(chars.map(([c]) => c).join(''), '　');
   }
   if (kind === 'C') return rstripCh(chars.map(([c]) => c).join(''), ' ');
-  if (!Array.from(raw).every((b) => b < 0x80)) throw parseError('数字の項目に半角英数以外があります');
+  if (!Array.from(raw).every((b) => b < 0x80)) throw parseError('数字の項目に半角英数以外があります', null, ec.NOT_A_NUMBER);
   let t = Array.from(raw, (b) => String.fromCharCode(b)).join('');
   if (t.replace(/^ +| +$/g, '') === '') return '';
   // 9 は右詰め・左ゼロ埋め、S は先頭に符号（負だけ）。前後の空白は許さない（空白だけの項目は空）
@@ -215,14 +217,14 @@ function decodeField(raw: Uint8Array, kind: string): string {
     neg = t[0] === '-';
     t = t.slice(1);
   }
-  if (t === '' || ![...t].every(isDigit)) throw parseError('数字の項目が数字ではありません');
+  if (t === '' || ![...t].every(isDigit)) throw parseError('数字の項目が数字ではありません', null, ec.NOT_A_NUMBER);
   t = t.replace(/^0+/, '') || '0';
   return neg && t !== '0' ? '-' + t : t;
 }
 
 function splitBytes(data: Uint8Array, spec: string): string[][] {
   const fields = parseSpecDef(spec);
-  if (data.length !== recLen(fields)) throw parseError('レコードの長さが定義と違います');
+  if (data.length !== recLen(fields)) throw parseError('レコードの長さが定義と違います', null, ec.RECORD_LENGTH_MISMATCH);
   const out: string[][] = [];
   for (const [name, pos, ln, kind] of fields) {
     if (name[0] === '_') continue;
@@ -235,7 +237,7 @@ function lineBytes(line: string): number[] {
   const out: number[] = [];
   Array.from(line).forEach((c, i) => {
     const b = Cp932.encodeChar(c);
-    if (b === null) throw invalid(String(i));
+    if (b === null) throw invalid(String(i), 'CP932 に無い文字があります', ec.CHAR_NOT_IN_CP932);
     for (const x of b) out.push(x);
   });
   return out;
@@ -248,16 +250,16 @@ function encodeField(name: string, value: string, ln: number, kind: string): num
     b = lineBytes(value);
   } catch (e) {
     /* node:coverage ignore next 4 */
-    if (e instanceof HikariKitError) throw invalid(name);
+    if (e instanceof HikariKitError) throw invalid(name, '不正な値です', e.errorCode);
     throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
   }
   const len = Array.from(value).length;
   let pad: number[];
   if (kind === 'X') {
-    if (b.some((x) => x >= 0x80 && !(x >= 0xa1 && x <= 0xdf)) || b.length !== len) throw invalid(name);
+    if (b.some((x) => x >= 0x80 && !(x >= 0xa1 && x <= 0xdf)) || b.length !== len) throw invalid(name, '値が項目の種類に合いません', ec.VALUE_KIND_MISMATCH);
     pad = [0x20];
   } else if (kind === 'M') {
-    if (b.length !== 2 * len) throw invalid(name);
+    if (b.length !== 2 * len) throw invalid(name, '値が項目の種類に合いません', ec.VALUE_KIND_MISMATCH);
     pad = [...Cp932.encodeChar('　')!];
   } else if (kind === 'C') {
     pad = [0x20];
@@ -269,15 +271,15 @@ function encodeField(name: string, value: string, ln: number, kind: string): num
       neg = true;
       t = t.slice(1);
     }
-    if (t === '' || ![...t].every(isDigit)) throw invalid(name);
+    if (t === '' || ![...t].every(isDigit)) throw invalid(name, '数字の項目の値が数字ではありません', ec.VALUE_NOT_A_NUMBER);
     t = t.replace(/^0+/, '') || '0';
     if (t === '0') neg = false;
     const digits = (neg ? '-' : '') + t;
-    if (digits.length > ln) throw rangeError('桁があふれます');
+    if (digits.length > ln) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
     const s = neg ? '-' + '0'.repeat(ln - digits.length) + t : '0'.repeat(ln - digits.length) + t;
     return Array.from(s, (c) => c.charCodeAt(0));
   }
-  if (b.length > ln) throw rangeError('項目の長さを超えています');
+  if (b.length > ln) throw rangeError('項目の長さを超えています', ec.VALUE_TOO_LONG);
   const reps = Math.floor((ln - b.length) / pad.length);
   for (let i = 0; i < reps; i++) for (const x of pad) b.push(x);
   return b;
@@ -288,16 +290,16 @@ function joinBytes(spec: string, table: readonly (readonly string[])[]): Uint8Ar
   const fields = parseSpecDef(spec);
   const vals = new Map<string, string>();
   for (const row of table) {
-    if (vals.has(row[0]!)) throw invalid(row[0]!);
+    if (vals.has(row[0]!)) throw invalid(row[0]!, '項目の名前が定義と合いません', ec.FIELD_NAME_MISMATCH);
     vals.set(row[0]!, row[1]!);
   }
   const names = new Set<string>();
   for (const f of fields) if (f[0][0] !== '_') names.add(f[0]);
-  for (const k of vals.keys()) if (!names.has(k)) throw invalid(k);
+  for (const k of vals.keys()) if (!names.has(k)) throw invalid(k, '項目の名前が定義と合いません', ec.FIELD_NAME_MISMATCH);
   const buf = new Array<number>(recLen(fields)).fill(0x20);
   for (const [name, pos, ln, kind] of fields) {
     if (name[0] === '_') continue;
-    if (!vals.has(name)) throw invalid(name);
+    if (!vals.has(name)) throw invalid(name, '項目の名前が定義と合いません', ec.FIELD_NAME_MISMATCH);
     const e = encodeField(name, vals.get(name)!, ln, kind);
     for (let i = 0; i < e.length; i++) buf[pos - 1 + i] = e[i]!;
   }

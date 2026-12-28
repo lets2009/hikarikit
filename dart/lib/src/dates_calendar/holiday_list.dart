@@ -1,4 +1,6 @@
 import '../dates_calc/core.dart';
+import '../dates/error_codes.dart';
+import '../dates_calc/error_codes.dart';
 
 /// 祝日の一覧（関数 id `dates.holidays.list_year`・`list_range`・`next_holiday`）。1955〜2099 年だけ（外は RANGE）。
 abstract final class HolidayList {
@@ -8,14 +10,14 @@ abstract final class HolidayList {
       final h = DatesCore.holidayName(n);
       if (h != null) {
         out.add([DatesCore.fmtDate(n), h]);
-        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError();
+        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError('日付が範囲外です', DatesCalcErrorCodes.listTooLong);
       }
     }
     return out;
   }
 
   static void _needHolidayYear(int y) {
-    if (y < DatesCore.holMin || y > DatesCore.holMax) throw DatesCore.rangeError();
+    if (y < DatesCore.holMin || y > DatesCore.holMax) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.holidayYearOutOfRange);
   }
 
   /// その年の祝日の表 `[[YYYY-MM-DD, 名前], ...]`（振替休日・国民の休日を含む）。
@@ -41,6 +43,6 @@ abstract final class HolidayList {
       final h = DatesCore.holidayName(c);
       if (h != null) return [DatesCore.fmtDate(c), h];
     }
-    throw DatesCore.rangeError();
+    throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.holidayYearOutOfRange);
   }
 }

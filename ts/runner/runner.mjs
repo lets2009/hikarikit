@@ -6,6 +6,7 @@
 // ts に入っていないモジュール（組み立てで外されたもの）の関数は表に入れず !PROTOCOL で断る。
 //
 // 使い方: node runner/runner.mjs     （どこからでも可）
+import * as com from '../dist/esm/com_error_codes.js';
 import { Err, NULL, ProtocolError, formatValue, parseValue } from './values.mjs';
 
 const VERSION = '1.0.0';
@@ -92,7 +93,7 @@ function handle(line, funcs) {
     return 'ERR\t!INTERNAL\t' + oneLine(e);
   }
   if (LONG_MIN_INVALID.has(fields[0]) && types.some((t, i) => t.replace('?', '') === 'long' && args[i] === INT64_MIN)) {
-    return 'ERR\t!INVALID\t64 ビットの最小値は受けません';
+    return `ERR\t!INVALID\t[${com.INT64_MIN}] 64 ビットの最小値は受けません`;
   }
   try {
     return 'OK\t' + formatValue(ret, fn(...args));

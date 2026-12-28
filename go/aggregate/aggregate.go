@@ -6,9 +6,11 @@ import (
 	"sort"
 	"strconv"
 
+	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	cal "mileage-techno.com/hikarikit/dates_calc"
 	terms "mileage-techno.com/hikarikit/dates_terms"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -20,11 +22,11 @@ const (
 // pdate は YYYY-MM-DD（ゼロ埋め・半角）→ 通日。形の誤り・存在しない日・0000 年は !INVALID。
 func pdate(s string) int {
 	if len(s) != 10 || s[4] != '-' || s[7] != '-' || !cal.IsDig(s[:4]) || !cal.IsDig(s[5:7]) || !cal.IsDig(s[8:]) {
-		panic(bz.Invalid("日付の形が不正です"))
+		panic(bz.Invalid("日付の形が不正です", cal.CodeDateFormat))
 	}
 	y, m, d := cal.Atoi(s[:4]), cal.Atoi(s[5:7]), cal.Atoi(s[8:])
 	if y < 1 || m < 1 || m > 12 || d < 1 || d > cal.Dim(y, m) {
-		panic(bz.Invalid("存在しない日付です"))
+		panic(bz.Invalid("存在しない日付です", comcodes.CodeNoSuchDate))
 	}
 	return cal.ToOrd(y, m, d)
 }
@@ -34,7 +36,7 @@ func colDec(rows [][]string, c int) ([]int64, int) {
 	scs := make([]int, len(rows))
 	for i, r := range rows {
 		if len(r) <= c {
-			panic(bz.Invalid("行の列が足りません"))
+			panic(bz.Invalid("行の列が足りません", CodeRowTooShort))
 		}
 		ms[i], scs[i] = bz.ParseDec(r[c])
 	}
@@ -60,16 +62,16 @@ var periodKnown = []string{"start", "closing", "naming", "fill"}
 func periodArgs(spec string, unit int) (start, closing, naming, fill int) {
 	sp := bz.ParseSpec(spec, periodKnown, nil)
 	if (unit == 3 || unit == 4 || unit == 5) && !sp.Has("start") {
-		panic(bz.InvalidAt("start", "start が必要です"))
+		panic(bz.InvalidAt("start", "start が必要です", bizcore.CodeSpecMissingName))
 	}
 	if unit == 7 && !sp.Has("closing") {
-		panic(bz.InvalidAt("closing", "closing が必要です"))
+		panic(bz.InvalidAt("closing", "closing が必要です", bizcore.CodeSpecMissingName))
 	}
 	start = int(bz.SpecInt(sp, "start", 1, 12, 4))
 	closing = int(bz.SpecInt(sp, "closing", 0, 31, 31))
 	naming = int(bz.SpecInt(sp, "naming", 0, 1, 0))
 	if unit == 7 && naming == 1 && closing > 28 {
-		panic(bz.InvalidAt("naming", "naming=1 の締め日は 0〜28 です"))
+		panic(bz.InvalidAt("naming", "naming=1 の締め日は 0〜28 です", CodeBadNamingClosing))
 	}
 	fill = int(bz.SpecInt(sp, "fill", 0, 1, 0))
 	return
@@ -77,7 +79,7 @@ func periodArgs(spec string, unit int) (start, closing, naming, fill int) {
 
 func needUnit(unit int) int {
 	if unit < 0 || unit > 7 {
-		panic(bz.Invalid("単位は 0〜7 です"))
+		panic(bz.Invalid("単位は 0〜7 です", comcodes.CodeBadEnum))
 	}
 	return unit
 }
@@ -106,7 +108,7 @@ func periodLabel(n, unit, start, closing, naming int) string {
 
 func allLabels(n1, n2, unit, start, closing, naming int) []string {
 	if n2-n1 > spanMax {
-		panic(bz.RangeErr("期間が長すぎます"))
+		panic(bz.RangeErr("期間が長すぎます", CodePeriodTooLong))
 	}
 	seen := map[string]bool{}
 	for n := n1; n <= n2; n++ {
@@ -136,7 +138,7 @@ func ListPeriods(from, to string, unit int, spec string) (res []string, err erro
 	u := needUnit(unit)
 	start, closing, naming, _ := periodArgs(spec, u)
 	if a > b {
-		panic(bz.Invalid("開始が終了より後です"))
+		panic(bz.Invalid("開始が終了より後です", cal.CodePeriodReversed))
 	}
 	return allLabels(a, b, u, start, closing, naming), nil
 }
@@ -151,7 +153,7 @@ func ByPeriod(table [][]string, unit int, spec string) (res [][]string, err erro
 	dates := make([]int, len(rows))
 	for i, r := range rows {
 		if len(r) < 2 {
-			panic(bz.Invalid("行の列が足りません"))
+			panic(bz.Invalid("行の列が足りません", CodeRowTooShort))
 		}
 		dates[i] = pdate(r[0])
 	}
@@ -215,13 +217,13 @@ func age(birth, on int) int {
 
 func needBand(width, openFrom int) {
 	if width < 1 || width > 100 {
-		panic(bz.Invalid("幅は 1〜100 です"))
+		panic(bz.Invalid("幅は 1〜100 です", CodeBadBandWidth))
 	}
 	if openFrom < 0 || openFrom > ageMax {
-		panic(bz.Invalid("まとめる年齢は 0〜200 です"))
+		panic(bz.Invalid("まとめる年齢は 0〜200 です", CodeBadOpenFrom))
 	}
 	if openFrom > 0 && openFrom%width != 0 {
-		panic(bz.Invalid("まとめる年齢は幅の倍数です"))
+		panic(bz.Invalid("まとめる年齢は幅の倍数です", CodeBadOpenFrom))
 	}
 }
 
@@ -229,10 +231,10 @@ func needBand(width, openFrom int) {
 func AgeBand(ageIn, width, openFrom int) (res string, err error) {
 	defer bz.Catch(&err)
 	if ageIn < 0 {
-		panic(bz.Invalid("年齢が負です"))
+		panic(bz.Invalid("年齢が負です", CodeAgeNegative))
 	}
 	if ageIn > ageMax {
-		panic(bz.RangeErr("年齢は 200 までです"))
+		panic(bz.RangeErr("年齢は 200 までです", CodeAgeTooLarge))
 	}
 	needBand(width, openFrom)
 	if openFrom > 0 && ageIn >= openFrom {
@@ -254,7 +256,7 @@ func ByAgeBand(births []string, asof string, width, openFrom int) (res [][]strin
 	}
 	for _, d := range ds {
 		if d > on {
-			panic(bz.Invalid("基準日より後の生年月日があります"))
+			panic(bz.Invalid("基準日より後の生年月日があります", CodeBirthAfterBaseDate))
 		}
 	}
 	if len(ds) == 0 {
@@ -269,7 +271,7 @@ func ByAgeBand(births []string, asof string, width, openFrom int) (res [][]strin
 		}
 	}
 	if mx > ageMax {
-		panic(bz.RangeErr("年齢は 200 までです"))
+		panic(bz.RangeErr("年齢は 200 までです", CodeAgeTooLarge))
 	}
 	key := make([]int, len(ages))
 	cnt := map[int]int{}
@@ -324,7 +326,7 @@ func Bins(values []string, spec string) (res [][]string, err error) {
 	}
 	right := int(bz.SpecInt(sp, "right", 0, 1, 0))
 	if wm <= 0 {
-		panic(bz.InvalidAt("width", "階級の幅は正です"))
+		panic(bz.InvalidAt("width", "階級の幅は正です", CodeBadClassWidth))
 	}
 	if len(xs) == 0 {
 		return [][]string{}, nil
@@ -347,7 +349,7 @@ func Bins(values []string, spec string) (res [][]string, err error) {
 		cnt[ks[i]]++
 	}
 	if k1-k0+1 > histMax {
-		panic(bz.RangeErr("階級が多すぎます"))
+		panic(bz.RangeErr("階級が多すぎます", CodeTooManyClasses))
 	}
 	out := [][]string{}
 	for k := k0; k <= k1; k++ {
@@ -375,10 +377,10 @@ func ClassOf(value, width, start string, right int) (res []string, err error) {
 	wm, ws := bz.ParseDec(width)
 	sm, ss := bz.ParseDec(start)
 	if right < 0 || right > 1 {
-		panic(bz.Invalid("right は 0 か 1 です"))
+		panic(bz.Invalid("right は 0 か 1 です", comcodes.CodeBadEnum))
 	}
 	if wm <= 0 {
-		panic(bz.Invalid("階級の幅は正です"))
+		panic(bz.Invalid("階級の幅は正です", CodeBadClassWidth))
 	}
 	sh := maxInt(vs, ws, ss)
 	x := bz.Rescale(vm, vs, sh)
@@ -422,10 +424,10 @@ func Crosstab(table [][]string, spec string) (res [][]string, err error) {
 	total := bz.SpecInt(sp, "total", 0, 1, 0)
 	label := specStr(sp, "label", "合計")
 	if agg != "sum" && agg != "count" {
-		panic(bz.InvalidAt("agg", "agg は sum か count です"))
+		panic(bz.InvalidAt("agg", "agg は sum か count です", CodeBadAgg))
 	}
 	if order != "first" && order != "asc" {
-		panic(bz.InvalidAt("order", "order は first か asc です"))
+		panic(bz.InvalidAt("order", "order は first か asc です", CodeBadOrder))
 	}
 	need := 2
 	if agg == "sum" {
@@ -433,7 +435,7 @@ func Crosstab(table [][]string, spec string) (res [][]string, err error) {
 	}
 	for _, r := range rows {
 		if len(r) < need {
-			panic(bz.Invalid("行の列が足りません"))
+			panic(bz.Invalid("行の列が足りません", CodeRowTooShort))
 		}
 	}
 	var xs []int64
@@ -529,7 +531,7 @@ func GroupBy(table [][]string, spec string) (res [][]string, err error) {
 	d := int(bz.SpecInt(sp, "digits", 0, int64(bz.DigFrac), 2))
 	m := int(bz.SpecInt(sp, "mode", 0, 3, 1))
 	if order != "first" && order != "asc" {
-		panic(bz.InvalidAt("order", "order は first か asc です"))
+		panic(bz.InvalidAt("order", "order は first か asc です", CodeBadOrder))
 	}
 	xs, S := colDec(rows, 1)
 	if len(rows) == 0 {

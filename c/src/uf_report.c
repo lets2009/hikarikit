@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "uf_report_errors.h"
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
 
 #define KEY_MAX 8
 #define PER_PAGE_MAX 1000
@@ -22,13 +25,13 @@ static cols_t cols_of(uf_ctx *c, const char *s, const char *what)
         const char *q = strchr(p, ',');
         size_t len = q ? (size_t)(q - p) : strlen(p), i;
         long long v = 0;
-        if (len == 0 || len > 4) uf_invalid(c, what);
+        if (len == 0 || len > 4) uf_invalid_code(c, UF_REPORT_E_BAD_COLUMN_LIST, what);
         for (i = 0; i < len; i++) {
-            if (p[i] < '0' || p[i] > '9') uf_invalid(c, what);
+            if (p[i] < '0' || p[i] > '9') uf_invalid_code(c, UF_REPORT_E_BAD_COLUMN_LIST, what);
             v = v * 10 + (p[i] - '0');
         }
-        if (v < 1) uf_invalid(c, what);
-        for (i = 0; i < r.n; i++) if (r.v[i] == v) uf_invalid(c, what);
+        if (v < 1) uf_invalid_code(c, UF_REPORT_E_BAD_COLUMN_LIST, what);
+        for (i = 0; i < r.n; i++) if (r.v[i] == v) uf_invalid_code(c, UF_REPORT_E_BAD_COLUMN_LIST, what);
         r.v[r.n++] = v;
         if (!q) break;
         p = q + 1;
@@ -49,8 +52,8 @@ static size_t rect(uf_ctx *c, const uf_rows *rows)
     size_t i, w;
     if (rows->n == 0) return 0;
     w = rows->rows[0].n;
-    for (i = 0; i < rows->n; i++) if (rows->rows[i].n != w) uf_invalid(c, NULL);
-    if (w < 1) uf_invalid(c, NULL);
+    for (i = 0; i < rows->n; i++) if (rows->rows[i].n != w) uf_invalid_code(c, UF_REPORT_E_RAGGED_ROWS, NULL);
+    if (w < 1) uf_invalid_code(c, UF_REPORT_E_NO_COLUMNS, NULL);
     return w;
 }
 
@@ -107,12 +110,12 @@ int uf_report_insert_totals(uf_err *err, const uf_rows *table, const char *spec,
     detail = uf_spec_int(c, sp, "detail", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 1});
     if ((v = uf_spec_get(sp, "labelcol")) != NULL) {
         lcs = cols_of(c, v, "labelcol");
-        if (lcs.n != 1) uf_invalid(c, "labelcol");
+        if (lcs.n != 1) uf_invalid_code(c, UF_REPORT_E_BAD_LABEL_COLUMN, "labelcol");
         labelcol = lcs.v[0];
     }
-    if (keys.n > KEY_MAX) uf_invalid(c, "keys");
-    for (i = 0; i < sums.n; i++) if (has_col(&keys, sums.v[i])) uf_invalid(c, "sum");
-    if (labelcol && (has_col(&keys, labelcol) || has_col(&sums, labelcol))) uf_invalid(c, "labelcol");
+    if (keys.n > KEY_MAX) uf_invalid_code(c, UF_REPORT_E_TOO_MANY_KEYS, "keys");
+    for (i = 0; i < sums.n; i++) if (has_col(&keys, sums.v[i])) uf_invalid_code(c, UF_REPORT_E_SUM_KEY_OVERLAP, "sum");
+    if (labelcol && (has_col(&keys, labelcol) || has_col(&sums, labelcol))) uf_invalid_code(c, UF_REPORT_E_BAD_LABEL_COLUMN, "labelcol");
     n_keys = keys.n;
     for (j = 1; j <= n_keys; j++) {
         char nm[8];
@@ -122,12 +125,12 @@ int uf_report_insert_totals(uf_err *err, const uf_rows *table, const char *spec,
     glabel = (v = uf_spec_get(sp, "g")) ? v : "合計";
     for (i = 0; i < sp->n; i++) {
         const char *nm = sp->names[i];
-        if (nm[0] == 's' && nm[1] >= '0' && nm[1] <= '9' && nm[2] == '\0' && (size_t)(nm[1] - '0') > n_keys) uf_invalid(c, nm);
+        if (nm[0] == 's' && nm[1] >= '0' && nm[1] <= '9' && nm[2] == '\0' && (size_t)(nm[1] - '0') > n_keys) uf_invalid_code(c, UF_REPORT_E_BAD_LEVEL_LABEL, nm);
     }
     w = rect(c, table);
-    for (i = 0; i < keys.n; i++) if ((size_t)keys.v[i] > w) uf_invalid(c, NULL);
-    for (i = 0; i < sums.n; i++) if ((size_t)sums.v[i] > w) uf_invalid(c, NULL);
-    if (labelcol && (size_t)labelcol > w) uf_invalid(c, NULL);
+    for (i = 0; i < keys.n; i++) if ((size_t)keys.v[i] > w) uf_invalid_code(c, UF_REPORT_E_COLUMN_OUT_OF_TABLE, NULL);
+    for (i = 0; i < sums.n; i++) if ((size_t)sums.v[i] > w) uf_invalid_code(c, UF_REPORT_E_COLUMN_OUT_OF_TABLE, NULL);
+    if (labelcol && (size_t)labelcol > w) uf_invalid_code(c, UF_REPORT_E_COLUMN_OUT_OF_TABLE, NULL);
     if (table->n == 0) {
         uf_tb_init(&tb);
         uf_rows_out(c, &tb, out);
@@ -208,9 +211,9 @@ int uf_report_break_levels(uf_err *err, const uf_rows *table, const char *keys, 
     *n = 0;
     uf_sc_need_rows(c, table->n, 0);
     ks = cols_of(c, keys, "keys");
-    if (ks.n > KEY_MAX) uf_invalid(c, "keys");
+    if (ks.n > KEY_MAX) uf_invalid_code(c, UF_REPORT_E_TOO_MANY_KEYS, "keys");
     w = rect(c, table);
-    for (i = 0; i < ks.n; i++) if ((size_t)ks.v[i] > w) uf_invalid(c, NULL);
+    for (i = 0; i < ks.n; i++) if ((size_t)ks.v[i] > w) uf_invalid_code(c, UF_REPORT_E_COLUMN_OUT_OF_TABLE, NULL);
     lv = levels(c, table, &ks);
     r = (long long *)uf_alloc(c, (table->n ? table->n : 1) * sizeof *r);
     for (i = 0; i < table->n; i++) r[i] = lv[i];
@@ -236,11 +239,11 @@ int uf_report_running_total(uf_err *err, const uf_rows *table, const char *spec,
     sp = uf_spec_parse(c, spec, known, NULL, NULL);
     keys = cols_of(c, (v = uf_spec_get(sp, "keys")) ? v : "", "keys");
     sc = cols_of(c, (v = uf_spec_get(sp, "sum")) ? v : "", "sum");
-    if (sc.n != 1) uf_invalid(c, "sum");
-    if (keys.n > KEY_MAX) uf_invalid(c, "keys");
+    if (sc.n != 1) uf_invalid_code(c, UF_REPORT_E_BAD_SUM_COUNT, "sum");
+    if (keys.n > KEY_MAX) uf_invalid_code(c, UF_REPORT_E_TOO_MANY_KEYS, "keys");
     w = rect(c, table);
-    for (i = 0; i < keys.n; i++) if ((size_t)keys.v[i] > w) uf_invalid(c, NULL);
-    if ((size_t)sc.v[0] > w) uf_invalid(c, NULL);
+    for (i = 0; i < keys.n; i++) if ((size_t)keys.v[i] > w) uf_invalid_code(c, UF_REPORT_E_COLUMN_OUT_OF_TABLE, NULL);
+    if ((size_t)sc.v[0] > w) uf_invalid_code(c, UF_REPORT_E_COLUMN_OUT_OF_TABLE, NULL);
     ms = (long long *)uf_alloc(c, (n ? n : 1) * sizeof *ms);
     scs = (int *)uf_alloc(c, (n ? n : 1) * sizeof *scs);
     for (i = 0; i < n; i++) {
@@ -253,7 +256,7 @@ int uf_report_running_total(uf_err *err, const uf_rows *table, const char *spec,
     cells = (char **)uf_xalloc(c, (n ? n : 1) * sizeof *cells);
     for (i = 0; i < n; i++) {
         if (lv[i] > 0) t = 0;
-        if ((xs[i] > 0 && t > UF_I64_MAX - xs[i]) || (xs[i] < 0 && t < -UF_I64_MAX - xs[i])) uf_range(c);
+        if ((xs[i] > 0 && t > UF_I64_MAX - xs[i]) || (xs[i] < 0 && t < -UF_I64_MAX - xs[i])) uf_range_code(c, UF_BIZCORE_E_INT64_OVERFLOW);
         t += xs[i];
         cells[i] = uf_xstrdup(c, uf_sc_fmt_ans(c, t, S));
     }
@@ -268,14 +271,14 @@ static void need_kinds(uf_ctx *c, char *const *ks, size_t n)
     for (i = 0; i < n; i++) {
         const char *k = ks[i];
         int ok = strcmp(k, "D") == 0 || strcmp(k, "G") == 0 || (k[0] == 'S' && k[1] >= '1' && k[1] <= '8' && k[2] == '\0');
-        if (!ok) uf_invalid(c, NULL);
+        if (!ok) uf_invalid_code(c, UF_REPORT_E_BAD_ROW_KIND, NULL);
     }
 }
 
 static long long per_page_of(uf_ctx *c, long long v)
 {
-    if (v < 1) uf_invalid(c, NULL);
-    if (v > PER_PAGE_MAX) uf_range(c);
+    if (v < 1) uf_invalid_code(c, UF_REPORT_E_PER_PAGE_TOO_SMALL, NULL);
+    if (v > PER_PAGE_MAX) uf_range_code(c, UF_REPORT_E_PER_PAGE_TOO_LARGE);
     return v;
 }
 
@@ -289,7 +292,7 @@ static size_t *page_starts(uf_ctx *c, char *const *kinds, size_t n, long long pe
     size_t *starts = (size_t *)uf_alloc(c, (n + 1) * sizeof *starts);
     size_t page_start = 0, i;
     int forced = 0;
-    if (cap < 1) uf_invalid(c, "head");
+    if (cap < 1) uf_invalid_code(c, UF_REPORT_E_HEAD_TOO_LARGE, "head");
     *ns = 0;
     if (n == 0) return starts;
     starts[(*ns)++] = 0;
@@ -372,11 +375,11 @@ int uf_report_page_carry(uf_err *err, char *const *amounts, size_t na, const lon
     out->n = 0;
     uf_sc_need_list(c, na, 0);
     uf_sc_need_list(c, np, 0);
-    if (na != np) uf_invalid(c, NULL);
+    if (na != np) uf_invalid_code(c, UF_REPORT_E_COUNT_MISMATCH, NULL);
     uf_tb_init(&tb);
     if (np > 0) {
-        if (pages[0] != 1) uf_invalid(c, NULL);
-        for (i = 1; i < np; i++) if (pages[i] - pages[i - 1] != 0 && pages[i] - pages[i - 1] != 1) uf_invalid(c, NULL);
+        if (pages[0] != 1) uf_invalid_code(c, UF_REPORT_E_BAD_PAGE_NUMBERS, NULL);
+        for (i = 1; i < np; i++) if (pages[i] - pages[i - 1] != 0 && pages[i] - pages[i - 1] != 1) uf_invalid_code(c, UF_REPORT_E_BAD_PAGE_NUMBERS, NULL);
         ms = (long long *)uf_alloc(c, na * sizeof *ms);
         sc = (long long *)uf_alloc(c, na * sizeof *sc);
         scs = (int *)uf_alloc(c, na * sizeof *scs);
@@ -424,7 +427,7 @@ int uf_report_blank_repeats(uf_err *err, const uf_rows *table, const char *spec,
     mode = uf_spec_int(c, sp, "mode", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 0});
     st = cols_of(c, (v = uf_spec_get(sp, "starts")) ? v : "", "starts");
     w = rect(c, table);
-    for (i = 0; i < cols.n; i++) if ((size_t)cols.v[i] > w) uf_invalid(c, NULL);
+    for (i = 0; i < cols.n; i++) if ((size_t)cols.v[i] > w) uf_invalid_code(c, UF_REPORT_E_COLUMN_OUT_OF_TABLE, NULL);
     uf_tb_init(&tb);
     for (i = 0; i < table->n; i++) {
         char **cells = (char **)uf_alloc(c, (w ? w : 1) * sizeof *cells);
@@ -448,7 +451,7 @@ int uf_report_blank_repeats(uf_err *err, const uf_rows *table, const char *spec,
 
 static int cp_width(uf_ctx *c, unsigned o)
 {
-    if (o < 0x20 || o == 0x7F) uf_invalid(c, NULL);
+    if (o < 0x20 || o == 0x7F) uf_invalid_code(c, UF_REPORT_E_CONTROL_CHAR, NULL);
     if ((o >= 0x20 && o <= 0x7E) || (o >= 0xFF61 && o <= 0xFF9F)) return 1;
     return 2;
 }
@@ -468,9 +471,9 @@ int uf_report_display_width(uf_err *err, const char *text, long long *out)
     return UF_END(cx, err);
 }
 
-static void need_range(uf_ctx *c, long long v, long long lo, long long hi)
+static void need_range(uf_ctx *c, long long v, long long lo, long long hi, const char *code)
 {
-    if (v < lo || v > hi) uf_invalid(c, NULL);
+    if (v < lo || v > hi) uf_invalid_code(c, code, NULL);
 }
 
 int uf_report_fit(uf_err *err, const char *text, long long width, long long align, long long overflow, char **out)
@@ -480,15 +483,15 @@ int uf_report_fit(uf_err *err, const char *text, long long width, long long alig
     long long tw, extra, left;
     uf_sb sb;
     *out = NULL;
-    need_range(c, width, 0, 1000);
-    need_range(c, align, 0, 2);
-    need_range(c, overflow, 0, 1);
+    need_range(c, width, 0, 1000, UF_REPORT_E_BAD_WIDTH);
+    need_range(c, align, 0, 2, UF_COM_E_BAD_ENUM);
+    need_range(c, overflow, 0, 1, UF_COM_E_BAD_ENUM);
     tw = text_width(c, text);
     uf_sb_init(c, &sb);
     if (tw > width) {
         const char *p = text;
         long long acc = 0;
-        if (overflow == 0) uf_range(c);
+        if (overflow == 0) uf_range_code(c, UF_REPORT_E_TEXT_TOO_WIDE);
         for (;;) {
             const char *q = p;
             unsigned cp;
@@ -532,8 +535,8 @@ int uf_report_amount(uf_err *err, const char *value, long long width, long long 
     const char *s;
     *out = NULL;
     m = uf_sc_parse_dec(c, value, &sc);
-    need_range(c, width, 0, 1000);
-    need_range(c, neg_style, 0, 4);
+    need_range(c, width, 0, 1000, UF_REPORT_E_BAD_WIDTH);
+    need_range(c, neg_style, 0, 4, UF_COM_E_BAD_ENUM);
     body = uf_sc_fmt_dec(c, m < 0 ? -m : m, sc);
     dot = strchr(body, '.');
     uf_sb_init(c, &sb);
@@ -565,7 +568,7 @@ int uf_report_amount(uf_err *err, const char *value, long long width, long long 
         else s = uf_sprintf(c, "%s%s", s, fullwidth ? "－" : "-");
     }
     tw = text_width(c, s);
-    if (tw > width && width > 0) uf_range(c);
+    if (tw > width && width > 0) uf_range_code(c, UF_REPORT_E_TEXT_TOO_WIDE);
     uf_sb_init(c, &o2);
     if (width > 0) {
         long long unit = fullwidth ? 2 : 1;

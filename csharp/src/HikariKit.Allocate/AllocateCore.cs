@@ -13,7 +13,7 @@ namespace MileageTechno.HikariKit.Allocate
 
         public static void CheckEnum(int v, int n)
         {
-            if (v < 0 || v >= n) throw Fail.Invalid(null, "番号が不正です");
+            if (v < 0 || v >= n) throw Fail.Invalid(null, "番号が不正です", ComErrorCodes.BadEnum);
         }
 
         public static void CheckLongs(IList<long> xs)
@@ -23,7 +23,7 @@ namespace MileageTechno.HikariKit.Allocate
 
         public static void NeedItems<T>(IList<T> xs)
         {
-            if (xs.Count > ListMax) throw Fail.Range("件数が多すぎます（" + ListMax + " 件まで）");
+            if (xs.Count > ListMax) throw Fail.Range("件数が多すぎます（" + ListMax + " 件まで）", BizcoreErrorCodes.TooManyItems);
         }
 
         /// <summary>小数の文字列 → 符号つきの整数と小数点以下の桁数。形の誤りは !INVALID、桁数の上限超過は !RANGE</summary>
@@ -31,7 +31,7 @@ namespace MileageTechno.HikariKit.Allocate
         {
             BigInteger v = Decimals.ParseParts(s, out frac);
             int digits = s.Length - (s[0] == '-' ? 1 : 0) - (s.IndexOf('.') >= 0 ? 1 : 0);
-            if (frac > maxFrac || digits > maxDigits) throw Fail.Range("桁数が多すぎます");
+            if (frac > maxFrac || digits > maxDigits) throw Fail.Range("桁数が多すぎます", BizcoreErrorCodes.DecimalTooLong);
             return v;
         }
 
@@ -46,13 +46,13 @@ namespace MileageTechno.HikariKit.Allocate
 
         public static BigInteger AmountOk(BigInteger a)
         {
-            if (BigInteger.Abs(a) >= AmountLimit) throw Fail.Range("金額が範囲の外です");
+            if (BigInteger.Abs(a) >= AmountLimit) throw Fail.Range("金額が範囲の外です", AllocateErrorCodes.AmountOutOfRange);
             return a;
         }
 
         public static string FmtDecChecked(BigInteger u, int scale)
         {
-            if (BigInteger.Abs(u) >= FixedLimit) throw Fail.Range("結果が範囲の外です");
+            if (BigInteger.Abs(u) >= FixedLimit) throw Fail.Range("結果が範囲の外です", AllocateErrorCodes.ResultOutOfRange);
             return Decimals.Format(u, scale);
         }
 

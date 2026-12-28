@@ -1,5 +1,6 @@
 //! 表の一括変換（`migrate.convert.*`）。
 
+use crate::migrate::error_codes as ec;
 use super::value::{fit_decimal, fit_int, fit_text, pad_inner, set_scale_inner, split_part_inner, substr_inner};
 use super::*;
 use crate::dates_text;
@@ -235,9 +236,9 @@ fn kind_def(kind: &str) -> Option<KindDef> {
 
 /// 引数の並びを検査して、既定値を補った型つきの並びにする。誤りは !INVALID
 fn norm_params(kind: &str, params: &[String]) -> Res<Vec<Pv>> {
-    let kd = kind_def(kind).ok_or_else(|| invalid("不正な値です"))?;
+    let kd = kind_def(kind).ok_or_else(|| invalid("不正な値です").with_code(ec::BAD_PARAM))?;
     if params.len() > kd.spec.len() {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_PARAM));
     }
     let mut out: Vec<Pv> = Vec::with_capacity(kd.spec.len());
     for (i, sp) in kd.spec.iter().enumerate() {
@@ -246,30 +247,30 @@ fn norm_params(kind: &str, params: &[String]) -> Res<Vec<Pv>> {
             match sp.typ {
                 "int" => {
                     if !is_dig(p) || p.len() > 9 {
-                        return Err(invalid("不正な値です"));
+                        return Err(invalid("不正な値です").with_code(ec::BAD_PARAM));
                     }
                     let n = atoi(p);
                     if n < sp.lo || n > sp.hi {
-                        return Err(invalid("不正な値です"));
+                        return Err(invalid("不正な値です").with_code(ec::BAD_PARAM));
                     }
                     out.push(Pv { i: n, s: String::new() });
                 }
                 "enum" => {
                     if !sp.cands.contains(&p.as_str()) {
-                        return Err(invalid("不正な値です"));
+                        return Err(invalid("不正な値です").with_code(ec::BAD_PARAM));
                     }
                     out.push(Pv { i: 0, s: p.clone() });
                 }
                 _ => {
                     if p.is_empty() && !sp.allow_empty {
-                        return Err(invalid("不正な値です"));
+                        return Err(invalid("不正な値です").with_code(ec::BAD_PARAM));
                     }
                     out.push(Pv { i: 0, s: p.clone() });
                 }
             }
         } else {
             if !sp.has_def {
-                return Err(invalid("不正な値です"));
+                return Err(invalid("不正な値です").with_code(ec::BAD_PARAM));
             }
             if sp.typ == "int" {
                 out.push(Pv { i: sp.def_i, s: String::new() });
@@ -279,15 +280,15 @@ fn norm_params(kind: &str, params: &[String]) -> Res<Vec<Pv>> {
         }
     }
     if kind == "decimal" && out[1].i > out[0].i {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_PARAM));
     }
     Ok(out)
 }
 
 fn convert_value(text: &str, kind: &str, params: &[String]) -> Res<String> {
     let p = norm_params(kind, params)?;
-    let kd = kind_def(kind).ok_or_else(|| invalid("不正な値です"))?;
-    let f = kd.f.ok_or_else(|| invalid("不正な値です"))?;
+    let kd = kind_def(kind).ok_or_else(|| invalid("不正な値です").with_code(ec::BAD_PARAM))?;
+    let f = kd.f.ok_or_else(|| invalid("不正な値です").with_code(ec::CONCAT_NEEDS_TABLE))?;
     if kd.blank && is_blank(text) {
         return Ok(String::new());
     }
@@ -305,46 +306,46 @@ struct Rule {
 /// 定義の表 `新しい列の名前|元の列|種類|引数…` を検査する
 fn prep_defs(defs: &[Vec<String>], ncols: usize) -> Res<Vec<Rule>> {
     if defs.len() as i64 > MAX_COLS {
-        return Err(range());
+        return Err(range().with_code(ec::TOO_MANY_RULES));
     }
     if defs.is_empty() {
-        return Err(invalid_w("defs:0", ""));
+        return Err(invalid_w("defs:0", "").with_code(ec::EMPTY_DEFS));
     }
     let mut rules = Vec::with_capacity(defs.len());
     for (idx, r) in defs.iter().enumerate() {
         let w = format!("defs:{}", idx + 1);
-        let bad = || invalid_w(&w, "");
+        let bad = |c: &'static str| invalid_w(&w, "").with_code(c);
         if r.len() < 3 {
-            return Err(bad());
+            return Err(bad(ec::BAD_DEF_ROW));
         }
         let (name, src, kind) = (&r[0], &r[1], &r[2]);
         if kind_def(kind).is_none() {
-            return Err(bad());
+            return Err(bad(ec::BAD_DEF_ROW));
         }
         let mut srcs: Vec<i64> = Vec::new();
         if src == "0" {
             if kind != "const" {
-                return Err(bad());
+                return Err(bad(ec::BAD_DEF_ROW));
             }
         } else {
             let parts: Vec<&str> = src.split('+').collect();
             if parts.len() > 1 && kind != "concat" {
-                return Err(bad());
+                return Err(bad(ec::BAD_DEF_ROW));
             }
             for p in &parts {
                 if !is_dig(p) || p.len() > 4 || p.starts_with('0') || atoi(p) > MAX_COLS {
-                    return Err(bad());
+                    return Err(bad(ec::BAD_DEF_SOURCE));
                 }
                 if ncols > 0 && atoi(p) > ncols as i64 {
-                    return Err(bad());
+                    return Err(bad(ec::BAD_DEF_SOURCE));
                 }
                 srcs.push(atoi(p));
             }
             if parts.len() as i64 > MAX_LEN {
-                return Err(bad());
+                return Err(bad(ec::BAD_DEF_SOURCE));
             }
         }
-        let params = norm_params(kind, &r[3..]).map_err(|_| bad())?;
+        let params = norm_params(kind, &r[3..]).map_err(|e| invalid_w(&w, "").inherit(&e))?;
         rules.push(Rule { name: name.clone(), srcs, kind: kind.clone(), params });
     }
     Ok(rules)
@@ -359,7 +360,7 @@ fn apply_rule(row: &[String], r: &Rule) -> Res<String> {
         return Ok(parts.join(&r.params[0].s));
     }
     let t = if r.srcs.is_empty() { "" } else { cell(row, r.srcs[0]) };
-    let kd = kind_def(&r.kind).ok_or_else(|| invalid("不正な値です"))?;
+    let kd = kind_def(&r.kind).ok_or_else(|| invalid("不正な値です").with_code(ec::BAD_PARAM))?;
     if kd.blank && is_blank(t) {
         return Ok(String::new());
     }
@@ -435,12 +436,12 @@ fn limit_arity(kind: &str) -> Option<usize> {
 
 fn prep_limits(limits: &[Vec<String>]) -> Res<Vec<Limit>> {
     if limits.len() as i64 > MAX_COLS {
-        return Err(range());
+        return Err(range().with_code(ec::TOO_MANY_RULES));
     }
     let mut out = Vec::with_capacity(limits.len());
     for (idx, r) in limits.iter().enumerate() {
         let w = format!("limits:{}", idx + 1);
-        let bad = || invalid_w(&w, "");
+        let bad = || invalid_w(&w, "").with_code(ec::BAD_LIMIT_ROW);
         if r.len() < 3 || !is_dig(&r[0]) || r[0].len() > 4 || r[0].starts_with('0') || atoi(&r[0]) > MAX_COLS {
             return Err(bad());
         }
@@ -498,7 +499,7 @@ pub fn apply(table: &[Vec<String>], defs: &[Vec<String>], options: &str) -> Res<
 /// 変換の定義の誤りを調べる
 pub fn check_defs(defs: &[Vec<String>], ncols: i64) -> Res<i64> {
     if ncols < 0 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     Ok(prep_defs(defs, ncols as usize)?.len() as i64)
 }
@@ -518,7 +519,7 @@ pub fn apply_column(table: &[Vec<String>], col: i64, kind: &str, params: &[Strin
     need_col(col)?;
     norm_params(kind, params)?;
     if kind_def(kind).and_then(|k| k.f).is_none() {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::CONCAT_NEEDS_TABLE));
     }
     check_table(table)?;
     let mut out = Vec::with_capacity(table.len());

@@ -6,11 +6,15 @@
       *   n<0 なら月末から（-1=月末の営業日）。
       *   n=0、月が不正、営業日の数を超える n は -2（INVALID）。
       *   祝日を休みにする設定で 1955~2099 年の外なら -1（RANGE）。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-DATE-0010 HK-DATE-0011 HK-DATE-0012
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFBDNTH.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-DIM              PIC 9(2).
        01  WS-DAY              PIC 9(2).
        01  WS-DATE             PIC 9(8).
@@ -29,17 +33,20 @@
        MAIN-PARA.
            MOVE 0 TO LK-OUT
            IF LK-N = 0
+               MOVE "HK-DATE-0010" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
            CALL 'UFDIM' USING LK-YEAR LK-MONTH WS-DIM LK-RC
            IF LK-RC NOT = 0
+               MOVE "HK-DATE-0010" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
            COMPUTE WS-DATE = LK-YEAR * 10000 + LK-MONTH * 100 + 1
            CALL 'UFDVALID' USING WS-DATE LK-RC
            IF LK-RC NOT = 0
+               MOVE "HK-DATE-0011" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
@@ -64,6 +71,7 @@
                END-PERFORM
            END-IF
            MOVE 0 TO LK-OUT
+           MOVE "HK-DATE-0012" TO UF-LAST-ERROR-CODE
            MOVE -2 TO LK-RC
            GOBACK.
 

@@ -10,6 +10,8 @@ import type { DateInput } from './civil.js';
 import { ERAS } from './era.js';
 import type { Era } from './era.js';
 import { HikariKitDateError } from './error.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /**
  * 書式。
@@ -27,7 +29,7 @@ const SHORT_KANJI = ['明', '大', '昭', '平', '令'];
 
 function eraOfDays(days: number, text: string): Era {
   if (days < MIN_DAYS) {
-    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません: ' + text);
+    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません: ' + text, ec.WAREKI_OUT_OF_RANGE);
   }
   for (let i = ERAS.length - 1; i >= 0; i--) {
     if (days >= ERAS[i]!.startDays) {
@@ -56,19 +58,19 @@ export function eraYear(date: DateInput): number {
 export function toDate(era: Era, year: number, month: number, day: number): string {
   if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)
       || year < 1 || year > 9999 - era.startYear + 1) {
-    throw invalid('和暦の年が不正です: ' + year);
+    throw invalid('和暦の年が不正です: ' + year, ec.BAD_ERA_YEAR);
   }
   const y = era.startYear + year - 1;
   const label = era.kanji + year + '年' + month + '月' + day + '日';
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth(y, month)) {
-    throw invalid('存在しない日付です: ' + label);
+    throw invalid('存在しない日付です: ' + label, com.NO_SUCH_DATE);
   }
   const n = toDays(y, month, day);
   if (n < MIN_DAYS) {
-    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません: ' + formatDays(n));
+    throw new HikariKitDateError('RANGE', '1873-01-01 より前は扱えません: ' + formatDays(n), ec.WAREKI_OUT_OF_RANGE);
   }
   if (eraOfDays(n, formatDays(n)) !== era) {
-    throw invalid(era.kanji + 'の期間外です: ' + label);
+    throw invalid(era.kanji + 'の期間外です: ' + label, ec.OUTSIDE_ERA);
   }
   return formatDays(n);
 }
@@ -108,7 +110,7 @@ export function format(date: DateInput, style: WarekiStyle = 'KANJI'): string {
  */
 export function parse(text: string): string {
   if (typeof text !== 'string') {
-    throw parseError(text);
+    throw parseError(text, ec.WAREKI_UNREADABLE);
   }
   let s = normalize(text);
   if (/^[1-5][0-9]{6}$/.test(s)) {
@@ -142,7 +144,7 @@ export function parse(text: string): string {
     }
   }
   if (era === null) {
-    throw parseError(text);
+    throw parseError(text, ec.WAREKI_UNREADABLE);
   }
 
   let ey: number;
@@ -154,19 +156,19 @@ export function parse(text: string): string {
   }
   const sep1 = readSeparator(s, pos, '年');
   if (sep1 === 0) {
-    throw parseError(text);
+    throw parseError(text, ec.WAREKI_UNREADABLE);
   }
   const m = readNumber(s, pos, text);
   const sep2 = readSeparator(s, pos, '月');
   if (sep2 === 0 || sep1 !== sep2) {
-    throw parseError(text);
+    throw parseError(text, ec.WAREKI_UNREADABLE);
   }
   const d = readNumber(s, pos, text);
   if (sep1 === 1 && s.startsWith('日', pos.p)) {
     pos.p++;
   }
   if (pos.p !== s.length) {
-    throw parseError(text);
+    throw parseError(text, ec.WAREKI_UNREADABLE);
   }
   return toDate(era, ey, m, d);
 }
@@ -193,14 +195,14 @@ function readNumber(s: string, pos: { p: number }, original: string): number {
   let n = 0;
   while (p < s.length && s.charAt(p) >= '0' && s.charAt(p) <= '9') {
     if (n >= 4) {
-      throw parseError(original);
+      throw parseError(original, ec.WAREKI_UNREADABLE);
     }
     v = v * 10 + (s.charCodeAt(p) - 48);
     p++;
     n++;
   }
   if (n === 0) {
-    throw parseError(original);
+    throw parseError(original, ec.WAREKI_UNREADABLE);
   }
   pos.p = p;
   return v;
@@ -223,10 +225,10 @@ function readSeparator(s: string, pos: { p: number }, kanji: string): number {
   return 0;
 }
 
-function parseError(text: unknown): HikariKitDateError {
-  return new HikariKitDateError('PARSE', '和暦として読めません: ' + String(text));
+function parseError(text: unknown, errorCode: string | null = null): HikariKitDateError {
+  return new HikariKitDateError('PARSE', '和暦として読めません: ' + String(text), errorCode);
 }
 
-function invalid(message: string): HikariKitDateError {
-  return new HikariKitDateError('INVALID', message);
+function invalid(message: string, errorCode: string | null = null): HikariKitDateError {
+  return new HikariKitDateError('INVALID', message, errorCode);
 }

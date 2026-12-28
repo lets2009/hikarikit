@@ -6,6 +6,7 @@ import (
 	"mileage-techno.com/hikarikit/bizcore/bz"
 	dc "mileage-techno.com/hikarikit/dates_calc"
 	dt "mileage-techno.com/hikarikit/dates_text"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	m "mileage-techno.com/hikarikit/migrate"
 )
 
@@ -79,7 +80,7 @@ func maskParse(mask string) []maskItem {
 		c := r[i]
 		if c == '\\' {
 			if i+1 >= len(r) {
-				panic(bz.Invalid("不正な値です"))
+				panic(bz.Invalid("不正な値です", CodeBadMask))
 			}
 			out = append(out, maskItem{true, r[i+1]})
 			i += 2
@@ -131,7 +132,7 @@ func isInteger(t string) bool {
 
 func isDecimal(t string, prec, scale int) bool {
 	if prec < 1 || prec > 38 || scale < 0 || scale > prec {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadDecimalSpec))
 	}
 	body := dropSign(t)
 	ip, fp, dot := body, "", false
@@ -147,7 +148,7 @@ func isDecimal(t string, prec, scale int) bool {
 
 func isDate(t string, mode int) bool {
 	if mode < 0 || mode > 2 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	if mode == 2 {
 		return dateOK(t)
@@ -167,7 +168,7 @@ func isDate(t string, mode int) bool {
 
 func isTime(t string, mode int) bool {
 	if mode < 0 || mode > 2 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	r := []rune(t)
 	n := 5
@@ -203,7 +204,7 @@ func isYearMonth(t string) bool {
 
 func isPostal(t string, mode int) bool {
 	if mode < 0 || mode > 1 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	r := []rune(t)
 	if len(r) == 8 && r[3] == '-' {
@@ -223,7 +224,7 @@ func allIn(set, s string) bool {
 
 func isEmail(t string, mode int) bool {
 	if mode < 0 || mode > 1 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", comcodes.CodeBadEnum))
 	}
 	if len([]rune(t)) > 254 || strings.Count(t, "@") != 1 {
 		return false
@@ -252,7 +253,7 @@ func isEmail(t string, mode int) bool {
 
 func isCharset(t string, cl int) bool {
 	if cl < 1 || cl > 2047 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadCharsetClasses))
 	}
 	var fs []func(rune) bool
 	for _, c := range classes {
@@ -278,7 +279,7 @@ func isCharset(t string, cl int) bool {
 func matchesMask(t, mask string) bool {
 	mk := maskParse(mask)
 	if len(mk) == 0 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadMask))
 	}
 	r := []rune(t)
 	if len(r) != len(mk) {

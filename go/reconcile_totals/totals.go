@@ -148,7 +148,7 @@ func readColNums(rows []m.Row, col, blankMode int) []m.Dec {
 		c := m.Cell(r.Row, col)
 		if m.Strip(c) == "" {
 			if blankMode == 1 {
-				panic(bz.InvalidW(strconv.Itoa(r.N), ""))
+				panic(bz.InvalidW(strconv.Itoa(r.N), "", CodeBlankNumber))
 			}
 			continue
 		}
@@ -174,7 +174,7 @@ func parseCtSpec(text string) ([]ctItem, string) {
 	if v, ok := o["cols"]; ok {
 		parts := strings.Split(v, ",")
 		if len(parts) > m.MaxCols {
-			panic(bz.InvalidW("cols", ""))
+			panic(bz.InvalidW("cols", "", CodeBadControlSpec))
 		}
 		for _, p := range parts {
 			c, k, _ := strings.Cut(p, ":")
@@ -188,14 +188,14 @@ func parseCtSpec(text string) ([]ctItem, string) {
 				}
 			}
 			if !ok {
-				panic(bz.InvalidW("cols", ""))
+				panic(bz.InvalidW("cols", "", CodeBadControlSpec))
 			}
 			items = append(items, ctItem{m.Atoi(c), k})
 		}
 	}
 	tk, has := o["table"]
 	if has && tk != "hash" && tk != "ordhash" {
-		panic(bz.InvalidW("table", ""))
+		panic(bz.InvalidW("table", "", CodeBadControlSpec))
 	}
 	return items, tk
 }
@@ -244,7 +244,7 @@ func TotalRowHash(cells []string, options string) (r string, err error) {
 	t := m.OptInt(o, "trim", 0, 1, 0) == 1
 	num, _ := m.OptCols(o, "num", m.MaxCols)
 	if len(cells) > m.MaxCols {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeRowTooWide))
 	}
 	d := rowDigest(rowCells(cells, nil, false, len(cells), t, num, 1))
 	return hex.EncodeToString(d[:])[:32], nil
@@ -316,7 +316,7 @@ func TotalGroupTotals(table [][]string, kcol, vcol int, options string) (r [][]s
 		}
 	}
 	if sc > m.MaxScaleSum {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", m.CodeScaleTooLarge))
 	}
 	keys := make([]string, 0, len(groups))
 	for k := range groups {
@@ -422,7 +422,7 @@ func TotalCompareTotals(a, b [][]string) (r [][]string, err error) {
 	}
 	for _, row := range all {
 		if !m.IsDig(row[0]) {
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeBadTotalColumn))
 		}
 	}
 	da := map[totKey]string{}
@@ -543,10 +543,10 @@ func TotalUnmatchedRows(before, after [][]string, options string) (r [][]string,
 func TotalBlockHashes(table [][]string, size int, options string) (r [][]string, err error) {
 	defer bz.Catch(&err)
 	if size < 1 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadBlockSize))
 	}
 	if size > m.MaxLen*10 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeBlockSizeTooLarge))
 	}
 	ro := rowOpts(options)
 	rows := m.DataRows(table, ro.header)

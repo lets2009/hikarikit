@@ -24,14 +24,14 @@ object Spec {
                 start = end + 1
                 if (part.isEmpty()) continue
                 val eq = part.indexOf('=')
-                if (eq <= 0) throw HikariKitError.invalid(where, "spec の書き方が不正です")
+                if (eq <= 0) throw HikariKitError.invalid(where, "spec の書き方が不正です", BizcoreErrorCodes.SPEC_SYNTAX)
                 val name = part.substring(0, eq)
-                if (!isAllowed(name) || out.containsKey(name)) throw HikariKitError.invalid(name, "spec の名前が不正です")
+                if (!isAllowed(name) || out.containsKey(name)) throw HikariKitError.invalid(name, "spec の名前が不正です", BizcoreErrorCodes.SPEC_UNKNOWN_NAME)
                 out[name] = part.substring(eq + 1)
             }
         }
         for (name in required) {
-            if (!out.containsKey(name)) throw HikariKitError.invalid(name, "spec に必要な名前がありません")
+            if (!out.containsKey(name)) throw HikariKitError.invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SPEC_MISSING_NAME)
         }
         return out
     }
@@ -44,7 +44,7 @@ object Spec {
 
     /** spec の整数。無ければ !INVALID@名前。lo・hi は null なら検査しない。 */
     fun specInt(spec: Map<String, String>, name: String, lo: Long?, hi: Long?): Long {
-        if (!spec.containsKey(name)) throw HikariKitError.invalid(name, "spec に必要な名前がありません")
+        if (!spec.containsKey(name)) throw HikariKitError.invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SPEC_MISSING_NAME)
         return Num.parseAsciiInt(spec[name], lo, hi, name, false)
     }
 

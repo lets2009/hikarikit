@@ -29,7 +29,7 @@ public enum NumtextParse {
 
     private static func stripWrappers(_ text: String) throws -> (Cps, Bool) {
         let raw = cps(text)
-        if raw.count > textMax { throw BizError.parse("文字列が長すぎます") }
+        if raw.count > textMax { throw BizError.parse("文字列が長すぎます", errorCode: NumtextErrorCodes.textTooLong) }
         let half = C.toHalf(text)
         var t = trim(half[...])
         var signs: [Unicode.Scalar] = []
@@ -51,10 +51,10 @@ public enum NumtextParse {
             t = ltrim(t.dropFirst())
         }
         if t.last == "円" {
-            if cur { throw BizError.parse("¥ と 円 が両方あります") }
+            if cur { throw BizError.parse("¥ と 円 が両方あります", errorCode: NumtextErrorCodes.currencyMarkConflict) }
             t = rtrim(t.dropLast())
         }
-        if signs.count > 1 { throw BizError.parse("符号が 2 つあります") }
+        if signs.count > 1 { throw BizError.parse("符号が 2 つあります", errorCode: NumtextErrorCodes.tooManySigns) }
         let neg = signs.first.map { $0 == "(" || negMarks.contains($0) } ?? false
         return (Array(t), neg)
     }
@@ -119,19 +119,19 @@ public enum NumtextParse {
     }
 
     private static func signed(_ v: Big, _ neg: Bool, _ limit: Int) throws -> Int {
-        if v >= Big(limit) { throw BizError.range("範囲の外です") }
+        if v >= Big(limit) { throw BizError.range("範囲の外です", errorCode: NumtextErrorCodes.valueOutOfRange) }
         let x = v.asInt ?? 0
         return neg ? -x : x
     }
 
     public static func fixed(_ text: String, _ scale: Int, _ rounding: Int) throws -> Int {
         try Bz.checkRoundMode(rounding)
-        if scale < 0 || scale > 9 { throw BizError.invalid("小数点以下の桁数が 0〜9 の外です") }
+        if scale < 0 || scale > 9 { throw BizError.invalid("小数点以下の桁数が 0〜9 の外です", errorCode: BizcoreErrorCodes.badDigits) }
         let (body, neg) = try stripWrappers(text)
-        guard let (end, ip, fp) = matchNum(body, 0), end == body.count else { throw BizError.parse("数字として読めません") }
+        guard let (end, ip, fp) = matchNum(body, 0), end == body.count else { throw BizError.parse("数字として読めません", errorCode: NumtextErrorCodes.notANumber) }
         var over = false
         let (u, f) = numValue(ip, fp, runFracFixed, &over)
-        if over { throw BizError.range("桁数が多すぎます") }
+        if over { throw BizError.range("桁数が多すぎます", errorCode: NumtextErrorCodes.tooManyDigits) }
         let v = try Bz.bigRoundDiv(u * Big.pow10(scale), Big.pow10(f), rounding)
         return try signed(v, neg, C.fixedLimit)
     }
@@ -139,7 +139,7 @@ public enum NumtextParse {
     public static func amount(_ text: String, _ rounding: Int) throws -> Int {
         try Bz.checkRoundMode(rounding)
         let (b, neg) = try stripWrappers(text)
-        if b.isEmpty { throw BizError.parse("数字がありません") }
+        if b.isEmpty { throw BizError.parse("数字がありません", errorCode: NumtextErrorCodes.notANumber) }
         var over = false
         let kScale = Big.pow10(runFracAmt)
         func numAt(_ pos: Int, _ over: inout Bool) -> (Big?, Int) {
@@ -159,7 +159,7 @@ public enum NumtextParse {
                 let (num, p) = numAt(pos, &over)
                 pos = p
                 if pos < n, let o = smallUnit(b[pos]) {
-                    if o >= lastSmall { throw BizError.parse("単位の順序が不正です") }
+                    if o >= lastSmall { throw BizError.parse("単位の順序が不正です", errorCode: NumtextErrorCodes.badUnitOrder) }
                     let m = num ?? kScale
                     sec = sec + m * Big.pow10(o)
                     lastSmall = o
@@ -173,9 +173,9 @@ public enum NumtextParse {
                 }
                 break
             }
-            if !anyTerm { throw BizError.parse("数字がありません") }
+            if !anyTerm { throw BizError.parse("数字がありません", errorCode: NumtextErrorCodes.notANumber) }
             if pos < n, let o = bigUnit(b[pos]) {
-                if o >= lastBig { throw BizError.parse("単位の順序が不正です") }
+                if o >= lastBig { throw BizError.parse("単位の順序が不正です", errorCode: NumtextErrorCodes.badUnitOrder) }
                 total = total + sec * Big.pow10(4 * o)
                 lastBig = o
                 pos += 1
@@ -183,10 +183,10 @@ public enum NumtextParse {
                 continue
             }
             total = total + sec
-            if pos != n { throw BizError.parse("読めない文字があります") }
+            if pos != n { throw BizError.parse("読めない文字があります", errorCode: NumtextErrorCodes.notANumber) }
             break
         }
-        if over { throw BizError.range("桁数が多すぎます") }
+        if over { throw BizError.range("桁数が多すぎます", errorCode: NumtextErrorCodes.tooManyDigits) }
         let v = try Bz.bigRoundDiv(total, kScale, rounding)
         return try signed(v, neg, C.amountLimit)
     }

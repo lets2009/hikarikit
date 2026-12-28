@@ -3,6 +3,10 @@
  * 仕様は uf_date.h と docs/date.md を参照。
  */
 #include "uf_date.h"
+#include "uf_error.h"
+#include "uf_com_errors.h"
+#include "uf_date_errors.h"
+#include "uf_error.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -20,7 +24,7 @@ int uf_is_leap_year(int y)
 int uf_days_in_month(int y, int m)
 {
     static const int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    if (m < 1 || m > 12) return UF_ERR_INVALID;
+    if (m < 1 || m > 12) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     if (m == 2 && uf_is_leap_year(y)) return 29;
     return days[m - 1];
 }
@@ -62,7 +66,7 @@ void uf_from_serial(long serial, int *y, int *m, int *d)
 int uf_weekday(int y, int m, int d)
 {
     long s;
-    if (!uf_date_valid(y, m, d)) return UF_ERR_INVALID;
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     s = uf_to_serial(y, m, d);
     /* 1970-01-01 は木曜(4) */
     return (int)(((s % 7) + 7 + 4) % 7);
@@ -74,9 +78,9 @@ int uf_weekday(int y, int m, int d)
 int uf_add_days(int y, int m, int d, long n, int *oy, int *om, int *od)
 {
     long s;
-    if (!uf_date_valid(y, m, d)) return UF_ERR_INVALID;
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     s = uf_to_serial(y, m, d);
-    if ((n > 0 && s > UF_SERIAL_MAX - n) || (n < 0 && s < UF_SERIAL_MIN - n)) return UF_ERR_RANGE;
+    if ((n > 0 && s > UF_SERIAL_MAX - n) || (n < 0 && s < UF_SERIAL_MIN - n)) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     uf_from_serial(s + n, oy, om, od);
     return UF_OK;
 }
@@ -122,9 +126,9 @@ int uf_wareki_from_date(int y, int m, int d, int *era, int *era_year)
 {
     int e;
     long k;
-    if (!uf_date_valid(y, m, d)) return UF_ERR_INVALID;
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     k = ymd_key(y, m, d);
-    if (k < WAREKI_MIN_KEY) return UF_ERR_RANGE;
+    if (k < WAREKI_MIN_KEY) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     for (e = ERA_COUNT; e >= 1; e--) {
         if (k >= era_start_key(e)) {
             *era = e;
@@ -132,20 +136,21 @@ int uf_wareki_from_date(int y, int m, int d, int *era, int *era_year)
             return UF_OK;
         }
     }
-    return UF_ERR_RANGE; /* 元号の表の更新に備えた守り */
+    return uf_fail(UF_ERR_RANGE, NULL); /* 元号の表の更新に備えた守り */
 }
 
 int uf_date_from_wareki(int era, int era_year, int m, int d, int *oy, int *om, int *od)
 {
     int y, e2, ey2;
-    if (era < 1 || era > ERA_COUNT || era_year < 1) return UF_ERR_INVALID;
-    if (era_year > 9999 - ERAS[era].y + 1) return UF_ERR_INVALID;
+    if (era < 1 || era > ERA_COUNT) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
+    if (era_year < 1) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_ERA_YEAR);
+    if (era_year > 9999 - ERAS[era].y + 1) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_ERA_YEAR);
     y = ERAS[era].y + era_year - 1;
-    if (!uf_date_valid(y, m, d)) return UF_ERR_INVALID;
-    if (ymd_key(y, m, d) < WAREKI_MIN_KEY) return UF_ERR_RANGE;
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
+    if (ymd_key(y, m, d) < WAREKI_MIN_KEY) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     /* 逆変換して同じ元号・年になるか（＝その元号の期間内か） */
     if (uf_wareki_from_date(y, m, d, &e2, &ey2) != UF_OK || e2 != era || ey2 != era_year)
-        return UF_ERR_INVALID;
+        return uf_fail(UF_ERR_INVALID, UF_DATE_E_OUTSIDE_ERA);
     *oy = y;
     *om = m;
     *od = d;
@@ -156,11 +161,11 @@ int uf_wareki_format(int y, int m, int d, int style, char *buf, size_t bufsize)
 {
     int era, ey, rc, n;
     char year_part[16];
-    if (buf == NULL || bufsize == 0) return UF_ERR_BUFFER;
+    if (buf == NULL || bufsize == 0) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     buf[0] = '\0';
     /* 列挙の番号の検査は範囲の検査より先（docs/boundary-rules.md の 4） */
     if (style != UF_WAREKI_KANJI && style != UF_WAREKI_KANJI_NUM && style != UF_WAREKI_ALPHA
-        && style != UF_WAREKI_ALPHA_PAD) return UF_ERR_INVALID;
+        && style != UF_WAREKI_ALPHA_PAD) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     rc = uf_wareki_from_date(y, m, d, &era, &ey);
     if (rc != UF_OK) return rc;
     switch (style) {
@@ -181,7 +186,7 @@ int uf_wareki_format(int y, int m, int d, int style, char *buf, size_t bufsize)
     }
     if (n < 0 || (size_t)n >= bufsize) {
         buf[0] = '\0';
-        return UF_ERR_BUFFER;
+        return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     }
     return UF_OK;
 }
@@ -203,13 +208,13 @@ static int normalize_input(const char *s, char *out, size_t outsize)
         if (c == 0xEF && (p[1] == 0xBC || p[1] == 0xBD) && p[2] >= 0x80 && p[2] <= 0xBF) {
             unsigned cp = 0xFF00u + ((p[1] == 0xBC) ? 0u : 0x40u) + (p[2] - 0x80u);
             if (cp >= 0xFF01 && cp <= 0xFF5E) {
-                if (o + 1 >= outsize) return UF_ERR_PARSE;
+                if (o + 1 >= outsize) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
                 out[o++] = (char)(cp - 0xFF01 + 0x21);
                 p += 3;
                 continue;
             }
         }
-        if (o + 1 >= outsize) return UF_ERR_PARSE;
+        if (o + 1 >= outsize) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
         out[o++] = (char)c;
         p++;
     }
@@ -256,8 +261,8 @@ int uf_wareki_parse(const char *s, int *oy, int *om, int *od)
     const char *p;
     int era = 0, ey = 0, m = 0, d = 0, e, sep1, sep2;
 
-    if (s == NULL) return UF_ERR_PARSE;
-    if (normalize_input(s, buf, sizeof buf) != UF_OK) return UF_ERR_PARSE;
+    if (s == NULL) return uf_fail(UF_ERR_PARSE, UF_COM_E_NULL_ARGUMENT);
+    if (normalize_input(s, buf, sizeof buf) != UF_OK) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
     if (strlen(buf) == 7 && strspn(buf, "0123456789") == 7 && buf[0] >= '1' && buf[0] <= '5') {
         /* 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える */
         char t[16];
@@ -276,20 +281,20 @@ int uf_wareki_parse(const char *s, int *oy, int *om, int *od)
     for (e = 1; e <= ERA_COUNT && era == 0; e++) {
         if (*p == ERAS[e].letter || *p == ERAS[e].letter + ('a' - 'A')) { era = e; p++; }
     }
-    if (era == 0) return UF_ERR_PARSE;
+    if (era == 0) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
 
     /* 年（数字 または 元） */
     if (starts_with(p, "元")) { ey = 1; p += strlen("元"); }
-    else if (!read_number(&p, &ey)) return UF_ERR_PARSE;
+    else if (!read_number(&p, &ey)) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
 
     sep1 = read_separator(&p, "年");
-    if (sep1 == 0) return UF_ERR_PARSE;
-    if (!read_number(&p, &m)) return UF_ERR_PARSE;
+    if (sep1 == 0) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
+    if (!read_number(&p, &m)) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
     sep2 = read_separator(&p, "月");
-    if (sep2 == 0 || sep1 != sep2) return UF_ERR_PARSE; /* 「年」と「.」の混在は不可 */
-    if (!read_number(&p, &d)) return UF_ERR_PARSE;
+    if (sep2 == 0 || sep1 != sep2) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE); /* 「年」と「.」の混在は不可 */
+    if (!read_number(&p, &d)) return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
     if (sep1 == 1 && starts_with(p, "日")) p += strlen("日");
-    if (*p != '\0') return UF_ERR_PARSE;
+    if (*p != '\0') return uf_fail(UF_ERR_PARSE, UF_DATE_E_WAREKI_UNREADABLE);
 
     return uf_date_from_wareki(era, ey, m, d, oy, om, od);
 }
@@ -437,8 +442,8 @@ const char *uf_holiday_name(int y, int m, int d)
 
 int uf_is_holiday(int y, int m, int d)
 {
-    if (!uf_date_valid(y, m, d)) return UF_ERR_INVALID;
-    if (!in_holiday_range(y)) return UF_ERR_RANGE;
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
+    if (!in_holiday_range(y)) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
     return uf_holiday_name(y, m, d) != NULL;
 }
 
@@ -450,8 +455,8 @@ int uf_is_business_day(const uf_calendar *cal, int y, int m, int d)
 {
     unsigned f;
     int w;
-    if (cal == NULL) return UF_ERR_INVALID;
-    if (!uf_date_valid(y, m, d)) return UF_ERR_INVALID;
+    if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     f = cal->flags;
     w = uf_weekday(y, m, d);
     if ((f & UF_OFF_SAT) && w == 6) return 0;
@@ -481,7 +486,7 @@ static int step_business(const uf_calendar *cal, int *y, int *m, int *d, int ste
         if (rc < 0) return rc;
         if (rc == 1) return UF_OK;
     }
-    return UF_ERR_INVALID;
+    return uf_fail(UF_ERR_INVALID, UF_DATE_E_NO_BUSINESS_DAY);
 }
 
 int uf_add_business_days(const uf_calendar *cal, int y, int m, int d, int n,
@@ -489,7 +494,8 @@ int uf_add_business_days(const uf_calendar *cal, int y, int m, int d, int n,
 {
     int step = n >= 0 ? 1 : -1, rc;
     long i, cnt = n >= 0 ? n : -(long)n;
-    if (cal == NULL || !uf_date_valid(y, m, d)) return UF_ERR_INVALID;
+    if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     for (i = 0; i < cnt; i++) {
         rc = step_business(cal, &y, &m, &d, step);
         if (rc != UF_OK) return rc;
@@ -504,8 +510,9 @@ int uf_adjust_business_day(const uf_calendar *cal, int y, int m, int d, int mode
                            int *oy, int *om, int *od)
 {
     int rc, ny = y, nm = m, nd = d;
-    if (cal == NULL || !uf_date_valid(y, m, d)) return UF_ERR_INVALID;
-    if (mode < UF_ADJ_NONE || mode > UF_ADJ_MODIFIED_PRECEDING) return UF_ERR_INVALID;
+    if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
+    if (mode < UF_ADJ_NONE || mode > UF_ADJ_MODIFIED_PRECEDING) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     /* 寄せない（0）なら日付をそのまま返す。祝日の表は引かない（docs/boundary-rules.md の 1.4） */
     if (mode == UF_ADJ_NONE) {
         *oy = y; *om = m; *od = d;
@@ -540,7 +547,8 @@ int uf_count_business_days(const uf_calendar *cal,
 {
     long a, b, s, c = 0;
     int sign = 1, y, m, d, rc;
-    if (cal == NULL || !uf_date_valid(fy, fm, fd) || !uf_date_valid(ty, tm, td)) return UF_ERR_INVALID;
+    if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!uf_date_valid(fy, fm, fd) || !uf_date_valid(ty, tm, td)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     a = uf_to_serial(fy, fm, fd);
     b = uf_to_serial(ty, tm, td);
     if (a > b) { long t = a; a = b; b = t; sign = -1; }
@@ -566,9 +574,10 @@ int uf_payment_date(const uf_calendar *cal, int y, int m, int d,
                     int *oy, int *om, int *od)
 {
     int cy = y, cm = m, close, py, pm, pd, dim;
-    if (cal == NULL || !uf_date_valid(y, m, d)) return UF_ERR_INVALID;
-    if (adjust < UF_ADJ_NONE || adjust > UF_ADJ_MODIFIED_PRECEDING) return UF_ERR_INVALID; /* 列挙の番号が先 */
-    if (closing_day < 0 || pay_day < 0 || months_after < 0 || months_after > 120) return UF_ERR_INVALID;
+    if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
+    if (adjust < UF_ADJ_NONE || adjust > UF_ADJ_MODIFIED_PRECEDING) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM); /* 列挙の番号が先（手本の実行役が先に読む） */
+    if (closing_day < 0 || pay_day < 0 || months_after < 0 || months_after > 120) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_PAYMENT_TERMS);
 
     /* 締めの月を決める */
     dim = uf_days_in_month(y, m);
@@ -578,7 +587,7 @@ int uf_payment_date(const uf_calendar *cal, int y, int m, int d,
     /* 支払いの月と日 */
     py = cy; pm = cm;
     add_months(&py, &pm, months_after);
-    if (py > 9999) return UF_ERR_RANGE;
+    if (py > 9999) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     dim = uf_days_in_month(py, pm);
     pd = (pay_day == 0 || pay_day > dim) ? dim : pay_day;
 
@@ -590,8 +599,9 @@ int uf_nth_business_day(const uf_calendar *cal, int y, int m, int n,
 {
     int dim, d, step, end, rc;
     long count = 0, target;
-    if (cal == NULL || n == 0 || m < 1 || m > 12) return UF_ERR_INVALID;
-    if (y < 1 || y > 9999) return UF_ERR_RANGE; /* n=0・月の誤り（INVALID）が先 */
+    if (cal == NULL) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (n == 0 || m < 1 || m > 12) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_NTH_OR_MONTH);
+    if (y < 1 || y > 9999) return uf_fail(UF_ERR_RANGE, UF_DATE_E_YEAR_OUT_OF_RANGE); /* n=0・月の誤り（INVALID）が先 */
     dim = uf_days_in_month(y, m);
     d = n > 0 ? 1 : dim;
     end = n > 0 ? dim + 1 : 0;
@@ -605,7 +615,7 @@ int uf_nth_business_day(const uf_calendar *cal, int y, int m, int n,
             return UF_OK;
         }
     }
-    return UF_ERR_INVALID;
+    return uf_fail(UF_ERR_INVALID, UF_DATE_E_NOT_ENOUGH_BUSINESS_DAYS);
 }
 
 /* =================================================================== */
@@ -615,8 +625,8 @@ int uf_nth_business_day(const uf_calendar *cal, int y, int m, int n,
 int uf_age(int by, int bm, int bd, int y, int m, int d)
 {
     int age;
-    if (!uf_date_valid(by, bm, bd) || !uf_date_valid(y, m, d)) return UF_ERR_INVALID;
-    if (ymd_key(y, m, d) < ymd_key(by, bm, bd)) return UF_ERR_INVALID;
+    if (!uf_date_valid(by, bm, bd) || !uf_date_valid(y, m, d)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
+    if (ymd_key(y, m, d) < ymd_key(by, bm, bd)) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BASE_BEFORE_BIRTH);
     age = y - by;
     if (m * 100 + d < bm * 100 + bd) age--;
     return age;
@@ -625,7 +635,7 @@ int uf_age(int by, int bm, int bd, int y, int m, int d)
 int uf_school_entry_year(int by, int bm, int bd)
 {
     /* 答えは年の数（日付ではない）なので、9999-12-31 生まれでも 10006 を返す */
-    if (!uf_date_valid(by, bm, bd)) return UF_ERR_INVALID;
+    if (!uf_date_valid(by, bm, bd)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     /* 4/2〜翌年4/1 生まれが同じ学年。4/1 生まれは前の学年 */
     return (bm * 100 + bd <= 401) ? by + 6 : by + 7;
 }

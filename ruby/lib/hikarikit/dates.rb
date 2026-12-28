@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'dates/error_codes'
+require_relative 'com_error_codes'
 require_relative 'dates/error'
 require_relative 'dates/era'
 require_relative 'dates/adjust'

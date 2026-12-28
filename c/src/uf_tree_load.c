@@ -2,6 +2,7 @@
 #include "uf_tree_load.h"
 
 #include <string.h>
+#include "uf_tree_errors.h"
 
 long long uf_tree_find(const uf_tree_t *t, const char *id)
 {
@@ -18,7 +19,7 @@ uf_tree_t *uf_tree_load(uf_ctx *c, const uf_rows *rows, int tolerant)
     unsigned char *state;
     size_t *path;
     for (i = 0; i < n; i++) {
-        if (rows->rows[i].n < 2 || rows->rows[i].cells[0][0] == '\0') uf_invalid(c, NULL);
+        if (rows->rows[i].n < 2 || rows->rows[i].cells[0][0] == '\0') uf_invalid_code(c, UF_TREE_E_BAD_ROW, NULL);
     }
     t->row = (const uf_row **)uf_alloc(c, (n ? n : 1) * sizeof *t->row);
     t->dups = (long long *)uf_alloc(c, (n ? n : 1) * sizeof *t->dups);
@@ -70,7 +71,7 @@ uf_tree_t *uf_tree_load(uf_ctx *c, const uf_rows *rows, int tolerant)
         }
         for (j = 0; j < np; j++) state[path[j]] = 2;
     }
-    if (!tolerant && (t->any_dup || t->any_cyc)) uf_invalid(c, NULL);
+    if (!tolerant && (t->any_dup || t->any_cyc)) uf_invalid_code(c, UF_TREE_E_DUP_OR_CYCLE, NULL);
     /* 子（表の順）の CSR と根 */
     t->kstart = (size_t *)uf_alloc(c, (t->n + 2) * sizeof *t->kstart);
     t->klist = (size_t *)uf_alloc(c, (t->n ? t->n : 1) * sizeof *t->klist);

@@ -6,6 +6,9 @@
 #include "uf_number.h"
 
 #include <string.h>
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_number_errors.h"
 
 /* 市外局番の規則（uf_phone_table.c。tools/embed_phone.py で生成） */
 typedef struct { const char *prefix; int area_length; } uf_phone_rule;
@@ -71,8 +74,9 @@ static int require_digits(const char *s, long len)
 {
     long n = digits_len(s);
     if (n >= 0 && (len < 0 || n == len)) return UF_OK;
-    if (s && !utf8_valid(s)) return UF_ERR_PARSE;
-    return UF_ERR_INVALID;
+    if (!s) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!utf8_valid(s)) return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
+    return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_BAD_DIGITS);
 }
 
 /* 後ろから n 番目（1 始まり）の数字 */
@@ -130,7 +134,7 @@ int uf_gtin_check_digit(const char *body)
     int sum = 0, n;
     if (rc != UF_OK) return rc;
     len = (long)strlen(body);
-    if (len != 7 && len != 11 && len != 12 && len != 13) return UF_ERR_INVALID;
+    if (len != 7 && len != 11 && len != 12 && len != 13) return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_BAD_GTIN_LENGTH);
     for (n = 1; n <= (int)len; n++) {
         sum += DIGIT_FROM_END(body, len, n) * (n % 2 == 1 ? 3 : 1);
     }
@@ -223,19 +227,19 @@ static void put_cp(sink *o, unsigned long c)
 /* 終端を付けて、足りなかったかを返す（UF_OK / UF_ERR_BUFFER）。outsize が 0 なら何も書かない */
 static int sink_finish(sink *o, size_t outsize)
 {
-    if (outsize == 0) return UF_ERR_BUFFER;
+    if (outsize == 0) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     o->buf[o->len < o->cap ? o->len : o->cap] = 0;
-    return o->len <= o->cap ? UF_OK : UF_ERR_BUFFER;
+    return o->len <= o->cap ? UF_OK : uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
 }
 
 /* 文字列 s（ASCII のみ）を out に書く。失敗時も outsize が 1 以上なら out は空にする */
 static int emit_ascii(const char *s, char *out, size_t outsize)
 {
     size_t n = strlen(s);
-    if (outsize == 0) return UF_ERR_BUFFER;
+    if (outsize == 0) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     if (n + 1 > outsize) {
         out[0] = '\0';
-        return UF_ERR_BUFFER;
+        return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     }
     memcpy(out, s, n + 1);
     return UF_OK;
@@ -265,10 +269,10 @@ int uf_number_normalize(const char *in, char *out, size_t outsize)
     const unsigned char *p = (const unsigned char *)in;
     unsigned long c;
     sink o;
-    if (!in || !out) return UF_ERR_INVALID;
+    if (!in || !out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if (!utf8_valid(in)) {
         if (outsize > 0) out[0] = '\0';
-        return UF_ERR_PARSE;
+        return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
     }
     sink_init(&o, out, outsize);
     while (*p) {
@@ -340,7 +344,7 @@ static int phone_format(const char *in, char *res)
     char d[PHONE_MAX_DIGITS + 4];
     size_t n = 0, k, i;
 
-    if (!phone_digits(in, d, &n) || d[0] != '0') return UF_ERR_INVALID;
+    if (!phone_digits(in, d, &n) || d[0] != '0') return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_CANNOT_FORMAT_PHONE);
     if (n == 11 && strncmp(d, "0800", 4) == 0) {
         join3(res, d, n, 4, 7);
         return UF_OK;
@@ -374,15 +378,15 @@ static int phone_format(const char *in, char *res)
             }
         }
     }
-    return UF_ERR_INVALID;
+    return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_CANNOT_FORMAT_PHONE);
 }
 
 int uf_format_phone(const char *in, char *out, size_t outsize)
 {
     char res[PHONE_MAX_DIGITS + 8];
     int rc;
-    if (!in || !out) return UF_ERR_INVALID;
-    if (!utf8_valid(in)) rc = UF_ERR_PARSE;
+    if (!in || !out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!utf8_valid(in)) rc = uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
     else rc = phone_format(in, res);
     if (rc != UF_OK) {
         if (outsize > 0) out[0] = '\0';
@@ -413,10 +417,10 @@ int uf_format_postal_code(const char *in, char *out, size_t outsize)
     size_t n = 0;
     int first = 1, ok = 1;
 
-    if (!in || !out) return UF_ERR_INVALID;
+    if (!in || !out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if (!utf8_valid(in)) {
         if (outsize > 0) out[0] = '\0';
-        return UF_ERR_PARSE;
+        return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
     }
     /* 前の空白を読み飛ばし、後ろの空白の手前を end とする */
     q = p;
@@ -445,7 +449,7 @@ int uf_format_postal_code(const char *in, char *out, size_t outsize)
     }
     if (!ok || n != 7) {
         if (outsize > 0) out[0] = '\0';
-        return UF_ERR_INVALID;
+        return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_CANNOT_FORMAT_POSTAL);
     }
     memcpy(res, d, 3);
     res[3] = '-';

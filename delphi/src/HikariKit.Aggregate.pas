@@ -40,6 +40,9 @@ type
 
 implementation
 
+uses
+  HikariKit.Aggregate.ErrorCodes, HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes, HikariKit.DatesCalc.ErrorCodes;
+
 const
   SPAN_MAX = 36600;       // 期間の一覧・欠けた期間の補いで数える日数の上限
   AGE_MAX = 200;
@@ -51,15 +54,15 @@ var
   I, Y, M, D: Integer;
 begin
   if (Length(S) <> 10) or (S[5] <> '-') or (S[8] <> '-') then
-    RaiseInvalid('日付の形が不正です');
+    RaiseInvalid('日付の形が不正です', DATES_CALC_E_DATE_FORMAT);
   for I := 1 to 10 do
     if (I <> 5) and (I <> 8) and ((S[I] < '0') or (S[I] > '9')) then
-      RaiseInvalid('日付の形が不正です');
+      RaiseInvalid('日付の形が不正です', DATES_CALC_E_DATE_FORMAT);
   Y := StrToInt(string(Copy(S, 1, 4)));
   M := StrToInt(string(Copy(S, 6, 2)));
   D := StrToInt(string(Copy(S, 9, 2)));
   if (Y < 1) or (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
-    RaiseInvalid('存在しない日付です');
+    RaiseInvalid('存在しない日付です', COM_E_NO_SUCH_DATE);
   Result := DxToOrd(Y, M, D);
 end;
 
@@ -74,7 +77,7 @@ begin
   for I := 0 to High(Rows) do
   begin
     if Length(Rows[I]) <= C then
-      RaiseInvalid('行の列が足りません');
+      RaiseInvalid('行の列が足りません', AGGREGATE_E_ROW_TOO_SHORT);
     Ps[I] := ParseDec(Rows[I][C]);
   end;
   if Length(Ps) = 0 then
@@ -93,21 +96,21 @@ var
 begin
   Sp := ParseSpec(Spec, ['start', 'closing', 'naming', 'fill'], []);
   if (Unit_ in [3, 4, 5]) and not SpecHas(Sp, 'start') then
-    RaiseInvalidAt('start', 'start が必要です');
+    RaiseInvalidAt('start', 'start が必要です', BIZCORE_E_SPEC_MISSING_NAME);
   if (Unit_ = 7) and not SpecHas(Sp, 'closing') then
-    RaiseInvalidAt('closing', 'closing が必要です');
+    RaiseInvalidAt('closing', 'closing が必要です', BIZCORE_E_SPEC_MISSING_NAME);
   Start := SpecIntDef(Sp, 'start', 1, 12, 4);
   Closing := SpecIntDef(Sp, 'closing', 0, 31, 31);
   Naming := SpecIntDef(Sp, 'naming', 0, 1, 0);
   if (Unit_ = 7) and (Naming = 1) and (Closing > 28) then
-    RaiseInvalidAt('naming', 'naming=1 の締め日は 0〜28 です');
+    RaiseInvalidAt('naming', 'naming=1 の締め日は 0〜28 です', AGGREGATE_E_BAD_NAMING_CLOSING);
   Fill := SpecIntDef(Sp, 'fill', 0, 1, 0);
 end;
 
 procedure NeedUnit(U: Int64);
 begin
   if (U < 0) or (U > 7) then
-    RaiseInvalid('単位は 0〜7 です');
+    RaiseInvalid('単位は 0〜7 です', COM_E_BAD_ENUM);
 end;
 
 function PeriodLabel(N: Int64; Unit_, Start, Closing, Naming: Int64): UnicodeString;
@@ -138,7 +141,7 @@ var
   G: TGrouping;
 begin
   if N2 - N1 > SPAN_MAX then
-    RaiseRange('期間が長すぎます');
+    RaiseRange('期間が長すぎます', AGGREGATE_E_PERIOD_TOO_LONG);
   Buf.N := 0;
   Buf.A := nil;
   for N := N1 to N2 do
@@ -166,7 +169,7 @@ begin
   NeedUnit(Unit_);
   PeriodArgs(Spec, Unit_, Start, Closing, Naming, Fill);
   if A > B then
-    RaiseInvalid('開始が終了より後です');
+    RaiseInvalid('開始が終了より後です', DATES_CALC_E_PERIOD_REVERSED);
   Result := AllLabels(A, B, Unit_, Start, Closing, Naming);
 end;
 
@@ -193,7 +196,7 @@ begin
   for I := 0 to High(Table) do
   begin
     if Length(Table[I]) < 2 then
-      RaiseInvalid('行の列が足りません');
+      RaiseInvalid('行の列が足りません', AGGREGATE_E_ROW_TOO_SHORT);
     Dates[I] := PDate(Table[I][0]);
   end;
   ColDec(Table, 1, Xs, S);
@@ -260,11 +263,11 @@ end;
 procedure NeedBand(Width, OpenFrom: Int64);
 begin
   if (Width < 1) or (Width > 100) then
-    RaiseInvalid('幅は 1〜100 です');
+    RaiseInvalid('幅は 1〜100 です', AGGREGATE_E_BAD_BAND_WIDTH);
   if (OpenFrom < 0) or (OpenFrom > AGE_MAX) then
-    RaiseInvalid('まとめる年齢は 0〜200 です');
+    RaiseInvalid('まとめる年齢は 0〜200 です', AGGREGATE_E_BAD_OPEN_FROM);
   if (OpenFrom > 0) and (OpenFrom mod Width <> 0) then
-    RaiseInvalid('まとめる年齢は幅の倍数です');
+    RaiseInvalid('まとめる年齢は幅の倍数です', AGGREGATE_E_BAD_OPEN_FROM);
 end;
 
 class function TAge.AgeBand(Age, Width, OpenFrom: Int64): UnicodeString;
@@ -272,9 +275,9 @@ var
   Lo: Int64;
 begin
   if Age < 0 then
-    RaiseInvalid('年齢が負です');
+    RaiseInvalid('年齢が負です', AGGREGATE_E_AGE_NEGATIVE);
   if Age > AGE_MAX then
-    RaiseRange('年齢は 200 までです');
+    RaiseRange('年齢は 200 までです', AGGREGATE_E_AGE_TOO_LARGE);
   NeedBand(Width, OpenFrom);
   if (OpenFrom > 0) and (Age >= OpenFrom) then
   begin
@@ -305,7 +308,7 @@ begin
     Ds[I] := PDate(Births[I]);
   for I := 0 to High(Ds) do
     if Ds[I] > On_ then
-      RaiseInvalid('基準日より後の生年月日があります');
+      RaiseInvalid('基準日より後の生年月日があります', AGGREGATE_E_BIRTH_AFTER_BASE_DATE);
   Result := nil;
   if Length(Ds) = 0 then
     Exit;
@@ -319,7 +322,7 @@ begin
       MaxAge := Ages[I];
   end;
   if MaxAge > AGE_MAX then
-    RaiseRange('年齢は 200 までです');
+    RaiseRange('年齢は 200 までです', AGGREGATE_E_AGE_TOO_LARGE);
   Key := nil;
   SetLength(Key, Length(Ages));
   Lo := High(Int64);
@@ -389,7 +392,7 @@ begin
   end;
   Right := SpecIntDef(Sp, 'right', 0, 1, 0);
   if Wd.M <= 0 then
-    RaiseInvalidAt('width', '階級の幅は正です');
+    RaiseInvalidAt('width', '階級の幅は正です', AGGREGATE_E_BAD_CLASS_WIDTH);
   Result := nil;
   if Length(Xs) = 0 then
     Exit;
@@ -416,7 +419,7 @@ begin
       K1 := Ks[I];
   end;
   if K1 - K0 + 1 > HIST_MAX then
-    RaiseRange('階級が多すぎます');
+    RaiseRange('階級が多すぎます', AGGREGATE_E_TOO_MANY_CLASSES);
   SetLength(Cnt, Integer(K1 - K0) + 1);
   for I := 0 to High(Cnt) do
     Cnt[I] := 0;
@@ -442,9 +445,9 @@ begin
   Wd := ParseDec(Width);
   St := ParseDec(Start);
   if (Right < 0) or (Right > 1) then
-    RaiseInvalid('right は 0 か 1 です');
+    RaiseInvalid('right は 0 か 1 です', COM_E_BAD_ENUM);
   if Wd.M <= 0 then
-    RaiseInvalid('階級の幅は正です');
+    RaiseInvalid('階級の幅は正です', AGGREGATE_E_BAD_CLASS_WIDTH);
   Sh := V.Sc;
   if Wd.Sc > Sh then
     Sh := Wd.Sc;
@@ -500,13 +503,13 @@ begin
   else
     Label_ := '合計';
   if (Agg <> 'sum') and (Agg <> 'count') then
-    RaiseInvalidAt('agg', 'agg は sum か count です');
+    RaiseInvalidAt('agg', 'agg は sum か count です', AGGREGATE_E_BAD_AGG);
   if (Order <> 'first') and (Order <> 'asc') then
-    RaiseInvalidAt('order', 'order は first か asc です');
+    RaiseInvalidAt('order', 'order は first か asc です', AGGREGATE_E_BAD_ORDER);
   IsSum := Agg = 'sum';
   for I := 0 to High(Table) do
     if Length(Table[I]) < 2 + Ord(IsSum) then
-      RaiseInvalid('行の列が足りません');
+      RaiseInvalid('行の列が足りません', AGGREGATE_E_ROW_TOO_SHORT);
   if IsSum then
     ColDec(Table, 2, Xs, S)
   else
@@ -633,7 +636,7 @@ begin
   D := SpecIntDef(Sp, 'digits', 0, SC_DIG_FRAC, 2);
   M := SpecIntDef(Sp, 'mode', 0, 3, 1);
   if (Order <> 'first') and (Order <> 'asc') then
-    RaiseInvalidAt('order', 'order は first か asc です');
+    RaiseInvalidAt('order', 'order は first か asc です', AGGREGATE_E_BAD_ORDER);
   ColDec(Table, 1, Xs, S);
   Result := nil;
   if Length(Table) = 0 then

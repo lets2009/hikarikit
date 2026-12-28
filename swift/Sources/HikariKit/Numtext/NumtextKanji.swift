@@ -39,17 +39,17 @@ public enum NumtextKanji {
 
     public static func parse(_ text: String) throws -> Int {
         var t = cps(text)
-        if t.count > kanjiMax { throw BizError.parse("文字列が長すぎます") }
+        if t.count > kanjiMax { throw BizError.parse("文字列が長すぎます", errorCode: NumtextErrorCodes.textTooLong) }
         if t.first == "金" { t.removeFirst() }
         if t.endsWith(cps("円也")) {
             t.removeLast(2)
         } else if t.last == "円" {
             t.removeLast()
         }
-        if t.isEmpty { throw BizError.parse("数字がありません") }
+        if t.isEmpty { throw BizError.parse("数字がありません", errorCode: NumtextErrorCodes.notANumber) }
         if t == cps("零") { return 0 }
         if t.allSatisfy({ kd($0) != nil }) {
-            if t.count > 16 { throw BizError.range("桁数が多すぎます") }
+            if t.count > 16 { throw BizError.range("桁数が多すぎます", errorCode: NumtextErrorCodes.tooManyDigits) }
             return t.reduce(0) { $0 * 10 + (kd($1) ?? 0) }
         }
         let n = t.count
@@ -67,7 +67,7 @@ public enum NumtextKanji {
                     pos += 1
                 }
                 if pos < n, let o = ks(t[pos]) {
-                    if o >= lastSmall { throw BizError.parse("単位の順序が不正です") }
+                    if o >= lastSmall { throw BizError.parse("単位の順序が不正です", errorCode: NumtextErrorCodes.badUnitOrder) }
                     let m = d >= 0 ? d : 1
                     sec += m * NumtextCore.pow10(o)
                     lastSmall = o
@@ -81,9 +81,9 @@ public enum NumtextKanji {
                 }
                 break
             }
-            if !anyTerm { throw BizError.parse("数字がありません") }
+            if !anyTerm { throw BizError.parse("数字がありません", errorCode: NumtextErrorCodes.notANumber) }
             if pos < n, let o = kb(t[pos]) {
-                if o >= lastBig { throw BizError.parse("単位の順序が不正です") }
+                if o >= lastBig { throw BizError.parse("単位の順序が不正です", errorCode: NumtextErrorCodes.badUnitOrder) }
                 total += sec * NumtextCore.pow10(4 * o)
                 lastBig = o
                 pos += 1
@@ -91,7 +91,7 @@ public enum NumtextKanji {
                 continue
             }
             total += sec
-            if pos != n { throw BizError.parse("読めない文字があります") }
+            if pos != n { throw BizError.parse("読めない文字があります", errorCode: NumtextErrorCodes.notANumber) }
             break
         }
         return total
@@ -99,7 +99,7 @@ public enum NumtextKanji {
 
     public static func toPositional(_ number: Int) throws -> String {
         try Bz.checkLongArg(number)
-        if number < 0 || number >= NumtextCore.kanjiLimit { throw BizError.range("範囲の外です") }
+        if number < 0 || number >= NumtextCore.kanjiLimit { throw BizError.range("範囲の外です", errorCode: NumtextErrorCodes.valueOutOfRange) }
         let digits = Array("〇一二三四五六七八九".unicodeScalars)
         return str(String(number).utf8.map { digits[Int($0 - 0x30)] })
     }

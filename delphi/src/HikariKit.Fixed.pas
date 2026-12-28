@@ -37,7 +37,7 @@ type
 implementation
 
 uses
-  HikariKit.Encoding;
+  HikariKit.Encoding, HikariKit.ComErrorCodes, HikariKit.Fixed.ErrorCodes;
 
 const
   MAX_WIDTH = 100000;
@@ -50,7 +50,7 @@ begin
   if Result = 0 then
   begin
     if Other = 0 then
-      RaiseInvalidAt(IntStr(Pos_));
+      RaiseInvalidAt(IntStr(Pos_), '不正な値です', FIXED_E_CHAR_NOT_IN_CP932);
     Result := Integer(Other);
   end;
 end;
@@ -58,15 +58,15 @@ end;
 procedure OtherOk(Other: Int64);
 begin
   if (Other < 0) or (Other > 2) then
-    RaiseInvalid('CP932 に無い文字の扱いが不正です');
+    RaiseInvalid('CP932 に無い文字の扱いが不正です', COM_E_BAD_ENUM);
 end;
 
 procedure WidthArg(Width: Int64);
 begin
   if Width < 0 then
-    RaiseInvalid('幅が負です');
+    RaiseInvalid('幅が負です', FIXED_E_BAD_WIDTH);
   if Width > MAX_WIDTH then
-    RaiseRange('幅が大きすぎます');
+    RaiseRange('幅が大きすぎます', FIXED_E_WIDTH_TOO_LARGE);
 end;
 
 function ByteLen(const Cps: TUniCodePoints; Other: Int64): Int64;
@@ -134,20 +134,20 @@ begin
   OtherOk(Other);
   WidthArg(Width);
   if (Overflow <> 0) and (Overflow <> 1) then
-    RaiseInvalid('あふれたときの扱いが不正です');
+    RaiseInvalid('あふれたときの扱いが不正です', COM_E_BAD_ENUM);
   FC := ToCodePoints(Fill);
   if Length(FC) <> 1 then
-    RaiseInvalid('埋め文字は 1 文字です');
+    RaiseInvalid('埋め文字は 1 文字です', FIXED_E_BAD_FILL_LENGTH);
   Fw := Cp932Width(FC[0]);
   if Fw = 0 then
-    RaiseInvalid('埋め文字が CP932 に無い文字です');
+    RaiseInvalid('埋め文字が CP932 に無い文字です', FIXED_E_FILL_NOT_IN_CP932);
   Str := S;
   Cps := ToCodePoints(Str);
   N := ByteLen(Cps, Other);
   if N > Width then
   begin
     if Overflow = 0 then
-      RaiseRange('幅を超えています');
+      RaiseRange('幅を超えています', FIXED_E_VALUE_TOO_LONG);
     Str := FromCodePoints(Cps, 0, TruncCount(Cps, Width, Other));
     N := ByteLen(ToCodePoints(Str), Other);
   end;
@@ -179,22 +179,22 @@ var
 begin
   WidthArg(Width);
   if (Sign <> 0) and (Sign <> 1) then
-    RaiseInvalid('符号の扱いが不正です');
+    RaiseInvalid('符号の扱いが不正です', COM_E_BAD_ENUM);
   if Width < 1 then
-    RaiseInvalid('幅は 1 以上です');
+    RaiseInvalid('幅は 1 以上です', FIXED_E_BAD_WIDTH);
   if N < 0 then
   begin
     if Sign = 0 then
-      RaiseInvalid('負の数です');
+      RaiseInvalid('負の数です', FIXED_E_NEGATIVE_NOT_ALLOWED);
     D := IntStr(-N);
     if Length(D) + 1 > Width then
-      RaiseRange('桁があふれます');
+      RaiseRange('桁があふれます', FIXED_E_DIGITS_OVERFLOW);
     Result := '-' + UnicodeString(StringOfChar('0', Integer(Width) - 1 - Length(D))) + D;
     Exit;
   end;
   D := IntStr(N);
   if Length(D) > Width then
-    RaiseRange('桁があふれます');
+    RaiseRange('桁があふれます', FIXED_E_DIGITS_OVERFLOW);
   Result := UnicodeString(StringOfChar('0', Integer(Width) - Length(D))) + D;
 end;
 
@@ -239,10 +239,10 @@ var
   Dup: Boolean;
 begin
   if Spec = '' then
-    RaiseInvalidAt('1');
+    RaiseInvalidAt('1', '不正な値です', FIXED_E_SPEC_EMPTY);
   Items := SplitChar(Spec, ',');
   if Length(Items) > MAX_FIELDS then
-    RaiseRange('項目が多すぎます');
+    RaiseRange('項目が多すぎます', FIXED_E_TOO_MANY_FIELDS);
   Result := nil;
   SetLength(Result, Length(Items));
   Names := nil;
@@ -250,18 +250,18 @@ begin
   begin
     P := SplitChar(Items[N - 1], ':');
     if (Length(P) <> 4) or (not IsName(P[0])) or (Length(P[3]) <> 1) or (Pos(P[3], 'XMC9S') = 0) then
-      RaiseInvalidAt(IntStr(N));
+      RaiseInvalidAt(IntStr(N), '不正な値です', FIXED_E_BAD_FIELD_DEFINITION);
     for X := 1 to 2 do
       if (not IsAsciiDigits(P[X])) or (Length(P[X]) > 9) then
-        RaiseInvalidAt(IntStr(N));
+        RaiseInvalidAt(IntStr(N), '不正な値です', FIXED_E_BAD_FIELD_DEFINITION);
     PosV := DigitsToInt(P[1]);
     LnV := DigitsToInt(P[2]);
     if (PosV < 1) or (LnV < 1) then
-      RaiseInvalidAt(IntStr(N));
+      RaiseInvalidAt(IntStr(N), '不正な値です', FIXED_E_BAD_FIELD_DEFINITION);
     if PosV + LnV - 1 > MAX_WIDTH then
-      RaiseRange('レコードが長すぎます');
+      RaiseRange('レコードが長すぎます', FIXED_E_RECORD_TOO_LONG);
     if (P[3] = 'M') and (LnV mod 2 <> 0) then
-      RaiseInvalidAt(IntStr(N));
+      RaiseInvalidAt(IntStr(N), '不正な値です', FIXED_E_BAD_FIELD_DEFINITION);
     if P[0][1] <> '_' then
     begin
       Dup := False;
@@ -269,7 +269,7 @@ begin
         if Names[K] = P[0] then
           Dup := True;
       if Dup then
-        RaiseInvalidAt(IntStr(N));
+        RaiseInvalidAt(IntStr(N), '不正な値です', FIXED_E_BAD_FIELD_DEFINITION);
       SetLength(Names, Length(Names) + 1);
       Names[High(Names)] := P[0];
     end;
@@ -307,7 +307,7 @@ begin
       Mx := Ord_[I];
       if Ord_[I + 1] > Mx then
         Mx := Ord_[I + 1];
-      RaiseInvalidAt(IntStr(Mx + 1));
+      RaiseInvalidAt(IntStr(Mx + 1), '不正な値です', FIXED_E_BAD_FIELD_DEFINITION);
     end;
 end;
 
@@ -353,7 +353,7 @@ begin
   while I < Length(Raw) do
   begin
     if not Cp932DecodeAt(Raw, I, CP, Used) then
-      RaiseParse('CP932 として読めません');
+      RaiseParse('CP932 として読めません', FIXED_E_BAD_CP932_BYTES);
     Cps[N] := CP;
     Ns[N] := Used;
     Inc(N);
@@ -363,7 +363,7 @@ begin
   begin
     for K := 0 to N - 1 do
       if Ns[K] <> 1 then
-        RaiseParse('半角の項目に全角があります');
+        RaiseParse('半角の項目に全角があります', FIXED_E_FIELD_KIND_MISMATCH);
     Result := Rstrip(FromCodePoints(Cps, 0, N), ' ');
     Exit;
   end;
@@ -371,7 +371,7 @@ begin
   begin
     for K := 0 to N - 1 do
       if Ns[K] <> 2 then
-        RaiseParse('全角の項目に半角があります');
+        RaiseParse('全角の項目に半角があります', FIXED_E_FIELD_KIND_MISMATCH);
     Result := Rstrip(FromCodePoints(Cps, 0, N), WideChar($3000));
     Exit;
   end;
@@ -382,7 +382,7 @@ begin
   end;
   for I := 0 to High(Raw) do
     if Raw[I] >= $80 then
-      RaiseParse('数字の項目に半角英数以外があります');
+      RaiseParse('数字の項目に半角英数以外があります', FIXED_E_NOT_A_NUMBER);
   T := '';
   SetLength(T, Length(Raw));
   AllSpace := True;
@@ -404,7 +404,7 @@ begin
     T := Copy(T, 2, MaxInt);
   end;
   if not IsAsciiDigits(T) then
-    RaiseParse('数字の項目が数字ではありません');
+    RaiseParse('数字の項目が数字ではありません', FIXED_E_NOT_A_NUMBER);
   K := 1;
   while (K <= Length(T)) and (T[K] = '0') do
     Inc(K);
@@ -432,7 +432,7 @@ var
 begin
   F := ParseFieldsSpec(Spec);
   if Length(Data) <> RecLen(F) then
-    RaiseParse('レコードの長さが定義と違います');
+    RaiseParse('レコードの長さが定義と違います', FIXED_E_RECORD_LENGTH_MISMATCH);
   Result := nil;
   SetLength(Result, Length(F));
   N := 0;
@@ -462,7 +462,7 @@ begin
   begin
     L := Cp932EncodeChar(Cps[I], B1, B2);
     if L = 0 then
-      RaiseInvalidAt(IntStr(I));
+      RaiseInvalidAt(IntStr(I), '不正な値です', FIXED_E_CHAR_NOT_IN_CP932);
     Result[N] := B1;
     Inc(N);
     if L = 2 then
@@ -496,7 +496,7 @@ begin
     end;
   end;
   if not Ok then
-    RaiseInvalidAt(Name);
+    RaiseInvalidAt(Name, '不正な値です', FIXED_E_CHAR_NOT_IN_CP932);
   Cps := ToCodePoints(Value);
   Pw := 1;
   Pad[0] := 32;
@@ -504,14 +504,14 @@ begin
   begin
     for I := 0 to High(B) do
       if (B[I] >= $80) and not ((B[I] >= $A1) and (B[I] <= $DF)) then
-        RaiseInvalidAt(Name);
+        RaiseInvalidAt(Name, '不正な値です', FIXED_E_VALUE_KIND_MISMATCH);
     if Length(B) <> Length(Cps) then
-      RaiseInvalidAt(Name);
+      RaiseInvalidAt(Name, '不正な値です', FIXED_E_VALUE_KIND_MISMATCH);
   end
   else if Kind = 'M' then
   begin
     if Length(B) <> 2 * Length(Cps) then
-      RaiseInvalidAt(Name);
+      RaiseInvalidAt(Name, '不正な値です', FIXED_E_VALUE_KIND_MISMATCH);
     Cp932EncodeChar($3000, B1, B2);
     Pad[0] := Byte(B1);
     Pad[1] := Byte(B2);
@@ -538,7 +538,7 @@ begin
       T := Copy(T, 2, MaxInt);
     end;
     if not IsAsciiDigits(T) then
-      RaiseInvalidAt(Name);
+      RaiseInvalidAt(Name, '不正な値です', FIXED_E_VALUE_NOT_A_NUMBER);
     K := 1;
     while (K <= Length(T)) and (T[K] = '0') do
       Inc(K);
@@ -551,7 +551,7 @@ begin
     if Neg then
       Digits := '-' + T;
     if Length(Digits) > Ln then
-      RaiseRange('桁があふれます');
+      RaiseRange('桁があふれます', FIXED_E_DIGITS_OVERFLOW);
     if Neg then
       Digits := '-' + UnicodeString(StringOfChar('0', Integer(Ln) - Length(Digits))) + T
     else
@@ -561,7 +561,7 @@ begin
     Exit;
   end;
   if Length(B) > Ln then
-    RaiseRange('項目の長さを超えています');
+    RaiseRange('項目の長さを超えています', FIXED_E_VALUE_TOO_LONG);
   Result := nil;
   SetLength(Result, Ln);
   for I := 0 to High(B) do
@@ -591,7 +591,7 @@ begin
   begin
     for J := 0 to High(Names) do
       if Names[J] = Table[I][0] then
-        RaiseInvalidAt(Table[I][0]);
+        RaiseInvalidAt(Table[I][0], '不正な値です', FIXED_E_FIELD_NAME_MISMATCH);
     SetLength(Names, Length(Names) + 1);
     SetLength(Vals, Length(Vals) + 1);
     Names[High(Names)] := Table[I][0];
@@ -604,7 +604,7 @@ begin
       if (F[I].Name[1] <> '_') and (F[I].Name = Names[J]) then
         Ok := True;
     if not Ok then
-      RaiseInvalidAt(Names[J]);
+      RaiseInvalidAt(Names[J], '不正な値です', FIXED_E_FIELD_NAME_MISMATCH);
   end;
   Result := nil;
   SetLength(Result, RecLen(F));
@@ -619,7 +619,7 @@ begin
       if Names[J] = F[I].Name then
         K := J;
     if K < 0 then
-      RaiseInvalidAt(F[I].Name);
+      RaiseInvalidAt(F[I].Name, '不正な値です', FIXED_E_FIELD_NAME_MISMATCH);
     Enc := EncodeField(F[I].Name, Vals[K], F[I].Len, F[I].Kind);
     for J := 0 to High(Enc) do
       Result[F[I].Pos_ - 1 + J] := Enc[J];

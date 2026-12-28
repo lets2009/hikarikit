@@ -14,11 +14,15 @@
       *   rc  0 正常 / -1 入力・出力欄の大きさが 0~4096 でない
       *       -2 使えない文字・種類の重複 / -3 出力欄が足りない
       *       -4 不正な Shift_JIS のバイト並び
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-TEXT-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFZGNAME.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFTXTAB.
        01  WS-CODES.
            05  WS-CODE         PIC 9(5) OCCURS 4096 TIMES.
@@ -133,6 +137,7 @@
        TAKE-ABBREV.
            IF WS-USED (UF-AB-CAT (WS-HIT)) = "Y"
                COMPUTE LK-ERRPOS = WS-I - 1
+               MOVE "HK-TEXT-0002" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
            ELSE
                MOVE "Y" TO WS-USED (UF-AB-CAT (WS-HIT))

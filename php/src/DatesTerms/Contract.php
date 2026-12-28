@@ -11,6 +11,7 @@ use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalc\DateCalc;
 use MileageTechno\HikariKit\DatesCalendar\CompanyCalendar;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
 
 /**
  * 契約の期間・保証・更新・通知の期限（関数 id dates.terms.contract_end ほか）。
@@ -34,7 +35,7 @@ final class Contract
     {
         $s = Util::squash($text);
         if ($s === '') {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         $len = strlen($s);
         $i = 0;
@@ -43,11 +44,11 @@ final class Contract
         $lastRank = ['m' => -1, 'd' => -1];
         while ($i < $len) {
             if (!($s[$i] >= '0' && $s[$i] <= '9')) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
             }
             list($v, $j) = Util::digitsAt($s, $i, 7);
             if ($j >= $len) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
             }
             $c = Str::sub($s, $j, 3);
             if ($c === '年' || $s[$j] === 'y') {
@@ -81,10 +82,10 @@ final class Contract
                 $mult = 1;
                 $j += $c === '日' ? 3 : 1;
             } else {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
             }
             if ($rank <= $lastRank[$grp]) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
             }
             $lastRank[$grp] = $rank;
             if ($j < $len && Util::startsWith($s, '間', $j) && !($rank === 0 && $grp === 'd')) {
@@ -98,22 +99,22 @@ final class Contract
             $i = $j;
         }
         if ($months !== null && $days !== null) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         if ($months !== null) {
             if ($months === 0) {
-                throw Err::invalid(null, '期間が 0 です');
+                throw Err::invalid(null, '期間が 0 です', DatesTermsErrorCodes::BAD_TERM_LENGTH);
             }
             if ($months > Util::TERM_MONTHS_MAX) {
-                throw Err::range('期間が長すぎます');
+                throw Err::range('期間が長すぎます', DatesTermsErrorCodes::TERM_TOO_LONG);
             }
             return ['m', $months];
         }
         if ($days === 0) {
-            throw Err::invalid(null, '期間が 0 です');
+            throw Err::invalid(null, '期間が 0 です', DatesTermsErrorCodes::BAD_TERM_LENGTH);
         }
         if ($days > Util::TERM_DAYS_MAX) {
-            throw Err::range('期間が長すぎます');
+            throw Err::range('期間が長すぎます', DatesTermsErrorCodes::TERM_TOO_LONG);
         }
         return ['d', (int) $days];
     }
@@ -167,10 +168,10 @@ final class Contract
         self::needFirstDay($firstDay);
         list($kind, $k) = self::parsePeriod($term);
         if ($n < 0) {
-            throw Err::invalid(null, '更新の回数が負です');
+            throw Err::invalid(null, '更新の回数が負です', DatesTermsErrorCodes::BAD_COUNT);
         }
         if ($n > Util::RENEW_LIMIT) {
-            throw Err::range('更新の回数は 10000 までです');
+            throw Err::range('更新の回数は 10000 までです', DatesTermsErrorCodes::TOO_MANY_RENEWALS);
         }
         $e = self::periodEnd(self::firstBase(Core::ordOf($start), $firstDay), $kind, $k);
         for ($i = 0; $i < $n; $i++) {
@@ -192,7 +193,7 @@ final class Contract
         $o = Core::ordOf($on);
         $base = self::firstBase($s, $firstDay);
         if ($o < $s) {
-            throw Err::invalid(null, '調べる日が開始日より前です');
+            throw Err::invalid(null, '調べる日が開始日より前です', DatesTermsErrorCodes::ON_BEFORE_START);
         }
         $frm = $s;
         $e = self::periodEnd($base, $kind, $k);
@@ -202,7 +203,7 @@ final class Contract
             $e = self::periodEnd($frm, $kind, $k);
             $cnt++;
             if ($cnt > Util::RENEW_LIMIT) {
-                throw Err::range('更新の回数が 10000 を超えます');
+                throw Err::range('更新の回数が 10000 を超えます', DatesTermsErrorCodes::TOO_MANY_RENEWALS);
             }
         }
         return [Core::dateOf($frm), Core::dateOf($e)];

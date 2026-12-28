@@ -1,6 +1,8 @@
 // report.break・report.page・report.format。手本は Python 版 hikarikit/report/report.py。
 import { absB, invalid, parseSpec, rangeError, specInt } from '../bizcore/index.js';
 import { fmtAns, fmtDec, needList, needRows, parseDec, rescale } from '../bizcore/scaled.js';
+import * as ec from './error_codes.js';
+import * as com from '../com_error_codes.js';
 
 type Rows = readonly (readonly string[])[];
 
@@ -18,9 +20,9 @@ function cols(s: string, what: string): number[] {
   if (s === '') return [];
   const out: number[] = [];
   for (const p of s.split(',')) {
-    if (!digitsOnly(p) || p.length > 4 || Number(p) < 1) throw invalid(what, '列番号が不正です');
+    if (!digitsOnly(p) || p.length > 4 || Number(p) < 1) throw invalid(what, '列番号が不正です', ec.BAD_COLUMN_LIST);
     const v = Number(p);
-    if (out.includes(v)) throw invalid(what, '列番号が重複しています');
+    if (out.includes(v)) throw invalid(what, '列番号が重複しています', ec.BAD_COLUMN_LIST);
     out.push(v);
   }
   return out;
@@ -31,9 +33,9 @@ function rect(rows: Rows, minw = 1): number {
   if (rows.length === 0) return 0;
   const w = rows[0]!.length;
   for (const r of rows) {
-    if (r.length !== w) throw invalid(null, '行の列数がそろっていません');
+    if (r.length !== w) throw invalid(null, '行の列数がそろっていません', ec.RAGGED_ROWS);
   }
-  if (w < minw) throw invalid(null, '列がありません');
+  if (w < minw) throw invalid(null, '列がありません', ec.NO_COLUMNS);
   return w;
 }
 
@@ -76,13 +78,13 @@ export class Break {
     let labelcol: number | null = null;
     if (lc !== undefined) {
       const lcs = cols(lc, 'labelcol');
-      if (lcs.length !== 1) throw invalid('labelcol', 'labelcol は列 1 つです');
+      if (lcs.length !== 1) throw invalid('labelcol', 'labelcol は列 1 つです', ec.BAD_LABEL_COLUMN);
       labelcol = lcs[0]!;
     }
-    if (keys.length > KEY_MAX) throw invalid('keys', 'キーは 8 つまでです');
-    if (keys.some((k) => sums.includes(k))) throw invalid('sum', 'キーの列は合計できません');
+    if (keys.length > KEY_MAX) throw invalid('keys', 'キーは 8 つまでです', ec.TOO_MANY_KEYS);
+    if (keys.some((k) => sums.includes(k))) throw invalid('sum', 'キーの列は合計できません', ec.SUM_KEY_OVERLAP);
     if (labelcol !== null && (keys.includes(labelcol) || sums.includes(labelcol))) {
-      throw invalid('labelcol', '見出しの列がキー・合計の列と重なっています');
+      throw invalid('labelcol', '見出しの列がキー・合計の列と重なっています', ec.BAD_LABEL_COLUMN);
     }
     const nKeys = keys.length;
     const labels = new Map<number, string>();
@@ -90,12 +92,12 @@ export class Break {
     const glabel = sp.get('g') ?? '合計';
     for (const name of sp.keys()) {
       if (name.startsWith('s') && digitsOnly(name.slice(1)) && Number(name.slice(1)) > nKeys) {
-        throw invalid(name, 'キーの数より大きい段の見出しです');
+        throw invalid(name, 'キーの数より大きい段の見出しです', ec.BAD_LEVEL_LABEL);
       }
     }
     const w = rect(rows);
     for (const c of [...keys, ...sums, ...(labelcol !== null ? [labelcol] : [])]) {
-      if (c > w) throw invalid(null, '列番号が列数を超えています');
+      if (c > w) throw invalid(null, '列番号が列数を超えています', ec.COLUMN_OUT_OF_TABLE);
     }
     if (rows.length === 0) return [];
     // 合計する列ごとの桁数
@@ -149,9 +151,9 @@ export class Break {
   static breakLevels(table: Rows, keys: string): number[] {
     const rows = needRows(table);
     const ks = cols(keys, 'keys');
-    if (ks.length > KEY_MAX) throw invalid('keys', 'キーは 8 つまでです');
+    if (ks.length > KEY_MAX) throw invalid('keys', 'キーは 8 つまでです', ec.TOO_MANY_KEYS);
     const w = rect(rows);
-    if (ks.some((k) => k > w)) throw invalid(null, '列番号が列数を超えています');
+    if (ks.some((k) => k > w)) throw invalid(null, '列番号が列数を超えています', ec.COLUMN_OUT_OF_TABLE);
     return levels(rows, ks);
   }
 
@@ -160,10 +162,10 @@ export class Break {
     const sp = parseSpec(spec, RUN_KNOWN);
     const keys = cols(sp.get('keys') ?? '', 'keys');
     const sc = cols(sp.get('sum') ?? '', 'sum');
-    if (sc.length !== 1) throw invalid('sum', 'sum は列 1 つです');
-    if (keys.length > KEY_MAX) throw invalid('keys', 'キーは 8 つまでです');
+    if (sc.length !== 1) throw invalid('sum', 'sum は列 1 つです', ec.BAD_SUM_COUNT);
+    if (keys.length > KEY_MAX) throw invalid('keys', 'キーは 8 つまでです', ec.TOO_MANY_KEYS);
     const w = rect(rows);
-    if ([...keys, ...sc].some((k) => k > w)) throw invalid(null, '列番号が列数を超えています');
+    if ([...keys, ...sc].some((k) => k > w)) throw invalid(null, '列番号が列数を超えています', ec.COLUMN_OUT_OF_TABLE);
     const ps = rows.map((r) => parseDec(r[sc[0]! - 1]!));
     let S = 0; // rows が空なら上の列番号の検査（合計の列 1 つは 1 以上）で弾かれる
     for (const [, s] of ps) if (s > S) S = s;
@@ -184,7 +186,7 @@ function kindsOk(ks: readonly string[]): readonly string[] {
   for (const k of ks) {
     const cp = Array.from(k);
     if (!(k === 'D' || k === 'G' || (cp.length === 2 && cp[0] === 'S' && '1' <= cp[1]! && cp[1]! <= '8'))) {
-      throw invalid(null, '行の種類が不正です');
+      throw invalid(null, '行の種類が不正です', ec.BAD_ROW_KIND);
     }
   }
   return ks;
@@ -195,7 +197,7 @@ function pageStarts(kinds: readonly string[], perPage: number, sp: Map<string, s
   const keep = Number(specInt(sp, 'keep', { lo: 0, hi: 1, default: 1 }));
   const newpage = Number(specInt(sp, 'newpage', { lo: 0, hi: KEY_MAX, default: 0 }));
   const cap = perPage - head;
-  if (cap < 1) throw invalid('head', '見出しの行数が 1 ページの行数以上です');
+  if (cap < 1) throw invalid('head', '見出しの行数が 1 ページの行数以上です', ec.HEAD_TOO_LARGE);
   const n = kinds.length;
   const starts: number[] = [];
   if (n === 0) return starts;
@@ -231,8 +233,8 @@ function pageStarts(kinds: readonly string[], perPage: number, sp: Map<string, s
 }
 
 function perPageOk(v: number): number {
-  if (v < 1) throw invalid(null, '1 ページの行数は 1 以上です');
-  if (v > PER_PAGE_MAX) throw rangeError('1 ページの行数は 1000 までです');
+  if (v < 1) throw invalid(null, '1 ページの行数は 1 以上です', ec.PER_PAGE_TOO_SMALL);
+  if (v > PER_PAGE_MAX) throw rangeError('1 ページの行数は 1000 までです', ec.PER_PAGE_TOO_LARGE);
   return v;
 }
 
@@ -266,14 +268,14 @@ export class Page {
   static carry(amounts: readonly string[], pages: readonly (number | bigint)[]): string[][] {
     const items = needList(amounts);
     const ps = needList(pages).map((p) => Number(p));
-    if (items.length !== ps.length) throw invalid(null, '件数が違います');
+    if (items.length !== ps.length) throw invalid(null, '件数が違います', ec.COUNT_MISMATCH);
     if (ps.length === 0) return [];
     let bad = ps[0] !== 1;
     for (let i = 1; i < ps.length && !bad; i++) {
       const dlt = ps[i]! - ps[i - 1]!;
       if (dlt !== 0 && dlt !== 1) bad = true;
     }
-    if (bad) throw invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます');
+    if (bad) throw invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます', ec.BAD_PAGE_NUMBERS);
     const parsed = items.map((a) => (a !== '' ? parseDec(a) : null));
     let S = 0;
     for (const pr of parsed) if (pr && pr[1] > S) S = pr[1];
@@ -296,7 +298,7 @@ export class Page {
 
 function cpWidth(ch: string): number {
   const o = ch.codePointAt(0)!;
-  if (o < 0x20 || o === 0x7f) throw invalid(null, '制御文字は幅を決められません');
+  if (o < 0x20 || o === 0x7f) throw invalid(null, '制御文字は幅を決められません', ec.CONTROL_CHAR);
   if ((o >= 0x20 && o <= 0x7e) || (o >= 0xff61 && o <= 0xff9f)) return 1;
   return 2;
 }
@@ -309,8 +311,8 @@ function width(s: string): number {
 
 const FW_DIGIT = Array.from('０１２３４５６７８９');
 
-function needRange(v: number, lo: number, hi: number): number {
-  if (v < lo || v > hi) throw invalid(null, '範囲の外です');
+function needRange(v: number, lo: number, hi: number, code: string = com.BAD_ENUM): number {
+  if (v < lo || v > hi) throw invalid(null, '範囲の外です', code);
   return v;
 }
 
@@ -323,7 +325,7 @@ export class Format {
     const mode = Number(specInt(sp, 'mode', { lo: 0, hi: 1, default: 0 }));
     const st = cols(sp.get('starts') ?? '', 'starts');
     const w = rect(rows);
-    if (cs.some((c) => c > w)) throw invalid(null, '列番号が列数を超えています');
+    if (cs.some((c) => c > w)) throw invalid(null, '列番号が列数を超えています', ec.COLUMN_OUT_OF_TABLE);
     const starts = new Set(st);
     const out: string[][] = [];
     rows.forEach((r, i) => {
@@ -349,12 +351,12 @@ export class Format {
   }
 
   static fit(text: string, w0: number, align: number, overflow: number): string {
-    const w = needRange(w0, 0, 1000);
+    const w = needRange(w0, 0, 1000, ec.BAD_WIDTH);
     const al = needRange(align, 0, 2);
     const ov = needRange(overflow, 0, 1);
     let tw = width(text);
     if (tw > w) {
-      if (ov === 0) throw rangeError('幅に入りません');
+      if (ov === 0) throw rangeError('幅に入りません', ec.TEXT_TOO_WIDE);
       const cut: string[] = [];
       let acc = 0;
       for (const ch of text) {
@@ -375,7 +377,7 @@ export class Format {
 
   static amount(value: string, w0: number, negStyle: number, comma: boolean, fullwidth: boolean): string {
     const [m, sc] = parseDec(value);
-    const w = needRange(w0, 0, 1000);
+    const w = needRange(w0, 0, 1000, ec.BAD_WIDTH);
     const ns = needRange(negStyle, 0, 4);
     const neg = m < 0n;
     const body = fmtDec(absB(m), sc);
@@ -409,7 +411,7 @@ export class Format {
       else s = s + (fullwidth ? '－' : '-');
     }
     const tw = width(s);
-    if (tw > w && w > 0) throw rangeError('幅に入りません');
+    if (tw > w && w > 0) throw rangeError('幅に入りません', ec.TEXT_TOO_WIDE);
     const pad = fullwidth ? '　' : ' ';
     if (w > 0) {
       const div = fullwidth ? 2 : 1;

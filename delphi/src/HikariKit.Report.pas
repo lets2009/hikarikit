@@ -33,6 +33,9 @@ type
 
 implementation
 
+uses
+  HikariKit.Report.ErrorCodes, HikariKit.ComErrorCodes;
+
 const
   KEY_MAX = 8;
   PER_PAGE_MAX = 1000;
@@ -64,13 +67,13 @@ begin
   for I := 0 to High(Parts) do
   begin
     if (not Digs(Parts[I])) or (Length(Parts[I]) > 4) then
-      RaiseInvalidAt(What, '列番号が不正です');
+      RaiseInvalidAt(What, '列番号が不正です', REPORT_E_BAD_COLUMN_LIST);
     V := StrToInt(string(Parts[I]));
     if V < 1 then
-      RaiseInvalidAt(What, '列番号が不正です');
+      RaiseInvalidAt(What, '列番号が不正です', REPORT_E_BAD_COLUMN_LIST);
     for J := 0 to I - 1 do
       if Result[J] = V then
-        RaiseInvalidAt(What, '列番号が重複しています');
+        RaiseInvalidAt(What, '列番号が重複しています', REPORT_E_BAD_COLUMN_LIST);
     Result[I] := V;
   end;
 end;
@@ -95,9 +98,9 @@ begin
   Result := Length(Rows[0]);
   for I := 0 to High(Rows) do
     if Length(Rows[I]) <> Result then
-      RaiseInvalid('行の列数がそろっていません');
+      RaiseInvalid('行の列数がそろっていません', REPORT_E_RAGGED_ROWS);
   if Result < 1 then
-    RaiseInvalid('列がありません');
+    RaiseInvalid('列がありません', REPORT_E_NO_COLUMNS);
 end;
 
 function Levels(const Rows: TBizTable; const Keys: TIntArray): TIntArray;
@@ -226,16 +229,16 @@ begin
   begin
     Lcs := Cols(SpecGet(Sp, 'labelcol'), 'labelcol');
     if Length(Lcs) <> 1 then
-      RaiseInvalidAt('labelcol', 'labelcol は列 1 つです');
+      RaiseInvalidAt('labelcol', 'labelcol は列 1 つです', REPORT_E_BAD_LABEL_COLUMN);
     LabelCol := Lcs[0];
   end;
   if Length(Keys) > KEY_MAX then
-    RaiseInvalidAt('keys', 'キーは 8 つまでです');
+    RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
   for I := 0 to High(Sums) do
     if InArr(Keys, Sums[I]) then
-      RaiseInvalidAt('sum', 'キーの列は合計できません');
+      RaiseInvalidAt('sum', 'キーの列は合計できません', REPORT_E_SUM_KEY_OVERLAP);
   if HasLabel and (InArr(Keys, LabelCol) or InArr(Sums, LabelCol)) then
-    RaiseInvalidAt('labelcol', '見出しの列がキー・合計の列と重なっています');
+    RaiseInvalidAt('labelcol', '見出しの列がキー・合計の列と重なっています', REPORT_E_BAD_LABEL_COLUMN);
   NKeys := Length(Keys);
   SetLength(Labels, NKeys + 1);
   for J := 1 to NKeys do
@@ -244,16 +247,16 @@ begin
   for J := 0 to High(Sp.Names) do
     if (Length(Sp.Names[J]) >= 2) and (Sp.Names[J][1] = 's') and Digs(Copy(Sp.Names[J], 2, Length(Sp.Names[J]))) then
       if StrToInt(string(Copy(Sp.Names[J], 2, Length(Sp.Names[J])))) > NKeys then
-        RaiseInvalidAt(Sp.Names[J], 'キーの数より大きい段の見出しです');
+        RaiseInvalidAt(Sp.Names[J], 'キーの数より大きい段の見出しです', REPORT_E_BAD_LEVEL_LABEL);
   W := Rect(Table);
   for I := 0 to High(Keys) do
     if Keys[I] > W then
-      RaiseInvalid('列番号が列数を超えています');
+      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
   for I := 0 to High(Sums) do
     if Sums[I] > W then
-      RaiseInvalid('列番号が列数を超えています');
+      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
   if HasLabel and (LabelCol > W) then
-    RaiseInvalid('列番号が列数を超えています');
+    RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
   Result := nil;
   if Length(Table) = 0 then
     Exit;
@@ -308,11 +311,11 @@ begin
   NeedRows(Length(Table));
   Ks := Cols(Keys, 'keys');
   if Length(Ks) > KEY_MAX then
-    RaiseInvalidAt('keys', 'キーは 8 つまでです');
+    RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
   W := Rect(Table);
   for I := 0 to High(Ks) do
     if Ks[I] > W then
-      RaiseInvalid('列番号が列数を超えています');
+      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
   Result := ToI64(Levels(Table, Ks));
 end;
 
@@ -330,15 +333,15 @@ begin
   Keys := Cols(SpecStr(Sp, 'keys', ''), 'keys');
   Sc := Cols(SpecStr(Sp, 'sum', ''), 'sum');
   if Length(Sc) <> 1 then
-    RaiseInvalidAt('sum', 'sum は列 1 つです');
+    RaiseInvalidAt('sum', 'sum は列 1 つです', REPORT_E_BAD_SUM_COUNT);
   if Length(Keys) > KEY_MAX then
-    RaiseInvalidAt('keys', 'キーは 8 つまでです');
+    RaiseInvalidAt('keys', 'キーは 8 つまでです', REPORT_E_TOO_MANY_KEYS);
   W := Rect(Table);
   for I := 0 to High(Keys) do
     if Keys[I] > W then
-      RaiseInvalid('列番号が列数を超えています');
+      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
   if Sc[0] > W then
-    RaiseInvalid('列番号が列数を超えています');
+    RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
   Result := nil;
   if Length(Table) = 0 then
   begin
@@ -366,7 +369,7 @@ begin
   begin
     K := Ks[I];
     if not ((K = 'D') or (K = 'G') or ((Length(K) = 2) and (K[1] = 'S') and (K[2] >= '1') and (K[2] <= '8'))) then
-      RaiseInvalid('行の種類が不正です');
+      RaiseInvalid('行の種類が不正です', REPORT_E_BAD_ROW_KIND);
   end;
 end;
 
@@ -382,7 +385,7 @@ begin
   Newpage := Integer(SpecIntDef(Sp, 'newpage', 0, KEY_MAX, 0));
   Cap := PerPage - Head;
   if Cap < 1 then
-    RaiseInvalidAt('head', '見出しの行数が 1 ページの行数以上です');
+    RaiseInvalidAt('head', '見出しの行数が 1 ページの行数以上です', REPORT_E_HEAD_TOO_LARGE);
   N := Length(Kinds);
   Result := nil;
   if N = 0 then
@@ -437,9 +440,9 @@ end;
 function PerPageOf(V: Int64): Integer;
 begin
   if V < 1 then
-    RaiseInvalid('1 ページの行数は 1 以上です');
+    RaiseInvalid('1 ページの行数は 1 以上です', REPORT_E_PER_PAGE_TOO_SMALL);
   if V > PER_PAGE_MAX then
-    RaiseRange('1 ページの行数は 1000 までです');
+    RaiseRange('1 ページの行数は 1000 までです', REPORT_E_PER_PAGE_TOO_LARGE);
   Result := Integer(V);
 end;
 
@@ -500,15 +503,15 @@ begin
   NeedList(Length(Amounts));
   NeedList(Length(Pages));
   if Length(Amounts) <> Length(Pages) then
-    RaiseInvalid('件数が違います');
+    RaiseInvalid('件数が違います', REPORT_E_COUNT_MISMATCH);
   Result := nil;
   if Length(Pages) = 0 then
     Exit;
   if Pages[0] <> 1 then
-    RaiseInvalid('ページ番号は 1 から 0 か 1 ずつ増えます');
+    RaiseInvalid('ページ番号は 1 から 0 か 1 ずつ増えます', REPORT_E_BAD_PAGE_NUMBERS);
   for I := 1 to High(Pages) do
     if (Pages[I] - Pages[I - 1] <> 0) and (Pages[I] - Pages[I - 1] <> 1) then
-      RaiseInvalid('ページ番号は 1 から 0 か 1 ずつ増えます');
+      RaiseInvalid('ページ番号は 1 から 0 か 1 ずつ増えます', REPORT_E_BAD_PAGE_NUMBERS);
   SetLength(Ps, Length(Amounts));
   SetLength(Has, Length(Amounts));
   S := 0;
@@ -547,7 +550,7 @@ end;
 function CpWidth(O: Integer): Integer;
 begin
   if (O < $20) or (O = $7F) then
-    RaiseInvalid('制御文字は幅を決められません');
+    RaiseInvalid('制御文字は幅を決められません', REPORT_E_CONTROL_CHAR);
   if ((O >= $20) and (O <= $7E)) or ((O >= $FF61) and (O <= $FF9F)) then
     Result := 1
   else
@@ -568,10 +571,10 @@ begin
   end;
 end;
 
-function NeedRangeI(V, Lo, Hi: Int64): Int64;
+function NeedRangeI(V, Lo, Hi: Int64; const Code: UnicodeString = COM_E_BAD_ENUM): Int64;
 begin
   if (V < Lo) or (V > Hi) then
-    RaiseInvalid('範囲の外です');
+    RaiseInvalid('範囲の外です', Code);
   Result := V;
 end;
 
@@ -591,7 +594,7 @@ begin
   W := Rect(Table);
   for I := 0 to High(C) do
     if C[I] > W then
-      RaiseInvalid('列番号が列数を超えています');
+      RaiseInvalid('列番号が列数を超えています', REPORT_E_COLUMN_OUT_OF_TABLE);
   Result := nil;
   SetLength(Result, Length(Table));
   for I := 0 to High(Table) do
@@ -636,7 +639,7 @@ var
   W, Al, Ov, Tw, Acc, Cw, I, L, Cp, Extra, Left: Integer;
   Txt: UnicodeString;
 begin
-  W := Integer(NeedRangeI(Width, 0, 1000));
+  W := Integer(NeedRangeI(Width, 0, 1000, REPORT_E_BAD_WIDTH));
   Al := Integer(NeedRangeI(Align, 0, 2));
   Ov := Integer(NeedRangeI(Overflow, 0, 1));
   Txt := Text;
@@ -644,7 +647,7 @@ begin
   if Tw > W then
   begin
     if Ov = 0 then
-      RaiseRange('幅に入りません');
+      RaiseRange('幅に入りません', REPORT_E_TEXT_TOO_WIDE);
     Acc := 0;
     I := 1;
     while I <= Length(Text) do
@@ -682,7 +685,7 @@ var
   A: Int64;
 begin
   V := ParseDec(Value);
-  W := Integer(NeedRangeI(Width, 0, 1000));
+  W := Integer(NeedRangeI(Width, 0, 1000, REPORT_E_BAD_WIDTH));
   Ns := Integer(NeedRangeI(NegStyle, 0, 4));
   Neg := V.M < 0;
   A := V.M;
@@ -738,7 +741,7 @@ begin
   end;
   Tw := WidthOf(S);
   if (Tw > W) and (W > 0) then
-    RaiseRange('幅に入りません');
+    RaiseRange('幅に入りません', REPORT_E_TEXT_TOO_WIDE);
   if Fullwidth then
     Pad := '　'
   else

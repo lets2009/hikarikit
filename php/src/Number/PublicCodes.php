@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Number;
 
+use MileageTechno\HikariKit\Number\ErrorCodes as NumberErrorCodes;
+
 /**
  * 公的なコードの検査数字（全国地方公共団体コード・学校コード・保険者番号）と都道府県コード。
  *
@@ -53,7 +55,7 @@ final class PublicCodes
         if (!self::isDigits($body, 5)) {
             throw new HikariKitNumberException(
                 '地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' . ($body ?? 'null')
-            );
+            , NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
         }
         $w = [6, 5, 4, 3, 2];
         $sum = 0;
@@ -85,7 +87,7 @@ final class PublicCodes
     {
         if ($body === null || strlen($body) !== 12 || $body[0] < 'A' || $body[0] > 'H'
             || !self::isDigits(substr($body, 1), 11)) {
-            throw new HikariKitNumberException('学校コードの先頭 12 桁が不正です: ' . ($body ?? 'null'));
+            throw new HikariKitNumberException('学校コードの先頭 12 桁が不正です: ' . ($body ?? 'null'), NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
         }
         return self::schoolCd($body, true);
     }
@@ -150,7 +152,7 @@ final class PublicCodes
         if (!self::isDigits($body, 7) && !self::isDigits($body, 5)) {
             throw new HikariKitNumberException(
                 '保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' . ($body ?? 'null')
-            );
+            , NumberErrorCodes::BAD_PUBLIC_CODE_BODY);
         }
         $len = strlen($body);
         $sum = 0;

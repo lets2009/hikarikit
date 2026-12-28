@@ -12,6 +12,7 @@
 
 from enum import Enum
 
+from . import error_codes as ec
 from .errors import HikariKitTextError
 from .kana import _half_kana, _hira_to_kata
 
@@ -24,7 +25,7 @@ _DASHES = "ーｰ-‐‑–—―−"
 
 def _invalid(index, c):
     return HikariKitTextError(
-        index, "全銀フォーマットで使えない文字です: 位置 %d 「%s」" % (index, chr(c)))
+        index, "全銀フォーマットで使えない文字です: 位置 %d 「%s」" % (index, chr(c)), ec.CHAR_NOT_ZENGIN)
 
 
 def _allowed(x, ext):
@@ -232,7 +233,7 @@ class Zengin:
                 i += 1
                 continue
             if hit.category in used:
-                raise HikariKitTextError(i, "同じ種類の略語が 2 回あります: 位置 %d 「%s」" % (i, hit.name))
+                raise HikariKitTextError(i, "同じ種類の略語が 2 回あります: 位置 %d 「%s」" % (i, hit.name), ec.DUPLICATE_ABBREVIATION)
             used.add(hit.category)
             _append_text(out, cps, buf_start, i, after_abbrev, True, ext)
             length = len(hit.name)

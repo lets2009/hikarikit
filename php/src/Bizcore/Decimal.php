@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Bizcore;
 
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+
 /**
  * 小数の文字列（`12.345`・`-0.5`）の読み書き。値は 10^scale 倍の整数で持つ（浮動小数点を使わない）。
  *
@@ -28,7 +30,7 @@ final class Decimal
     public static function parseDecimalPartsBig(string $s, ?string $where = null): array
     {
         if (preg_match(self::RE, $s, $m) !== 1) {
-            throw Err::invalid($where, '小数ではありません');
+            throw Err::invalid($where, '小数ではありません', BizcoreErrorCodes::NOT_DECIMAL);
         }
         $frac = isset($m[3]) ? $m[3] : '';
         $digits = $m[2] . $frac;
@@ -66,15 +68,15 @@ final class Decimal
     public static function parseDecimalBig(string $s, int $scale, bool $allowNeg = false, ?string $where = null, ?int $maxIntDigits = null)
     {
         if (preg_match(self::RE, $s, $m) !== 1 || ($m[1] === '-' && !$allowNeg)) {
-            throw Err::invalid($where, '小数ではありません');
+            throw Err::invalid($where, '小数ではありません', BizcoreErrorCodes::NOT_DECIMAL);
         }
         $ip = $m[2];
         $fp = isset($m[3]) ? $m[3] : '';
         if (strlen($fp) > $scale) {
-            throw Err::invalid($where, '小数点以下の桁が多すぎます');
+            throw Err::invalid($where, '小数点以下の桁が多すぎます', BizcoreErrorCodes::TOO_MANY_DECIMALS);
         }
         if ($maxIntDigits !== null && strlen(ltrim($ip, '0')) > $maxIntDigits) {
-            throw Err::invalid($where, '桁が多すぎます');
+            throw Err::invalid($where, '桁が多すぎます', BizcoreErrorCodes::TOO_MANY_INT_DIGITS);
         }
         $digits = ltrim($ip, '0') . str_pad($fp, $scale, '0');
         $digits = ltrim($digits, '0');

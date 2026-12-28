@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "uf_migrate_errors.h"
+#include "uf_reconcile_totals_errors.h"
 
 typedef unsigned char dg_t[32];
 
@@ -242,7 +244,7 @@ int uf_reconcile_totals_total_row_hash(uf_err *err, char *const *cells, size_t n
     sp = uf_spec_parse(&c, options, allowed, NULL, NULL);
     trim = (int)uf_mg_opt_int(&c, sp, "trim", 0, 1, 0);
     num = uf_mg_opt_cols(&c, sp, "num", UF_MG_MAX_COLS, &nnum);
-    if (n > UF_MG_MAX_COLS) uf_range(&c);
+    if (n > UF_MG_MAX_COLS) uf_range_code(&c, UF_RECONCILE_TOTALS_E_ROW_TOO_WIDE);
     ns = numset_of(&c, num, nnum);
     row.cells = (char **)cells;
     row.n = n;
@@ -287,7 +289,7 @@ static uf_mg_dec *read_col_nums(uf_ctx *c, const uf_mg_drow *rows, size_t cnt, i
         const char *s = uf_mg_cell(rows[i].row, (size_t)col);
         int rc;
         if (uf_mg_is_ws(s)) {
-            if (blank_mode == 1) uf_invalid(c, uf_sprintf(c, "%lu", (unsigned long)rows[i].n));
+            if (blank_mode == 1) uf_invalid_code(c, UF_RECONCILE_TOTALS_E_BLANK_NUMBER, uf_sprintf(c, "%lu", (unsigned long)rows[i].n));
             continue;
         }
         rc = uf_mg_try_read_number(c, s, 0, &vals[k], NULL);
@@ -374,7 +376,7 @@ int uf_reconcile_totals_total_group_totals(uf_err *err, const uf_rows *table, in
     }
     for (i = 0; i < nall; i++)
         if (allv[i].s > sc) sc = allv[i].s;
-    if (sc > UF_MG_MAX_SCALE_SUM) uf_range(&c);
+    if (sc > UF_MG_MAX_SCALE_SUM) uf_range_code(&c, UF_MIGRATE_E_SCALE_TOO_LARGE);
     if (ng) qsort(gs, ng, sizeof gs[0], cmp_group);
     uf_tb_init(&tb);
     for (i = 0; i < ng; i++) {
@@ -426,7 +428,7 @@ int uf_reconcile_totals_total_control_totals(uf_err *err, const uf_rows *table, 
             const char *p;
             for (p = cols; *p; p++)
                 if (*p == ',') parts++;
-            if (parts > UF_MG_MAX_COLS) uf_invalid(&c, "cols");
+            if (parts > UF_MG_MAX_COLS) uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_CONTROL_SPEC, "cols");
             items = (ct_item *)uf_alloc(&c, parts * sizeof *items);
             p = cols;
             for (;;) {
@@ -435,18 +437,18 @@ int uf_reconcile_totals_total_control_totals(uf_err *err, const uf_rows *table, 
                 int x = 0, kind = -1, k;
                 colon = (const char *)memchr(p, ':', len);
                 cl = colon ? (size_t)(colon - p) : len;
-                if (cl == 0 || cl > 4 || p[0] == '0') uf_invalid(&c, "cols");
+                if (cl == 0 || cl > 4 || p[0] == '0') uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_CONTROL_SPEC, "cols");
                 for (j = 0; j < cl; j++) {
-                    if (p[j] < '0' || p[j] > '9') uf_invalid(&c, "cols");
+                    if (p[j] < '0' || p[j] > '9') uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_CONTROL_SPEC, "cols");
                     x = x * 10 + (p[j] - '0');
                 }
-                if (x > UF_MG_MAX_COLS) uf_invalid(&c, "cols");
+                if (x > UF_MG_MAX_COLS) uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_CONTROL_SPEC, "cols");
                 if (colon) {
                     size_t kl = len - cl - 1;
                     for (k = 0; CT_KINDS[k]; k++)
                         if (strlen(CT_KINDS[k]) == kl && memcmp(CT_KINDS[k], colon + 1, kl) == 0) kind = k;
                 }
-                if (kind < 0) uf_invalid(&c, "cols");
+                if (kind < 0) uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_CONTROL_SPEC, "cols");
                 items[nitems].col = x;
                 items[nitems].kind = kind;
                 nitems++;
@@ -456,7 +458,7 @@ int uf_reconcile_totals_total_control_totals(uf_err *err, const uf_rows *table, 
         }
     }
     tk = uf_spec_get(sp, "table");
-    if (tk && strcmp(tk, "hash") != 0 && strcmp(tk, "ordhash") != 0) uf_invalid(&c, "table");
+    if (tk && strcmp(tk, "hash") != 0 && strcmp(tk, "ordhash") != 0) uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_CONTROL_SPEC, "table");
     o = row_opts(&c, options, A_COL);
     rows = uf_mg_data_rows(&c, table, o.header, &cnt);
     ns = numset_of(&c, o.num, o.nnum);
@@ -552,7 +554,7 @@ int uf_reconcile_totals_total_compare_totals(uf_err *err, const uf_rows *a, cons
     for (pass = 0; pass < 2; pass++) {
         const uf_rows *t = pass ? b : a;
         for (i = 0; i < t->n; i++)
-            if (!uf_is_ascii_digits(t->rows[i].cells[0])) uf_invalid(&c, NULL);
+            if (!uf_is_ascii_digits(t->rows[i].cells[0])) uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_TOTAL_COLUMN, NULL);
     }
     ma = uf_map_new(&c);
     mb = uf_map_new(&c);
@@ -688,8 +690,8 @@ int uf_reconcile_totals_total_block_hashes(uf_err *err, const uf_rows *table, in
     uf_tb tb;
     out->rows = NULL;
     out->n = 0;
-    if (size < 1) uf_invalid(&c, NULL);
-    if (size > UF_MG_MAX_LEN * 10) uf_range(&c);
+    if (size < 1) uf_invalid_code(&c, UF_RECONCILE_TOTALS_E_BAD_BLOCK_SIZE, NULL);
+    if (size > UF_MG_MAX_LEN * 10) uf_range_code(&c, UF_RECONCILE_TOTALS_E_BLOCK_SIZE_TOO_LARGE);
     o = row_opts(&c, options, A_ROW);
     rows = uf_mg_data_rows(&c, table, o.header, &cnt);
     ns = numset_of(&c, o.num, o.nnum);

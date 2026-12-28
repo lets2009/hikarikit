@@ -23,11 +23,22 @@ class HikariKitError extends InvalidArgumentException
     /** @var string|null */
     private $where;
 
-    public function __construct(string $kind, string $message = '', ?string $where = null)
+    /** @var string|null エラー番号（HK-CSV-0001 など。一覧は docs/error-codes.md） */
+    private $errorCode;
+
+    public function __construct(string $kind, string $message = '', ?string $where = null, ?string $errorCode = null)
     {
-        parent::__construct($message !== '' ? $message : $kind);
+        $text = $message !== '' ? $message : $kind;
+        parent::__construct($errorCode !== null ? '[' . $errorCode . '] ' . $text : $text);
         $this->kind = $kind;
         $this->where = $where;
+        $this->errorCode = $errorCode;
+    }
+
+    /** エラー番号。無ければ null（文面の先頭にも付く）。PHP 標準の getCode() は使わない */
+    public function getErrorCode(): ?string
+    {
+        return $this->errorCode;
     }
 
     public function getKind(): string

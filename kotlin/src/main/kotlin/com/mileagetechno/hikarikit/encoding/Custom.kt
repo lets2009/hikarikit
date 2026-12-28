@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
 /**
@@ -22,7 +23,7 @@ object Custom {
 
     private fun parse(table: String): TableCodec {
         val items = if (table.isEmpty()) emptyList() else table.split(";")
-        if (items.size > MAX_TABLE) throw HikariKitError.range("変換表の項目が多すぎます")
+        if (items.size > MAX_TABLE) throw HikariKitError.range("変換表の項目が多すぎます", EncodingErrorCodes.TABLE_TOO_LARGE)
         var so = -1
         var si = -1
         var soSet = false
@@ -36,20 +37,20 @@ object Custom {
             val where = "table:$n"
             if (item.startsWith("so=") || item.startsWith("si=")) {
                 val v = hex(item.substring(3), 2)
-                if (v < 0) throw HikariKitError.invalid(where)
+                if (v < 0) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
                 if (item[1] == 'o') {
-                    if (soSet) throw HikariKitError.invalid(where)
+                    if (soSet) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
                     so = v
                     soSet = true
                 } else {
-                    if (siSet) throw HikariKitError.invalid(where)
+                    if (siSet) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
                     si = v
                     siSet = true
                 }
                 continue
             }
             if (item.length < 3 || item[1] != ':' || (item[0] != 's' && item[0] != 'd') || item.indexOf('=') < 0) {
-                throw HikariKitError.invalid(where)
+                throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
             }
             val single = item[0] == 's'
             val body = item.substring(2)
@@ -61,34 +62,34 @@ object Custom {
             if (bar >= 0) {
                 val fl = right.substring(bar + 1)
                 right = right.substring(0, bar)
-                if (fl != "0" && fl != "1" && fl != "3") throw HikariKitError.invalid(where)
+                if (fl != "0" && fl != "1" && fl != "3") throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
                 flag = fl.toInt()
             }
             val code = hex(left, if (single) 2 else 4)
-            if (code < 0 || !right.startsWith("U+")) throw HikariKitError.invalid(where)
+            if (code < 0 || !right.startsWith("U+")) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
             val hs = right.substring(2).split("+")
             val cps = IntArray(hs.size)
             for (k in hs.indices) {
                 val h = hs[k]
                 val v = if (h.length in 4..6) hex(h, h.length) else -1
-                if (v < 0 || v > 0x10FFFF || (v in 0xD800..0xDFFF)) throw HikariKitError.invalid(where)
+                if (v < 0 || v > 0x10FFFF || (v in 0xD800..0xDFFF)) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
                 cps[k] = v
             }
-            if (cps.size > 2) throw HikariKitError.invalid(where)
+            if (cps.size > 2) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
             val seen = if (single) seenS else seenD
             if (flag == 0 || flag == 3) {
-                if (seen.contains(code)) throw HikariKitError.invalid(where)
+                if (seen.contains(code)) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
                 seen.add(code)
             }
             (if (single) sent else dent).add(TableEntry(code, cps, flag))
         }
-        if (soSet != siSet || (soSet && so == si)) throw HikariKitError.invalid("table:so")
+        if (soSet != siSet || (soSet && so == si)) throw HikariKitError.invalid("table:so", "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
         val sbytes = HashSet<Int>()
         for (e in sent) sbytes.add(e.code)
-        if (soSet && (sbytes.contains(so) || sbytes.contains(si))) throw HikariKitError.invalid("table:so")
+        if (soSet && (sbytes.contains(so) || sbytes.contains(si))) throw HikariKitError.invalid("table:so", "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
         if (!soSet) {
             for (e in dent) {
-                if (sbytes.contains(e.code shr 8)) throw HikariKitError.invalid("table:lead")
+                if (sbytes.contains(e.code shr 8)) throw HikariKitError.invalid("table:lead", "不正な値です", EncodingErrorCodes.BAD_CONVERSION_TABLE)
             }
         }
         return TableCodec(sent, dent, if (soSet) so else -1, if (siSet) si else -1)
@@ -115,7 +116,7 @@ object Custom {
     @JvmStatic
     fun encode(s: String, table: String, onError: Int): ByteArray {
         val c = parse(table)
-        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です")
+        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM)
         return c.encode(codePointsOf(s), onError)
     }
 
@@ -127,7 +128,7 @@ object Custom {
     @JvmStatic
     fun decode(data: ByteArray, table: String, onError: Int): String {
         val c = parse(table)
-        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です")
+        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM)
         return c.decode(data, onError)
     }
 }

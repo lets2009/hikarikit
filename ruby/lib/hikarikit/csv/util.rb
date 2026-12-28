@@ -15,7 +15,7 @@ module HikariKit
       module_function
 
       def delim(d)
-        raise B.invalid(nil, '区切りの番号が不正です') unless DELIMS.key?(d)
+        raise B.invalid(nil, '区切りの番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless DELIMS.key?(d)
 
         DELIMS[d]
       end
@@ -36,7 +36,7 @@ module HikariKit
       end
 
       def quote(s, d, mode)
-        raise B.invalid(nil, '引用の番号が不正です') unless [0, 1, 2].include?(mode)
+        raise B.invalid(nil, '引用の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(mode)
 
         need = s.include?(d) || s.include?('"') || s.include?("\r") || s.include?("\n")
         if mode == 1
@@ -60,7 +60,7 @@ module HikariKit
               i += 1
               buf = []
               loop do
-                raise B.parse_error('引用符が閉じていません') if i >= n
+                raise B.parse_error('引用符が閉じていません', error_code: ErrorCodes::UNCLOSED_QUOTE) if i >= n
 
                 c = t[i]
                 if c == '"'
@@ -76,7 +76,7 @@ module HikariKit
                 i += 1
               end
               row << buf.join
-              raise B.parse_error('閉じ引用符のあとに余計な文字があります') if i < n && ![d, "\r", "\n"].include?(t[i])
+              raise B.parse_error('閉じ引用符のあとに余計な文字があります', error_code: ErrorCodes::TEXT_AFTER_QUOTE) if i < n && ![d, "\r", "\n"].include?(t[i])
             else
               j = i
               j += 1 while j < n && t[j] != d && t[j] != "\r" && t[j] != "\n"
@@ -94,7 +94,7 @@ module HikariKit
             break
           end
           recs << row
-          raise B.range_error('行が多すぎます') if recs.length > MAX_RECORDS
+          raise B.range_error('行が多すぎます', error_code: ErrorCodes::TOO_MANY_RECORDS) if recs.length > MAX_RECORDS
 
           if i < n
             if t[i] == "\r"

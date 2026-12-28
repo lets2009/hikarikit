@@ -10,13 +10,13 @@ module HikariKit
         return WS_SPACES if scope.zero?
         return WS_ALL if scope == 1
 
-        raise B.invalid(nil, '空白の範囲の番号が不正です')
+        raise B.invalid(nil, '空白の範囲の番号が不正です', error_code: ComErrorCodes::BAD_ENUM)
       end
 
       # 前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ
       def trim(s, scope, mode)
         w = ws(scope)
-        raise B.invalid(nil, '取り除く側の番号が不正です') unless [0, 1, 2].include?(mode)
+        raise B.invalid(nil, '取り除く側の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(mode)
 
         cps = s.codepoints
         a = 0
@@ -29,7 +29,7 @@ module HikariKit
       # 空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す
       def squeeze_spaces(s, scope, keep)
         w = ws(scope)
-        raise B.invalid(nil, '残し方の番号が不正です') unless [0, 1].include?(keep)
+        raise B.invalid(nil, '残し方の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1].include?(keep)
 
         cps = s.codepoints
         out = []
@@ -50,7 +50,7 @@ module HikariKit
 
       # CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない
       def normalize_newline(s, style)
-        raise B.invalid(nil, '改行の番号が不正です') unless [0, 1, 2].include?(style)
+        raise B.invalid(nil, '改行の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(style)
 
         nl = ["\r\n", "\n", "\r"][style]
         chars = s.chars

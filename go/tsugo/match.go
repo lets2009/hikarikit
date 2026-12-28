@@ -60,23 +60,23 @@ func parseSpec(s string) (*spec, error) {
 	for _, part := range strings.Split(s, ";") {
 		i := strings.IndexByte(part, '=')
 		if i < 0 {
-			return nil, invalid("spec は 名前=値 を ; でつなぐ")
+			return nil, invalid("spec は 名前=値 を ; でつなぐ", CodeSpecSyntax)
 		}
 		name := part[:i]
 		if _, dup := seen[name]; dup || !(name == "key" || name == "cmp" || name == "norm" || name == "match") {
-			return nil, invalid("spec の名前が不正です: " + name)
+			return nil, invalid("spec の名前が不正です: "+name, CodeBadSpecName)
 		}
 		seen[name] = part[i+1:]
 	}
 	keyText, ok := seen["key"]
 	if !ok {
-		return nil, invalid("spec に key がありません")
+		return nil, invalid("spec に key がありません", CodeMissingKey)
 	}
 	sp := &spec{}
 	for _, x := range strings.Split(keyText, ",") {
 		m := reCols.FindStringSubmatch(x)
 		if m == nil {
-			return nil, invalid("key の列の組が不正です")
+			return nil, invalid("key の列の組が不正です", CodeBadKey)
 		}
 		a, _ := strconv.Atoi(m[1])
 		b, _ := strconv.Atoi(m[2])
@@ -86,15 +86,15 @@ func parseSpec(s string) (*spec, error) {
 		for _, x := range strings.Split(cmpText, ",") {
 			f := strings.Split(x, ":")
 			if len(f) != 4 || !(f[2] == "text" || f[2] == "amount" || f[2] == "date" || f[2] == "number") || !reTol.MatchString(f[3]) {
-				return nil, invalid("cmp の項目が不正です")
+				return nil, invalid("cmp の項目が不正です", CodeBadCmp)
 			}
 			m := reCols.FindStringSubmatch(f[0] + ":" + f[1])
 			if m == nil {
-				return nil, invalid("cmp の列の組が不正です")
+				return nil, invalid("cmp の列の組が不正です", CodeBadCmp)
 			}
 			tol, _ := strconv.ParseInt(f[3], 10, 64)
 			if (f[2] == "text" || f[2] == "number") && tol != 0 {
-				return nil, invalid("text・number の許容は 0")
+				return nil, invalid("text・number の許容は 0", CodeBadCmp)
 			}
 			a, _ := strconv.Atoi(m[1])
 			b, _ := strconv.Atoi(m[2])
@@ -104,7 +104,7 @@ func parseSpec(s string) (*spec, error) {
 	if v, ok := seen["norm"]; ok {
 		n, _ := strconv.Atoi(v)
 		if !reNorm.MatchString(v) || n > 255 {
-			return nil, invalid("norm は 0〜255")
+			return nil, invalid("norm は 0〜255", CodeBadNorm)
 		}
 		sp.norm = n
 	}
@@ -113,7 +113,7 @@ func parseSpec(s string) (*spec, error) {
 		match = v
 	}
 	if match != "order" && match != "best" {
-		return nil, invalid("match は order か best")
+		return nil, invalid("match は order か best", CodeBadMatchMode)
 	}
 	sp.best = match == "best"
 	return sp, nil
@@ -270,7 +270,7 @@ func Reconcile(left, right [][]string, specText string) ([]Row, error) {
 		}
 		for _, k := range sp.keys {
 			if k[side] > width {
-				return nil, invalid("列の番号が表の幅を超えています")
+				return nil, invalid("列の番号が表の幅を超えています", CodeColumnBeyondWidth)
 			}
 		}
 		for _, c := range sp.cmps {
@@ -279,7 +279,7 @@ func Reconcile(left, right [][]string, specText string) ([]Row, error) {
 				col = c.right
 			}
 			if col > width {
-				return nil, invalid("列の番号が表の幅を超えています")
+				return nil, invalid("列の番号が表の幅を超えています", CodeColumnBeyondWidth)
 			}
 		}
 	}
@@ -383,7 +383,7 @@ func Summary(statusList []string) (string, error) {
 			}
 		}
 		if !found {
-			return "", invalid("状態が不正です: " + st)
+			return "", invalid("状態が不正です: "+st, CodeBadStatus)
 		}
 	}
 	parts := make([]string, len(statuses))

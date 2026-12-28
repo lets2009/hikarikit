@@ -3,11 +3,14 @@
  * 使い方・作りの考え方は include/uf_bizcore.h。手本は Python 版 python/hikarikit/bizcore/。
  */
 #include "uf_bizcore.h"
+#include "uf_error.h"
 
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
 
 /* ======================================================================
  * エラー
@@ -19,6 +22,7 @@ void uf_err_init(uf_err *e)
     e->kind = 0;
     e->where = NULL;
     e->msg[0] = '\0';
+    e->code = NULL;
 }
 
 void uf_err_free(uf_err *e)
@@ -28,6 +32,7 @@ void uf_err_free(uf_err *e)
     e->where = NULL;
     e->kind = 0;
     e->msg[0] = '\0';
+    e->code = NULL;
 }
 
 static const char *kind_name(int kind)
@@ -123,11 +128,12 @@ int uf_ctx_fail(uf_ctx *c, uf_err *err)
         err->kind = kind;
         err->where = c->pending.where;
         snprintf(err->msg, sizeof err->msg, "%s", c->pending.msg);
+        err->code = c->pending.code;
     } else {
         free(c->pending.where);
     }
     c->pending.where = NULL;
-    return kind;
+    return uf_fail(kind, c->pending.code);
 }
 
 int uf_ctx_done(uf_ctx *c, uf_err *err)
@@ -144,6 +150,7 @@ static void set_pending(uf_ctx *c, int kind, const char *where, const char *msg)
 {
     uf_err_free(&c->pending);
     c->pending.kind = kind;
+    c->pending.code = NULL;
     if (where) {
         size_t n = strlen(where);
         c->pending.where = (char *)malloc(n + 1);
@@ -160,12 +167,37 @@ void uf_throw(uf_ctx *c, int kind, const char *where, const char *msg)
     longjmp(c->jb, 1);
 }
 
+void uf_throw_code(uf_ctx *c, const char *code, int kind, const char *where, const char *msg)
+{
+    if (kind >= 0) kind = UF_ERR_INVALID;
+    if (kind == UF_ERR_BUFFER) kind = UF_ERR_INVALID;
+    set_pending(c, kind, where, msg);
+    c->pending.code = code;
+    longjmp(c->jb, 1);
+}
+
 void uf_range(uf_ctx *c) { uf_throw(c, UF_ERR_RANGE, NULL, NULL); }
 void uf_range_msg(uf_ctx *c, const char *msg) { uf_throw(c, UF_ERR_RANGE, NULL, msg); }
 void uf_invalid(uf_ctx *c, const char *where) { uf_throw(c, UF_ERR_INVALID, where, NULL); }
 void uf_invalid_msg(uf_ctx *c, const char *where, const char *msg) { uf_throw(c, UF_ERR_INVALID, where, msg); }
 void uf_parse_err(uf_ctx *c, const char *msg) { uf_throw(c, UF_ERR_PARSE, NULL, msg); }
 void uf_shape(uf_ctx *c, const char *msg) { uf_throw(c, UF_ERR_PROTOCOL, NULL, msg); }
+
+void uf_range_code(uf_ctx *c, const char *code) { uf_throw_code(c, code, UF_ERR_RANGE, NULL, NULL); }
+void uf_range_msg_code(uf_ctx *c, const char *code, const char *msg) { uf_throw_code(c, code, UF_ERR_RANGE, NULL, msg); }
+void uf_invalid_code(uf_ctx *c, const char *code, const char *where) { uf_throw_code(c, code, UF_ERR_INVALID, where, NULL); }
+void uf_invalid_msg_code(uf_ctx *c, const char *code, const char *where, const char *msg) { uf_throw_code(c, code, UF_ERR_INVALID, where, msg); }
+void uf_parse_code(uf_ctx *c, const char *code, const char *msg) { uf_throw_code(c, code, UF_ERR_PARSE, NULL, msg); }
+
+void uf_invalidf_code(uf_ctx *c, const char *code, const char *msg, const char *where_fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+    va_start(ap, where_fmt);
+    vsnprintf(buf, sizeof buf, where_fmt, ap);
+    va_end(ap);
+    uf_throw_code(c, code, UF_ERR_INVALID, buf, msg);
+}
 
 void uf_invalidf(uf_ctx *c, const char *msg, const char *where_fmt, ...)
 {
@@ -190,6 +222,7 @@ void uf_chk(uf_ctx *c, int rc)
     if (c->scratch.kind == rc) {
         uf_err_free(&c->pending);
         c->pending.kind = rc;
+        c->pending.code = c->scratch.code ? c->scratch.code : uf_last_error_code();
         c->pending.where = c->scratch.where;
         snprintf(c->pending.msg, sizeof c->pending.msg, "%s", c->scratch.msg[0] ? c->scratch.msg : default_msg(rc));
         c->scratch.where = NULL;
@@ -197,7 +230,7 @@ void uf_chk(uf_ctx *c, int rc)
         longjmp(c->jb, 1);
     }
     uf_err_free(&c->scratch);
-    uf_throw(c, rc, NULL, NULL);
+    uf_throw_code(c, uf_last_error_code(), rc, NULL, NULL);
 }
 
 /* ---- 一時メモリ ---- */
@@ -584,7 +617,7 @@ void uf_big_divmod_trunc(uf_ctx *c, const uf_big *a, const uf_big *b, uf_big **q
 {
     uint32_t *qd, *rd;
     size_t qn, rn;
-    if (b->n == 0) uf_throw(c, UF_ERR_INVALID, NULL, "0 で割ることはできません");
+    if (b->n == 0) uf_throw_code(c, UF_BIZCORE_E_BAD_DIVISOR, UF_ERR_INVALID, NULL, "0 で割ることはできません");
     mag_divmod(c, a->d, a->n, b->d, b->n, &qd, &qn, &rd, &rn);
     if (q) *q = big_make(c, a->neg != b->neg, qd, qn);
     if (r) *r = big_make(c, a->neg, rd, rn);
@@ -658,7 +691,7 @@ int uf_big_cmp_ll(const uf_big *a, long long b)
 long long uf_big_to_ll(uf_ctx *c, const uf_big *a)
 {
     unsigned long long u;
-    if (!uf_big_fits_ll(a)) uf_throw(c, UF_ERR_RANGE, NULL, "64 ビットの整数に入りません");
+    if (!uf_big_fits_ll(a)) uf_throw_code(c, UF_BIZCORE_E_INT64_OVERFLOW, UF_ERR_RANGE, NULL, "64 ビットの整数に入りません");
     u = mag_u64(a);
     return a->neg ? -(long long)u : (long long)u;
 }
@@ -722,8 +755,8 @@ static int round_up_flag(int is_odd_q, int cmp_twice_r_d, int mode)
 uf_big *uf_big_round_div(uf_ctx *c, const uf_big *n, const uf_big *d, int mode)
 {
     uf_big *an, *q, *r, *twice;
-    if (d->neg || d->n == 0) uf_throw(c, UF_ERR_INVALID, NULL, "割る数が 0 以下です");
-    if (mode < 0 || mode > 4) uf_throw(c, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
+    if (d->neg || d->n == 0) uf_throw_code(c, UF_BIZCORE_E_BAD_DIVISOR, UF_ERR_INVALID, NULL, "割る数が 0 以下です");
+    if (mode < 0 || mode > 4) uf_throw_code(c, UF_COM_E_BAD_ENUM, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
     an = uf_big_abs(c, n);
     uf_big_divmod_trunc(c, an, d, &q, &r);
     if (r->n) {
@@ -738,7 +771,7 @@ uf_big *uf_big_isqrt(uf_ctx *c, const uf_big *n)
 {
     uf_big *x, *two;
     size_t bl, k;
-    if (n->neg) uf_throw(c, UF_ERR_INVALID, NULL, "負の数の平方根です");
+    if (n->neg) uf_throw_code(c, UF_BIZCORE_E_NEGATIVE_SQRT, UF_ERR_INVALID, NULL, "負の数の平方根です");
     if (n->n == 0) return uf_big_from_ll(c, 0);
     bl = uf_big_bitlen(n);
     k = (bl + 1) / 2;
@@ -768,18 +801,18 @@ int uf_is_ascii_digits(const char *s)
 
 long long uf_check_i64(uf_ctx *c, long long x)
 {
-    if (x == (-UF_I64_MAX - 1)) uf_throw(c, UF_ERR_RANGE, NULL, "64 ビットの整数に入りません");
+    if (x == (-UF_I64_MAX - 1)) uf_throw_code(c, UF_BIZCORE_E_INT64_OVERFLOW, UF_ERR_RANGE, NULL, "64 ビットの整数に入りません");
     return x;
 }
 
 void uf_check_long_arg(uf_ctx *c, long long x)
 {
-    if (x == (-UF_I64_MAX - 1)) uf_throw(c, UF_ERR_INVALID, NULL, "64 ビットの最小値は受けません");
+    if (x == (-UF_I64_MAX - 1)) uf_throw_code(c, UF_COM_E_INT64_MIN, UF_ERR_INVALID, NULL, "64 ビットの最小値は受けません");
 }
 
 int uf_check_round_mode(uf_ctx *c, long long mode, int allow_half_down)
 {
-    if (mode < 0 || mode > (allow_half_down ? 4 : 3)) uf_throw(c, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
+    if (mode < 0 || mode > (allow_half_down ? 4 : 3)) uf_throw_code(c, UF_COM_E_BAD_ENUM, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
     return (int)mode;
 }
 
@@ -793,8 +826,8 @@ static int valid_mode(int mode) { return mode >= 0 && mode <= 4; }
 long long uf_bz_round_div(uf_ctx *c, long long n, long long d, int mode)
 {
     unsigned long long a, q, r, ud;
-    if (d <= 0) uf_throw(c, UF_ERR_INVALID, NULL, "割る数が 0 以下です");
-    if (!valid_mode(mode)) uf_throw(c, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
+    if (d <= 0) uf_throw_code(c, UF_BIZCORE_E_BAD_DIVISOR, UF_ERR_INVALID, NULL, "割る数が 0 以下です");
+    if (!valid_mode(mode)) uf_throw_code(c, UF_COM_E_BAD_ENUM, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
     a = abs_u(n);
     ud = (unsigned long long)d;
     q = a / ud;
@@ -803,7 +836,7 @@ long long uf_bz_round_div(uf_ctx *c, long long n, long long d, int mode)
         unsigned long long twice = r * 2;   /* r < d <= 2^63-1 なので入る */
         if (round_up_flag((int)(q & 1u), twice < ud ? -1 : twice > ud ? 1 : 0, mode)) q++;
     }
-    if (q > (unsigned long long)UF_I64_MAX) uf_throw(c, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
+    if (q > (unsigned long long)UF_I64_MAX) uf_throw_code(c, UF_BIZCORE_E_ANSWER_OUT_OF_RANGE, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
     return n < 0 ? -(long long)q : (long long)q;
 }
 
@@ -817,15 +850,15 @@ static void mul64(unsigned long long a, unsigned long long b, unsigned long long
     *hi = p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
 }
 
-long long uf_muldiv_limit(uf_ctx *c, long long a, long long b, long long cc, int mode, long long limit)
+long long uf_muldiv_limit_code(uf_ctx *c, long long a, long long b, long long cc, int mode, long long limit, const char *over_code)
 {
     unsigned long long hi, lo, ud, q = 0, rem;
     int i;
-    if (cc <= 0) uf_throw(c, UF_ERR_INVALID, NULL, "割る数が 0 以下です");
-    if (!valid_mode(mode)) uf_throw(c, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
+    if (cc <= 0) uf_throw_code(c, UF_BIZCORE_E_BAD_DIVISOR, UF_ERR_INVALID, NULL, "割る数が 0 以下です");
+    if (!valid_mode(mode)) uf_throw_code(c, UF_COM_E_BAD_ENUM, UF_ERR_INVALID, NULL, "端数処理の番号が不正です");
     mul64(abs_u(a), abs_u(b), &hi, &lo);
     ud = (unsigned long long)cc;
-    if (hi >= ud) uf_throw(c, UF_ERR_RANGE, NULL, "答えが範囲に入りません");   /* 商が 64 ビットに入らない */
+    if (hi >= ud) uf_throw_code(c, over_code, UF_ERR_RANGE, NULL, "答えが範囲に入りません");   /* 商が 64 ビットに入らない */
     if (hi == 0) {
         q = lo / ud;
         rem = lo % ud;
@@ -840,16 +873,21 @@ long long uf_muldiv_limit(uf_ctx *c, long long a, long long b, long long cc, int
     if (rem) {
         unsigned long long twice = rem * 2;
         if (round_up_flag((int)(q & 1u), twice < ud ? -1 : twice > ud ? 1 : 0, mode)) {
-            if (q == (unsigned long long)-1) uf_throw(c, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
+            if (q == (unsigned long long)-1) uf_throw_code(c, over_code, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
             q++;
         }
     }
-    if (q > (unsigned long long)UF_I64_MAX) uf_throw(c, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
+    if (q > (unsigned long long)UF_I64_MAX) uf_throw_code(c, over_code, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
     {
         long long v = ((a < 0) != (b < 0)) ? -(long long)q : (long long)q;
-        if (v > limit || v < -limit) uf_throw(c, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
+        if (v > limit || v < -limit) uf_throw_code(c, over_code, UF_ERR_RANGE, NULL, "答えが範囲に入りません");
         return v;
     }
+}
+
+long long uf_muldiv_limit(uf_ctx *c, long long a, long long b, long long cc, int mode, long long limit)
+{
+    return uf_muldiv_limit_code(c, a, b, cc, mode, limit, UF_BIZCORE_E_ANSWER_OUT_OF_RANGE);
 }
 
 long long uf_muldiv(uf_ctx *c, long long a, long long b, long long cc, int mode)
@@ -876,7 +914,7 @@ unsigned long long uf_isqrt_ull(unsigned long long n)
 long long uf_pow10(uf_ctx *c, int k)
 {
     long long v = 1;
-    if (k < 0 || k > 18) uf_throw(c, UF_ERR_RANGE, NULL, "桁が大きすぎます");
+    if (k < 0 || k > 18) uf_throw_code(c, UF_BIZCORE_E_VALUE_TOO_LARGE, UF_ERR_RANGE, NULL, "桁が大きすぎます");
     while (k--) v *= 10;
     return v;
 }
@@ -901,16 +939,16 @@ long long uf_parse_int(uf_ctx *c, const char *s, long long lo, long long hi, con
     int neg = 0;
     long long v = 0;
     if (n && s[0] == '-') { neg = 1; i = 1; }
-    if (i >= n || n - i > 18) uf_throw(c, UF_ERR_INVALID, where, "整数ではありません");
+    if (i >= n || n - i > 18) uf_throw_code(c, UF_BIZCORE_E_NOT_INTEGER, UF_ERR_INVALID, where, "整数ではありません");
     for (; i < n; i++) {
-        if (s[i] < '0' || s[i] > '9') uf_throw(c, UF_ERR_INVALID, where, "整数ではありません");
+        if (s[i] < '0' || s[i] > '9') uf_throw_code(c, UF_BIZCORE_E_NOT_INTEGER, UF_ERR_INVALID, where, "整数ではありません");
         v = v * 10 + (s[i] - '0');
     }
     if (neg) v = -v;
-    if (lo != UF_NOLIM_LO && v < lo) uf_throw(c, UF_ERR_INVALID, where, "範囲の外です");
+    if (lo != UF_NOLIM_LO && v < lo) uf_throw_code(c, UF_BIZCORE_E_INTEGER_NOT_ALLOWED, UF_ERR_INVALID, where, "範囲の外です");
     if (hi != UF_NOLIM_HI && v > hi) {
-        if (range_is_error) uf_throw(c, UF_ERR_RANGE, NULL, "範囲の外です");
-        uf_throw(c, UF_ERR_INVALID, where, "範囲の外です");
+        if (range_is_error) uf_throw_code(c, UF_BIZCORE_E_INTEGER_TOO_LARGE, UF_ERR_RANGE, NULL, "範囲の外です");
+        uf_throw_code(c, UF_BIZCORE_E_INTEGER_NOT_ALLOWED, UF_ERR_INVALID, where, "範囲の外です");
     }
     return v;
 }
@@ -953,7 +991,7 @@ uf_big *uf_parse_decimal_parts(uf_ctx *c, const char *s, const char *where, int 
     size_t ipn, fpn;
     char *digits;
     uf_big *v;
-    if (!uf_split_decimal(s, &neg, &ip, &ipn, &fp, &fpn)) uf_throw(c, UF_ERR_INVALID, where, "小数ではありません");
+    if (!uf_split_decimal(s, &neg, &ip, &ipn, &fp, &fpn)) uf_throw_code(c, UF_BIZCORE_E_NOT_DECIMAL, UF_ERR_INVALID, where, "小数ではありません");
     digits = (char *)uf_alloc(c, ipn + fpn + 1);
     memcpy(digits, ip, ipn);
     memcpy(digits + ipn, fp, fpn);
@@ -971,18 +1009,18 @@ long long uf_parse_decimal(uf_ctx *c, const char *s, int scale, int allow_neg, c
     char *digits;
     uf_big *v;
     if (!uf_split_decimal(s, &neg, &ip, &ipn, &fp, &fpn) || (neg && !allow_neg))
-        uf_throw(c, UF_ERR_INVALID, where, "小数ではありません");
+        uf_throw_code(c, UF_BIZCORE_E_NOT_DECIMAL, UF_ERR_INVALID, where, "小数ではありません");
     if (scale < 0) scale = 0;
-    if (fpn > (size_t)scale) uf_throw(c, UF_ERR_INVALID, where, "小数点以下の桁が多すぎます");
+    if (fpn > (size_t)scale) uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_DECIMALS, UF_ERR_INVALID, where, "小数点以下の桁が多すぎます");
     while (lead < ipn && ip[lead] == '0') lead++;
-    if (max_int_digits > 0 && ipn - lead > (size_t)max_int_digits) uf_throw(c, UF_ERR_INVALID, where, "桁が多すぎます");
+    if (max_int_digits > 0 && ipn - lead > (size_t)max_int_digits) uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_INT_DIGITS, UF_ERR_INVALID, where, "桁が多すぎます");
     digits = (char *)uf_alloc(c, ipn + (size_t)scale + 1);
     memcpy(digits, ip, ipn);
     memcpy(digits + ipn, fp, fpn);
     for (i = ipn + fpn; i < ipn + (size_t)scale; i++) digits[i] = '0';
     v = uf_big_from_digits(c, digits, ipn + (size_t)scale);
     if (neg) v = uf_big_neg(c, v);
-    if (!uf_big_fits_ll(v)) uf_throw(c, UF_ERR_INVALID, where, "桁が多すぎます");
+    if (!uf_big_fits_ll(v)) uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_INT_DIGITS, UF_ERR_INVALID, where, "桁が多すぎます");
     return uf_big_to_ll(c, v);
 }
 
@@ -1056,13 +1094,13 @@ uf_spec *uf_spec_parse(uf_ctx *c, const char *text, const char *const *allowed, 
         const char *eq;
         if (len > 0) {
             eq = (const char *)memchr(p, '=', len);
-            if (!eq || eq == p) uf_throw(c, UF_ERR_INVALID, where, "spec の書き方が不正です");
+            if (!eq || eq == p) uf_throw_code(c, UF_BIZCORE_E_SPEC_SYNTAX, UF_ERR_INVALID, where, "spec の書き方が不正です");
             {
                 size_t nl = (size_t)(eq - p);
                 char *name = uf_strndup(c, p, nl);
-                if (!in_list(allowed, p, nl)) uf_throw(c, UF_ERR_INVALID, name, "spec の名前が不正です");
+                if (!in_list(allowed, p, nl)) uf_throw_code(c, UF_BIZCORE_E_SPEC_UNKNOWN_NAME, UF_ERR_INVALID, name, "spec の名前が不正です");
                 for (i = 0; i < sp->n; i++)
-                    if (strcmp(sp->names[i], name) == 0) uf_throw(c, UF_ERR_INVALID, name, "spec の名前が不正です");
+                    if (strcmp(sp->names[i], name) == 0) uf_throw_code(c, UF_BIZCORE_E_SPEC_UNKNOWN_NAME, UF_ERR_INVALID, name, "spec の名前が不正です");
                 if (sp->n == cap) {
                     size_t c1 = cap, c2 = cap;
                     sp->names = (char **)uf_grow(c, sp->names, &c1, sp->n + 1, sizeof(char *));
@@ -1080,7 +1118,7 @@ uf_spec *uf_spec_parse(uf_ctx *c, const char *text, const char *const *allowed, 
     if (required) {
         const char *const *r;
         for (r = required; *r; r++)
-            if (!uf_spec_has(sp, *r)) uf_throw(c, UF_ERR_INVALID, *r, "spec に必要な名前がありません");
+            if (!uf_spec_has(sp, *r)) uf_throw_code(c, UF_BIZCORE_E_SPEC_MISSING_NAME, UF_ERR_INVALID, *r, "spec に必要な名前がありません");
     }
     return sp;
 }
@@ -1100,7 +1138,7 @@ long long uf_spec_int(uf_ctx *c, const uf_spec *sp, const char *name, const uf_i
     uf_int_opt z;
     if (!o) { memset(&z, 0, sizeof z); o = &z; }
     if (!v) {
-        if (!o->has_def) uf_throw(c, UF_ERR_INVALID, name, "spec に必要な名前がありません");
+        if (!o->has_def) uf_throw_code(c, UF_BIZCORE_E_SPEC_MISSING_NAME, UF_ERR_INVALID, name, "spec に必要な名前がありません");
         return o->def;
     }
     return uf_parse_int(c, v, o->has_lo ? o->lo : UF_NOLIM_LO, o->has_hi ? o->hi : UF_NOLIM_HI, name, o->range_is_error);
@@ -1111,7 +1149,7 @@ long long uf_spec_decimal(uf_ctx *c, const uf_spec *sp, const char *name, int sc
 {
     const char *v = uf_spec_get(sp, name);
     if (!v) {
-        if (!has_def) uf_throw(c, UF_ERR_INVALID, name, "spec に必要な名前がありません");
+        if (!has_def) uf_throw_code(c, UF_BIZCORE_E_SPEC_MISSING_NAME, UF_ERR_INVALID, name, "spec に必要な名前がありません");
         return def;
     }
     return uf_parse_decimal(c, v, scale, allow_neg, name, max_int_digits);
@@ -1211,6 +1249,12 @@ unsigned uf_utf8_next(const char **pp)
     }
     *pp += need + 1;
     return cp;
+}
+
+const char *uf_utf8_skip(const char *s, size_t n)
+{
+    while (n-- > 0 && *s) uf_utf8_next(&s);
+    return s;
 }
 
 size_t uf_utf8_len(const char *s)
@@ -1523,7 +1567,7 @@ void uf_map_at(const uf_map *m, size_t i, const char **key, void **val)
 
 long long uf_sc_ck(uf_ctx *c, long long x)
 {
-    if (x == (-UF_I64_MAX - 1)) uf_throw(c, UF_ERR_RANGE, NULL, "64 ビットの整数に入りません");
+    if (x == (-UF_I64_MAX - 1)) uf_throw_code(c, UF_BIZCORE_E_INT64_OVERFLOW, UF_ERR_RANGE, NULL, "64 ビットの整数に入りません");
     return x;
 }
 
@@ -1548,8 +1592,8 @@ long long uf_sc_parse_dec(uf_ctx *c, const char *s, int *scale)
 {
     long long m = 0;
     int sc = 0, r = sc_try_parse(s, &m, &sc);
-    if (r == 1) uf_throw(c, UF_ERR_INVALID, NULL, "小数ではありません");
-    if (r == 2) uf_throw(c, UF_ERR_RANGE, NULL, "小数の桁が多すぎます");
+    if (r == 1) uf_throw_code(c, UF_BIZCORE_E_NOT_DECIMAL, UF_ERR_INVALID, NULL, "小数ではありません");
+    if (r == 2) uf_throw_code(c, UF_BIZCORE_E_DECIMAL_TOO_LONG, UF_ERR_RANGE, NULL, "小数の桁が多すぎます");
     if (scale) *scale = sc;
     return m;
 }
@@ -1559,7 +1603,7 @@ long long uf_sc_s_dec(uf_ctx *c, const uf_spec *sp, const char *name, int *scale
     long long m = 0;
     int sc = 0;
     const char *v = uf_spec_get(sp, name);
-    if (!v || sc_try_parse(v, &m, &sc) != 0) uf_throw(c, UF_ERR_INVALID, name, "小数の指定が不正です");
+    if (!v || sc_try_parse(v, &m, &sc) != 0) uf_throw_code(c, UF_BIZCORE_E_BAD_DECIMAL_SPEC, UF_ERR_INVALID, name, "小数の指定が不正です");
     if (scale) *scale = sc;
     return m;
 }
@@ -1571,9 +1615,9 @@ long long uf_sc_rescale(uf_ctx *c, long long m, int sc, int S)
     if (m == 0) return 0;
     for (k = 0; k < S - sc; k++) {
         x *= 10;
-        if (x >= UF_SC_SCALED_MAX || x <= -UF_SC_SCALED_MAX) uf_throw(c, UF_ERR_RANGE, NULL, "値が大きすぎます");
+        if (x >= UF_SC_SCALED_MAX || x <= -UF_SC_SCALED_MAX) uf_throw_code(c, UF_BIZCORE_E_VALUE_TOO_LARGE, UF_ERR_RANGE, NULL, "値が大きすぎます");
     }
-    if (x >= UF_SC_SCALED_MAX || x <= -UF_SC_SCALED_MAX) uf_throw(c, UF_ERR_RANGE, NULL, "値が大きすぎます");
+    if (x >= UF_SC_SCALED_MAX || x <= -UF_SC_SCALED_MAX) uf_throw_code(c, UF_BIZCORE_E_VALUE_TOO_LARGE, UF_ERR_RANGE, NULL, "値が大きすぎます");
     return x;
 }
 
@@ -1593,7 +1637,7 @@ long long *uf_sc_parse_dlist(uf_ctx *c, char *const *items, size_t n, long long 
         ms[i] = uf_sc_parse_dec(c, items[i], &scs[i]);
         if (scs[i] > mx) mx = scs[i];
     }
-    if ((long long)n > nmax) uf_throw(c, UF_ERR_RANGE, NULL, "件数が多すぎます");
+    if ((long long)n > nmax) uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_ITEMS, UF_ERR_RANGE, NULL, "件数が多すぎます");
     out = ms;
     for (i = 0; i < n; i++) out[i] = uf_sc_rescale(c, ms[i], scs[i], mx);
     if (S) *S = mx;
@@ -1609,13 +1653,13 @@ void uf_sc_realign(uf_ctx *c, long long *xs, size_t n, int S, int S2)
 void uf_sc_need_list(uf_ctx *c, size_t n, long long nmax)
 {
     if (nmax <= 0) nmax = UF_SC_N_MAX;
-    if ((long long)n > nmax) uf_throw(c, UF_ERR_RANGE, NULL, "件数が多すぎます");
+    if ((long long)n > nmax) uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_ITEMS, UF_ERR_RANGE, NULL, "件数が多すぎます");
 }
 
 void uf_sc_need_rows(uf_ctx *c, size_t n, long long nmax)
 {
     if (nmax <= 0) nmax = UF_SC_N_MAX;
-    if ((long long)n > nmax) uf_throw(c, UF_ERR_RANGE, NULL, "行が多すぎます");
+    if ((long long)n > nmax) uf_throw_code(c, UF_BIZCORE_E_TOO_MANY_ROWS, UF_ERR_RANGE, NULL, "行が多すぎます");
 }
 
 char *uf_sc_fmt_dec(uf_ctx *c, long long m, int sc) { return uf_format_decimal(c, m, sc, 0); }
@@ -1627,7 +1671,7 @@ int uf_sc_p_mode(uf_ctx *c, long long mode) { return uf_check_round_mode(c, mode
 
 int uf_sc_p_digits(uf_ctx *c, long long d)
 {
-    if (d < 0 || d > UF_SC_DIG_FRAC) uf_throw(c, UF_ERR_INVALID, NULL, "桁数が 0〜9 ではありません");
+    if (d < 0 || d > UF_SC_DIG_FRAC) uf_throw_code(c, UF_BIZCORE_E_BAD_DIGITS, UF_ERR_INVALID, NULL, "桁数が 0〜9 ではありません");
     return (int)d;
 }
 

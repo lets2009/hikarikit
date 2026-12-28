@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
 /** EBCDIC（日本語）の表（EbcdicData の本文）を読んで、CCSID ごとの変換器にする。最初に使うときに 1 回だけ読む。 */
@@ -97,7 +98,7 @@ internal object EbcdicTables {
     /** CCSID の変換器（37・290・930・939・1390・1399 以外は !INVALID）。 */
     @Synchronized
     fun codec(ccsid: Int): TableCodec {
-        if (!CCSIDS.contains(ccsid)) throw HikariKitError.invalidMsg("CCSID が不正です")
+        if (!CCSIDS.contains(ccsid)) throw HikariKitError.invalidMsg("CCSID が不正です", ComErrorCodes.BAD_ENUM)
         var c = CODECS[ccsid]
         if (c == null) {
             val spec = CC[ccsid]!!

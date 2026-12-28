@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Bizcore;
 
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+
 /**
  * spec（`名前=値;名前=値`）の読み取り。拡充の新しいモジュールはすべてこの決まりで読む（docs/porting-guide-4.md §3）。
  *
@@ -40,19 +42,19 @@ final class Spec
                 }
                 $eq = strpos($part, '=');
                 if ($eq === false || $eq === 0) {
-                    throw Err::invalid($where, 'spec の書き方が不正です');
+                    throw Err::invalid($where, 'spec の書き方が不正です', BizcoreErrorCodes::SPEC_SYNTAX);
                 }
                 $name = Str::sub($part, 0, $eq);
                 $value = Str::sub($part, $eq + 1);
                 if (!in_array($name, $allowed, true) || array_key_exists($name, $out)) {
-                    throw Err::invalid($name, 'spec の名前が不正です');
+                    throw Err::invalid($name, 'spec の名前が不正です', BizcoreErrorCodes::SPEC_UNKNOWN_NAME);
                 }
                 $out[$name] = $value;
             }
         }
         foreach ($required as $name) {
             if (!array_key_exists($name, $out)) {
-                throw Err::invalid($name, 'spec に必要な名前がありません');
+                throw Err::invalid($name, 'spec に必要な名前がありません', BizcoreErrorCodes::SPEC_MISSING_NAME);
             }
         }
         return $out;
@@ -69,7 +71,7 @@ final class Spec
     {
         if (!array_key_exists($name, $spec)) {
             if ($default === self::REQUIRED) {
-                throw Err::invalid($name, 'spec に必要な名前がありません');
+                throw Err::invalid($name, 'spec に必要な名前がありません', BizcoreErrorCodes::SPEC_MISSING_NAME);
             }
             return $default;
         }
@@ -87,7 +89,7 @@ final class Spec
     {
         if (!array_key_exists($name, $spec)) {
             if ($default === self::REQUIRED) {
-                throw Err::invalid($name, 'spec に必要な名前がありません');
+                throw Err::invalid($name, 'spec に必要な名前がありません', BizcoreErrorCodes::SPEC_MISSING_NAME);
             }
             return $default;
         }

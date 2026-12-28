@@ -19,16 +19,16 @@ object Age {
     }
 
     private fun needBand(width: Int, openFrom: Int) {
-        if (width < 1 || width > 100) throw HikariKitError.invalidMsg("幅は 1〜100 です")
-        if (openFrom < 0 || openFrom > AGE_MAX) throw HikariKitError.invalidMsg("まとめる年齢は 0〜200 です")
-        if (openFrom > 0 && openFrom % width != 0) throw HikariKitError.invalidMsg("まとめる年齢は幅の倍数です")
+        if (width < 1 || width > 100) throw HikariKitError.invalidMsg("幅は 1〜100 です", AggregateErrorCodes.BAD_BAND_WIDTH)
+        if (openFrom < 0 || openFrom > AGE_MAX) throw HikariKitError.invalidMsg("まとめる年齢は 0〜200 です", AggregateErrorCodes.BAD_OPEN_FROM)
+        if (openFrom > 0 && openFrom % width != 0) throw HikariKitError.invalidMsg("まとめる年齢は幅の倍数です", AggregateErrorCodes.BAD_OPEN_FROM)
     }
 
     /** 年齢の階級名（幅 width ごと「35-39」、openFrom 以上は「65+」。openFrom 0 はまとめない）。 */
     @JvmStatic
     fun ageBand(age: Int, width: Int, openFrom: Int): String {
-        if (age < 0) throw HikariKitError.invalidMsg("年齢が負です")
-        if (age > AGE_MAX) throw HikariKitError.range("年齢は 200 までです")
+        if (age < 0) throw HikariKitError.invalidMsg("年齢が負です", AggregateErrorCodes.AGE_NEGATIVE)
+        if (age > AGE_MAX) throw HikariKitError.range("年齢は 200 までです", AggregateErrorCodes.AGE_TOO_LARGE)
         needBand(width, openFrom)
         if (openFrom > 0 && age >= openFrom) return "$openFrom+"
         val lo = age / width * width
@@ -44,7 +44,7 @@ object Age {
         val ds = ArrayList<Int>()
         for (b in bs) ds.add(pdate(b))
         for (d in ds) {
-            if (d > on) throw HikariKitError.invalidMsg("基準日より後の生年月日があります")
+            if (d > on) throw HikariKitError.invalidMsg("基準日より後の生年月日があります", AggregateErrorCodes.BIRTH_AFTER_BASE_DATE)
         }
         val out = ArrayList<List<String>>()
         if (ds.isEmpty()) return out
@@ -55,7 +55,7 @@ object Age {
             ages.add(a)
             mx = if (ages.size == 1) a else maxOf(mx, a)
         }
-        if (mx > AGE_MAX) throw HikariKitError.range("年齢は 200 までです")
+        if (mx > AGE_MAX) throw HikariKitError.range("年齢は 200 までです", AggregateErrorCodes.AGE_TOO_LARGE)
         val cnt = HashMap<Int, Int>()
         var lo = 0
         var hi = 0

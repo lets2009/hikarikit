@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Nayose;
 
 use MileageTechno\HikariKit\Text\HikariKitTextException;
 use MileageTechno\HikariKit\Text\Utf8;
+use MileageTechno\HikariKit\Nayose\ErrorCodes as NayoseErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
@@ -186,7 +188,7 @@ final class Nayose
         try {
             return Utf8::decode($s);
         } catch (HikariKitTextException $e) {
-            throw new HikariKitNayoseException('入力が不正な UTF-8 です（位置 ' . $e->getIndex() . '）');
+            throw new HikariKitNayoseException('入力が不正な UTF-8 です（位置 ' . $e->getIndex() . '）', $e->getErrorCode());
         }
     }
 
@@ -199,7 +201,7 @@ final class Nayose
     private static function checkFlags(int $flags): void
     {
         if ($flags < 0 || $flags > 255) {
-            throw new HikariKitNayoseException('flags は 0〜255');
+            throw new HikariKitNayoseException('flags は 0〜255', NayoseErrorCodes::BAD_FLAGS);
         }
     }
 
@@ -517,7 +519,7 @@ final class Nayose
     {
         self::checkFlags($flags);
         if ($corpMode < 0 || $corpMode > 2) {
-            throw new HikariKitNayoseException('corp_mode は 0〜2');
+            throw new HikariKitNayoseException('corp_mode は 0〜2', ComErrorCodes::BAD_ENUM);
         }
         if ($corpMode === self::CORP_KEEP) {
             return self::normalizeText($s, $flags);

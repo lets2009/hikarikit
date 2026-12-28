@@ -161,7 +161,7 @@ fn handle(line: &str, funcs: &BTreeMap<&'static str, Entry>, exp: &BTreeSet<&'st
     if exp.contains(entry.id) {
         for (t, a) in types.iter().zip(args.iter()) {
             if t.trim_end_matches('?') == "long" && a.opt_int() == Some(i64::MIN) {
-                return Some("ERR\t!INVALID\t64 ビットの最小値は受けません".to_string());
+                return Some(format!("ERR\t!INVALID\t[{}] 64 ビットの最小値は受けません", hikarikit::com_error_codes::INT64_MIN));
             }
         }
     }

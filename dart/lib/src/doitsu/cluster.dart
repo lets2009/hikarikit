@@ -1,5 +1,6 @@
 import 'results.dart';
 import 'score.dart';
+import 'error_codes.dart';
 
 /// 1 つの表の中の「同じ」を束ねる。
 class Cluster {
@@ -17,7 +18,7 @@ class Cluster {
   static List<(int, int)> _candidates(List<List<String>> rows, DoitsuSpec sp) {
     final n = rows.length;
     if (sp.block.isEmpty) {
-      if (n * (n - 1) ~/ 2 > sp.maxPairs) throw DoitsuCore.bad('比べる組の数が max_pairs を超えています');
+      if (n * (n - 1) ~/ 2 > sp.maxPairs) throw DoitsuCore.bad('比べる組の数が max_pairs を超えています', DoitsuErrorCodes.tooManyPairs);
       return [
         for (var i = 0; i < n; i++)
           for (var j = i + 1; j < n; j++) (i, j)
@@ -34,7 +35,7 @@ class Cluster {
         for (var x = 0; x < idx.length; x++) {
           for (var y = x + 1; y < idx.length; y++) {
             seen.add(idx[x] * n + idx[y]);
-            if (seen.length > sp.maxPairs) throw DoitsuCore.bad('比べる組の数が max_pairs を超えています');
+            if (seen.length > sp.maxPairs) throw DoitsuCore.bad('比べる組の数が max_pairs を超えています', DoitsuErrorCodes.tooManyPairs);
           }
         }
       }
@@ -51,7 +52,7 @@ class Cluster {
       for (final r in rows) {
         if (r.length > w) w = r.length;
       }
-      if ([...sp.fields, ...sp.block].any((f) => f.col > w)) throw DoitsuCore.bad('列の番号が表の幅を超えています');
+      if ([...sp.fields, ...sp.block].any((f) => f.col > w)) throw DoitsuCore.bad('列の番号が表の幅を超えています', DoitsuErrorCodes.columnBeyondWidth);
     }
     final norms = [for (final r in rows) DoitsuCore.normRow(r, sp.fields)];
     final edges = <(int, int, int, List<int?>)>[];

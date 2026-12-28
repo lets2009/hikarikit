@@ -15,12 +15,12 @@ public enum ValidateTable {
     }
 
     private static func keyCols(_ cols: [String]) throws -> [Int] {
-        if cols.isEmpty || cols.count > 20 { throw BizError.invalid("不正な値です") }
+        if cols.isEmpty || cols.count > 20 { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badKeyColumns) }
         var out: [Int] = []
         for c in cols {
-            if !colOk(c) { throw BizError.invalid("不正な値です") }
+            if !colOk(c) { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badKeyColumns) }
             let n = M.atoi(c)
-            if out.contains(n) { throw BizError.invalid("不正な値です") }
+            if out.contains(n) { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badKeyColumns) }
             out.append(n)
         }
         return out
@@ -58,10 +58,10 @@ public enum ValidateTable {
     }
 
     private static func prepRowRules(_ rr: [[String]]) throws -> [RowRule] {
-        if rr.count > 10000 { throw BizError.range() }
+        if rr.count > 10000 { throw BizError.range(errorCode: ValidateErrorCodes.tooManyRules) }
         var out: [RowRule] = []
         for (idx, r) in rr.enumerated() {
-            let bad = BizError.invalid(at: "rules:\(idx + 1)", "")
+            let bad = BizError.invalid(at: "rules:\(idx + 1)", "", errorCode: ValidateErrorCodes.badRuleRow)
             func col(_ x: String) throws -> Int {
                 if !colOk(x) { throw bad }
                 return M.atoi(x)
@@ -154,7 +154,7 @@ public enum ValidateTable {
         if errors.contains(where: { $0.count != 5 }) { throw BizError.shape() }
         var cnt: [Key: Int] = [:]
         for row in errors {
-            if !M.isDig(row[2]) { throw BizError.invalid("不正な値です") }
+            if !M.isDig(row[2]) { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badErrorList) }
             cnt[key(normNum(row[2])), default: 0] += 1
         }
         let keys = cnt.keys.sorted { $0.count != $1.count ? $0.count < $1.count : keyLess($0, $1) }
@@ -194,7 +194,7 @@ public enum ValidateTable {
         let skip = try M.optInt(o, "skip_blank", 0, 1, 1) == 1
         let kc = try keyCols(cols)
         let rc = try keyCols(refcols)
-        if kc.count != rc.count { throw BizError.invalid("不正な値です") }
+        if kc.count != rc.count { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.keyColumnCountMismatch) }
         var keys = Set<Key>()
         for row in try dataRows(rf, rheader) { keys.insert(tupKey(rc.map { M.foldKey(M.cell(row.row, $0), fold) })) }
         var out: [[String]] = []
@@ -278,7 +278,7 @@ public enum ValidateTable {
         var cs: [Int] = []
         for name in ["key", "value", "tkey", "tvalue"] {
             let v = o.get(name) ?? ""
-            if !colOk(v) { throw BizError.invalid(at: name, "") }
+            if !colOk(v) { throw BizError.invalid(at: name, "", errorCode: ValidateErrorCodes.badSumColumn) }
             cs.append(M.atoi(v))
         }
         let (kcol, vcol, tkcol, tvcol) = (cs[0], cs[1], cs[2], cs[3])

@@ -179,14 +179,17 @@ type
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Dates.ErrorCodes;
+
 const
   MAX_CONSECUTIVE_OFF = 366;
   MIN_YEAR_SUPPORTED = 1;
   MAX_YEAR_SUPPORTED = 9999;
 
-procedure RaiseDate(Kind: THikariKitErrorKind; const Msg: UnicodeString);
+procedure RaiseDate(Kind: THikariKitErrorKind; const Msg: UnicodeString; const Code: UnicodeString = '');
 begin
-  raise EHikariKitDateError.CreateKind(Kind, Msg);
+  raise EHikariKitDateError.CreateCoded(Kind, Code, Msg);
 end;
 
 // ---- 日付の基本 ------------------------------------------------------------
@@ -220,7 +223,7 @@ end;
 function UniDate(Y, M, D: Integer): TUniDate;
 begin
   if (M < 1) or (M > 12) or (D < 1) or (D > DaysInMonth(Y, M)) then
-    RaiseDate(ukInvalid, 'Invalid date: ' + IntStr(Y) + '-' + IntStr(M) + '-' + IntStr(D));
+    RaiseDate(ukInvalid, 'Invalid date: ' + IntStr(Y) + '-' + IntStr(M) + '-' + IntStr(D), COM_E_NO_SUCH_DATE);
   Result := RawDate(Y, M, D);
 end;
 
@@ -381,7 +384,7 @@ end;
 function AdjustOfCode(Code: Integer): TAdjust;
 begin
   if (Code < 0) or (Code > Ord(High(TAdjust))) then
-    RaiseDate(ukInvalid, 'Invalid adjust code: ' + IntStr(Code));
+    RaiseDate(ukInvalid, 'Invalid adjust code: ' + IntStr(Code), COM_E_BAD_ENUM);
   Result := TAdjust(Code);
 end;
 
@@ -409,7 +412,7 @@ var
   E: TEra;
 begin
   if DateCompare(D, MinDate) < 0 then
-    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported: ' + DateToIso(D));
+    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported: ' + DateToIso(D), DATES_E_WAREKI_OUT_OF_RANGE);
   Result := eraMeiji;
   for E := High(TEra) downto Low(TEra) do
     if DateCompare(D, EraStart(E)) >= 0 then
@@ -431,15 +434,15 @@ var
 begin
   Name := EraKanji(E) + IntStr(AEraYear) + '年' + IntStr(Month) + '月' + IntStr(Day) + '日';
   if (AEraYear < 1) or (AEraYear > 9999 - EraStart(E).Year + 1) then
-    RaiseDate(ukInvalid, 'Invalid era year: ' + IntStr(AEraYear));
+    RaiseDate(ukInvalid, 'Invalid era year: ' + IntStr(AEraYear), DATES_E_BAD_ERA_YEAR);
   Y := EraStart(E).Year + AEraYear - 1;
   if (Month < 1) or (Month > 12) or (Day < 1) or (Day > DaysInMonth(Y, Month)) then
-    RaiseDate(ukInvalid, 'Nonexistent date: ' + Name);
+    RaiseDate(ukInvalid, 'Nonexistent date: ' + Name, COM_E_NO_SUCH_DATE);
   Result := RawDate(Y, Month, Day);
   if DateCompare(Result, MinDate) < 0 then
-    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported: ' + DateToIso(Result));
+    RaiseDate(ukRange, 'Dates before 1873-01-01 are not supported: ' + DateToIso(Result), DATES_E_WAREKI_OUT_OF_RANGE);
   if EraOf(Result) <> E then
-    RaiseDate(ukInvalid, 'Outside the era: ' + Name);
+    RaiseDate(ukInvalid, 'Outside the era: ' + Name, DATES_E_OUTSIDE_ERA);
 end;
 
 class function TWareki.Format(const D: TUniDate; Style: TWarekiStyle): UnicodeString;
@@ -494,7 +497,7 @@ end;
 
 procedure RaiseWarekiParse(const Text: UnicodeString);
 begin
-  RaiseDate(ukParse, 'Cannot read as a Japanese-era date: ' + Text);
+  RaiseDate(ukParse, 'Cannot read as a Japanese-era date: ' + Text, DATES_E_WAREKI_UNREADABLE);
 end;
 
 { P は 0 始まりの位置。数字を最大 4 桁読む }
@@ -786,7 +789,7 @@ var
 begin
   if (D.Year < HOLIDAY_MIN_YEAR) or (D.Year > HOLIDAY_MAX_YEAR) then
     RaiseDate(ukRange, 'Holidays are supported for ' + IntStr(HOLIDAY_MIN_YEAR) + '-'
-      + IntStr(HOLIDAY_MAX_YEAR) + ' only: ' + DateToIso(D));
+      + IntStr(HOLIDAY_MAX_YEAR) + ' only: ' + DateToIso(D), DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
   Furikae := RawDate(1973, 4, 12);
   Kokumin := RawDate(1985, 12, 27);
   Law2007 := RawDate(2007, 1, 1);
@@ -835,7 +838,7 @@ end;
 class function TAges.Age(const Birth, OnDate: TUniDate): Integer;
 begin
   if DateCompare(OnDate, Birth) < 0 then
-    RaiseDate(ukInvalid, 'The reference date is before the birth date');
+    RaiseDate(ukInvalid, 'The reference date is before the birth date', DATES_E_BASE_BEFORE_BIRTH);
   Result := OnDate.Year - Birth.Year;
   if OnDate.Month * 100 + OnDate.Day < Birth.Month * 100 + Birth.Day then
     Dec(Result);
@@ -958,11 +961,11 @@ begin
   begin
     Result := DatePlusDays(Result, Dir);
     if (Result.Year < MIN_YEAR_SUPPORTED) or (Result.Year > MAX_YEAR_SUPPORTED) then
-      RaiseDate(ukRange, 'The date is out of range');
+      RaiseDate(ukRange, 'The date is out of range', DATES_E_DATE_OUT_OF_RANGE);
     if IsBusinessDay(Result) then
       Exit;
   end;
-  RaiseDate(ukInvalid, 'No business day found (too many consecutive days off)');
+  RaiseDate(ukInvalid, 'No business day found (too many consecutive days off)', DATES_E_NO_BUSINESS_DAY);
 end;
 
 function TBusinessCalendar.AddBusinessDays(const D: TUniDate; N: Integer): TUniDate;
@@ -1048,7 +1051,7 @@ var
   Y, M, Len, Close, Pd, Total: Integer;
 begin
   if (ClosingDay < 0) or (PayDay < 0) or (MonthsAfter < 0) or (MonthsAfter > 120) then
-    RaiseDate(ukInvalid, 'Invalid closing day or payment day');
+    RaiseDate(ukInvalid, 'Invalid closing day or payment day', DATES_E_BAD_PAYMENT_TERMS);
   Len := DaysInMonth(D.Year, D.Month);
   if (ClosingDay = 0) or (ClosingDay > Len) then
     Close := Len
@@ -1061,7 +1064,7 @@ begin
   Y := Total div 12;
   M := (Total mod 12) + 1;
   if Y > 9999 then
-    RaiseDate(ukRange, 'The date is out of range');
+    RaiseDate(ukRange, 'The date is out of range', DATES_E_DATE_OUT_OF_RANGE);
   Len := DaysInMonth(Y, M);
   if (PayDay = 0) or (PayDay > Len) then
     Pd := Len
@@ -1076,9 +1079,9 @@ var
   Dt: TUniDate;
 begin
   if (N = 0) or (Month < 1) or (Month > 12) then
-    RaiseDate(ukInvalid, 'Invalid n or month');
+    RaiseDate(ukInvalid, 'Invalid n or month', DATES_E_BAD_NTH_OR_MONTH);
   if (Year < 1) or (Year > 9999) then
-    RaiseDate(ukRange, 'The year is out of range');
+    RaiseDate(ukRange, 'The year is out of range', DATES_E_YEAR_OUT_OF_RANGE);
   Len := DaysInMonth(Year, Month);
   Count := 0;
   Target := Abs(N);
@@ -1100,7 +1103,7 @@ begin
       end;
     end;
   end;
-  RaiseDate(ukInvalid, 'Only ' + IntStr(Count) + ' business days in ' + IntStr(Year) + '-' + IntStr(Month));
+  RaiseDate(ukInvalid, 'Only ' + IntStr(Count) + ' business days in ' + IntStr(Year) + '-' + IntStr(Month), DATES_E_NOT_ENOUGH_BUSINESS_DAYS);
 end;
 
 function TBusinessCalendar.FirstBusinessDayOfMonth(Year, Month: Integer): TUniDate;

@@ -33,7 +33,7 @@ public enum Combination {
             parts.append(String(cur))
             for part in parts {
                 let u = Array(part.unicodeScalars)
-                guard let i = u.firstIndex(of: "=") else { throw HikariKitTsugoError("spec は 名前=値 を ; でつなぐ") }
+                guard let i = u.firstIndex(of: "=") else { throw HikariKitTsugoError("spec は 名前=値 を ; でつなぐ", errorCode: TsugoErrorCodes.specSyntax) }
                 let name = Array(u[..<i]).map { $0.value }
                 let v = String(String.UnicodeScalarView(u[(i + 1)...]))
                 if name == [0x6D, 0x61, 0x78], !seenMax, let n = number(v, 2, zero: false) {
@@ -46,13 +46,13 @@ public enum Combination {
                     seenLimit = true
                     limit = n
                 } else {
-                    throw HikariKitTsugoError("spec が不正です: \(part)")
+                    throw HikariKitTsugoError("spec が不正です: \(part)", errorCode: TsugoErrorCodes.badFindSpec)
                 }
             }
-            if mx > 100 { throw HikariKitTsugoError("max は 1〜100") }
+            if mx > 100 { throw HikariKitTsugoError("max は 1〜100", errorCode: TsugoErrorCodes.maxTooLarge) }
         }
-        if target < 0 || target > amountMax { throw HikariKitTsugoError("金額は 0〜10^15") }
-        for a in amounts where a < 0 || a > amountMax { throw HikariKitTsugoError("金額は 0〜10^15") }
+        if target < 0 || target > amountMax { throw HikariKitTsugoError("金額は 0〜10^15", errorCode: TsugoErrorCodes.amountOutOfRange) }
+        for a in amounts where a < 0 || a > amountMax { throw HikariKitTsugoError("金額は 0〜10^15", errorCode: TsugoErrorCodes.amountOutOfRange) }
         let n = amounts.count
         var examined = 0
         if n == 0 { return [] }

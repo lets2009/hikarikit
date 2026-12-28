@@ -120,7 +120,7 @@ function MigDataRows(const T: TBizTable; Header: Boolean): TIntList;
 implementation
 
 uses
-  HikariKit.Dates, HikariKit.DatesCalc, HikariKit.DatesText, HikariKit.Text, HikariKit.Nayose, HikariKit.Number;
+  HikariKit.Dates, HikariKit.DatesCalc, HikariKit.DatesText, HikariKit.Text, HikariKit.Nayose, HikariKit.Number, HikariKit.ComErrorCodes, HikariKit.Migrate.ErrorCodes;
 
 { ---- 文字列の比較・並べ替え・索引 ---- }
 
@@ -374,17 +374,23 @@ begin
   if E is EBizError then
   begin
     case EBizError(E).BizKind of
-      bkRange: RaiseRange;
+      bkRange: RaiseRange('範囲の外です', EBizError(E).ErrorCode);
       bkProtocol: RaiseShape;
+      // PARSE は種類が INVALID に変わるので、元の番号は引き継げない（番号の種類は 1 つ）
+      bkParse: RaiseInvalidAt(Where, '不正な値です', MIGRATE_E_CELL_UNREADABLE);
     else
-      RaiseInvalidAt(Where);
+      RaiseInvalidAt(Where, '不正な値です', EBizError(E).ErrorCode);
     end;
   end;
   K := ukInvalid;
   if E is EHikariKitError then
     K := EHikariKitError(E).Kind;
   if K = ukRange then
-    RaiseRange
+    RaiseRange('範囲の外です', EHikariKitError(E).ErrorCode)
+  else if K = ukParse then
+    RaiseInvalidAt(Where, '不正な値です', MIGRATE_E_CELL_UNREADABLE)
+  else if E is EHikariKitError then
+    RaiseInvalidAt(Where, '不正な値です', EHikariKitError(E).ErrorCode)
   else
     RaiseInvalidAt(Where);
 end;
@@ -445,19 +451,19 @@ var
 begin
   Parts := SplitChar(V, ',');
   if Length(Parts) > MaxN then
-    RaiseInvalidAt(Where);
+    RaiseInvalidAt(Where, '不正な値です', MIGRATE_E_BAD_COLUMN_LIST);
   Result := nil;
   SetLength(Result, Length(Parts));
   for I := 0 to High(Parts) do
   begin
     if (not IsAsciiDigits(Parts[I])) or (Length(Parts[I]) > 4) or (Parts[I][1] = '0') then
-      RaiseInvalidAt(Where);
+      RaiseInvalidAt(Where, '不正な値です', MIGRATE_E_BAD_COLUMN_LIST);
     N := Integer(DigitsToInt(Parts[I]));
     if (N < 1) or (N > MIG_MAX_COLS) then
-      RaiseInvalidAt(Where);
+      RaiseInvalidAt(Where, '不正な値です', MIGRATE_E_BAD_COLUMN_LIST);
     for J := 0 to I - 1 do
       if Result[J] = N then
-        RaiseInvalidAt(Where);
+        RaiseInvalidAt(Where, '不正な値です', MIGRATE_E_BAD_COLUMN_LIST);
     Result[I] := N;
   end;
 end;
@@ -479,7 +485,7 @@ end;
 procedure MigCheckTable(const T: TBizTable);
 begin
   if Length(T) > MIG_MAX_ROWS then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_TOO_MANY_ROWS);
 end;
 
 function MigCell(const Row: TUniStringArray; C: Integer): UnicodeString;
@@ -503,9 +509,9 @@ end;
 procedure MigNeedCol(C: Int64);
 begin
   if C < 1 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_COLUMN_NUMBER);
   if C > MIG_MAX_COLS then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_COLUMN_TOO_LARGE);
 end;
 
 function MigDataRows(const T: TBizTable; Header: Boolean): TIntList;
@@ -600,14 +606,14 @@ begin
     S := MigStrip(Copy(S, 1, Length(S) - 1));
   end;
   if (Neg > 1) or (S = '') then
-    RaiseParse;
+    RaiseParse('読み取れません', MIGRATE_E_NUMBER_UNREADABLE);
   P := Pos('.', S);
   if P > 0 then
   begin
     Ip := Copy(S, 1, P - 1);
     Fp := Copy(S, P + 1, MaxInt);
     if not IsAsciiDigits(Fp) then
-      RaiseParse;
+      RaiseParse('読み取れません', MIGRATE_E_NUMBER_UNREADABLE);
   end
   else
   begin
@@ -625,13 +631,13 @@ begin
       if not IsAsciiDigits(G[K]) then
         Ok := False;
     if not Ok then
-      RaiseParse;
+      RaiseParse('読み取れません', MIGRATE_E_NUMBER_UNREADABLE);
     Ip := '';
     for K := 0 to High(G) do
       Ip := Ip + G[K];
   end;
   if not IsAsciiDigits(Ip) then
-    RaiseParse;
+    RaiseParse('読み取れません', MIGRATE_E_NUMBER_UNREADABLE);
   Ip := LStripZeros(Ip);
   if Ip = '' then
     Ip := '0';
@@ -640,7 +646,7 @@ begin
   else if Mode = 1 then
   begin
     if RStripZeros(Fp) <> '' then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', MIGRATE_E_NOT_WHOLE_NUMBER);
     Fp := '';
   end;
   if Ip = '0' then
@@ -648,7 +654,7 @@ begin
   else
     NDig := Length(Ip);
   if NDig + Length(Fp) > MIG_MAX_DIGITS then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_NUMBER_TOO_LONG);
   V := BigFromDigits(Ip + Fp);
   if (Neg > 0) and not BigIsZero(V) then
     V := -V;
@@ -702,12 +708,12 @@ begin
     if Scales[I] > Sc then
       Sc := Scales[I];
   if Sc > MIG_MAX_SCALE_SUM then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_SCALE_TOO_LARGE);
   Total := BigOf(0);
   for I := 0 to High(Vals) do
     Total := Total + Vals[I] * BigPow10(Sc - Scales[I]);
   if Check and (not BigFitsI64(Total)) then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_SUM_OUT_OF_RANGE);
 end;
 
 { ---- 空・真偽 ---- }
@@ -756,7 +762,7 @@ begin
       Result := 0;
       Exit;
     end;
-  RaiseInvalid;
+  RaiseInvalid('不正な値です', MIGRATE_E_BAD_BOOL);
   Result := 0;
 end;
 
@@ -776,7 +782,7 @@ begin
     else
     begin
       if (U >= $D800) and (U <= $DFFF) then
-        RaiseInvalid;
+        RaiseInvalid('不正な値です', MIGRATE_E_SURROGATE_CHAR);
       Inc(I);
     end;
   end;
@@ -796,7 +802,7 @@ begin
   else
   begin
     if not TCp932.IsCp932Char(CP) then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', MIGRATE_E_CHAR_NOT_CP932);
     if (CP <= $7F) or ((CP >= $FF61) and (CP <= $FF9F)) then
       Result := 1
     else
@@ -826,7 +832,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -837,7 +843,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -848,7 +854,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -859,7 +865,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -880,7 +886,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -891,7 +897,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -910,7 +916,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -924,7 +930,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -935,7 +941,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -946,7 +952,7 @@ begin
   except
     on EBizError do raise;
     on EHikariKitDateError do raise;
-    on EHikariKitError do RaiseInvalid;
+    on E: EHikariKitError do RaiseInvalid('不正な値です', E.ErrorCode);
   end;
 end;
 
@@ -955,7 +961,7 @@ end;
 procedure NeedMode4(M: Int64);
 begin
   if (M < 0) or (M > 3) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
 end;
 
 class function TMigrateValue.IsBlank(const T: UnicodeString): Boolean;
@@ -974,7 +980,7 @@ var
   S: Integer;
 begin
   if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   MigReadNumber(T, Integer(Mode), V, S);
   Result := MigFmtDec(V, S);
 end;
@@ -990,12 +996,12 @@ var
   S: Integer;
 begin
   if (Scale < 0) or (Scale > 18) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   NeedMode4(Mode);
   MigReadNumber(T, 0, V, S);
   R := MigRescale(V, S, Integer(Scale), Integer(Mode));
   if NDigitsOf(R) > MIG_MAX_DIGITS then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_NUMBER_TOO_LONG);
   Result := MigFmtDec(R, Integer(Scale));
 end;
 
@@ -1005,7 +1011,7 @@ var
   S, N: Integer;
 begin
   if (Prec < 1) or (Prec > MIG_MAX_DIGITS) or (Scale < 0) or (Scale > Prec) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   NeedMode4(Mode);
   MigReadNumber(T, 0, V, S);
   R := MigRescale(V, S, Integer(Scale), Integer(Mode));
@@ -1015,7 +1021,7 @@ begin
   else
     N := NDigitsOf(Ip);
   if N > Prec - Scale then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_DECIMAL_OVERFLOW);
   Result := MigFmtDec(R, Integer(Scale));
 end;
 
@@ -1025,7 +1031,7 @@ var
   S: Integer;
 begin
   if (Bits <> 8) and (Bits <> 16) and (Bits <> 32) and (Bits <> 64) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   MigReadNumber(T, 1, V, S);
   Lo := BigOf(0);
   case Bits of
@@ -1047,14 +1053,14 @@ begin
       end;
     end;
   if (V < Lo) or (V > Hi) then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_INT_OVERFLOW);
   Result := BigToStr(V);
 end;
 
 class function TMigrateValue.Length(const T: UnicodeString; Unit_: Int64): Int64;
 begin
   if (Unit_ < 0) or (Unit_ > 2) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   MigSurrogateFree(T);
   Result := MigTextLength(T, Integer(Unit_));
 end;
@@ -1067,11 +1073,11 @@ var
   Total: Int64;
 begin
   if Mx < 1 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   if Mx > MIG_MAX_LEN then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
   if (Unit_ < 0) or (Unit_ > 2) or (Mode < 0) or (Mode > 1) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   MigSurrogateFree(T);
   Cps := ToCodePoints(T);
   SetLength(Lens, System.Length(Cps));
@@ -1085,7 +1091,7 @@ begin
     Inc(K);
   end;
   if (K < System.Length(Cps)) and (Mode = 1) then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_TEXT_TOO_LONG);
   Result := FromCodePoints(Cps, 0, K);
 end;
 
@@ -1096,12 +1102,12 @@ var
   Padding: UnicodeString;
 begin
   if W < 0 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   if W > MIG_MAX_LEN then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
   Fc := ToCodePoints(Fill);
   if (System.Length(Fc) <> 1) or ((Side <> 0) and (Side <> 1)) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   N := CodePointCount(T);
   if N >= W then
   begin
@@ -1123,9 +1129,9 @@ var
   A, B: Int64;
 begin
   if (Start < 1) or (Ln < 0) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   if (Start > MIG_MAX_LEN) or (Ln > MIG_MAX_LEN) then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
   Cps := ToCodePoints(T);
   A := Start - 1;
   B := A + Ln;
@@ -1142,9 +1148,9 @@ var
   Rest: UnicodeString;
 begin
   if (Delim = '') or (Idx < 1) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   if Idx > MIG_MAX_LEN then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_VALUE_TOO_LARGE);
   Rest := T;
   K := 1;
   while K < Idx do
@@ -1326,9 +1332,9 @@ var
   P: UnicodeString;
 begin
   if KindIdx < 0 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_PARAM);
   if System.Length(Params) > System.Length(GKinds[KindIdx].Specs) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_PARAM);
   Result := nil;
   SetLength(Result, System.Length(GKinds[KindIdx].Specs));
   for I := 0 to High(Result) do
@@ -1343,19 +1349,19 @@ begin
         stInt:
           begin
             if (not IsAsciiDigits(P)) or (System.Length(P) > 9) or (DigitsToInt(P) < Sp.Lo) or (DigitsToInt(P) > Sp.Hi) then
-              RaiseInvalid;
+              RaiseInvalid('不正な値です', MIGRATE_E_BAD_PARAM);
             Result[I].I := DigitsToInt(P);
           end;
         stEnum:
           begin
             if ListIndexOf(Sp.Cands, P) < 0 then
-              RaiseInvalid;
+              RaiseInvalid('不正な値です', MIGRATE_E_BAD_PARAM);
             Result[I].S := P;
           end;
       else
         begin
           if (P = '') and (Sp.Typ = stStrNonEmpty) then
-            RaiseInvalid;
+            RaiseInvalid('不正な値です', MIGRATE_E_BAD_PARAM);
           Result[I].S := P;
         end;
       end;
@@ -1363,7 +1369,7 @@ begin
     else
     begin
       if not Sp.HasDef then
-        RaiseInvalid;
+        RaiseInvalid('不正な値です', MIGRATE_E_BAD_PARAM);
       if Sp.Typ = stInt then
         Result[I].I := Sp.DefInt
       else
@@ -1372,7 +1378,7 @@ begin
   end;
   if GKinds[KindIdx].Name = 'decimal' then
     if Result[1].I > Result[0].I then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', MIGRATE_E_BAD_PARAM);
 end;
 
 function ReplaceAll(const T, A, B: UnicodeString): UnicodeString;
@@ -1454,7 +1460,7 @@ begin
     36: Result := LibCodeNormalize(T);
   else
     begin
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', MIGRATE_E_CONCAT_NEEDS_TABLE);
       Result := '';
     end;
   end;
@@ -1468,7 +1474,7 @@ begin
   K := FindKind(Kind);
   P := NormParams(K, Params);
   if GKinds[K].Id < 0 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_CONCAT_NEEDS_TABLE);
   if GKinds[K].IsRead and MigIsBlank(Text) then
   begin
     Result := '';
@@ -1515,11 +1521,13 @@ var
   K: Integer;
   Ps: array of UnicodeString;
   Ok: Boolean;
+  ErrCode: UnicodeString;
 begin
+  ErrCode := '';
   if System.Length(Defs) > MIG_MAX_COLS then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_TOO_MANY_RULES);
   if System.Length(Defs) = 0 then
-    RaiseInvalidAt('defs:0');
+    RaiseInvalidAt('defs:0', '不正な値です', MIGRATE_E_EMPTY_DEFS);
   Result := nil;
   SetLength(Result, System.Length(Defs));
   for I := 1 to System.Length(Defs) do
@@ -1527,39 +1535,39 @@ begin
     R := Defs[I - 1];
     W := 'defs:' + IntStr(I);
     if System.Length(R) < 3 then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_ROW);
     Src := R[1];
     KindS := R[2];
     K := FindKind(KindS);
     if K < 0 then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_ROW);
     Result[I - 1].Name := R[0];
     Result[I - 1].Srcs := nil;
     if Src = '0' then
     begin
       if KindS <> 'const' then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_ROW);
     end
     else
     begin
       Parts := SplitChar(Src, '+');
       if (System.Length(Parts) > 1) and (KindS <> 'concat') then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_ROW);
       SetLength(Result[I - 1].Srcs, System.Length(Parts));
       for J := 0 to High(Parts) do
       begin
         if (not IsAsciiDigits(Parts[J])) or (System.Length(Parts[J]) > 4) or (Parts[J][1] = '0') or
           (DigitsToInt(Parts[J]) > MIG_MAX_COLS) then
-          RaiseInvalidAt(W);
+          RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_SOURCE);
         if (NCols <> 0) and (DigitsToInt(Parts[J]) > NCols) then
-          RaiseInvalidAt(W);
+          RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_SOURCE);
         Result[I - 1].Srcs[J] := Integer(DigitsToInt(Parts[J]));
       end;
       if System.Length(Parts) > MIG_MAX_LEN then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_SOURCE);
     end;
     if (KindS = 'const') and (Src <> '0') and (System.Length(Result[I - 1].Srcs) <> 1) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_DEF_ROW);
     Ps := nil;
     SetLength(Ps, System.Length(R) - 3);
     for N := 3 to High(R) do
@@ -1570,12 +1578,18 @@ begin
     except
       on E: Exception do
         if MigIsCatch(E) then
-          Ok := False
+        begin
+          Ok := False;
+          if E is EHikariKitError then
+            ErrCode := EHikariKitError(E).ErrorCode   // 引数の誤りの番号を引き継ぐ
+          else
+            ErrCode := '';
+        end
         else
           raise;
     end;
     if not Ok then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', ErrCode);
     Result[I - 1].KindIdx := K;
   end;
 end;
@@ -1713,7 +1727,7 @@ end;
 class function TMigrateConvert.CheckDefs(const Defs: TBizTable; NCols: Int64): Int64;
 begin
   if NCols < 0 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_BAD_ARGUMENT);
   Result := System.Length(PrepDefs(Defs, Integer(NCols)));
 end;
 
@@ -1748,7 +1762,7 @@ begin
   P := NormParams(K, Params);
   if System.Length(P) < 0 then;
   if GKinds[K].Id < 0 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', MIGRATE_E_CONCAT_NEEDS_TABLE);
   MigCheckTable(Table);
   Result := nil;
   SetLength(Result, System.Length(Table));
@@ -1831,7 +1845,7 @@ begin
   O := ParseSpec(Options, ['header'], []);
   Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
   if System.Length(Limits) > MIG_MAX_COLS then
-    RaiseRange;
+    RaiseRange('範囲の外です', MIGRATE_E_TOO_MANY_RULES);
   SetLength(Lim, System.Length(Limits));
   for I := 1 to System.Length(Limits) do
   begin
@@ -1839,7 +1853,7 @@ begin
     W := 'limits:' + IntStr(I);
     if (System.Length(R) < 3) or (not IsAsciiDigits(R[0])) or (System.Length(R[0]) > 4) or (R[0][1] = '0') or
       (DigitsToInt(R[0]) > MIG_MAX_COLS) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
     K := R[1];
     if (K = 'chars') or (K = 'cp932') or (K = 'utf8') then
       Need := 1
@@ -1847,14 +1861,14 @@ begin
       Need := 2
     else
     begin
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
       Need := 0;
     end;
     if System.Length(R) <> 2 + Need then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
     for J := 2 to High(R) do
       if (not IsAsciiDigits(R[J])) or (System.Length(R[J]) > 9) then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
     Lim[I - 1].Col := Integer(DigitsToInt(R[0]));
     Lim[I - 1].Kind := K;
     Lim[I - 1].A0 := DigitsToInt(R[2]);
@@ -1862,13 +1876,13 @@ begin
     if Need = 2 then
       Lim[I - 1].A1 := DigitsToInt(R[3]);
     if (Need = 1) and ((Lim[I - 1].A0 < 1) or (Lim[I - 1].A0 > MIG_MAX_LEN)) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
     if (K = 'decimal') and not ((Lim[I - 1].A0 >= 1) and (Lim[I - 1].A0 <= 38) and (Lim[I - 1].A1 >= 0) and
       (Lim[I - 1].A1 <= Lim[I - 1].A0)) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
     if (K = 'int') and not (((Lim[I - 1].A0 = 8) or (Lim[I - 1].A0 = 16) or (Lim[I - 1].A0 = 32) or
       (Lim[I - 1].A0 = 64)) and ((Lim[I - 1].A1 = 0) or (Lim[I - 1].A1 = 1))) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', MIGRATE_E_BAD_LIMIT_ROW);
   end;
   MigCheckTable(Table);
   Out_ := nil;

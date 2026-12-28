@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.date
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import java.time.LocalDate
 
 /**
@@ -36,7 +37,7 @@ object Wareki {
     @JvmStatic
     fun eraOf(date: LocalDate): Era {
         if (date.isBefore(MIN_DATE)) {
-            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: $date")
+            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: $date", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         }
         // MIN_DATE（最初の元号の初日）以後と確かめたので、新しい元号から順に見て、どれにも当たらなければ最初の元号
         for (i in ERAS.size - 1 downTo 1) {
@@ -58,18 +59,18 @@ object Wareki {
     @JvmStatic
     fun toDate(era: Era, eraYear: Int, month: Int, day: Int): LocalDate {
         if (eraYear < 1 || eraYear > 9999 - era.start.year + 1) {
-            throw invalid("和暦の年が不正です: $eraYear")
+            throw invalid(DateErrorCodes.BAD_ERA_YEAR, "和暦の年が不正です: $eraYear")
         }
         val y = era.start.year + eraYear - 1
         if (month < 1 || month > 12 || day < 1 || day > DateUtil.daysInMonth(y, month)) {
-            throw invalid("存在しない日付です: ${era.kanji}${eraYear}年${month}月${day}日")
+            throw invalid(ComErrorCodes.NO_SUCH_DATE, "存在しない日付です: ${era.kanji}${eraYear}年${month}月${day}日")
         }
         val d = LocalDate.of(y, month, day)
         if (d.isBefore(MIN_DATE)) {
-            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: $d")
+            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: $d", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         }
         if (eraOf(d) != era) {
-            throw invalid("${era.kanji}の期間外です: ${era.kanji}${eraYear}年${month}月${day}日")
+            throw invalid(DateErrorCodes.OUTSIDE_ERA, "${era.kanji}の期間外です: ${era.kanji}${eraYear}年${month}月${day}日")
         }
         return d
     }
@@ -220,7 +221,7 @@ object Wareki {
     }
 
     private fun parseError(text: String?) =
-        HikariKitDateException(HikariKitDateException.Kind.PARSE, "和暦として読めません: $text")
+        HikariKitDateException(HikariKitDateException.Kind.PARSE, "和暦として読めません: $text", DateErrorCodes.WAREKI_UNREADABLE)
 
-    private fun invalid(message: String) = HikariKitDateException(HikariKitDateException.Kind.INVALID, message)
+    private fun invalid(code: String, message: String) = HikariKitDateException(HikariKitDateException.Kind.INVALID, message, code)
 }

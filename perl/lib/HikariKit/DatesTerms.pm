@@ -4,6 +4,12 @@ package HikariKit::DatesTerms;
 # 日付は 'YYYY-MM-DD' の文字列で受け渡し、中では 0001-01-01 を 1 とする通日（整数）で計算する。
 use strict;
 use warnings;
+use HikariKit::Bizcore::ErrorCodes;
+use HikariKit::ComErrorCodes;
+use HikariKit::Dates::ErrorCodes;
+use HikariKit::DatesCalc::ErrorCodes;
+use HikariKit::DatesCalendar::ErrorCodes;
+use HikariKit::DatesTerms::ErrorCodes;
 use utf8;
 
 use HikariKit::Bizcore qw(invalid parse_error range_error parse_spec spec_int round_div fdiv fmod is_ascii_digits
@@ -40,7 +46,7 @@ sub digits_at {
     my $j = $i;
     my $n = length $s;
     $j++ while $j < $n && substr($s, $j, 1) =~ /\A[0-9]\z/;
-    parse_error() if $j == $i || $j - $i > $maxlen;
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) if $j == $i || $j - $i > $maxlen;
     return (0 + substr($s, $i, $j - $i), $j);
 }
 
@@ -61,7 +67,7 @@ sub closing_ord {
 
 sub need_enum {
     my ($v, @allowed) = @_;
-    invalid(undef, '番号が不正です') unless grep { $_ == $v } @allowed;
+    invalid(undef, '番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless grep { $_ == $v } @allowed;
 }
 
 sub adjust_day {
@@ -108,7 +114,7 @@ sub _spec_terms {
     my $spec = parse_spec($text, [qw(close after pay days)]);
     my $close = spec_int($spec, 'close', 0, 31);
     if (exists $spec->{days}) {
-        for my $k (qw(after pay)) { invalid($k) if exists $spec->{$k} }
+        for my $k (qw(after pay)) { invalid($k, undef, HikariKit::DatesTerms::ErrorCodes::SPEC_KEY_NOT_ALLOWED) if exists $spec->{$k} }
         return _terms(close => _day31($close), days => spec_int($spec, 'days', 1, SITE_DAYS_MAX));
     }
     my $after = spec_int($spec, 'after', 0, 120);
@@ -128,7 +134,7 @@ sub _day_at {
     if ($i < length($s) && substr($s, $i, 1) =~ /\A[0-9]\z/) {
         my ($n, $j) = digits_at($s, $i, 3);
         if ($j < length($s) && substr($s, $j, 1) eq '日') {
-            invalid(undef, '日は 1〜31 です') if $n < 1 || $n > 31;
+            invalid(undef, '日は 1〜31 です', HikariKit::DatesTerms::ErrorCodes::BAD_CLOSING_DAY) if $n < 1 || $n > 31;
             return (_day31($n), $j + 1);
         }
     }
@@ -145,9 +151,9 @@ sub _ok_suffix {
 sub _phrase_pay {
     my ($s, $i, $close, $after) = @_;
     my @got = _day_at($s, $i);
-    parse_error() unless @got;
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) unless @got;
     my ($pay, $j) = @got;
-    parse_error() unless _ok_suffix(substr($s, $j));
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) unless _ok_suffix(substr($s, $j));
     return _terms(close => $close, after => $after, pay => $pay);
 }
 
@@ -157,22 +163,22 @@ sub _phrase_terms {
     $s =~ s/〆/締め/g;
     $s = substr($s, 2) if _sw($s, '毎月', 0);
     my @got = _day_at($s, 0);
-    parse_error() unless @got;
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) unless @got;
     my ($close, $i) = @got;
     if (_sw($s, '締め', $i)) { $i += 2 }
     elsif (_sw($s, '締', $i)) { $i += 1 }
-    else { parse_error() }
+    else { parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) }
     my $len = length $s;
     if ($i < $len && substr($s, $i, 1) =~ /\A[0-9]\z/) {
         my ($n, $j) = digits_at($s, $i, 4);
         if ($j < $len && substr($s, $j, 1) eq '日' && (_sw($s, '後', $j + 1) || _sw($s, 'サイト', $j + 1))) {
-            invalid(undef, '日数は 1〜3650 です') if $n < 1 || $n > SITE_DAYS_MAX;
+            invalid(undef, '日数は 1〜3650 です', HikariKit::DatesTerms::ErrorCodes::BAD_TERM_LENGTH) if $n < 1 || $n > SITE_DAYS_MAX;
             $j = _sw($s, '後', $j + 1) ? $j + 2 : $j + 4;
-            parse_error() unless _ok_suffix(substr($s, $j));
+            parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) unless _ok_suffix(substr($s, $j));
             return _terms(close => $close, days => $n);
         }
         if ($j < $len && index($KA, substr($s, $j, 1)) >= 0 && _sw($s, '月後', $j + 1)) {
-            invalid(undef, '月数は 1〜120 です') if $n < 1 || $n > 120;
+            invalid(undef, '月数は 1〜120 です', HikariKit::DatesTerms::ErrorCodes::BAD_TERM_LENGTH) if $n < 1 || $n > 120;
             my $after = $n;
             $i = $j + 3;
             $i += 1 if _sw($s, 'の', $i);
@@ -182,7 +188,7 @@ sub _phrase_terms {
     for my $p (['翌々月', 2], ['翌翌月', 2], ['翌月', 1], ['当月', 0]) {
         return _phrase_pay($s, $i + length $p->[0], $close, $p->[1]) if _sw($s, $p->[0], $i);
     }
-    parse_error();
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE);
 }
 
 sub read_terms {
@@ -191,7 +197,7 @@ sub read_terms {
 }
 
 sub _need_close {
-    invalid(undef, '締め日は 0〜31 です（0 と 31 は月末）') if $_[0] < 0 || $_[0] > 31;
+    invalid(undef, '締め日は 0〜31 です（0 と 31 は月末）', HikariKit::DatesTerms::ErrorCodes::BAD_CLOSING_DAY) if $_[0] < 0 || $_[0] > 31;
 }
 
 # y 年 m 月の締めの期間の初日（前の月の締め日の翌日）
@@ -199,7 +205,7 @@ sub _prev_close_next_day {
     my ($y, $m, $c) = @_;
     if ($y == 1 && $m == 1) {
         return 1 if $c == 0 || $c >= 31;
-        range_error('0001-01 より前の締め日は扱えません');
+        range_error('0001-01 より前の締め日は扱えません', HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE);
     }
     my ($py, $pm) = ym_add($y, $m, -1);
     return close_of($py, $pm, $c) + 1;
@@ -214,7 +220,7 @@ sub _pay_ord {
     return close_of($y2, $m2, $t->{pay});
 }
 
-sub _need_naming { my ($c, $naming) = @_; invalid(undef, '期間の始まりの月で名づけるのは締め日 0〜28 だけです') if $naming == 1 && $c > 28 }
+sub _need_naming { my ($c, $naming) = @_; invalid(undef, '期間の始まりの月で名づけるのは締め日 0〜28 だけです', HikariKit::DatesTerms::ErrorCodes::NAMING_CLOSING_DAY) if $naming == 1 && $c > 28 }
 
 sub terms_parse { return _t_spec(read_terms($_[0])) }
 sub terms_format { return _t_japanese(read_terms($_[0])) }
@@ -239,7 +245,7 @@ sub terms_closing_dates {
     my ($yb, $mb) = parse_ym($to_ym);
     _need_close($c);
     my $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
-    range_error('月の一覧は 1200 か月までです') if $cnt > MONTH_LIMIT;
+    range_error('月の一覧は 1200 か月までです', HikariKit::DatesTerms::ErrorCodes::TOO_MANY_MONTHS) if $cnt > MONTH_LIMIT;
     my @out;
     for my $k (0 .. $cnt - 1) {
         my ($y, $m) = ym_add($ya, $ma, $k);
@@ -287,7 +293,7 @@ sub terms_payment_dates {
     my $t = read_terms($terms);
     my $cal = parse_calendar($calendar);
     my $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
-    range_error('月の一覧は 1200 か月までです') if $cnt > MONTH_LIMIT;
+    range_error('月の一覧は 1200 か月までです', HikariKit::DatesTerms::ErrorCodes::TOO_MANY_MONTHS) if $cnt > MONTH_LIMIT;
     my @out;
     for my $k (0 .. $cnt - 1) {
         my ($y, $m) = ym_add($ya, $ma, $k);
@@ -300,22 +306,22 @@ sub terms_bill_due_date {
     my ($date, $site, $calendar, $adjust) = @_;
     need_enum($adjust, 0 .. 4);
     my $s = squash($site);
-    parse_error() if $s eq '';
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) if $s eq '';
     my ($v, $j) = digits_at($s, 0, 6);
     my $rest = substr($s, $j);
     my $kind;
     if (grep { $rest eq $_ } '日', 'd', '日間') { $kind = 'd' }
     elsif (grep { $rest eq $_ } 'm', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月') { $kind = 'm' }
-    else { parse_error() }
-    invalid(undef, 'サイトは 1 以上です') if $v < 1;
+    else { parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) }
+    invalid(undef, 'サイトは 1 以上です', HikariKit::DatesTerms::ErrorCodes::BAD_TERM_LENGTH) if $v < 1;
     my $cal = parse_calendar($calendar);
     my $base = ord_of($date);
     my $d;
     if ($kind eq 'd') {
-        range_error('日数は 3650 までです') if $v > SITE_DAYS_MAX;
+        range_error('日数は 3650 までです', HikariKit::DatesTerms::ErrorCodes::TERM_TOO_LONG) if $v > SITE_DAYS_MAX;
         $d = chk($base + $v);
     } else {
-        range_error('月数は 120 までです') if $v > SITE_MONTHS_MAX;
+        range_error('月数は 120 までです', HikariKit::DatesTerms::ErrorCodes::TERM_TOO_LONG) if $v > SITE_MONTHS_MAX;
         $d = HikariKit::DatesCalc::_add_months_ord($base, $v, 0);
     }
     return date_of(adjust_day($cal, $d, $adjust));
@@ -327,14 +333,14 @@ sub terms_bill_due_date {
 sub parse_period {
     my ($text) = @_;
     my $s = squash($text);
-    parse_error() if $s eq '';
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) if $s eq '';
     my ($i, $months, $days) = (0, undef, undef);
     my %last_rank = (m => -1, d => -1);
     my $len = length $s;
     while ($i < $len) {
-        parse_error() unless substr($s, $i, 1) =~ /\A[0-9]\z/;
+        parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) unless substr($s, $i, 1) =~ /\A[0-9]\z/;
         my ($v, $j) = digits_at($s, $i, 7);
-        parse_error() if $j >= $len;
+        parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) if $j >= $len;
         my $c = substr($s, $j, 1);
         my ($grp, $rank, $mult);
         if ($c eq '年' || $c eq 'y') { ($grp, $rank, $mult, $j) = ('m', 0, 12, $j + 1) }
@@ -343,22 +349,22 @@ sub parse_period {
         elsif (_sw($s, '週間', $j)) { ($grp, $rank, $mult, $j) = ('d', 0, 7, $j + 2) }
         elsif ($c eq '週' || $c eq 'w') { ($grp, $rank, $mult, $j) = ('d', 0, 7, $j + 1) }
         elsif ($c eq '日' || $c eq 'd') { ($grp, $rank, $mult, $j) = ('d', 1, 1, $j + 1) }
-        else { parse_error() }
-        parse_error() if $rank <= $last_rank{$grp};
+        else { parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) }
+        parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) if $rank <= $last_rank{$grp};
         $last_rank{$grp} = $rank;
         $j++ if $j < $len && substr($s, $j, 1) eq '間' && !($rank == 0 && $grp eq 'd');
         if ($grp eq 'm') { $months = ($months // 0) + $v * $mult }
         else { $days = ($days // 0) + $v * $mult }
         $i = $j;
     }
-    parse_error() if defined $months && defined $days;
+    parse_error(undef, undef, HikariKit::DatesTerms::ErrorCodes::UNREADABLE) if defined $months && defined $days;
     if (defined $months) {
-        invalid(undef, '期間が 0 です') if $months == 0;
-        range_error('期間が長すぎます') if $months > TERM_MONTHS_MAX;
+        invalid(undef, '期間が 0 です', HikariKit::DatesTerms::ErrorCodes::BAD_TERM_LENGTH) if $months == 0;
+        range_error('期間が長すぎます', HikariKit::DatesTerms::ErrorCodes::TERM_TOO_LONG) if $months > TERM_MONTHS_MAX;
         return ('m', $months);
     }
-    invalid(undef, '期間が 0 です') if $days == 0;
-    range_error('期間が長すぎます') if $days > TERM_DAYS_MAX;
+    invalid(undef, '期間が 0 です', HikariKit::DatesTerms::ErrorCodes::BAD_TERM_LENGTH) if $days == 0;
+    range_error('期間が長すぎます', HikariKit::DatesTerms::ErrorCodes::TERM_TOO_LONG) if $days > TERM_DAYS_MAX;
     return ('d', $days);
 }
 
@@ -391,8 +397,8 @@ sub contract_renewal_end {
     my ($start, $term, $n, $first_day) = @_;
     need_enum($first_day, 0, 1);
     my ($kind, $k) = parse_period($term);
-    invalid(undef, '更新の回数が負です') if $n < 0;
-    range_error('更新の回数は 10000 までです') if $n > RENEW_LIMIT;
+    invalid(undef, '更新の回数が負です', HikariKit::DatesTerms::ErrorCodes::BAD_COUNT) if $n < 0;
+    range_error('更新の回数は 10000 までです', HikariKit::DatesTerms::ErrorCodes::TOO_MANY_RENEWALS) if $n > RENEW_LIMIT;
     my $e = period_end(_first_base(ord_of($start), $first_day), $kind, $k);
     for (1 .. $n) { $e = period_end(chk($e + 1), $kind, $k) }
     return date_of($e);
@@ -404,14 +410,14 @@ sub contract_current_term {
     my ($kind, $k) = parse_period($term);
     my ($s, $o) = (ord_of($start), ord_of($on));
     my $base = _first_base($s, $first_day);
-    invalid(undef, '調べる日が開始日より前です') if $o < $s;
+    invalid(undef, '調べる日が開始日より前です', HikariKit::DatesTerms::ErrorCodes::ON_BEFORE_START) if $o < $s;
     my ($frm, $e) = ($s, period_end($base, $kind, $k));
     my $cnt = 0;
     while ($e < $o) {
         $frm = chk($e + 1);
         $e = period_end($frm, $kind, $k);
         $cnt++;
-        range_error('更新の回数が 10000 を超えます') if $cnt > RENEW_LIMIT;
+        range_error('更新の回数が 10000 を超えます', HikariKit::DatesTerms::ErrorCodes::TOO_MANY_RENEWALS) if $cnt > RENEW_LIMIT;
     }
     return [ date_of($frm), date_of($e) ];
 }
@@ -431,12 +437,12 @@ sub contract_notice_deadline {
 
 sub _prorate_args {
     my ($amount, $a, $b) = @_;
-    invalid(undef, '金額が負です') if $amount < 0;
-    range_error('金額は 10^12 までです') if $amount > AMOUNT_MAX;
-    invalid(undef, '開始が終了より後です') if $a > $b;
+    invalid(undef, '金額が負です', HikariKit::DatesTerms::ErrorCodes::NEGATIVE_AMOUNT) if $amount < 0;
+    range_error('金額は 10^12 までです', HikariKit::DatesTerms::ErrorCodes::AMOUNT_TOO_LARGE) if $amount > AMOUNT_MAX;
+    invalid(undef, '開始が終了より後です', HikariKit::DatesCalc::ErrorCodes::END_BEFORE_START) if $a > $b;
     my ($ya, $ma, $da) = from_ord($a);
     my ($yb, $mb, $db) = from_ord($b);
-    invalid(undef, '開始と終了は同じ月です') if $ya != $yb || $ma != $mb;
+    invalid(undef, '開始と終了は同じ月です', HikariKit::DatesTerms::ErrorCodes::NOT_SAME_MONTH) if $ya != $yb || $ma != $mb;
     return ($ya, $ma, $da, $db);
 }
 
@@ -462,7 +468,7 @@ sub prorate_business {
     my ($first, $last) = (to_ord($y, $m, 1), to_ord($y, $m, dim($y, $m)));
     my $den = 0;
     for my $n ($first .. $last) { $den++ if HikariKit::DatesCalendar::_is_bd($cal, $n) }
-    invalid(undef, 'その月に営業日がありません') if $den == 0;
+    invalid(undef, 'その月に営業日がありません', HikariKit::DatesTerms::ErrorCodes::NO_BUSINESS_DAY_IN_MONTH) if $den == 0;
     my $num = 0;
     for my $n ($a .. $b) { $num++ if HikariKit::DatesCalendar::_is_bd($cal, $n) }
     return round_div($amount * $num, $den, $mode);
@@ -508,10 +514,10 @@ sub _parse_rule {
     for my $ks (values %REC_KEYS) { $allowed{$_} = 1 for @$ks }
     my $spec = parse_spec($rule, [ sort keys %allowed ]);
     my $typ = $spec->{type};
-    invalid('type') if !defined $typ || !exists $REC_KEYS{$typ};
+    invalid('type', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) if !defined $typ || !exists $REC_KEYS{$typ};
     my %typ_keys = map { $_ => 1 } @REC_COMMON, @{ $REC_KEYS{$typ} };
     for my $k (_spec_order($rule)) {
-        invalid($k) unless $typ_keys{$k};
+        invalid($k, undef, HikariKit::DatesTerms::ErrorCodes::SPEC_KEY_NOT_ALLOWED) unless $typ_keys{$k};
     }
     my %r = (type => $typ);
     $r{interval} = spec_int($spec, 'interval', 1, $REC_INTERVAL_MAX{$typ}, [1]);
@@ -519,13 +525,13 @@ sub _parse_rule {
     $r{adjust} = spec_int($spec, 'adjust', 0, 4, [0]);
     if (grep { $_ eq 'short' } @{ $REC_KEYS{$typ} }) {
         my $sh = exists $spec->{short} ? $spec->{short} : 'clip';
-        invalid('short') unless $sh eq 'clip' || $sh eq 'skip';
+        invalid('short', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) unless $sh eq 'clip' || $sh eq 'skip';
         $r{short} = $sh;
     }
     if ($typ eq 'weekly') {
-        invalid('weekday') unless exists $spec->{weekday};
+        invalid('weekday', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) unless exists $spec->{weekday};
         my @items = _split_comma($spec->{weekday});
-        for my $t (@items) { invalid('weekday') if _wd_index($t) < 0 }
+        for my $t (@items) { invalid('weekday', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) if _wd_index($t) < 0 }
         my %seen;
         $r{weekday} = [ sort { $a <=> $b } grep { !$seen{$_}++ } map { _wd_index($_) + 1 } @items ];
     }
@@ -534,21 +540,21 @@ sub _parse_rule {
     }
     if ($typ eq 'monthly_nth') {
         my $nth = spec_int($spec, 'nth', -5, 5);
-        invalid('nth') if $nth == 0;
+        invalid('nth', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) if $nth == 0;
         $r{nth} = $nth;
         my $wd = $spec->{weekday};
-        invalid('weekday') if !defined $wd || _wd_index($wd) < 0;
+        invalid('weekday', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) if !defined $wd || _wd_index($wd) < 0;
         $r{weekday} = _wd_index($wd) + 1;
     }
     if ($typ eq 'monthly_bd') {
         my $nth = spec_int($spec, 'nth', -23, 23);
-        invalid('nth') if $nth == 0;
+        invalid('nth', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) if $nth == 0;
         $r{nth} = $nth;
     }
     if ($typ eq 'yearly') {
         $r{month} = spec_int($spec, 'month', 1, 12);
         $r{day} = spec_int($spec, 'day', 1, 31);
-        invalid('day') if $r{day} > dim(2000, $r{month});
+        invalid('day', undef, HikariKit::DatesTerms::ErrorCodes::BAD_RULE) if $r{day} > dim(2000, $r{month});
     }
     return \%r;
 }
@@ -557,7 +563,7 @@ sub _parse_rule {
 sub _bd {
     my ($b, $d) = @_;
     $b->{n}++;
-    range_error('カレンダーを調べる回数が多すぎます') if $b->{n} > REC_BD_BUDGET;
+    range_error('カレンダーを調べる回数が多すぎます', HikariKit::DatesTerms::ErrorCodes::SEARCH_TOO_WIDE) if $b->{n} > REC_BD_BUDGET;
     return HikariKit::DatesCalendar::_is_bd($b->{cal}, $d);
 }
 
@@ -566,10 +572,10 @@ sub _bstep {
     my $c = $d;
     for (1 .. LIST_LIMIT) {
         $c += $direction;
-        range_error() if $c < MIN_ORD || $c > MAX_ORD;
+        range_error(undef, HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if $c < MIN_ORD || $c > MAX_ORD;
         return $c if _bd($b, $c);
     }
-    range_error();
+    range_error(undef, HikariKit::DatesCalendar::ErrorCodes::NO_BUSINESS_DAY_IN_LIMIT);
 }
 
 sub _badjust {
@@ -656,7 +662,7 @@ sub _candidates {
                 my $y = $ay + $k * $itv;
                 if ($y > 9999) { $done = 1; return undef }
                 $scans++;
-                range_error('探す範囲が広すぎます') if $scans > REC_SCAN_LIMIT;
+                range_error('探す範囲が広すぎます', HikariKit::DatesTerms::ErrorCodes::SEARCH_TOO_WIDE) if $scans > REC_SCAN_LIMIT;
                 my ($mo, $d) = ($r->{month}, $r->{day});
                 my $c;
                 if ($d <= dim($y, $mo)) { $c = to_ord($y, $mo, $d) }
@@ -679,7 +685,7 @@ sub _candidates {
             $m += 1;
             if ($y > 9999) { $done = 1; return undef }
             $scans++;
-            range_error('探す範囲が広すぎます') if $scans > REC_SCAN_LIMIT;
+            range_error('探す範囲が広すぎます', HikariKit::DatesTerms::ErrorCodes::SEARCH_TOO_WIDE) if $scans > REC_SCAN_LIMIT;
             my $dm = dim($y, $m);
             my $c;
             if ($typ eq 'monthly_day') {
@@ -711,8 +717,8 @@ sub _candidates {
 sub recur_next {
     my ($rule, $anchor, $from, $n, $calendar) = @_;
     my $r = _parse_rule($rule);
-    invalid(undef, '個数は 1 以上です') if $n < 1;
-    range_error('個数は 3700 までです') if $n > LIST_LIMIT;
+    invalid(undef, '個数は 1 以上です', HikariKit::DatesTerms::ErrorCodes::BAD_COUNT) if $n < 1;
+    range_error('個数は 3700 までです', HikariKit::Bizcore::ErrorCodes::TOO_MANY_ITEMS) if $n > LIST_LIMIT;
     my $b = { cal => parse_calendar($calendar), n => 0 };
     my ($a, $f) = (ord_of($anchor), ord_of($from));
     my $lo0 = $f + ($r->{include} ? 0 : 1);
@@ -731,7 +737,7 @@ sub recur_next {
             return \@out if @out == $n;
         }
     }
-    range_error('予定が 9999-12-31 までに足りません');
+    range_error('予定が 9999-12-31 までに足りません', HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE);
 }
 
 1;

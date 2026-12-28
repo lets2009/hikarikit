@@ -13,7 +13,7 @@ object Page {
         for (k in ks) {
             val ok = k == "D" || k == "G" || (k.length == 2 && k[0] == 'S' && k[1] >= '1' && k[1] <= '8')
             if (!ok) {
-                throw HikariKitError.invalidMsg("行の種類が不正です")
+                throw HikariKitError.invalidMsg("行の種類が不正です", ReportErrorCodes.BAD_ROW_KIND)
             }
         }
         return ks
@@ -26,7 +26,7 @@ object Page {
         val newpage = Spec.specInt(sp, "newpage", 0L, Util.KEY_MAX.toLong(), 0L).toInt()
         val cap = perPage - head
         if (cap < 1) {
-            throw HikariKitError.invalid("head", "見出しの行数が 1 ページの行数以上です")
+            throw HikariKitError.invalid("head", "見出しの行数が 1 ページの行数以上です", ReportErrorCodes.HEAD_TOO_LARGE)
         }
         val n = kinds.size
         val starts = ArrayList<Int>()
@@ -68,10 +68,10 @@ object Page {
 
     private fun perPage(v: Int): Int {
         if (v < 1) {
-            throw HikariKitError.invalidMsg("1 ページの行数は 1 以上です")
+            throw HikariKitError.invalidMsg("1 ページの行数は 1 以上です", ReportErrorCodes.PER_PAGE_TOO_SMALL)
         }
         if (v > Util.PER_PAGE_MAX) {
-            throw HikariKitError.range("1 ページの行数は 1000 までです")
+            throw HikariKitError.range("1 ページの行数は 1000 までです", ReportErrorCodes.PER_PAGE_TOO_LARGE)
         }
         return v
     }
@@ -115,7 +115,7 @@ object Page {
         val items = Scaled.needList(amounts)
         val ps = Scaled.needList(pages)
         if (items.size != ps.size) {
-            throw HikariKitError.invalidMsg("件数が違います")
+            throw HikariKitError.invalidMsg("件数が違います", ReportErrorCodes.COUNT_MISMATCH)
         }
         val out = ArrayList<List<String>>()
         if (ps.isEmpty()) {
@@ -131,7 +131,7 @@ object Page {
             i0++
         }
         if (bad) {
-            throw HikariKitError.invalidMsg("ページ番号は 1 から 0 か 1 ずつ増えます")
+            throw HikariKitError.invalidMsg("ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BAD_PAGE_NUMBERS)
         }
         val parsed = ArrayList<Scaled.Dec?>()
         var s = 0

@@ -1,6 +1,8 @@
 import 'rounding.dart';
 import 'safe_math.dart';
 import 'hikarikit_money_exception.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 /// 消費税と端数処理。すべて整数（円）で計算し、浮動小数点は使わない。
 ///
@@ -17,9 +19,13 @@ abstract final class Tax {
 
   /// numerator / denominator を端数処理して整数にする（denominator は正）
   static int round(int numerator, int denominator, Rounding mode) {
+    // 割る数の検査を先に（Python 版と同じ順）
+    if (denominator <= 0) {
+      throw HikariKitMoneyException('割る数は正にしてください: $denominator', MoneyErrorCodes.denominatorNotPositive);
+    }
     // 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで
     if (isLongMin(numerator)) {
-      throw HikariKitMoneyException('範囲外です: $numerator');
+      throw HikariKitMoneyException('範囲外です: $numerator', ComErrorCodes.int64Min);
     }
     return _roundBig(BigInt.from(numerator), BigInt.from(denominator), mode).toInt();
   }
@@ -27,7 +33,7 @@ abstract final class Tax {
   /// [round] の BigInt 版（積があふれうる計算の内部用）
   static BigInt _roundBig(BigInt numerator, BigInt denominator, Rounding mode) {
     if (denominator <= BigInt.zero) {
-      throw HikariKitMoneyException('割る数は正にしてください: $denominator');
+      throw HikariKitMoneyException('割る数は正にしてください: $denominator', MoneyErrorCodes.denominatorNotPositive);
     }
     final a = numerator.abs();
     final q = a ~/ denominator;
@@ -87,7 +93,7 @@ abstract final class Tax {
     for (final rate in rates) {
       final big = totals[rate]!;
       if (big.abs() >= _limitBig) {
-        throw HikariKitMoneyException('税率ごとの合計が範囲外です（絶対値 1,000 兆円未満）: $big');
+        throw HikariKitMoneyException('税率ごとの合計が範囲外です（絶対値 1,000 兆円未満）: $big', MoneyErrorCodes.amountOutOfRange);
       }
       final t = big.toInt();
       if (inclusive) {
@@ -103,13 +109,13 @@ abstract final class Tax {
 
   static void _checkAmount(int a) {
     if (a <= -limit || a >= limit) {
-      throw HikariKitMoneyException('金額が範囲外です（絶対値 1,000 兆円未満）: $a');
+      throw HikariKitMoneyException('金額が範囲外です（絶対値 1,000 兆円未満）: $a', MoneyErrorCodes.amountOutOfRange);
     }
   }
 
   static void _checkRate(int rate) {
     if (rate < 0 || rate > 100) {
-      throw HikariKitMoneyException('税率が範囲外です（0〜100）: $rate');
+      throw HikariKitMoneyException('税率が範囲外です（0〜100）: $rate', MoneyErrorCodes.rateOutOfRange);
     }
   }
 }

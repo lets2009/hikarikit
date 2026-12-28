@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Table;
 import com.mileagetechno.hikarikit.datescalc.DateCalc;
@@ -59,7 +60,7 @@ final class TermsUtil {
             j++;
         }
         if (j == i || j - i > maxlen) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE);
         }
         return new long[] {Long.parseLong(s.substring(i, j)), j};
     }
@@ -84,7 +85,7 @@ final class TermsUtil {
     /** 列挙の番号の確かめ（範囲の検査より先に行う。boundary-rules §4） */
     static void needEnum(long value, int lo, int hi) {
         if (value < lo || value > hi) {
-            throw HikariKitError.invalidMsg("番号が不正です");
+            throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 

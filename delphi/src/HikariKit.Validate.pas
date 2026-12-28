@@ -46,7 +46,7 @@ type
 implementation
 
 uses
-  HikariKit.Dates, HikariKit.DatesCalc, HikariKit.DatesText, HikariKit.Number, HikariKit.Migrate;
+  HikariKit.Dates, HikariKit.DatesCalc, HikariKit.DatesText, HikariKit.Number, HikariKit.Migrate, HikariKit.ComErrorCodes, HikariKit.Validate.ErrorCodes;
 
 type
   TReason = record
@@ -205,7 +205,7 @@ begin
     if Cps[I] = Ord('\') then
     begin
       if I + 1 >= Length(Cps) then
-        RaiseInvalid;
+        RaiseInvalid('不正な値です', VALIDATE_E_BAD_MASK);
       Result[N].IsCls := False;
       Result[N].Ch := Cps[I + 1];
       Inc(I, 2);
@@ -272,7 +272,7 @@ var
   HasDot: Boolean;
 begin
   if (Prec < 1) or (Prec > 38) or (Scale < 0) or (Scale > Prec) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', VALIDATE_E_BAD_DECIMAL_SPEC);
   if (T <> '') and ((T[1] = '+') or (T[1] = '-')) then
     Body := Copy(T, 2, MaxInt)
   else
@@ -302,7 +302,7 @@ end;
 class function TValueCheck.IsDate(const T: UnicodeString; Mode: Int64): Boolean;
 begin
   if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   if Mode = 2 then
   begin
     Result := DateTextOk(T);
@@ -323,7 +323,7 @@ var
   H, M, S: Int64;
 begin
   if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   Result := False;
   if Mode = 2 then
     N := 8
@@ -362,7 +362,7 @@ end;
 class function TValueCheck.IsPostal(const T: UnicodeString; Mode: Int64): Boolean;
 begin
   if (Mode < 0) or (Mode > 1) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   if (Length(T) = 8) and (T[4] = '-') then
   begin
     Result := IsAsciiDigits(Copy(T, 1, 3)) and IsAsciiDigits(Copy(T, 5, MaxInt));
@@ -378,7 +378,7 @@ var
   Labels: TUniStringArray;
 begin
   if (Mode < 0) or (Mode > 1) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   Result := False;
   Cnt := 0;
   At := 0;
@@ -421,7 +421,7 @@ var
   Ok: Boolean;
 begin
   if (Classes < 1) or (Classes > 2047) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', VALIDATE_E_BAD_CHARSET_CLASSES);
   Cps := ToCodePoints(T);
   Result := True;
   for I := 0 to High(Cps) do
@@ -453,7 +453,7 @@ var
 begin
   M := MaskParse(Mask);
   if Length(M) = 0 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', VALIDATE_E_BAD_MASK);
   Cps := ToCodePoints(T);
   Result := False;
   if Length(Cps) <> Length(M) then
@@ -547,12 +547,12 @@ begin
   if I >= Length(P) then
   begin
     if not HasDef then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
     Dest.Ints[High(Dest.Ints)] := Def;
     Exit;
   end;
   if (not IsAsciiDigits(P[I])) or (Length(P[I]) > 9) or (DigitsToInt(P[I]) < Lo) or (DigitsToInt(P[I]) > Hi) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
   Dest.Ints[High(Dest.Ints)] := DigitsToInt(P[I]);
 end;
 
@@ -562,7 +562,7 @@ var
   I: Integer;
 begin
   if Idx < 0 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', VALIDATE_E_UNKNOWN_RULE);
   Result.Ints := nil;
   Result.List := nil;
   Result.Str := '';
@@ -572,7 +572,7 @@ begin
     rkIn, rkNotIn:
       begin
         if Length(Params) = 0 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         SetLength(Result.List, Length(Params));
         for I := 0 to High(Params) do
           Result.List[I] := Params[I];
@@ -580,76 +580,76 @@ begin
       end;
     rkRequired, rkInt, rkYearMonth, rkBool, rkPhone, rkCp932, rkMyNumber, rkCorpNo, rkInvoice, rkGtin, rkLuhn:
       if Length(Params) > 0 then
-        RaiseInvalid;
+        RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
     rkDecimal:
       begin
         if Length(Params) > 2 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         IntParam(Params, 0, 1, 38, False, 0, Result);
         IntParam(Params, 1, 0, 38, False, 0, Result);
         if Result.Ints[1] > Result.Ints[0] then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
       end;
     rkDate, rkTime:
       begin
         if Length(Params) > 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         IntParam(Params, 0, 0, 2, True, 0, Result);
       end;
     rkPostal, rkEmail:
       begin
         if Length(Params) > 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         IntParam(Params, 0, 0, 1, True, 0, Result);
       end;
     rkCharset:
       begin
         if Length(Params) > 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         IntParam(Params, 0, 1, 2047, False, 0, Result);
       end;
     rkMaxLen, rkMinLen, rkLen:
       begin
         if Length(Params) > 2 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         IntParam(Params, 0, 0, MIG_MAX_LEN, False, 0, Result);
         IntParam(Params, 1, 0, 2, True, 0, Result);
       end;
     rkMin, rkMax:
       begin
         if Length(Params) > 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         if Length(Params) < 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         MigReadNumber(Params[0], 0, Result.Dv, Result.Ds);
       end;
     rkDateMin, rkDateMax:
       begin
         if Length(Params) > 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         if Length(Params) < 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         if not DateParts(Params[0], '-', Y, M, D) then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         Result.Str := Params[0];
       end;
     rkMask:
       begin
         if Length(Params) > 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         if Length(Params) < 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         MaskParse(Params[0]);
         if Params[0] = '' then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_MASK);
         Result.Str := Params[0];
       end;
     rkPrefix, rkSuffix:
       begin
         if Length(Params) > 1 then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         if (Length(Params) < 1) or (Params[0] = '') then
-          RaiseInvalid;
+          RaiseInvalid('不正な値です', VALIDATE_E_BAD_RULE_PARAM);
         Result.Str := Params[0];
       end;
   end;
@@ -810,10 +810,12 @@ var
   P: TRuleParams;
   Idx: Integer;
   Ok: Boolean;
+  ErrCode: UnicodeString;
   Tmp: TColRules;
 begin
+  ErrCode := '';
   if Length(Rules) > 10000 then
-    RaiseRange;
+    RaiseRange('範囲の外です', VALIDATE_E_TOO_MANY_RULES);
   Result := nil;
   N := 0;
   for I := 1 to Length(Rules) do
@@ -822,7 +824,7 @@ begin
     W := 'rules:' + IntStr(I);
     if (Length(R) < 2) or (not IsAsciiDigits(R[0])) or (Length(R[0]) > 4) or (R[0][1] = '0') or
       (DigitsToInt(R[0]) > MIG_MAX_COLS) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
     Ps := nil;
     SetLength(Ps, Length(R) - 2);
     for J := 2 to High(R) do
@@ -834,12 +836,19 @@ begin
     except
       on E: Exception do
         if MigIsCatch(E) then
-          Ok := False
+        begin
+          Ok := False;
+          // INVALID の誤りは番号を引き継ぐ。RANGE・PARSE（数の読み取り）は種類が変わるので、この行の番号にする
+          if (E is EHikariKitError) and (EHikariKitError(E).Kind = ukInvalid) then
+            ErrCode := EHikariKitError(E).ErrorCode
+          else
+            ErrCode := VALIDATE_E_BAD_RULE_ROW;
+        end
         else
           raise;
     end;
     if not Ok then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', ErrCode);
     Col := Integer(DigitsToInt(R[0]));
     K := -1;
     for J := 0 to N - 1 do
@@ -1039,7 +1048,7 @@ begin
   NeedColumns(Errors, 5);
   for I := 0 to High(Errors) do
     if not IsAsciiDigits(Errors[I][2]) then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', VALIDATE_E_BAD_ERROR_LIST);
   Idx := TStrIndex.Create;
   try
     for I := 0 to High(Errors) do
@@ -1075,17 +1084,17 @@ var
   I, J: Integer;
 begin
   if (Length(Cols) = 0) or (Length(Cols) > 20) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', VALIDATE_E_BAD_KEY_COLUMNS);
   Result := nil;
   SetLength(Result, Length(Cols));
   for I := 0 to High(Cols) do
   begin
     if (not IsAsciiDigits(Cols[I])) or (Length(Cols[I]) > 4) or (Cols[I][1] = '0') or
       (DigitsToInt(Cols[I]) > MIG_MAX_COLS) then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', VALIDATE_E_BAD_KEY_COLUMNS);
     for J := 0 to I - 1 do
       if Result[J] = DigitsToInt(Cols[I]) then
-        RaiseInvalid;
+        RaiseInvalid('不正な値です', VALIDATE_E_BAD_KEY_COLUMNS);
     Result[I] := Integer(DigitsToInt(Cols[I]));
   end;
 end;
@@ -1214,7 +1223,7 @@ begin
   Kc := KeyCols(Cols);
   Rc := KeyCols(RefCols);
   if Length(Kc) <> Length(Rc) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', VALIDATE_E_KEY_COLUMN_COUNT_MISMATCH);
   Keys := TStrIndex.Create;
   try
     RRows := MigDataRows(Ref, RHeader);
@@ -1270,7 +1279,7 @@ var
   function Col(const X: UnicodeString): Integer;
   begin
     if (not IsAsciiDigits(X)) or (Length(X) > 4) or (X[1] = '0') or (DigitsToInt(X) > MIG_MAX_COLS) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
     Result := Integer(DigitsToInt(X));
   end;
 
@@ -1282,7 +1291,7 @@ var
 
 begin
   if Length(Rr) > 10000 then
-    RaiseRange;
+    RaiseRange('範囲の外です', VALIDATE_E_TOO_MANY_RULES);
   Res := nil;
   SetLength(Res, Length(Rr));
   for I := 1 to Length(Rr) do
@@ -1290,16 +1299,16 @@ begin
     R := Rr[I - 1];
     W := 'rules:' + IntStr(I);
     if (Length(R) = 0) or not IsKind(R[0]) then
-      RaiseInvalidAt(W);
+      RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
     K := R[0];
     Res[I - 1].Kind := K;
     Res[I - 1].Extra := '';
     if (K = 'le') or (K = 'lt') or (K = 'eq') or (K = 'ne') then
     begin
       if not ((Length(R) = 3) or (Length(R) = 4)) then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
       if (Length(R) = 4) and (R[3] <> 'n') and (R[3] <> 'd') and (R[3] <> 's') then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
       SetLength(Res[I - 1].Cols, 2);
       Res[I - 1].Cols[0] := Col(R[1]);
       Res[I - 1].Cols[1] := Col(R[2]);
@@ -1311,7 +1320,7 @@ begin
     else if K = 'sumeq' then
     begin
       if Length(R) < 3 then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
       SetLength(Res[I - 1].Cols, Length(R) - 1);
       for J := 1 to High(R) do
         Res[I - 1].Cols[J - 1] := Col(R[J]);
@@ -1319,7 +1328,7 @@ begin
     else if K = 'prodeq' then
     begin
       if Length(R) <> 4 then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
       SetLength(Res[I - 1].Cols, 3);
       for J := 1 to 3 do
         Res[I - 1].Cols[J - 1] := Col(R[J]);
@@ -1327,7 +1336,7 @@ begin
     else if K = 'reqif' then
     begin
       if Length(R) <> 4 then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
       SetLength(Res[I - 1].Cols, 2);
       Res[I - 1].Cols[0] := Col(R[1]);
       Res[I - 1].Cols[1] := Col(R[3]);
@@ -1336,7 +1345,7 @@ begin
     else
     begin
       if Length(R) < 3 then
-        RaiseInvalidAt(W);
+        RaiseInvalidAt(W, '不正な値です', VALIDATE_E_BAD_RULE_ROW);
       SetLength(Res[I - 1].Cols, Length(R) - 1);
       for J := 1 to High(R) do
         Res[I - 1].Cols[J - 1] := Col(R[J]);
@@ -1581,7 +1590,7 @@ begin
   begin
     V := SpecGet(O, Names[I]);
     if (not IsAsciiDigits(V)) or (Length(V) > 4) or (V[1] = '0') or (DigitsToInt(V) > MIG_MAX_COLS) then
-      RaiseInvalidAt(Names[I]);
+      RaiseInvalidAt(Names[I], '不正な値です', VALIDATE_E_BAD_SUM_COLUMN);
     Cs[I] := Integer(DigitsToInt(V));
   end;
   KCol := Cs[0]; VCol := Cs[1]; TKCol := Cs[2]; TVCol := Cs[3];

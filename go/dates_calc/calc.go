@@ -5,6 +5,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"mileage-techno.com/hikarikit/dates"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // 曜日の番号の付け方（Weekday の style）。
@@ -49,7 +52,7 @@ const (
 func ord(t time.Time) (int, error) {
 	y := t.Year()
 	if y < 1 || y > 9999 {
-		return 0, RangeErr("日付が範囲外です")
+		return 0, RangeErr("日付が範囲外です", dates.CodeDateOutOfRange)
 	}
 	return OrdOf(t), nil
 }
@@ -66,9 +69,9 @@ func ord2(a, b time.Time) (int, int, error) {
 // AddMonthsOrd は通日に k か月を足す（mode は月末の扱い 0・1・2。外は INVALID）。部品として公開。
 func AddMonthsOrd(n, k, mode int) (int, error) {
 	if mode < 0 || mode > 2 {
-		return 0, InvalidErr("月末の扱いは 0・1・2 です")
+		return 0, InvalidErr("月末の扱いは 0・1・2 です", comcodes.CodeBadEnum)
 	}
-	if err := bigGuard(guardMonths, k); err != nil {
+	if err := bigGuard(guardMonths, dates.CodeDateOutOfRange, k); err != nil {
 		return 0, err
 	}
 	y, m, d := FromOrd(n)
@@ -112,12 +115,12 @@ func weekOffset(n, start int) (int, error) {
 	case 1:
 		return IsoWd(n) % 7, nil
 	}
-	return 0, InvalidErr("週の始まりは 0（月曜）か 1（日曜）です")
+	return 0, InvalidErr("週の始まりは 0（月曜）か 1（日曜）です", comcodes.CodeBadEnum)
 }
 
 func needStart(sm int) error {
 	if sm < 1 || sm > 12 {
-		return InvalidErr("年度の始まりの月は 1〜12 です")
+		return InvalidErr("年度の始まりの月は 1〜12 です", CodeBadFiscalStartMonth)
 	}
 	return nil
 }
@@ -158,7 +161,7 @@ func Weekday(date time.Time, style int) (int, error) {
 	case 1:
 		return w % 7, nil
 	}
-	return 0, InvalidErr("style は 0 か 1 です")
+	return 0, InvalidErr("style は 0 か 1 です", comcodes.CodeBadEnum)
 }
 
 // WeekdayName は曜日の名前。style 0 「月」・1 「月曜日」・2 「Mon」・3 「Monday」。
@@ -178,7 +181,7 @@ func WeekdayName(date time.Time, style int) (string, error) {
 	case 3:
 		return WdEn[w], nil
 	}
-	return "", InvalidErr("style は 0〜3 です")
+	return "", InvalidErr("style は 0〜3 です", comcodes.CodeBadEnum)
 }
 
 // IsWeekend は土曜か日曜か。
@@ -197,7 +200,7 @@ func NextWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if weekday < 1 || weekday > 7 {
-		return time.Time{}, InvalidErr("曜日は 1〜7 です")
+		return time.Time{}, InvalidErr("曜日は 1〜7 です", comcodes.CodeBadEnum)
 	}
 	delta := FloorMod(weekday-IsoWd(n), 7)
 	if delta == 0 && !include {
@@ -213,7 +216,7 @@ func PrevWeekday(date time.Time, weekday int, include bool) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if weekday < 1 || weekday > 7 {
-		return time.Time{}, InvalidErr("曜日は 1〜7 です")
+		return time.Time{}, InvalidErr("曜日は 1〜7 です", comcodes.CodeBadEnum)
 	}
 	delta := FloorMod(IsoWd(n)-weekday, 7)
 	if delta == 0 && !include {
@@ -228,7 +231,7 @@ func NthWeekday(year, month, n, weekday int) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5 {
-		return time.Time{}, InvalidErr("n か曜日が範囲外です")
+		return time.Time{}, InvalidErr("n か曜日が範囲外です", CodeBadNthOrWeekday)
 	}
 	if err := NeedYear(year); err != nil {
 		return time.Time{}, err
@@ -242,7 +245,7 @@ func NthWeekday(year, month, n, weekday int) (time.Time, error) {
 		day = dm - FloorMod(IsoWd(first+dm-1)-weekday, 7) - 7*(-n-1)
 	}
 	if day < 1 || day > dm {
-		return time.Time{}, InvalidErr("その月に該当の日がありません")
+		return time.Time{}, InvalidErr("その月に該当の日がありません", CodeNoSuchWeekdayInMonth)
 	}
 	return dateRes(first + day - 1)
 }
@@ -253,7 +256,7 @@ func AddDays(date time.Time, n int) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	if err := bigGuard(guardDays, n); err != nil {
+	if err := bigGuard(guardDays, dates.CodeDateOutOfRange, n); err != nil {
 		return time.Time{}, err
 	}
 	return dateRes(o + n)
@@ -265,7 +268,7 @@ func AddWeeks(date time.Time, n int) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	if err := bigGuard(guardWeeks, n); err != nil {
+	if err := bigGuard(guardWeeks, dates.CodeDateOutOfRange, n); err != nil {
 		return time.Time{}, err
 	}
 	return dateRes(o + 7*n)
@@ -291,9 +294,9 @@ func AddYears(date time.Time, n, leapMode int) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if leapMode != 0 && leapMode != 1 {
-		return time.Time{}, InvalidErr("leap_mode は 0 か 1 です")
+		return time.Time{}, InvalidErr("leap_mode は 0 か 1 です", comcodes.CodeBadEnum)
 	}
-	if err := bigGuard(guardMonths, n); err != nil {
+	if err := bigGuard(guardMonths, dates.CodeYearOutOfRange, n); err != nil {
 		return time.Time{}, err
 	}
 	y, m, d := FromOrd(o)
@@ -313,16 +316,16 @@ func AddYears(date time.Time, n, leapMode int) (time.Time, error) {
 // AddYMD は年・月・日をまとめて足す（年月を先に足し、あとで日を足す）。
 func AddYMD(date time.Time, years, months, days, endMode int) (time.Time, error) {
 	if endMode < 0 || endMode > 2 { // 列挙の番号の検査が先（範囲の検査より。docs/boundary-rules.md の 4）
-		return time.Time{}, InvalidErr("月末の扱いは 0・1・2 です")
+		return time.Time{}, InvalidErr("月末の扱いは 0・1・2 です", comcodes.CodeBadEnum)
 	}
 	o, err := ord(date)
 	if err != nil {
 		return time.Time{}, err
 	}
-	if err := bigGuard(guardMonths, years, months); err != nil {
+	if err := bigGuard(guardMonths, dates.CodeDateOutOfRange, years, months); err != nil {
 		return time.Time{}, err
 	}
-	if err := bigGuard(guardDays, days); err != nil {
+	if err := bigGuard(guardDays, dates.CodeDateOutOfRange, days); err != nil {
 		return time.Time{}, err
 	}
 	r, err := AddMonthsOrd(o, years*12+months, endMode)
@@ -375,7 +378,7 @@ func DiffYMD(from, to time.Time) ([]int, error) {
 		return nil, err
 	}
 	if b < a {
-		return nil, InvalidErr("終了日が開始日より前です")
+		return nil, InvalidErr("終了日が開始日より前です", CodeEndBeforeStart)
 	}
 	m := diffMonths(a, b)
 	// a から m か月後は b を超えない日付（同じ年月以前）なので、誤りは起こらない。
@@ -438,7 +441,7 @@ func AddYearMonth(ym string, n int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := bigGuard(guardMonths, n); err != nil {
+	if err := bigGuard(guardMonths, dates.CodeDateOutOfRange, n); err != nil {
 		return "", err
 	}
 	y2, m2, err := YmAdd(y, m, n)
@@ -476,7 +479,7 @@ func ListYearMonths(fromYM, toYM string) ([]string, error) {
 		return []string{}, nil
 	}
 	if cnt > ListLimit {
-		return nil, RangeErr("一覧が 3,700 個を超えます")
+		return nil, RangeErr("一覧が 3,700 個を超えます", CodeListTooLong)
 	}
 	out := make([]string, 0, cnt)
 	for i := 0; i < cnt; i++ {
@@ -664,7 +667,7 @@ func four(a, b, c, d time.Time) ([4]int, error) {
 		r[i] = n
 	}
 	if r[0] > r[1] || r[2] > r[3] {
-		return r, InvalidErr("期間の始めが終わりより後です")
+		return r, InvalidErr("期間の始めが終わりより後です", CodePeriodReversed)
 	}
 	return r, nil
 }
@@ -713,7 +716,7 @@ func ListDays(from, to time.Time, weekdays int) ([]time.Time, error) {
 		return nil, err
 	}
 	if weekdays < 1 || weekdays > 127 {
-		return nil, InvalidErr("weekdays は 1〜127 です")
+		return nil, InvalidErr("weekdays は 1〜127 です", CodeBadWeekdayMask)
 	}
 	out := []time.Time{}
 	for n := f; n <= t; n++ {
@@ -721,7 +724,7 @@ func ListDays(from, to time.Time, weekdays int) ([]time.Time, error) {
 			d, _ := DateOf(n) // n は ord2 が確かめた範囲の中
 			out = append(out, d)
 			if len(out) > ListLimit {
-				return nil, RangeErr("一覧が 3,700 個を超えます")
+				return nil, RangeErr("一覧が 3,700 個を超えます", CodeListTooLong)
 			}
 		}
 	}
@@ -774,7 +777,7 @@ func EraRows() [][]string {
 func ToSeireki(era string, year int) (int, error) {
 	i, ok := eraByName(era)
 	if !ok || year < 1 {
-		return 0, InvalidErr("元号か年が不正です")
+		return 0, InvalidErr("元号か年が不正です", CodeBadEraNameOrYear)
 	}
 	e := Eras[i]
 	sy, _, _ := FromOrd(e.Start)
@@ -782,15 +785,15 @@ func ToSeireki(era string, year int) (int, error) {
 	if e.HasEnd {
 		ey, _, _ := FromOrd(e.End)
 		if year > ey-sy+1 {
-			return 0, InvalidErr("その元号にない年です")
+			return 0, InvalidErr("その元号にない年です", CodeNoSuchEraYear)
 		}
 	}
 	if year > WarekiMaxYear-sy+1 {
-		return 0, RangeErr("和暦は 1873〜2099 年だけです")
+		return 0, RangeErr("和暦は 1873〜2099 年だけです", dates.CodeWarekiOutOfRange)
 	}
 	gy := sy + year - 1
 	if gy < WarekiMinYear {
-		return 0, RangeErr("和暦は 1873〜2099 年だけです")
+		return 0, RangeErr("和暦は 1873〜2099 年だけです", dates.CodeWarekiOutOfRange)
 	}
 	return gy, nil
 }
@@ -800,18 +803,18 @@ func ToSeireki(era string, year int) (int, error) {
 // splitCode は半角数字 width けたを確かめ、(元号の番号, 年) を返す。
 func splitCode(text string, width int) (int, int, error) {
 	if len(text) != width || !IsDig(text) {
-		return 0, 0, ParseErr(fmt.Sprintf("半角数字 %d けたで書いてください", width))
+		return 0, 0, ParseErr(fmt.Sprintf("半角数字 %d けたで書いてください", width), CodeCodeDigits)
 	}
 	g, yy := atoi(text[:1]), atoi(text[1:3])
 	if g < 1 || g > 5 || yy < 1 {
-		return 0, 0, InvalidErr("元号の番号（1〜5）か年が不正です")
+		return 0, 0, InvalidErr("元号の番号（1〜5）か年が不正です", CodeBadEraNumberOrYear)
 	}
 	return g, yy, nil
 }
 
 func needRule(rule int) error {
 	if rule != 0 && rule != 1 {
-		return InvalidErr("rule は 0（法律どおり）か 1（年度で切り替え）です")
+		return InvalidErr("rule は 0（法律どおり）か 1（年度で切り替え）です", comcodes.CodeBadEnum)
 	}
 	return nil
 }
@@ -847,10 +850,10 @@ func codeYear(g, yy, rule int) (int, error) {
 	sy, _, _ := FromOrd(Eras[g-1].Start)
 	gy := sy + yy - 1
 	if gy < first || (hasLast && gy > last) {
-		return 0, InvalidErr("その元号にない年です")
+		return 0, InvalidErr("その元号にない年です", CodeNoSuchEraYear)
 	}
 	if gy < WarekiMinYear || gy > WarekiMaxYear {
-		return 0, RangeErr("和暦は 1873〜2099 年だけです")
+		return 0, RangeErr("和暦は 1873〜2099 年だけです", dates.CodeWarekiOutOfRange)
 	}
 	return gy, nil
 }
@@ -920,7 +923,7 @@ func FromCode(text string, rule int) (time.Time, error) {
 	}
 	m, d := atoi(text[3:5]), atoi(text[5:7])
 	if m < 1 || m > 12 || d < 1 || d > Dim(gy, m) {
-		return time.Time{}, InvalidErr("存在しない日です")
+		return time.Time{}, InvalidErr("存在しない日です", comcodes.CodeNoSuchDate)
 	}
 	n := ToOrd(gy, m, d)
 	got, err := eraIndex(n, rule)
@@ -928,7 +931,7 @@ func FromCode(text string, rule int) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if got != g {
-		return time.Time{}, InvalidErr("その元号の期間にない日です")
+		return time.Time{}, InvalidErr("その元号の期間にない日です", dates.CodeOutsideEra)
 	}
 	return dateRes(n)
 }
@@ -968,11 +971,11 @@ func CodeToYmd(text string, rule int) (string, error) {
 // 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
 func YmdToCode(text string, rule int) (string, error) {
 	if len(text) != 8 || !IsDig(text) {
-		return "", ParseErr("半角数字 8 けたで書いてください")
+		return "", ParseErr("半角数字 8 けたで書いてください", CodeCodeDigits)
 	}
 	y, m, d := atoi(text[:4]), atoi(text[4:6]), atoi(text[6:])
 	if y < 1 || m < 1 || m > 12 || d < 1 || d > Dim(y, m) {
-		return "", InvalidErr("存在しない日です")
+		return "", InvalidErr("存在しない日です", comcodes.CodeNoSuchDate)
 	}
 	t, err := dateRes(ToOrd(y, m, d))
 	if err != nil {
@@ -994,7 +997,7 @@ func FormatWithRule(date time.Time, style, rule int) (string, error) {
 		return "", err
 	}
 	if style < 0 || style > 3 {
-		return "", InvalidErr("style は 0〜3 です")
+		return "", InvalidErr("style は 0〜3 です", comcodes.CodeBadEnum)
 	}
 	if err := needRule(rule); err != nil {
 		return "", err
@@ -1050,7 +1053,7 @@ func SchoolGrade(birth, on time.Time) (int, error) {
 		return 0, err
 	}
 	if o < b {
-		return 0, InvalidErr("基準日が生年月日より前です")
+		return 0, InvalidErr("基準日が生年月日より前です", dates.CodeBaseBeforeBirth)
 	}
 	by, bm, bd := FromOrd(b)
 	oy, om, _ := FromOrd(o)

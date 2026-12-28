@@ -15,17 +15,17 @@ module HikariKit
       # 90日・90d・3か月・3m・1年・1年6か月・2週間・1週間3日 など → ['m' か 'd', 数]。月の仲間と日の仲間を混ぜると !PARSE。0 は !INVALID
       def parse_period(text)
         s = U.squash(text)
-        raise B.parse_error if s.empty?
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if s.empty?
 
         i = 0
         months = nil
         days = nil
         last_rank = { 'm' => -1, 'd' => -1 }
         while i < s.length
-          raise B.parse_error unless U.digit?(s[i])
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE) unless U.digit?(s[i])
 
           v, j = U.digits_at(s, i, 7)
-          raise B.parse_error if j >= s.length
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if j >= s.length
 
           if s[j] == '年' || s[j] == 'y'
             grp = 'm'
@@ -58,9 +58,9 @@ module HikariKit
             mult = 1
             j += 1
           else
-            raise B.parse_error
+            raise B.parse_error(error_code: ErrorCodes::UNREADABLE)
           end
-          raise B.parse_error if rank <= last_rank[grp]
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if rank <= last_rank[grp]
 
           last_rank[grp] = rank
           j += 1 if j < s.length && s[j] == '間' && !(rank.zero? && grp == 'd')
@@ -71,16 +71,16 @@ module HikariKit
           end
           i = j
         end
-        raise B.parse_error if !months.nil? && !days.nil?
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if !months.nil? && !days.nil?
 
         unless months.nil?
-          raise B.invalid(nil, '期間が 0 です') if months.zero?
-          raise B.range_error('期間が長すぎます') if months > U::TERM_MONTHS_MAX
+          raise B.invalid(nil, '期間が 0 です', error_code: ErrorCodes::BAD_TERM_LENGTH) if months.zero?
+          raise B.range_error('期間が長すぎます', error_code: ErrorCodes::TERM_TOO_LONG) if months > U::TERM_MONTHS_MAX
 
           return ['m', months]
         end
-        raise B.invalid(nil, '期間が 0 です') if days.zero?
-        raise B.range_error('期間が長すぎます') if days > U::TERM_DAYS_MAX
+        raise B.invalid(nil, '期間が 0 です', error_code: ErrorCodes::BAD_TERM_LENGTH) if days.zero?
+        raise B.range_error('期間が長すぎます', error_code: ErrorCodes::TERM_TOO_LONG) if days > U::TERM_DAYS_MAX
 
         ['d', days]
       end
@@ -122,8 +122,8 @@ module HikariKit
       def renewal_end(start, term, n, first_day)
         need_first_day(first_day)
         kind, k = parse_period(term)
-        raise B.invalid(nil, '更新の回数が負です') if n.negative?
-        raise B.range_error('更新の回数は 10000 までです') if n > U::RENEW_LIMIT
+        raise B.invalid(nil, '更新の回数が負です', error_code: ErrorCodes::BAD_COUNT) if n.negative?
+        raise B.range_error('更新の回数は 10000 までです', error_code: ErrorCodes::TOO_MANY_RENEWALS) if n > U::RENEW_LIMIT
 
         e = period_end(first_base(C.ord_of(start), first_day), kind, k)
         n.times { e = period_end(C.chk(e + 1), kind, k) }
@@ -137,7 +137,7 @@ module HikariKit
         s = C.ord_of(start)
         o = C.ord_of(on)
         base = first_base(s, first_day)
-        raise B.invalid(nil, '調べる日が開始日より前です') if o < s
+        raise B.invalid(nil, '調べる日が開始日より前です', error_code: ErrorCodes::ON_BEFORE_START) if o < s
 
         frm = s
         e = period_end(base, kind, k)
@@ -146,7 +146,7 @@ module HikariKit
           frm = C.chk(e + 1)
           e = period_end(frm, kind, k)
           cnt += 1
-          raise B.range_error('更新の回数が 10000 を超えます') if cnt > U::RENEW_LIMIT
+          raise B.range_error('更新の回数が 10000 を超えます', error_code: ErrorCodes::TOO_MANY_RENEWALS) if cnt > U::RENEW_LIMIT
         end
         [C.date_of(frm), C.date_of(e)]
       end

@@ -8,6 +8,7 @@ Imports System.Runtime.InteropServices
 Imports MileageTechno.HikariKit.Bizcore
 Imports MileageTechno.HikariKit.DatesCalc
 Imports MileageTechno.HikariKit.DatesCalendar
+Imports MileageTechno.HikariKit.Dates
 
 Namespace MileageTechno.HikariKit.DatesTerms
 
@@ -65,7 +66,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             Dim t As New TermRule()
             If sp.Has("days") Then
                 For Each k As String In New String() {"after", "pay"}
-                    If sp.Has(k) Then Throw Fail.Invalid(k)
+                    If sp.Has(k) Then Throw Fail.Invalid(k, "不正な値です", DatesTermsErrorCodes.SpecKeyNotAllowed)
                 Next
                 t.Close = Day31(close)
                 t.Days = sp.Int("days", 1, TermsUtil.SiteDaysMax)
@@ -102,7 +103,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
                 Dim j As Integer
                 Dim n As Long = TermsUtil.DigitsAt(s, i, 3, j)
                 If j < s.Length AndAlso s(j) = "日"c Then
-                    If n < 1 OrElse n > 31 Then Throw Fail.Invalid(Nothing, "日は 1〜31 です")
+                    If n < 1 OrElse n > 31 Then Throw Fail.Invalid(Nothing, "日は 1〜31 です", DatesTermsErrorCodes.BadClosingDay)
                     day = Day31(n)
                     [next] = j + 1
                     Return True
@@ -114,8 +115,8 @@ Namespace MileageTechno.HikariKit.DatesTerms
         Private Shared Function PhrasePay(s As String, i As Integer, close As Long, after As Long) As TermRule
             Dim pay As Long
             Dim j As Integer
-            If Not DayAt(s, i, pay, j) Then Throw Fail.Parse()
-            If Not InSuffix(s.Substring(j)) Then Throw Fail.Parse()
+            If Not DayAt(s, i, pay, j) Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
+            If Not InSuffix(s.Substring(j)) Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             Dim t As New TermRule()
             t.Close = close
             t.After = after
@@ -128,21 +129,21 @@ Namespace MileageTechno.HikariKit.DatesTerms
             If s.StartsWith("毎月", StringComparison.Ordinal) Then s = s.Substring(2)
             Dim close As Long
             Dim i As Integer
-            If Not DayAt(s, 0, close, i) Then Throw Fail.Parse()
+            If Not DayAt(s, 0, close, i) Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             If TermsUtil.StartsAt(s, i, "締め") Then
                 i += 2
             ElseIf TermsUtil.StartsAt(s, i, "締") Then
                 i += 1
             Else
-                Throw Fail.Parse()
+                Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             End If
             If i < s.Length AndAlso s(i) >= "0"c AndAlso s(i) <= "9"c Then
                 Dim j As Integer
                 Dim n As Long = TermsUtil.DigitsAt(s, i, 4, j)
                 If j < s.Length AndAlso s(j) = "日"c AndAlso (TermsUtil.StartsAt(s, j + 1, "後") OrElse TermsUtil.StartsAt(s, j + 1, "サイト")) Then
-                    If n < 1 OrElse n > TermsUtil.SiteDaysMax Then Throw Fail.Invalid(Nothing, "日数は 1〜3650 です")
+                    If n < 1 OrElse n > TermsUtil.SiteDaysMax Then Throw Fail.Invalid(Nothing, "日数は 1〜3650 です", DatesTermsErrorCodes.BadTermLength)
                     j = If(TermsUtil.StartsAt(s, j + 1, "後"), j + 2, j + 4)
-                    If Not InSuffix(s.Substring(j)) Then Throw Fail.Parse()
+                    If Not InSuffix(s.Substring(j)) Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
                     Dim t As New TermRule()
                     t.Close = close
                     t.Days = n
@@ -150,7 +151,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
                     Return t
                 End If
                 If j < s.Length AndAlso Ka.IndexOf(s(j)) >= 0 AndAlso TermsUtil.StartsAt(s, j + 1, "月後") Then
-                    If n < 1 OrElse n > 120 Then Throw Fail.Invalid(Nothing, "月数は 1〜120 です")
+                    If n < 1 OrElse n > 120 Then Throw Fail.Invalid(Nothing, "月数は 1〜120 です", DatesTermsErrorCodes.BadTermLength)
                     Dim after As Long = n
                     i = j + 3
                     If TermsUtil.StartsAt(s, i, "の") Then i += 1
@@ -162,7 +163,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             For k As Integer = 0 To words.Length - 1
                 If TermsUtil.StartsAt(s, i, words(k)) Then Return PhrasePay(s, i + words(k).Length, close, afters(k))
             Next
-            Throw Fail.Parse()
+            Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
         End Function
 
         ''' <summary>締めと支払いの書き方（日本語か <c>close=…;after=…;pay=…</c> の spec）を読む</summary>
@@ -171,14 +172,14 @@ Namespace MileageTechno.HikariKit.DatesTerms
         End Function
 
         Private Shared Sub NeedClose(c As Long)
-            If c < 0 OrElse c > 31 Then Throw Fail.Invalid(Nothing, "締め日は 0〜31 です（0 と 31 は月末）")
+            If c < 0 OrElse c > 31 Then Throw Fail.Invalid(Nothing, "締め日は 0〜31 です（0 と 31 は月末）", DatesTermsErrorCodes.BadClosingDay)
         End Sub
 
         ''' <summary>y 年 m 月の締めの期間の初日（前の月の締め日の翌日）</summary>
         Private Shared Function PrevCloseNextDay(y As Long, m As Integer, c As Long) As Long
             If y = 1 AndAlso m = 1 Then
                 If c = 0 OrElse c >= 31 Then Return 1
-                Throw Fail.Range("0001-01 より前の締め日は扱えません")
+                Throw Fail.Range("0001-01 より前の締め日は扱えません", DatesErrorCodes.DateOutOfRange)
             End If
             Dim p As Ymd = DateCore.YmAdd(CInt(y), m, -1)
             Return TermsUtil.CloseOf(p.Year, p.Month, c) + 1
@@ -193,7 +194,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
         End Function
 
         Private Shared Sub NeedNaming(c As Long, naming As Long)
-            If naming = 1 AndAlso c > 28 Then Throw Fail.Invalid(Nothing, "期間の始まりの月で名づけるのは締め日 0〜28 だけです")
+            If naming = 1 AndAlso c > 28 Then Throw Fail.Invalid(Nothing, "期間の始まりの月で名づけるのは締め日 0〜28 だけです", DatesTermsErrorCodes.NamingClosingDay)
         End Sub
 
         ''' <summary>締めと支払いの書き方を spec（<c>close=20;after=1;pay=10</c>）にする</summary>
@@ -226,7 +227,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             Dim b As Ymd = DateCore.ParseYm(toYm)
             NeedClose(closingDay)
             Dim cnt As Long = (CLng(b.Year) * 12 + b.Month) - (CLng(a.Year) * 12 + a.Month) + 1
-            If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです")
+            If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths)
             Dim outl As New List(Of DateTime)()
             For k As Long = 0 To cnt - 1
                 Dim p As Ymd = DateCore.YmAdd(a.Year, a.Month, k)
@@ -280,7 +281,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             Dim t As TermRule = ReadTerms(terms)
             Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
             Dim cnt As Long = (CLng(b.Year) * 12 + b.Month) - (CLng(a.Year) * 12 + a.Month) + 1
-            If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです")
+            If cnt > TermsUtil.MonthLimit Then Throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths)
             Dim outl As New List(Of DateTime)()
             For k As Long = 0 To cnt - 1
                 Dim p As Ymd = DateCore.YmAdd(a.Year, a.Month, k)
@@ -293,7 +294,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
         Public Shared Function BillDueDate([date] As DateTime, site As String, calendar As String, adjust As Integer) As DateTime
             TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4)
             Dim s As String = TermsUtil.Squash(site)
-            If s.Length = 0 Then Throw Fail.Parse()
+            If s.Length = 0 Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             Dim j As Integer
             Dim v As Long = TermsUtil.DigitsAt(s, 0, 6, j)
             Dim rest As String = s.Substring(j)
@@ -303,17 +304,17 @@ Namespace MileageTechno.HikariKit.DatesTerms
             ElseIf Array.IndexOf(New String() {"m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月"}, rest) >= 0 Then
                 kind = "m"c
             Else
-                Throw Fail.Parse()
+                Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             End If
-            If v < 1 Then Throw Fail.Invalid(Nothing, "サイトは 1 以上です")
+            If v < 1 Then Throw Fail.Invalid(Nothing, "サイトは 1 以上です", DatesTermsErrorCodes.BadTermLength)
             Dim cal As CompanyCalendar.Cal = CompanyCalendar.ParseCalendar(calendar)
             Dim b As Long = DateCore.OrdOf([date])
             Dim d As Long
             If kind = "d"c Then
-                If v > TermsUtil.SiteDaysMax Then Throw Fail.Range("日数は 3650 までです")
+                If v > TermsUtil.SiteDaysMax Then Throw Fail.Range("日数は 3650 までです", DatesTermsErrorCodes.TermTooLong)
                 d = DateCore.Chk(b + v)
             Else
-                If v > TermsUtil.SiteMonthsMax Then Throw Fail.Range("月数は 120 までです")
+                If v > TermsUtil.SiteMonthsMax Then Throw Fail.Range("月数は 120 までです", DatesTermsErrorCodes.TermTooLong)
                 d = DateCalc.AddMonthsOrd(b, v, 0)
             End If
             Return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust))

@@ -13,7 +13,7 @@ namespace MileageTechno.HikariKit.CharEncoding
         public static byte[] Encode(string s, int ccsid, int onError)
         {
             Codec c = Codec.Ebcdic(ccsid);
-            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "変換できない文字の扱いが不正です");
+            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum);
             return c.Encode(CodePoints.ToArray(s), onError);
         }
 
@@ -21,7 +21,7 @@ namespace MileageTechno.HikariKit.CharEncoding
         public static string Decode(byte[] data, int ccsid, int onError)
         {
             Codec c = Codec.Ebcdic(ccsid);
-            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "読めないバイトの扱いが不正です");
+            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum);
             return c.Decode(data, onError);
         }
 
@@ -72,7 +72,7 @@ namespace MileageTechno.HikariKit.CharEncoding
         public static byte[] Encode(string s, string table, int onError)
         {
             Codec c = Codec.ParseCustom(table);
-            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "変換できない文字の扱いが不正です");
+            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum);
             return c.Encode(CodePoints.ToArray(s), onError);
         }
 
@@ -80,7 +80,7 @@ namespace MileageTechno.HikariKit.CharEncoding
         public static string Decode(byte[] data, string table, int onError)
         {
             Codec c = Codec.ParseCustom(table);
-            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "読めないバイトの扱いが不正です");
+            if (onError < 0 || onError > 2) throw Fail.Invalid(null, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum);
             return c.Decode(data, onError);
         }
     }

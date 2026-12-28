@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Dates;
 
 use DateTimeImmutable;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /** 元号。インスタンスは 5 つだけ（=== で比べられる） */
 final class Era
@@ -74,7 +75,7 @@ final class Era
     public static function ofCode(int $code): Era
     {
         if ($code < 1 || $code > 5) {
-            throw new HikariKitDateException(HikariKitDateException::INVALID, '元号の番号が不正です: ' . $code);
+            throw new HikariKitDateException(HikariKitDateException::INVALID, '元号の番号が不正です: ' . $code, ComErrorCodes::BAD_ENUM);
         }
         return self::values()[$code - 1];
     }

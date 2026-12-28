@@ -31,7 +31,7 @@
        01  WS-OLEN             PIC S9(9).
        01  WS-FLAGS            PIC S9(4).
        01  WS-CMODE            PIC S9(4).
-       01  WS-SPEC04           PIC X(3) VALUE "U04".
+       01  WS-SPEC04           PIC X(3) VALUE "C04".
        01  WS-SIZE4096         PIC X(4) VALUE "4096".
        01  WS-MODE-I           PIC X VALUE "I".
        01  WS-K5               PIC X.

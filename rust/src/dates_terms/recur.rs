@@ -1,5 +1,9 @@
 //! 繰り返しの予定（`dates.terms.recur_next`）。
 
+use crate::dates_calendar::error_codes as ec_dates_calendar;
+use crate::bizcore::error_codes as bec;
+use crate::dates::error_codes as dec;
+use crate::dates_terms::error_codes as ec;
 use super::*;
 use crate::bizcore::{invalid_w, parse_spec, range_msg, spec_int, IntOpt};
 use std::collections::BTreeSet;
@@ -59,11 +63,11 @@ fn parse_rule(text: &str) -> Res<Rule> {
     let typ = spec.get("type").unwrap_or("");
     let keys = match rec_keys(typ) {
         Some(k) => k,
-        None => return Err(invalid_w("type", "不正な値です")),
+        None => return Err(invalid_w("type", "不正な値です").with_code(ec::BAD_RULE)),
     };
     for k in spec.names() {
         if !REC_COMMON.contains(&k) && !keys.contains(&k) {
-            return Err(invalid_w(k, "不正な値です"));
+            return Err(invalid_w(k, "不正な値です").with_code(ec::SPEC_KEY_NOT_ALLOWED));
         }
     }
     let mut r = Rule { typ: typ.to_string(), ..Default::default() };
@@ -73,16 +77,16 @@ fn parse_rule(text: &str) -> Res<Rule> {
     if keys.contains(&"short") {
         let sh = spec.get("short").unwrap_or("clip");
         if sh != "clip" && sh != "skip" {
-            return Err(invalid_w("short", "不正な値です"));
+            return Err(invalid_w("short", "不正な値です").with_code(ec::BAD_RULE));
         }
         r.short = sh.to_string();
     }
     match typ {
         "weekly" => {
-            let w = spec.get("weekday").ok_or_else(|| invalid_w("weekday", "不正な値です"))?;
+            let w = spec.get("weekday").ok_or_else(|| invalid_w("weekday", "不正な値です").with_code(ec::BAD_RULE))?;
             let mut seen = BTreeSet::new();
             for t in w.split(',') {
-                let i = wd_index(t).ok_or_else(|| invalid_w("weekday", "不正な値です"))?;
+                let i = wd_index(t).ok_or_else(|| invalid_w("weekday", "不正な値です").with_code(ec::BAD_RULE))?;
                 seen.insert(i as i64 + 1);
             }
             r.weekdays = seen.into_iter().collect();
@@ -91,16 +95,16 @@ fn parse_rule(text: &str) -> Res<Rule> {
         "monthly_nth" => {
             let nth = spec_int(&spec, "nth", IntOpt::new(-5, 5, None))?;
             if nth == 0 {
-                return Err(invalid_w("nth", "不正な値です"));
+                return Err(invalid_w("nth", "不正な値です").with_code(ec::BAD_RULE));
             }
             r.nth = nth;
-            let i = spec.get("weekday").and_then(wd_index).ok_or_else(|| invalid_w("weekday", "不正な値です"))?;
+            let i = spec.get("weekday").and_then(wd_index).ok_or_else(|| invalid_w("weekday", "不正な値です").with_code(ec::BAD_RULE))?;
             r.weekday = i as i64 + 1;
         }
         "monthly_bd" => {
             let nth = spec_int(&spec, "nth", IntOpt::new(-23, 23, None))?;
             if nth == 0 {
-                return Err(invalid_w("nth", "不正な値です"));
+                return Err(invalid_w("nth", "不正な値です").with_code(ec::BAD_RULE));
             }
             r.nth = nth;
         }
@@ -108,7 +112,7 @@ fn parse_rule(text: &str) -> Res<Rule> {
             r.month = spec_int(&spec, "month", IntOpt::new(1, 12, None))?;
             r.day = spec_int(&spec, "day", IntOpt::new(1, 31, None))?;
             if r.day > dc::dim(2000, r.month) {
-                return Err(invalid_w("day", "不正な値です"));
+                return Err(invalid_w("day", "不正な値です").with_code(ec::BAD_RULE));
             }
         }
         _ => {}
@@ -126,7 +130,7 @@ impl Budget {
     fn bd(&mut self, d: i64) -> Res<bool> {
         self.n += 1;
         if self.n > REC_BD_BUDGET {
-            return Err(range_msg("カレンダーを調べる回数が多すぎます"));
+            return Err(range_msg("カレンダーを調べる回数が多すぎます").with_code(ec::SEARCH_TOO_WIDE));
         }
         self.cal.is_bd(d).bz()
     }
@@ -136,13 +140,13 @@ impl Budget {
         for _ in 0..dc::LIST_LIMIT {
             c += dir;
             if !(dc::MIN_ORD..=dc::MAX_ORD).contains(&c) {
-                return Err(range_msg("範囲の外です"));
+                return Err(range_msg("範囲の外です").with_code(dec::DATE_OUT_OF_RANGE));
             }
             if self.bd(c)? {
                 return Ok(c);
             }
         }
-        Err(range_msg("範囲の外です"))
+        Err(range_msg("範囲の外です").with_code(ec_dates_calendar::NO_BUSINESS_DAY_IN_LIMIT))
     }
 
     fn adjust(&mut self, d: i64, mode: i64) -> Res<i64> {
@@ -311,10 +315,10 @@ fn candidates(r: &Rule, anchor: i64, lo: i64, b: &mut Budget, f: &mut dyn FnMut(
 pub fn recur_next(rule_text: &str, anchor: Date, from: Date, n: i64, calendar: &str) -> Res<Vec<Date>> {
     let rl = parse_rule(rule_text)?;
     if n < 1 {
-        return Err(invalid("個数は 1 以上です"));
+        return Err(invalid("個数は 1 以上です").with_code(ec::BAD_COUNT));
     }
     if n > LIST_LIMIT {
-        return Err(range_msg("個数は 3700 までです"));
+        return Err(range_msg("個数は 3700 までです").with_code(bec::TOO_MANY_ITEMS));
     }
     let mut b = Budget { cal: parse_calendar(calendar)?, n: 0 };
     let (a, fr) = (ord_of(anchor), ord_of(from));
@@ -343,5 +347,5 @@ pub fn recur_next(rule_text: &str, anchor: Date, from: Date, n: i64, calendar: &
     if done {
         return Ok(out);
     }
-    Err(range_msg("予定が 9999-12-31 までに足りません"))
+    Err(range_msg("予定が 9999-12-31 までに足りません").with_code(dec::DATE_OUT_OF_RANGE))
 }

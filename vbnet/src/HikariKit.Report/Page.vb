@@ -21,7 +21,7 @@ Namespace MileageTechno.HikariKit.Report
         Private Shared Function Kinds(ks As IList(Of String)) As IList(Of String)
             For Each k As String In ks
                 If Not ((k = "D") OrElse (k = "G") OrElse ((CodePoints.Length(k) = 2) AndAlso (k(0) = "S"c) AndAlso (k(1) >= "1"c) AndAlso (k(1) <= "8"c))) Then
-                    Throw Fail.Invalid(Nothing, "行の種類が不正です")
+                    Throw Fail.Invalid(Nothing, "行の種類が不正です", ReportErrorCodes.BadRowKind)
                 End If
             Next
             Return ks
@@ -33,7 +33,7 @@ Namespace MileageTechno.HikariKit.Report
             Dim newpage As Long = sp.IntOr("newpage", 0, 0, ReportCommon.KeyMax)
             Dim cap As Long = perPage - head
             If cap < 1 Then
-                Throw Fail.Invalid("head", "見出しの行数が 1 ページの行数以上です")
+                Throw Fail.Invalid("head", "見出しの行数が 1 ページの行数以上です", ReportErrorCodes.HeadTooLarge)
             End If
             Dim n As Integer = kinds.Count
             Dim starts As List(Of Integer) = New List(Of Integer)()
@@ -77,10 +77,10 @@ Namespace MileageTechno.HikariKit.Report
 
         Private Shared Function PerPage(v As Long) As Long
             If v < 1 Then
-                Throw Fail.Invalid(Nothing, "1 ページの行数は 1 以上です")
+                Throw Fail.Invalid(Nothing, "1 ページの行数は 1 以上です", ReportErrorCodes.PerPageTooSmall)
             End If
             If v > ReportCommon.PerPageMax Then
-                Throw Fail.Range("1 ページの行数は 1000 までです")
+                Throw Fail.Range("1 ページの行数は 1000 までです", ReportErrorCodes.PerPageTooLarge)
             End If
             Return v
         End Function
@@ -122,7 +122,7 @@ Namespace MileageTechno.HikariKit.Report
             Scaled.NeedList(pages.Count)
             Dim res As List(Of String()) = New List(Of String())()
             If amounts.Count <> pages.Count Then
-                Throw Fail.Invalid(Nothing, "件数が違います")
+                Throw Fail.Invalid(Nothing, "件数が違います", ReportErrorCodes.CountMismatch)
             End If
             If pages.Count = 0 Then
                 Return res
@@ -137,7 +137,7 @@ Namespace MileageTechno.HikariKit.Report
                 i_ += 1
             End While
             If bad Then
-                Throw Fail.Invalid(Nothing, "ページ番号は 1 から 0 か 1 ずつ増えます")
+                Throw Fail.Invalid(Nothing, "ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BadPageNumbers)
             End If
             Dim parsed As List(Of Dec?) = New List(Of Dec?)()
             For Each a As String In amounts

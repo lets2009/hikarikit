@@ -78,7 +78,7 @@ module HikariKit
       # 休みの日を営業日に寄せる。営業日ならそのまま。mode は Adjust の値（番号でも可）。
       def adjust(date, mode)
         mode = Adjust.of_code(mode) if mode.is_a?(Integer)
-        raise DateError.new(:invalid, "寄せ方が不正です: #{mode.inspect}") unless Adjust::VALUES.include?(mode)
+        raise DateError.new(:invalid, "寄せ方が不正です: #{mode.inspect}", error_code: ComErrorCodes::BAD_ENUM) unless Adjust::VALUES.include?(mode)
         return date if mode == Adjust::NONE || business_day?(date)
 
         case mode
@@ -121,7 +121,7 @@ module HikariKit
       # mode        支払日が休みのときの寄せ方（Adjust）
       def payment_date(date, closing_day, months_after, pay_day, mode)
         if closing_day < 0 || pay_day < 0 || months_after < 0 || months_after > 120
-          raise DateError.new(:invalid, '締め日・支払日の指定が不正です')
+          raise DateError.new(:invalid, '締め日・支払日の指定が不正です', error_code: ErrorCodes::BAD_PAYMENT_TERMS)
         end
 
         y = date.year
@@ -133,7 +133,7 @@ module HikariKit
         total += months_after
         y = total / 12
         m = total % 12 + 1
-        raise DateError.new(:range, '日付が範囲外になりました') if y > 9999
+        raise DateError.new(:range, '日付が範囲外になりました', error_code: ErrorCodes::DATE_OUT_OF_RANGE) if y > 9999
 
         len = Wareki.send(:days_in_month, y, m)
         pd = pay_day == 0 || pay_day > len ? len : pay_day
@@ -143,9 +143,9 @@ module HikariKit
       # その月の n 番目の営業日（n=1 で月初の営業日、n=-1 で月末の営業日）。
       # n=0 や、その月の営業日の数を超える n は DateError（:invalid）。
       def nth_business_day_of_month(year, month, n)
-        raise DateError.new(:invalid, 'n または月が不正です') if n == 0 || month < 1 || month > 12
+        raise DateError.new(:invalid, 'n または月が不正です', error_code: ErrorCodes::BAD_NTH_OR_MONTH) if n == 0 || month < 1 || month > 12
 
-        raise DateError.new(:range, "年が範囲外です（1〜9999）: #{year}") if year < 1 || year > 9999
+        raise DateError.new(:range, "年が範囲外です（1〜9999）: #{year}", error_code: ErrorCodes::YEAR_OUT_OF_RANGE) if year < 1 || year > 9999
 
         len = Wareki.send(:days_in_month, year, month)
         count = 0
@@ -157,7 +157,7 @@ module HikariKit
             return d if count == target
           end
         end
-        raise DateError.new(:invalid, "#{year}年#{month}月の営業日は #{count} 日しかありません")
+        raise DateError.new(:invalid, "#{year}年#{month}月の営業日は #{count} 日しかありません", error_code: ErrorCodes::NOT_ENOUGH_BUSINESS_DAYS)
       end
 
       # その月の最初の営業日
@@ -176,10 +176,10 @@ module HikariKit
         d = date
         MAX_CONSECUTIVE_OFF.times do
           d += step
-          raise DateError.new(:range, '日付が範囲外になりました') if d.year < 1 || d.year > 9999
+          raise DateError.new(:range, '日付が範囲外になりました', error_code: ErrorCodes::DATE_OUT_OF_RANGE) if d.year < 1 || d.year > 9999
           return d if business_day?(d)
         end
-        raise DateError.new(:invalid, '営業日が見つかりません（休みが続きすぎます）')
+        raise DateError.new(:invalid, '営業日が見つかりません（休みが続きすぎます）', error_code: ErrorCodes::NO_BUSINESS_DAY)
       end
     end
   end

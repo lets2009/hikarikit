@@ -14,10 +14,10 @@ namespace MileageTechno.HikariKit.Time
         public static long ClockMinutes(string text)
         {
             if (text.Length != 5 || text[2] != ':' || !TimeText.Digits(text.Substring(0, 2)) || !TimeText.Digits(text.Substring(3)))
-                throw Fail.Invalid(null, "HH:MM の形ではありません");
+                throw Fail.Invalid(null, "HH:MM の形ではありません", TimeErrorCodes.ClockFormat);
             long h = TimeText.Val(text.Substring(0, 2)), m = TimeText.Val(text.Substring(3));
-            if (m > 59) throw Fail.Invalid(null, "分は 00〜59 です");
-            if (h > 47) throw Fail.Range("時は 00〜47 です");
+            if (m > 59) throw Fail.Invalid(null, "分は 00〜59 です", TimeErrorCodes.MinuteOver59);
+            if (h > 47) throw Fail.Range("時は 00〜47 です", TimeErrorCodes.ClockHourOutOfRange);
             return h * 60 + m;
         }
 
@@ -50,42 +50,42 @@ namespace MileageTechno.HikariKit.Time
             if (s.IndexOf(':') >= 0)
             {
                 TimeText.Partition(s, ":", out h, out mm);
-                if (!(h.Length >= 1 && h.Length <= 2 && TimeText.Digits(h) && mm.Length == 2 && TimeText.Digits(mm))) throw Fail.Parse();
+                if (!(h.Length >= 1 && h.Length <= 2 && TimeText.Digits(h) && mm.Length == 2 && TimeText.Digits(mm))) throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
                 hh = TimeText.Val(h);
                 m = TimeText.Val(mm);
             }
             else if (s.IndexOf('時') >= 0)
             {
                 TimeText.Partition(s, "時", out h, out rest);
-                if (!(h.Length >= 1 && h.Length <= 2 && TimeText.Digits(h))) throw Fail.Parse();
+                if (!(h.Length >= 1 && h.Length <= 2 && TimeText.Digits(h))) throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
                 hh = TimeText.Val(h);
                 if (rest == "") m = 0;
                 else if (rest == "半") m = 30;
                 else if (rest.EndsWith("分", StringComparison.Ordinal) && rest.Length - 1 >= 1 && rest.Length - 1 <= 2
                          && TimeText.Digits(rest.Substring(0, rest.Length - 1)))
                     m = TimeText.Val(rest.Substring(0, rest.Length - 1));
-                else throw Fail.Parse();
+                else throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
             }
             else if (s.Length == 4 && TimeText.Digits(s) && ampm < 0)
             {
                 hh = TimeText.Val(s.Substring(0, 2));
                 m = TimeText.Val(s.Substring(2));
             }
-            else throw Fail.Parse();
-            if (m > 59) throw Fail.Invalid(null, "分は 00〜59 です");
+            else throw Fail.Parse("読み取れません", null, TimeErrorCodes.Unreadable);
+            if (m > 59) throw Fail.Invalid(null, "分は 00〜59 です", TimeErrorCodes.MinuteOver59);
             if (ampm >= 0)
             {
-                if (hh > 11) throw Fail.Invalid(null, "午前・午後は 0〜11 時です");
+                if (hh > 11) throw Fail.Invalid(null, "午前・午後は 0〜11 時です", TimeErrorCodes.BadAmpmHour);
                 hh += 12 * ampm;
             }
-            else if (hh > 47) throw Fail.Range("時は 00〜47 です");
+            else if (hh > 47) throw Fail.Range("時は 00〜47 です", TimeErrorCodes.ClockHourOutOfRange);
             return FormatClock(hh * 60 + m);
         }
 
         /// <summary>時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）</summary>
         public static string Format(string time, int style)
         {
-            if (style < 0 || style > 4) throw Fail.Invalid(null, "書き方の番号が不正です");
+            if (style < 0 || style > 4) throw Fail.Invalid(null, "書き方の番号が不正です", ComErrorCodes.BadEnum);
             long t = ClockMinutes(time);
             long h = t / 60, m = t % 60;
             if (style == 0) return TimeText.Pad(h, 2) + ":" + TimeText.Pad(m, 2);
@@ -97,7 +97,7 @@ namespace MileageTechno.HikariKit.Time
                 if (m == 30) return TimeText.S(h) + "時半";
                 return TimeText.S(h) + "時" + TimeText.S(m) + "分";
             }
-            if (h >= 24) throw Fail.Range("午前・午後は 24 時未満だけです");
+            if (h >= 24) throw Fail.Range("午前・午後は 24 時未満だけです", TimeErrorCodes.AmpmNotAllowed);
             return (h < 12 ? "午前" : "午後") + TimeText.S(h % 12) + "時" + TimeText.S(m) + "分";
         }
 
@@ -110,7 +110,7 @@ namespace MileageTechno.HikariKit.Time
         /// <summary>0:00 からの分（0〜2879）を時刻にする。外は !RANGE</summary>
         public static string FromMinutes(long minutes)
         {
-            if (minutes < 0 || minutes > ClockMax) throw Fail.Range("分は 0〜2879 です");
+            if (minutes < 0 || minutes > ClockMax) throw Fail.Range("分は 0〜2879 です", TimeErrorCodes.ClockResultOutOfRange);
             return FormatClock(minutes);
         }
 
@@ -120,7 +120,7 @@ namespace MileageTechno.HikariKit.Time
             long x = ClockMinutes(fromTime), y = ClockMinutes(toTime);
             if (y < x)
             {
-                if (!overnight) throw Fail.Invalid(null, "終了が開始より前です");
+                if (!overnight) throw Fail.Invalid(null, "終了が開始より前です", TimeErrorCodes.TimePeriodReversed);
                 return y + 1440 - x;
             }
             return y - x;
@@ -130,9 +130,9 @@ namespace MileageTechno.HikariKit.Time
         public static string AddMinutes(string time, long minutes)
         {
             long t = ClockMinutes(time);
-            if (minutes > AddLimit || minutes < -AddLimit) throw Fail.Range("分が大きすぎます");
+            if (minutes > AddLimit || minutes < -AddLimit) throw Fail.Range("分が大きすぎます", TimeErrorCodes.AddMinutesTooLarge);
             long r = t + minutes;
-            if (r < 0 || r > ClockMax) throw Fail.Range("結果が 00:00〜47:59 の外です");
+            if (r < 0 || r > ClockMax) throw Fail.Range("結果が 00:00〜47:59 の外です", TimeErrorCodes.ClockResultOutOfRange);
             return FormatClock(r);
         }
 
@@ -140,7 +140,7 @@ namespace MileageTechno.HikariKit.Time
         public static long OverlapMinutes(string aFrom, string aTo, string bFrom, string bTo)
         {
             long x1 = ClockMinutes(aFrom), x2 = ClockMinutes(aTo), y1 = ClockMinutes(bFrom), y2 = ClockMinutes(bTo);
-            if (x1 > x2 || y1 > y2) throw Fail.Invalid(null, "開始が終了より後です");
+            if (x1 > x2 || y1 > y2) throw Fail.Invalid(null, "開始が終了より後です", TimeErrorCodes.TimePeriodReversed);
             return Math.Max(0, Math.Min(x2, y2) - Math.Max(x1, y1));
         }
     }

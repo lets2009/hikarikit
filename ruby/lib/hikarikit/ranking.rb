@@ -4,6 +4,8 @@
 #
 # 仕様は ``docs/analytics.md``・``docs/analytics-design.md``。依存: ``hikarikit.stats``（小数の部品）。
 
+require_relative 'ranking/error_codes'
+require_relative 'com_error_codes'
 require_relative 'ranking/rank'
 
 module HikariKit

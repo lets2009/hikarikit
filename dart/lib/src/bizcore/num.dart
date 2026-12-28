@@ -7,6 +7,8 @@
 // Dart の int はネイティブでは 64 ビット、Web（dart2js）では 53 ビット。64 ビットの定数は書かず、[int64Max] を使う。
 // 途中の積が 64 ビット（Web では 53 ビット）を超えうる計算は [muldiv]（BigInt）を通す。多倍長は BigInt（小さな多倍長の部品の代わり）。
 import 'errors.dart';
+import 'error_codes.dart';
+import '../com_error_codes.dart';
 
 /// Web（dart2js。int が 53 ビットの JavaScript の数）で動いているか。
 final bool isWeb = identical(0, 0.0);
@@ -87,27 +89,27 @@ int digitsValue(List<int> s, int from, int to) {
 /// BigInt を int にする。|v| が上限（2^63−1。Web は 2^53−1）を超えたら !RANGE（または [error]）。
 int bigToInt(BigInt v, [Object? error]) {
   if (v > _bigPlatformMax || v < -_bigPlatformMax) {
-    throw error ?? rangeError('64 ビットの整数に入りません');
+    throw error ?? rangeError('64 ビットの整数に入りません', BizcoreErrorCodes.int64Overflow);
   }
   return v.toInt();
 }
 
 /// long の引数の −2^63 はどの関数でも受けない（!INVALID。docs/boundary-rules.md §3.1）。
 int checkLongArg(int x) {
-  if (!isWeb && x == int64Min) throw invalid(null, '64 ビットの最小値は受けません');
+  if (!isWeb && x == int64Min) throw invalid(null, '64 ビットの最小値は受けません', ComErrorCodes.int64Min);
   return x;
 }
 
 /// 端数処理の番号が 0〜3（allowHalfDown なら 0〜4）でなければ !INVALID。
 int checkRoundMode(int mode, [bool allowHalfDown = false]) {
-  if (mode < 0 || mode > (allowHalfDown ? 4 : 3)) throw invalid(null, '端数処理の番号が不正です');
+  if (mode < 0 || mode > (allowHalfDown ? 4 : 3)) throw invalid(null, '端数処理の番号が不正です', ComErrorCodes.badEnum);
   return mode;
 }
 
 /// n ÷ d（d > 0）を端数処理した整数（BigInt）。負の n は絶対値で処理して符号を戻す（0 を中心に対称）。
 BigInt bigRoundDiv(BigInt n, BigInt d, int mode) {
-  if (d <= BigInt.zero) throw invalid(null, '割る数が 0 以下です');
-  if (mode < 0 || mode > 4) throw invalid(null, '端数処理の番号が不正です');
+  if (d <= BigInt.zero) throw invalid(null, '割る数が 0 以下です', BizcoreErrorCodes.badDivisor);
+  if (mode < 0 || mode > 4) throw invalid(null, '端数処理の番号が不正です', ComErrorCodes.badEnum);
   final a = n.abs();
   final q = a ~/ d;
   final r = a.remainder(d);
@@ -134,8 +136,8 @@ BigInt bigRoundDiv(BigInt n, BigInt d, int mode) {
 
 /// n ÷ d（d > 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す（0 を中心に対称）。
 int roundDiv(int n, int d, int mode) {
-  if (d <= 0) throw invalid(null, '割る数が 0 以下です');
-  if (mode < 0 || mode > 4) throw invalid(null, '端数処理の番号が不正です');
+  if (d <= 0) throw invalid(null, '割る数が 0 以下です', BizcoreErrorCodes.badDivisor);
+  if (mode < 0 || mode > 4) throw invalid(null, '端数処理の番号が不正です', ComErrorCodes.badEnum);
   if (n == int64Min && !isWeb) return bigRoundDiv(BigInt.from(n), BigInt.from(d), mode).toInt();
   final a = n < 0 ? -n : n;
   final q = a ~/ d;
@@ -166,23 +168,23 @@ int roundDiv(int n, int d, int mode) {
 /// 途中の積は BigInt で計算する（答えが入るなら正しい答えを返す）。
 int muldiv(int a, int b, int c, int mode, [int? limit]) {
   final lim = limit ?? int64Max;
-  if (c <= 0) throw invalid(null, '割る数が 0 以下です');
-  if (mode < 0 || mode > 4) throw invalid(null, '端数処理の番号が不正です');
+  if (c <= 0) throw invalid(null, '割る数が 0 以下です', BizcoreErrorCodes.badDivisor);
+  if (mode < 0 || mode > 4) throw invalid(null, '端数処理の番号が不正です', ComErrorCodes.badEnum);
   int v;
   if (a > -_safeFactor && a < _safeFactor && b > -_safeFactor && b < _safeFactor) {
     v = roundDiv(a * b, c, mode);
   } else {
     final r = bigRoundDiv(BigInt.from(a) * BigInt.from(b), BigInt.from(c), mode);
-    if (r > BigInt.from(lim) || r < -BigInt.from(lim)) throw rangeError('答えが範囲に入りません');
+    if (r > BigInt.from(lim) || r < -BigInt.from(lim)) throw rangeError('答えが範囲に入りません', BizcoreErrorCodes.answerOutOfRange);
     v = r.toInt();
   }
-  if (v > lim || v < -lim) throw rangeError('答えが範囲に入りません');
+  if (v > lim || v < -lim) throw rangeError('答えが範囲に入りません', BizcoreErrorCodes.answerOutOfRange);
   return v;
 }
 
 /// n（0 以上）の平方根の整数部（ニュートン法。浮動小数点を使わない）
 BigInt bigIsqrt(BigInt n) {
-  if (n.isNegative) throw invalid(null, '負の数の平方根です');
+  if (n.isNegative) throw invalid(null, '負の数の平方根です', BizcoreErrorCodes.negativeSqrt);
   if (n == BigInt.zero) return BigInt.zero;
   var x = BigInt.one << ((n.bitLength + 1) ~/ 2);
   while (true) {
@@ -200,15 +202,15 @@ int isqrt(int n) => bigIsqrt(BigInt.from(n)).toInt();
 int parseAsciiInt(String s, {int? lo, int? hi, String? where, bool rangeIsError = false}) {
   final neg = s.startsWith('-');
   final body = neg ? s.substring(1) : s;
-  if (!isAsciiDigits(body) || body.length > 18) throw invalid(where, '整数ではありません');
+  if (!isAsciiDigits(body) || body.length > 18) throw invalid(where, '整数ではありません', BizcoreErrorCodes.notInteger);
   // 18 桁は 10^18 − 1 まで。ネイティブの int に入る。Web では 2^53 を超える値は範囲外
   final b = BigInt.parse(s);
-  if (b > _bigPlatformMax || b < -_bigPlatformMax) throw rangeError('範囲の外です');
+  if (b > _bigPlatformMax || b < -_bigPlatformMax) throw rangeError('範囲の外です', BizcoreErrorCodes.integerTooLarge);
   final v = b.toInt();
-  if (lo != null && v < lo) throw invalid(where, '範囲の外です');
+  if (lo != null && v < lo) throw invalid(where, '範囲の外です', BizcoreErrorCodes.integerNotAllowed);
   if (hi != null && v > hi) {
-    if (rangeIsError) throw rangeError('範囲の外です');
-    throw invalid(where, '範囲の外です');
+    if (rangeIsError) throw rangeError('範囲の外です', BizcoreErrorCodes.integerTooLarge);
+    throw invalid(where, '範囲の外です', BizcoreErrorCodes.integerNotAllowed);
   }
   return v;
 }

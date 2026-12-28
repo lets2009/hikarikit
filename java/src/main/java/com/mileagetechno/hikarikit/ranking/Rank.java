@@ -14,6 +14,7 @@ import static com.mileagetechno.hikarikit.bizcore.Scaled.rescale;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.scaledDiv;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.sqrtRatioRound;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList;
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec;
@@ -37,7 +38,7 @@ public final class Rank {
         List<Dec> ps = new ArrayList<Dec>();
         for (List<String> r : rows) {
             if (r.size() <= c) {
-                throw HikariKitError.invalidMsg("行の列が足りません");
+                throw HikariKitError.invalidMsg("行の列が足りません", RankingErrorCodes.ROW_TOO_SHORT);
             }
             ps.add(parseDec(r.get(c)));
         }
@@ -57,14 +58,14 @@ public final class Rank {
 
     private static int need01(int v) {
         if (v < 0 || v > 1) {
-            throw HikariKitError.invalidMsg("0 か 1 です");
+            throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
         return v;
     }
 
     private static int needTies(int v) {
         if (v < 0 || v > 3) {
-            throw HikariKitError.invalidMsg("同順位の付け方は 0〜3 です");
+            throw HikariKitError.invalidMsg("同順位の付け方は 0〜3 です", ComErrorCodes.BAD_ENUM);
         }
         return v;
     }
@@ -169,10 +170,10 @@ public final class Rank {
     public static List<List<String>> topN(List<List<String>> table, int n, int order, boolean withTies) {
         List<List<String>> rows = needRows(table);
         if (n < 0) {
-            throw HikariKitError.invalidMsg("件数が負です");
+            throw HikariKitError.invalidMsg("件数が負です", RankingErrorCodes.TOP_N_NEGATIVE);
         }
         if (n > N_MAX) {
-            throw HikariKitError.range("件数が多すぎます");
+            throw HikariKitError.range("件数が多すぎます", RankingErrorCodes.TOP_N_TOO_LARGE);
         }
         int o = need01(order);
         DList l = colDec(rows, 1);

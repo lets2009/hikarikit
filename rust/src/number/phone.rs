@@ -4,6 +4,7 @@
 //! 固定電話（0AB～J 番号）のデータによる。元データで市外局番が決まらない番号
 //! （まだ使われていない番号の範囲など）はエラーにする。
 
+use crate::number::error_codes as ec;
 use super::check_digits::normalize;
 use super::phone_area_table::RULES;
 use super::NumberError;
@@ -35,7 +36,7 @@ fn rules() -> &'static HashMap<&'static str, usize> {
 pub fn format_phone(s: &str) -> Result<String, NumberError> {
     let d = match phone_digits(s) {
         Some(d) if d.starts_with('0') => d,
-        _ => return Err(invalid(s)),
+        _ => return Err(invalid(s).with_code(ec::CANNOT_FORMAT_PHONE)),
     };
     let n = d.len();
     if n == 11 && d.starts_with("0800") {
@@ -60,7 +61,7 @@ pub fn format_phone(s: &str) -> Result<String, NumberError> {
             }
         }
     }
-    Err(invalid(s))
+    Err(invalid(s).with_code(ec::CANNOT_FORMAT_PHONE))
 }
 
 /// 電話番号として整形できれば true
@@ -100,7 +101,7 @@ pub fn format_postal_code(s: &str) -> Result<String, NumberError> {
     let t = t.strip_prefix('〒').unwrap_or(t);
     let t = normalize(t);
     if t.chars().count() != 7 || !t.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(invalid(s));
+        return Err(invalid(s).with_code(ec::CANNOT_FORMAT_POSTAL));
     }
     Ok(format!("{}-{}", &t[..3], &t[3..]))
 }

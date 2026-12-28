@@ -119,21 +119,21 @@ namespace MileageTechno.HikariKit.DatesCalc
         // ---------------------------------------------------------------- エラー
 
         /// <summary>範囲外のエラー</summary>
-        public static HikariKitDateException RangeError(string message = "日付が範囲外です")
+        public static HikariKitDateException RangeError(string message = "日付が範囲外です", string errorCode = DatesErrorCodes.DateOutOfRange)
         {
-            return new HikariKitDateException(HikariKitDateErrorKind.Range, message);
+            return new HikariKitDateException(HikariKitDateErrorKind.Range, message, errorCode);
         }
 
         /// <summary>不正な値のエラー</summary>
-        public static HikariKitDateException InvalidError(string message = "不正な値です")
+        public static HikariKitDateException InvalidError(string message = "不正な値です", string errorCode = null)
         {
-            return new HikariKitDateException(HikariKitDateErrorKind.Invalid, message);
+            return new HikariKitDateException(HikariKitDateErrorKind.Invalid, message, errorCode);
         }
 
         /// <summary>読み取れないエラー</summary>
-        public static HikariKitDateException ParseError(string message = "読み取れません")
+        public static HikariKitDateException ParseError(string message = "読み取れません", string errorCode = null)
         {
-            return new HikariKitDateException(HikariKitDateErrorKind.Parse, message);
+            return new HikariKitDateException(HikariKitDateErrorKind.Parse, message, errorCode);
         }
 
         // ---------------------------------------------------------------- 暦の計算
@@ -267,9 +267,9 @@ namespace MileageTechno.HikariKit.DatesCalc
         {
             if (s.Length != 10 || s[4] != '-' || s[7] != '-' || !IsDig(s.Substring(0, 4)) || !IsDig(s.Substring(5, 2))
                 || !IsDig(s.Substring(8, 2)))
-                throw InvalidError("YYYY-MM-DD の形ではありません");
+                throw InvalidError("YYYY-MM-DD の形ではありません", DatesCalcErrorCodes.DateFormat);
             int ord;
-            if (!TryParseIso(s, out ord)) throw InvalidError("存在しない日付です");
+            if (!TryParseIso(s, out ord)) throw InvalidError("存在しない日付です", ComErrorCodes.NoSuchDate);
             return ord;
         }
 
@@ -277,9 +277,9 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static Ymd ParseYm(string s)
         {
             if (s.Length != 7 || s[4] != '-' || !IsDig(s.Substring(0, 4)) || !IsDig(s.Substring(5)))
-                throw InvalidError("YYYY-MM の形ではありません");
+                throw InvalidError("YYYY-MM の形ではありません", DatesCalcErrorCodes.YearMonthFormat);
             int y = (int)DigVal(s.Substring(0, 4)), m = (int)DigVal(s.Substring(5));
-            if (m < 1 || m > 12) throw InvalidError("月は 1〜12 です");
+            if (m < 1 || m > 12) throw InvalidError("月は 1〜12 です", DatesCalcErrorCodes.BadMonth);
             if (y < 1) throw RangeError();
             return new Ymd(y, m, 1);
         }
@@ -303,13 +303,13 @@ namespace MileageTechno.HikariKit.DatesCalc
         /// <summary>年が 1〜9999 か確かめる（外なら Range）</summary>
         public static void NeedYear(long y)
         {
-            if (y < 1 || y > 9999) throw RangeError("年は 1〜9999 です");
+            if (y < 1 || y > 9999) throw RangeError("年は 1〜9999 です", DatesErrorCodes.YearOutOfRange);
         }
 
         /// <summary>月が 1〜12 か確かめる（外なら Invalid）</summary>
         public static void NeedMonth(int m)
         {
-            if (m < 1 || m > 12) throw InvalidError("月は 1〜12 です");
+            if (m < 1 || m > 12) throw InvalidError("月は 1〜12 です", DatesCalcErrorCodes.BadMonth);
         }
 
         // ---------------------------------------------------------------- 元号
@@ -317,7 +317,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         /// <summary>通日の元号の行（1873-01-01〜2099-12-31 の外は Range）</summary>
         public static EraRow EraOfOrd(long n)
         {
-            if (n < WarekiMinOrd || n > WarekiMaxOrd) throw RangeError("和暦は 1873-01-01〜2099-12-31 だけです");
+            if (n < WarekiMinOrd || n > WarekiMaxOrd) throw RangeError("和暦は 1873-01-01〜2099-12-31 だけです", DatesErrorCodes.WarekiOutOfRange);
             for (int i = EraTable.Length - 1; i >= 1; i--)
             {
                 if (n >= EraTable[i].Start) return EraTable[i];
@@ -346,7 +346,7 @@ namespace MileageTechno.HikariKit.DatesCalc
                 if (HolCache.TryGetValue(key, out cached)) return cached;
             }
             Ymd p = FromOrd(n);
-            if (p.Year < HolMin || p.Year > HolMax) throw RangeError("祝日は 1955〜2099 年だけです");
+            if (p.Year < HolMin || p.Year > HolMax) throw RangeError("祝日は 1955〜2099 年だけです", DatesErrorCodes.HolidayYearOutOfRange);
             string name = Holidays.NameOf(new DateTime(p.Year, p.Month, p.Day));
             lock (HolCache)
             {

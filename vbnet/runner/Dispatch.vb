@@ -134,7 +134,7 @@ Namespace HikariKitRunner
             If IsExpansion(fid) Then
                 For i As Integer = 0 To types.Length - 1
                     If types(i).TrimEnd("?"c) = "long" AndAlso TypeOf args(i) Is Long AndAlso CLng(args(i)) = Long.MinValue Then
-                        Return "ERR" & vbTab & "!INVALID" & vbTab & "64 ビットの最小値は受けません"
+                        Return "ERR" & vbTab & "!INVALID" & vbTab & "[HK-COM-0005] 64 ビットの最小値は受けません"
                     End If
                 Next
             End If

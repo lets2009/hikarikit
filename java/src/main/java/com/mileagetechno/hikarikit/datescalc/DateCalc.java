@@ -18,6 +18,8 @@ import static com.mileagetechno.hikarikit.datescalc.DateCore.rangeError;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.toOrd;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.ymAdd;
 
+import com.mileagetechno.hikarikit.date.DateErrorCodes;
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.date.HikariKitDateException;
 import com.mileagetechno.hikarikit.datescalc.DateCore.EraRow;
 import java.time.LocalDate;
@@ -71,7 +73,7 @@ public final class DateCalc {
     /** 通日に月を足す（mode 0 丸める・1 あふれる・2 月末を保つ） */
     static long addMonthsOrd(int n, long k, int mode) {
         if (mode < 0 || mode > 2) {
-            throw invalid("月末の扱いは 0・1・2 です");
+            throw invalid("月末の扱いは 0・1・2 です", ComErrorCodes.BAD_ENUM);
         }
         int[] v = fromOrd(n);
         int[] ym = ymAdd(v[0], v[1], k);
@@ -102,12 +104,12 @@ public final class DateCalc {
         if (start == 1) {
             return isoWd(n) % 7;
         }
-        throw invalid("週の始まりは 0（月曜）か 1（日曜）です");
+        throw invalid("週の始まりは 0（月曜）か 1（日曜）です", ComErrorCodes.BAD_ENUM);
     }
 
     private static void needStart(int sm) {
         if (sm < 1 || sm > 12) {
-            throw invalid("年度の始まりの月は 1〜12 です");
+            throw invalid("年度の始まりの月は 1〜12 です", DatesCalcErrorCodes.BAD_FISCAL_START_MONTH);
         }
     }
 
@@ -142,7 +144,7 @@ public final class DateCalc {
         if (style == 1) {
             return w % 7;
         }
-        throw invalid("style は 0 か 1 です");
+        throw invalid("style は 0 か 1 です", ComErrorCodes.BAD_ENUM);
     }
 
     /** 曜日の名前。style 0 {@code 月}・1 {@code 月曜日}・2 {@code Mon}・3 {@code Monday}。 */
@@ -158,7 +160,7 @@ public final class DateCalc {
             case 3:
                 return DateCore.WD_EN[w];
             default:
-                throw invalid("style は 0〜3 です");
+                throw invalid("style は 0〜3 です", ComErrorCodes.BAD_ENUM);
         }
     }
 
@@ -171,7 +173,7 @@ public final class DateCalc {
     public static LocalDate nextWeekday(LocalDate date, int weekday, boolean include) {
         int n = ordOf(date);
         if (weekday < 1 || weekday > 7) {
-            throw invalid("曜日は 1〜7 です");
+            throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM);
         }
         int delta = Math.floorMod(weekday - isoWd(n), 7);
         if (delta == 0 && !include) {
@@ -184,7 +186,7 @@ public final class DateCalc {
     public static LocalDate prevWeekday(LocalDate date, int weekday, boolean include) {
         int n = ordOf(date);
         if (weekday < 1 || weekday > 7) {
-            throw invalid("曜日は 1〜7 です");
+            throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM);
         }
         int delta = Math.floorMod(isoWd(n) - weekday, 7);
         if (delta == 0 && !include) {
@@ -197,7 +199,7 @@ public final class DateCalc {
     public static LocalDate nthWeekday(int year, int month, int n, int weekday) {
         needMonth(month);
         if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) {
-            throw invalid("n か曜日が範囲外です");
+            throw invalid("n か曜日が範囲外です", DatesCalcErrorCodes.BAD_NTH_OR_WEEKDAY);
         }
         needYear(year);
         int first = toOrd(year, month, 1);
@@ -209,7 +211,7 @@ public final class DateCalc {
             day = dm - Math.floorMod(isoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1);
         }
         if (day < 1 || day > dm) {
-            throw invalid("その月に該当の日がありません");
+            throw invalid("その月に該当の日がありません", DatesCalcErrorCodes.NO_SUCH_WEEKDAY_IN_MONTH);
         }
         return dateOf(first + day - 1);
     }
@@ -238,7 +240,7 @@ public final class DateCalc {
     /** 年を足す。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。 */
     public static LocalDate addYears(LocalDate date, int n, int leapMode) {
         if (leapMode != 0 && leapMode != 1) {
-            throw invalid("leap_mode は 0 か 1 です");
+            throw invalid("leap_mode は 0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
         int[] v = fromOrd(ordOf(date));
         long y2 = (long) v[0] + n;
@@ -295,7 +297,7 @@ public final class DateCalc {
         int a = ordOf(from);
         int b = ordOf(to);
         if (b < a) {
-            throw invalid("終了日が開始日より前です");
+            throw invalid("終了日が開始日より前です", DatesCalcErrorCodes.END_BEFORE_START);
         }
         int m = diffMonthsOrd(a, b);
         long base = addMonthsOrd(a, m, 0);
@@ -359,7 +361,7 @@ public final class DateCalc {
             return out;
         }
         if (cnt > LIST_LIMIT) {
-            throw rangeError("一覧が 3,700 個を超えます");
+            throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG);
         }
         for (int i = 0; i < cnt; i++) {
             int[] r = ymAdd(f[0], f[1], i);
@@ -465,7 +467,7 @@ public final class DateCalc {
         int bf = ordOf(bFrom);
         int bt = ordOf(bTo);
         if (af > at || bf > bt) {
-            throw invalid("期間の始めが終わりより後です");
+            throw invalid("期間の始めが終わりより後です", DatesCalcErrorCodes.PERIOD_REVERSED);
         }
         return Math.max(af, bf) <= Math.min(at, bt);
     }
@@ -477,7 +479,7 @@ public final class DateCalc {
         int bf = ordOf(bFrom);
         int bt = ordOf(bTo);
         if (af > at || bf > bt) {
-            throw invalid("期間の始めが終わりより後です");
+            throw invalid("期間の始めが終わりより後です", DatesCalcErrorCodes.PERIOD_REVERSED);
         }
         return Math.max(0, Math.min(at, bt) - Math.max(af, bf) + 1);
     }
@@ -487,14 +489,14 @@ public final class DateCalc {
         int f = ordOf(from);
         int t = ordOf(to);
         if (weekdays < 1 || weekdays > 127) {
-            throw invalid("weekdays は 1〜127 です");
+            throw invalid("weekdays は 1〜127 です", DatesCalcErrorCodes.BAD_WEEKDAY_MASK);
         }
         List<LocalDate> out = new ArrayList<LocalDate>();
         for (int n = f; n <= t; n++) {
             if ((weekdays & (1 << (isoWd(n) - 1))) != 0) {
                 out.add(dateOf(n));
                 if (out.size() > LIST_LIMIT) {
-                    throw rangeError("一覧が 3,700 個を超えます");
+                    throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG);
                 }
             }
         }
@@ -536,14 +538,14 @@ public final class DateCalc {
     public static int toSeireki(String era, int year) {
         EraRow e = eraByName(era);
         if (e == null || year < 1) {
-            throw invalid("元号か年が不正です");
+            throw invalid("元号か年が不正です", DatesCalcErrorCodes.BAD_ERA_NAME_OR_YEAR);
         }
         long gy = (long) fromOrd(e.first)[0] + year - 1;
         if (e.hasLast() && gy > fromOrd(e.last)[0]) {
-            throw invalid("その元号にない年です");
+            throw invalid("その元号にない年です", DatesCalcErrorCodes.NO_SUCH_ERA_YEAR);
         }
         if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) {
-            throw rangeError("和暦は 1873〜2099 年だけです");
+            throw rangeError("和暦は 1873〜2099 年だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE);
         }
         return (int) gy;
     }
@@ -556,19 +558,19 @@ public final class DateCalc {
     /** 半角数字 width けたを確かめ、{元号の番号, 年} を返す（元号の番号は ERAS の並び順 + 1）。 */
     private static int[] splitCode(String text, int width) {
         if (text == null || text.length() != width || !isDig(text)) {
-            throw parseError();
+            throw parseError("半角数字 " + width + " けたで書いてください", DatesCalcErrorCodes.CODE_DIGITS);
         }
         int g = Integer.parseInt(text.substring(0, 1));
         int yy = Integer.parseInt(text.substring(1, 3));
         if (g < 1 || g > 5 || yy < 1) {
-            throw invalid("元号の番号（1〜5）か年が不正です");
+            throw invalid("元号の番号（1〜5）か年が不正です", DatesCalcErrorCodes.BAD_ERA_NUMBER_OR_YEAR);
         }
         return new int[] {g, yy};
     }
 
     private static int needRule(int rule) {
         if (rule != 0 && rule != 1) {
-            throw invalid("rule は 0（法律どおり）か 1（年度で切り替え）です");
+            throw invalid("rule は 0（法律どおり）か 1（年度で切り替え）です", ComErrorCodes.BAD_ENUM);
         }
         return rule;
     }
@@ -592,10 +594,10 @@ public final class DateCalc {
         int[] fl = eraYears(g, rule);
         int gy = fromOrd(DateCore.ERAS[g - 1].first)[0] + yy - 1;
         if (gy < fl[0] || (fl[1] != 0 && gy > fl[1])) {
-            throw invalid("その元号にない年です");
+            throw invalid("その元号にない年です", DatesCalcErrorCodes.NO_SUCH_ERA_YEAR);
         }
         if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) {
-            throw rangeError("和暦は 1873〜2099 年だけです");
+            throw rangeError("和暦は 1873〜2099 年だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE);
         }
         return gy;
     }
@@ -651,11 +653,11 @@ public final class DateCalc {
         int m = Integer.parseInt(text.substring(3, 5));
         int d = Integer.parseInt(text.substring(5, 7));
         if (m < 1 || m > 12 || d < 1 || d > dim(y, m)) {
-            throw invalid("存在しない日です");
+            throw invalid("存在しない日です", ComErrorCodes.NO_SUCH_DATE);
         }
         int n = toOrd(y, m, d);
         if (eraIndex(n, r) != gy[0]) {
-            throw invalid("その元号の期間にない日です");
+            throw invalid("その元号の期間にない日です", DateErrorCodes.OUTSIDE_ERA);
         }
         return dateOf(n);
     }
@@ -697,13 +699,13 @@ public final class DateCalc {
      */
     public static String ymdToCode(String text, int rule) {
         if (text == null || text.length() != 8 || !isDig(text)) {
-            throw parseError();
+            throw parseError("半角数字 8 けたで書いてください", DatesCalcErrorCodes.CODE_DIGITS);
         }
         int y = Integer.parseInt(text.substring(0, 4));
         int m = Integer.parseInt(text.substring(4, 6));
         int d = Integer.parseInt(text.substring(6, 8));
         if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) {
-            throw invalid("存在しない日です");
+            throw invalid("存在しない日です", ComErrorCodes.NO_SUCH_DATE);
         }
         return toCode(dateOf(toOrd(y, m, d)), rule);
     }
@@ -722,7 +724,7 @@ public final class DateCalc {
         int n = ordOf(date);
         DateCore.eraOfOrd(n); // 1873〜2099 年の外は RANGE（style・rule より先）
         if (style < 0 || style > 3) {
-            throw invalid("style は 0〜3 です");
+            throw invalid("style は 0〜3 です", ComErrorCodes.BAD_ENUM);
         }
         int r = needRule(rule);
         int[] gy = eraIndexYear(n, r);
@@ -760,7 +762,7 @@ public final class DateCalc {
         int b = ordOf(birth);
         int o = ordOf(on);
         if (o < b) {
-            throw invalid("基準日が生年月日より前です");
+            throw invalid("基準日が生年月日より前です", DateErrorCodes.BASE_BEFORE_BIRTH);
         }
         int[] bv = fromOrd(b);
         int[] ov = fromOrd(o);

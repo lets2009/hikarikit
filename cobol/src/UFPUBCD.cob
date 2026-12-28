@@ -22,11 +22,15 @@
       *          Java 版の例外・null に当たる）
       *   種類 1・3・4・6 は不正な入力でも rc 0 で結果 0。
       *   規則は Java 版 PublicCodes と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-NUM-0003
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFPUBCD.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-PREF-DATA.
            05  FILLER          PIC X(8) VALUE X"966B8A4393B92020".
            05  FILLER          PIC X(8) VALUE X"90C290588CA72020".
@@ -210,6 +214,7 @@
                PERFORM LG-DIGIT
                MOVE WS-CD TO LK-RES
            ELSE
+               MOVE "HK-NUM-0003" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
            END-IF.
 
@@ -276,6 +281,7 @@
                PERFORM SCHOOL-DIGIT
                MOVE WS-CD TO LK-RES
            ELSE
+               MOVE "HK-NUM-0003" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
            END-IF.
 
@@ -373,6 +379,7 @@
                PERFORM INSURER-DIGIT
                MOVE WS-CD TO LK-RES
            ELSE
+               MOVE "HK-NUM-0003" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
            END-IF.
 

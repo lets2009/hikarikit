@@ -1,6 +1,7 @@
 // 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（仕様は docs/migrate.md）。
 import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
+import 'error_codes.dart';
 
 class _Spec {
   List<int> key = [];
@@ -14,7 +15,7 @@ _Spec _deltaSpec(String spec) {
   final s = _Spec();
   s.key = parseCols(o['key']!, 'key', 20);
   s.cols = optCols(o, 'cols', maxCols);
-  if (s.cols != null && s.cols!.any(s.key.contains)) throw invalid('cols');
+  if (s.cols != null && s.cols!.any(s.key.contains)) throw invalid('cols', '不正な値です', DeltaErrorCodes.colsOverlapKey);
   s.num = optCols(o, 'num', maxCols) ?? [];
   s.header = optInt(o, 'header', 0, 1, 0);
   s.dupkey = optInt(o, 'dupkey', 0, 2, 0);
@@ -47,7 +48,7 @@ List<(List<String>, List<String>)> _loadKeyed(
     out.add((k, r));
   }
   if (dups.isNotEmpty && dupkey == 0) {
-    throw invalid('$label:${dups.reduce((a, b) => a < b ? a : b)}'); // 2 回目以降の行のうち、いちばん若い行
+    throw invalid('$label:${dups.reduce((a, b) => a < b ? a : b)}', '不正な値です', DeltaErrorCodes.duplicateKey); // 2 回目以降の行のうち、いちばん若い行
   }
   return out;
 }

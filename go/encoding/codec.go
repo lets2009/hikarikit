@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -117,7 +118,7 @@ func (c *codec) encode(s []rune, onError int) []byte {
 		length, kind, code, ok := c.find(s, i)
 		if !ok {
 			if onError == 0 {
-				panic(bz.InvalidW(strconv.Itoa(i), "不正な値です"))
+				panic(bz.InvalidW(strconv.Itoa(i), "不正な値です", CodeCharNotConvertible))
 			}
 			if onError == 1 {
 				if shifted {
@@ -157,7 +158,7 @@ func (c *codec) decode(d []byte, onError int) string {
 	n := len(d)
 	bad := func(pos, length int) int {
 		if onError == 0 {
-			panic(bz.InvalidW(strconv.Itoa(pos), "不正な値です"))
+			panic(bz.InvalidW(strconv.Itoa(pos), "不正な値です", CodeBadBytes))
 		}
 		if onError == 1 {
 			out = append(out, fffd)
@@ -202,7 +203,7 @@ func (c *codec) decode(d []byte, onError int) string {
 		}
 	}
 	if shifted && onError == 0 {
-		panic(bz.InvalidW(strconv.Itoa(n), "不正な値です"))
+		panic(bz.InvalidW(strconv.Itoa(n), "不正な値です", CodeBadBytes))
 	}
 	return string(out)
 }
@@ -346,7 +347,7 @@ func ebcdicCodec(ccsid int) *codec {
 		}
 	}
 	if !ok {
-		panic(bz.Invalid("CCSID が不正です"))
+		panic(bz.Invalid("CCSID が不正です", comcodes.CodeBadEnum))
 	}
 	codecMu.Lock()
 	defer codecMu.Unlock()
@@ -421,7 +422,7 @@ func parseCustomUncached(table string) *codec {
 		items = strings.Split(table, ";")
 	}
 	if len(items) > maxTable {
-		panic(bz.RangeErr("変換表の項目が多すぎます"))
+		panic(bz.RangeErr("変換表の項目が多すぎます", CodeTableTooLarge))
 	}
 	so, si := -1, -1
 	var sent, dent []entry
@@ -431,16 +432,16 @@ func parseCustomUncached(table string) *codec {
 		if strings.HasPrefix(item, "so=") || strings.HasPrefix(item, "si=") {
 			v, ok := hexTok(item[3:], 2)
 			if !ok {
-				panic(bz.InvalidW(where, ""))
+				panic(bz.InvalidW(where, "", CodeBadConversionTable))
 			}
 			if item[:2] == "so" {
 				if so >= 0 {
-					panic(bz.InvalidW(where, ""))
+					panic(bz.InvalidW(where, "", CodeBadConversionTable))
 				}
 				so = v
 			} else {
 				if si >= 0 {
-					panic(bz.InvalidW(where, ""))
+					panic(bz.InvalidW(where, "", CodeBadConversionTable))
 				}
 				si = v
 			}
@@ -448,7 +449,7 @@ func parseCustomUncached(table string) *codec {
 		}
 		ir := []rune(item)
 		if len(ir) < 3 || ir[1] != ':' || (ir[0] != 's' && ir[0] != 'd') || !strings.Contains(item, "=") {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadConversionTable))
 		}
 		kind := ir[0]
 		rest := string(ir[2:])
@@ -459,7 +460,7 @@ func parseCustomUncached(table string) *codec {
 			fl := right[i+1:]
 			right = right[:i]
 			if fl != "0" && fl != "1" && fl != "3" {
-				panic(bz.InvalidW(where, ""))
+				panic(bz.InvalidW(where, "", CodeBadConversionTable))
 			}
 			flag, _ = strconv.Atoi(fl)
 		}
@@ -469,7 +470,7 @@ func parseCustomUncached(table string) *codec {
 		}
 		code, ok := hexTok(left, w)
 		if !ok || !strings.HasPrefix(right, "U+") {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadConversionTable))
 		}
 		var cps []rune
 		for _, h := range strings.Split(right[2:], "+") {
@@ -479,12 +480,12 @@ func parseCustomUncached(table string) *codec {
 				v, ok = hexTok(h, len(h))
 			}
 			if !ok || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF) {
-				panic(bz.InvalidW(where, ""))
+				panic(bz.InvalidW(where, "", CodeBadConversionTable))
 			}
 			cps = append(cps, rune(v))
 		}
 		if len(cps) > 2 {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadConversionTable))
 		}
 		seen := seenS
 		if kind == 'd' {
@@ -492,7 +493,7 @@ func parseCustomUncached(table string) *codec {
 		}
 		if flag == 0 || flag == 3 {
 			if seen[code] {
-				panic(bz.InvalidW(where, ""))
+				panic(bz.InvalidW(where, "", CodeBadConversionTable))
 			}
 			seen[code] = true
 		}
@@ -504,19 +505,19 @@ func parseCustomUncached(table string) *codec {
 		}
 	}
 	if (so < 0) != (si < 0) || (so >= 0 && so == si) {
-		panic(bz.InvalidW("table:so", ""))
+		panic(bz.InvalidW("table:so", "", CodeBadConversionTable))
 	}
 	sbytes := map[int]bool{}
 	for _, e := range sent {
 		sbytes[e.code] = true
 	}
 	if so >= 0 && (sbytes[so] || sbytes[si]) {
-		panic(bz.InvalidW("table:so", ""))
+		panic(bz.InvalidW("table:so", "", CodeBadConversionTable))
 	}
 	if so < 0 {
 		for _, e := range dent {
 			if sbytes[e.code>>8] {
-				panic(bz.InvalidW("table:lead", ""))
+				panic(bz.InvalidW("table:lead", "", CodeBadConversionTable))
 			}
 		}
 	}

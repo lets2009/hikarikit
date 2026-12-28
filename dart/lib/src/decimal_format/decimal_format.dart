@@ -6,27 +6,30 @@ import 'dart:typed_data';
 
 import '../bizcore/errors.dart';
 import '../bizcore/num.dart';
+import '../bizcore/error_codes.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 const int _maxDigits = 18;
 const int _maxPackedBytes = 16;
 const int _maxZonedBytes = 31;
 
 void _checkDigits(int digits) {
-  if (digits < 1 || digits > _maxDigits) throw invalid(null, '桁数が 1〜18 の外です');
+  if (digits < 1 || digits > _maxDigits) throw invalid(null, '桁数が 1〜18 の外です', DecimalFormatErrorCodes.badDigitCount);
 }
 
 void _checkEnum(int v, int n) {
-  if (v < 0 || v >= n) throw invalid(null, '番号が不正です');
+  if (v < 0 || v >= n) throw invalid(null, '番号が不正です', ComErrorCodes.badEnum);
 }
 
 /// 書き込む値 → (絶対値, 負か)。overflow 0 は入らなければ !RANGE、1 は PICTURE の桁数で上位を切り捨てる（TRUNC(STD)）。
 (BigInt, bool) _storeMagnitude(int value, int digits, bool signed, int overflow) {
-  if (overflow != 0 && overflow != 1) throw invalid(null, 'あふれの扱いの番号が不正です');
+  if (overflow != 0 && overflow != 1) throw invalid(null, 'あふれの扱いの番号が不正です', ComErrorCodes.badEnum);
   final lim = bigTenPow(digits);
   var neg = value < 0;
   var a = BigInt.from(value).abs();
   if (overflow == 0) {
-    if (a >= lim || (neg && !signed)) throw rangeError('桁があふれます');
+    if (a >= lim || (neg && !signed)) throw rangeError('桁があふれます', DecimalFormatErrorCodes.digitsOverflow);
     return (a, neg);
   }
   a = a % lim;
@@ -52,11 +55,11 @@ bool? _packedSign(int sign, int style, bool signed) {
 
 /// (絶対値の桁の文字列, 負か)。形が読めなければ !PARSE。
 (String, bool) _packedRead(String h, int style, bool signed) {
-  if (h == '') throw parseError('空です');
+  if (h == '') throw parseError('空です', null, DecimalFormatErrorCodes.emptyData);
   final nib = [for (var i = 0; i < h.length; i++) int.parse(h[i], radix: 16)];
-  if (nib.sublist(0, nib.length - 1).any((d) => d > 9)) throw parseError('桁に 0〜9 以外があります');
+  if (nib.sublist(0, nib.length - 1).any((d) => d > 9)) throw parseError('桁に 0〜9 以外があります', null, DecimalFormatErrorCodes.badDigitByte);
   final neg = _packedSign(nib.last, style, signed);
-  if (neg == null) throw parseError('符号の半バイトが不正です');
+  if (neg == null) throw parseError('符号の半バイトが不正です', null, DecimalFormatErrorCodes.badSign);
   return (nib.sublist(0, nib.length - 1).join(), neg);
 }
 
@@ -88,9 +91,9 @@ abstract final class DecimalFormatPacked {
     _checkEnum(style, 3);
     final h = _hex(data);
     final (digits, neg) = _packedRead(h, style, signed);
-    if (h.length ~/ 2 > _maxPackedBytes) throw rangeError('バイト数が多すぎます');
+    if (h.length ~/ 2 > _maxPackedBytes) throw rangeError('バイト数が多すぎます', DecimalFormatErrorCodes.tooManyBytes);
     final v = digits.isNotEmpty ? BigInt.parse(digits) : BigInt.zero;
-    if (v >= bigTenPow(18)) throw rangeError('18 桁を超えます');
+    if (v >= bigTenPow(18)) throw rangeError('18 桁を超えます', DecimalFormatErrorCodes.valueTooManyDigits);
     return neg ? -v.toInt() : v.toInt();
   }
 
@@ -112,7 +115,7 @@ const String _posLetters = '{ABCDEFGHI';
 const String _negLetters = '}JKLMNOPQR';
 
 (String, bool) _zonedRead(List<int> bs, int style, bool signed) {
-  if (bs.isEmpty) throw parseError('空です');
+  if (bs.isEmpty) throw parseError('空です', null, DecimalFormatErrorCodes.emptyData);
   final digs = <int>[];
   var neg = false;
   for (var i = 0; i < bs.length; i++) {
@@ -122,14 +125,14 @@ const String _negLetters = '}JKLMNOPQR';
     if (style == 0 || style == 1) {
       final z = b >> 4;
       d = b & 15;
-      if (d > 9) throw parseError('桁に 0〜9 以外があります');
+      if (d > 9) throw parseError('桁に 0〜9 以外があります', null, DecimalFormatErrorCodes.badDigitByte);
       if (!last || !signed) {
-        if (z != 0xF) throw parseError('ゾーンが F ではありません');
+        if (z != 0xF) throw parseError('ゾーンが F ではありません', null, DecimalFormatErrorCodes.badDigitByte);
       } else {
         final allowed = style == 0
             ? const {0xC: false, 0xD: true, 0xF: false}
             : const {0xA: false, 0xB: true, 0xC: false, 0xD: true, 0xE: false, 0xF: false};
-        if (!allowed.containsKey(z)) throw parseError('符号のゾーンが不正です');
+        if (!allowed.containsKey(z)) throw parseError('符号のゾーンが不正です', null, DecimalFormatErrorCodes.badSign);
         neg = allowed[z]!;
       }
     } else if (style == 2) {
@@ -139,7 +142,7 @@ const String _negLetters = '}JKLMNOPQR';
         d = b - 0x70;
         neg = true;
       } else {
-        throw parseError('桁が不正です');
+        throw parseError('桁が不正です', null, DecimalFormatErrorCodes.badDigitByte);
       }
     } else {
       if (last && signed) {
@@ -150,12 +153,12 @@ const String _negLetters = '}JKLMNOPQR';
           d = _negLetters.indexOf(ch);
           neg = true;
         } else {
-          throw parseError('符号の文字が不正です');
+          throw parseError('符号の文字が不正です', null, DecimalFormatErrorCodes.badSign);
         }
       } else if (b >= 0x30 && b <= 0x39) {
         d = b - 0x30;
       } else {
-        throw parseError('桁が不正です');
+        throw parseError('桁が不正です', null, DecimalFormatErrorCodes.badDigitByte);
       }
     }
     digs.add(d);
@@ -201,9 +204,9 @@ abstract final class DecimalFormatZoned {
   static int decode(List<int> data, int style, bool signed) {
     _checkEnum(style, 4);
     final (digits, neg) = _zonedRead(data, style, signed);
-    if (data.length > _maxZonedBytes) throw rangeError('バイト数が多すぎます');
+    if (data.length > _maxZonedBytes) throw rangeError('バイト数が多すぎます', DecimalFormatErrorCodes.tooManyBytes);
     final v = BigInt.parse(digits);
-    if (v >= bigTenPow(18)) throw rangeError('18 桁を超えます');
+    if (v >= bigTenPow(18)) throw rangeError('18 桁を超えます', DecimalFormatErrorCodes.valueTooManyDigits);
     return neg ? -v.toInt() : v.toInt();
   }
 
@@ -267,15 +270,15 @@ abstract final class DecimalFormatBinary {
     _checkEnum(table, 2);
     _checkDigits(digits);
     final size = _binSize(digits, table);
-    if (data.length != size) throw parseError('バイト数が合いません');
+    if (data.length != size) throw parseError('バイト数が合いません', null, DecimalFormatErrorCodes.byteLengthMismatch);
     final bytes = endian == 0 ? data.reversed.toList() : data;
     var v = BigInt.zero;
     for (var i = bytes.length - 1; i >= 0; i--) {
       v = (v << 8) | BigInt.from(bytes[i]);
     }
     if (signed && v >= (BigInt.one << (size * 8 - 1))) v -= BigInt.one << (size * 8);
-    if (v.abs() > bigInt64Max) throw rangeError('64 ビットに入りません');
-    if (check && v.abs() >= bigTenPow(digits)) throw rangeError('PICTURE の桁数に収まりません');
+    if (v.abs() > bigInt64Max) throw rangeError('64 ビットに入りません', BizcoreErrorCodes.int64Overflow);
+    if (check && v.abs() >= bigTenPow(digits)) throw rangeError('PICTURE の桁数に収まりません', DecimalFormatErrorCodes.pictureOverflow);
     return bigToInt(v);
   }
 }

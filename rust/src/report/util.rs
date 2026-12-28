@@ -1,5 +1,6 @@
 //! report の内部の部品（列番号の読み取り・表の形・切れ目の段）。
 
+use crate::report::error_codes as ec;
 use crate::bizcore::{invalid, invalid_w, Res};
 
 /// キーの数の上限
@@ -20,14 +21,14 @@ pub(crate) fn cols(s: &str, what: &str) -> Res<Vec<usize>> {
     let mut out: Vec<usize> = Vec::new();
     for p in s.split(',') {
         if !digits(p) || p.len() > 4 {
-            return Err(invalid_w(what, "列番号が不正です"));
+            return Err(invalid_w(what, "列番号が不正です").with_code(ec::BAD_COLUMN_LIST));
         }
-        let v: usize = p.parse().map_err(|_| invalid_w(what, "列番号が不正です"))?;
+        let v: usize = p.parse().map_err(|_| invalid_w(what, "列番号が不正です").with_code(ec::BAD_COLUMN_LIST))?;
         if v < 1 {
-            return Err(invalid_w(what, "列番号が不正です"));
+            return Err(invalid_w(what, "列番号が不正です").with_code(ec::BAD_COLUMN_LIST));
         }
         if out.contains(&v) {
-            return Err(invalid_w(what, "列番号が重複しています"));
+            return Err(invalid_w(what, "列番号が重複しています").with_code(ec::BAD_COLUMN_LIST));
         }
         out.push(v);
     }
@@ -41,10 +42,10 @@ pub(crate) fn rect(rows: &[Vec<String>]) -> Res<usize> {
     }
     let w = rows[0].len();
     if rows.iter().any(|r| r.len() != w) {
-        return Err(invalid("行の列数がそろっていません"));
+        return Err(invalid("行の列数がそろっていません").with_code(ec::RAGGED_ROWS));
     }
     if w < 1 {
-        return Err(invalid("列がありません"));
+        return Err(invalid("列がありません").with_code(ec::NO_COLUMNS));
     }
     Ok(w)
 }

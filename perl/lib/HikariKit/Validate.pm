@@ -4,6 +4,8 @@ package HikariKit::Validate;
 # 既存の Number（検査数字・電話番号）。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Validate::ErrorCodes;
 use utf8;
 
 use HikariKit::Bizcore qw(invalid range_error shape_error);
@@ -56,7 +58,7 @@ sub _mask_parse {
     while ($i < @c) {
         my $ch = $c[$i];
         if ($ch eq '\\') {
-            invalid() if $i + 1 >= @c;
+            invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_MASK) if $i + 1 >= @c;
             push @out, [ 'lit', $c[ $i + 1 ] ];
             $i += 2;
         } else {
@@ -95,7 +97,7 @@ sub value_is_integer {
 
 sub value_is_decimal {
     my ($t, $prec, $scale) = @_;
-    invalid() if $prec < 1 || $prec > 38 || $scale < 0 || $scale > $prec;
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_DECIMAL_SPEC) if $prec < 1 || $prec > 38 || $scale < 0 || $scale > $prec;
     my $body = _sign_body($t);
     my $dot = index($body, '.');
     my ($ip, $fp) = $dot >= 0 ? (substr($body, 0, $dot), substr($body, $dot + 1)) : ($body, '');
@@ -106,7 +108,7 @@ sub value_is_decimal {
 
 sub value_is_date {
     my ($t, $mode) = @_;
-    invalid() unless $mode == 0 || $mode == 1 || $mode == 2;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1 || $mode == 2;
     return _date_ok($t) if $mode == 2;
     return 1 if _date_parts($t, '-');
     return ($mode == 1 && (_date_parts($t, '/') || _date_parts($t, ''))) ? 1 : 0;
@@ -114,7 +116,7 @@ sub value_is_date {
 
 sub value_is_time {
     my ($t, $mode) = @_;
-    invalid() unless $mode == 0 || $mode == 1 || $mode == 2;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1 || $mode == 2;
     my $n = $mode == 2 ? 8 : 5;
     return 0 if length($t) != $n || substr($t, 2, 1) ne ':' || ($mode == 2 && substr($t, 5, 1) ne ':');
     my ($hh, $mm) = (substr($t, 0, 2), substr($t, 3, 2));
@@ -133,14 +135,14 @@ sub value_is_year_month {
 
 sub value_is_postal {
     my ($t, $mode) = @_;
-    invalid() unless $mode == 0 || $mode == 1;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1;
     if (length($t) == 8 && substr($t, 3, 1) eq '-') { return (isdig(substr($t, 0, 3)) && isdig(substr($t, 4))) ? 1 : 0 }
     return ($mode == 1 && length($t) == 7 && isdig($t)) ? 1 : 0;
 }
 
 sub value_is_email {
     my ($t, $mode) = @_;
-    invalid() unless $mode == 0 || $mode == 1;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1;
     return 0 if length($t) > 254 || ($t =~ tr/@//) != 1;
     my $at = index($t, '@');
     my ($local, $domain) = (substr($t, 0, $at), substr($t, $at + 1));
@@ -158,7 +160,7 @@ sub value_is_email {
 
 sub value_is_charset {
     my ($t, $classes) = @_;
-    invalid() if $classes < 1 || $classes > 2047;
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_CHARSET_CLASSES) if $classes < 1 || $classes > 2047;
     my @fs = map { $_->[1] } grep { $classes & $_->[0] } @CLASSES;
     for my $c (split //, $t) {
         my $o = ord $c;
@@ -172,7 +174,7 @@ sub value_is_charset {
 sub value_matches_mask {
     my ($t, $mask) = @_;
     my $m = _mask_parse($mask);
-    invalid() if @$m == 0;
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_MASK) if @$m == 0;
     my @c = split //, $t;
     return 0 if @c != @$m;
     for my $i (0 .. $#c) { return 0 unless _mask_ok($m->[$i][0], $m->[$i][1], $c[$i]) }
@@ -266,33 +268,33 @@ my %RULES = (
 
 sub _norm_rule_params {
     my ($kind, $params) = @_;
-    invalid() unless exists $RULES{$kind};
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::UNKNOWN_RULE) unless exists $RULES{$kind};
     my $spec = $RULES{$kind}[0];
     if (@$spec == 1 && !ref $spec->[0] && $spec->[0] eq 'list') {
-        invalid() unless @$params;
+        invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_PARAM) unless @$params;
         return [@$params];
     }
-    invalid() if @$params > @$spec;
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_PARAM) if @$params > @$spec;
     my @out;
     for my $i (0 .. $#$spec) {
         my $sp = $spec->[$i];
         if ($i >= @$params) {
             if (ref $sp && $sp->[0] eq 'int' && defined $sp->[3]) { push @out, $sp->[3]; next }
-            invalid();
+            invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_PARAM);
         }
         my $p = $params->[$i];
         if (!ref $sp && $sp eq 'dec') { push @out, [ read_number($p, 0) ] }
-        elsif (!ref $sp && $sp eq 'date') { invalid() unless _date_parts($p, '-'); push @out, $p }
-        elsif (!ref $sp && $sp eq 'mask') { _mask_parse($p); invalid() if $p eq ''; push @out, $p }
+        elsif (!ref $sp && $sp eq 'date') { invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_PARAM) unless _date_parts($p, '-'); push @out, $p }
+        elsif (!ref $sp && $sp eq 'mask') { _mask_parse($p); invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_MASK) if $p eq ''; push @out, $p }
         elsif ($sp->[0] eq 'int') {
-            invalid() if !isdig($p) || length($p) > 9 || $p < $sp->[1] || $p > $sp->[2];
+            invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_PARAM) if !isdig($p) || length($p) > 9 || $p < $sp->[1] || $p > $sp->[2];
             push @out, 0 + $p;
         } else {
-            invalid() if $p eq '' && !$sp->[2];
+            invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_PARAM) if $p eq '' && !$sp->[2];
             push @out, $p;
         }
     }
-    invalid() if $kind eq 'decimal' && $out[1] > $out[0];
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_PARAM) if $kind eq 'decimal' && $out[1] > $out[0];
     return \@out;
 }
 
@@ -301,15 +303,16 @@ sub _run_rule { my ($kind, $v, $p) = @_; return $RULES{$kind}[2]->($v, @$p) }
 # { 列 => [[種類, 引数], ...] }
 sub _prep_rules {
     my ($rules) = @_;
-    range_error() if @$rules > 10000;
+    range_error(undef, HikariKit::Validate::ErrorCodes::TOO_MANY_RULES) if @$rules > 10000;
     my %cols;
     my $i = 0;
     for my $r (@$rules) {
         $i++;
         my $w = "rules:$i";
-        invalid($w) if @$r < 2 || !isdig($r->[0]) || length($r->[0]) > 4 || substr($r->[0], 0, 1) eq '0' || $r->[0] > MAX_COLS;
+        invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if @$r < 2 || !isdig($r->[0]) || length($r->[0]) > 4 || substr($r->[0], 0, 1) eq '0' || $r->[0] > MAX_COLS;
         my ($ok, $p) = try_hk(sub { _norm_rule_params($r->[1], [ @$r[ 2 .. $#$r ] ]) });
-        invalid($w) unless $ok;
+        # INVALID の誤りは番号を引き継ぐ。RANGE・PARSE（数の読み取り）は種類が変わるので、この行の番号にする
+        invalid($w, undef, $p->kind eq 'INVALID' ? $p->error_code : HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) unless $ok;
         push @{ $cols{ 0 + $r->[0] } }, [ $r->[1], $p ];
     }
     return \%cols;
@@ -344,10 +347,10 @@ sub _opts_check {
 
 sub _key_cols {
     my ($cols) = @_;
-    invalid() if !@$cols || @$cols > 20;
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_KEY_COLUMNS) if !@$cols || @$cols > 20;
     my (@out, %seen);
     for my $c (@$cols) {
-        invalid() if !isdig($c) || length($c) > 4 || substr($c, 0, 1) eq '0' || $c > MAX_COLS || $seen{ 0 + $c };
+        invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_KEY_COLUMNS) if !isdig($c) || length($c) > 4 || substr($c, 0, 1) eq '0' || $c > MAX_COLS || $seen{ 0 + $c };
         $seen{ 0 + $c } = 1;
         push @out, 0 + $c;
     }
@@ -399,7 +402,7 @@ sub table_summary {
     for my $r (@$errors) { shape_error() if @$r != 5 }
     my %cnt;
     for my $r (@$errors) {
-        invalid() unless isdig($r->[2]);
+        invalid(undef, undef, HikariKit::Validate::ErrorCodes::BAD_ERROR_LIST) unless isdig($r->[2]);
         $cnt{ _canon($r->[2]) }++;
     }
     return [ map { [ $_, (exists $REASONS{$_} ? $REASONS{$_} : ''), "$cnt{$_}" ] }
@@ -429,7 +432,7 @@ sub table_check_ref {
     my ($header, $rheader) = (opt_int($o, 'header', 0, 1, 0), opt_int($o, 'ref_header', 0, 1, 0));
     my ($fold, $skip) = (opt_int($o, 'fold', 0, 7, 0), opt_int($o, 'skip_blank', 0, 1, 1));
     my ($kc, $rc) = (_key_cols($cols), _key_cols($refcols));
-    invalid() if @$kc != @$rc;
+    invalid(undef, undef, HikariKit::Validate::ErrorCodes::KEY_COLUMN_COUNT_MISMATCH) if @$kc != @$rc;
     my %keys;
     for my $ir (@{ data_rows($ref, $rheader) }) { $keys{ _kjoin(map { fold_key(cell($ir->[1], $_), $fold) } @$rc) } = 1 }
     my @out;
@@ -446,33 +449,33 @@ my %ROW_KINDS = map { $_ => 1 } qw(le lt eq ne sumeq prodeq reqif reqany);
 
 sub _prep_row_rules {
     my ($rr) = @_;
-    range_error() if @$rr > 10000;
+    range_error(undef, HikariKit::Validate::ErrorCodes::TOO_MANY_RULES) if @$rr > 10000;
     my @out;
     my $i = 0;
     my $col = sub {
         my ($x, $w) = @_;
-        invalid($w) if !isdig($x) || length($x) > 4 || substr($x, 0, 1) eq '0' || $x > MAX_COLS;
+        invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if !isdig($x) || length($x) > 4 || substr($x, 0, 1) eq '0' || $x > MAX_COLS;
         return 0 + $x;
     };
     for my $r (@$rr) {
         $i++;
         my $w = "rules:$i";
-        invalid($w) if !@$r || !$ROW_KINDS{ $r->[0] };
+        invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if !@$r || !$ROW_KINDS{ $r->[0] };
         my $k = $r->[0];
         if ($k eq 'le' || $k eq 'lt' || $k eq 'eq' || $k eq 'ne') {
-            invalid($w) if (@$r != 3 && @$r != 4) || (@$r == 4 && !($r->[3] eq 'n' || $r->[3] eq 'd' || $r->[3] eq 's'));
+            invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if (@$r != 3 && @$r != 4) || (@$r == 4 && !($r->[3] eq 'n' || $r->[3] eq 'd' || $r->[3] eq 's'));
             push @out, [ $k, [ $col->($r->[1], $w), $col->($r->[2], $w) ], @$r == 4 ? $r->[3] : 'n' ];
         } elsif ($k eq 'sumeq') {
-            invalid($w) if @$r < 3;
+            invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if @$r < 3;
             push @out, [ $k, [ map { $col->($_, $w) } @$r[ 1 .. $#$r ] ], undef ];
         } elsif ($k eq 'prodeq') {
-            invalid($w) if @$r != 4;
+            invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if @$r != 4;
             push @out, [ $k, [ map { $col->($_, $w) } @$r[ 1 .. $#$r ] ], undef ];
         } elsif ($k eq 'reqif') {
-            invalid($w) if @$r != 4;
+            invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if @$r != 4;
             push @out, [ $k, [ $col->($r->[1], $w), $col->($r->[3], $w) ], $r->[2] ];
         } else {
-            invalid($w) if @$r < 3;
+            invalid($w, undef, HikariKit::Validate::ErrorCodes::BAD_RULE_ROW) if @$r < 3;
             push @out, [ $k, [ map { $col->($_, $w) } @$r[ 1 .. $#$r ] ], undef ];
         }
     }
@@ -547,7 +550,7 @@ sub table_check_sum {
     my @cs;
     for my $name (qw(key value tkey tvalue)) {
         my $v = $o->{$name};
-        invalid($name) if !isdig($v) || length($v) > 4 || substr($v, 0, 1) eq '0' || $v > MAX_COLS;
+        invalid($name, undef, HikariKit::Validate::ErrorCodes::BAD_SUM_COLUMN) if !isdig($v) || length($v) > 4 || substr($v, 0, 1) eq '0' || $v > MAX_COLS;
         push @cs, 0 + $v;
     }
     my ($kcol, $vcol, $tkcol, $tvcol) = @cs;

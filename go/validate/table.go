@@ -22,17 +22,17 @@ func optsCheck(options string) (header, trim, nulls, all bool, maxe int) {
 
 func keyCols(cols []string) []int {
 	if len(cols) == 0 || len(cols) > 20 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadKeyColumns))
 	}
 	var out []int
 	for _, c := range cols {
 		if !m.IsDig(c) || len(c) > 4 || c[0] == '0' || m.Atoi(c) > m.MaxCols {
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeBadKeyColumns))
 		}
 		n := m.Atoi(c)
 		for _, x := range out {
 			if x == n {
-				panic(bz.Invalid("不正な値です"))
+				panic(bz.Invalid("不正な値です", CodeBadKeyColumns))
 			}
 		}
 		out = append(out, n)
@@ -63,14 +63,14 @@ type rowRule struct {
 
 func prepRowRules(rr [][]string) []rowRule {
 	if len(rr) > 10000 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeTooManyRules))
 	}
 	var out []rowRule
 	for idx, r := range rr {
 		w := "rules:" + strconv.Itoa(idx+1)
 		col := func(x string) int {
 			if !m.IsDig(x) || len(x) > 4 || x[0] == '0' || m.Atoi(x) > m.MaxCols {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadRuleRow))
 			}
 			return m.Atoi(x)
 		}
@@ -83,13 +83,13 @@ func prepRowRules(rr [][]string) []rowRule {
 			}
 		}
 		if !found {
-			panic(bz.InvalidW(w, ""))
+			panic(bz.InvalidW(w, "", CodeBadRuleRow))
 		}
 		k := r[0]
 		switch k {
 		case "le", "lt", "eq", "ne":
 			if (len(r) != 3 && len(r) != 4) || (len(r) == 4 && r[3] != "n" && r[3] != "d" && r[3] != "s") {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadRuleRow))
 			}
 			extra := "n"
 			if len(r) == 4 {
@@ -98,7 +98,7 @@ func prepRowRules(rr [][]string) []rowRule {
 			out = append(out, rowRule{k, []int{col(r[1]), col(r[2])}, extra})
 		case "sumeq":
 			if len(r) < 3 {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadRuleRow))
 			}
 			cs := make([]int, 0, len(r)-1)
 			for _, x := range r[1:] {
@@ -107,7 +107,7 @@ func prepRowRules(rr [][]string) []rowRule {
 			out = append(out, rowRule{k, cs, ""})
 		case "prodeq":
 			if len(r) != 4 {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadRuleRow))
 			}
 			cs := make([]int, 0, 3)
 			for _, x := range r[1:] {
@@ -116,12 +116,12 @@ func prepRowRules(rr [][]string) []rowRule {
 			out = append(out, rowRule{k, cs, ""})
 		case "reqif":
 			if len(r) != 4 {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadRuleRow))
 			}
 			out = append(out, rowRule{k, []int{col(r[1]), col(r[3])}, r[2]})
 		default:
 			if len(r) < 3 {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadRuleRow))
 			}
 			cs := make([]int, 0, len(r)-1)
 			for _, x := range r[1:] {
@@ -243,7 +243,7 @@ func TableSummary(errors [][]string) (r [][]string, err error) {
 	cnt := map[string]int{}
 	for _, row := range errors {
 		if !m.IsDig(row[2]) {
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeBadErrorList))
 		}
 		cnt[normNum(row[2])]++
 	}
@@ -327,7 +327,7 @@ func TableCheckRef(table [][]string, cols []string, ref [][]string, refcols []st
 	skip := m.OptInt(o, "skip_blank", 0, 1, 1) == 1
 	kc, rc := keyCols(cols), keyCols(refcols)
 	if len(kc) != len(rc) {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeKeyColumnCountMismatch))
 	}
 	keys := map[string]bool{}
 	for _, row := range m.DataRows(ref, rheader) {
@@ -470,7 +470,7 @@ func TableCheckSum(detail, totals [][]string, spec string) (r [][]string, err er
 	for _, name := range []string{"key", "value", "tkey", "tvalue"} {
 		v := o[name]
 		if !m.IsDig(v) || len(v) > 4 || v[0] == '0' || m.Atoi(v) > m.MaxCols {
-			panic(bz.InvalidW(name, ""))
+			panic(bz.InvalidW(name, "", CodeBadSumColumn))
 		}
 		cs = append(cs, m.Atoi(v))
 	}

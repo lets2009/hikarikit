@@ -4,6 +4,7 @@ import { invalid } from '../bizcore/index.js';
 import {
   MAX_COLS, cell, checkTable, cmpStr, decCmp, isCatch, optCols, optInt, parseCols, parseOpts, readNumber, strip, width,
 } from '../migrate/core.js';
+import * as ec from './error_codes.js';
 
 type Table = readonly (readonly string[])[];
 
@@ -11,7 +12,7 @@ function deltaSpec(spec: string): [number[], number[] | null, number, number, nu
   const o = parseOpts(spec, ['key', 'cols', 'header', 'dupkey', 'trim', 'num'], ['key']);
   const key = parseCols(o.get('key')!, 'key', 20);
   const cols = optCols(o, 'cols', MAX_COLS);
-  if (cols !== null && cols.some((c) => key.includes(c))) throw invalid('cols');
+  if (cols !== null && cols.some((c) => key.includes(c))) throw invalid('cols', '比べる列がキーの列と重なっています', ec.COLS_OVERLAP_KEY);
   const num = optCols(o, 'num', MAX_COLS) ?? [];
   return [key, cols, optInt(o, 'header', 0, 1, 0), optInt(o, 'dupkey', 0, 2, 0), optInt(o, 'trim', 0, 1, 0), num];
 }
@@ -46,7 +47,7 @@ function loadKeyed(table: Table, key: readonly number[], header: number, dupkey:
     }
     out.push([k, r]);
   }
-  if (dups.length > 0 && dupkey === 0) throw invalid(`${label}:${Math.min(...dups)}`); // 2 回目以降の行のうち、いちばん若い行
+  if (dups.length > 0 && dupkey === 0) throw invalid(`${label}:${Math.min(...dups)}`, '同じキーの行があります', ec.DUPLICATE_KEY); // 2 回目以降の行のうち、いちばん若い行
   return out;
 }
 

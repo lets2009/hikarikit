@@ -32,10 +32,11 @@ create or replace type dc_eras_list as table of dc_eras_row;
 
 create or replace package uf_dc as
     -- エラー（誤りの場所つきは e_invalid_at。場所が null なら付けない）
-    procedure e_range(p_msg varchar2 default '日付が範囲外です');
-    procedure e_invalid(p_msg varchar2 default '不正な値です');
-    procedure e_parse(p_msg varchar2 default '読み取れません');
-    procedure e_invalid_at(p_loc varchar2 default null, p_msg varchar2 default 'カレンダーの定義が不正です');
+    -- 先頭の引数は理由ごとの番号（'HK-DATE-0002' など）
+    procedure e_range(p_code varchar2, p_msg varchar2 default '日付が範囲外です');
+    procedure e_invalid(p_code varchar2, p_msg varchar2 default '不正な値です');
+    procedure e_parse(p_code varchar2, p_msg varchar2 default '読み取れません');
+    procedure e_invalid_at(p_code varchar2, p_loc varchar2 default null, p_msg varchar2 default 'カレンダーの定義が不正です');
     -- 切り下げの商と、割る数と同じ符号の余り
     function fdiv(a number, b number) return number;
     function fmod(a number, b number) return number;
@@ -77,27 +78,27 @@ end uf_dc;
 /
 create or replace package body uf_dc as
 
-    procedure e_range(p_msg varchar2 default '日付が範囲外です') is
+    procedure e_range(p_code varchar2, p_msg varchar2 default '日付が範囲外です') is
     begin
-        uf_err.err_range(p_msg);
+        uf_err.err_range(p_code, p_msg);
     end;
 
-    procedure e_invalid(p_msg varchar2 default '不正な値です') is
+    procedure e_invalid(p_code varchar2, p_msg varchar2 default '不正な値です') is
     begin
-        uf_err.err_invalid(p_msg);
+        uf_err.err_invalid(p_code, p_msg);
     end;
 
-    procedure e_parse(p_msg varchar2 default '読み取れません') is
+    procedure e_parse(p_code varchar2, p_msg varchar2 default '読み取れません') is
     begin
-        uf_err.err_parse(p_msg);
+        uf_err.err_parse(p_code, p_msg);
     end;
 
-    procedure e_invalid_at(p_loc varchar2 default null, p_msg varchar2 default 'カレンダーの定義が不正です') is
+    procedure e_invalid_at(p_code varchar2, p_loc varchar2 default null, p_msg varchar2 default 'カレンダーの定義が不正です') is
     begin
         if p_loc is null then
-            raise_application_error(-20002, 'INVALID: ' || p_msg);
+            raise_application_error(-20002, 'INVALID: [' || p_code || '] ' || p_msg);
         end if;
-        raise_application_error(-20002, 'INVALID@' || p_loc || ': ' || p_msg);
+        raise_application_error(-20002, 'INVALID@' || p_loc || ': [' || p_code || '] ' || p_msg);
     end;
 
     function fdiv(a number, b number) return number is
@@ -167,10 +168,10 @@ create or replace package body uf_dc as
         m := extract(month from p_d);
         d := extract(day from p_d);
         if y < 1 or y > 9999 then
-            e_range();
+            e_range('HK-DATE-0002');
         end if;
         if d > dim(y, m) then
-            e_invalid('グレゴリオ暦に存在しない日付です');
+            e_invalid('HK-COM-0002', 'グレゴリオ暦に存在しない日付です');
         end if;
         return to_ord(y, m, d);
     end;
@@ -186,7 +187,7 @@ create or replace package body uf_dc as
     function mk(y number, m number, d number) return date is
     begin
         if y = 1582 and m = 10 and d between 5 and 14 then
-            e_range('Oracle の DATE では 1582-10-05〜14 を表せません');
+            e_range('HK-DATE-0002', 'Oracle の DATE では 1582-10-05〜14 を表せません');
         end if;
         return to_date(to_char(y, 'FM0000') || to_char(m, 'FM00') || to_char(d, 'FM00'), 'YYYYMMDD');
     end;
@@ -197,7 +198,7 @@ create or replace package body uf_dc as
         d number;
     begin
         if n < 1 or n > 3652059 then
-            e_range();
+            e_range('HK-DATE-0002');
         end if;
         from_ord(n, y, m, d);
         return mk(y, m, d);
@@ -212,21 +213,21 @@ create or replace package body uf_dc as
     procedure need_year(y number) is
     begin
         if y < 1 or y > 9999 then
-            e_range('年は 1〜9999 です');
+            e_range('HK-DATE-0011', '年は 1〜9999 です');
         end if;
     end;
 
     procedure need_month(m number) is
     begin
         if m < 1 or m > 12 then
-            e_invalid('月は 1〜12 です');
+            e_invalid('HK-CALC-0003', '月は 1〜12 です');
         end if;
     end;
 
     procedure need_start(sm number) is
     begin
         if sm < 1 or sm > 12 then
-            e_invalid('年度の始まりの月は 1〜12 です');
+            e_invalid('HK-CALC-0004', '年度の始まりの月は 1〜12 です');
         end if;
     end;
 
@@ -236,15 +237,15 @@ create or replace package body uf_dc as
         m number;
     begin
         if s is null or not regexp_like(s, '^[0-9]{4}-[0-9]{2}$') then
-            e_invalid('YYYY-MM の形ではありません');
+            e_invalid('HK-CALC-0002', 'YYYY-MM の形ではありません');
         end if;
         y := to_number(substr(s, 1, 4));
         m := to_number(substr(s, 6, 2));
         if m < 1 or m > 12 then
-            e_invalid('月は 1〜12 です');
+            e_invalid('HK-CALC-0003', '月は 1〜12 です');
         end if;
         if y < 1 then
-            e_range();
+            e_range('HK-DATE-0002');
         end if;
         return y * 100 + m;
     end;
@@ -260,7 +261,7 @@ create or replace package body uf_dc as
         y2 number := fdiv(t, 12);
     begin
         if y2 < 1 or y2 > 9999 then
-            e_range();
+            e_range('HK-DATE-0002');
         end if;
         return y2 * 100 + fmod(t, 12) + 1;
     end;
@@ -272,7 +273,7 @@ create or replace package body uf_dc as
     begin
         from_ord(n, y, m, dd);
         if p_mode not in (0, 1, 2) then
-            e_invalid('月末の扱いは 0・1・2 です');
+            e_invalid('HK-COM-0001', '月末の扱いは 0・1・2 です');
         end if;
         ym := ym_add(y, m, k);
         y2 := trunc(ym / 100);
@@ -314,7 +315,7 @@ create or replace package body uf_dc as
         if p_start = 1 then
             return mod(iso(n), 7);
         end if;
-        e_invalid('週の始まりは 0（月曜）か 1（日曜）です');
+        e_invalid('HK-COM-0001', '週の始まりは 0（月曜）か 1（日曜）です');
         return 0;
     end;
 
@@ -322,7 +323,7 @@ create or replace package body uf_dc as
     function era_idx(n number) return number is
     begin
         if n < to_ord(1873, 1, 1) or n > to_ord(2099, 12, 31) then
-            e_range('和暦は 1873-01-01〜2099-12-31 だけです');
+            e_range('HK-DATE-0003', '和暦は 1873-01-01〜2099-12-31 だけです');
         end if;
         return case when n >= to_ord(2019, 5, 1) then 5 when n >= to_ord(1989, 1, 8) then 4
                     when n >= to_ord(1926, 12, 25) then 3 when n >= to_ord(1912, 7, 30) then 2 else 1 end;
@@ -341,19 +342,19 @@ create or replace package body uf_dc as
     procedure code_split(p_text varchar2, w number, g out number, yy out number) is
     begin
         if nvl(length(p_text), 0) <> w or regexp_like(p_text, '[^0-9]') then
-            e_parse('半角数字で決まったけた数で書いてください');
+            e_parse('HK-CALC-0013', '半角数字で決まったけた数で書いてください');
         end if;
         g := to_number(substr(p_text, 1, 1));
         yy := to_number(substr(p_text, 2, 2));
         if g < 1 or g > 5 or yy < 1 then
-            e_invalid('元号の番号（1〜5）か年が不正です');
+            e_invalid('HK-CALC-0014', '元号の番号（1〜5）か年が不正です');
         end if;
     end;
 
     procedure need_era_rule(p_rule number) is
     begin
         if p_rule not in (0, 1) then
-            e_invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+            e_invalid('HK-COM-0001', 'rule は 0（法律どおり）か 1（年度で切り替え）です');
         end if;
     end;
 
@@ -386,10 +387,10 @@ create or replace package body uf_dc as
         end if;
         gy := era_start_year(g) + yy - 1;
         if gy < first_y or (last_y is not null and gy > last_y) then
-            e_invalid('その元号にない年です');
+            e_invalid('HK-CALC-0012', 'その元号にない年です');
         end if;
         if gy < 1873 or gy > 2099 then
-            e_range('和暦は 1873〜2099 年だけです');
+            e_range('HK-DATE-0003', '和暦は 1873〜2099 年だけです');
         end if;
         return gy;
     end;
@@ -429,7 +430,7 @@ begin
     w := uf_dc.iso(uf_dc.ordn(d));
     if style = 0 then return w; end if;
     if style = 1 then return mod(w, 7); end if;
-    uf_dc.e_invalid('style は 0 か 1 です');
+    uf_dc.e_invalid('HK-COM-0001', 'style は 0 か 1 です');
     return 0;
 end;
 /
@@ -444,7 +445,7 @@ begin
     if style = 1 then return substr('月火水木金土日', w, 1) || '曜日'; end if;
     if style = 2 then return uf_dc.pick('Mon|Tue|Wed|Thu|Fri|Sat|Sun', w); end if;
     if style = 3 then return uf_dc.pick('Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday', w); end if;
-    uf_dc.e_invalid('style は 0〜3 です');
+    uf_dc.e_invalid('HK-COM-0001', 'style は 0〜3 です');
     return null;
 end;
 /
@@ -463,7 +464,7 @@ create or replace function dates_calc_next_weekday(d in date, weekday in number,
 begin
     if d is null or weekday is null or include is null then return null; end if;
     n := uf_dc.ordn(d);
-    if weekday < 1 or weekday > 7 then uf_dc.e_invalid('曜日は 1〜7 です'); end if;
+    if weekday < 1 or weekday > 7 then uf_dc.e_invalid('HK-COM-0001', '曜日は 1〜7 です'); end if;
     delta := uf_dc.fmod(weekday - uf_dc.iso(n), 7);
     if delta = 0 and include = 0 then delta := 7; end if;
     return uf_dc.dt(n + delta);
@@ -476,7 +477,7 @@ create or replace function dates_calc_prev_weekday(d in date, weekday in number,
 begin
     if d is null or weekday is null or include is null then return null; end if;
     n := uf_dc.ordn(d);
-    if weekday < 1 or weekday > 7 then uf_dc.e_invalid('曜日は 1〜7 です'); end if;
+    if weekday < 1 or weekday > 7 then uf_dc.e_invalid('HK-COM-0001', '曜日は 1〜7 です'); end if;
     delta := uf_dc.fmod(uf_dc.iso(n) - weekday, 7);
     if delta = 0 and include = 0 then delta := 7; end if;
     return uf_dc.dt(n - delta);
@@ -492,7 +493,7 @@ begin
     if p_year is null or p_month is null or n is null or weekday is null then return null; end if;
     uf_dc.need_month(p_month);
     if weekday < 1 or weekday > 7 or n = 0 or n > 5 or n < -5 then
-        uf_dc.e_invalid('n か曜日が範囲外です');
+        uf_dc.e_invalid('HK-CALC-0005', 'n か曜日が範囲外です');
     end if;
     uf_dc.need_year(p_year);
     f := uf_dc.to_ord(p_year, p_month, 1);
@@ -503,7 +504,7 @@ begin
         day := dm - uf_dc.fmod(uf_dc.iso(f + dm - 1) - weekday, 7) - 7 * (-n - 1);
     end if;
     if day < 1 or day > dm then
-        uf_dc.e_invalid('その月に該当の日がありません');
+        uf_dc.e_invalid('HK-CALC-0006', 'その月に該当の日がありません');
     end if;
     return uf_dc.dt(f + day - 1);
 end;
@@ -540,7 +541,7 @@ create or replace function dates_calc_add_years(d in date, n in number, leap_mod
 begin
     if d is null or n is null or leap_mode is null then return null; end if;
     x := uf_dc.ymd(d, y, m, dd);
-    if leap_mode not in (0, 1) then uf_dc.e_invalid('leap_mode は 0 か 1 です'); end if;
+    if leap_mode not in (0, 1) then uf_dc.e_invalid('HK-COM-0001', 'leap_mode は 0 か 1 です'); end if;
     y2 := y + n;
     uf_dc.need_year(y2);
     if m = 2 and dd = 29 and not uf_dc.is_leap(y2) then
@@ -602,7 +603,7 @@ begin
     if p_from is null or p_to is null then return; end if;
     a := uf_dc.ordn(p_from);
     b := uf_dc.ordn(p_to);
-    if b < a then uf_dc.e_invalid('終了日が開始日より前です'); end if;
+    if b < a then uf_dc.e_invalid('HK-CALC-0007', '終了日が開始日より前です'); end if;
     m := uf_dc.diff_months_n(a, b);
     base := uf_dc.add_months_n(a, m, 0);
     pipe row (dc_int_row(1, trunc(m / 12)));
@@ -685,7 +686,7 @@ create or replace function dates_calc_list_year_months(from_ym in varchar2, to_y
     r   number;
 begin
     if cnt <= 0 then return; end if;
-    if cnt > 3700 then uf_dc.e_range('一覧が 3,700 個を超えます'); end if;
+    if cnt > 3700 then uf_dc.e_range('HK-CALC-0009', '一覧が 3,700 個を超えます'); end if;
     for i in 0 .. cnt - 1 loop
         r := uf_dc.ym_add(trunc(f / 100), mod(f, 100), i);
         pipe row (dc_str_row(i + 1, uf_dc.fmt_ym(trunc(r / 100), mod(r, 100))));
@@ -837,7 +838,7 @@ create or replace function dates_calc_overlaps(a_from in date, a_to in date, b_f
 begin
     if a_from is null or a_to is null or b_from is null or b_to is null then return null; end if;
     x1 := uf_dc.ordn(a_from); x2 := uf_dc.ordn(a_to); y1 := uf_dc.ordn(b_from); y2 := uf_dc.ordn(b_to);
-    if x1 > x2 or y1 > y2 then uf_dc.e_invalid('期間の始めが終わりより後です'); end if;
+    if x1 > x2 or y1 > y2 then uf_dc.e_invalid('HK-CALC-0008', '期間の始めが終わりより後です'); end if;
     return case when greatest(x1, y1) <= least(x2, y2) then 1 else 0 end;
 end;
 /
@@ -847,7 +848,7 @@ create or replace function dates_calc_overlap_days(a_from in date, a_to in date,
 begin
     if a_from is null or a_to is null or b_from is null or b_to is null then return null; end if;
     x1 := uf_dc.ordn(a_from); x2 := uf_dc.ordn(a_to); y1 := uf_dc.ordn(b_from); y2 := uf_dc.ordn(b_to);
-    if x1 > x2 or y1 > y2 then uf_dc.e_invalid('期間の始めが終わりより後です'); end if;
+    if x1 > x2 or y1 > y2 then uf_dc.e_invalid('HK-CALC-0008', '期間の始めが終わりより後です'); end if;
     return greatest(0, least(x2, y2) - greatest(x1, y1) + 1);
 end;
 /
@@ -862,11 +863,11 @@ begin
     if p_from is null or p_to is null or weekdays is null then return; end if;
     f := uf_dc.ordn(p_from);
     t := uf_dc.ordn(p_to);
-    if weekdays < 1 or weekdays > 127 then uf_dc.e_invalid('weekdays は 1〜127 です'); end if;
+    if weekdays < 1 or weekdays > 127 then uf_dc.e_invalid('HK-CALC-0010', 'weekdays は 1〜127 です'); end if;
     for c in f .. t loop
         if bitand(weekdays, power(2, uf_dc.iso(c) - 1)) <> 0 then
             k := k + 1;
-            if k > 3700 then uf_dc.e_range('一覧が 3,700 個を超えます'); end if;
+            if k > 3700 then uf_dc.e_range('HK-CALC-0009', '一覧が 3,700 個を超えます'); end if;
             pipe row (dc_date_row(k, uf_dc.dt(c)));
         end if;
     end loop;
@@ -933,10 +934,10 @@ begin
             exit;
         end if;
     end loop;
-    if e = 0 or p_year < 1 then uf_dc.e_invalid('元号か年が不正です'); end if;
+    if e = 0 or p_year < 1 then uf_dc.e_invalid('HK-CALC-0011', '元号か年が不正です'); end if;
     gy := uf_dc.era_start_year(e) + p_year - 1;
-    if e < 5 and gy > uf_dc.era_start_year(e + 1) then uf_dc.e_invalid('その元号にない年です'); end if;
-    if gy < 1873 or gy > 2099 then uf_dc.e_range('和暦は 1873〜2099 年だけです'); end if;
+    if e < 5 and gy > uf_dc.era_start_year(e + 1) then uf_dc.e_invalid('HK-CALC-0012', 'その元号にない年です'); end if;
+    if gy < 1873 or gy > 2099 then uf_dc.e_range('HK-DATE-0003', '和暦は 1873〜2099 年だけです'); end if;
     return gy;
 end;
 /
@@ -963,10 +964,10 @@ begin
     y := uf_dc.code_year(g, yy, p_rule);
     m := to_number(substr(p_text, 4, 2));
     d := to_number(substr(p_text, 6, 2));
-    if m < 1 or m > 12 then uf_dc.e_invalid('存在しない日です'); end if;
-    if d < 1 or d > uf_dc.dim(y, m) then uf_dc.e_invalid('存在しない日です'); end if;
+    if m < 1 or m > 12 then uf_dc.e_invalid('HK-COM-0002', '存在しない日です'); end if;
+    if d < 1 or d > uf_dc.dim(y, m) then uf_dc.e_invalid('HK-COM-0002', '存在しない日です'); end if;
     n := uf_dc.to_ord(y, m, d);
-    if uf_dc.era_idx_rule(n, p_rule) <> g then uf_dc.e_invalid('その元号の期間にない日です'); end if;
+    if uf_dc.era_idx_rule(n, p_rule) <> g then uf_dc.e_invalid('HK-DATE-0004', 'その元号の期間にない日です'); end if;
     return uf_dc.dt(n);
 end;
 /
@@ -1001,13 +1002,13 @@ create or replace function dates_wareki_ymd_to_code(p_text in varchar2, p_rule i
     y number; m number; d number;
 begin
     if nvl(length(p_text), 0) <> 8 or regexp_like(p_text, '[^0-9]') then
-        uf_dc.e_parse('半角数字 8 けたで書いてください');
+        uf_dc.e_parse('HK-CALC-0013', '半角数字 8 けたで書いてください');
     end if;
     y := to_number(substr(p_text, 1, 4));
     m := to_number(substr(p_text, 5, 2));
     d := to_number(substr(p_text, 7, 2));
-    if y < 1 or m < 1 or m > 12 then uf_dc.e_invalid('存在しない日です'); end if;
-    if d < 1 or d > uf_dc.dim(y, m) then uf_dc.e_invalid('存在しない日です'); end if;
+    if y < 1 or m < 1 or m > 12 then uf_dc.e_invalid('HK-COM-0002', '存在しない日です'); end if;
+    if d < 1 or d > uf_dc.dim(y, m) then uf_dc.e_invalid('HK-COM-0002', '存在しない日です'); end if;
     return dates_wareki_to_code(uf_dc.dt(uf_dc.to_ord(y, m, d)), p_rule);
 end;
 /
@@ -1021,7 +1022,7 @@ begin
     if d is null or p_style is null or p_rule is null then return null; end if;
     n := uf_dc.ymd(d, y, m, dd);
     g := uf_dc.era_idx(n);
-    if p_style < 0 or p_style > 3 then uf_dc.e_invalid('style は 0〜3 です'); end if;
+    if p_style < 0 or p_style > 3 then uf_dc.e_invalid('HK-COM-0001', 'style は 0〜3 です'); end if;
     uf_dc.need_era_rule(p_rule);
     g := uf_dc.era_idx_rule(n, p_rule);
     ey := y - uf_dc.era_start_year(g) + 1;
@@ -1068,7 +1069,7 @@ create or replace function dates_ages_school_grade(birth in date, on_date in dat
 begin
     if birth is null or on_date is null then return null; end if;
     if uf_dc.ordn(on_date) < uf_dc.ordn(birth) then
-        uf_dc.e_invalid('基準日が生年月日より前です');
+        uf_dc.e_invalid('HK-DATE-0007', '基準日が生年月日より前です');
     end if;
     nb := uf_dc.ymd(birth, byr, bm, bd);
     no_ := uf_dc.ymd(on_date, oy, om, od);

@@ -43,16 +43,16 @@ enum DatesCore {
     private static let cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
 
     // ---- エラー
-    static func rangeError(_ message: String = "日付が範囲外です") -> HikariKitDateError {
-        HikariKitDateError(.range, message)
+    static func rangeError(_ message: String = "日付が範囲外です", errorCode: String? = DatesErrorCodes.dateOutOfRange) -> HikariKitDateError {
+        HikariKitDateError(.range, message, errorCode: errorCode)
     }
 
-    static func invalid(_ message: String = "不正な値です") -> HikariKitDateError {
-        HikariKitDateError(.invalid, message)
+    static func invalid(_ message: String = "不正な値です", errorCode: String? = nil) -> HikariKitDateError {
+        HikariKitDateError(.invalid, message, errorCode: errorCode)
     }
 
-    static func parseError(_ message: String = "読み取れません") -> HikariKitDateError {
-        HikariKitDateError(.parse, message)
+    static func parseError(_ message: String = "読み取れません", errorCode: String? = nil) -> HikariKitDateError {
+        HikariKitDateError(.parse, message, errorCode: errorCode)
     }
 
     // ---- 整数の割り算（切り下げ・割る数が正のときの余り）
@@ -156,11 +156,11 @@ enum DatesCore {
     /// `YYYY-MM-DD`（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID。
     static func parseIso(_ s: [Unicode.Scalar]) throws -> Int {
         if s.count != 10 || s[4] != "-" || s[7] != "-" || !isdig(s[0..<4]) || !isdig(s[5..<7]) || !isdig(s[8..<10]) {
-            throw invalid("YYYY-MM-DD の形ではありません")
+            throw invalid("YYYY-MM-DD の形ではありません", errorCode: DatesCalcErrorCodes.dateFormat)
         }
         let y = digVal(s[0..<4]), m = digVal(s[5..<7]), d = digVal(s[8..<10])
         if y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m) {
-            throw invalid("存在しない日付です")
+            throw invalid("存在しない日付です", errorCode: ComErrorCodes.noSuchDate)
         }
         return toOrd(y, m, d)
     }
@@ -170,10 +170,10 @@ enum DatesCore {
     /// `YYYY-MM` → (年, 月)。形の誤り・月が 1〜12 以外は INVALID、0000 年は RANGE。
     static func parseYm(_ s: [Unicode.Scalar]) throws -> (Int, Int) {
         if s.count != 7 || s[4] != "-" || !isdig(s[0..<4]) || !isdig(s[5..<7]) {
-            throw invalid("YYYY-MM の形ではありません")
+            throw invalid("YYYY-MM の形ではありません", errorCode: DatesCalcErrorCodes.yearMonthFormat)
         }
         let y = digVal(s[0..<4]), m = digVal(s[5..<7])
-        if m < 1 || m > 12 { throw invalid("月は 1〜12 です") }
+        if m < 1 || m > 12 { throw invalid("月は 1〜12 です", errorCode: DatesCalcErrorCodes.badMonth) }
         if y < 1 { throw rangeError() }
         return (y, m)
     }
@@ -202,11 +202,11 @@ enum DatesCore {
     }
 
     static func needYear(_ y: Int) throws {
-        if y < 1 || y > 9999 { throw rangeError("年は 1〜9999 です") }
+        if y < 1 || y > 9999 { throw rangeError("年は 1〜9999 です", errorCode: DatesErrorCodes.yearOutOfRange) }
     }
 
     static func needMonth(_ m: Int) throws {
-        if m < 1 || m > 12 { throw invalid("月は 1〜12 です") }
+        if m < 1 || m > 12 { throw invalid("月は 1〜12 です", errorCode: DatesCalcErrorCodes.badMonth) }
     }
 
     // ---- 曜日の名前
@@ -228,10 +228,10 @@ enum DatesCore {
     /// 通日の元号の行（1873-01-01〜2099-12-31 の外は RANGE）
     static func eraOfOrd(_ n: Int) throws -> EraRow {
         if n < warekiMinOrd || n > warekiMaxOrd {
-            throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです")
+            throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", errorCode: DatesErrorCodes.warekiOutOfRange)
         }
         for e in eras.reversed() where n >= e.start { return e }
-        throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです")   // 元号の表の更新に備えた守り
+        throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", errorCode: DatesErrorCodes.warekiOutOfRange)   // 元号の表の更新に備えた守り
     }
 
     /// (元号の行, 元号の年)
@@ -244,7 +244,7 @@ enum DatesCore {
     /// 祝日の名前。祝日でなければ nil。1955〜2099 年の外は RANGE。
     static func holidayName(_ n: Int) throws -> String? {
         let (y, m, d) = fromOrd(n)
-        if y < holMin || y > holMax { throw rangeError("祝日は 1955〜2099 年だけです") }
+        if y < holMin || y > holMax { throw rangeError("祝日は 1955〜2099 年だけです", errorCode: DatesErrorCodes.holidayYearOutOfRange) }
         return try Holidays.nameOf(CalendarDate(unchecked: y, m, d))
     }
 }

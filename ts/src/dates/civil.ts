@@ -1,6 +1,8 @@
 // 内部用: 年月日だけで日付を扱う（Date・時刻・タイムゾーンを使わない）。
 // 日付は「1970-01-01 を 0 とする通算日数」（整数）で持ち、文字列 'YYYY-MM-DD' と相互に変換する。
 import { HikariKitDateError } from './error.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 年・月・日の数値で日付を表す（月は 1〜12、日は 1〜31） */
 export interface YearMonthDay {
@@ -84,8 +86,8 @@ export function formatDays(n: number): string {
   return pad(y, 4) + '-' + pad(m, 2) + '-' + pad(d, 2);
 }
 
-function invalid(message: string): HikariKitDateError {
-  return new HikariKitDateError('INVALID', message);
+function invalid(message: string, errorCode: string | null = null): HikariKitDateError {
+  return new HikariKitDateError('INVALID', message, errorCode);
 }
 
 /** 年月日の数値を検査して通算日数にする。存在しない日付は INVALID、年が 1〜9999 の外は RANGE */
@@ -94,10 +96,10 @@ export function ymdToDays(year: number, month: number, day: number): number {
     throw invalid('年・月・日は整数で指定してください');
   }
   if (year < MIN_YEAR_SUPPORTED || year > MAX_YEAR_SUPPORTED) {
-    throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます: ' + year);
+    throw new HikariKitDateError('RANGE', '年は 1〜9999 だけ扱えます: ' + year, ec.YEAR_OUT_OF_RANGE);
   }
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
-    throw invalid('存在しない日付です: ' + year + '-' + month + '-' + day);
+    throw invalid('存在しない日付です: ' + year + '-' + month + '-' + day, com.NO_SUCH_DATE);
   }
   return toDays(year, month, day);
 }

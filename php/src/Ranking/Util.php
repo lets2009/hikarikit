@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Ranking;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
+use MileageTechno\HikariKit\Ranking\ErrorCodes as RankingErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * ranking の内部の部品（表の読み取り・順位の付け方）。Python 版 ranking/rank.py の先頭の小さな関数に当たる。
@@ -30,7 +32,7 @@ final class Util
         $ps = [];
         foreach ($rows as $r) {
             if (count($r) <= $c) {
-                throw Err::invalid(null, '行の列が足りません');
+                throw Err::invalid(null, '行の列が足りません', RankingErrorCodes::ROW_TOO_SHORT);
             }
             $ps[] = Scaled::parseDec($r[$c]);
         }
@@ -51,7 +53,7 @@ final class Util
     public static function need01(int $v): int
     {
         if ($v < 0 || $v > 1) {
-            throw Err::invalid(null, '0 か 1 です');
+            throw Err::invalid(null, '0 か 1 です', ComErrorCodes::BAD_ENUM);
         }
         return $v;
     }
@@ -59,7 +61,7 @@ final class Util
     public static function needTies(int $v): int
     {
         if ($v < 0 || $v > 3) {
-            throw Err::invalid(null, '同順位の付け方は 0〜3 です');
+            throw Err::invalid(null, '同順位の付け方は 0〜3 です', ComErrorCodes::BAD_ENUM);
         }
         return $v;
     }

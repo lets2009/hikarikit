@@ -5,6 +5,9 @@
 #include "uf_decimal_format.h"
 
 #include <string.h>
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
+#include "uf_decimal_format_errors.h"
 
 #define MAX_DIGITS 18
 #define MAX_PACKED_BYTES 16
@@ -12,12 +15,12 @@
 
 static void check_digits(uf_ctx *c, int digits)
 {
-    if (digits < 1 || digits > MAX_DIGITS) uf_invalid_msg(c, NULL, "桁数が 1〜18 の外です");
+    if (digits < 1 || digits > MAX_DIGITS) uf_invalid_msg_code(c, UF_DECIMAL_FORMAT_E_BAD_DIGIT_COUNT, NULL, "桁数が 1〜18 の外です");
 }
 
 static void check_enum(uf_ctx *c, int v, int n)
 {
-    if (v < 0 || v >= n) uf_invalid_msg(c, NULL, "番号が不正です");
+    if (v < 0 || v >= n) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "番号が不正です");
 }
 
 static long long pow10_ll(int k)
@@ -33,12 +36,12 @@ static unsigned long long store_magnitude(uf_ctx *c, long long value, int digits
     long long lim;
     int neg;
     unsigned long long a;
-    if (overflow != 0 && overflow != 1) uf_invalid_msg(c, NULL, "あふれの扱いの番号が不正です");
+    if (overflow != 0 && overflow != 1) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "あふれの扱いの番号が不正です");
     lim = pow10_ll(digits);
     neg = value < 0;
     a = neg ? (unsigned long long)(-(value + 1)) + 1ULL : (unsigned long long)value;
     if (overflow == 0) {
-        if (a >= (unsigned long long)lim || (neg && !is_signed)) uf_range_msg(c, "桁があふれます");
+        if (a >= (unsigned long long)lim || (neg && !is_signed)) uf_range_msg_code(c, UF_DECIMAL_FORMAT_E_DIGITS_OVERFLOW, "桁があふれます");
     } else {
         a %= (unsigned long long)lim;
         if (!is_signed) neg = 0;
@@ -61,7 +64,7 @@ static long long digits_value(uf_ctx *c, const unsigned char *d, size_t n)
     size_t i = 0;
     long long v = 0;
     while (i < n && d[i] == 0) i++;
-    if (n - i > 18) uf_range_msg(c, "18 桁を超えます");
+    if (n - i > 18) uf_range_msg_code(c, UF_DECIMAL_FORMAT_E_VALUE_TOO_MANY_DIGITS, "18 桁を超えます");
     for (; i < n; i++) v = v * 10 + d[i];
     return v;
 }
@@ -87,12 +90,12 @@ static unsigned char *packed_read(uf_ctx *c, const unsigned char *data, size_t n
     size_t m = n * 2, i;
     unsigned char *digs;
     int s;
-    if (n == 0) uf_parse_err(c, "空です");
+    if (n == 0) uf_parse_code(c, UF_DECIMAL_FORMAT_E_EMPTY_DATA, "空です");
     digs = (unsigned char *)uf_alloc(c, m);
     for (i = 0; i < m; i++) digs[i] = (unsigned char)((i & 1) ? (data[i / 2] & 15) : (data[i / 2] >> 4));
-    for (i = 0; i + 1 < m; i++) if (digs[i] > 9) uf_parse_err(c, "桁に 0〜9 以外があります");
+    for (i = 0; i + 1 < m; i++) if (digs[i] > 9) uf_parse_code(c, UF_DECIMAL_FORMAT_E_BAD_DIGIT_BYTE, "桁に 0〜9 以外があります");
     s = packed_sign(digs[m - 1], style, is_signed);
-    if (s < 0) uf_parse_err(c, "符号の半バイトが不正です");
+    if (s < 0) uf_parse_code(c, UF_DECIMAL_FORMAT_E_BAD_SIGN, "符号の半バイトが不正です");
     *neg = s;
     *nd = m - 1;
     return digs;
@@ -142,7 +145,7 @@ int uf_decimal_format_packed_decode(uf_err *err, const unsigned char *data, size
     *out = 0;
     check_enum(&c, style, 3);
     digs = packed_read(&c, data, n, style, signed_, &nd, &neg);
-    if (n > MAX_PACKED_BYTES) uf_range_msg(&c, "バイト数が多すぎます");
+    if (n > MAX_PACKED_BYTES) uf_range_msg_code(&c, UF_DECIMAL_FORMAT_E_TOO_MANY_BYTES, "バイト数が多すぎます");
     v = digits_value(&c, digs, nd);
     *out = neg ? -v : v;
     return UF_END(c, err);
@@ -173,7 +176,7 @@ int uf_decimal_format_packed_is_valid(uf_err *err, const unsigned char *data, si
 static const char POS_LETTERS[] = "{ABCDEFGHI";
 static const char NEG_LETTERS[] = "}JKLMNOPQR";
 
-/* 読む。1 バイト 1 桁。失敗は -1（PARSE）。digs に桁、*neg に負か */
+/* 読む。1 バイト 1 桁。失敗は負（-1 空・-2 桁が不正・-3 符号が不正。どれも PARSE）。digs に桁、*neg に負か */
 static int zoned_try(const unsigned char *data, size_t n, int style, int is_signed, unsigned char *digs, int *neg)
 {
     size_t i;
@@ -184,29 +187,29 @@ static int zoned_try(const unsigned char *data, size_t n, int style, int is_sign
         if (style == 0 || style == 1) {
             int z = b >> 4;
             d = b & 15;
-            if (d > 9) return -1;
+            if (d > 9) return -2;
             if (!last || !is_signed) {
-                if (z != 0xF) return -1;
+                if (z != 0xF) return -2;
             } else {
                 int s = -1;
                 if (style == 0) s = z == 0xC ? 0 : z == 0xD ? 1 : z == 0xF ? 0 : -1;
                 else s = (z == 0xA || z == 0xC || z == 0xE || z == 0xF) ? 0 : (z == 0xB || z == 0xD) ? 1 : -1;
-                if (s < 0) return -1;
+                if (s < 0) return -3;
                 *neg = s;
             }
         } else if (style == 2) {
             if (b >= 0x30 && b <= 0x39) d = b - 0x30;
             else if (last && is_signed && b >= 0x70 && b <= 0x79) { d = b - 0x70; *neg = 1; }
-            else return -1;
+            else return -2;
         } else {
             if (last && is_signed) {
                 const char *p = b < 128 && b != 0 ? strchr(POS_LETTERS, b) : NULL;
                 const char *q = b < 128 && b != 0 ? strchr(NEG_LETTERS, b) : NULL;
                 if (p) d = (int)(p - POS_LETTERS);
                 else if (q) { d = (int)(q - NEG_LETTERS); *neg = 1; }
-                else return -1;
+                else return -3;
             } else if (b >= 0x30 && b <= 0x39) d = b - 0x30;
-            else return -1;
+            else return -2;
         }
         digs[i] = (unsigned char)d;
     }
@@ -252,13 +255,16 @@ int uf_decimal_format_zoned_decode(uf_err *err, const unsigned char *data, size_
 {
     UF_BEGIN(c, err);
     unsigned char *digs;
-    int neg;
+    int neg, rc;
     long long v;
     *out = 0;
     check_enum(&c, style, 4);
     digs = (unsigned char *)uf_alloc(&c, n + 1);
-    if (zoned_try(data, n, style, signed_, digs, &neg) < 0) uf_parse_err(&c, "読めません");
-    if (n > MAX_ZONED_BYTES) uf_range_msg(&c, "バイト数が多すぎます");
+    rc = zoned_try(data, n, style, signed_, digs, &neg);
+    if (rc == -1) uf_parse_code(&c, UF_DECIMAL_FORMAT_E_EMPTY_DATA, "空です");
+    if (rc == -2) uf_parse_code(&c, UF_DECIMAL_FORMAT_E_BAD_DIGIT_BYTE, "桁が不正です");
+    if (rc < 0) uf_parse_code(&c, UF_DECIMAL_FORMAT_E_BAD_SIGN, "符号が不正です");
+    if (n > MAX_ZONED_BYTES) uf_range_msg_code(&c, UF_DECIMAL_FORMAT_E_TOO_MANY_BYTES, "バイト数が多すぎます");
     v = digits_value(&c, digs, n);
     *out = neg ? -v : v;
     return UF_END(c, err);
@@ -337,7 +343,7 @@ int uf_decimal_format_binary_decode(uf_err *err, const unsigned char *data, size
     check_enum(&c, table, 2);
     check_digits(&c, digits);
     size = bin_size(digits, table);
-    if (n != (size_t)size) uf_parse_err(&c, "バイト数が合いません");
+    if (n != (size_t)size) uf_parse_code(&c, UF_DECIMAL_FORMAT_E_BYTE_LENGTH_MISMATCH, "バイト数が合いません");
     for (i = 0; i < size; i++) {
         unsigned char byte = endian == 0 ? data[i] : data[size - 1 - i];
         u = (u << 8) | byte;
@@ -347,8 +353,8 @@ int uf_decimal_format_binary_decode(uf_err *err, const unsigned char *data, size
         neg = 1;
         mag = size == 8 ? (unsigned long long)0 - u : ((1ULL << (size * 8)) - u);
     }
-    if (mag > (unsigned long long)UF_I64_MAX) uf_range_msg(&c, "64 ビットに入りません");
-    if (check && mag >= (unsigned long long)pow10_ll(digits)) uf_range_msg(&c, "PICTURE の桁数に収まりません");
+    if (mag > (unsigned long long)UF_I64_MAX) uf_range_msg_code(&c, UF_BIZCORE_E_INT64_OVERFLOW, "64 ビットに入りません");
+    if (check && mag >= (unsigned long long)pow10_ll(digits)) uf_range_msg_code(&c, UF_DECIMAL_FORMAT_E_PICTURE_OVERFLOW, "PICTURE の桁数に収まりません");
     *out = neg ? -(long long)mag : (long long)mag;
     return UF_END(c, err);
 }

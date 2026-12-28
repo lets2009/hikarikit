@@ -11,7 +11,7 @@ object Ages {
     @JvmStatic
     fun age(birth: LocalDate, on: LocalDate): Int {
         if (on.isBefore(birth)) {
-            throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "基準日が生年月日より前です")
+            throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "基準日が生年月日より前です", DateErrorCodes.BASE_BEFORE_BIRTH)
         }
         var age = on.year - birth.year
         if (on.monthValue * 100 + on.dayOfMonth < birth.monthValue * 100 + birth.dayOfMonth) {

@@ -3,6 +3,7 @@
 // 書き方は `-?[0-9]+(\.[0-9]+)?`（ASCII の数字だけ。`+`・`.5`・`5.`・指数・全角・桁区切りは不可）。
 import 'errors.dart';
 import 'num.dart';
+import 'error_codes.dart';
 
 /// 小数の形を分けた結果（符号・整数部・小数部）。形が合わなければ null。
 (bool, String, String)? _split(String s) {
@@ -28,7 +29,7 @@ import 'num.dart';
 /// 小数の文字列 → (符号つきの整数（BigInt）, 小数点以下の桁数)。`-1.50` → (-150, 2)。形の誤りは !INVALID@where。
 (BigInt, int) parseDecimalPartsBig(String s, [String? where]) {
   final p = _split(s);
-  if (p == null) throw invalid(where, '小数ではありません');
+  if (p == null) throw invalid(where, '小数ではありません', BizcoreErrorCodes.notDecimal);
   final v = BigInt.parse(p.$2 + p.$3);
   return (p.$1 ? -v : v, p.$3.length);
 }
@@ -37,11 +38,11 @@ import 'num.dart';
 /// 整数部（先頭の 0 を除く）が [maxIntDigits] 桁を超えるときは !INVALID@where。
 BigInt parseDecimalBig(String s, int scale, {bool allowNeg = false, String? where, int? maxIntDigits}) {
   final p = _split(s);
-  if (p == null || (p.$1 && !allowNeg)) throw invalid(where, '小数ではありません');
+  if (p == null || (p.$1 && !allowNeg)) throw invalid(where, '小数ではありません', BizcoreErrorCodes.notDecimal);
   final ip = p.$2, fp = p.$3;
-  if (fp.length > scale) throw invalid(where, '小数点以下の桁が多すぎます');
+  if (fp.length > scale) throw invalid(where, '小数点以下の桁が多すぎます', BizcoreErrorCodes.tooManyDecimals);
   if (maxIntDigits != null && ip.replaceFirst(RegExp(r'^0+'), '').length > maxIntDigits) {
-    throw invalid(where, '桁が多すぎます');
+    throw invalid(where, '桁が多すぎます', BizcoreErrorCodes.tooManyIntDigits);
   }
   final v = BigInt.parse(ip + fp.padRight(scale, '0'));
   return p.$1 ? -v : v;

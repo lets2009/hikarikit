@@ -8,6 +8,8 @@
 #include <string.h>
 
 #include "uf_encoding.h"
+#include "uf_com_errors.h"
+#include "uf_fixed_errors.h"
 
 #define MAX_WIDTH 100000       /* 幅・レコードの長さの上限（バイト） */
 #define MAX_FIELDS 1000
@@ -19,7 +21,7 @@ static long long char_w(uf_ctx *c, unsigned cp, int other, size_t pos)
 {
     int w = uf_enc_cp932_width(cp);
     if (w == 0) {
-        if (other == 0) uf_invalidf(c, "CP932 に無い文字です", "%zu", pos);
+        if (other == 0) uf_invalidf_code(c, UF_FIXED_E_CHAR_NOT_IN_CP932, "CP932 に無い文字です", "%zu", pos);
         return other;
     }
     return w;
@@ -27,13 +29,13 @@ static long long char_w(uf_ctx *c, unsigned cp, int other, size_t pos)
 
 static void other_ok(uf_ctx *c, int other)
 {
-    if (other < 0 || other > 2) uf_invalid_msg(c, NULL, "CP932 に無い文字の扱いが不正です");
+    if (other < 0 || other > 2) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "CP932 に無い文字の扱いが不正です");
 }
 
 static void width_arg(uf_ctx *c, long long width)
 {
-    if (width < 0) uf_invalid_msg(c, NULL, "幅が負です");
-    if (width > MAX_WIDTH) uf_range_msg(c, "幅が大きすぎます");
+    if (width < 0) uf_invalid_msg_code(c, UF_FIXED_E_BAD_WIDTH, NULL, "幅が負です");
+    if (width > MAX_WIDTH) uf_range_msg_code(c, UF_FIXED_E_WIDTH_TOO_LARGE, "幅が大きすぎます");
 }
 
 static long long cps_length(uf_ctx *c, const unsigned *cps, size_t n, int other)
@@ -112,16 +114,16 @@ static void pad_common(uf_ctx *c, const char *s, long long width, const char *fi
     *out = NULL;
     other_ok(c, other);
     width_arg(c, width);
-    if (overflow != 0 && overflow != 1) uf_invalid_msg(c, NULL, "あふれたときの扱いが不正です");
+    if (overflow != 0 && overflow != 1) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "あふれたときの扱いが不正です");
     fn = uf_utf8_decode(c, fill, &fcps);
-    if (fn != 1) uf_invalid_msg(c, NULL, "埋め文字は 1 文字です");
+    if (fn != 1) uf_invalid_msg_code(c, UF_FIXED_E_BAD_FILL_LENGTH, NULL, "埋め文字は 1 文字です");
     fw = uf_enc_cp932_width(fcps[0]);
-    if (fw == 0) uf_invalid_msg(c, NULL, "埋め文字が CP932 に無い文字です");
+    if (fw == 0) uf_invalid_msg_code(c, UF_FIXED_E_FILL_NOT_IN_CP932, NULL, "埋め文字が CP932 に無い文字です");
     n = uf_utf8_decode(c, s, &cps);
     len = cps_length(c, cps, n, other);
     k = n;
     if (len > width) {
-        if (overflow == 0) uf_range_msg(c, "幅を超えています");
+        if (overflow == 0) uf_range_msg_code(c, UF_FIXED_E_VALUE_TOO_LONG, "幅を超えています");
         k = cps_truncate(c, cps, n, width, other);
         len = cps_length(c, cps, k, other);
     }
@@ -159,10 +161,10 @@ int uf_fixed_pad_zero_pad(uf_err *err, long long n, long long width, int sign, c
     long long i;
     *out = NULL;
     width_arg(&c, width);
-    if (sign != 0 && sign != 1) uf_invalid_msg(&c, NULL, "符号の扱いが不正です");
-    if (width < 1) uf_invalid_msg(&c, NULL, "幅は 1 以上です");
+    if (sign != 0 && sign != 1) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "符号の扱いが不正です");
+    if (width < 1) uf_invalid_msg_code(&c, UF_FIXED_E_BAD_WIDTH, NULL, "幅は 1 以上です");
     mag = neg ? 0ULL - (unsigned long long)n : (unsigned long long)n;
-    if (neg && sign == 0) uf_invalid_msg(&c, NULL, "負の数です");
+    if (neg && sign == 0) uf_invalid_msg_code(&c, UF_FIXED_E_NEGATIVE_NOT_ALLOWED, NULL, "負の数です");
     {
         char tmp[32];
         size_t k = 0;
@@ -172,7 +174,7 @@ int uf_fixed_pad_zero_pad(uf_err *err, long long n, long long width, int sign, c
         for (i = 0; (size_t)i < k; i++) digits[i] = tmp[k - 1 - (size_t)i];
         digits[k] = '\0';
     }
-    if ((long long)dl + (neg ? 1 : 0) > width) uf_range_msg(&c, "桁があふれます");
+    if ((long long)dl + (neg ? 1 : 0) > width) uf_range_msg_code(&c, UF_FIXED_E_DIGITS_OVERFLOW, "桁があふれます");
     uf_sb_init(&c, &sb);
     if (neg) uf_sb_putc(&c, &sb, '-');
     for (i = 0; i < width - (neg ? 1 : 0) - (long long)dl; i++) uf_sb_putc(&c, &sb, '0');
@@ -226,9 +228,9 @@ static field *parse_spec(uf_ctx *c, const char *spec, size_t *nf)
     field *f;
     uf_map *names;
     field **order;
-    if (spec[0] == '\0') uf_invalid(c, "1");
+    if (spec[0] == '\0') uf_invalid_code(c, UF_FIXED_E_SPEC_EMPTY, "1");
     for (p = spec; *p; p++) if (*p == ',') count++;
-    if (count > MAX_FIELDS) uf_range_msg(c, "項目が多すぎます");
+    if (count > MAX_FIELDS) uf_range_msg_code(c, UF_FIXED_E_TOO_MANY_FIELDS, "項目が多すぎます");
     f = (field *)uf_alloc(c, count * sizeof(field));
     names = uf_map_new(c);
     p = spec;
@@ -245,7 +247,7 @@ static field *parse_spec(uf_ctx *c, const char *spec, size_t *nf)
             for (;;) {
                 const char *colon = memchr(s0, ':', (size_t)(q - s0));
                 const char *e = colon ? colon : q;
-                if (np >= 4) uf_invalidf(c, "項目の定義が不正です", "%zu", k);
+                if (np >= 4) uf_invalidf_code(c, UF_FIXED_E_BAD_FIELD_DEFINITION, "項目の定義が不正です", "%zu", k);
                 part[np] = s0;
                 plen[np] = (size_t)(e - s0);
                 np++;
@@ -254,17 +256,17 @@ static field *parse_spec(uf_ctx *c, const char *spec, size_t *nf)
             }
         }
         if (np != 4 || !is_name(part[0], plen[0]) || plen[3] != 1 || !strchr("XMC9S", part[3][0]))
-            uf_invalidf(c, "項目の定義が不正です", "%zu", k);
+            uf_invalidf_code(c, UF_FIXED_E_BAD_FIELD_DEFINITION, "項目の定義が不正です", "%zu", k);
         pos = num_tok(part[1], plen[1]);
         ln = num_tok(part[2], plen[2]);
-        if (pos < 0 || ln < 0) uf_invalidf(c, "項目の定義が不正です", "%zu", k);
-        if (pos < 1 || ln < 1) uf_invalidf(c, "項目の定義が不正です", "%zu", k);
-        if (pos + ln - 1 > MAX_WIDTH) uf_range_msg(c, "レコードが長すぎます");
+        if (pos < 0 || ln < 0) uf_invalidf_code(c, UF_FIXED_E_BAD_FIELD_DEFINITION, "項目の定義が不正です", "%zu", k);
+        if (pos < 1 || ln < 1) uf_invalidf_code(c, UF_FIXED_E_BAD_FIELD_DEFINITION, "項目の定義が不正です", "%zu", k);
+        if (pos + ln - 1 > MAX_WIDTH) uf_range_msg_code(c, UF_FIXED_E_RECORD_TOO_LONG, "レコードが長すぎます");
         kind = part[3][0];
-        if (kind == 'M' && ln % 2) uf_invalidf(c, "項目の定義が不正です", "%zu", k);
+        if (kind == 'M' && ln % 2) uf_invalidf_code(c, UF_FIXED_E_BAD_FIELD_DEFINITION, "項目の定義が不正です", "%zu", k);
         f[k - 1].name = uf_strndup(c, part[0], plen[0]);
         if (part[0][0] != '_') {
-            if (uf_map_has(names, f[k - 1].name)) uf_invalidf(c, "項目の定義が不正です", "%zu", k);
+            if (uf_map_has(names, f[k - 1].name)) uf_invalidf_code(c, UF_FIXED_E_BAD_FIELD_DEFINITION, "項目の定義が不正です", "%zu", k);
             uf_map_put(c, names, f[k - 1].name, f, NULL);
         }
         f[k - 1].pos = pos;
@@ -278,7 +280,7 @@ static field *parse_spec(uf_ctx *c, const char *spec, size_t *nf)
     qsort(order, count, sizeof(field *), cmp_span);
     for (k = 0; k + 1 < count; k++) {
         const field *a = order[k], *b = order[k + 1];
-        if (b->pos <= a->pos + a->len - 1) uf_invalidf(c, "項目が重なっています", "%zu", a->idx > b->idx ? a->idx : b->idx);
+        if (b->pos <= a->pos + a->len - 1) uf_invalidf_code(c, UF_FIXED_E_BAD_FIELD_DEFINITION, "項目が重なっています", "%zu", a->idx > b->idx ? a->idx : b->idx);
     }
     *nf = count;
     return f;
@@ -316,7 +318,7 @@ static const char *decode_field(uf_ctx *c, const unsigned char *raw, size_t n, c
     while (i < n) {
         unsigned cp;
         size_t used = uf_enc_cp932_decode_at(raw, n, i, &cp);
-        if (cp == UF_ENC_NONE) uf_parse_err(c, "CP932 として読めません");
+        if (cp == UF_ENC_NONE) uf_parse_code(c, UF_FIXED_E_BAD_CP932_BYTES, "CP932 として読めません");
         if (used != 1) all1 = 0;
         if (used != 2) all2 = 0;
         uf_sb_put_cp(c, &sb, cp);
@@ -325,8 +327,8 @@ static const char *decode_field(uf_ctx *c, const unsigned char *raw, size_t n, c
     if (kind == 'X' || kind == 'M' || kind == 'C') {
         const char *s;
         size_t len;
-        if (kind == 'X' && !all1) uf_parse_err(c, "半角の項目に全角があります");
-        if (kind == 'M' && !all2) uf_parse_err(c, "全角の項目に半角があります");
+        if (kind == 'X' && !all1) uf_parse_code(c, UF_FIXED_E_FIELD_KIND_MISMATCH, "半角の項目に全角があります");
+        if (kind == 'M' && !all2) uf_parse_code(c, UF_FIXED_E_FIELD_KIND_MISMATCH, "全角の項目に半角があります");
         s = uf_sb_str(c, &sb);
         len = sb.len;
         if (kind == 'M') {
@@ -343,15 +345,15 @@ static const char *decode_field(uf_ctx *c, const unsigned char *raw, size_t n, c
         int neg = 0, blank = 1;
         const char *t = (const char *)raw;
         for (i = 0; i < n; i++) {
-            if (raw[i] >= 0x80) uf_parse_err(c, "数字の項目に半角英数以外があります");
+            if (raw[i] >= 0x80) uf_parse_code(c, UF_FIXED_E_NOT_A_NUMBER, "数字の項目に半角英数以外があります");
             if (raw[i] != ' ') blank = 0;
         }
         if (blank) { *outlen = 0; return uf_strdup(c, ""); }
         b = n;
         if (kind == 'S' && (t[0] == '-' || t[0] == '+')) { neg = t[0] == '-'; a = 1; }
-        if (a >= b) uf_parse_err(c, "数字の項目が数字ではありません");
+        if (a >= b) uf_parse_code(c, UF_FIXED_E_NOT_A_NUMBER, "数字の項目が数字ではありません");
         for (i = a; i < b; i++)
-            if (t[i] < '0' || t[i] > '9') uf_parse_err(c, "数字の項目が数字ではありません");
+            if (t[i] < '0' || t[i] > '9') uf_parse_code(c, UF_FIXED_E_NOT_A_NUMBER, "数字の項目が数字ではありません");
         nz = a;
         while (nz < b && t[nz] == '0') nz++;
         if (nz == b) { *outlen = 1; return uf_strdup(c, "0"); }
@@ -367,7 +369,7 @@ static item *split_bytes(uf_ctx *c, const unsigned char *data, size_t n, const c
     size_t nf, i, k = 0;
     field *f = parse_spec(c, spec, &nf);
     item *it = (item *)uf_alloc(c, (nf + 1) * sizeof(item));
-    if ((long long)n != reclen(f, nf)) uf_parse_err(c, "レコードの長さが定義と違います");
+    if ((long long)n != reclen(f, nf)) uf_parse_code(c, UF_FIXED_E_RECORD_LENGTH_MISMATCH, "レコードの長さが定義と違います");
     for (i = 0; i < nf; i++) {
         if (f[i].name[0] == '_') continue;
         it[k].name = f[i].name;
@@ -405,7 +407,7 @@ static unsigned char *line_bytes(uf_ctx *c, const char *line, size_t *outn)
     unsigned char *buf = (unsigned char *)uf_alloc(c, n * 2 + 1);
     for (i = 0; i < n; i++) {
         int w = uf_enc_cp932_char(cps[i], buf + k);
-        if (w == 0) uf_invalidf(c, "CP932 に無い文字です", "%zu", i);
+        if (w == 0) uf_invalidf_code(c, UF_FIXED_E_CHAR_NOT_IN_CP932, "CP932 に無い文字です", "%zu", i);
         k += (size_t)w;
     }
     *outn = k;
@@ -458,15 +460,15 @@ static void encode_field(uf_ctx *c, const char *name, const char *value, long lo
     unsigned char *b = (unsigned char *)uf_alloc(c, n * 2 + 1);
     for (i = 0; i < n; i++) {
         int w = uf_enc_cp932_char(cps[i], b + bl);
-        if (w == 0) uf_invalid(c, name);
+        if (w == 0) uf_invalid_code(c, UF_FIXED_E_CHAR_NOT_IN_CP932, name);
         bl += (size_t)w;
     }
     if (kind == 'X') {
         for (i = 0; i < bl; i++)
-            if (b[i] >= 0x80 && !(b[i] >= 0xA1 && b[i] <= 0xDF)) uf_invalid(c, name);
-        if (bl != n) uf_invalid(c, name);
+            if (b[i] >= 0x80 && !(b[i] >= 0xA1 && b[i] <= 0xDF)) uf_invalid_code(c, UF_FIXED_E_VALUE_KIND_MISMATCH, name);
+        if (bl != n) uf_invalid_code(c, UF_FIXED_E_VALUE_KIND_MISMATCH, name);
     } else if (kind == 'M') {
-        if (bl != 2 * n) uf_invalid(c, name);
+        if (bl != 2 * n) uf_invalid_code(c, UF_FIXED_E_VALUE_KIND_MISMATCH, name);
     }
     if (kind == '9' || kind == 'S') {
         const char *t = value;
@@ -478,21 +480,21 @@ static void encode_field(uf_ctx *c, const char *name, const char *value, long lo
         }
         if (kind == 'S' && t[0] == '-') { neg = 1; t++; }
         tl = strlen(t);
-        if (tl == 0) uf_invalid(c, name);
+        if (tl == 0) uf_invalid_code(c, UF_FIXED_E_VALUE_NOT_A_NUMBER, name);
         for (i = 0; i < tl; i++)
-            if (t[i] < '0' || t[i] > '9') uf_invalid(c, name);
+            if (t[i] < '0' || t[i] > '9') uf_invalid_code(c, UF_FIXED_E_VALUE_NOT_A_NUMBER, name);
         nz = 0;
         while (nz < tl && t[nz] == '0') nz++;
         if (nz == tl) { nz = tl - 1; neg = 0; }     /* 0 は 1 桁の "0" */
         t += nz;
         tl -= nz;
-        if ((long long)tl + (neg ? 1 : 0) > ln) uf_range_msg(c, "桁があふれます");
+        if ((long long)tl + (neg ? 1 : 0) > ln) uf_range_msg_code(c, UF_FIXED_E_DIGITS_OVERFLOW, "桁があふれます");
         memset(dst, '0', (size_t)ln);
         if (neg) dst[0] = '-';
         memcpy(dst + (size_t)ln - tl, t, tl);
         return;
     }
-    if ((long long)bl > ln) uf_range_msg(c, "項目の長さを超えています");
+    if ((long long)bl > ln) uf_range_msg_code(c, UF_FIXED_E_VALUE_TOO_LONG, "項目の長さを超えています");
     memcpy(dst, b, bl);
     if (kind == 'M') {
         for (i = bl; i < (size_t)ln; i += 2) { dst[i] = 0x81; dst[i + 1] = 0x40; }      /* 全角空白（CP932 の 8140） */
@@ -513,7 +515,7 @@ static unsigned char *join_bytes(uf_ctx *c, const char *spec, const uf_rows *tab
     vals = uf_map_new(c);
     for (i = 0; i < table->n; i++) {
         const char *k = table->rows[i].cells[0];
-        if (uf_map_has(vals, k)) uf_invalid(c, k);
+        if (uf_map_has(vals, k)) uf_invalid_code(c, UF_FIXED_E_FIELD_NAME_MISMATCH, k);
         uf_map_put(c, vals, k, (void *)table->rows[i].cells[1], NULL);
     }
     names = uf_map_new(c);
@@ -523,7 +525,7 @@ static unsigned char *join_bytes(uf_ctx *c, const char *spec, const uf_rows *tab
         const char *k;
         void *v;
         uf_map_at(vals, i, &k, &v);
-        if (!uf_map_has(names, k)) uf_invalid(c, k);
+        if (!uf_map_has(names, k)) uf_invalid_code(c, UF_FIXED_E_FIELD_NAME_MISMATCH, k);
     }
     rl = reclen(f, nf);
     buf = (unsigned char *)uf_alloc(c, (size_t)rl + 1);
@@ -531,7 +533,7 @@ static unsigned char *join_bytes(uf_ctx *c, const char *spec, const uf_rows *tab
     for (i = 0; i < nf; i++) {
         void *v;
         if (f[i].name[0] == '_') continue;
-        if (!uf_map_find(vals, f[i].name, &v)) uf_invalid(c, f[i].name);
+        if (!uf_map_find(vals, f[i].name, &v)) uf_invalid_code(c, UF_FIXED_E_FIELD_NAME_MISMATCH, f[i].name);
         encode_field(c, f[i].name, (const char *)v, f[i].len, f[i].kind, buf + f[i].pos - 1);
     }
     *outn = (size_t)rl;

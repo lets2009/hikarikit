@@ -7,6 +7,8 @@ use warnings;
 use utf8;
 
 use HikariKit::Error;
+use HikariKit::ComErrorCodes;
+use HikariKit::Nayose::ErrorCodes;
 use HikariKit::Nayose::Tables;
 
 use constant {
@@ -73,7 +75,7 @@ for my $line (@HikariKit::Nayose::Tables::KANA) {
 
 sub _checkflags {
     my ($f) = @_;
-    HikariKit::Error->throw(kind => 'INVALID', message => 'flags は 0〜255')
+    HikariKit::Error->throw(kind => 'INVALID', message => 'flags は 0〜255', error_code => HikariKit::Nayose::ErrorCodes::BAD_FLAGS)
         unless defined $f && $f =~ /\A-?[0-9]+\z/ && $f >= 0 && $f <= 255;
 }
 
@@ -216,7 +218,7 @@ sub company_parts {
 sub normalize_company {
     my ($s, $flags, $mode) = @_;
     _checkflags($flags);
-    HikariKit::Error->throw(kind => 'INVALID', message => 'corp_mode は 0〜2')
+    HikariKit::Error->throw(kind => 'INVALID', message => 'corp_mode は 0〜2', error_code => HikariKit::ComErrorCodes::BAD_ENUM)
         unless defined $mode && $mode =~ /\A[0-9]+\z/ && $mode <= 2;
     return normalize_text($s, $flags) if $mode == CORP_KEEP;
     my $p = company_parts($s);

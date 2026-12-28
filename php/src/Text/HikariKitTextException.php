@@ -16,9 +16,13 @@ class HikariKitTextException extends InvalidArgumentException
     /** @var int */
     private $index;
 
-    public function __construct(int $index, string $message)
+    /** @var string|null エラー番号（HK-TEXT-0001 など。一覧は docs/error-codes.md） */
+    private $errorCode;
+
+    public function __construct(int $index, string $message, ?string $errorCode = null)
     {
-        parent::__construct($message);
+        parent::__construct($errorCode !== null ? '[' . $errorCode . '] ' . $message : $message);
+        $this->errorCode = $errorCode;
         $this->index = $index;
     }
 
@@ -26,5 +30,11 @@ class HikariKitTextException extends InvalidArgumentException
     public function getIndex(): int
     {
         return $this->index;
+    }
+
+    /** エラー番号。無ければ null（文面の先頭にも付く）。PHP 標準の getCode() は使わない */
+    public function getErrorCode(): ?string
+    {
+        return $this->errorCode;
     }
 }

@@ -34,7 +34,7 @@ namespace MileageTechno.HikariKit.Money
         {
             if (n <= 0 || n >= Max)
             {
-                throw new HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: " + n.ToString(CultureInfo.InvariantCulture));
+                throw new HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: " + n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.ReceiptAmountOutOfRange);
             }
             return "金" + ToDaiji(n) + "円也";
         }
@@ -44,7 +44,7 @@ namespace MileageTechno.HikariKit.Money
         {
             if (n == long.MinValue)
             {
-                throw new HikariKitMoneyException("範囲外です");
+                throw new HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min);
             }
             string s = (n < 0 ? -n : n).ToString(CultureInfo.InvariantCulture);
             var sb = new StringBuilder();
@@ -61,7 +61,7 @@ namespace MileageTechno.HikariKit.Money
         {
             if (n < 0 || n >= Max)
             {
-                throw new HikariKitMoneyException("範囲外です（0 以上 1 京未満）: " + n.ToString(CultureInfo.InvariantCulture));
+                throw new HikariKitMoneyException("範囲外です（0 以上 1 京未満）: " + n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.KanjiOutOfRange);
             }
             if (n == 0)
             {

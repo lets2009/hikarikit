@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.time;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 
@@ -29,10 +31,10 @@ public final class Duration {
             String h = s.substring(0, colon);
             String mm = s.substring(colon + 1);
             if (!(h.length() >= 1 && h.length() <= 5 && TimeText.digits(h) && mm.length() == 2 && TimeText.digits(mm))) {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
             }
             if (Integer.parseInt(mm) > 59) {
-                throw HikariKitError.invalidMsg("分は 00〜59 です");
+                throw HikariKitError.invalidMsg("分は 00〜59 です", TimeErrorCodes.MINUTE_OVER_59);
             }
             return Long.parseLong(h) * 60 + Integer.parseInt(mm);
         }
@@ -45,20 +47,20 @@ public final class Duration {
                 String ip = hp.substring(0, dot);
                 String fp = hp.substring(dot + 1);
                 if (!rest.isEmpty() || !TimeText.digits(ip) || ip.length() > 5 || !TimeText.digits(fp)) {
-                    throw HikariKitError.parse();
+                    throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
                 }
                 if (fp.length() > 4) {
-                    throw HikariKitError.invalidMsg("小数点以下は 4 桁までです");
+                    throw HikariKitError.invalidMsg("小数点以下は 4 桁までです", BizcoreErrorCodes.TOO_MANY_DECIMALS);
                 }
                 long d = pow10(fp.length());
                 long num = (Long.parseLong(ip) * d + Long.parseLong(fp)) * 60;
                 if (num % d != 0) {
-                    throw HikariKitError.invalidMsg("分で割り切れません（丸めるなら from_decimal）");
+                    throw HikariKitError.invalidMsg("分で割り切れません（丸めるなら from_decimal）", TimeErrorCodes.NOT_WHOLE_MINUTE);
                 }
                 return num / d;
             }
             if (!(TimeText.digits(hp) && hp.length() <= 5)) {
-                throw HikariKitError.parse();
+                throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
             }
             long h = Long.parseLong(hp);
             if (rest.isEmpty()) {
@@ -71,20 +73,20 @@ public final class Duration {
                     && TimeText.digits(rest.substring(0, rest.length() - 1))) {
                 int m = Integer.parseInt(rest.substring(0, rest.length() - 1));
                 if (m > 59) {
-                    throw HikariKitError.invalidMsg("分は 0〜59 です");
+                    throw HikariKitError.invalidMsg("分は 0〜59 です", TimeErrorCodes.MINUTE_OVER_59);
                 }
                 return h * 60 + m;
             }
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
         }
         if (s.endsWith("分") && s.length() - 1 >= 1 && s.length() - 1 <= 7 && TimeText.digits(s.substring(0, s.length() - 1))) {
             long v = Long.parseLong(s.substring(0, s.length() - 1));
             if (v > DUR_MAX) {
-                throw HikariKitError.range("時間が大きすぎます");
+                throw HikariKitError.range("時間が大きすぎます", TimeErrorCodes.DURATION_OUT_OF_RANGE);
             }
             return v;
         }
-        throw HikariKitError.parse();
+        throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
     }
 
     /**
@@ -98,10 +100,10 @@ public final class Duration {
     /** 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分。 */
     public static String format(long minutes, int style) {
         if (style < 0 || style > 3) {
-            throw HikariKitError.invalidMsg("書き方の番号が不正です");
+            throw HikariKitError.invalidMsg("書き方の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         if (minutes < 0 || minutes > DUR_MAX) {
-            throw HikariKitError.range("分は 0〜5999999 です");
+            throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE);
         }
         long h = minutes / 60;
         long m = minutes % 60;
@@ -124,10 +126,10 @@ public final class Duration {
     public static String toDecimal(long minutes, int digits, int mode) {
         Num.checkRoundMode(mode);
         if (digits < 0 || digits > 4) {
-            throw HikariKitError.invalidMsg("桁数は 0〜4 です");
+            throw HikariKitError.invalidMsg("桁数は 0〜4 です", TimeErrorCodes.BAD_DECIMAL_DIGITS);
         }
         if (minutes < 0 || minutes > DUR_MAX) {
-            throw HikariKitError.range("分は 0〜5999999 です");
+            throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE);
         }
         long d = pow10(digits);
         long v = Num.roundDiv(minutes * d, 60L, mode);
@@ -152,13 +154,13 @@ public final class Duration {
         String fp = dotAt >= 0 ? s.substring(dotAt + 1) : "";
         boolean dot = dotAt >= 0;
         if (!TimeText.digits(ip) || (dot && !TimeText.digits(fp))) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
         }
         if (fp.length() > 4) {
-            throw HikariKitError.invalidMsg("小数点以下は 4 桁までです");
+            throw HikariKitError.invalidMsg("小数点以下は 4 桁までです", BizcoreErrorCodes.TOO_MANY_DECIMALS);
         }
         if (ip.length() > 5) {
-            throw HikariKitError.range("時間が大きすぎます");
+            throw HikariKitError.range("時間が大きすぎます", TimeErrorCodes.DURATION_OUT_OF_RANGE);
         }
         long d = pow10(fp.length());
         long v = Num.roundDiv((Long.parseLong(ip) * d + (dot ? Long.parseLong(fp) : 0L)) * 60, d, mode);
@@ -171,19 +173,19 @@ public final class Duration {
         int c1 = s.indexOf(':');
         int c2 = c1 >= 0 ? s.indexOf(':', c1 + 1) : -1;
         if (c1 < 0 || c2 < 0 || s.indexOf(':', c2 + 1) >= 0) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
         }
         String h = s.substring(0, c1);
         String m = s.substring(c1 + 1, c2);
         String sec = s.substring(c2 + 1);
         if (!(h.length() >= 1 && h.length() <= 5 && TimeText.digits(h) && m.length() == 2 && TimeText.digits(m)
                 && sec.length() == 2 && TimeText.digits(sec))) {
-            throw HikariKitError.parse();
+            throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE);
         }
         int mi = Integer.parseInt(m);
         int se = Integer.parseInt(sec);
         if (mi > 59 || se > 59) {
-            throw HikariKitError.invalidMsg("分・秒は 00〜59 です");
+            throw HikariKitError.invalidMsg("分・秒は 00〜59 です", TimeErrorCodes.MINUTE_OVER_59);
         }
         return (int) (Long.parseLong(h) * 3600 + mi * 60L + se);
     }
@@ -191,7 +193,7 @@ public final class Duration {
     /** 秒を {@code H:MM:SS} にする。0〜359,999,999 秒の外は RANGE。 */
     public static String secondsToHms(long seconds) {
         if (seconds < 0 || seconds > SEC_MAX) {
-            throw HikariKitError.range("秒は 0〜359999999 です");
+            throw HikariKitError.range("秒は 0〜359999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE);
         }
         return (seconds / 3600) + ":" + TimeText.pad2(seconds / 60 % 60) + ":" + TimeText.pad2(seconds % 60);
     }
@@ -200,10 +202,10 @@ public final class Duration {
     public static long roundMinutes(long minutes, int unit, int mode) {
         Num.checkRoundMode(mode);
         if (unit < 1 || unit > 1440) {
-            throw HikariKitError.invalidMsg("単位は 1〜1440 分です");
+            throw HikariKitError.invalidMsg("単位は 1〜1440 分です", TimeErrorCodes.BAD_ROUND_UNIT);
         }
         if (minutes < 0 || minutes > DUR_MAX) {
-            throw HikariKitError.range("分は 0〜5999999 です");
+            throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE);
         }
         return Num.roundDiv(minutes, (long) unit, mode) * unit;
     }

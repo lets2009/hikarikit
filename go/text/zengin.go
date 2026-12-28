@@ -10,10 +10,21 @@ import (
 type Error struct {
 	Index   int
 	Message string
+	Code    string
 }
 
-// Error はエラーの文を返す。
+// Error はエラーの文を返す。番号があれば、文の先頭に「[HK-TEXT-0001] 」が付いている。
 func (e *Error) Error() string { return e.Message }
+
+// ErrorCode はエラー番号（`HK-TEXT-0001` など。一覧は docs/error-codes.md）。番号が無ければ空文字。
+func (e *Error) ErrorCode() string { return e.Code }
+
+func newError(index int, msg, code string) *Error {
+	if code != "" {
+		msg = "[" + code + "] " + msg
+	}
+	return &Error{Index: index, Message: msg, Code: code}
+}
 
 const (
 	smallFull = "ァィゥェォッャュョヮヵヶヰヱ"
@@ -146,7 +157,7 @@ func allowed(x rune, ext bool) bool {
 }
 
 func invalid(index int, c rune) error {
-	return &Error{Index: index, Message: fmt.Sprintf("全銀フォーマットで使えない文字です: 位置 %d 「%c」", index, c)}
+	return newError(index, fmt.Sprintf("全銀フォーマットで使えない文字です: 位置 %d 「%c」", index, c), CodeCharNotZengin)
 }
 
 // ---- 口座名義の略語 --------------------------------------------------
@@ -314,7 +325,7 @@ func AccountName(s string, ext bool) (string, error) {
 			continue
 		}
 		if used[hit.Category] {
-			return "", &Error{Index: i, Message: fmt.Sprintf("同じ種類の略語が 2 回あります: 位置 %d 「%s」", i, hit.Name)}
+			return "", newError(i, fmt.Sprintf("同じ種類の略語が 2 回あります: 位置 %d 「%s」", i, hit.Name), CodeDuplicateAbbreviation)
 		}
 		used[hit.Category] = true
 		if err := appendText(&out, cps, bufStart, i, afterAbbrev, true, ext); err != nil {

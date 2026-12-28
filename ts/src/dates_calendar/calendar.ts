@@ -12,6 +12,10 @@ import {
 } from '../dates_calc/core.js';
 import type { DateInput } from '../dates_calc/core.js';
 import { invalidAt } from './error.js';
+import * as com from '../com_error_codes.js';
+import * as dtec from '../dates/error_codes.js';
+import * as cec from '../dates_calc/error_codes.js';
+import * as ec from './error_codes.js';
 
 /** adjust の寄せ方（既存の dates の Adjust と同じ番号） */
 export const ADJUST_NONE = 0;
@@ -46,16 +50,16 @@ function items(value: string): string[] {
 }
 
 function parseMd(t: string, name: string, idx: number): number {
-  if (t.length !== 5 || t[2] !== '-' || !isDig(t.slice(0, 2)) || !isDig(t.slice(3))) throw invalidAt(`${name}:${idx}`);
+  if (t.length !== 5 || t[2] !== '-' || !isDig(t.slice(0, 2)) || !isDig(t.slice(3))) throw invalidAt(`${name}:${idx}`, '毎年の休みの日付が不正です', ec.BAD_YEARLY_ITEM);
   const m = Number(t.slice(0, 2));
   const d = Number(t.slice(3));
-  if (m < 1 || m > 12 || d < 1 || d > dim(2000, m)) throw invalidAt(`${name}:${idx}`); // 2/29 は書いてよい
+  if (m < 1 || m > 12 || d < 1 || d > dim(2000, m)) throw invalidAt(`${name}:${idx}`, '毎年の休みの日付が不正です', ec.BAD_YEARLY_ITEM); // 2/29 は書いてよい
   return m * 100 + d;
 }
 
 function parseDateItem(t: string, name: string, idx: number): Range {
   const parts = t.split('..');
-  if (parts.length > 2) throw invalidAt(`${name}:${idx}`);
+  if (parts.length > 2) throw invalidAt(`${name}:${idx}`, 'dates・work の日付の指定が不正です', ec.BAD_DATE_ITEM);
   let a: number;
   let b: number;
   try {
@@ -64,9 +68,9 @@ function parseDateItem(t: string, name: string, idx: number): Range {
   } catch (e) {
     /* node:coverage ignore next 2 */
     if (!(e instanceof HikariKitDateError)) throw e;
-    throw invalidAt(`${name}:${idx}`);
+    throw invalidAt(`${name}:${idx}`, 'dates・work の日付の指定が不正です', ec.BAD_DATE_ITEM);
   }
-  if (a > b) throw invalidAt(`${name}:${idx}`);
+  if (a > b) throw invalidAt(`${name}:${idx}`, 'dates・work の日付の指定が不正です', ec.BAD_DATE_ITEM);
   return [a, b];
 }
 
@@ -106,20 +110,20 @@ function parseCalendarUncached(text: string): Cal {
     const k = seg.indexOf('=');
     const name = k < 0 ? seg : seg.slice(0, k);
     const value = k < 0 ? '' : seg.slice(k + 1);
-    if (!CAL_NAMES.includes(name)) throw invalidAt(name);
-    if (seen.has(name)) throw invalidAt(name);
+    if (!CAL_NAMES.includes(name)) throw invalidAt(name, '定義の項目の名前が不正です', ec.UNKNOWN_OR_DUPLICATE_NAME);
+    if (seen.has(name)) throw invalidAt(name, '定義の項目の名前が不正です', ec.UNKNOWN_OR_DUPLICATE_NAME);
     seen.add(name);
-    if (k < 0) throw invalidAt(name);
+    if (k < 0) throw invalidAt(name, '定義の項目に「=」がありません', ec.MISSING_EQUALS);
     if (name === 'base') {
-      if (!CAL_BASES.includes(value)) throw invalidAt(name);
+      if (!CAL_BASES.includes(value)) throw invalidAt(name, 'base か holiday の値が不正です', ec.BAD_BASE_OR_HOLIDAY);
       cal.base = value;
     } else if (name === 'holiday') {
-      if (value !== 'jp' && value !== 'none') throw invalidAt(name);
+      if (value !== 'jp' && value !== 'none') throw invalidAt(name, 'base か holiday の値が不正です', ec.BAD_BASE_OR_HOLIDAY);
       cal.holiday = value;
     } else if (name === 'weekly') {
       items(value).forEach((t, i) => {
         const w = CAL_WD.indexOf(t);
-        if (w < 0) throw invalidAt(`weekly:${i + 1}`);
+        if (w < 0) throw invalidAt(`weekly:${i + 1}`, '毎週・第何曜日の指定が不正です', ec.BAD_WEEKLY_OR_NTH);
         cal.weekly.add(w + 1);
       });
     } else if (name === 'nth') {
@@ -127,7 +131,7 @@ function parseCalendarUncached(text: string): Cal {
       items(value).forEach((t, i) => {
         const w = t.slice(-3);
         const head = t.slice(0, -3);
-        if (!CAL_WD.includes(w) || !NTH_HEADS.includes(head)) throw invalidAt(`nth:${i + 1}`);
+        if (!CAL_WD.includes(w) || !NTH_HEADS.includes(head)) throw invalidAt(`nth:${i + 1}`, '毎週・第何曜日の指定が不正です', ec.BAD_WEEKLY_OR_NTH);
         const e: [number, number] = [Number(head), CAL_WD.indexOf(w) + 1];
         got.set(e[0] + ',' + e[1], e);
       });
@@ -136,7 +140,7 @@ function parseCalendarUncached(text: string): Cal {
       const got: Range[] = [];
       items(value).forEach((t, i) => {
         const parts = t.split('..');
-        if (parts.length > 2) throw invalidAt(`yearly:${i + 1}`);
+        if (parts.length > 2) throw invalidAt(`yearly:${i + 1}`, '毎年の休みの日付が不正です', ec.BAD_YEARLY_ITEM);
         const a = parseMd(parts[0]!, 'yearly', i + 1);
         const b = parts.length === 1 ? a : parseMd(parts[1]!, 'yearly', i + 1);
         got.push([a, b]);
@@ -193,7 +197,7 @@ function inRanges(n: number, rs: Range[]): boolean {
 function closedReasonOf(cal: Cal, n: number): string | null {
   if (inRanges(n, cal.work)) return null; // 決め: work に当たれば祝日の範囲も見ずに営業日
   const [y, m, d] = fromOrd(n);
-  if (cal.usesHoliday && (y < HOL_MIN || y > HOL_MAX)) throw rangeError();
+  if (cal.usesHoliday && (y < HOL_MIN || y > HOL_MAX)) throw rangeError('祝日の表にない年です', dtec.HOLIDAY_YEAR_OUT_OF_RANGE);
   const w = isoWd(n);
   if (cal.base !== 'none') {
     if (w === 6) return '土曜';
@@ -234,10 +238,10 @@ function step(cal: Cal, n: number, direction: number): number {
   let c = n;
   for (let i = 0; i < LIST_LIMIT; i++) {
     c += direction;
-    if (c < MIN_ORD || c > MAX_ORD) throw rangeError();
+    if (c < MIN_ORD || c > MAX_ORD) throw rangeError('日付が扱える範囲の外です', dtec.DATE_OUT_OF_RANGE);
     if (isBd(cal, c)) return c;
   }
-  throw rangeError();
+  throw rangeError('3,700 日探しても営業日がありません', ec.NO_BUSINESS_DAY_IN_LIMIT);
 }
 
 /** 定義を検査して決まった形に並べ直す。誤りは HikariKitCalendarError（where に場所）。 */
@@ -278,7 +282,7 @@ export function addBusinessDays(date: DateInput, n: number, calendar: string): s
 
 export function adjust(date: DateInput, mode: number, calendar: string): string {
   const n = ordOf(date);
-  if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3 && mode !== 4) throw invalidAt(); // 列挙の番号の誤りは、定義の誤りより先
+  if (mode !== 0 && mode !== 1 && mode !== 2 && mode !== 3 && mode !== 4) throw invalidAt(null, '区分の番号が表にありません', com.BAD_ENUM); // 列挙の番号の誤りは、定義の誤りより先
   const cal = parseCalendar(calendar);
   if (mode === 0 || isBd(cal, n)) return dateOf(n);
   if (mode === 1) return dateOf(step(cal, n, 1));
@@ -321,7 +325,7 @@ export function listBusinessDays(from: DateInput, to: DateInput, calendar: strin
   for (let n = a; n <= b; n++) {
     if (isBd(cal, n)) {
       out.push(fmtDate(n));
-      if (out.length > LIST_LIMIT) throw rangeError();
+      if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', cec.LIST_TOO_LONG);
     }
   }
   return out;
@@ -337,7 +341,7 @@ export function listClosedDays(from: DateInput, to: DateInput, calendar: string)
     const r = closedReasonOf(cal, n);
     if (r !== null) {
       out.push([fmtDate(n), r]);
-      if (out.length > LIST_LIMIT) throw rangeError();
+      if (out.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', cec.LIST_TOO_LONG);
     }
   }
   return out;
@@ -361,7 +365,7 @@ export function businessDaysInMonth(year: number, month: number, calendar: strin
 }
 
 function nthBd(cal: Cal, y: number, m: number, k: number): number {
-  if (k === 0) throw invalidAt();
+  if (k === 0) throw invalidAt(null, '何番目か、月の指定が不正です', dtec.BAD_NTH_OR_MONTH);
   const [lo, hi] = monthFirst(y, m);
   let c = 0;
   if (k > 0) {
@@ -379,7 +383,7 @@ function nthBd(cal: Cal, y: number, m: number, k: number): number {
       }
     }
   }
-  throw invalidAt();
+  throw invalidAt(null, 'その月に、指定した番目の営業日はありません', dtec.NOT_ENOUGH_BUSINESS_DAYS);
 }
 
 /** 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。 */
@@ -392,11 +396,12 @@ export function lastBusinessDay(year: number, month: number, calendar: string): 
 }
 
 // ---- 営業時間
-function hm(t: string, allow24: boolean): number {
-  if (t.length !== 5 || t[2] !== ':' || !isDig(t.slice(0, 2)) || !isDig(t.slice(3))) throw invalidAt();
-  const h = Number(t.slice(0, 2));
-  const mi = Number(t.slice(3));
-  if (mi > 59 || h > 24 || (h === 24 && (mi !== 0 || !allow24))) throw invalidAt();
+export function hm(t: string, allow24: boolean, code: string): number {
+  const cs = Array.from(t); // 手本（Python）は文字（コードポイント）で数える
+  if (cs.length !== 5 || cs[2] !== ':' || !isDig(cs.slice(0, 2).join('')) || !isDig(cs.slice(3).join(''))) throw invalidAt(null, 'HH:MM の形ではありません', code);
+  const h = Number(cs.slice(0, 2).join(''));
+  const mi = Number(cs.slice(3).join(''));
+  if (mi > 59 || h > 24 || (h === 24 && (mi !== 0 || !allow24))) throw invalidAt(null, '時刻が不正です', code);
   return h * 60 + mi;
 }
 
@@ -405,13 +410,13 @@ function hm(t: string, allow24: boolean): number {
  * 決め: 空白は許さない（空白があれば INVALID）。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
  */
 function parseHours(text: string): Array<[number, number]> {
-  if (text === '') throw invalidAt();
+  if (text === '') throw invalidAt(null, '営業時間の指定が不正です', ec.BAD_HOURS);
   const out: Array<[number, number]> = [];
   for (const part of text.split(',')) {
-    if (part.length !== 11 || part[5] !== '-') throw invalidAt();
-    const a = hm(part.slice(0, 5), false);
-    const b = hm(part.slice(6), true);
-    if (a >= b || (out.length > 0 && a < out[out.length - 1]![1])) throw invalidAt();
+    if (part.length !== 11 || part[5] !== '-') throw invalidAt(null, '営業時間の指定が不正です', ec.BAD_HOURS);
+    const a = hm(part.slice(0, 5), false, ec.BAD_HOURS);
+    const b = hm(part.slice(6), true, ec.BAD_HOURS);
+    if (a >= b || (out.length > 0 && a < out[out.length - 1]![1])) throw invalidAt(null, '営業時間の指定が不正です', ec.BAD_HOURS);
     out.push([a, b]);
   }
   return out;
@@ -419,9 +424,10 @@ function parseHours(text: string): Array<[number, number]> {
 
 /** `YYYY-MM-DD HH:MM` → [通日, 0 時からの分]。形の誤りは INVALID */
 function parseDt(s: string): [number, number] {
-  if (s.length !== 16 || s[10] !== ' ') throw invalidAt();
-  const n = parseIso(s.slice(0, 10));
-  return [n, hm(s.slice(11), false)];
+  const cs = Array.from(s); // 手本（Python）は文字（コードポイント）で数える
+  if (cs.length !== 16 || cs[10] !== ' ') throw invalidAt(null, '日時が YYYY-MM-DD HH:MM の形ではありません', ec.BAD_DATETIME);
+  const n = parseIso(cs.slice(0, 10).join(''));
+  return [n, hm(cs.slice(11).join(''), false, ec.BAD_DATETIME)];
 }
 
 function fmtDt(n: number, t: number): string {
@@ -436,7 +442,7 @@ function fmtDt(n: number, t: number): string {
 /** 営業時間だけを数えて minutes 分後の日時（`YYYY-MM-DD HH:MM`）。hours は `09:00-12:00,13:00-18:00` の形。 */
 export function addBusinessMinutes(datetime: string, minutes: number, hours: string, calendar: string): string {
   const [n, t0] = parseDt(datetime);
-  if (minutes < 0) throw invalidAt();
+  if (minutes < 0) throw invalidAt(null, '分に負の数は渡せません', ec.NEGATIVE_MINUTES);
   const periods = parseHours(hours);
   const cal = parseCalendar(calendar);
   let day = n;
@@ -480,5 +486,5 @@ export function businessMinutesBetween(fromDatetime: string, toDatetime: string,
 }
 
 // 内部 API（拡充の dates_terms・kessai・tsuhan・yoyaku が使う。index からは公開しない。Python 版の company_calendar の _is_bd・_step・parse_calendar・parse_hours・_hm・_parse_dt に当たる）
-export { fmtDt, hm, isBd, nthBd, parseCalendar, parseDt, parseHours, step };
+export { fmtDt, isBd, nthBd, parseCalendar, parseDt, parseHours, step };
 export type { Cal };

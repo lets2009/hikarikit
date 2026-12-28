@@ -30,7 +30,7 @@ module HikariKit
         ps = []
         for r in Bz::Py.iter(rows)
           if r.length <= c  # nocov: 呼び出し側（Series）が先に列数を検査する
-            raise Bz.invalid(nil, '行の列が足りません')  # nocov: 同上
+            raise Bz.invalid(nil, '行の列が足りません', error_code: ErrorCodes::ROW_TOO_SHORT)  # nocov: 同上
           end
           ps << Sc.parse_dec(r[c])
         end
@@ -43,7 +43,7 @@ module HikariKit
 
       def self._need_flag(v)
         if v < 0 || v > 1
-          raise Bz.invalid(nil, '0 か 1 です')
+          raise Bz.invalid(nil, '0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
         end
         return v
       end
@@ -52,21 +52,21 @@ module HikariKit
         if s.length == 4 && Bz::Py.t(DIGS.match(s))
           y = Bz::Py.int(s)
           if y < 1
-            raise Bz.range_error('0000 年は扱えません')
+            raise Bz.range_error('0000 年は扱えません', error_code: ErrorCodes::YEAR_ZERO)
           end
           return [0, y]
         end
         if s.length == 7 && s[4] == '-' && Bz::Py.t(DIGS.match(Bz::Py.slice(s, nil, 4))) && Bz::Py.t(DIGS.match(Bz::Py.slice(s, 5, nil)))
           y, mo = Bz::Py.int(Bz::Py.slice(s, nil, 4)), Bz::Py.int(Bz::Py.slice(s, 5, nil))
           if mo < 1 || mo > 12
-            raise Bz.invalid(nil, '月が不正です')
+            raise Bz.invalid(nil, '月が不正です', error_code: ErrorCodes::BAD_PERIOD_MONTH)
           end
           if y < 1
-            raise Bz.range_error('0000 年は扱えません')
+            raise Bz.range_error('0000 年は扱えません', error_code: ErrorCodes::YEAR_ZERO)
           end
           return [1, y * 12 + mo - 1]
         end
-        raise Bz.invalid(nil, '期の書き方が不正です')
+        raise Bz.invalid(nil, '期の書き方が不正です', error_code: ErrorCodes::BAD_PERIOD_TEXT)
       end
 
       # 割合・伸び率（ratio.rate.*）。
@@ -75,7 +75,7 @@ module HikariKit
           nm, ns = Sc.parse_dec(numer)
           dm, ds = Sc.parse_dec(denom)
           if unit < 0 || unit > 2
-            raise Bz.invalid(nil, '単位は 0〜2 です')
+            raise Bz.invalid(nil, '単位は 0〜2 です', error_code: ComErrorCodes::BAD_ENUM)
           end
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
           if dm == 0
@@ -101,7 +101,7 @@ module HikariKit
           xs, _s_u = Sc.parse_dlist(values)
           d = Sc.p_digits(digits)
           if xs.any? { |x| x < 0 }
-            raise Bz.invalid(nil, '値が負です')
+            raise Bz.invalid(nil, '値が負です', error_code: ErrorCodes::NEGATIVE_VALUE)
           end
           if xs.empty?
             return []
@@ -145,12 +145,12 @@ module HikariKit
           if cap != ''
             cm, cs = Sc.parse_dec(cap)
             if cm < 0
-              raise Bz.invalid(nil, '上限が負です')
+              raise Bz.invalid(nil, '上限が負です', error_code: ErrorCodes::NEGATIVE_VALUE)
             end
             capv = Sc.div_round_nock(cm, 1, d - cs, m)  # 上限は 64 ビットに入らなくてよい（比べるだけ）
           end
           if am < 0 || tm < 0
-            raise Bz.invalid(nil, '実績・目標が負です')
+            raise Bz.invalid(nil, '実績・目標が負です', error_code: ErrorCodes::NEGATIVE_VALUE)
           end
           if tm == 0
             return nil
@@ -168,7 +168,7 @@ module HikariKit
           k = RateLib._need_flag(kind)
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
           if cs_.length != ps_.length
-            raise Bz.invalid(nil, '件数が違います')
+            raise Bz.invalid(nil, '件数が違います', error_code: ErrorCodes::COUNT_MISMATCH)
           end
           if cs_.empty?
             return []
@@ -187,12 +187,12 @@ module HikariKit
         def self.series_change(table, lag, digits, mode)
           rows = Sc.need_rows(table)
           if lag < 1 || lag > 1200
-            raise Bz.invalid(nil, '期数は 1〜1200 です')
+            raise Bz.invalid(nil, '期数は 1〜1200 です', error_code: ErrorCodes::BAD_LAG)
           end
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
           for r in rows
             if r.length < 2
-              raise Bz.invalid(nil, '行の列が足りません')
+              raise Bz.invalid(nil, '行の列が足りません', error_code: ErrorCodes::ROW_TOO_SHORT)
             end
           end
           keys = rows.map { |r| RateLib._series_key(r[0]) }
@@ -201,13 +201,13 @@ module HikariKit
             return []
           end
           if Set.new(keys.map { |k| k[0] }).length > 1
-            raise Bz.invalid(nil, '期の書き方がそろっていません')
+            raise Bz.invalid(nil, '期の書き方がそろっていません', error_code: ErrorCodes::PERIOD_STYLE_MIXED)
           end
           pos = {}
           for tu1_, x in Bz::Py.zip(keys, xs)
             _kind, idx = tu1_
             if pos.key?(idx)
-              raise Bz.invalid(nil, '同じ期が 2 回あります')
+              raise Bz.invalid(nil, '同じ期が 2 回あります', error_code: ErrorCodes::DUPLICATE_PERIOD)
             end
             pos[idx] = x
           end
@@ -234,7 +234,7 @@ module HikariKit
         def self.moving_average(values, window, partial, digits, mode)
           xs, s_u = Sc.parse_dlist(values)
           if window < 1 || window > Sc::N_MAX
-            raise Bz.invalid(nil, '窓は 1〜100000 です')
+            raise Bz.invalid(nil, '窓は 1〜100000 です', error_code: ErrorCodes::BAD_WINDOW)
           end
           pt = RateLib._need_flag(partial)
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
@@ -286,11 +286,11 @@ module HikariKit
         def self.index(values, base_pos, digits, mode)
           xs, s_u = Sc.parse_dlist(values)
           if base_pos < 1
-            raise Bz.invalid(nil, '基準の位置は 1 以上です')
+            raise Bz.invalid(nil, '基準の位置は 1 以上です', error_code: ErrorCodes::BAD_BASE_POSITION)
           end
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
           if base_pos > xs.length
-            raise Bz.invalid(nil, '基準の位置が件数を超えています')
+            raise Bz.invalid(nil, '基準の位置が件数を超えています', error_code: ErrorCodes::BAD_BASE_POSITION)
           end
           base = xs[base_pos - 1]
           if base == 0

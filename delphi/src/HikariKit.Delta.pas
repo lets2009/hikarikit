@@ -23,7 +23,7 @@ type
 implementation
 
 uses
-  HikariKit.Migrate;
+  HikariKit.Migrate, HikariKit.Delta.ErrorCodes;
 
 type
   TItem = record
@@ -61,7 +61,7 @@ begin
     for I := 0 to High(Result.Cols) do
       for J := 0 to High(Result.Key) do
         if Result.Cols[I] = Result.Key[J] then
-          RaiseInvalidAt('cols');
+          RaiseInvalidAt('cols', '不正な値です', DELTA_E_COLS_OVERLAP_KEY);
   Result.Num := MigOptCols(O, 'num', MIG_MAX_COLS, HasNum);
   Result.Header := MigOptInt(O, 'header', 0, 1, 0) = 1;
   Result.DupKey := MigOptInt(O, 'dupkey', 0, 2, 0);
@@ -139,7 +139,7 @@ begin
   end;
   SetLength(Result, C);
   if (MinDup > 0) and (DupKey = 0) then
-    RaiseInvalidAt(LabelStr + ':' + IntStr(MinDup));
+    RaiseInvalidAt(LabelStr + ':' + IntStr(MinDup), '不正な値です', DELTA_E_DUPLICATE_KEY);
 end;
 
 function CellsEqual(const A0, B0: UnicodeString; Trim, Numeric: Boolean): Boolean;

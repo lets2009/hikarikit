@@ -3,6 +3,9 @@ package HikariKit::DecimalFormat;
 # COBOL・汎用機のデータとの変換。値は 64 ビットの整数で、小数点の位置（V）は持たない。バイト列は 0〜255 の文字だけの文字列。
 use strict;
 use warnings;
+use HikariKit::Bizcore::ErrorCodes;
+use HikariKit::ComErrorCodes;
+use HikariKit::DecimalFormat::ErrorCodes;
 use utf8;
 use Math::BigInt;
 use Scalar::Util ();
@@ -11,8 +14,8 @@ use HikariKit::Bizcore qw(check_long_arg invalid parse_error range_error big nor
 
 use constant { MAX_DIGITS => 18, MAX_PACKED_BYTES => 16, MAX_ZONED_BYTES => 31 };
 
-sub _check_digits { invalid(undef, '桁数が 1〜18 の外です') if $_[0] < 1 || $_[0] > MAX_DIGITS }
-sub _check_enum { invalid(undef, '番号が不正です') if $_[0] < 0 || $_[0] >= $_[1] }
+sub _check_digits { invalid(undef, '桁数が 1〜18 の外です', HikariKit::DecimalFormat::ErrorCodes::BAD_DIGIT_COUNT) if $_[0] < 1 || $_[0] > MAX_DIGITS }
+sub _check_enum { invalid(undef, '番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) if $_[0] < 0 || $_[0] >= $_[1] }
 
 # 書き込む値 → (絶対値, 負か)
 sub _store_magnitude {
@@ -22,7 +25,7 @@ sub _store_magnitude {
     my $neg = $value < 0 ? 1 : 0;
     my $a = abs($value);
     if ($overflow == 0) {
-        range_error('桁があふれます') if $a >= $lim || ($neg && !$signed);
+        range_error('桁があふれます', HikariKit::DecimalFormat::ErrorCodes::DIGITS_OVERFLOW) if $a >= $lim || ($neg && !$signed);
         return ($a, $neg);
     }
     $a = $a % $lim;
@@ -35,7 +38,7 @@ sub _store_magnitude {
 sub _digits_value {
     my ($digits) = @_;
     (my $t = $digits) =~ s/\A0+//;
-    range_error('18 桁を超えます') if length($t) > 18;
+    range_error('18 桁を超えます', HikariKit::DecimalFormat::ErrorCodes::VALUE_TOO_MANY_DIGITS) if length($t) > 18;
     return $t eq '' ? 0 : 0 + $t;
 }
 
@@ -58,11 +61,11 @@ sub _packed_sign {
 # (絶対値の桁の文字列, 負か)。形が読めなければ PARSE
 sub _packed_read {
     my ($h, $style, $signed) = @_;
-    parse_error('空です') if $h eq '';
+    parse_error('空です', undef, HikariKit::DecimalFormat::ErrorCodes::EMPTY_DATA) if $h eq '';
     my @nib = map { hex } split //, $h;
-    for my $i (0 .. $#nib - 1) { parse_error('桁に 0〜9 以外があります') if $nib[$i] > 9 }
+    for my $i (0 .. $#nib - 1) { parse_error('桁に 0〜9 以外があります', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_DIGIT_BYTE) if $nib[$i] > 9 }
     my $neg = _packed_sign($nib[-1], $style, $signed);
-    parse_error('符号の半バイトが不正です') unless defined $neg;
+    parse_error('符号の半バイトが不正です', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_SIGN) unless defined $neg;
     return (join('', @nib[ 0 .. $#nib - 1 ]), $neg);
 }
 
@@ -87,7 +90,7 @@ sub packed_decode {
     _check_enum($style, 3);
     my $h = unpack 'H*', $data;
     my ($digits, $neg) = _packed_read($h, $style, $signed);
-    range_error('バイト数が多すぎます') if length($h) / 2 > MAX_PACKED_BYTES;
+    range_error('バイト数が多すぎます', HikariKit::DecimalFormat::ErrorCodes::TOO_MANY_BYTES) if length($h) / 2 > MAX_PACKED_BYTES;
     my $v = _digits_value($digits);
     return $neg ? -$v : $v;
 }
@@ -115,7 +118,7 @@ my $NEG_LETTERS = '}JKLMNOPQR';
 
 sub _zoned_read {
     my ($h, $style, $signed) = @_;
-    parse_error('空です') if $h eq '';
+    parse_error('空です', undef, HikariKit::DecimalFormat::ErrorCodes::EMPTY_DATA) if $h eq '';
     my @bs = map { hex substr($h, $_, 2) } map { $_ * 2 } 0 .. length($h) / 2 - 1;
     my @digs;
     my $neg = 0;
@@ -125,28 +128,28 @@ sub _zoned_read {
         my $d;
         if ($style == 0 || $style == 1) {
             my ($z, $dd) = ($b >> 4, $b & 15);
-            parse_error('桁に 0〜9 以外があります') if $dd > 9;
+            parse_error('桁に 0〜9 以外があります', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_DIGIT_BYTE) if $dd > 9;
             $d = $dd;
             if (!$last || !$signed) {
-                parse_error('ゾーンが F ではありません') if $z != 0xF;
+                parse_error('ゾーンが F ではありません', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_DIGIT_BYTE) if $z != 0xF;
             } else {
                 my %allowed = $style == 0 ? (0xC => 0, 0xD => 1, 0xF => 0)
                     : (0xA => 0, 0xB => 1, 0xC => 0, 0xD => 1, 0xE => 0, 0xF => 0);
-                parse_error('符号のゾーンが不正です') unless exists $allowed{$z};
+                parse_error('符号のゾーンが不正です', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_SIGN) unless exists $allowed{$z};
                 $neg = $allowed{$z};
             }
         } elsif ($style == 2) {
             if ($b >= 0x30 && $b <= 0x39) { $d = $b - 0x30 }
             elsif ($last && $signed && $b >= 0x70 && $b <= 0x79) { ($d, $neg) = ($b - 0x70, 1) }
-            else { parse_error('桁が不正です') }
+            else { parse_error('桁が不正です', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_DIGIT_BYTE) }
         } else {
             if ($last && $signed) {
                 my $ch = $b < 128 ? chr($b) : '';
                 if ($ch ne '' && index($POS_LETTERS, $ch) >= 0) { $d = index($POS_LETTERS, $ch) }
                 elsif ($ch ne '' && index($NEG_LETTERS, $ch) >= 0) { ($d, $neg) = (index($NEG_LETTERS, $ch), 1) }
-                else { parse_error('符号の文字が不正です') }
+                else { parse_error('符号の文字が不正です', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_SIGN) }
             } elsif ($b >= 0x30 && $b <= 0x39) { $d = $b - 0x30 }
-            else { parse_error('桁が不正です') }
+            else { parse_error('桁が不正です', undef, HikariKit::DecimalFormat::ErrorCodes::BAD_DIGIT_BYTE) }
         }
         push @digs, $d;
     }
@@ -186,7 +189,7 @@ sub zoned_decode {
     _check_enum($style, 4);
     my $h = unpack 'H*', $data;
     my ($digits, $neg) = _zoned_read($h, $style, $signed);
-    range_error('バイト数が多すぎます') if length($h) / 2 > MAX_ZONED_BYTES;
+    range_error('バイト数が多すぎます', HikariKit::DecimalFormat::ErrorCodes::TOO_MANY_BYTES) if length($h) / 2 > MAX_ZONED_BYTES;
     my $v = _digits_value($digits);
     return $neg ? -$v : $v;
 }
@@ -240,14 +243,14 @@ sub binary_decode {
     _check_enum($table, 2);
     _check_digits($digits);
     my $size = _bin_size($digits, $table);
-    parse_error('バイト数が合いません') if length($data) != $size;
+    parse_error('バイト数が合いません', undef, HikariKit::DecimalFormat::ErrorCodes::BYTE_LENGTH_MISMATCH) if length($data) != $size;
     my $raw = $endian == 0 ? $data : scalar reverse $data;
     my $v = Math::BigInt->from_hex('0x' . unpack('H*', $raw));
     my $bits = $size * 8;
     if ($signed && $v >= Math::BigInt->new(2)->bpow($bits - 1)) { $v -= Math::BigInt->new(2)->bpow($bits) }
-    range_error('64 ビットに入りません') if abs($v) > Math::BigInt->new('9223372036854775807');
+    range_error('64 ビットに入りません', HikariKit::Bizcore::ErrorCodes::INT64_OVERFLOW) if abs($v) > Math::BigInt->new('9223372036854775807');
     $v = norm($v);
-    range_error('PICTURE の桁数に収まりません') if $check && abs($v) >= pow10($digits);
+    range_error('PICTURE の桁数に収まりません', HikariKit::DecimalFormat::ErrorCodes::PICTURE_OVERFLOW) if $check && abs($v) >= pow10($digits);
     return $v;
 }
 

@@ -15,14 +15,15 @@ BEGIN
   DECLARE r DECIMAL(20, 0);
   DECLARE up TINYINT(1);
   DECLARE v DECIMAL(20, 0);
-  IF p_numerator = -9223372036854775807 - 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 64 ビットの最小値は受けません';
+  -- 手本の実行役と同じ順で調べる（番号が分かれる。どれも INVALID）: 端数処理の指定 → 割る数 → 64 ビットの最小値
+  IF p_mode IS NULL OR p_mode < 0 OR p_mode > 3 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 端数処理の指定が不正です';
   END IF;
   IF p_denominator IS NULL OR p_denominator <= 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 割る数は正にしてください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0003] 割る数は正にしてください';
   END IF;
-  IF p_mode IS NULL OR p_mode < 0 OR p_mode > 3 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 端数処理の指定が不正です';
+  IF p_numerator = -9223372036854775807 - 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0005] 64 ビットの最小値は受けません';
   END IF;
   SET a = ABS(CAST(p_numerator AS DECIMAL(20, 0)));
   SET q = a DIV p_denominator;
@@ -36,15 +37,26 @@ BEGIN
   RETURN IF(p_numerator < 0, -v, v);
 END$$
 
+-- 端数処理の指定の検査。手本の実行役と同じく、金額・税率の検査より先に呼ぶ（番号が分かれる。止まる入力は変わらない: 最後の money_tax_round が同じ検査をする）
+DROP FUNCTION IF EXISTS _money_check_mode$$
+CREATE FUNCTION _money_check_mode(p_mode INT) RETURNS TINYINT(1)
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  IF p_mode IS NULL OR p_mode < 0 OR p_mode > 3 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 端数処理の指定が不正です';
+  END IF;
+  RETURN 1;
+END$$
+
 DROP FUNCTION IF EXISTS _money_check$$
 CREATE FUNCTION _money_check(p_amount BIGINT, p_rate INT) RETURNS TINYINT(1)
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_amount IS NULL OR p_amount <= -1000000000000000 OR p_amount >= 1000000000000000 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 金額が範囲外です（絶対値 1,000 兆円未満）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）';
   END IF;
   IF p_rate IS NULL OR p_rate < 0 OR p_rate > 100 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 税率が範囲外です（0〜100）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0002] 税率が範囲外です（0〜100）';
   END IF;
   RETURN 1;
 END$$
@@ -54,6 +66,7 @@ DROP FUNCTION IF EXISTS money_tax_tax_of_net$$
 CREATE FUNCTION money_tax_tax_of_net(p_net BIGINT, p_rate INT, p_mode INT) RETURNS BIGINT
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok0 TINYINT(1) DEFAULT _money_check_mode(p_mode);
   DECLARE ok TINYINT(1) DEFAULT _money_check(p_net, p_rate);
   RETURN money_tax_round(p_net * p_rate, 100, p_mode);
 END$$
@@ -71,6 +84,7 @@ DROP FUNCTION IF EXISTS money_tax_tax_in_gross$$
 CREATE FUNCTION money_tax_tax_in_gross(p_gross BIGINT, p_rate INT, p_mode INT) RETURNS BIGINT
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok0 TINYINT(1) DEFAULT _money_check_mode(p_mode);
   DECLARE ok TINYINT(1) DEFAULT _money_check(p_gross, p_rate);
   RETURN money_tax_round(p_gross * p_rate, 100 + p_rate, p_mode);
 END$$
@@ -103,6 +117,7 @@ BEGIN
   DECLARE amt BIGINT;
   DECLARE tx BIGINT;
   IF p_lines IS NULL OR p_lines = '' THEN RETURN ''; END IF;
+  IF _money_check_mode(p_mode) THEN SET i = 1; END IF;   -- 手本の実行役と同じく、明細の検査より先（明細が空なら、今までどおり検査しない）
   SET cnt = CHAR_LENGTH(p_lines) - CHAR_LENGTH(REPLACE(p_lines, ';', '')) + 1;
   -- 全明細の形と範囲を先に確かめる
   SET i = 1;
@@ -110,8 +125,15 @@ BEGIN
     SET item = SUBSTRING_INDEX(SUBSTRING_INDEX(p_lines, ';', i), ';', -1);
     SET rate_s = SUBSTRING_INDEX(item, '|', 1);
     SET amt_s = SUBSTRING_INDEX(item, '|', -1);
+    IF item NOT REGEXP '^-?[0-9]+[|]-?[0-9]+$' THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0006] 明細は 税率|金額 の形で指定してください';
+    END IF;
     IF item NOT REGEXP '^[0-9]{1,3}[|]-?[0-9]{1,18}$' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 明細は 税率|金額 の形で指定してください';
+      -- 整数だが桁が多すぎる（税率は 3 桁、金額は 18 桁まで）: 範囲外。金額の検査が先（手本と同じ）
+      IF CHAR_LENGTH(TRIM(LEADING '0' FROM REPLACE(amt_s, '-', ''))) > 15 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）';
+      END IF;
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0002] 税率が範囲外です（0〜100）';
     END IF;
     IF _money_check(CAST(amt_s AS SIGNED), CAST(rate_s AS SIGNED)) THEN SET i = i + 1; END IF;
   END WHILE;
@@ -182,7 +204,7 @@ BEGIN
   DECLARE dg INT;
   DECLARE pw BIGINT;
   IF p_n < 0 OR p_n >= 10000000000000000 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 範囲外です（0 以上 1 京未満）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）';
   END IF;
   IF p_n = 0 THEN RETURN '零'; END IF;
   WHILE gi >= 0 DO
@@ -235,7 +257,7 @@ CREATE FUNCTION money_kanji_numbers_receipt_amount(p_number BIGINT) RETURNS VARC
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_number <= 0 OR p_number >= 10000000000000000 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 金額が範囲外です（1 以上 1 京未満）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）';
   END IF;
   RETURN CONCAT('金', _money_build_kanji(p_number, 1), '円也');
 END$$
@@ -249,7 +271,7 @@ BEGIN
   DECLARE neg TINYINT(1) DEFAULT 0;
   DECLARE o VARCHAR(30) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT '';
   IF p_number = -9223372036854775807 - 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 64 ビットの最小値は受けません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0005] 64 ビットの最小値は受けません';
   END IF;
   IF LEFT(s, 1) = '-' THEN SET neg = 1, s = SUBSTRING(s, 2); END IF;
   WHILE CHAR_LENGTH(s) > 3 DO

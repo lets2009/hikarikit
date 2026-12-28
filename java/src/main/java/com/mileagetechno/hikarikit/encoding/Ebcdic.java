@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 
 /**
@@ -18,7 +19,7 @@ public final class Ebcdic {
     public static byte[] encode(String s, int ccsid, int onError) {
         TableCodec c = EbcdicTables.codec(ccsid);
         if (onError < 0 || onError > 2) {
-            throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です");
+            throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
         return c.encode(s.codePoints().toArray(), onError);
     }
@@ -31,7 +32,7 @@ public final class Ebcdic {
     public static String decode(byte[] data, int ccsid, int onError) {
         TableCodec c = EbcdicTables.codec(ccsid);
         if (onError < 0 || onError > 2) {
-            throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です");
+            throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
         return c.decode(data, onError);
     }

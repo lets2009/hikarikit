@@ -22,12 +22,12 @@ Namespace MileageTechno.HikariKit.Validate
         End Function
 
         Private Shared Function KeyCols(cols As IList(Of String)) As List(Of Integer)
-            If cols.Count = 0 OrElse cols.Count > 20 Then Throw Fail.Invalid()
+            If cols.Count = 0 OrElse cols.Count > 20 Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadKeyColumns)
             Dim output As New List(Of Integer)()
             For Each c As String In cols
                 If Not MigrateCore.IsDig(c) OrElse c.Length > 4 OrElse c(0) = "0"c OrElse Integer.Parse(c, CultureInfo.InvariantCulture) > MigrateCore.MaxCols _
                     OrElse output.Contains(Integer.Parse(c, CultureInfo.InvariantCulture)) Then
-                    Throw Fail.Invalid()
+                    Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadKeyColumns)
                 End If
                 output.Add(Integer.Parse(c, CultureInfo.InvariantCulture))
             Next
@@ -52,7 +52,7 @@ Namespace MileageTechno.HikariKit.Validate
         End Class
 
         Private Shared Function RuleCol(x As String, w As String) As Integer
-            If Not MigrateCore.IsDig(x) OrElse x.Length > 4 OrElse x(0) = "0"c OrElse Integer.Parse(x, CultureInfo.InvariantCulture) > MigrateCore.MaxCols Then Throw Fail.Invalid(w)
+            If Not MigrateCore.IsDig(x) OrElse x.Length > 4 OrElse x(0) = "0"c OrElse Integer.Parse(x, CultureInfo.InvariantCulture) > MigrateCore.MaxCols Then Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
             Return Integer.Parse(x, CultureInfo.InvariantCulture)
         End Function
 
@@ -65,33 +65,33 @@ Namespace MileageTechno.HikariKit.Validate
         End Function
 
         Private Shared Function PrepRowRules(rr As IList(Of String())) As List(Of RowRule)
-            If rr.Count > 10000 Then Throw Fail.Range()
+            If rr.Count > 10000 Then Throw Fail.Range("範囲の外です", ValidateErrorCodes.TooManyRules)
             Dim output As New List(Of RowRule)()
             For i As Integer = 1 To rr.Count
                 Dim r As String() = rr(i - 1)
                 Dim w As String = "rules:" & S(i)
-                If r.Length = 0 OrElse Array.IndexOf(RowKinds, r(0)) < 0 Then Throw Fail.Invalid(w)
+                If r.Length = 0 OrElse Array.IndexOf(RowKinds, r(0)) < 0 Then Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
                 Dim k As String = r(0)
                 If k = "le" OrElse k = "lt" OrElse k = "eq" OrElse k = "ne" Then
-                    If (r.Length <> 3 AndAlso r.Length <> 4) OrElse (r.Length = 4 AndAlso r(3) <> "n" AndAlso r(3) <> "d" AndAlso r(3) <> "s") Then Throw Fail.Invalid(w)
+                    If (r.Length <> 3 AndAlso r.Length <> 4) OrElse (r.Length = 4 AndAlso r(3) <> "n" AndAlso r(3) <> "d" AndAlso r(3) <> "s") Then Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
                     Dim two As New List(Of Integer)()
                     two.Add(RuleCol(r(1), w))
                     two.Add(RuleCol(r(2), w))
                     output.Add(MkRule(k, two, If(r.Length = 4, r(3), "n")))
                 ElseIf k = "sumeq" Then
-                    If r.Length < 3 Then Throw Fail.Invalid(w)
+                    If r.Length < 3 Then Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
                     output.Add(MkRule(k, AllCols(r, w), Nothing))
                 ElseIf k = "prodeq" Then
-                    If r.Length <> 4 Then Throw Fail.Invalid(w)
+                    If r.Length <> 4 Then Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
                     output.Add(MkRule(k, AllCols(r, w), Nothing))
                 ElseIf k = "reqif" Then
-                    If r.Length <> 4 Then Throw Fail.Invalid(w)
+                    If r.Length <> 4 Then Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
                     Dim two As New List(Of Integer)()
                     two.Add(RuleCol(r(1), w))
                     two.Add(RuleCol(r(3), w))
                     output.Add(MkRule(k, two, r(2)))
                 Else
-                    If r.Length < 3 Then Throw Fail.Invalid(w)
+                    If r.Length < 3 Then Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
                     output.Add(MkRule(k, AllCols(r, w), Nothing))
                 End If
             Next
@@ -188,7 +188,7 @@ Namespace MileageTechno.HikariKit.Validate
                 If r.Length <> 5 Then Throw Fail.Shape()
             Next
             For Each r As String() In errors
-                If Not MigrateCore.IsDig(r(2)) Then Throw Fail.Invalid()
+                If Not MigrateCore.IsDig(r(2)) Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadErrorList)
                 Dim k As BigInteger = BigInteger.Parse(r(2), CultureInfo.InvariantCulture)
                 Dim n As Integer = 0
                 cnt.TryGetValue(k, n)
@@ -257,7 +257,7 @@ Namespace MileageTechno.HikariKit.Validate
             Dim skip As Boolean = MigrateCore.OptInt(o, "skip_blank", 0, 1, 1) <> 0
             Dim kc As List(Of Integer) = KeyCols(cols)
             Dim rc As List(Of Integer) = KeyCols(refcols)
-            If kc.Count <> rc.Count Then Throw Fail.Invalid()
+            If kc.Count <> rc.Count Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.KeyColumnCountMismatch)
             Dim keys As New HashSet(Of String)(StringComparer.Ordinal)
             For Each nr As NumberedRow In MigrateCore.DataRows(reference, rheader)
                 Dim cs As New List(Of String)()
@@ -381,7 +381,7 @@ Namespace MileageTechno.HikariKit.Validate
             Dim cs As New List(Of Integer)()
             For Each name As String In SumNames
                 Dim v As String = o.Get(name)
-                If Not MigrateCore.IsDig(v) OrElse v.Length > 4 OrElse v(0) = "0"c OrElse Integer.Parse(v, CultureInfo.InvariantCulture) > MigrateCore.MaxCols Then Throw Fail.Invalid(name)
+                If Not MigrateCore.IsDig(v) OrElse v.Length > 4 OrElse v(0) = "0"c OrElse Integer.Parse(v, CultureInfo.InvariantCulture) > MigrateCore.MaxCols Then Throw Fail.Invalid(name, "不正な値です", ValidateErrorCodes.BadSumColumn)
                 cs.Add(Integer.Parse(v, CultureInfo.InvariantCulture))
             Next
             Dim kcol As Integer = cs(0)

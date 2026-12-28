@@ -1,4 +1,5 @@
 import { HikariKitDateError } from './error.js';
+import * as com from '../com_error_codes.js';
 
 /**
  * 休みの日を営業日に寄せる方法。
@@ -15,7 +16,7 @@ const ALL: readonly Adjust[] = ['NONE', 'FOLLOWING', 'PRECEDING', 'MODIFIED_FOLL
 /** C 版などの番号（0〜4）から寄せ方を得る。範囲外は INVALID */
 export function adjustOfCode(code: number): Adjust {
   if (!Number.isInteger(code) || code < 0 || code >= ALL.length) {
-    throw new HikariKitDateError('INVALID', '寄せ方の番号が不正です: ' + code);
+    throw new HikariKitDateError('INVALID', '寄せ方の番号が不正です: ' + code, com.BAD_ENUM);
   }
   return ALL[code]!;
 }

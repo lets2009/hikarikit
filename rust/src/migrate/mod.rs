@@ -4,6 +4,7 @@
 //! 設計書 docs/migrate-design.md・説明書 docs/migrate.md。手本は Python 版 python/hikarikit/migrate/（_core.py）。
 //! 依存は bizcore・dates・dates_text・nayose・number・text。関数 id `migrate.value.parse_number` → [`value::parse_number`]。
 
+pub mod error_codes;
 pub mod convert;
 pub mod value;
 
@@ -12,6 +13,7 @@ use crate::bizcore::{
     Error, IntOpt, Res, Spec,
 };
 use crate::dates::DateError;
+use crate::migrate::error_codes as ec;
 
 /// 表の行数の上限
 pub const MAX_ROWS: usize = 2_000_000;
@@ -54,14 +56,19 @@ pub fn err_kind(e: &Error) -> &'static str {
 /// !RANGE は場所を付けない。!PARSE（欄の中身が読めない）は !INVALID@場所（場所 @ は !INVALID だけ）
 pub fn at(e: &Error, where_: &str) -> Error {
     if err_kind(e) == "RANGE" {
-        return crate::bizcore::range_msg("");
+        return crate::bizcore::range_msg("").inherit(e);
     }
-    invalid_w(where_, "")
+    if err_kind(e) == "PARSE" {
+        // 種類が !INVALID に変わるので、元の番号は引き継げない（番号の種類は 1 つ）
+        return invalid_w(where_, "").with_code(ec::CELL_UNREADABLE);
+    }
+    invalid_w(where_, "").inherit(e)
 }
 
 /// 既存のモジュール（日付以外）の関数の結果を受ける。そのモジュールの誤りは !INVALID にする
-pub fn lib<T, E>(r: Result<T, E>) -> Res<T> {
-    r.map_err(|_| invalid("不正な値です"))
+pub fn lib<T, E: std::fmt::Display>(r: Result<T, E>) -> Res<T> {
+    // そのモジュールの番号を引き継ぐ（文面の先頭の `[番号] ` を読む）
+    r.map_err(|e| invalid(&e.to_string()))
 }
 
 /// 日付の関数の結果を受ける（日付の誤りは種類を変えない）
@@ -123,16 +130,16 @@ pub fn opt_cols(o: &Spec, name: &str, maxn: usize) -> Res<Option<Vec<i64>>> {
 pub fn parse_cols(v: &str, where_: &str, maxn: usize) -> Res<Vec<i64>> {
     let parts: Vec<&str> = v.split(',').collect();
     if parts.len() > maxn {
-        return Err(invalid_w(where_, ""));
+        return Err(invalid_w(where_, "").with_code(ec::BAD_COLUMN_LIST));
     }
     let mut out: Vec<i64> = Vec::new();
     for p in parts {
         if !is_dig(p) || p.len() > 4 || p.starts_with('0') {
-            return Err(invalid_w(where_, ""));
+            return Err(invalid_w(where_, "").with_code(ec::BAD_COLUMN_LIST));
         }
         let n = atoi(p);
         if !(1..=MAX_COLS).contains(&n) || out.contains(&n) {
-            return Err(invalid_w(where_, ""));
+            return Err(invalid_w(where_, "").with_code(ec::BAD_COLUMN_LIST));
         }
         out.push(n);
     }
@@ -147,7 +154,7 @@ pub fn atoi(s: &str) -> i64 {
 /// 表の行数の上限
 pub fn check_table(t: &[Vec<String>]) -> Res<()> {
     if t.len() > MAX_ROWS {
-        return Err(range());
+        return Err(range().with_code(ec::TOO_MANY_ROWS));
     }
     Ok(())
 }
@@ -169,10 +176,10 @@ pub fn width(t: &[Vec<String>]) -> usize {
 /// 列番号の確かめ（1 未満は !INVALID・1000 超は !RANGE）
 pub fn need_col(c: i64) -> Res<i64> {
     if c < 1 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_COLUMN_NUMBER));
     }
     if c > MAX_COLS {
-        return Err(range());
+        return Err(range().with_code(ec::COLUMN_TOO_LARGE));
     }
     Ok(c)
 }
@@ -212,7 +219,7 @@ pub struct Dec {
 pub fn read_number(text: &str, mode: i64) -> Res<Dec> {
     let s = fullwidth_ascii_to_half(text).replace(['－', '−'], "-").replace('￥', "¥").replace('，', ",");
     let mut s: &str = strip(&s);
-    let bad = || parse_err("読み取れません");
+    let bad = || parse_err("読み取れません").with_code(ec::NUMBER_UNREADABLE);
     let mut neg = 0;
     if s.len() >= 2 && s.starts_with('(') && s.ends_with(')') {
         neg += 1;
@@ -280,7 +287,7 @@ pub fn read_number(text: &str, mode: i64) -> Res<Dec> {
         2 => fp = fp.trim_end_matches('0').to_string(),
         1 => {
             if !fp.trim_matches('0').is_empty() {
-                return Err(invalid("不正な値です"));
+                return Err(invalid("不正な値です").with_code(ec::NOT_WHOLE_NUMBER));
             }
             fp = String::new();
         }
@@ -288,7 +295,7 @@ pub fn read_number(text: &str, mode: i64) -> Res<Dec> {
     }
     let nd = if ip == "0" { 0 } else { ip.len() }; // 整数部が 0 だけなら 0 桁と数える
     if nd + fp.len() > MAX_DIGITS {
-        return Err(range());
+        return Err(range().with_code(ec::NUMBER_TOO_LONG));
     }
     let mut v = Big::parse_digits(&format!("{}{}", ip, fp)).unwrap_or_default();
     if neg > 0 && !v.is_zero() {
@@ -345,14 +352,14 @@ pub fn dec_cmp(a: &Dec, b: &Dec) -> i32 {
 pub fn sum_scaled(vals: &[Dec], check: bool) -> Res<(Big, usize)> {
     let sc = vals.iter().map(|d| d.s).max().unwrap_or(0);
     if sc > MAX_SCALE_SUM {
-        return Err(range());
+        return Err(range().with_code(ec::SCALE_TOO_LARGE));
     }
     let mut total = Big::zero();
     for d in vals {
         total = total.add(&d.v.mul(&Big::pow10(sc - d.s)));
     }
     if check && total.abs() > i63() {
-        return Err(range());
+        return Err(range().with_code(ec::SUM_OUT_OF_RANGE));
     }
     Ok((total, sc))
 }
@@ -385,7 +392,7 @@ pub fn parse_bool(text: &str) -> Res<Option<bool>> {
     } else if FALSE_TOKENS.contains(&t.as_str()) {
         Ok(Some(false))
     } else {
-        Err(invalid("不正な値です"))
+        Err(invalid("不正な値です").with_code(ec::BAD_BOOL))
     }
 }
 
@@ -400,7 +407,7 @@ pub fn char_len(c: char, unit: i64) -> Res<usize> {
         return Ok(c.len_utf8());
     }
     if !crate::text::cp932::is_cp932_char(c as u32) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::CHAR_NOT_CP932));
     }
     let u = c as u32;
     if u <= 0x7F || (0xFF61..=0xFF9F).contains(&u) {

@@ -23,7 +23,7 @@ Namespace MileageTechno.HikariKit.Report
 
         Private Shared Function CpWidth(o As Integer) As Integer
             If (o < 32) OrElse (o = 127) Then
-                Throw Fail.Invalid(Nothing, "制御文字は幅を決められません")
+                Throw Fail.Invalid(Nothing, "制御文字は幅を決められません", ReportErrorCodes.ControlChar)
             End If
             If ((o >= 32) AndAlso (o <= 126)) OrElse ((o >= 65377) AndAlso (o <= 65439)) Then
                 Return 1
@@ -39,9 +39,9 @@ Namespace MileageTechno.HikariKit.Report
             Return sum
         End Function
 
-        Private Shared Function NeedRange(v As Long, lo As Long, hi As Long) As Long
+        Private Shared Function NeedRange(v As Long, lo As Long, hi As Long, Optional errorCode As String = ComErrorCodes.BadEnum) As Long
             If (v < lo) OrElse (v > hi) Then
-                Throw Fail.Invalid(Nothing, "範囲の外です")
+                Throw Fail.Invalid(Nothing, "範囲の外です", errorCode)
             End If
             Return v
         End Function
@@ -55,7 +55,7 @@ Namespace MileageTechno.HikariKit.Report
             Dim st As List(Of Integer) = ReportCommon.Cols(ReportCommon.GetOr(sp, "starts", ""), "starts")
             Dim w As Integer = ReportCommon.Rect(table)
             If cols.Any(Function(c As Integer) c > w) Then
-                Throw Fail.Invalid(Nothing, "列番号が列数を超えています")
+                Throw Fail.Invalid(Nothing, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable)
             End If
             Dim starts As HashSet(Of Integer) = New HashSet(Of Integer)(st)
             Dim res As List(Of String()) = New List(Of String())()
@@ -90,13 +90,13 @@ Namespace MileageTechno.HikariKit.Report
 
         ''' <summary>幅 width に合わせる（align 0: 左・1: 右・2: 中央。overflow 0: 超えたら !RANGE・1: 切り捨て）</summary>
         Public Shared Function Fit(text As String, width As Long, align As Long, overflow As Long) As String
-            Dim w As Long = NeedRange(width, 0, 1000)
+            Dim w As Long = NeedRange(width, 0, 1000, ReportErrorCodes.BadWidth)
             Dim al As Long = NeedRange(align, 0, 2)
             Dim ov As Long = NeedRange(overflow, 0, 1)
             Dim tw As Integer = Format.Width(text)
             If tw > w Then
                 If ov = 0 Then
-                    Throw Fail.Range("幅に入りません")
+                    Throw Fail.Range("幅に入りません", ReportErrorCodes.TextTooWide)
                 End If
                 Dim cut As StringBuilder = New StringBuilder()
                 Dim acc As Integer = 0
@@ -125,7 +125,7 @@ Namespace MileageTechno.HikariKit.Report
         ''' <summary>金額の整形。negStyle 0: −・1: ▲・2: △・3: （）・4: 末尾の −。comma: 3 桁区切り。fullwidth: 全角</summary>
         Public Shared Function Amount(value As String, width As Long, negStyle As Long, comma As Boolean, fullwidth As Boolean) As String
             Dim v As Dec = Scaled.ParseDec(value)
-            Dim w As Long = NeedRange(width, 0, 1000)
+            Dim w As Long = NeedRange(width, 0, 1000, ReportErrorCodes.BadWidth)
             Dim ns As Long = NeedRange(negStyle, 0, 4)
             Dim neg As Boolean = v.M.Sign < 0
             Dim body As String = Scaled.FmtDec(BigInteger.Abs(v.M), v.Sc)
@@ -178,7 +178,7 @@ Namespace MileageTechno.HikariKit.Report
             End If
             Dim tw As Integer = Format.Width(s)
             If (tw > w) AndAlso (w > 0) Then
-                Throw Fail.Range("幅に入りません")
+                Throw Fail.Range("幅に入りません", ReportErrorCodes.TextTooWide)
             End If
             Dim pad As String = If(fullwidth, "　", " ")
             If w > 0 Then

@@ -6,6 +6,11 @@ import re
 from hikarikit.bizcore import invalid, parse_spec, range_error, spec_int
 from hikarikit.dates_calc import DateCalc
 from hikarikit.dates_terms import Terms
+from hikarikit.bizcore import error_codes as bec
+from hikarikit.dates_calc import error_codes as cec
+
+from .. import com_error_codes as com
+from . import error_codes as ec
 from ..bizcore.scaled import (DIG_FRAC, ck, fmt_ans, fmt_dec, need_list, need_rows, parse_dec, parse_dlist, realign,
                                     rescale, s_dec, scaled_div)
 
@@ -20,18 +25,18 @@ def _pdate(s):
     """YYYY-MM-DD（ゼロ埋め・半角）→ date。形の誤り・存在しない日・0000 年は !INVALID。"""
     m = _ISO.match(s) if isinstance(s, str) else None
     if not m:
-        raise invalid(message="日付の形が不正です")
+        raise invalid(message="日付の形が不正です", code=cec.DATE_FORMAT)
     try:
         return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
     except ValueError:
-        raise invalid(message="存在しない日付です")
+        raise invalid(message="存在しない日付です", code=com.NO_SUCH_DATE)
 
 
 def _col_dec(rows, c):
     ps = []
     for r in rows:
         if len(r) <= c:
-            raise invalid(message="行の列が足りません")
+            raise invalid(message="行の列が足りません", code=ec.ROW_TOO_SHORT)
         ps.append(parse_dec(r[c]))
     if not ps:
         return [], 0
@@ -52,21 +57,21 @@ def _period_args(spec, unit):
     closing は 0〜31（0 と 31 は月末。dates_terms と同じ）、naming は 0（期間の終わりの月）か 1（期間の始まりの月。締め日 0〜28 だけ）。"""
     sp = parse_spec(spec, PERIOD_KNOWN)
     if unit in (3, 4, 5) and "start" not in sp:
-        raise invalid("start", "start が必要です")
+        raise invalid("start", "start が必要です", code=bec.SPEC_MISSING_NAME)
     if unit == 7 and "closing" not in sp:
-        raise invalid("closing", "closing が必要です")
+        raise invalid("closing", "closing が必要です", code=bec.SPEC_MISSING_NAME)
     start = spec_int(sp, "start", 1, 12, default=4)
     closing = spec_int(sp, "closing", 0, 31, default=31)
     naming = spec_int(sp, "naming", 0, 1, default=0)
     if unit == 7 and naming == 1 and closing > 28:
-        raise invalid("naming", "naming=1 の締め日は 0〜28 です")
+        raise invalid("naming", "naming=1 の締め日は 0〜28 です", code=ec.BAD_NAMING_CLOSING)
     fill = spec_int(sp, "fill", 0, 1, default=0)
     return start, closing, naming, fill
 
 
 def _need_unit(unit):
     if unit < 0 or unit > 7:
-        raise invalid(message="単位は 0〜7 です")
+        raise invalid(message="単位は 0〜7 です", code=com.BAD_ENUM)
     return unit
 
 
@@ -91,7 +96,7 @@ def period_label(d, unit, start, closing, naming):
 def _all_labels(d1, d2, unit, start, closing, naming):
     n1, n2 = d1.toordinal(), d2.toordinal()
     if n2 - n1 > SPAN_MAX:
-        raise range_error("期間が長すぎます")
+        raise range_error("期間が長すぎます", ec.PERIOD_TOO_LONG)
     seen = set()
     for n in range(n1, n2 + 1):
         seen.add(period_label(datetime.date.fromordinal(n), unit, start, closing, naming))
@@ -114,7 +119,7 @@ class Period(object):
         u = _need_unit(unit)
         start, closing, naming, _ = _period_args(spec, u)
         if a > b:
-            raise invalid(message="開始が終了より後です")
+            raise invalid(message="開始が終了より後です", code=cec.PERIOD_REVERSED)
         return _all_labels(a, b, u, start, closing, naming)
 
     @staticmethod
@@ -125,7 +130,7 @@ class Period(object):
         dates = []
         for r in rows:
             if len(r) < 2:
-                raise invalid(message="行の列が足りません")
+                raise invalid(message="行の列が足りません", code=ec.ROW_TOO_SHORT)
             dates.append(_pdate(r[0]))
         xs, S = _col_dec(rows, 1)
         if not rows:
@@ -151,11 +156,11 @@ def _age(birth, on):
 
 def _need_band(width, open_from):
     if width < 1 or width > 100:
-        raise invalid(message="幅は 1〜100 です")
+        raise invalid(message="幅は 1〜100 です", code=ec.BAD_BAND_WIDTH)
     if open_from < 0 or open_from > AGE_MAX:
-        raise invalid(message="まとめる年齢は 0〜200 です")
+        raise invalid(message="まとめる年齢は 0〜200 です", code=ec.BAD_OPEN_FROM)
     if open_from > 0 and open_from % width != 0:
-        raise invalid(message="まとめる年齢は幅の倍数です")
+        raise invalid(message="まとめる年齢は幅の倍数です", code=ec.BAD_OPEN_FROM)
 
 
 class Age(object):
@@ -164,9 +169,9 @@ class Age(object):
     @staticmethod
     def age_band(age, width, open_from):
         if age < 0:
-            raise invalid(message="年齢が負です")
+            raise invalid(message="年齢が負です", code=ec.AGE_NEGATIVE)
         if age > AGE_MAX:
-            raise range_error("年齢は 200 までです")
+            raise range_error("年齢は 200 までです", ec.AGE_TOO_LARGE)
         _need_band(width, open_from)
         if open_from > 0 and age >= open_from:
             return "%d+" % open_from
@@ -180,12 +185,12 @@ class Age(object):
         _need_band(width, open_from)
         ds = [_pdate(b) for b in bs]
         if any(d > on for d in ds):
-            raise invalid(message="基準日より後の生年月日があります")
+            raise invalid(message="基準日より後の生年月日があります", code=ec.BIRTH_AFTER_BASE_DATE)
         if not ds:
             return []
         ages = [_age(d, on) for d in ds]
         if max(ages) > AGE_MAX:
-            raise range_error("年齢は 200 までです")
+            raise range_error("年齢は 200 までです", ec.AGE_TOO_LARGE)
         key = [(open_from if (open_from > 0 and a >= open_from) else a // width * width) for a in ages]
         lo, hi = min(key), max(key)
         cnt = {}
@@ -221,7 +226,7 @@ class Histogram(object):
         sm, ss = s_dec(sp, "start") if "start" in sp else (0, 0)
         right = spec_int(sp, "right", 0, 1, default=0)
         if wm <= 0:
-            raise invalid("width", "階級の幅は正です")
+            raise invalid("width", "階級の幅は正です", code=ec.BAD_CLASS_WIDTH)
         if not xs:
             return []
         sh = max(S, ws, ss)
@@ -231,7 +236,7 @@ class Histogram(object):
         ks = [_class_index(x, w, st, right) for x in xs2]
         k0, k1 = min(ks), max(ks)
         if k1 - k0 + 1 > HIST_MAX:
-            raise range_error("階級が多すぎます")
+            raise range_error("階級が多すぎます", ec.TOO_MANY_CLASSES)
         cnt = {}
         for k in ks:
             cnt[k] = cnt.get(k, 0) + 1
@@ -247,9 +252,9 @@ class Histogram(object):
         wm, ws = parse_dec(width)
         sm, ss = parse_dec(start)
         if right < 0 or right > 1:
-            raise invalid(message="right は 0 か 1 です")
+            raise invalid(message="right は 0 か 1 です", code=com.BAD_ENUM)
         if wm <= 0:
-            raise invalid(message="階級の幅は正です")
+            raise invalid(message="階級の幅は正です", code=ec.BAD_CLASS_WIDTH)
         sh = max(vs, ws, ss)
         x = rescale(vm, vs, sh)
         w = rescale(wm, ws, sh)
@@ -279,12 +284,12 @@ class Cross(object):
         total = spec_int(sp, "total", 0, 1, default=0)
         label = sp.get("label", "合計")
         if agg not in ("sum", "count"):
-            raise invalid("agg", "agg は sum か count です")
+            raise invalid("agg", "agg は sum か count です", code=ec.BAD_AGG)
         if order not in ("first", "asc"):
-            raise invalid("order", "order は first か asc です")
+            raise invalid("order", "order は first か asc です", code=ec.BAD_ORDER)
         for r in rows:
             if len(r) < (3 if agg == "sum" else 2):
-                raise invalid(message="行の列が足りません")
+                raise invalid(message="行の列が足りません", code=ec.ROW_TOO_SHORT)
         if agg == "sum":
             xs, S = _col_dec(rows, 2)
         else:
@@ -336,7 +341,7 @@ class Group(object):
         d = spec_int(sp, "digits", 0, DIG_FRAC, default=2)
         m = spec_int(sp, "mode", 0, 3, default=1)
         if order not in ("first", "asc"):
-            raise invalid("order", "order は first か asc です")
+            raise invalid("order", "order は first か asc です", code=ec.BAD_ORDER)
         xs, S = _col_dec(rows, 1)
         if not rows:
             return []

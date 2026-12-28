@@ -1,7 +1,9 @@
 """検査の種類（規則）の一覧と、理由の番号・日本語、値 1 つの検査（仕様は ``docs/validate.md``）。"""
 
 from ..dates_text import DateText
+from .. import com_error_codes as com
 from ..bizcore import invalid, range_error
+from . import error_codes as ec
 from ..migrate._core import (CATCH, I, MAX_COLS, MAX_LEN, SN, _isdig, dec_cmp, parse_bool, read_number, strip,
     text_length)
 from .value import (ValueCheck, _date_parts, _mask_parse)
@@ -134,43 +136,43 @@ def _num_cmp(v, bound):
 
 def norm_rule_params(kind, params):
     if kind not in RULES:
-        raise invalid()
+        raise invalid(code=ec.UNKNOWN_RULE)
     spec = RULES[kind][0]
     if spec == ["list"]:
         if not params:
-            raise invalid()
+            raise invalid(code=ec.BAD_RULE_PARAM)
         return list(params)
     if len(params) > len(spec):
-        raise invalid()
+        raise invalid(code=ec.BAD_RULE_PARAM)
     out = []
     for i, sp in enumerate(spec):
         if i >= len(params):
             if isinstance(sp, tuple) and sp[0] == "int" and sp[3] is not None:
                 out.append(sp[3])
                 continue
-            raise invalid()
+            raise invalid(code=ec.BAD_RULE_PARAM)
         p = params[i]
         if sp == "dec":
             out.append(read_number(p, 0))
         elif sp == "date":
             if not _date_parts(p, "-"):
-                raise invalid()
+                raise invalid(code=ec.BAD_RULE_PARAM)
             out.append(p)
         elif sp == "mask":
             _mask_parse(p)
             if p == "":
-                raise invalid()
+                raise invalid(code=ec.BAD_MASK)
             out.append(p)
         elif sp[0] == "int":
             if not _isdig(p) or len(p) > 9 or not sp[1] <= int(p) <= sp[2]:
-                raise invalid()
+                raise invalid(code=ec.BAD_RULE_PARAM)
             out.append(int(p))
         else:
             if p == "" and not sp[2]:
-                raise invalid()
+                raise invalid(code=ec.BAD_RULE_PARAM)
             out.append(p)
     if kind == "decimal" and out[1] > out[0]:
-        raise invalid()
+        raise invalid(code=ec.BAD_RULE_PARAM)
     return out
 
 
@@ -180,16 +182,17 @@ def _run_rule(kind, v, p):
 
 def prep_rules(rules):
     if len(rules) > 10000:
-        raise range_error()
+        raise range_error(code=ec.TOO_MANY_RULES)
     cols = {}
     for i, r in enumerate(rules, 1):
         w = "rules:%d" % i
         if len(r) < 2 or not _isdig(r[0]) or len(r[0]) > 4 or r[0][0] == "0" or int(r[0]) > MAX_COLS:
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_RULE_ROW)
         try:
             p = norm_rule_params(r[1], r[2:])
-        except CATCH:
-            raise invalid(w)
+        except CATCH as e:
+            # !INVALID の誤りは番号を引き継ぐ。!RANGE・!PARSE（数の読み取り）は種類が変わるので、この行の番号にする
+            raise invalid(w, code=e.error_code if e.kind.value == "INVALID" else ec.BAD_RULE_ROW)
         cols.setdefault(int(r[0]), []).append((r[1], p))
     return cols
 

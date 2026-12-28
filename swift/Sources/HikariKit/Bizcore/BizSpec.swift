@@ -24,21 +24,21 @@ extension Bz {
                 let part = Array(part0)
                 if part.isEmpty { continue }
                 guard let i = part.firstIndex(of: 0x3D), i > 0 else {
-                    throw BizError.invalid(at: location, "spec の書き方が不正です")
+                    throw BizError.invalid(at: location, "spec の書き方が不正です", errorCode: BizcoreErrorCodes.specSyntax)
                 }
                 let name = String(decoding: part[0..<i], as: UTF8.self)
                 let value = String(decoding: part[(i + 1)...], as: UTF8.self)
                 if !allowed.contains(where: { $0.utf8.elementsEqual(name.utf8) }) {
-                    throw BizError.invalid(at: name, "spec の名前が不正です")
+                    throw BizError.invalid(at: name, "spec の名前が不正です", errorCode: BizcoreErrorCodes.specUnknownName)
                 }
                 if out.items.contains(where: { $0.name.utf8.elementsEqual(name.utf8) }) {
-                    throw BizError.invalid(at: name, "spec の名前が不正です")
+                    throw BizError.invalid(at: name, "spec の名前が不正です", errorCode: BizcoreErrorCodes.specUnknownName)
                 }
                 out.put(name, value)
             }
         }
         for name in required where !out.has(name) {
-            throw BizError.invalid(at: name, "spec に必要な名前がありません")
+            throw BizError.invalid(at: name, "spec に必要な名前がありません", errorCode: BizcoreErrorCodes.specMissingName)
         }
         return out
     }
@@ -47,7 +47,7 @@ extension Bz {
     public static func specInt(_ s: Spec, _ name: String, lo: Int? = nil, hi: Int? = nil, default def: Int? = nil,
                                rangeIsError: Bool = false) throws -> Int {
         guard let v = s.get(name) else {
-            guard let d = def else { throw BizError.invalid(at: name, "spec に必要な名前がありません") }
+            guard let d = def else { throw BizError.invalid(at: name, "spec に必要な名前がありません", errorCode: BizcoreErrorCodes.specMissingName) }
             return d
         }
         return try parseAsciiInt(v, lo: lo, hi: hi, location: name, rangeIsError: rangeIsError)

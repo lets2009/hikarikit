@@ -2,6 +2,8 @@
 //! 合算が合う組み合わせを探す（[`find`]）。仕様は `docs/tsugo.md`。
 //! 名寄せモジュール（`hikarikit::nayose`）に依存する。浮動小数点は使わない。
 
+pub mod error_codes;
+use crate::tsugo::error_codes as ec;
 use crate::nayose;
 use std::collections::HashMap;
 use std::fmt;
@@ -10,17 +12,42 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TsugoError {
     message: String,
+    code: Option<&'static str>,
 }
 
 impl TsugoError {
     /// エラーを作る
     pub fn new(message: impl Into<String>) -> Self {
-        TsugoError { message: message.into() }
+        TsugoError {
+            message: message.into(),
+            code: None,
+        }
     }
 
     /// 説明文
     pub fn message(&self) -> &str {
         &self.message
+    }
+
+    /// エラー番号（`HK-…`。番号の無い作り方では None）。文面の先頭にも `[番号] ` が付く
+    pub fn error_code(&self) -> Option<&'static str> {
+        self.code
+    }
+
+    /// 別のエラーの文面（番号つき）を引き継ぐときに、その番号を持たせる（文面は変えない）
+    #[allow(dead_code)]
+    pub(crate) fn inherit(mut self, code: Option<&'static str>) -> Self {
+        self.code = code;
+        self
+    }
+
+    /// エラー番号を付ける（文面の先頭に `[番号] ` を足す）
+    pub fn with_code(mut self, code: &'static str) -> Self {
+        if self.code.is_none() {
+            self.message = format!("[{}] {}", code, self.message);
+        }
+        self.code = Some(code);
+        self
     }
 }
 
@@ -32,8 +59,8 @@ impl fmt::Display for TsugoError {
 
 impl std::error::Error for TsugoError {}
 
-fn bad<T>(msg: &str) -> Result<T, TsugoError> {
-    Err(TsugoError::new(msg))
+fn bad<T>(code: &'static str, msg: &str) -> Result<T, TsugoError> {
+    Err(TsugoError::new(msg).with_code(code))
 }
 
 /// 状態: キーも項目も一致
@@ -120,10 +147,10 @@ fn zero_or_pos(s: &str, max_len: usize) -> Option<i64> {
     s.parse().ok()
 }
 
-fn cols_pair(a: &str, b: &str) -> Result<(usize, usize), TsugoError> {
+fn cols_pair(a: &str, b: &str, code: &'static str) -> Result<(usize, usize), TsugoError> {
     match (pos_int(a, 9), pos_int(b, 9)) {
         (Some(x), Some(y)) => Ok((x, y)),
-        _ => bad("列の組が不正です"),
+        _ => bad(code, "列の組が不正です"),
     }
 }
 
@@ -132,47 +159,47 @@ fn parse_spec(spec: &str) -> Result<Spec, TsugoError> {
     for part in spec.split(';') {
         let i = match part.find('=') {
             Some(i) => i,
-            None => return bad("spec は 名前=値 を ; でつなぐ"),
+            None => return bad(ec::SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ"),
         };
         let (name, value) = (&part[..i], &part[i + 1..]);
         if !matches!(name, "key" | "cmp" | "norm" | "match") || seen.contains_key(name) {
-            return bad("spec の名前が不正です");
+            return bad(ec::BAD_SPEC_NAME, "spec の名前が不正です");
         }
         seen.insert(name, value);
     }
     let key = match seen.get("key") {
         Some(k) => *k,
-        None => return bad("spec に key がありません"),
+        None => return bad(ec::MISSING_KEY, "spec に key がありません"),
     };
     let mut keys = Vec::new();
     for x in key.split(',') {
         let f: Vec<&str> = x.split(':').collect();
         if f.len() != 2 {
-            return bad("key の列の組が不正です");
+            return bad(ec::BAD_KEY, "key の列の組が不正です");
         }
-        keys.push(cols_pair(f[0], f[1])?);
+        keys.push(cols_pair(f[0], f[1], ec::BAD_KEY)?);
     }
     let mut cmps = Vec::new();
     if let Some(c) = seen.get("cmp") {
         for x in c.split(',') {
             let f: Vec<&str> = x.split(':').collect();
             if f.len() != 4 {
-                return bad("cmp の項目が不正です");
+                return bad(ec::BAD_CMP, "cmp の項目が不正です");
             }
             let kind = match f[2] {
                 "text" => Kind::Text,
                 "amount" => Kind::Amount,
                 "date" => Kind::Date,
                 "number" => Kind::Number,
-                _ => return bad("cmp の種類が不正です"),
+                _ => return bad(ec::BAD_CMP, "cmp の種類が不正です"),
             };
             let tol = match zero_or_pos(f[3], 18) {
                 Some(t) => t,
-                None => return bad("cmp の許容が不正です"),
+                None => return bad(ec::BAD_CMP, "cmp の許容が不正です"),
             };
-            let (l, r) = cols_pair(f[0], f[1])?;
+            let (l, r) = cols_pair(f[0], f[1], ec::BAD_CMP)?;
             if matches!(kind, Kind::Text | Kind::Number) && tol != 0 {
-                return bad("text・number の許容は 0");
+                return bad(ec::BAD_CMP, "text・number の許容は 0");
             }
             cmps.push(Cmp { l, r, kind, tol });
         }
@@ -181,13 +208,13 @@ fn parse_spec(spec: &str) -> Result<Spec, TsugoError> {
     if let Some(n) = seen.get("norm") {
         match zero_or_pos(n, 3) {
             Some(v) if v <= 255 => norm = v as i32,
-            _ => return bad("norm は 0〜255"),
+            _ => return bad(ec::BAD_NORM, "norm は 0〜255"),
         }
     }
     let best = match seen.get("match").copied().unwrap_or("order") {
         "order" => false,
         "best" => true,
-        _ => return bad("match は order か best"),
+        _ => return bad(ec::BAD_MATCH_MODE, "match は order か best"),
     };
     Ok(Spec { keys, cmps, norm, best })
 }
@@ -293,7 +320,7 @@ pub fn reconcile(left: &[Vec<String>], right: &[Vec<String>], spec: &str) -> Res
             let over = sp.keys.iter().map(pick).any(|c| c > width)
                 || sp.cmps.iter().any(|c| (if side == 0 { c.l } else { c.r }) > width);
             if over {
-                return bad("列の番号が表の幅を超えています");
+                return bad(ec::COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています");
             }
         }
     }
@@ -387,7 +414,7 @@ pub fn summary(result: &[MatchRow]) -> Result<String, TsugoError> {
     for r in result {
         match STATUSES.iter().position(|s| *s == r.status) {
             Some(i) => counts[i] += 1,
-            None => return bad("状態が不正です"),
+            None => return bad(ec::BAD_STATUS, "状態が不正です"),
         }
     }
     Ok(STATUSES
@@ -407,32 +434,36 @@ pub fn find(amounts: &[i64], target: i64, spec: &str) -> Result<Vec<usize>, Tsug
         for part in spec.split(';') {
             let i = match part.find('=') {
                 Some(i) => i,
-                None => return bad("spec は 名前=値 を ; でつなぐ"),
+                None => return bad(ec::SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ"),
             };
             let (name, value) = (&part[..i], &part[i + 1..]);
             if seen.contains(&name) {
-                return bad("spec が重複しています");
+                return bad(ec::BAD_FIND_SPEC, "spec が重複しています");
             }
             match name {
                 "max" => match pos_int(value, 3) {
-                    Some(v) if v <= 100 => mx = v,
-                    _ => return bad("max は 1〜100"),
+                    Some(v) => mx = v,
+                    None => return bad(ec::BAD_FIND_SPEC, "max は 1〜100"),
                 },
                 "tol" => match zero_or_pos(value, 15) {
                     Some(v) => tol = v,
-                    None => return bad("tol が不正です"),
+                    None => return bad(ec::BAD_FIND_SPEC, "tol が不正です"),
                 },
                 "limit" => match pos_int(value, 12) {
                     Some(v) => limit = v as u64,
-                    None => return bad("limit が不正です"),
+                    None => return bad(ec::BAD_FIND_SPEC, "limit が不正です"),
                 },
-                _ => return bad("spec の名前が不正です"),
+                _ => return bad(ec::BAD_FIND_SPEC, "spec の名前が不正です"),
             }
             seen.push(name);
         }
+        // 1〜999 の書き方は読めても、100 を超える値は、全部の項目を読み終えてから断る（手本と同じ順）
+        if mx > 100 {
+            return bad(ec::MAX_TOO_LARGE, "max は 1〜100");
+        }
     }
     if !(0..=AMOUNT_MAX).contains(&target) || amounts.iter().any(|a| !(0..=AMOUNT_MAX).contains(a)) {
-        return bad("金額は 0〜10^15");
+        return bad(ec::AMOUNT_OUT_OF_RANGE, "金額は 0〜10^15");
     }
     let n = amounts.len();
     let mut examined: u64 = 0;

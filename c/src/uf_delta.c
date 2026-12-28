@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "uf_delta_errors.h"
 
 typedef struct dspec {
     int *key;
@@ -30,7 +31,7 @@ static dspec delta_spec(uf_ctx *c, const char *spec)
     if (d.cols)
         for (i = 0; i < d.ncols; i++)
             for (j = 0; j < d.nkey; j++)
-                if (d.cols[i] == d.key[j]) uf_invalid(c, "cols");
+                if (d.cols[i] == d.key[j]) uf_invalid_code(c, UF_DELTA_E_COLS_OVERLAP_KEY, "cols");
     num = uf_mg_opt_cols(c, sp, "num", UF_MG_MAX_COLS, &nnum);
     d.numset = (unsigned char *)uf_alloc(c, UF_MG_MAX_COLS + 2);
     for (i = 0; i < nnum; i++) d.numset[num[i]] = 1;
@@ -95,7 +96,7 @@ static item *load_keyed(uf_ctx *c, const uf_rows *table, const dspec *d, const c
         }
         out[m++] = items[i];
     }
-    if (has_dup && d->dupkey == 0) uf_invalid(c, uf_sprintf(c, "%s:%lu", label, (unsigned long)min_dup));
+    if (has_dup && d->dupkey == 0) uf_invalid_code(c, UF_DELTA_E_DUPLICATE_KEY, uf_sprintf(c, "%s:%lu", label, (unsigned long)min_dup));
     *n = m;
     return out;
 }

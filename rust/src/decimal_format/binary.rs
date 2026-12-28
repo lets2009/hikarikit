@@ -1,5 +1,7 @@
 //! バイナリ（COMP。`decimal_format.binary.*`）。
 
+use crate::bizcore::error_codes as bec;
+use crate::decimal_format::error_codes as ec;
 use super::*;
 use crate::bizcore::{check_long_arg, parse_err};
 
@@ -62,7 +64,7 @@ pub fn decode(data: &[u8], digits: i64, signed: bool, endian: i64, table: i64, c
     let digits = check_digits(digits)?;
     let size = bin_size(digits, table);
     if data.len() != size {
-        return Err(parse_err("バイト数が合いません"));
+        return Err(parse_err("バイト数が合いません").with_code(ec::BYTE_LENGTH_MISMATCH));
     }
     let mut u: u64 = 0;
     for i in 0..size {
@@ -73,12 +75,12 @@ pub fn decode(data: &[u8], digits: i64, signed: bool, endian: i64, table: i64, c
         if signed {
             let v = u as i64;
             if v == i64::MIN {
-                return Err(range_msg("64 ビットに入りません"));
+                return Err(range_msg("64 ビットに入りません").with_code(bec::INT64_OVERFLOW));
             }
             v
         } else {
             if u > i64::MAX as u64 {
-                return Err(range_msg("64 ビットに入りません"));
+                return Err(range_msg("64 ビットに入りません").with_code(bec::INT64_OVERFLOW));
             }
             u as i64
         }
@@ -90,7 +92,7 @@ pub fn decode(data: &[u8], digits: i64, signed: bool, endian: i64, table: i64, c
         v
     };
     if check && v.abs() >= pow10(digits) {
-        return Err(range_msg("PICTURE の桁数に収まりません"));
+        return Err(range_msg("PICTURE の桁数に収まりません").with_code(ec::PICTURE_OVERFLOW));
     }
     Ok(v)
 }

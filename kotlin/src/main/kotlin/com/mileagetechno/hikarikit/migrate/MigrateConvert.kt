@@ -140,44 +140,44 @@ object MigrateConvert {
 
     /** 引数の並びを検査して、既定値を補った型つきの並びにする。誤りは INVALID。 */
     private fun normParams(kind: String, params: List<String>): Array<Any?> {
-        val k = KINDS[kind] ?: throw HikariKitError.invalid()
+        val k = KINDS[kind] ?: throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
         val spec = k.spec
-        if (params.size > spec.size) throw HikariKitError.invalid()
+        if (params.size > spec.size) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
         val out = arrayOfNulls<Any?>(spec.size)
         for (i in spec.indices) {
             val sp = spec[i]
             if (i < params.size) {
                 val p = params[i]
                 if (sp.type == 'I') {
-                    if (!isDig(p) || p.length > 9) throw HikariKitError.invalid()
+                    if (!isDig(p) || p.length > 9) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
                     val v = p.toInt()
-                    if (v < sp.lo || v > sp.hi) throw HikariKitError.invalid()
+                    if (v < sp.lo || v > sp.hi) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
                     out[i] = v
                 } else if (sp.type == 'E') {
-                    if (!sp.cands!!.contains(p)) throw HikariKitError.invalid()
+                    if (!sp.cands!!.contains(p)) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
                     out[i] = p
                 } else {
-                    if (p.isEmpty() && sp.type == 'N') throw HikariKitError.invalid()
+                    if (p.isEmpty() && sp.type == 'N') throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
                     out[i] = p
                 }
             } else {
                 if (sp.type == 'I') {
-                    if (!sp.hasIdef) throw HikariKitError.invalid()
+                    if (!sp.hasIdef) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
                     out[i] = sp.idef.toInt()
                 } else {
-                    if (sp.sdef == null) throw HikariKitError.invalid()
+                    if (sp.sdef == null) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
                     out[i] = sp.sdef
                 }
             }
         }
-        if (kind == "decimal" && pi(out, 1) > pi(out, 0)) throw HikariKitError.invalid()
+        if (kind == "decimal" && pi(out, 1) > pi(out, 0)) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM)
         return out
     }
 
     private fun convertValue(text: String, kind: String, params: List<String>): String {
         val p = normParams(kind, params)
         val k = KINDS[kind]!!
-        val fn = k.fn ?: throw HikariKitError.invalid()
+        val fn = k.fn ?: throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.CONCAT_NEEDS_TABLE)
         if (k.readsNumber && MigrateCore.isBlank(text)) return ""
         MigrateCore.surrogateFree(text)
         return fn(text, p)
@@ -187,37 +187,37 @@ object MigrateConvert {
     private class Rule(val name: String, val srcs: List<Int>, val kind: String, val params: Array<Any?>)
 
     private fun prepDefs(defs: List<List<String>>, ncols: Int): List<Rule> {
-        if (defs.size > MAX_COLS) throw HikariKitError.range()
-        if (defs.isEmpty()) throw HikariKitError.invalid("defs:0")
+        if (defs.size > MAX_COLS) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.TOO_MANY_RULES)
+        if (defs.isEmpty()) throw HikariKitError.invalid("defs:0", "不正な値です", MigrateErrorCodes.EMPTY_DEFS)
         val rules = ArrayList<Rule>()
         var i = 0
         for (r in defs) {
             i++
             val w = "defs:$i"
-            if (r.size < 3) throw HikariKitError.invalid(w)
+            if (r.size < 3) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW)
             val name = r[0]
             val src = r[1]
             val kind = r[2]
-            if (!KINDS.containsKey(kind)) throw HikariKitError.invalid(w)
+            if (!KINDS.containsKey(kind)) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW)
             val srcs = ArrayList<Int>()
             if (src == "0") {
-                if (kind != "const") throw HikariKitError.invalid(w)
+                if (kind != "const") throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW)
             } else {
                 val parts = MigrateCore.splitStr(src, "+")
-                if (parts.size > 1 && kind != "concat") throw HikariKitError.invalid(w)
+                if (parts.size > 1 && kind != "concat") throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW)
                 for (p in parts) {
-                    if (!isDig(p) || p.length > 4 || p[0] == '0' || p.toInt() > MAX_COLS) throw HikariKitError.invalid(w)
-                    if (ncols > 0 && p.toInt() > ncols) throw HikariKitError.invalid(w)
+                    if (!isDig(p) || p.length > 4 || p[0] == '0' || p.toInt() > MAX_COLS) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_SOURCE)
+                    if (ncols > 0 && p.toInt() > ncols) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_SOURCE)
                     srcs.add(p.toInt())
                 }
-                if (parts.size > MAX_LEN) throw HikariKitError.invalid(w)
+                if (parts.size > MAX_LEN) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_SOURCE)
             }
-            if (kind == "const" && src != "0" && srcs.size != 1) throw HikariKitError.invalid(w)
+            if (kind == "const" && src != "0" && srcs.size != 1) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW)
             val params: Array<Any?>
             try {
                 params = normParams(kind, r.subList(3, r.size))
             } catch (e: HikariKitError) {
-                throw HikariKitError.invalid(w)
+                throw HikariKitError.invalid(w, "不正な値です", MigrateCore.errorCodeOf(e)) // 引数の誤りの番号を引き継ぐ
             }
             rules.add(Rule(name, srcs, kind, params))
         }
@@ -306,7 +306,7 @@ object MigrateConvert {
     /** 変換の定義の誤りを調べる。規則の数を返す。 */
     @JvmStatic
     fun checkDefs(defs: List<List<String>>, ncols: Int): Int {
-        if (ncols < 0) throw HikariKitError.invalid()
+        if (ncols < 0) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT)
         return prepDefs(defs, ncols).size
     }
 
@@ -327,7 +327,7 @@ object MigrateConvert {
         val header = o[0] == 1
         MigrateCore.needCol(col)
         normParams(kind, params)
-        if (KINDS[kind]!!.fn == null) throw HikariKitError.invalid()
+        if (KINDS[kind]!!.fn == null) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.CONCAT_NEEDS_TABLE)
         MigrateCore.checkTable(table)
         val out = ArrayList<List<String>>()
         for (ri in 1..table.size) {
@@ -358,26 +358,26 @@ object MigrateConvert {
     }
 
     private fun prepLimits(limits: List<List<String>>): List<Limit> {
-        if (limits.size > MAX_COLS) throw HikariKitError.range()
+        if (limits.size > MAX_COLS) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.TOO_MANY_RULES)
         val out = ArrayList<Limit>()
         var i = 0
         for (r in limits) {
             i++
             val w = "limits:$i"
             if (r.size < 3 || !isDig(r[0]) || r[0].length > 4 || r[0][0] == '0' || r[0].toInt() > MAX_COLS) {
-                throw HikariKitError.invalid(w)
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW)
             }
             val k = r[1]
             val na = limitArgs(k)
-            if (na < 0 || r.size != 2 + na) throw HikariKitError.invalid(w)
+            if (na < 0 || r.size != 2 + na) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW)
             for (j in 2 until r.size) {
-                if (!isDig(r[j]) || r[j].length > 9) throw HikariKitError.invalid(w)
+                if (!isDig(r[j]) || r[j].length > 9) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW)
             }
             val a = IntArray(na) { j -> r[2 + j].toInt() }
-            if (na == 1 && !(a[0] >= 1 && a[0] <= MAX_LEN)) throw HikariKitError.invalid(w)
-            if (k == "decimal" && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])) throw HikariKitError.invalid(w)
+            if (na == 1 && !(a[0] >= 1 && a[0] <= MAX_LEN)) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW)
+            if (k == "decimal" && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])) throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW)
             if (k == "int" && !((a[0] == 8 || a[0] == 16 || a[0] == 32 || a[0] == 64) && (a[1] == 0 || a[1] == 1))) {
-                throw HikariKitError.invalid(w)
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW)
             }
             out.add(Limit(r[0].toInt(), k, a))
         }

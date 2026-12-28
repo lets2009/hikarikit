@@ -20,7 +20,7 @@ object Contract {
      */
     private fun parsePeriod(text: String): Period {
         val s = TermsUtil.squash(text)
-        if (s.isEmpty()) throw HikariKitError.parse()
+        if (s.isEmpty()) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         var i = 0
         var hasM = false
         var hasD = false
@@ -29,11 +29,11 @@ object Contract {
         var lastM = -1
         var lastD = -1
         while (i < s.length) {
-            if (!TermsUtil.isDigitAt(s, i)) throw HikariKitError.parse()
+            if (!TermsUtil.isDigitAt(s, i)) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
             val vj = TermsUtil.digitsAt(s, i, 7)
             val v = vj.first
             var j = vj.second
-            if (j >= s.length) throw HikariKitError.parse()
+            if (j >= s.length) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
             val grpM: Boolean
             val rank: Int
             val mult: Long
@@ -69,9 +69,9 @@ object Contract {
                 mult = 1
                 j += 1
             } else {
-                throw HikariKitError.parse()
+                throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
             }
-            if (rank <= (if (grpM) lastM else lastD)) throw HikariKitError.parse()
+            if (rank <= (if (grpM) lastM else lastD)) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
             if (grpM) lastM = rank else lastD = rank
             if (j < s.length && s[j] == '間' && !(rank == 0 && !grpM)) j += 1
             if (grpM) {
@@ -83,14 +83,14 @@ object Contract {
             }
             i = j
         }
-        if (hasM && hasD) throw HikariKitError.parse()
+        if (hasM && hasD) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         if (hasM) {
-            if (months == 0L) throw HikariKitError.invalidMsg("期間が 0 です")
-            if (months > TermsUtil.TERM_MONTHS_MAX) throw HikariKitError.range("期間が長すぎます")
+            if (months == 0L) throw HikariKitError.invalidMsg("期間が 0 です", DatesTermsErrorCodes.BAD_TERM_LENGTH)
+            if (months > TermsUtil.TERM_MONTHS_MAX) throw HikariKitError.range("期間が長すぎます", DatesTermsErrorCodes.TERM_TOO_LONG)
             return Period(true, months)
         }
-        if (days == 0L) throw HikariKitError.invalidMsg("期間が 0 です")
-        if (days > TermsUtil.TERM_DAYS_MAX) throw HikariKitError.range("期間が長すぎます")
+        if (days == 0L) throw HikariKitError.invalidMsg("期間が 0 です", DatesTermsErrorCodes.BAD_TERM_LENGTH)
+        if (days > TermsUtil.TERM_DAYS_MAX) throw HikariKitError.range("期間が長すぎます", DatesTermsErrorCodes.TERM_TOO_LONG)
         return Period(false, days)
     }
 
@@ -134,8 +134,8 @@ object Contract {
     fun renewalEnd(start: LocalDate, term: String, n: Int, firstDay: Int): LocalDate {
         needFirstDay(firstDay)
         val p = parsePeriod(term)
-        if (n < 0) throw HikariKitError.invalidMsg("更新の回数が負です")
-        if (n > TermsUtil.RENEW_LIMIT) throw HikariKitError.range("更新の回数は 10000 までです")
+        if (n < 0) throw HikariKitError.invalidMsg("更新の回数が負です", DatesTermsErrorCodes.BAD_COUNT)
+        if (n > TermsUtil.RENEW_LIMIT) throw HikariKitError.range("更新の回数は 10000 までです", DatesTermsErrorCodes.TOO_MANY_RENEWALS)
         var e = periodEnd(firstBase(DateCore.ordOf(start), firstDay), p)
         for (i in 0 until n) e = periodEnd(DateCore.chk(e.toLong() + 1), p)
         return DateCore.dateOf(e.toLong())
@@ -149,7 +149,7 @@ object Contract {
         val s = DateCore.ordOf(start)
         val o = DateCore.ordOf(on)
         val base = firstBase(s, firstDay)
-        if (o < s) throw HikariKitError.invalidMsg("調べる日が開始日より前です")
+        if (o < s) throw HikariKitError.invalidMsg("調べる日が開始日より前です", DatesTermsErrorCodes.ON_BEFORE_START)
         var frm = s
         var e = periodEnd(base, p)
         var cnt = 0
@@ -157,7 +157,7 @@ object Contract {
             frm = DateCore.chk(e.toLong() + 1)
             e = periodEnd(frm, p)
             cnt++
-            if (cnt > TermsUtil.RENEW_LIMIT) throw HikariKitError.range("更新の回数が 10000 を超えます")
+            if (cnt > TermsUtil.RENEW_LIMIT) throw HikariKitError.range("更新の回数が 10000 を超えます", DatesTermsErrorCodes.TOO_MANY_RENEWALS)
         }
         return listOf(DateCore.dateOf(frm.toLong()), DateCore.dateOf(e.toLong()))
     }

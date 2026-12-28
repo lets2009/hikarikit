@@ -1,6 +1,8 @@
 // 1 バイト・2 バイト＋シフトの表で変換する部品（EBCDIC と利用者の変換表で共通）。浮動小数点・言語の文字コードの機能は使わない。
 import { invalid, rangeError } from '../bizcore/index.js';
 import { EBCDIC_TEXT } from './tables.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 「代わりの文字」（?） */
 const SUBCHAR = 0x3f;
@@ -87,7 +89,7 @@ export class Codec {
     while (i < cps.length) {
       const r = this.find(cps, i);
       if (r === null) {
-        if (onError === 0) throw invalid(String(i));
+        if (onError === 0) throw invalid(String(i), '変換できない文字があります', ec.CHAR_NOT_CONVERTIBLE);
         if (onError === 1) {
           if (shifted) {
             out.push(this.si!);
@@ -125,7 +127,7 @@ export class Codec {
     let i = 0;
     const n = d.length;
     const bad = (pos: number, length: number): number => {
-      if (onError === 0) throw invalid(String(pos));
+      if (onError === 0) throw invalid(String(pos), '読めないバイトがあります', ec.BAD_BYTES);
       if (onError === 1) out.push(FFFD);
       return length;
     };
@@ -164,7 +166,7 @@ export class Codec {
         i += 1;
       }
     }
-    if (shifted && onError === 0) throw invalid(String(n));
+    if (shifted && onError === 0) throw invalid(String(n), '読めないバイトがあります', ec.BAD_BYTES);
     return out.join('');
   }
 }
@@ -253,7 +255,7 @@ const CODECS = new Map<number, Codec>();
 
 /** CCSID の表（37・290・930・939・1390・1399 以外は !INVALID）。最初に使うときに表を読む */
 export function ebcdicCodec(ccsid: number): Codec {
-  if (!CCSIDS.includes(ccsid)) throw invalid(null, 'CCSID が不正です');
+  if (!CCSIDS.includes(ccsid)) throw invalid(null, 'CCSID が不正です', com.BAD_ENUM);
   let c = CODECS.get(ccsid);
   if (c === undefined) {
     if (EB === null) EB = buildEbcdic();
@@ -300,7 +302,7 @@ export function parseCustom(table: string): Codec {
  */
 function parseCustomUncached(table: string): Codec {
   const items = table !== '' ? table.split(';') : [];
-  if (items.length > MAX_TABLE) throw rangeError('変換表の項目が多すぎます');
+  if (items.length > MAX_TABLE) throw rangeError('変換表の項目が多すぎます', ec.TABLE_TOO_LARGE);
   let so: number | null = null;
   let si: number | null = null;
   const sent: Entry[] = [];
@@ -311,17 +313,17 @@ function parseCustomUncached(table: string): Codec {
     const where = 'table:' + (idx + 1);
     if (item.startsWith('so=') || item.startsWith('si=')) {
       const v = hexOf(item.slice(3), 2);
-      if (v === null) throw invalid(where);
+      if (v === null) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
       if (item.slice(0, 2) === 'so') {
-        if (so !== null) throw invalid(where);
+        if (so !== null) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
         so = v;
       } else {
-        if (si !== null) throw invalid(where);
+        if (si !== null) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
         si = v;
       }
       return;
     }
-    if (item.length < 3 || item[1] !== ':' || !'sd'.includes(item[0]!) || !item.includes('=')) throw invalid(where);
+    if (item.length < 3 || item[1] !== ':' || !'sd'.includes(item[0]!) || !item.includes('=')) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
     const kind = item[0]!;
     const rest = item.slice(2);
     const eq = rest.indexOf('=');
@@ -332,30 +334,30 @@ function parseCustomUncached(table: string): Codec {
     if (bar >= 0) {
       const fl = right.slice(bar + 1);
       right = right.slice(0, bar);
-      if (fl !== '0' && fl !== '1' && fl !== '3') throw invalid(where);
+      if (fl !== '0' && fl !== '1' && fl !== '3') throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
       flag = Number(fl);
     }
     const code = hexOf(left, kind === 's' ? 2 : 4);
-    if (code === null || !right.startsWith('U+')) throw invalid(where);
+    if (code === null || !right.startsWith('U+')) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
     const cps: number[] = [];
     for (const h of right.slice(2).split('+')) {
       const v = h.length >= 4 && h.length <= 6 ? hexOf(h, h.length) : null;
-      if (v === null || v > 0x10ffff || (v >= 0xd800 && v <= 0xdfff)) throw invalid(where);
+      if (v === null || v > 0x10ffff || (v >= 0xd800 && v <= 0xdfff)) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
       cps.push(v);
     }
-    if (cps.length > 2) throw invalid(where);
+    if (cps.length > 2) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
     const seen = kind === 's' ? seenS : seenD;
     if (flag === 0 || flag === 3) {
-      if (seen.has(code)) throw invalid(where);
+      if (seen.has(code)) throw invalid(where, '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
       seen.add(code);
     }
     (kind === 's' ? sent : dent).push([code, cps, flag]);
   });
-  if ((so === null) !== (si === null) || (so !== null && so === si)) throw invalid('table:so');
+  if ((so === null) !== (si === null) || (so !== null && so === si)) throw invalid('table:so', '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
   const sbytes = new Set(sent.map((e) => e[0]));
-  if (so !== null && (sbytes.has(so) || sbytes.has(si!))) throw invalid('table:so');
+  if (so !== null && (sbytes.has(so) || sbytes.has(si!))) throw invalid('table:so', '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
   if (so === null) {
-    for (const e of dent) if (sbytes.has(e[0] >> 8)) throw invalid('table:lead');
+    for (const e of dent) if (sbytes.has(e[0] >> 8)) throw invalid('table:lead', '変換表の書き方が不正です', ec.BAD_CONVERSION_TABLE);
   }
   return new Codec(sent, dent, so, si);
 }

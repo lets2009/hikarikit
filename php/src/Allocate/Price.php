@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Allocate;
 use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
+use MileageTechno\HikariKit\Allocate\ErrorCodes as AllocateErrorCodes;
 
 /**
  * 単価×数量・掛け率・値引き・利益率と値入率・原価から売価（allocate.price）。
@@ -38,7 +39,7 @@ final class Price
         Arith::checkLongArg($amount);
         list($r, $s) = Util::parseDec($rate);
         if (N::sign($r) < 0) {
-            throw Err::invalid(null, '掛け率が負です');
+            throw Err::invalid(null, '掛け率が負です', AllocateErrorCodes::NEGATIVE_VALUE);
         }
         Util::amountOk($amount);
         return (int) Util::amountOk(N::roundDiv(N::mul($amount, $r), N::mul(100, N::pow10($s)), $rounding));
@@ -55,16 +56,16 @@ final class Price
         Arith::checkLongArg($amount);
         list($v, $s) = Util::parseDec($value);
         if ($amount < 0 || N::sign($v) < 0) {
-            throw Err::invalid(null, '金額・値が負です');
+            throw Err::invalid(null, '金額・値が負です', AllocateErrorCodes::NEGATIVE_VALUE);
         }
         $d = null;
         if ($kind === 0) {
             if (N::cmp($v, N::mul(100, N::pow10($s))) > 0) {
-                throw Err::invalid(null, '率が 100 を超えています');
+                throw Err::invalid(null, '率が 100 を超えています', AllocateErrorCodes::DISCOUNT_RATE_OVER_100);
             }
         } else {
             if ($s !== 0 || N::cmp($v, $amount) > 0) {
-                throw Err::invalid(null, '値引きの額が不正です');
+                throw Err::invalid(null, '値引きの額が不正です', AllocateErrorCodes::DISCOUNT_AMOUNT_INVALID);
             }
             $d = $v;
         }
@@ -82,7 +83,7 @@ final class Price
         list($m, $s) = Util::parseDec($margin);
         $one = N::mul(100, N::pow10($s));
         if ($scale < 0 || $scale > 9 || N::cmp($m, $one) >= 0) {
-            throw Err::invalid(null, '桁数・利益率が不正です');
+            throw Err::invalid(null, '桁数・利益率が不正です', AllocateErrorCodes::MARGIN_INVALID);
         }
         return Util::fmtDecChecked(N::roundDiv(N::mul(N::mul(100, $m), N::pow10($scale)), N::sub($one, $m), $rounding), $scale);
     }
@@ -94,7 +95,7 @@ final class Price
         list($u, $s) = Util::parseDec($markup);
         $one = N::mul(100, N::pow10($s));
         if ($scale < 0 || $scale > 9 || N::sign(N::add($one, $u)) <= 0) {
-            throw Err::invalid(null, '桁数・値入率が不正です');
+            throw Err::invalid(null, '桁数・値入率が不正です', AllocateErrorCodes::MARKUP_INVALID);
         }
         return Util::fmtDecChecked(N::roundDiv(N::mul(N::mul(100, $u), N::pow10($scale)), N::add($one, $u), $rounding), $scale);
     }
@@ -111,13 +112,13 @@ final class Price
         list($p, $s) = Util::parseDec($percent);
         $one = N::mul(100, N::pow10($s));
         if ($cost < 0) {
-            throw Err::invalid(null, '原価が負です');
+            throw Err::invalid(null, '原価が負です', AllocateErrorCodes::NEGATIVE_VALUE);
         }
         if ($kind === 0 && N::cmp($p, $one) >= 0) {
-            throw Err::invalid(null, '利益率が 100 以上です');
+            throw Err::invalid(null, '利益率が 100 以上です', AllocateErrorCodes::MARGIN_INVALID);
         }
         if ($kind === 1 && N::sign(N::add($one, $p)) <= 0) {
-            throw Err::invalid(null, '値入率が −100 以下です');
+            throw Err::invalid(null, '値入率が −100 以下です', AllocateErrorCodes::MARKUP_INVALID);
         }
         Util::amountOk($cost);
         if ($kind === 0) {

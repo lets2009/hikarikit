@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 	"mileage-techno.com/hikarikit/tree"
 )
 
@@ -37,7 +38,7 @@ func newCfg(spec string) *cfg {
 		}
 	}
 	if !ok {
-		panic(bz.InvalidAt("widths", "widths の書き方が不正です"))
+		panic(bz.InvalidAt("widths", "widths の書き方が不正です", CodeBadWidths))
 	}
 	total := 0
 	for _, w := range ws {
@@ -50,7 +51,7 @@ func newCfg(spec string) *cfg {
 		mn, mx = min(mn, v), max(mx, v)
 	}
 	if mn < 1 || mx > widthMax || total > totalMax {
-		panic(bz.InvalidAt("widths", "widths の範囲が不正です"))
+		panic(bz.InvalidAt("widths", "widths の範囲が不正です", CodeBadWidths))
 	}
 	c.sep = ""
 	if v, ok := sp["sep"]; ok {
@@ -63,7 +64,7 @@ func newCfg(spec string) *cfg {
 		}
 	}
 	if !found {
-		panic(bz.InvalidAt("sep", "sep が不正です"))
+		panic(bz.InvalidAt("sep", "sep が不正です", CodeBadSep))
 	}
 	c.pad = int(bz.SpecInt(sp, "pad", 0, 1, 0))
 	ch := "digit"
@@ -71,7 +72,7 @@ func newCfg(spec string) *cfg {
 		ch = v
 	}
 	if ch != "digit" && ch != "alnum" {
-		panic(bz.InvalidAt("chars", "chars は digit か alnum です"))
+		panic(bz.InvalidAt("chars", "chars は digit か alnum です", CodeBadChars))
 	}
 	c.alnum = ch == "alnum"
 	c.K = len(c.w)
@@ -100,7 +101,7 @@ func zeros(w int) string { return strings.Repeat("0", w) }
 // parseCode はコード → 段ごとの文字列のリスト。誤りは !INVALID。
 func parseCode(code string, c *cfg) []string {
 	if code == "" {
-		panic(bz.Invalid("コードが空です"))
+		panic(bz.Invalid("コードが空です", CodeCodeEmpty))
 	}
 	var parts []string
 	if c.sep != "" {
@@ -117,7 +118,7 @@ func parseCode(code string, c *cfg) []string {
 		var L int
 		if c.pad == 1 {
 			if n != tot {
-				panic(bz.Invalid("コードの長さが不正です"))
+				panic(bz.Invalid("コードの長さが不正です", CodeBadCodeLength))
 			}
 			L = c.K
 		} else {
@@ -129,7 +130,7 @@ func parseCode(code string, c *cfg) []string {
 				}
 			}
 			if L == 0 {
-				panic(bz.Invalid("コードの長さが不正です"))
+				panic(bz.Invalid("コードの長さが不正です", CodeBadCodeLength))
 			}
 		}
 		pos := 0
@@ -140,14 +141,14 @@ func parseCode(code string, c *cfg) []string {
 	}
 	if c.pad == 1 {
 		if len(parts) != c.K {
-			panic(bz.Invalid("段の数が不正です"))
+			panic(bz.Invalid("段の数が不正です", CodeBadLevelCount))
 		}
 	} else if len(parts) > c.K {
-		panic(bz.Invalid("段の数が不正です"))
+		panic(bz.Invalid("段の数が不正です", CodeBadLevelCount))
 	}
 	for i, s := range parts {
 		if !okSeg(s, c.w[i], c) {
-			panic(bz.Invalid("段の書き方が不正です"))
+			panic(bz.Invalid("段の書き方が不正です", CodeBadSegment))
 		}
 	}
 	segs := append([]string(nil), parts...)
@@ -157,11 +158,11 @@ func parseCode(code string, c *cfg) []string {
 		}
 	}
 	if len(segs) == 0 {
-		panic(bz.Invalid("コードが全部 0 です"))
+		panic(bz.Invalid("コードが全部 0 です", CodeZeroSegment))
 	}
 	for i, s := range segs {
 		if s == zeros(c.w[i]) {
-			panic(bz.Invalid("段が 0 です"))
+			panic(bz.Invalid("段が 0 です", CodeZeroSegment))
 		}
 	}
 	return segs
@@ -192,7 +193,7 @@ func segVal(s string, c *cfg) int64 {
 
 func segStr(v int64, w int, c *cfg) string {
 	if v < 1 {
-		panic(bz.Invalid("段の番号は 1 以上です"))
+		panic(bz.Invalid("段の番号は 1 以上です", CodeBadSegment))
 	}
 	var s string
 	if c.alnum {
@@ -208,7 +209,7 @@ func segStr(v int64, w int, c *cfg) string {
 		s = strconv.FormatInt(v, 10)
 	}
 	if len(s) > w {
-		panic(bz.RangeErr("段の桁数に入りません"))
+		panic(bz.RangeErr("段の桁数に入りません", CodeSegmentOverflow))
 	}
 	return strings.Repeat("0", w-len(s)) + s
 }
@@ -241,11 +242,11 @@ func Join(segments []string, spec string) (res string, err error) {
 	c := newCfg(spec)
 	bz.NeedList(len(segments), bz.NMax)
 	if len(segments) == 0 || len(segments) > c.K {
-		panic(bz.Invalid("段の数が不正です"))
+		panic(bz.Invalid("段の数が不正です", CodeBadLevelCount))
 	}
 	for i, s := range segments {
 		if !okSeg(s, c.w[i], c) || s == zeros(c.w[i]) {
-			panic(bz.Invalid("段の書き方が不正です"))
+			panic(bz.Invalid("段の書き方が不正です", CodeBadSegment))
 		}
 	}
 	return fmtCode(segments, c), nil
@@ -359,7 +360,7 @@ func FromTable(table [][]string, spec string) (res [][]string, err error) {
 		stack = stack[:len(stack)-1]
 		L := len(f.psegs) + 1
 		if L > c.K {
-			panic(bz.RangeErr("段の数が多すぎます"))
+			panic(bz.RangeErr("段の数が多すぎます", CodeTooManyLevels))
 		}
 		segs := append(append([]string(nil), f.psegs...), segStr(int64(f.no), c.w[L-1], c))
 		out = append(out, []string{f.k, fmtCode(segs, c)})
@@ -376,7 +377,7 @@ func NextSibling(codes []string, parent, spec string, fill int) (res string, err
 	defer bz.Catch(&err)
 	c := newCfg(spec)
 	if fill < 0 || fill > 1 {
-		panic(bz.Invalid("fill は 0 か 1 です"))
+		panic(bz.Invalid("fill は 0 か 1 です", comcodes.CodeBadEnum))
 	}
 	bz.NeedList(len(codes), bz.NMax)
 	cs := make([][]string, len(codes))
@@ -389,7 +390,7 @@ func NextSibling(codes []string, parent, spec string, fill int) (res string, err
 	}
 	L := len(psegs) + 1
 	if L > c.K {
-		panic(bz.RangeErr("段の数が多すぎます"))
+		panic(bz.RangeErr("段の数が多すぎます", CodeTooManyLevels))
 	}
 	used := map[int64]bool{}
 	var mx int64

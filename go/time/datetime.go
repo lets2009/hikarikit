@@ -13,12 +13,12 @@ const dtAddLimit = int64(10000000000) // time.datetime.add_minutes の分の絶�
 func parseDT(s string) int64 {
 	r := []rune(s)
 	if len(r) != 16 || r[10] != ' ' || r[13] != ':' || !digits(string(r[11:13])) || !digits(string(r[14:])) {
-		panic(bz.Invalid("YYYY-MM-DD HH:MM の形ではありません"))
+		panic(bz.Invalid("YYYY-MM-DD HH:MM の形ではありません", CodeDatetimeFormat))
 	}
 	n := bz.Must(dc.ParseISO(string(r[:10])))
 	h, m := atoi(string(r[11:13])), atoi(string(r[14:]))
 	if h > 23 || m > 59 {
-		panic(bz.Invalid("時刻が不正です"))
+		panic(bz.Invalid("時刻が不正です", CodeBadDatetimeTime))
 	}
 	return int64(n)*1440 + int64(h)*60 + int64(m)
 }
@@ -28,12 +28,12 @@ func DatetimeAddMinutes(text string, minutes int64) (r string, err error) {
 	defer bz.Catch(&err)
 	t := parseDT(text)
 	if minutes > dtAddLimit || minutes < -dtAddLimit {
-		panic(bz.RangeErr("分が大きすぎます"))
+		panic(bz.RangeErr("分が大きすぎます", CodeAddMinutesTooLarge))
 	}
 	t += minutes
 	n, hm := bz.FloorDiv(t, 1440), bz.FloorMod(t, 1440)
 	if n < dc.MinOrd || n > dc.MaxOrd {
-		panic(bz.RangeErr("日時が範囲の外です"))
+		panic(bz.RangeErr("日時が範囲の外です", CodeDatetimeOutOfRange))
 	}
 	return fmt.Sprintf("%s %02d:%02d", dc.FmtDate(int(n)), hm/60, hm%60), nil
 }

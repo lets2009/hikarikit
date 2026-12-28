@@ -6,6 +6,9 @@ namespace MileageTechno\HikariKit\DatesCalc;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
+use MileageTechno\HikariKit\Dates\DateErrorCodes;
 
 /**
  * 日付の計算：曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
@@ -47,7 +50,7 @@ final class DateCalc
     public static function addMonthsOrd(int $n, int $k, int $mode): int
     {
         if ($mode !== 0 && $mode !== 1 && $mode !== 2) {
-            throw Core::invalid('月末の扱いは 0・1・2 です');
+            throw Core::invalid('月末の扱いは 0・1・2 です', ComErrorCodes::BAD_ENUM);
         }
         list($y, $m, $d) = Core::fromOrd($n);
         list($y2, $m2) = Core::ymAdd($y, $m, $k);
@@ -81,13 +84,13 @@ final class DateCalc
         if ($start === 1) {
             return Core::isoWd($n) % 7;
         }
-        throw Core::invalid('週の始まりは 0（月曜）か 1（日曜）です');
+        throw Core::invalid('週の始まりは 0（月曜）か 1（日曜）です', ComErrorCodes::BAD_ENUM);
     }
 
     private static function needStart(int $sm): void
     {
         if ($sm < 1 || $sm > 12) {
-            throw Core::invalid('年度の始まりの月は 1〜12 です');
+            throw Core::invalid('年度の始まりの月は 1〜12 です', DatesCalcErrorCodes::BAD_FISCAL_START_MONTH);
         }
     }
 
@@ -118,12 +121,12 @@ final class DateCalc
     private static function splitCode(string $text, int $width): array
     {
         if (strlen($text) !== $width || !Core::isDig($text)) {
-            throw Core::parseError('半角数字 ' . $width . ' けたで書いてください');
+            throw Core::parseError('半角数字 ' . $width . ' けたで書いてください', DatesCalcErrorCodes::CODE_DIGITS);
         }
         $g = (int) $text[0];
         $yy = (int) substr($text, 1, 2);
         if ($g < 1 || $g > 5 || $yy < 1) {
-            throw Core::invalid('元号の番号（1〜5）か年が不正です');
+            throw Core::invalid('元号の番号（1〜5）か年が不正です', DatesCalcErrorCodes::BAD_ERA_NUMBER_OR_YEAR);
         }
         return [$g, $yy];
     }
@@ -131,7 +134,7 @@ final class DateCalc
     private static function needRule(int $rule): int
     {
         if ($rule !== 0 && $rule !== 1) {
-            throw Core::invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+            throw Core::invalid('rule は 0（法律どおり）か 1（年度で切り替え）です', ComErrorCodes::BAD_ENUM);
         }
         return $rule;
     }
@@ -159,10 +162,10 @@ final class DateCalc
         list($first, $last) = self::eraYears($g, $rule);
         $gy = Core::fromOrd(Core::eras()[$g - 1][3])[0] + $yy - 1;
         if ($gy < $first || ($last !== null && $gy > $last)) {
-            throw Core::invalid('その元号にない年です');
+            throw Core::invalid('その元号にない年です', DatesCalcErrorCodes::NO_SUCH_ERA_YEAR);
         }
         if ($gy < Core::WAREKI_MIN_YEAR || $gy > Core::WAREKI_MAX_YEAR) {
-            throw Core::rangeError('和暦は 1873〜2099 年だけです');
+            throw Core::rangeError('和暦は 1873〜2099 年だけです', DateErrorCodes::WAREKI_OUT_OF_RANGE);
         }
         return $gy;
     }
@@ -202,7 +205,7 @@ final class DateCalc
         if ($style === 1) {
             return $w % 7;
         }
-        throw Core::invalid('style は 0 か 1 です');
+        throw Core::invalid('style は 0 か 1 です', ComErrorCodes::BAD_ENUM);
     }
 
     /** 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。 */
@@ -219,7 +222,7 @@ final class DateCalc
             case 3:
                 return Core::WD_EN[$w];
         }
-        throw Core::invalid('style は 0〜3 です');
+        throw Core::invalid('style は 0〜3 です', ComErrorCodes::BAD_ENUM);
     }
 
     public static function isWeekend(DateTimeInterface $date): bool
@@ -232,7 +235,7 @@ final class DateCalc
     {
         $n = Core::ordOf($date);
         if ($weekday < 1 || $weekday > 7) {
-            throw Core::invalid('曜日は 1〜7 です');
+            throw Core::invalid('曜日は 1〜7 です', ComErrorCodes::BAD_ENUM);
         }
         $delta = Core::mod($weekday - Core::isoWd($n), 7);
         if ($delta === 0 && !$include) {
@@ -245,7 +248,7 @@ final class DateCalc
     {
         $n = Core::ordOf($date);
         if ($weekday < 1 || $weekday > 7) {
-            throw Core::invalid('曜日は 1〜7 です');
+            throw Core::invalid('曜日は 1〜7 です', ComErrorCodes::BAD_ENUM);
         }
         $delta = Core::mod(Core::isoWd($n) - $weekday, 7);
         if ($delta === 0 && !$include) {
@@ -259,7 +262,7 @@ final class DateCalc
     {
         Core::needMonth($month);
         if ($weekday < 1 || $weekday > 7 || $n === 0 || $n > 5 || $n < -5) {
-            throw Core::invalid('n か曜日が範囲外です');
+            throw Core::invalid('n か曜日が範囲外です', DatesCalcErrorCodes::BAD_NTH_OR_WEEKDAY);
         }
         Core::needYear($year);
         $first = Core::toOrd($year, $month, 1);
@@ -270,7 +273,7 @@ final class DateCalc
             $day = $dm - Core::mod(Core::isoWd($first + $dm - 1) - $weekday, 7) - 7 * (-$n - 1);
         }
         if ($day < 1 || $day > $dm) {
-            throw Core::invalid('その月に該当の日がありません');
+            throw Core::invalid('その月に該当の日がありません', DatesCalcErrorCodes::NO_SUCH_WEEKDAY_IN_MONTH);
         }
         return Core::dateOf($first + $day - 1);
     }
@@ -295,7 +298,7 @@ final class DateCalc
     public static function addYears(DateTimeInterface $date, int $n, int $leapMode = 0): DateTimeImmutable
     {
         if ($leapMode !== 0 && $leapMode !== 1) {
-            throw Core::invalid('leap_mode は 0 か 1 です');
+            throw Core::invalid('leap_mode は 0 か 1 です', ComErrorCodes::BAD_ENUM);
         }
         list($y, $m, $d) = Core::fromOrd(Core::ordOf($date));
         $y2 = $y + Core::sat($n, 20000);
@@ -349,7 +352,7 @@ final class DateCalc
         $a = Core::ordOf($from);
         $b = Core::ordOf($to);
         if ($b < $a) {
-            throw Core::invalid('終了日が開始日より前です');
+            throw Core::invalid('終了日が開始日より前です', DatesCalcErrorCodes::END_BEFORE_START);
         }
         $m = self::diffMonthsOrd($a, $b);
         $base = self::addMonthsOrd($a, $m, 0);
@@ -416,7 +419,7 @@ final class DateCalc
             return [];
         }
         if ($cnt > Core::LIST_LIMIT) {
-            throw Core::rangeError('一覧が 3,700 個を超えます');
+            throw Core::rangeError('一覧が 3,700 個を超えます', DatesCalcErrorCodes::LIST_TOO_LONG);
         }
         $out = [];
         for ($i = 0; $i < $cnt; $i++) {
@@ -525,7 +528,7 @@ final class DateCalc
         $bf = Core::ordOf($bFrom);
         $bt = Core::ordOf($bTo);
         if ($af > $at || $bf > $bt) {
-            throw Core::invalid('期間の始めが終わりより後です');
+            throw Core::invalid('期間の始めが終わりより後です', DatesCalcErrorCodes::PERIOD_REVERSED);
         }
         return max($af, $bf) <= min($at, $bt);
     }
@@ -537,7 +540,7 @@ final class DateCalc
         $bf = Core::ordOf($bFrom);
         $bt = Core::ordOf($bTo);
         if ($af > $at || $bf > $bt) {
-            throw Core::invalid('期間の始めが終わりより後です');
+            throw Core::invalid('期間の始めが終わりより後です', DatesCalcErrorCodes::PERIOD_REVERSED);
         }
         return max(0, min($at, $bt) - max($af, $bf) + 1);
     }
@@ -552,14 +555,14 @@ final class DateCalc
         $f = Core::ordOf($from);
         $t = Core::ordOf($to);
         if ($weekdays < 1 || $weekdays > 127) {
-            throw Core::invalid('weekdays は 1〜127 です');
+            throw Core::invalid('weekdays は 1〜127 です', DatesCalcErrorCodes::BAD_WEEKDAY_MASK);
         }
         $out = [];
         for ($n = $f; $n <= $t; $n++) {
             if (($weekdays & (1 << (Core::isoWd($n) - 1))) !== 0) {
                 $out[] = Core::dateOf($n);
                 if (count($out) > Core::LIST_LIMIT) {
-                    throw Core::rangeError('一覧が 3,700 個を超えます');
+                    throw Core::rangeError('一覧が 3,700 個を超えます', DatesCalcErrorCodes::LIST_TOO_LONG);
                 }
             }
         }
@@ -609,14 +612,14 @@ final class DateCalc
     {
         $e = self::eraByName($era);
         if ($e === null || $year < 1) {
-            throw Core::invalid('元号か年が不正です');
+            throw Core::invalid('元号か年が不正です', DatesCalcErrorCodes::BAD_ERA_NAME_OR_YEAR);
         }
         $gy = Core::fromOrd($e[3])[0] + Core::sat($year, 20000) - 1;
         if ($e[4] !== null && $gy > Core::fromOrd($e[4])[0]) {
-            throw Core::invalid('その元号にない年です');
+            throw Core::invalid('その元号にない年です', DatesCalcErrorCodes::NO_SUCH_ERA_YEAR);
         }
         if ($gy < Core::WAREKI_MIN_YEAR || $gy > Core::WAREKI_MAX_YEAR) {
-            throw Core::rangeError('和暦は 1873〜2099 年だけです');
+            throw Core::rangeError('和暦は 1873〜2099 年だけです', DateErrorCodes::WAREKI_OUT_OF_RANGE);
         }
         return $gy;
     }
@@ -649,11 +652,11 @@ final class DateCalc
         $m = (int) substr($text, 3, 2);
         $d = (int) substr($text, 5, 2);
         if ($m < 1 || $m > 12 || $d < 1 || $d > Core::dim($gy, $m)) {
-            throw Core::invalid('存在しない日です');
+            throw Core::invalid('存在しない日です', ComErrorCodes::NO_SUCH_DATE);
         }
         $n = Core::toOrd($gy, $m, $d);
         if (self::eraIndex($n, $r) !== $g) {
-            throw Core::invalid('その元号の期間にない日です');
+            throw Core::invalid('その元号の期間にない日です', DateErrorCodes::OUTSIDE_ERA);
         }
         return Core::dateOf($n);
     }
@@ -683,13 +686,13 @@ final class DateCalc
     public static function ymdToCode(string $text, int $rule = 0): string
     {
         if (strlen($text) !== 8 || !Core::isDig($text)) {
-            throw Core::parseError('半角数字 8 けたで書いてください');
+            throw Core::parseError('半角数字 8 けたで書いてください', DatesCalcErrorCodes::CODE_DIGITS);
         }
         $y = (int) substr($text, 0, 4);
         $m = (int) substr($text, 4, 2);
         $d = (int) substr($text, 6, 2);
         if ($y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > Core::dim($y, $m)) {
-            throw Core::invalid('存在しない日です');
+            throw Core::invalid('存在しない日です', ComErrorCodes::NO_SUCH_DATE);
         }
         return self::toCode(Core::dateOf(Core::toOrd($y, $m, $d)), $rule);
     }
@@ -705,7 +708,7 @@ final class DateCalc
         $n = Core::ordOf($date);
         Core::eraOfOrd($n);                                   // 1873〜2099 年の外は RANGE（style・rule より先）
         if ($style < 0 || $style > 3) {
-            throw Core::invalid('style は 0〜3 です');
+            throw Core::invalid('style は 0〜3 です', ComErrorCodes::BAD_ENUM);
         }
         $r = self::needRule($rule);
         list($g, $ey) = self::eraIndexYear($n, $r);
@@ -745,7 +748,7 @@ final class DateCalc
         $b = Core::ordOf($birth);
         $o = Core::ordOf($on);
         if ($o < $b) {
-            throw Core::invalid('基準日が生年月日より前です');
+            throw Core::invalid('基準日が生年月日より前です', DateErrorCodes::BASE_BEFORE_BIRTH);
         }
         list($by, $bm, $bd) = Core::fromOrd($b);
         list($oy, $om) = Core::fromOrd($o);

@@ -11,9 +11,9 @@ namespace MileageTechno.HikariKit.Fixed
         private static int FillWidth(string fill)
         {
             int[] f = CodePoints.ToArray(fill);
-            if (f.Length != 1) throw Fail.Invalid(null, "埋め文字は 1 文字です");
+            if (f.Length != 1) throw Fail.Invalid(null, "埋め文字は 1 文字です", FixedErrorCodes.BadFillLength);
             int? w = Cp932.CharWidth(f[0]);
-            if (!w.HasValue) throw Fail.Invalid(null, "埋め文字が CP932 に無い文字です");
+            if (!w.HasValue) throw Fail.Invalid(null, "埋め文字が CP932 に無い文字です", FixedErrorCodes.FillNotInCp932);
             return w.Value;
         }
 
@@ -21,14 +21,14 @@ namespace MileageTechno.HikariKit.Fixed
         {
             Limits.OtherOk(other);
             Limits.WidthArg(width);
-            if (overflow != 0 && overflow != 1) throw Fail.Invalid(null, "あふれたときの扱いが不正です");
+            if (overflow != 0 && overflow != 1) throw Fail.Invalid(null, "あふれたときの扱いが不正です", ComErrorCodes.BadEnum);
             int fw = FillWidth(fill);
             int[] cps = CodePoints.ToArray(s);
             long n = Limits.ByteLength(cps, other);
             string body = s;
             if (n > width)
             {
-                if (overflow == 0) throw Fail.Range("幅を超えています");
+                if (overflow == 0) throw Fail.Range("幅を超えています", FixedErrorCodes.ValueTooLong);
                 int k = Limits.TruncateCount(cps, width, other);
                 body = CodePoints.FromArray(cps, 0, k);
                 n = Limits.ByteLength(CodePoints.ToArray(body), other);
@@ -56,17 +56,17 @@ namespace MileageTechno.HikariKit.Fixed
         public static string ZeroPad(long n, long width, int sign)
         {
             Limits.WidthArg(width);
-            if (sign != 0 && sign != 1) throw Fail.Invalid(null, "符号の扱いが不正です");
-            if (width < 1) throw Fail.Invalid(null, "幅は 1 以上です");
+            if (sign != 0 && sign != 1) throw Fail.Invalid(null, "符号の扱いが不正です", ComErrorCodes.BadEnum);
+            if (width < 1) throw Fail.Invalid(null, "幅は 1 以上です", FixedErrorCodes.BadWidth);
             if (n < 0)
             {
-                if (sign == 0) throw Fail.Invalid(null, "負の数です");
+                if (sign == 0) throw Fail.Invalid(null, "負の数です", FixedErrorCodes.NegativeNotAllowed);
                 string d = BigInteger.Negate(new BigInteger(n)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (d.Length + 1 > width) throw Fail.Range("桁があふれます");
+                if (d.Length + 1 > width) throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow);
                 return "-" + new string('0', (int)(width - 1 - d.Length)) + d;
             }
             string e = Num.Str(n);
-            if (e.Length > width) throw Fail.Range("桁があふれます");
+            if (e.Length > width) throw Fail.Range("桁があふれます", FixedErrorCodes.DigitsOverflow);
             return new string('0', (int)(width - e.Length)) + e;
         }
     }

@@ -7,11 +7,15 @@
       *   文字位置（= 添字 - 1）。
       *   rc  0 正常 / -2 全銀で使えない文字 / -3 出力欄が足りない
       *   UFZENGIN と UFZGNAME の下請け。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-TEXT-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFZGRNG.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFTXTZG.
        01  WS-I                PIC S9(9).
        01  WS-LO               PIC S9(9).
@@ -41,6 +45,7 @@
                IF WS-FOUND = 0
                   OR (UF-ZG-EXT (WS-FOUND) = 1 AND LK-EXT = 0)
                    COMPUTE LK-ERRPOS = WS-I - 1
+                   MOVE "HK-TEXT-0001" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO LK-RC
                ELSE
                    MOVE UF-ZG-B1 (WS-FOUND) TO WS-CODE

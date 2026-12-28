@@ -22,10 +22,20 @@ class HikariKitDateException extends InvalidArgumentException
     /** @var string */
     private $kind;
 
-    public function __construct(string $kind, string $message)
+    /** @var string|null エラー番号（HK-DATE-0001 など。一覧は docs/error-codes.md） */
+    private $errorCode;
+
+    public function __construct(string $kind, string $message, ?string $errorCode = null)
     {
-        parent::__construct($message);
+        parent::__construct($errorCode !== null ? '[' . $errorCode . '] ' . $message : $message);
         $this->kind = $kind;
+        $this->errorCode = $errorCode;
+    }
+
+    /** エラー番号。無ければ null（文面の先頭にも付く）。PHP 標準の getCode() は使わない */
+    public function getErrorCode(): ?string
+    {
+        return $this->errorCode;
     }
 
     /** 'RANGE' / 'INVALID' / 'PARSE' */

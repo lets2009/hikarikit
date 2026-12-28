@@ -72,7 +72,7 @@ function CpsToStr(const A: TUniCodePoints; N: Integer): UnicodeString;
 implementation
 
 uses
-  HikariKit.Encoding.Tables;
+  HikariKit.Encoding.Tables, HikariKit.ComErrorCodes, HikariKit.Encoding.ErrorCodes;
 
 const
   MAX_MAP = 10000;
@@ -308,18 +308,18 @@ begin
     Exit;
   Items := SplitChar(M, ';');
   if Length(Items) > MAX_MAP then
-    RaiseRange('置き換え表の項目が多すぎます');
+    RaiseRange('置き換え表の項目が多すぎます', ENCODING_E_TABLE_TOO_LARGE);
   for N := 1 to Length(Items) do
   begin
     Where := 'map:' + IntStr(N);
     P := IndexOfChar(Items[N - 1], '=');
     if P = 0 then
-      RaiseInvalidAt(Where);
+      RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_REPLACE_TABLE);
     Left := Copy(Items[N - 1], 1, P - 1);
     Right := Copy(Items[N - 1], P + 1, MaxInt);
     Src := ParseU(Left);
     if Src < 0 then
-      RaiseInvalidAt(Where);
+      RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_REPLACE_TABLE);
     Dst := nil;
     if Right <> '' then
     begin
@@ -329,12 +329,12 @@ begin
       begin
         V := ParseU(Toks[K]);
         if V < 0 then
-          RaiseInvalidAt(Where);
+          RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_REPLACE_TABLE);
         Dst[K] := Integer(V);
       end;
     end;
     if (Length(Dst) > 8) or R.Map.Has(Src) then
-      RaiseInvalidAt(Where);
+      RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_REPLACE_TABLE);
     SetLength(R.Pool, Length(R.Pool) + 1);
     R.Pool[High(R.Pool)] := Dst;
     R.Map.Put(Src, High(R.Pool));
@@ -470,7 +470,7 @@ var
 begin
   Result := Utf8Decode(Data, Err);
   if Err >= 0 then
-    RaiseInvalidAt(IntStr(Err));
+    RaiseInvalidAt(IntStr(Err), '不正な値です', ENCODING_E_BAD_UTF8);
 end;
 
 class function TUtf8.IsValid(const Data: TUniBytes): Boolean;
@@ -507,7 +507,7 @@ var
   O: Integer;
 begin
   if (Endian <> 0) and (Endian <> 1) then
-    RaiseInvalid('バイト順が不正です');
+    RaiseInvalid('バイト順が不正です', COM_E_BAD_ENUM);
   Cps := ToCodePoints(S);
   B.A := nil;
   B.N := 0;
@@ -543,7 +543,7 @@ var
 
 begin
   if (Endian < 0) or (Endian > 2) then
-    RaiseInvalid('バイト順が不正です');
+    RaiseInvalid('バイト順が不正です', COM_E_BAD_ENUM);
   E := Integer(Endian);
   Start := 0;
   if E = 2 then
@@ -553,7 +553,7 @@ begin
     else if (Length(Data) >= 2) and (Data[0] = $FF) and (Data[1] = $FE) then
       E := 1
     else
-      RaiseInvalidAt('0');
+      RaiseInvalidAt('0', '不正な値です', ENCODING_E_NO_BOM);
     Start := 2;
   end;
   B.A := nil;
@@ -563,20 +563,20 @@ begin
   while I < N do
   begin
     if I + 1 >= N then
-      RaiseInvalidAt(IntStr(I));
+      RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
     U := U16(I);
     if (U >= $D800) and (U <= $DBFF) then
     begin
       if I + 3 >= N then
-        RaiseInvalidAt(IntStr(I));
+        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
       V := U16(I + 2);
       if (V < $DC00) or (V > $DFFF) then
-        RaiseInvalidAt(IntStr(I));
+        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16);
       BufAdd(B, $10000 + ((U - $D800) shl 10) + (V - $DC00));
       Inc(I, 4);
     end
     else if (U >= $DC00) and (U <= $DFFF) then
-      RaiseInvalidAt(IntStr(I))
+      RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_UTF16)
     else
     begin
       BufAdd(B, U);
@@ -776,7 +776,7 @@ var
   B: TByteBuf;
 begin
   if (OnError < 0) or (OnError > 3) then
-    RaiseInvalid('変換できない文字の扱いが不正です');
+    RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
   ParseMap(ReplaceMap, R);
   try
     Cps := ToCodePoints(S);
@@ -792,7 +792,7 @@ begin
     if L = 0 then
     begin
       if OnError = 0 then
-        RaiseInvalidAt(IntStr(Pos_[I]));
+        RaiseInvalidAt(IntStr(Pos_[I]), '不正な値です', ENCODING_E_CHAR_NOT_CONVERTIBLE);
       if OnError = 1 then
       begin
         L := 1;
@@ -840,7 +840,7 @@ var
   B: TBuf;
 begin
   if (OnError < 0) or (OnError > 2) then
-    RaiseInvalid('読めないバイトの扱いが不正です');
+    RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
   B.A := nil;
   B.N := 0;
   I := 0;
@@ -849,7 +849,7 @@ begin
     if not Cp932DecodeAt(Data, I, CP, Used) then
     begin
       if OnError = 0 then
-        RaiseInvalidAt(IntStr(I));
+        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_BAD_BYTES);
       if OnError = 1 then
         BufAdd(B, FFFD);
     end
@@ -1027,7 +1027,7 @@ begin
     if not Find(Cps, I, Len, IsS, Code) then
     begin
       if OnError = 0 then
-        RaiseInvalidAt(IntStr(I));
+        RaiseInvalidAt(IntStr(I), '不正な値です', ENCODING_E_CHAR_NOT_CONVERTIBLE);
       if OnError = 1 then
       begin
         if Shifted then
@@ -1076,7 +1076,7 @@ var
   function Bad(Pos_, Len: Integer): Integer;
   begin
     if OnError = 0 then
-      RaiseInvalidAt(IntStr(Pos_));
+      RaiseInvalidAt(IntStr(Pos_), '不正な値です', ENCODING_E_BAD_BYTES);
     if OnError = 1 then
       BufAdd(B, FFFD);
     Result := Len;
@@ -1133,7 +1133,7 @@ begin
     end;
   end;
   if Shifted and (OnError = 0) then
-    RaiseInvalidAt(IntStr(N));
+    RaiseInvalidAt(IntStr(N), '不正な値です', ENCODING_E_BAD_BYTES);
   Result := CpsToStr(B.A, B.N);
 end;
 
@@ -1313,7 +1313,7 @@ begin
     if CCSIDS[J] = Ccsid then
       Idx := J;
   if Idx < 0 then
-    RaiseInvalid('CCSID が不正です');
+    RaiseInvalid('CCSID が不正です', COM_E_BAD_ENUM);
   if GCodecs[Idx] <> nil then
   begin
     Result := GCodecs[Idx];
@@ -1353,7 +1353,7 @@ var
 begin
   C := EbcdicCodec(Ccsid);
   if (OnError < 0) or (OnError > 2) then
-    RaiseInvalid('変換できない文字の扱いが不正です');
+    RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
   Result := C.Encode(ToCodePoints(S), Integer(OnError));
 end;
 
@@ -1363,7 +1363,7 @@ var
 begin
   C := EbcdicCodec(Ccsid);
   if (OnError < 0) or (OnError > 2) then
-    RaiseInvalid('読めないバイトの扱いが不正です');
+    RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
   Result := C.Decode(Data, Integer(OnError));
 end;
 
@@ -1425,7 +1425,7 @@ begin
   else
     Items := SplitChar(Table, ';');
   if Length(Items) > MAX_TABLE then
-    RaiseRange('変換表の項目が多すぎます');
+    RaiseRange('変換表の項目が多すぎます', ENCODING_E_TABLE_TOO_LARGE);
   So := -1;
   Si := -1;
   SEnt := nil;
@@ -1441,24 +1441,24 @@ begin
       begin
         V := HexN(Copy(Item, 4, MaxInt), 2);
         if V < 0 then
-          RaiseInvalidAt(Where);
+          RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
         if Copy(Item, 1, 2) = 'so' then
         begin
           if So >= 0 then
-            RaiseInvalidAt(Where);
+            RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
           So := Integer(V);
         end
         else
         begin
           if Si >= 0 then
-            RaiseInvalidAt(Where);
+            RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
           Si := Integer(V);
         end;
         Continue;
       end;
       if (Length(Item) < 3) or (Item[2] <> ':') or ((Item[1] <> 's') and (Item[1] <> 'd')) or
         (IndexOfChar(Item, '=') = 0) then
-        RaiseInvalidAt(Where);
+        RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
       Kind := Item[1];
       P := IndexOfChar(Copy(Item, 3, MaxInt), '=');
       Left := Copy(Item, 3, P - 1);
@@ -1470,7 +1470,7 @@ begin
         Fl := Copy(Right, Q + 1, MaxInt);
         Right := Copy(Right, 1, Q - 1);
         if (Fl <> '0') and (Fl <> '1') and (Fl <> '3') then
-          RaiseInvalidAt(Where);
+          RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
         Flag := Integer(DigitsToInt(Fl));
       end;
       if Kind = 's' then
@@ -1478,20 +1478,20 @@ begin
       else
         V := HexN(Left, 4);
       if (V < 0) or (not StrStarts(Right, 'U+')) then
-        RaiseInvalidAt(Where);
+        RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
       Hs := SplitChar(Copy(Right, 3, MaxInt), '+');
       Cps.N := 0;
       Cps.C[0] := 0;
       Cps.C[1] := 0;
       if Length(Hs) > 2 then
-        RaiseInvalidAt(Where);
+        RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
       for K := 0 to High(Hs) do
       begin
         H := -1;
         if (Length(Hs[K]) >= 4) and (Length(Hs[K]) <= 6) then
           H := HexN(Hs[K], Length(Hs[K]));
         if (H < 0) or (H > $10FFFF) or IsSurr(H) then
-          RaiseInvalidAt(Where);
+          RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
         Cps.C[K] := Integer(H);
         Inc(Cps.N);
       end;
@@ -1502,7 +1502,7 @@ begin
       if (Flag = 0) or (Flag = 3) then
       begin
         if Seen.Has(V) then
-          RaiseInvalidAt(Where);
+          RaiseInvalidAt(Where, '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
         Seen.Put(V, 1);
       end;
       Ent.Code := Integer(V);
@@ -1524,17 +1524,17 @@ begin
     SeenD.Free;
   end;
   if ((So < 0) <> (Si < 0)) or ((So >= 0) and (So = Si)) then
-    RaiseInvalidAt('table:so');
+    RaiseInvalidAt('table:so', '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
   for I := 0 to 255 do
     SBytes[I] := False;
   for I := 0 to High(SEnt) do
     SBytes[SEnt[I].Code] := True;
   if (So >= 0) and (SBytes[So] or SBytes[Si]) then
-    RaiseInvalidAt('table:so');
+    RaiseInvalidAt('table:so', '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
   if So < 0 then
     for I := 0 to High(DEnt) do
       if SBytes[DEnt[I].Code shr 8] then
-        RaiseInvalidAt('table:lead');
+        RaiseInvalidAt('table:lead', '不正な値です', ENCODING_E_BAD_CONVERSION_TABLE);
   Result := TCodec.Create(SEnt, DEnt, So, Si);
 end;
 
@@ -1563,7 +1563,7 @@ begin
   C := ParseCustom(Table);
   try
     if (OnError < 0) or (OnError > 2) then
-      RaiseInvalid('変換できない文字の扱いが不正です');
+      RaiseInvalid('変換できない文字の扱いが不正です', COM_E_BAD_ENUM);
     Result := C.Encode(ToCodePoints(S), Integer(OnError));
   finally
     C.Free;
@@ -1577,7 +1577,7 @@ begin
   C := ParseCustom(Table);
   try
     if (OnError < 0) or (OnError > 2) then
-      RaiseInvalid('読めないバイトの扱いが不正です');
+      RaiseInvalid('読めないバイトの扱いが不正です', COM_E_BAD_ENUM);
     Result := C.Decode(Data, Integer(OnError));
   finally
     C.Free;

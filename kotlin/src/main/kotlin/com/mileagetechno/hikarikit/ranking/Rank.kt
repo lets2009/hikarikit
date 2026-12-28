@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ranking
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList
@@ -26,7 +27,7 @@ object Rank {
     internal fun colDec(rows: List<List<String>>, c: Int): DList {
         val ps = ArrayList<Dec>()
         for (r in rows) {
-            if (r.size <= c) throw HikariKitError.invalidMsg("行の列が足りません")
+            if (r.size <= c) throw HikariKitError.invalidMsg("行の列が足りません", RankingErrorCodes.ROW_TOO_SHORT)
             ps.add(parseDec(r[c]))
         }
         if (ps.isEmpty()) return DList(ArrayList(), 0)
@@ -38,12 +39,12 @@ object Rank {
     }
 
     private fun need01(v: Int): Int {
-        if (v < 0 || v > 1) throw HikariKitError.invalidMsg("0 か 1 です")
+        if (v < 0 || v > 1) throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM)
         return v
     }
 
     private fun needTies(v: Int): Int {
-        if (v < 0 || v > 3) throw HikariKitError.invalidMsg("同順位の付け方は 0〜3 です")
+        if (v < 0 || v > 3) throw HikariKitError.invalidMsg("同順位の付け方は 0〜3 です", ComErrorCodes.BAD_ENUM)
         return v
     }
 
@@ -131,8 +132,8 @@ object Rank {
     @JvmStatic
     fun topN(table: List<List<String>>, n: Int, order: Int, withTies: Boolean): List<List<String>> {
         val rows = needRows(table)
-        if (n < 0) throw HikariKitError.invalidMsg("件数が負です")
-        if (n > N_MAX) throw HikariKitError.range("件数が多すぎます")
+        if (n < 0) throw HikariKitError.invalidMsg("件数が負です", RankingErrorCodes.TOP_N_NEGATIVE)
+        if (n > N_MAX) throw HikariKitError.range("件数が多すぎます", RankingErrorCodes.TOP_N_TOO_LARGE)
         val o = need01(order)
         val l = colDec(rows, 1)
         val rk = ranks(l.xs, o, 0)

@@ -34,18 +34,18 @@ Namespace MileageTechno.HikariKit.Report
             If sp.Has("labelcol") Then
                 Dim lcs As List(Of Integer) = ReportCommon.Cols(sp.[Get]("labelcol"), "labelcol")
                 If lcs.Count <> 1 Then
-                    Throw Fail.Invalid("labelcol", "labelcol は列 1 つです")
+                    Throw Fail.Invalid("labelcol", "labelcol は列 1 つです", ReportErrorCodes.BadLabelColumn)
                 End If
                 labelcol = lcs(0)
             End If
             If keys.Count > ReportCommon.KeyMax Then
-                Throw Fail.Invalid("keys", "キーは 8 つまでです")
+                Throw Fail.Invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TooManyKeys)
             End If
             If keys.Intersect(sums).Any() Then
-                Throw Fail.Invalid("sum", "キーの列は合計できません")
+                Throw Fail.Invalid("sum", "キーの列は合計できません", ReportErrorCodes.SumKeyOverlap)
             End If
             If (labelcol <> 0) AndAlso (keys.Contains(labelcol) OrElse sums.Contains(labelcol)) Then
-                Throw Fail.Invalid("labelcol", "見出しの列がキー・合計の列と重なっています")
+                Throw Fail.Invalid("labelcol", "見出しの列がキー・合計の列と重なっています", ReportErrorCodes.BadLabelColumn)
             End If
             Dim nKeys As Integer = keys.Count
             Dim labels As Dictionary(Of Integer, String) = New Dictionary(Of Integer, String)()
@@ -55,7 +55,7 @@ Namespace MileageTechno.HikariKit.Report
             Dim glabel As String = ReportCommon.GetOr(sp, "g", "合計")
             For Each name As String In sp.Names
                 If name.StartsWith("s", StringComparison.Ordinal) AndAlso ReportCommon.Digits(name.Substring(1)) AndAlso (BigInteger.Parse(name.Substring(1), System.Globalization.CultureInfo.InvariantCulture) > nKeys) Then
-                    Throw Fail.Invalid(name, "キーの数より大きい段の見出しです")
+                    Throw Fail.Invalid(name, "キーの数より大きい段の見出しです", ReportErrorCodes.BadLevelLabel)
                 End If
             Next
             Dim w As Integer = ReportCommon.Rect(rows)
@@ -66,7 +66,7 @@ Namespace MileageTechno.HikariKit.Report
             End If
             For Each c As Integer In all
                 If c > w Then
-                    Throw Fail.Invalid(Nothing, "列番号が列数を超えています")
+                    Throw Fail.Invalid(Nothing, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable)
                 End If
             Next
             Dim res As List(Of String()) = New List(Of String())()
@@ -153,11 +153,11 @@ Namespace MileageTechno.HikariKit.Report
             Scaled.NeedRows(table.Count)
             Dim ks As List(Of Integer) = ReportCommon.Cols(keys, "keys")
             If ks.Count > ReportCommon.KeyMax Then
-                Throw Fail.Invalid("keys", "キーは 8 つまでです")
+                Throw Fail.Invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TooManyKeys)
             End If
             Dim w As Integer = ReportCommon.Rect(table)
             If ks.Any(Function(k As Integer) k > w) Then
-                Throw Fail.Invalid(Nothing, "列番号が列数を超えています")
+                Throw Fail.Invalid(Nothing, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable)
             End If
             Return ReportCommon.Levels(table, ks).[Select](Function(x As Integer) CLng(x)).ToList()
         End Function
@@ -169,14 +169,14 @@ Namespace MileageTechno.HikariKit.Report
             Dim keys As List(Of Integer) = ReportCommon.Cols(ReportCommon.GetOr(sp, "keys", ""), "keys")
             Dim sc As List(Of Integer) = ReportCommon.Cols(ReportCommon.GetOr(sp, "sum", ""), "sum")
             If sc.Count <> 1 Then
-                Throw Fail.Invalid("sum", "sum は列 1 つです")
+                Throw Fail.Invalid("sum", "sum は列 1 つです", ReportErrorCodes.BadSumCount)
             End If
             If keys.Count > ReportCommon.KeyMax Then
-                Throw Fail.Invalid("keys", "キーは 8 つまでです")
+                Throw Fail.Invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TooManyKeys)
             End If
             Dim w As Integer = ReportCommon.Rect(table)
             If keys.Concat(sc).Any(Function(k As Integer) k > w) Then
-                Throw Fail.Invalid(Nothing, "列番号が列数を超えています")
+                Throw Fail.Invalid(Nothing, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable)
             End If
             Dim res As List(Of String) = New List(Of String)()
             Dim S As Integer

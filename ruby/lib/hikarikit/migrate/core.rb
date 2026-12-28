@@ -35,10 +35,15 @@ module HikariKit
       # !RANGE は場所を付けない。!PARSE（欄の中身が読めない）は !INVALID@場所（場所 @ は !INVALID だけ）
       def at(e, where)
         kind = e.kind
-        return B::Error.new(:range, '') if kind == :range
+        code = e.error_code
+        return B::Error.new(:range, '', error_code: code) if kind == :range
 
-        kind = :invalid if kind == :parse
-        B::Error.new(kind, '', where)
+        if kind == :parse
+          # 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
+          kind = :invalid
+          code = ErrorCodes::CELL_UNREADABLE
+        end
+        B::Error.new(kind, '', where, error_code: code)
       end
 
       # 既存のモジュールの関数を呼ぶ。そのモジュールの例外（ArgumentError の仲間）は !INVALID にする（日付・このモジュールの例外はそのまま）
@@ -46,8 +51,8 @@ module HikariKit
         callable.call(*args)
       rescue *CATCH
         raise
-      rescue ArgumentError
-        raise B.invalid
+      rescue ArgumentError => e
+        raise B.invalid(error_code: e.respond_to?(:error_code) ? e.error_code : nil) # そのモジュールの番号をそのまま引き継ぐ
       end
 
       def fold_width(s)
@@ -92,14 +97,14 @@ module HikariKit
 
       def parse_cols(v, where, maxn = 100)
         parts = B.split_all(v, ',')
-        raise B.invalid(where) if parts.length > maxn
+        raise B.invalid(where, error_code: ErrorCodes::BAD_COLUMN_LIST) if parts.length > maxn
 
         out = []
         parts.each do |p|
-          raise B.invalid(where) if !isdig(p) || p.length > 4 || p[0] == '0'
+          raise B.invalid(where, error_code: ErrorCodes::BAD_COLUMN_LIST) if !isdig(p) || p.length > 4 || p[0] == '0'
 
           n = p.to_i
-          raise B.invalid(where) if n < 1 || n > MAX_COLS || out.include?(n)
+          raise B.invalid(where, error_code: ErrorCodes::BAD_COLUMN_LIST) if n < 1 || n > MAX_COLS || out.include?(n)
 
           out << n
         end
@@ -107,7 +112,7 @@ module HikariKit
       end
 
       def check_table(t)
-        raise B.range_error if t.length > MAX_ROWS
+        raise B.range_error(error_code: ErrorCodes::TOO_MANY_ROWS) if t.length > MAX_ROWS
       end
 
       # 1 始まりの列番号のセル。行が短ければ空
@@ -120,8 +125,8 @@ module HikariKit
       end
 
       def need_col(c, _ncols = nil)
-        raise B.invalid if c < 1
-        raise B.range_error if c > MAX_COLS
+        raise B.invalid(error_code: ErrorCodes::BAD_COLUMN_NUMBER) if c < 1
+        raise B.range_error(error_code: ErrorCodes::COLUMN_TOO_LARGE) if c > MAX_COLS
 
         c
       end
@@ -159,33 +164,33 @@ module HikariKit
           neg += 1
           s = strip(s[0...-1])
         end
-        raise B.parse_error if neg > 1 || s.empty?
+        raise B.parse_error(error_code: ErrorCodes::NUMBER_UNREADABLE) if neg > 1 || s.empty?
 
         if s.include?('.')
           ip, _, fp = s.partition('.')
-          raise B.parse_error unless isdig(fp)
+          raise B.parse_error(error_code: ErrorCodes::NUMBER_UNREADABLE) unless isdig(fp)
         else
           ip = s
           fp = ''
         end
         if ip.include?(',')
           g = ip.split(',', -1)
-          raise B.parse_error unless g[0].length.between?(1, 3) && g[1..].all? { |x| x.length == 3 } && g.all? { |x| isdig(x) }
+          raise B.parse_error(error_code: ErrorCodes::NUMBER_UNREADABLE) unless g[0].length.between?(1, 3) && g[1..].all? { |x| x.length == 3 } && g.all? { |x| isdig(x) }
 
           ip = g.join
         end
-        raise B.parse_error unless isdig(ip)
+        raise B.parse_error(error_code: ErrorCodes::NUMBER_UNREADABLE) unless isdig(ip)
 
         ip = ip.sub(/\A0+/, '')
         ip = '0' if ip.empty?
         if mode == 2
           fp = fp.sub(/0+\z/, '')
         elsif mode == 1
-          raise B.invalid unless fp.delete('0').empty?
+          raise B.invalid(error_code: ErrorCodes::NOT_WHOLE_NUMBER) unless fp.delete('0').empty?
 
           fp = ''
         end
-        raise B.range_error if (ip == '0' ? 0 : ip.length) + fp.length > MAX_DIGITS
+        raise B.range_error(error_code: ErrorCodes::NUMBER_TOO_LONG) if (ip == '0' ? 0 : ip.length) + fp.length > MAX_DIGITS
 
         v = (ip + fp).to_i
         [neg.positive? && v != 0 ? -v : v, fp.length]
@@ -230,7 +235,7 @@ module HikariKit
         return true if TRUE_TOKENS.include?(t)
         return false if FALSE_TOKENS.include?(t)
 
-        raise B.invalid
+        raise B.invalid(error_code: ErrorCodes::BAD_BOOL)
       end
 
       # ---- 長さ・文字
@@ -244,7 +249,7 @@ module HikariKit
 
           return o < 0x10000 ? 3 : 4
         end
-        raise B.invalid unless HikariKit::Text::Cp932.cp932_char?(o)
+        raise B.invalid(error_code: ErrorCodes::CHAR_NOT_CP932) unless HikariKit::Text::Cp932.cp932_char?(o)
 
         o <= 0x7F || (o >= 0xFF61 && o <= 0xFF9F) ? 1 : 2
       end
@@ -255,18 +260,18 @@ module HikariKit
 
       # サロゲートを含む（正しい UTF-8 でない）文字列は !INVALID
       def surrogate_free(s)
-        raise B.invalid unless s.valid_encoding?
+        raise B.invalid(error_code: ErrorCodes::SURROGATE_CHAR) unless s.valid_encoding?
       end
 
       # [整数, 桁数] の並びの合計。桁数は最大の桁数にそろえる。桁数が 9 を超えると !RANGE。
       # check なら合計が 64 ビット符号つき整数の範囲（±(2^63−1)）に入らないとき !RANGE（答えだけを確かめる）
       def sum_scaled(vals, check = true)
         sc = vals.map { |_, s| s }.max || 0
-        raise B.range_error if sc > MAX_SCALE_SUM
+        raise B.range_error(error_code: ErrorCodes::SCALE_TOO_LARGE) if sc > MAX_SCALE_SUM
 
         total = 0
         vals.each { |v, s| total += v * (10**(sc - s)) }
-        raise B.range_error if check && total.abs > I63
+        raise B.range_error(error_code: ErrorCodes::SUM_OUT_OF_RANGE) if check && total.abs > I63
 
         [total, sc]
       end

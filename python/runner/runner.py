@@ -139,7 +139,7 @@ def parse_value(t, s):
             return datetime.date.fromisoformat(s)
         except ValueError:
             # 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29 など）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-            raise Err("!INVALID", "存在しない日付です: " + s)
+            raise Err("!INVALID", "[HK-COM-0002] 存在しない日付です: " + s)
     if t == "bytes":
         # 16 進の小文字・偶数桁だけ（大文字・空白は !PROTOCOL。docs/runner-protocol.md）
         if not _HEX.match(s):
@@ -187,7 +187,7 @@ def _enum(cls_list, code):
     for key, val in cls_list:
         if key == code:
             return val
-    raise Err("!INVALID", "列挙の番号が不正です: %s" % code)
+    raise Err("!INVALID", "[HK-COM-0001] 列挙の番号が不正です: %s" % code)
 
 
 def _dates():
@@ -279,6 +279,7 @@ def _number():
 
 def _money():
     from hikarikit.money import KanjiNumbers, Line, Rounding, Tax
+    from hikarikit.money import error_codes as mec
 
     modes = [(m.value, m) for m in Rounding]
 
@@ -289,7 +290,7 @@ def _money():
         # 表の欄の整数: 引数の int・long と同じ書き方（ASCII の -?[0-9]+・64 ビット）。読めなければ製品の引数の誤り !INVALID
         n = _to_int(v) if _INT.match(v) else None
         if n is None or not -(1 << 63) <= n < (1 << 63):
-            raise Err("!INVALID", "税率・金額が整数ではありません: " + v[:40])
+            raise Err("!INVALID", "[%s] 税率・金額が整数ではありません: %s" % (mec.CELL_NOT_INTEGER, v[:40]))
         return n
 
     def invoice(rows, inclusive, m):
@@ -999,7 +1000,7 @@ def handle(line, funcs, missing):
     except Err as e:   # 形は合うが存在しない日付（!INVALID）
         return "ERR\t%s\t%s" % (e.code, one_line(e))
     if fid in _LONG_MIN_INVALID and any(t.rstrip("?") == "long" and a == _INT64_MIN for t, a in zip(types, args)):
-        return "ERR\t!INVALID\t64 ビットの最小値は受けません"
+        return "ERR\t!INVALID\t[HK-COM-0005] 64 ビットの最小値は受けません"
     try:
         value = fn(*args)
         return "OK\t" + format_value(ret, value)

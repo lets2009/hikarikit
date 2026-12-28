@@ -26,6 +26,9 @@ type
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Ranking.ErrorCodes;
+
 { 表の c 列目（0 始まり）を小数として読み、共通の桁数にそろえる。行の列が足りなければ !INVALID }
 procedure ColDec(const Rows: TBizTable; C: Integer; out Xs: TI64Array; out S: Integer);
 var
@@ -38,7 +41,7 @@ begin
   for I := 0 to High(Rows) do
   begin
     if Length(Rows[I]) <= C then
-      RaiseInvalid('行の列が足りません');
+      RaiseInvalid('行の列が足りません', RANKING_E_ROW_TOO_SHORT);
     Ps[I] := ParseDec(Rows[I][C]);
   end;
   if Length(Ps) = 0 then
@@ -54,13 +57,13 @@ end;
 procedure Need01(V: Int64);
 begin
   if (V < 0) or (V > 1) then
-    RaiseInvalid('0 か 1 です');
+    RaiseInvalid('0 か 1 です', COM_E_BAD_ENUM);
 end;
 
 procedure NeedTies(V: Int64);
 begin
   if (V < 0) or (V > 3) then
-    RaiseInvalid('同順位の付け方は 0〜3 です');
+    RaiseInvalid('同順位の付け方は 0〜3 です', COM_E_BAD_ENUM);
 end;
 
 { 各要素の順位（文字列）を入力の順に返す。Idx は順位づけの並び（順位 1 が先頭） }
@@ -160,9 +163,9 @@ var
 begin
   NeedRows(Length(Table));
   if N < 0 then
-    RaiseInvalid('件数が負です');
+    RaiseInvalid('件数が負です', RANKING_E_TOP_N_NEGATIVE);
   if N > SC_N_MAX then
-    RaiseRange('件数が多すぎます');
+    RaiseRange('件数が多すぎます', RANKING_E_TOP_N_TOO_LARGE);
   Need01(Order);
   ColDec(Table, 1, Xs, S);
   Rk := Ranks(Xs, Integer(Order), 0, Idx);
@@ -255,7 +258,7 @@ var
 begin
   D := SDec(Sp, Name);
   if D.Sc > 2 then
-    RaiseInvalidAt(Name, '小数点以下は 2 桁までです');
+    RaiseInvalidAt(Name, '小数点以下は 2 桁までです', RANKING_E_PERCENT_TOO_MANY_DECIMALS);
   Result := D.M * Pow10(2 - D.Sc);
 end;
 
@@ -265,7 +268,7 @@ var
 begin
   D := ParseDec(S);
   if D.Sc > 2 then
-    RaiseInvalid('小数点以下は 2 桁までです');
+    RaiseInvalid('小数点以下は 2 桁までです', RANKING_E_PERCENT_TOO_MANY_DECIMALS);
   Result := D.M * Pow10(2 - D.Sc);
 end;
 
@@ -286,14 +289,14 @@ begin
   A100 := Pct2(Sp, 'a');
   B100 := Pct2(Sp, 'b');
   if not ((0 < A100) and (A100 < B100) and (B100 <= 10000)) then
-    RaiseInvalidAt('b', '境目は 0 < a < b <= 100 です');
+    RaiseInvalidAt('b', '境目は 0 < a < b <= 100 です', RANKING_E_BAD_ABC_BOUNDARY);
   Edge := SpecIntDef(Sp, 'edge', 0, 1, 0);
   D := SpecIntDef(Sp, 'digits', 0, SC_DIG_FRAC, 2);
   M := SpecIntDef(Sp, 'mode', 0, 3, 1);
   ColDec(Table, 1, Xs, S);
   for I := 0 to High(Xs) do
     if Xs[I] < 0 then
-      RaiseInvalid('金額が負です');
+      RaiseInvalid('金額が負です', RANKING_E_NEGATIVE_AMOUNT);
   Result := nil;
   if Length(Table) = 0 then
     Exit;
@@ -301,7 +304,7 @@ begin
   for I := 0 to High(Xs) do
     Total := Total + BigOf(Xs[I]);
   if BigIsZero(Total) then
-    RaiseInvalid('合計が 0 です');
+    RaiseInvalid('合計が 0 です', RANKING_E_TOTAL_ZERO);
   Idx := SortedIdx(Xs, True);
   Buf.N := 0;
   Buf.A := nil;
@@ -358,7 +361,7 @@ begin
   ColDec(Res, 2, Xs, S);
   for I := 0 to High(Res) do
     if (Length(Res[I]) < 6) or ((Res[I][5] <> 'A') and (Res[I][5] <> 'B') and (Res[I][5] <> 'C')) then
-      RaiseInvalid('classify の結果の形ではありません');
+      RaiseInvalid('classify の結果の形ではありません', RANKING_E_BAD_CLASSIFY_RESULT);
   for C := 0 to 2 do
   begin
     Cnt[C] := 0;
@@ -398,10 +401,10 @@ begin
   ParseDList(Values, Xs, S);
   P := Pct2Arg(Pct);
   if not ((0 < P) and (P <= 10000)) then
-    RaiseInvalid('累積構成比は 0 より大きく 100 以下です');
+    RaiseInvalid('累積構成比は 0 より大きく 100 以下です', RANKING_E_BAD_PARETO_PERCENT);
   for I := 0 to High(Xs) do
     if Xs[I] < 0 then
-      RaiseInvalid('金額が負です');
+      RaiseInvalid('金額が負です', RANKING_E_NEGATIVE_AMOUNT);
   Total := BigOf(0);
   for I := 0 to High(Xs) do
     Total := Total + BigOf(Xs[I]);

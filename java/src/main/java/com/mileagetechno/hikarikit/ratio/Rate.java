@@ -16,6 +16,7 @@ import static com.mileagetechno.hikarikit.ratio.RatioUtil.decRatio;
 import static com.mileagetechno.hikarikit.ratio.RatioUtil.needFlag;
 import static com.mileagetechno.hikarikit.ratio.RatioUtil.sum;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList;
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec;
@@ -53,7 +54,7 @@ public final class Rate {
         if (s.length() == 4 && isDigits(s, 0, 4)) {
             long y = Long.parseLong(s);
             if (y < 1) {
-                throw HikariKitError.range("0000 年は扱えません");
+                throw HikariKitError.range("0000 年は扱えません", RatioErrorCodes.YEAR_ZERO);
             }
             return new long[] {0, y};
         }
@@ -61,14 +62,14 @@ public final class Rate {
             long y = Long.parseLong(s.substring(0, 4));
             long mo = Long.parseLong(s.substring(5));
             if (mo < 1 || mo > 12) {
-                throw HikariKitError.invalidMsg("月が不正です");
+                throw HikariKitError.invalidMsg("月が不正です", RatioErrorCodes.BAD_PERIOD_MONTH);
             }
             if (y < 1) {
-                throw HikariKitError.range("0000 年は扱えません");
+                throw HikariKitError.range("0000 年は扱えません", RatioErrorCodes.YEAR_ZERO);
             }
             return new long[] {1, y * 12 + mo - 1};
         }
-        throw HikariKitError.invalidMsg("期の書き方が不正です");
+        throw HikariKitError.invalidMsg("期の書き方が不正です", RatioErrorCodes.BAD_PERIOD_TEXT);
     }
 
     /** 割合（numer ÷ denom × 単位）。unit 0 は %・1 は ‰・2 は比。denom が 0 なら null。 */
@@ -76,7 +77,7 @@ public final class Rate {
         Dec n = parseDec(numer);
         Dec dn = parseDec(denom);
         if (unit < 0 || unit > 2) {
-            throw HikariKitError.invalidMsg("単位は 0〜2 です");
+            throw HikariKitError.invalidMsg("単位は 0〜2 です", ComErrorCodes.BAD_ENUM);
         }
         int d = pDigits(digits);
         int m = pMode(mode);
@@ -111,7 +112,7 @@ public final class Rate {
         int d = pDigits(digits);
         for (BigInteger x : l.xs) {
             if (x.signum() < 0) {
-                throw HikariKitError.invalidMsg("値が負です");
+                throw HikariKitError.invalidMsg("値が負です", RatioErrorCodes.NEGATIVE_VALUE);
             }
         }
         List<String> out = new ArrayList<String>();
@@ -180,12 +181,12 @@ public final class Rate {
         if (!cap.isEmpty()) {
             Dec c = parseDec(cap);
             if (c.m.signum() < 0) {
-                throw HikariKitError.invalidMsg("上限が負です");
+                throw HikariKitError.invalidMsg("上限が負です", RatioErrorCodes.NEGATIVE_VALUE);
             }
             capv = divRoundNock(c.m, BigInteger.ONE, d - c.sc, m);   // 上限は 64 ビットに入らなくてよい（比べるだけ）
         }
         if (a.m.signum() < 0 || t.m.signum() < 0) {
-            throw HikariKitError.invalidMsg("実績・目標が負です");
+            throw HikariKitError.invalidMsg("実績・目標が負です", RatioErrorCodes.NEGATIVE_VALUE);
         }
         if (t.m.signum() == 0) {
             return null;
@@ -205,7 +206,7 @@ public final class Rate {
         int d = pDigits(digits);
         int m = pMode(mode);
         if (c.xs.size() != p.xs.size()) {
-            throw HikariKitError.invalidMsg("件数が違います");
+            throw HikariKitError.invalidMsg("件数が違います", RatioErrorCodes.COUNT_MISMATCH);
         }
         List<String> out = new ArrayList<String>();
         if (c.xs.isEmpty()) {
@@ -233,13 +234,13 @@ public final class Rate {
     public static List<List<String>> seriesChange(List<List<String>> table, int lag, int digits, int mode) {
         List<List<String>> rows = needRows(table);
         if (lag < 1 || lag > 1200) {
-            throw HikariKitError.invalidMsg("期数は 1〜1200 です");
+            throw HikariKitError.invalidMsg("期数は 1〜1200 です", RatioErrorCodes.BAD_LAG);
         }
         int d = pDigits(digits);
         int m = pMode(mode);
         for (List<String> r : rows) {
             if (r.size() < 2) {
-                throw HikariKitError.invalidMsg("行の列が足りません");
+                throw HikariKitError.invalidMsg("行の列が足りません", RatioErrorCodes.ROW_TOO_SHORT);
             }
         }
         List<long[]> keys = new ArrayList<long[]>();
@@ -256,13 +257,13 @@ public final class Rate {
             kinds.add(k[0]);
         }
         if (kinds.size() > 1) {
-            throw HikariKitError.invalidMsg("期の書き方がそろっていません");
+            throw HikariKitError.invalidMsg("期の書き方がそろっていません", RatioErrorCodes.PERIOD_STYLE_MIXED);
         }
         Map<Long, BigInteger> pos = new HashMap<Long, BigInteger>();
         for (int i = 0; i < rows.size(); i++) {
             Long idx = keys.get(i)[1];
             if (pos.containsKey(idx)) {
-                throw HikariKitError.invalidMsg("同じ期が 2 回あります");
+                throw HikariKitError.invalidMsg("同じ期が 2 回あります", RatioErrorCodes.DUPLICATE_PERIOD);
             }
             pos.put(idx, l.xs.get(i));
         }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Dates;
 
+use MileageTechno\HikariKit\ComErrorCodes;
+
 /** 休みの日を営業日に寄せる方法（C 版の番号と同じ） */
 final class Adjust
 {
@@ -26,7 +28,7 @@ final class Adjust
     public static function ofCode(int $code): int
     {
         if ($code < self::NONE || $code > self::MODIFIED_PRECEDING) {
-            throw new HikariKitDateException(HikariKitDateException::INVALID, '寄せ方の番号が不正です: ' . $code);
+            throw new HikariKitDateException(HikariKitDateException::INVALID, '寄せ方の番号が不正です: ' . $code, ComErrorCodes::BAD_ENUM);
         }
         return $code;
     }

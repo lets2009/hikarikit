@@ -49,6 +49,14 @@ object MigrateCore {
         return null
     }
 
+    /** エラー番号。このモジュールの例外と日付の部品の例外のものを返す（ほかは null）。 */
+    @JvmStatic
+    fun errorCodeOf(e: Throwable): String? {
+        if (e is HikariKitError) return e.errorCode
+        if (e is HikariKitDateException) return e.errorCode
+        return null
+    }
+
     /** エラーを実行役の書き方（`!INVALID@場所` など）にする。 */
     @JvmStatic
     fun codeOf(e: RuntimeException): String {
@@ -63,9 +71,14 @@ object MigrateCore {
     @JvmStatic
     fun at(e: RuntimeException, where: String): HikariKitError {
         var k = kindOf(e) ?: throw e // このモジュールの例外でも日付の例外でもない（そのまま通す）
-        if (k == ErrorKind.RANGE) return HikariKitError.range()
-        if (k == ErrorKind.PARSE) k = ErrorKind.INVALID
-        return HikariKitError(k, "", where)
+        var code = errorCodeOf(e)
+        if (k == ErrorKind.RANGE) return HikariKitError(ErrorKind.RANGE, "", null, code)
+        if (k == ErrorKind.PARSE) {
+            // 種類が INVALID に変わるので、元の番号（PARSE の番号）は引き継げない（番号の種類は 1 つ）
+            k = ErrorKind.INVALID
+            code = MigrateErrorCodes.CELL_UNREADABLE
+        }
+        return HikariKitError(k, "", where, code)
     }
 
     /**
@@ -93,9 +106,17 @@ object MigrateCore {
         } catch (e: HikariKitDateException) {
             throw e
         } catch (e: IllegalArgumentException) {
-            throw HikariKitError.invalid()
+            throw HikariKitError.invalid(null, "不正な値です", libErrorCode(e)) // そのモジュールの番号をそのまま引き継ぐ
         }
     }
+
+    /** 既存のモジュールの例外が持つエラー番号（`errorCode`。無ければ null）。モジュールごとに例外の型が違うので、メソッド名で引く。 */
+    private fun libErrorCode(e: IllegalArgumentException): String? =
+        try {
+            e.javaClass.getMethod("getErrorCode").invoke(e) as? String
+        } catch (ex: ReflectiveOperationException) {
+            null
+        }
 
     // ---------------------------------------------------------------- 文字列
 
@@ -217,10 +238,10 @@ object MigrateCore {
                 if (i + 1 < s.length && Character.isLowSurrogate(s[i + 1])) {
                     i++
                 } else {
-                    throw HikariKitError.invalid()
+                    throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.SURROGATE_CHAR)
                 }
             } else if (Character.isLowSurrogate(c)) {
-                throw HikariKitError.invalid()
+                throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.SURROGATE_CHAR)
             }
             i++
         }
@@ -253,12 +274,12 @@ object MigrateCore {
     @JvmStatic
     fun parseCols(v: String, where: String, maxn: Int): List<Int> {
         val parts = splitStr(v, ",")
-        if (parts.size > maxn) throw HikariKitError.invalid(where)
+        if (parts.size > maxn) throw HikariKitError.invalid(where, "不正な値です", MigrateErrorCodes.BAD_COLUMN_LIST)
         val out = ArrayList<Int>()
         for (p in parts) {
-            if (!isDig(p) || p.length > 4 || p[0] == '0') throw HikariKitError.invalid(where)
+            if (!isDig(p) || p.length > 4 || p[0] == '0') throw HikariKitError.invalid(where, "不正な値です", MigrateErrorCodes.BAD_COLUMN_LIST)
             val n = p.toInt()
-            if (n < 1 || n > MAX_COLS || out.contains(n)) throw HikariKitError.invalid(where)
+            if (n < 1 || n > MAX_COLS || out.contains(n)) throw HikariKitError.invalid(where, "不正な値です", MigrateErrorCodes.BAD_COLUMN_LIST)
             out.add(n)
         }
         return out
@@ -272,7 +293,7 @@ object MigrateCore {
     /** 表の行数が上限を超えたら RANGE。 */
     @JvmStatic
     fun checkTable(t: List<List<String>>) {
-        if (t.size > MAX_ROWS) throw HikariKitError.range()
+        if (t.size > MAX_ROWS) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.TOO_MANY_ROWS)
     }
 
     /** 1 始まりの列番号のセル。行が短ければ空。 */
@@ -292,8 +313,8 @@ object MigrateCore {
     /** 列番号の検査（1 未満は INVALID・1000 超は RANGE）。 */
     @JvmStatic
     fun needCol(c: Int): Int {
-        if (c < 1) throw HikariKitError.invalid()
-        if (c > MAX_COLS) throw HikariKitError.range()
+        if (c < 1) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_COLUMN_NUMBER)
+        if (c > MAX_COLS) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.COLUMN_TOO_LARGE)
         return c
     }
 
@@ -362,14 +383,14 @@ object MigrateCore {
             neg++
             s = strip(s.substring(0, s.length - 1))
         }
-        if (neg > 1 || s.isEmpty()) throw HikariKitError.parse()
+        if (neg > 1 || s.isEmpty()) throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE)
         var ip: String
         var fp: String
         val dot = s.indexOf('.')
         if (dot >= 0) {
             ip = s.substring(0, dot)
             fp = s.substring(dot + 1)
-            if (!isDig(fp)) throw HikariKitError.parse()
+            if (!isDig(fp)) throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE)
         } else {
             ip = s
             fp = ""
@@ -387,12 +408,12 @@ object MigrateCore {
                 ok = isDig(g[i])
                 i++
             }
-            if (!ok) throw HikariKitError.parse()
+            if (!ok) throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE)
             val sb = StringBuilder()
             for (x in g) sb.append(x)
             ip = sb.toString()
         }
-        if (!isDig(ip)) throw HikariKitError.parse()
+        if (!isDig(ip)) throw HikariKitError.parse("読み取れません", null, MigrateErrorCodes.NUMBER_UNREADABLE)
         var z = 0
         while (z < ip.length && ip[z] == '0') z++
         ip = if (z == ip.length) "0" else ip.substring(z)
@@ -402,12 +423,12 @@ object MigrateCore {
             fp = fp.substring(0, e)
         } else if (mode == 1) {
             for (c in fp) {
-                if (c != '0') throw HikariKitError.invalid()
+                if (c != '0') throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.NOT_WHOLE_NUMBER)
             }
             fp = ""
         }
         val digits = (if (ip == "0") 0 else ip.length) + fp.length // 整数部が 0 だけなら 0 桁と数える
-        if (digits > MAX_DIGITS) throw HikariKitError.range()
+        if (digits > MAX_DIGITS) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.NUMBER_TOO_LONG)
         val v = BigInteger(ip + fp)
         return Dec(if (neg > 0 && v.signum() != 0) v.negate() else v, fp.length)
     }
@@ -473,7 +494,7 @@ object MigrateCore {
         if (BLANK_TOKENS.contains(t)) return null
         if (TRUE_TOKENS.contains(t)) return true
         if (FALSE_TOKENS.contains(t)) return false
-        throw HikariKitError.invalid()
+        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_BOOL)
     }
 
     // ---------------------------------------------------------------- 長さ・文字
@@ -483,7 +504,7 @@ object MigrateCore {
     fun charLen(cp: Int, unit: Int): Int {
         if (unit == 0) return 1
         if (unit == 2) return if (cp < 0x80) 1 else if (cp < 0x800) 2 else if (cp < 0x10000) 3 else 4
-        if (!Cp932.isCp932Char(cp)) throw HikariKitError.invalid()
+        if (!Cp932.isCp932Char(cp)) throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.CHAR_NOT_CP932)
         return if (cp <= 0x7F || (cp in 0xFF61..0xFF9F)) 1 else 2
     }
 
@@ -511,10 +532,10 @@ object MigrateCore {
         for (d in vals) {
             if (d.s > sc) sc = d.s
         }
-        if (sc > MAX_SCALE_SUM) throw HikariKitError.range()
+        if (sc > MAX_SCALE_SUM) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.SCALE_TOO_LARGE)
         var total = BigInteger.ZERO
         for (d in vals) total = total.add(d.v.multiply(TEN.pow(sc - d.s)))
-        if (check && total.abs().compareTo(I63) > 0) throw HikariKitError.range()
+        if (check && total.abs().compareTo(I63) > 0) throw HikariKitError.range("範囲の外です", MigrateErrorCodes.SUM_OUT_OF_RANGE)
         return Dec(total, sc)
     }
 }

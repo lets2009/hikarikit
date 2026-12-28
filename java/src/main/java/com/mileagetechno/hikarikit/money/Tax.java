@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.money;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -22,10 +23,10 @@ public final class Tax {
     /** numerator / denominator を端数処理して整数にする（denominator は正） */
     public static long round(long numerator, long denominator, Rounding mode) {
         if (denominator <= 0) {
-            throw new HikariKitMoneyException("割る数は正にしてください: " + denominator);
+            throw new HikariKitMoneyException(MoneyErrorCodes.DENOMINATOR_NOT_POSITIVE, "割る数は正にしてください: " + denominator);
         }
         if (numerator == Long.MIN_VALUE) {
-            throw new HikariKitMoneyException("範囲外です");
+            throw new HikariKitMoneyException(ComErrorCodes.INT64_MIN, "範囲外です");
         }
         long a = Math.abs(numerator);
         long q = a / denominator;
@@ -151,13 +152,13 @@ public final class Tax {
 
     static void checkAmount(long a) {
         if (a <= -LIMIT || a >= LIMIT) {
-            throw new HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: " + a);
+            throw new HikariKitMoneyException(MoneyErrorCodes.AMOUNT_OUT_OF_RANGE, "金額が範囲外です（絶対値 1,000 兆円未満）: " + a);
         }
     }
 
     static void checkRate(int rate) {
         if (rate < 0 || rate > 100) {
-            throw new HikariKitMoneyException("税率が範囲外です（0〜100）: " + rate);
+            throw new HikariKitMoneyException(MoneyErrorCodes.RATE_OUT_OF_RANGE, "税率が範囲外です（0〜100）: " + rate);
         }
     }
 }

@@ -8,6 +8,8 @@ use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
+use MileageTechno\HikariKit\Aggregate\ErrorCodes as AggregateErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 度数分布（aggregate.histogram.*。階級ごとの件数・値の属する階級）。手本は Python 版 hikarikit/aggregate/aggregate.py の Histogram。仕様は docs/analytics.md。
@@ -45,7 +47,7 @@ final class Histogram
         [$sm, $ss] = array_key_exists('start', $sp) ? Scaled::sDec($sp, 'start') : [0, 0];
         $right = Spec::int($sp, 'right', 0, 1, 0);
         if ($wm <= 0) {
-            throw Err::invalid('width', '階級の幅は正です');
+            throw Err::invalid('width', '階級の幅は正です', AggregateErrorCodes::BAD_CLASS_WIDTH);
         }
         if (count($xs) === 0) {
             return [];
@@ -61,7 +63,7 @@ final class Histogram
         $k0 = min($ks);
         $k1 = max($ks);
         if ($k1 - $k0 + 1 > self::HIST_MAX) {
-            throw Err::range('階級が多すぎます');
+            throw Err::range('階級が多すぎます', AggregateErrorCodes::TOO_MANY_CLASSES);
         }
         $cnt = [];
         foreach ($ks as $k) {
@@ -86,10 +88,10 @@ final class Histogram
         [$wm, $ws] = Scaled::parseDec($width);
         [$sm, $ss] = Scaled::parseDec($start);
         if ($right < 0 || $right > 1) {
-            throw Err::invalid(null, 'right は 0 か 1 です');
+            throw Err::invalid(null, 'right は 0 か 1 です', ComErrorCodes::BAD_ENUM);
         }
         if ($wm <= 0) {
-            throw Err::invalid(null, '階級の幅は正です');
+            throw Err::invalid(null, '階級の幅は正です', AggregateErrorCodes::BAD_CLASS_WIDTH);
         }
         $sh = max($vs, $ws, $ss);
         $x = Scaled::rescale($vm, $vs, $sh);

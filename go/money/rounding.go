@@ -1,6 +1,10 @@
 package money
 
-import "strconv"
+import (
+	"strconv"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
+)
 
 // Rounding は端数処理の方法。数値（Code）は C 版・COBOL 版などと同じ。
 type Rounding int
@@ -37,7 +41,7 @@ func (r Rounding) String() string {
 // RoundingOfCode は番号から端数処理を返す。0〜3 以外は *Error。
 func RoundingOfCode(code int) (Rounding, error) {
 	if code < 0 || code > int(HalfEven) {
-		return 0, invalid("端数処理の番号が不正です: " + strconv.Itoa(code))
+		return 0, invalid("端数処理の番号が不正です: "+strconv.Itoa(code), comcodes.CodeBadEnum)
 	}
 	return Rounding(code), nil
 }

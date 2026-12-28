@@ -55,8 +55,8 @@ Namespace MileageTechno.HikariKit.Bizcore
             Dim neg As Boolean
             Dim ip As String = Nothing
             Dim fp As String = Nothing
-            If Not Decimals.Split(s, neg, ip, fp) Then Throw Fail.Invalid(Nothing, "小数ではありません")
-            If ip.Length + fp.Length > DigTotal OrElse fp.Length > DigFrac Then Throw Fail.Range("小数の桁が多すぎます")
+            If Not Decimals.Split(s, neg, ip, fp) Then Throw Fail.Invalid(Nothing, "小数ではありません", BizcoreErrorCodes.NotDecimal)
+            If ip.Length + fp.Length > DigTotal OrElse fp.Length > DigFrac Then Throw Fail.Range("小数の桁が多すぎます", BizcoreErrorCodes.DecimalTooLong)
             Dim v As BigInteger = BigInteger.Parse(ip & fp, CultureInfo.InvariantCulture)
             Return New Dec(If(neg, -v, v), fp.Length)
         End Function
@@ -66,14 +66,14 @@ Namespace MileageTechno.HikariKit.Bizcore
             Try
                 Return ParseDec(spec.Str(name))
             Catch generatedException As HikariKitException
-                Throw Fail.Invalid(name, "小数の指定が不正です")
+                Throw Fail.Invalid(name, "小数の指定が不正です", BizcoreErrorCodes.BadDecimalSpec)
             End Try
         End Function
 
         ''' <summary>桁数 sc の整数 m を桁数 S（S &gt;= sc）にそろえる。絶対値が 10^15 以上なら !RANGE</summary>
         Public Shared Function Rescale(m As BigInteger, sc As Integer, S As Integer) As BigInteger
             Dim x As BigInteger = m * Num.Pow10(S - sc)
-            If BigInteger.Abs(x) >= ScaledMax Then Throw Fail.Range("値が大きすぎます")
+            If BigInteger.Abs(x) >= ScaledMax Then Throw Fail.Range("値が大きすぎます", BizcoreErrorCodes.ValueTooLarge)
             Return x
         End Function
 
@@ -86,7 +86,7 @@ Namespace MileageTechno.HikariKit.Bizcore
             For Each p As String In items
                 ps.Add(ParseDec(p))
             Next
-            If ps.Count > nmax Then Throw Fail.Range("件数が多すぎます")
+            If ps.Count > nmax Then Throw Fail.Range("件数が多すぎます", BizcoreErrorCodes.TooManyItems)
             For Each d As Dec In ps
                 If d.Sc > S Then S = d.Sc
             Next
@@ -107,12 +107,12 @@ Namespace MileageTechno.HikariKit.Bizcore
 
         ''' <summary>文字列の一覧の件数を確かめる（nmax を超えたら !RANGE）</summary>
         Public Shared Sub NeedList(count As Integer, Optional nmax As Integer = NMax)
-            If count > nmax Then Throw Fail.Range("件数が多すぎます")
+            If count > nmax Then Throw Fail.Range("件数が多すぎます", BizcoreErrorCodes.TooManyItems)
         End Sub
 
         ''' <summary>表の行数を確かめる（nmax を超えたら !RANGE）</summary>
         Public Shared Sub NeedRows(count As Integer, Optional nmax As Integer = NMax)
-            If count > nmax Then Throw Fail.Range("行が多すぎます")
+            If count > nmax Then Throw Fail.Range("行が多すぎます", BizcoreErrorCodes.TooManyRows)
         End Sub
 
         ''' <summary>(整数, 桁数) → 小数の文字列（桁数どおり。-0 は 0）</summary>
@@ -139,7 +139,7 @@ Namespace MileageTechno.HikariKit.Bizcore
 
         ''' <summary>小数点以下の桁数 0〜9（外は !INVALID）</summary>
         Public Shared Function PDigits(d As Long) As Integer
-            If d < 0 OrElse d > DigFrac Then Throw Fail.Invalid(Nothing, "桁数が 0〜9 ではありません")
+            If d < 0 OrElse d > DigFrac Then Throw Fail.Invalid(Nothing, "桁数が 0〜9 ではありません", BizcoreErrorCodes.BadDigits)
             Return CInt(d)
         End Function
 
@@ -180,7 +180,7 @@ Namespace MileageTechno.HikariKit.Bizcore
 
         ''' <summary>10^k（k は 0〜18。外は !RANGE）</summary>
         Public Shared Function Pow10(k As Integer) As BigInteger
-            If k < 0 OrElse k > 18 Then Throw Fail.Range("桁が大きすぎます")
+            If k < 0 OrElse k > 18 Then Throw Fail.Range("桁が大きすぎます", BizcoreErrorCodes.ValueTooLarge)
             Return Num.Pow10(k)
         End Function
     End Class

@@ -104,7 +104,7 @@ module HikariKit
         rows.each do |i, r|
           c = K.cell(r, col)
           if K.strip(c).empty?
-            raise B.invalid(i.to_s) if blank_mode == 1
+            raise B.invalid(i.to_s, error_code: ErrorCodes::BLANK_NUMBER) if blank_mode == 1
 
             next
           end
@@ -122,17 +122,17 @@ module HikariKit
         items = []
         if o.key?('cols')
           parts = B.split_all(o['cols'], ',')
-          raise B.invalid('cols') if parts.length > K::MAX_COLS
+          raise B.invalid('cols', error_code: ErrorCodes::BAD_CONTROL_SPEC) if parts.length > K::MAX_COLS
 
           parts.each do |p|
             c, _, k = p.partition(':')
-            raise B.invalid('cols') if !K.isdig(c) || c.length > 4 || c[0] == '0' || c.to_i > K::MAX_COLS || !CT_KINDS.include?(k)
+            raise B.invalid('cols', error_code: ErrorCodes::BAD_CONTROL_SPEC) if !K.isdig(c) || c.length > 4 || c[0] == '0' || c.to_i > K::MAX_COLS || !CT_KINDS.include?(k)
 
             items << [c.to_i, k]
           end
         end
         tk = o['table']
-        raise B.invalid('table') if !tk.nil? && !%w[hash ordhash].include?(tk)
+        raise B.invalid('table', error_code: ErrorCodes::BAD_CONTROL_SPEC) if !tk.nil? && !%w[hash ordhash].include?(tk)
 
         [items, tk]
       end
@@ -168,7 +168,7 @@ module HikariKit
         o = K.parse_opts(options, %w[trim num])
         t = K.opt_int(o, 'trim', 0, 1, 0)
         num = K.opt_cols(o, 'num', K::MAX_COLS) || []
-        raise B.range_error if cells.length > K::MAX_COLS
+        raise B.range_error(error_code: ErrorCodes::ROW_TOO_WIDE) if cells.length > K::MAX_COLS
 
         row_digest(row_cells(cells, nil, cells.length, t, num, 1)).unpack1('H*')[0, 32]
       end
@@ -222,7 +222,7 @@ module HikariKit
           allv << v
         end
         sc = allv.map { |_, s| s }.max || 0
-        raise B.range_error if sc > K::MAX_SCALE_SUM
+        raise B.range_error(error_code: HikariKit::Migrate::ErrorCodes::SCALE_TOO_LARGE) if sc > K::MAX_SCALE_SUM
 
         out = []
         groups.keys.sort.each do |k|
@@ -263,8 +263,8 @@ module HikariKit
 
       # 移行の前後のコントロールトータルを突き合わせる
       def compare_totals(a, b)
-        (a + b).each { |r| raise B.shape_error if r.length != 3 }
-        (a + b).each { |r| raise B.invalid unless K.isdig(r[0]) }
+        (a + b).each { |r| raise B.shape_error(error_code: ErrorCodes::BAD_TOTAL_COLUMN) if r.length != 3 }
+        (a + b).each { |r| raise B.invalid(error_code: ErrorCodes::BAD_TOTAL_COLUMN) unless K.isdig(r[0]) }
         da = a.to_h { |r| [tot_key(r), r[2]] }
         db = b.to_h { |r| [tot_key(r), r[2]] }
         out = []
@@ -329,8 +329,8 @@ module HikariKit
 
       # 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）
       def block_hashes(table, size, options)
-        raise B.invalid if size < 1
-        raise B.range_error if size > K::MAX_LEN * 10
+        raise B.invalid(error_code: ErrorCodes::BAD_BLOCK_SIZE) if size < 1
+        raise B.range_error(error_code: ErrorCodes::BLOCK_SIZE_TOO_LARGE) if size > K::MAX_LEN * 10
 
         h, t, num, cols = row_opts(options)
         rows = K.data_rows(table, h.positive?)

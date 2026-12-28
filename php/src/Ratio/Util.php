@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Ratio;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
+use MileageTechno\HikariKit\Ratio\ErrorCodes as RatioErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * ratio の内部の部品（割合の計算・表の読み取り）。Python 版 ratio/rate.py の先頭の小さな関数に当たる。
@@ -48,7 +50,7 @@ final class Util
         $ps = [];
         foreach ($rows as $r) {
             if (count($r) <= $c) {
-                throw Err::invalid(null, '行の列が足りません');
+                throw Err::invalid(null, '行の列が足りません', RatioErrorCodes::ROW_TOO_SHORT);
             }
             $ps[] = Scaled::parseDec($r[$c]);
         }
@@ -69,7 +71,7 @@ final class Util
     public static function needFlag(int $v): int
     {
         if ($v < 0 || $v > 1) {
-            throw Err::invalid(null, '0 か 1 です');
+            throw Err::invalid(null, '0 か 1 です', ComErrorCodes::BAD_ENUM);
         }
         return $v;
     }

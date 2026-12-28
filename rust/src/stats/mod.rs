@@ -4,4 +4,5 @@
 //! 依存: `bizcore::scaled`（小数の一覧の部品）・`bizcore::Big`（128 ビットを超える途中の値）。
 //! 手本: Python `python/hikarikit/stats/basic.py`。設計書: `docs/analytics-design.md`・説明書: `docs/analytics.md`。
 
+pub mod error_codes;
 pub mod basic;

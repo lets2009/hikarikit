@@ -2,6 +2,8 @@
 import { HikariKitMoneyError } from './error.js';
 import type { Rounding } from './rounding.js';
 import { roundingCode } from './rounding.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 扱う金額の絶対値の上限（この値未満）＝ 1,000 兆円 */
 export const LIMIT = 1_000_000_000_000_000n;
@@ -17,11 +19,11 @@ export function round(numerator: bigint, denominator: bigint, mode: Rounding): b
     throw new HikariKitMoneyError('INVALID', '金額は bigint で指定してください');
   }
   if (denominator <= 0n) {
-    throw new HikariKitMoneyError('INVALID', '割る数は正にしてください: ' + denominator);
+    throw new HikariKitMoneyError('INVALID', '割る数は正にしてください: ' + denominator, ec.DENOMINATOR_NOT_POSITIVE);
   }
   if (numerator < -9_223_372_036_854_775_807n) {
     // 64 ビットの最小値は符号を変えられない（多くの言語であふれる）。整数の引数は ±(2^63−1) まで（docs/boundary-rules.md の 3）
-    throw new HikariKitMoneyError('INVALID', '範囲外です: ' + numerator);
+    throw new HikariKitMoneyError('INVALID', '範囲外です: ' + numerator, com.INT64_MIN);
   }
   const a = abs(numerator);
   const q = a / denominator;
@@ -121,12 +123,12 @@ function checkAmount(a: bigint): void {
     throw new HikariKitMoneyError('INVALID', '金額は bigint で指定してください');
   }
   if (a <= -LIMIT || a >= LIMIT) {
-    throw new HikariKitMoneyError('RANGE', '金額が範囲外です（絶対値 1,000 兆円未満）: ' + a);
+    throw new HikariKitMoneyError('RANGE', '金額が範囲外です（絶対値 1,000 兆円未満）: ' + a, ec.AMOUNT_OUT_OF_RANGE);
   }
 }
 
 function checkRate(rate: number): void {
   if (!Number.isInteger(rate) || rate < 0 || rate > 100) {
-    throw new HikariKitMoneyError('INVALID', '税率が範囲外です（0〜100）: ' + rate);
+    throw new HikariKitMoneyError('INVALID', '税率が範囲外です（0〜100）: ' + rate, ec.RATE_OUT_OF_RANGE);
   }
 }

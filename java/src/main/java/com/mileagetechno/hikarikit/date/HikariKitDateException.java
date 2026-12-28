@@ -18,10 +18,24 @@ public class HikariKitDateException extends IllegalArgumentException {
     }
 
     private final Kind kind;
+    private final String errorCode;
 
     public HikariKitDateException(Kind kind, String message) {
         super(message);
         this.kind = kind;
+        this.errorCode = null;
+    }
+
+    /** エラー番号（{@link DateErrorCodes}）つき。番号は文面の先頭にも付く */
+    public HikariKitDateException(Kind kind, String errorCode, String message) {
+        super("[" + errorCode + "] " + message);
+        this.kind = kind;
+        this.errorCode = errorCode;
+    }
+
+    /** エラー番号（HK-DATE-0001 など。まだ番号の無いエラーは null。一覧は docs/error-codes.md） */
+    public String getErrorCode() {
+        return errorCode;
     }
 
     public Kind getKind() {

@@ -27,8 +27,8 @@ module HikariKitRunner
   class Err < StandardError
     attr_reader :code
 
-    def initialize(code, message = '')
-      super(message)
+    def initialize(code, message = '', error_code = nil)
+      super(error_code.nil? ? message : "[#{error_code}] #{message}")
       @code = code
     end
   end
@@ -132,7 +132,7 @@ module HikariKitRunner
       y = s[0, 4].to_i
       m = s[5, 2].to_i
       d = s[8, 2].to_i
-      raise Err.new('!INVALID', "存在しない日付です: #{s}") if y < 1 || !Date.valid_civil?(y, m, d, Date::GREGORIAN)
+      raise Err.new('!INVALID', "存在しない日付です: #{s}", 'HK-COM-0002') if y < 1 || !Date.valid_civil?(y, m, d, Date::GREGORIAN)
 
       Date.new(y, m, d, Date::GREGORIAN)
     when 'bytes'
@@ -168,7 +168,7 @@ module HikariKitRunner
   # 番号から列挙の値を探す。無ければ INVALID。
   def enum_of(pairs, code)
     pairs.each { |key, val| return val if key == code }
-    raise Err.new('!INVALID', "列挙の番号が不正です: #{code}")
+    raise Err.new('!INVALID', "列挙の番号が不正です: #{code}", 'HK-COM-0001')
   end
 
   def dates_table
@@ -264,7 +264,7 @@ module HikariKitRunner
     mode = ->(code) { m::Rounding.of_code(code) }
     # 表の欄の整数: 引数の long と同じ書き方（ASCII の -?[0-9]+・64 ビット）。読めなければ製品の引数の誤り !INVALID
     cell = lambda do |v|
-      raise Err.new('!INVALID', "税率・金額が整数ではありません: #{v}") unless INT_RE.match?(v) && v.to_i >= -(1 << 63) && v.to_i < (1 << 63)
+      raise Err.new('!INVALID', "税率・金額が整数ではありません: #{v}", HikariKit::Money::ErrorCodes::CELL_NOT_INTEGER) unless INT_RE.match?(v) && v.to_i >= -(1 << 63) && v.to_i < (1 << 63)
 
       v.to_i
     end
@@ -543,7 +543,7 @@ module HikariKitRunner
       return "ERR\t#{one_line(e.code)}\t#{one_line(e.message)}"
     end
     if LONG_MIN_INVALID.include?(fid) && types.each_with_index.any? { |t, i| t.chomp('?') == 'long' && args[i] == -(1 << 63) }
-      return "ERR\t!INVALID\t64 ビットの最小値は受けません"
+      return "ERR\t!INVALID\t[HK-COM-0005] 64 ビットの最小値は受けません"
     end
     begin
       "OK\t#{format_value(ret, fn.call(*args))}"

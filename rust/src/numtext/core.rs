@@ -1,5 +1,6 @@
 //! numtext の共通の部品（内部）。
 
+use crate::com_error_codes as com;
 use crate::bizcore::{check_round_mode, fullwidth_ascii_to_half, invalid, Res};
 
 pub const AMOUNT_LIMIT: i64 = 1_000_000_000_000_000; // 金額（円）の絶対値はこの値未満
@@ -14,7 +15,7 @@ pub fn pow10(k: i64) -> i64 {
 
 pub fn check_enum(v: i64, n: i64) -> Res<()> {
     if v < 0 || v >= n {
-        return Err(invalid("番号が不正です"));
+        return Err(invalid("番号が不正です").with_code(com::BAD_ENUM));
     }
     Ok(())
 }

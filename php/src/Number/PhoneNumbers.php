@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Number;
 
+use MileageTechno\HikariKit\Number\ErrorCodes as NumberErrorCodes;
+
 /**
  * 電話番号・郵便番号の整形。
  *
@@ -54,7 +56,7 @@ final class PhoneNumbers
     {
         $d = self::phoneDigits($s);
         if ($d === null || $d === '' || $d[0] !== '0') {
-            throw self::invalid($s);
+            throw self::invalid($s, NumberErrorCodes::CANNOT_FORMAT_PHONE);
         }
         $n = strlen($d);
         if ($n === 11 && strpos($d, '0800') === 0) {
@@ -82,7 +84,7 @@ final class PhoneNumbers
                 }
             }
         }
-        throw self::invalid($s);
+        throw self::invalid($s, NumberErrorCodes::CANNOT_FORMAT_PHONE);
     }
 
     /** 電話番号として整形できれば true */
@@ -131,7 +133,7 @@ final class PhoneNumbers
     public static function formatPostalCode(?string $s): string
     {
         if ($s === null || !CheckDigits::isUtf8($s)) {
-            throw self::invalid($s);
+            throw self::invalid($s, NumberErrorCodes::CANNOT_FORMAT_POSTAL);
         }
         $t = preg_replace('/\A[ 　]+|[ 　]+\z/u', '', $s);
         if (strpos($t, '〒') === 0) {
@@ -139,13 +141,13 @@ final class PhoneNumbers
         }
         $t = (string) CheckDigits::normalize($t);
         if (preg_match('/\A[0-9]{7}\z/', $t) !== 1) {
-            throw self::invalid($s);
+            throw self::invalid($s, NumberErrorCodes::CANNOT_FORMAT_POSTAL);
         }
         return substr($t, 0, 3) . '-' . substr($t, 3);
     }
 
-    private static function invalid(?string $s): HikariKitNumberException
+    private static function invalid(?string $s, string $errorCode): HikariKitNumberException
     {
-        return new HikariKitNumberException('整形できない番号です: ' . ($s ?? 'null'));
+        return new HikariKitNumberException('整形できない番号です: ' . ($s ?? 'null'), $errorCode);
     }
 }

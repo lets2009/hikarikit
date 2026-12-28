@@ -7,6 +7,7 @@
 from ..bizcore import (HikariKitError, ErrorKind, fullwidth_ascii_to_half, invalid, parse_error, parse_spec, range_error,
                        round_div, spec_int)
 from ..dates.errors import HikariKitDateError
+from . import error_codes as ec
 
 MAX_ROWS = 2000000          # 表の行数
 MAX_COLS = 1000             # 列番号・定義の規則の数
@@ -31,11 +32,14 @@ def at(e, where):
     """表の where 番目（行:列）で起きたエラー e を、場所つきのエラーにする。
     !RANGE は場所を付けない。!PARSE（欄の中身が読めない）は !INVALID@場所（docs/boundary-rules.md §1.2・§2.1: 場所 @ は !INVALID だけ）。"""
     kind = ErrorKind(e.kind.value)
+    code = getattr(e, "error_code", None)
     if kind == ErrorKind.RANGE:
-        return HikariKitError(ErrorKind.RANGE, "")
+        return HikariKitError(ErrorKind.RANGE, "", None, code)
     if kind == ErrorKind.PARSE:
+        # 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
         kind = ErrorKind.INVALID
-    return HikariKitError(kind, "", where)
+        code = ec.CELL_UNREADABLE
+    return HikariKitError(kind, "", where, code)
 
 
 def lib(f, *args):
@@ -44,8 +48,8 @@ def lib(f, *args):
         return f(*args)
     except CATCH:
         raise
-    except ValueError:
-        raise invalid()
+    except ValueError as e:
+        raise invalid(code=getattr(e, "error_code", None))        # そのモジュールの番号をそのまま引き継ぐ
 
 
 fold_width = fullwidth_ascii_to_half
@@ -94,21 +98,21 @@ def fold_key(s, flags):
 def parse_cols(v, where, maxn=100):
     parts = v.split(",")
     if len(parts) > maxn:
-        raise invalid(where)
+        raise invalid(where, code=ec.BAD_COLUMN_LIST)
     out = []
     for p in parts:
         if not _isdig(p) or len(p) > 4 or p[0] == "0":
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_COLUMN_LIST)
         n = int(p)
         if n < 1 or n > MAX_COLS or n in out:
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_COLUMN_LIST)
         out.append(n)
     return out
 
 
 def check_table(t):
     if len(t) > MAX_ROWS:
-        raise range_error()
+        raise range_error(code=ec.TOO_MANY_ROWS)
 
 
 def cell(row, c):
@@ -122,9 +126,9 @@ def width(t):
 
 def need_col(c, ncols=None):
     if c < 1:
-        raise invalid()
+        raise invalid(code=ec.BAD_COLUMN_NUMBER)
     if c > MAX_COLS:
-        raise range_error()
+        raise range_error(code=ec.COLUMN_TOO_LARGE)
     return c
 
 
@@ -162,29 +166,29 @@ def read_number(text, mode=0):
         neg += 1
         s = strip(s[:-1])
     if neg > 1 or s == "":
-        raise parse_error()
+        raise parse_error(code=ec.NUMBER_UNREADABLE)
     if "." in s:
         ip, _, fp = s.partition(".")
         if not _isdig(fp):
-            raise parse_error()
+            raise parse_error(code=ec.NUMBER_UNREADABLE)
     else:
         ip, fp = s, ""
     if "," in ip:
         g = ip.split(",")
         if not (1 <= len(g[0]) <= 3 and all(len(x) == 3 for x in g[1:]) and all(_isdig(x) for x in g)):
-            raise parse_error()
+            raise parse_error(code=ec.NUMBER_UNREADABLE)
         ip = "".join(g)
     if not _isdig(ip):
-        raise parse_error()
+        raise parse_error(code=ec.NUMBER_UNREADABLE)
     ip = ip.lstrip("0") or "0"
     if mode == 2:
         fp = fp.rstrip("0")
     elif mode == 1:
         if fp.strip("0") != "":
-            raise invalid()
+            raise invalid(code=ec.NOT_WHOLE_NUMBER)
         fp = ""
     if (0 if ip == "0" else len(ip)) + len(fp) > MAX_DIGITS:      # 整数部が 0 だけなら 0 桁と数える
-        raise range_error()
+        raise range_error(code=ec.NUMBER_TOO_LONG)
     v = int(ip + fp)
     return (-v if neg and v != 0 else v), len(fp)
 
@@ -235,7 +239,7 @@ def parse_bool(text):
         return True
     if t in FALSE_TOKENS:
         return False
-    raise invalid()
+    raise invalid(code=ec.BAD_BOOL)
 
 
 # ---------------------------------------------------------------- 長さ・文字
@@ -252,7 +256,7 @@ def char_len(c, unit):
         return 1 if o < 0x80 else 2 if o < 0x800 else 3 if o < 0x10000 else 4
     o = ord(c)
     if not _cp932_ok(c):
-        raise invalid()
+        raise invalid(code=ec.CHAR_NOT_CP932)
     return 1 if (o <= 0x7F or 0xFF61 <= o <= 0xFF9F) else 2
 
 
@@ -263,7 +267,7 @@ def text_length(s, unit):
 def _surrogate_free(s):
     for c in s:
         if 0xD800 <= ord(c) <= 0xDFFF:
-            raise invalid()
+            raise invalid(code=ec.SURROGATE_CHAR)
 
 
 def sum_scaled(vals, check=True):
@@ -272,12 +276,12 @@ def sum_scaled(vals, check=True):
     check でない（等しいかを調べるだけの）ときは大きさを見ない。"""
     sc = max((s for _, s in vals), default=0)
     if sc > MAX_SCALE_SUM:
-        raise range_error()
+        raise range_error(code=ec.SCALE_TOO_LARGE)
     total = 0
     for v, s in vals:
         total += v * 10 ** (sc - s)
     if check and abs(total) > I63:
-        raise range_error()
+        raise range_error(code=ec.SUM_OUT_OF_RANGE)
     return total, sc
 
 

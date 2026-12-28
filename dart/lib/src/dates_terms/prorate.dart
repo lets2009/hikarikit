@@ -2,17 +2,19 @@
 import '../bizcore/errors.dart';
 import '../bizcore/num.dart';
 import 'terms_util.dart';
+import '../dates_calc/error_codes.dart';
+import 'error_codes.dart';
 
 /// 日割りの金額の上限
 const int _amountMax = 1000000000000;
 
 (int, int, int, int) _prorateArgs(int amount, int a, int b) {
-  if (amount < 0) throw invalid(null, '金額が負です');
-  if (amount > _amountMax) throw rangeError('金額は 10^12 までです');
-  if (a > b) throw invalid(null, '開始が終了より後です');
+  if (amount < 0) throw invalid(null, '金額が負です', DatesTermsErrorCodes.negativeAmount);
+  if (amount > _amountMax) throw rangeError('金額は 10^12 までです', DatesTermsErrorCodes.amountTooLarge);
+  if (a > b) throw invalid(null, '開始が終了より後です', DatesCalcErrorCodes.endBeforeStart);
   final (ya, ma, da) = DatesCore.fromOrd(a);
   final (yb, mb, db) = DatesCore.fromOrd(b);
-  if (ya != yb || ma != mb) throw invalid(null, '開始と終了は同じ月です');
+  if (ya != yb || ma != mb) throw invalid(null, '開始と終了は同じ月です', DatesTermsErrorCodes.notSameMonth);
   return (ya, ma, da, db);
 }
 
@@ -44,7 +46,7 @@ abstract final class Prorate {
     for (var n = first; n <= last; n++) {
       if (isBusinessDay(cal, n)) den++;
     }
-    if (den == 0) throw invalid(null, 'その月に営業日がありません');
+    if (den == 0) throw invalid(null, 'その月に営業日がありません', DatesTermsErrorCodes.noBusinessDayInMonth);
     var num = 0;
     for (var n = a; n <= b; n++) {
       if (isBusinessDay(cal, n)) num++;

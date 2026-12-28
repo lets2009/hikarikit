@@ -1,5 +1,7 @@
 //! 文字の検査（`text_check.kind.*`）。
 
+use crate::com_error_codes as com;
+use crate::text_check::error_codes as ec;
 use super::*;
 use crate::encoding::cp932;
 
@@ -86,7 +88,7 @@ fn all_digits(s: &[char]) -> bool {
 
 fn postal_digits(s: &str, style: i64) -> Res<Option<Vec<char>>> {
     if !(0..=2).contains(&style) {
-        return Err(invalid("形の番号が不正です"));
+        return Err(invalid("形の番号が不正です").with_code(com::BAD_ENUM));
     }
     let r: Vec<char> = s.chars().collect();
     let d: Vec<char> = if r.len() == 8 && r[3] == '-' && (style == 0 || style == 2) {
@@ -156,7 +158,7 @@ pub fn is_hiragana(s: &str, flags: i64) -> Res<bool> {
 
 fn is_alnum_impl(s: &str, width: i64, letters: bool) -> Res<bool> {
     if !(0..=2).contains(&width) {
-        return Err(invalid("幅の番号が不正です"));
+        return Err(invalid("幅の番号が不正です").with_code(com::BAD_ENUM));
     }
     if s.is_empty() {
         return Ok(false);
@@ -192,7 +194,7 @@ pub fn jis_level(ch: &str) -> Res<i64> {
     let mut it = ch.chars();
     match (it.next(), it.next()) {
         (Some(c), None) => Ok(level(c)),
-        _ => Err(invalid("1 文字ではありません")),
+        _ => Err(invalid("1 文字ではありません").with_code(ec::NOT_ONE_CHAR)),
     }
 }
 
@@ -200,7 +202,7 @@ pub fn jis_level(ch: &str) -> Res<i64> {
 /// single_byte が true なら半角（ASCII・半角カナ）も許す
 pub fn is_jis_x0208(s: &str, max_level: i64, single_byte: bool) -> Res<bool> {
     if max_level != 1 && max_level != 2 {
-        return Err(invalid("水準が不正です"));
+        return Err(invalid("水準が不正です").with_code(ec::BAD_LEVEL));
     }
     if s.is_empty() {
         return Ok(false);
@@ -247,7 +249,7 @@ pub fn is_postal_code(s: &str, style: i64) -> Res<bool> {
 
 /// どちらの形も受けて、hyphen が true なら 123-4567、false なら 1234567。形が違えば !INVALID
 pub fn format_postal_code(s: &str, hyphen: bool) -> Res<String> {
-    let d = postal_digits(s, 2)?.ok_or_else(|| invalid("郵便番号の形ではありません"))?;
+    let d = postal_digits(s, 2)?.ok_or_else(|| invalid("郵便番号の形ではありません").with_code(ec::BAD_POSTAL_FORMAT))?;
     if hyphen {
         let a: String = d[..3].iter().collect();
         let b: String = d[3..].iter().collect();
@@ -296,7 +298,7 @@ pub fn is_email(s: &str, legacy: bool) -> Res<bool> {
 /// sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも
 pub fn is_kana_name(s: &str, kind: i64, sep: i64) -> Res<bool> {
     if !(0..=2).contains(&kind) || !(0..=2).contains(&sep) {
-        return Err(invalid("種類・区切りの番号が不正です"));
+        return Err(invalid("種類・区切りの番号が不正です").with_code(com::BAD_ENUM));
     }
     let ok: fn(u32) -> bool = [zkana, hkana, hira][kind as usize];
     let part = |p: &[char]| !p.is_empty() && p.iter().all(|&c| ok(c as u32));

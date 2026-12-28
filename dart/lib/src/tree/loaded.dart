@@ -1,5 +1,6 @@
 // 親子の表の読み込み（tree と hiercode が使う内部の部品）。再帰を使わない。公開 API ではない。
 import '../bizcore/bizcore.dart';
+import 'error_codes.dart';
 
 /// 読み込んだ親子の表。[ids] は出てきた順の id（重複は最初の行だけ）、[par] は親（根なら null）、[kids] は子（表の順）。
 class Loaded {
@@ -20,7 +21,7 @@ class Loaded {
 Loaded load(List<List<String>> rows, [bool tolerant = false]) {
   final t = Loaded();
   for (final r in rows) {
-    if (r.length < 2 || r[0] == '') throw invalid(null, '行の形が不正です（子|親|…）');
+    if (r.length < 2 || r[0] == '') throw invalid(null, '行の形が不正です（子|親|…）', TreeErrorCodes.badRow);
   }
   for (final r in rows) {
     final k = r[0];
@@ -44,7 +45,7 @@ Loaded load(List<List<String>> rows, [bool tolerant = false]) {
     }
   }
   t.cyc = cycleSet(t.ids, t.par);
-  if (!tolerant && (t.dups.isNotEmpty || t.cyc.isNotEmpty)) throw invalid(null, 'id の重複か循環があります');
+  if (!tolerant && (t.dups.isNotEmpty || t.cyc.isNotEmpty)) throw invalid(null, 'id の重複か循環があります', TreeErrorCodes.dupOrCycle);
   for (final k in t.ids) {
     t.kids[k] = [];
   }

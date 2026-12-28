@@ -14,9 +14,14 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../HikariKit.Bizcore/HikariKit.Bizcore.csproj" />
     <ProjectReference Include="../HikariKit.Money/HikariKit.Money.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 共通のエラー番号（internal）。ドメインごとの DLL に 1 つずつ取り込む。公開すると、複数の DLL を参照した側で型がぶつかる -->
+    <Compile Include="../Common/ComErrorCodes.cs" Link="ComErrorCodes.cs" />
   </ItemGroup>
 </Project>

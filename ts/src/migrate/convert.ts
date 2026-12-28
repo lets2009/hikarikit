@@ -13,6 +13,7 @@ import {
 } from './core.js';
 import type { Caught } from './core.js';
 import { MigrateValue } from './value.js';
+import * as ec from './error_codes.js';
 
 type Param = string | number;
 
@@ -112,37 +113,37 @@ const has = (k: string): boolean => Object.prototype.hasOwnProperty.call(KINDS, 
 
 /** 引数の並びを検査して、既定値を補った型つきの並びにする。誤りは !INVALID */
 export function normParams(kind: string, params: readonly string[]): Param[] {
-  if (!has(kind)) throw invalid();
+  if (!has(kind)) throw invalid(null, '変換の引数が不正です', ec.BAD_PARAM);
   const spec = KINDS[kind]!.spec;
-  if (params.length > spec.length) throw invalid();
+  if (params.length > spec.length) throw invalid(null, '変換の引数が不正です', ec.BAD_PARAM);
   const out: Param[] = [];
   spec.forEach((sp, i) => {
     if (i < params.length) {
       const p = params[i]!;
       if (sp.t === 'int') {
-        if (!isDig(p) || p.length > 9 || !(sp.lo <= Number(p) && Number(p) <= sp.hi)) throw invalid();
+        if (!isDig(p) || p.length > 9 || !(sp.lo <= Number(p) && Number(p) <= sp.hi)) throw invalid(null, '変換の引数が不正です', ec.BAD_PARAM);
         out.push(Number(p));
       } else if (sp.t === 'enum') {
-        if (!sp.c.includes(p)) throw invalid();
+        if (!sp.c.includes(p)) throw invalid(null, '変換の引数が不正です', ec.BAD_PARAM);
         out.push(p);
       } else {
-        if (p === '' && !sp.empty) throw invalid();
+        if (p === '' && !sp.empty) throw invalid(null, '変換の引数が不正です', ec.BAD_PARAM);
         out.push(p);
       }
     } else {
       const d = sp.d;
-      if (d === null) throw invalid();
+      if (d === null) throw invalid(null, '変換の引数が不正です', ec.BAD_PARAM);
       out.push(d);
     }
   });
-  if (kind === 'decimal' && (out[1] as number) > (out[0] as number)) throw invalid();
+  if (kind === 'decimal' && (out[1] as number) > (out[0] as number)) throw invalid(null, '変換の引数が不正です', ec.BAD_PARAM);
   return out;
 }
 
 export function convertValue(text: string, kind: string, params: readonly string[]): string {
   const p = normParams(kind, params);
   const k = KINDS[kind]!;
-  if (k.fn === null) throw invalid();
+  if (k.fn === null) throw invalid(null, 'concat は表の変換だけで使えます', ec.CONCAT_NEEDS_TABLE);
   if (k.read && isBlank(text)) return '';
   surrogateFree(text);
   return k.fn(text, ...p);
@@ -152,33 +153,33 @@ export type Rule = [name: string, srcs: number[], kind: string, params: Param[]]
 
 // ---- 定義の表 `新しい列の名前|元の列|種類|引数…`
 export function prepDefs(defs: readonly (readonly string[])[], ncols: number): Rule[] {
-  if (defs.length > MAX_COLS) throw rangeError();
-  if (defs.length === 0) throw invalid('defs:0');
+  if (defs.length > MAX_COLS) throw rangeError('定義の行が多すぎます', ec.TOO_MANY_RULES);
+  if (defs.length === 0) throw invalid('defs:0', '定義の表が空です', ec.EMPTY_DEFS);
   const rules: Rule[] = [];
   defs.forEach((r, idx) => {
     const w = 'defs:' + (idx + 1);
-    if (r.length < 3) throw invalid(w);
+    if (r.length < 3) throw invalid(w, '定義の行の形が不正です', ec.BAD_DEF_ROW);
     const [name, src, kind] = [r[0]!, r[1]!, r[2]!];
-    if (!has(kind)) throw invalid(w);
+    if (!has(kind)) throw invalid(w, '定義の行の形が不正です', ec.BAD_DEF_ROW);
     const srcs: number[] = [];
     if (src === '0') {
-      if (kind !== 'const') throw invalid(w);
+      if (kind !== 'const') throw invalid(w, '定義の行の形が不正です', ec.BAD_DEF_ROW);
     } else {
       const parts = src.split('+');
-      if (parts.length > 1 && kind !== 'concat') throw invalid(w);
+      if (parts.length > 1 && kind !== 'concat') throw invalid(w, '定義の行の形が不正です', ec.BAD_DEF_ROW);
       for (const p of parts) {
-        if (!isDig(p) || p.length > 4 || p[0] === '0' || Number(p) > MAX_COLS) throw invalid(w);
-        if (ncols && Number(p) > ncols) throw invalid(w);
+        if (!isDig(p) || p.length > 4 || p[0] === '0' || Number(p) > MAX_COLS) throw invalid(w, '定義の元の列が不正です', ec.BAD_DEF_SOURCE);
+        if (ncols && Number(p) > ncols) throw invalid(w, '定義の元の列が不正です', ec.BAD_DEF_SOURCE);
         srcs.push(Number(p));
       }
-      if (parts.length > MAX_LEN) throw invalid(w);
+      if (parts.length > MAX_LEN) throw invalid(w, '定義の元の列が不正です', ec.BAD_DEF_SOURCE);
     }
     let params: Param[];
     try {
       params = normParams(kind, r.slice(3));
     } catch (e) {
       /* node:coverage ignore next 4 */
-      if (isCatch(e)) throw invalid(w);
+      if (isCatch(e)) throw invalid(w, '不正な値です', e.errorCode);
       throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
     }
     rules.push([name, srcs, kind, params]);
@@ -237,17 +238,17 @@ function convOpts(options: string): [number, number] {
 const LIMIT_KINDS: Record<string, number> = { chars: 1, cp932: 1, utf8: 1, decimal: 2, int: 2 };
 
 function prepLimits(limits: readonly (readonly string[])[]): Array<[number, string, number[]]> {
-  if (limits.length > MAX_COLS) throw rangeError();
+  if (limits.length > MAX_COLS) throw rangeError('定義の行が多すぎます', ec.TOO_MANY_RULES);
   const out: Array<[number, string, number[]]> = [];
   limits.forEach((r, idx) => {
     const w = 'limits:' + (idx + 1);
-    if (r.length < 3 || !isDig(r[0]!) || r[0]!.length > 4 || r[0]![0] === '0' || Number(r[0]) > MAX_COLS) throw invalid(w);
+    if (r.length < 3 || !isDig(r[0]!) || r[0]!.length > 4 || r[0]![0] === '0' || Number(r[0]) > MAX_COLS) throw invalid(w, '桁あふれの定義の行が不正です', ec.BAD_LIMIT_ROW);
     const k = r[1]!;
-    if (!Object.prototype.hasOwnProperty.call(LIMIT_KINDS, k) || r.length !== 2 + LIMIT_KINDS[k]! || !r.slice(2).every((x) => isDig(x) && x.length <= 9)) throw invalid(w);
+    if (!Object.prototype.hasOwnProperty.call(LIMIT_KINDS, k) || r.length !== 2 + LIMIT_KINDS[k]! || !r.slice(2).every((x) => isDig(x) && x.length <= 9)) throw invalid(w, '桁あふれの定義の行が不正です', ec.BAD_LIMIT_ROW);
     const a = r.slice(2).map((x) => Number(x));
-    if ((k === 'chars' || k === 'cp932' || k === 'utf8') && !(a[0]! >= 1 && a[0]! <= MAX_LEN)) throw invalid(w);
-    if (k === 'decimal' && !(a[0]! >= 1 && a[0]! <= 38 && a[1]! >= 0 && a[1]! <= a[0]!)) throw invalid(w);
-    if (k === 'int' && !([8, 16, 32, 64].includes(a[0]!) && (a[1] === 0 || a[1] === 1))) throw invalid(w);
+    if ((k === 'chars' || k === 'cp932' || k === 'utf8') && !(a[0]! >= 1 && a[0]! <= MAX_LEN)) throw invalid(w, '桁あふれの定義の行が不正です', ec.BAD_LIMIT_ROW);
+    if (k === 'decimal' && !(a[0]! >= 1 && a[0]! <= 38 && a[1]! >= 0 && a[1]! <= a[0]!)) throw invalid(w, '桁あふれの定義の行が不正です', ec.BAD_LIMIT_ROW);
+    if (k === 'int' && !([8, 16, 32, 64].includes(a[0]!) && (a[1] === 0 || a[1] === 1))) throw invalid(w, '桁あふれの定義の行が不正です', ec.BAD_LIMIT_ROW);
     out.push([Number(r[0]), k, a]);
   });
   return out;
@@ -274,7 +275,7 @@ export class MigrateConvert {
 
   /** 変換の定義の誤りを調べる */
   static checkDefs(defs: readonly (readonly string[])[], ncols: number): number {
-    if (ncols < 0) throw invalid();
+    if (ncols < 0) throw invalid(null, '引数の指定が不正です', ec.BAD_ARGUMENT);
     return prepDefs(defs, ncols).length;
   }
 
@@ -292,7 +293,7 @@ export class MigrateConvert {
     const [header, onError] = convOpts(options);
     needCol(col);
     normParams(kind, params);
-    if (KINDS[kind]!.fn === null) throw invalid();
+    if (KINDS[kind]!.fn === null) throw invalid(null, 'concat は表の変換だけで使えます', ec.CONCAT_NEEDS_TABLE);
     checkTable(table);
     const out: string[][] = [];
     table.forEach((row0, idx) => {

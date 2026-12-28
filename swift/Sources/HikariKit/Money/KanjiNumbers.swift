@@ -21,7 +21,7 @@ public enum KanjiNumbers {
     /// 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上）
     public static func receiptAmount(_ n: Int) throws -> String {
         if n <= 0 || n >= max {
-            throw HikariKitMoneyError("金額が範囲外です（1 以上 1 京未満）: \(n)")
+            throw HikariKitMoneyError("金額が範囲外です（1 以上 1 京未満）: \(n)", errorCode: MoneyErrorCodes.receiptAmountOutOfRange)
         }
         return "金" + (try toDaiji(n)) + "円也"
     }
@@ -29,7 +29,7 @@ public enum KanjiNumbers {
     /// 3 桁区切り（-1234567 → -1,234,567）
     public static func withCommas(_ n: Int) throws -> String {
         if n == Int.min {
-            throw HikariKitMoneyError("範囲外です")
+            throw HikariKitMoneyError("範囲外です", errorCode: ComErrorCodes.int64Min)
         }
         let s = Array(String(n < 0 ? -n : n))
         var out = ""
@@ -45,7 +45,7 @@ public enum KanjiNumbers {
 
     private static func build(_ n: Int, daiji: Bool) throws -> String {
         if n < 0 || n >= max {
-            throw HikariKitMoneyError("範囲外です（0 以上 1 京未満）: \(n)")
+            throw HikariKitMoneyError("範囲外です（0 以上 1 京未満）: \(n)", errorCode: MoneyErrorCodes.kanjiOutOfRange)
         }
         if n == 0 {
             return "零"

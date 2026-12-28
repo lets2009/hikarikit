@@ -96,7 +96,7 @@ BEGIN
                    AND (UNICODE(@a) BETWEEN 48 AND 57 OR CHARINDEX(@a COLLATE Latin1_General_100_BIN2, @kall COLLATE Latin1_General_100_BIN2) > 0)
                    AND (UNICODE(@b) BETWEEN 48 AND 57 OR CHARINDEX(@b COLLATE Latin1_General_100_BIN2, @kall COLLATE Latin1_General_100_BIN2) > 0)
                 BEGIN
-                    SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                    SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                     RETURN NULL;
                 END;
             END;
@@ -185,7 +185,7 @@ BEGIN
         SET @r = hikarikit._tx_kanji_value(SUBSTRING(@s, @i, @j - @i));
         IF DATALENGTH(@r) = 0
         BEGIN
-            SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+            SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
             RETURN NULL;
         END;
         RETURN N'k|' + @r + N'|' + CAST(@j AS nvarchar(10));
@@ -231,7 +231,7 @@ BEGIN
         END;
         IF @n = 0
         BEGIN
-            SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+            SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
             RETURN NULL;
         END;
     END;
@@ -244,7 +244,7 @@ BEGIN
     END;
     IF @n = 0
     BEGIN
-        SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+        SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
         RETURN NULL;
     END;
 
@@ -305,13 +305,13 @@ BEGIN
                 SET @t = hikarikit._tx_read_num(@s, @i);
                 IF DATALENGTH(@t) = 0
                 BEGIN
-                    SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                    SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                     RETURN NULL;
                 END;
                 SET @tk = hikarikit._split_part(@t, N'|', 1);
                 IF @tk = N'a' AND CAST(hikarikit._split_part(@t, N'|', 3) AS int) > 3
                 BEGIN
-                    SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                    SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                     RETURN NULL;
                 END;
                 SET @ykind = @tk; SET @yv = CAST(hikarikit._split_part(@t, N'|', 2) AS bigint); SET @i = CAST(hikarikit._split_part(@t, N'|', 4) AS int);
@@ -322,7 +322,7 @@ BEGIN
             SET @t = hikarikit._tx_read_num(@s, @i);
             IF DATALENGTH(@t) = 0
             BEGIN
-                SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                 RETURN NULL;
             END;
             SET @tk = hikarikit._split_part(@t, N'|', 1);
@@ -330,14 +330,14 @@ BEGIN
             -- 西暦の年の書き方: 半角は 4 桁、漢数字は 〇 の並べ書き 4 文字か千の位がある位取り
             IF (@tk = N'a' AND CAST(@tf AS int) <> 4) OR (@tk <> N'a' AND NOT (@tf = N'p4' OR @tf = N'l1'))
             BEGIN
-                SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                 RETURN NULL;
             END;
             SET @ykind = @tk; SET @yv = CAST(hikarikit._split_part(@t, N'|', 2) AS bigint); SET @i = CAST(hikarikit._split_part(@t, N'|', 4) AS int);
         END;
         IF @i > @n
         BEGIN
-            SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+            SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
             RETURN NULL;
         END;
         SET @sep = SUBSTRING(@s COLLATE Latin1_General_100_BIN2, @i, 1);
@@ -347,20 +347,20 @@ BEGIN
             SET @marker = 0;
         ELSE
         BEGIN
-            SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+            SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
             RETURN NULL;
         END;
         SET @i += 1;
         SET @t = hikarikit._tx_read_num(@s, @i);
         IF DATALENGTH(@t) = 0
         BEGIN
-            SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+            SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
             RETURN NULL;
         END;
         SET @tk = hikarikit._split_part(@t, N'|', 1);
         IF (@tk = N'a' AND CAST(hikarikit._split_part(@t, N'|', 3) AS int) > 2) OR (@marker = 0 AND @tk <> N'a')
         BEGIN
-            SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+            SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
             RETURN NULL;
         END;
         SET @mv = CAST(hikarikit._split_part(@t, N'|', 2) AS bigint); SET @i = CAST(hikarikit._split_part(@t, N'|', 4) AS int);
@@ -368,7 +368,7 @@ BEGIN
         BEGIN
             IF SUBSTRING(@s COLLATE Latin1_General_100_BIN2, @i, 1) COLLATE Latin1_General_100_BIN2 <> N'月'
             BEGIN
-                SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                 RETURN NULL;
             END;
             SET @i += 1;
@@ -377,18 +377,18 @@ BEGIN
                 SET @t = hikarikit._tx_read_num(@s, @i);
                 IF DATALENGTH(@t) = 0
                 BEGIN
-                    SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                    SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                     RETURN NULL;
                 END;
                 IF hikarikit._split_part(@t, N'|', 1) = N'a' AND CAST(hikarikit._split_part(@t, N'|', 3) AS int) > 2
                 BEGIN
-                    SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                    SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                     RETURN NULL;
                 END;
                 SET @dv = CAST(hikarikit._split_part(@t, N'|', 2) AS bigint); SET @i = CAST(hikarikit._split_part(@t, N'|', 4) AS int);
                 IF SUBSTRING(@s COLLATE Latin1_General_100_BIN2, @i, 1) COLLATE Latin1_General_100_BIN2 <> N'日'
                 BEGIN
-                    SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                    SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                     RETURN NULL;
                 END;
                 SET @i += 1;
@@ -398,20 +398,20 @@ BEGIN
         BEGIN
             IF SUBSTRING(@s COLLATE Latin1_General_100_BIN2, @i, 1) COLLATE Latin1_General_100_BIN2 <> @sep COLLATE Latin1_General_100_BIN2
             BEGIN
-                SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                 RETURN NULL;
             END;
             SET @t = hikarikit._tx_read_num(@s, @i + 1);
             IF DATALENGTH(@t) = 0 OR hikarikit._split_part(@t, N'|', 1) <> N'a' OR CAST(hikarikit._split_part(@t, N'|', 3) AS int) > 2
             BEGIN
-                SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+                SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
                 RETURN NULL;
             END;
             SET @dv = CAST(hikarikit._split_part(@t, N'|', 2) AS bigint); SET @i = CAST(hikarikit._split_part(@t, N'|', 4) AS int);
         END;
         IF @i <> @n + 1
         BEGIN
-            SET @e = hikarikit._raise(N'PARSE: 読み取れません');
+            SET @e = hikarikit._raise(N'PARSE: [HK-DTEXT-0001] 読み取れません');
             RETURN NULL;
         END;
     END;
@@ -431,12 +431,12 @@ BEGIN
         BEGIN
             IF @mv < 1 OR @mv > 12 OR @dv < 1 OR @dv > hikarikit._dim(@yv, CAST(@mv AS int))
             BEGIN
-                SET @e = hikarikit._raise(N'INVALID: 存在しない日付です');
+                SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日付です');
                 RETURN NULL;
             END;
             IF @yv < 1 OR @yv > 9999
             BEGIN
-                SET @e = hikarikit._raise(N'RANGE: 年が範囲外です');
+                SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0011] 年が範囲外です');
                 RETURN NULL;
             END;
             SET @ord = hikarikit._to_ord(@yv, CAST(@mv AS int), CAST(@dv AS int));
@@ -445,35 +445,35 @@ BEGIN
         BEGIN
             IF @yv < 1
             BEGIN
-                SET @e = hikarikit._raise(N'INVALID: 和暦の年が不正です');
+                SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0005] 和暦の年が不正です');
                 RETURN NULL;
             END;
             SET @gy = @sy + @yv - 1;
             IF @mv < 1 OR @mv > 12 OR @dv < 1 OR @dv > hikarikit._dim(@gy, CAST(@mv AS int))
             BEGIN
-                SET @e = hikarikit._raise(N'INVALID: 存在しない日付です');
+                SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日付です');
                 RETURN NULL;
             END;
             SET @ord = hikarikit._to_ord(@gy, CAST(@mv AS int), CAST(@dv AS int));
             IF @ord < @wmin
             BEGIN
-                SET @e = hikarikit._raise(N'RANGE: 和暦は 1873 年からです');
+                SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 和暦は 1873 年からです');
                 RETURN NULL;
             END;
             IF @ord < @st OR (@en IS NOT NULL AND @ord > @en)
             BEGIN
-                SET @e = hikarikit._raise(N'INVALID: その元号の期間にない日付です');
+                SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] その元号の期間にない日付です');
                 RETURN NULL;
             END;
             IF @ord > @wmax
             BEGIN
-                SET @e = hikarikit._raise(N'RANGE: 和暦は 2099 年までです');
+                SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 和暦は 2099 年までです');
                 RETURN NULL;
             END;
         END;
         IF @wd > 0 AND (@ord - 1) % 7 + 1 <> @wd
         BEGIN
-            SET @e = hikarikit._raise(N'INVALID: 曜日が合いません');
+            SET @e = hikarikit._raise(N'INVALID: [HK-DTEXT-0002] 曜日が合いません');
             RETURN NULL;
         END;
         RETURN CONVERT(nvarchar(10), hikarikit._dt(@ord), 23);
@@ -481,21 +481,21 @@ BEGIN
     -- 年月
     IF @mv < 1 OR @mv > 12
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 月は 1〜12 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0003] 月は 1〜12 です');
         RETURN NULL;
     END;
     IF @era = 0
     BEGIN
         IF @yv < 1 OR @yv > 9999
         BEGIN
-            SET @e = hikarikit._raise(N'RANGE: 年が範囲外です');
+            SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0011] 年が範囲外です');
             RETURN NULL;
         END;
         RETURN hikarikit._fmt_ym(@yv, CAST(@mv AS int));
     END;
     IF @yv < 1
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 和暦の年が不正です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0005] 和暦の年が不正です');
         RETURN NULL;
     END;
     SET @gy = @sy + @yv - 1;
@@ -503,17 +503,17 @@ BEGIN
     SET @last = hikarikit._to_ord(@gy, CAST(@mv AS int), hikarikit._dim(@gy, CAST(@mv AS int)));
     IF @last < @wmin
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 和暦は 1873 年からです');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 和暦は 1873 年からです');
         RETURN NULL;
     END;
     IF @last < @st OR (@en IS NOT NULL AND @first > @en)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: その元号の期間にない年月です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] その元号の期間にない年月です');
         RETURN NULL;
     END;
     IF @first > @wmax
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 和暦は 2099 年までです');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 和暦は 2099 年までです');
         RETURN NULL;
     END;
     RETURN hikarikit._fmt_ym(@gy, CAST(@mv AS int));
@@ -556,7 +556,7 @@ BEGIN
             SET @j = CHARINDEX(N'"', @pattern COLLATE Latin1_General_100_BIN2, @i + 1);
             IF @j = 0
             BEGIN
-                SET @e = hikarikit._raise(N'INVALID: 引用符が閉じていません');
+                SET @e = hikarikit._raise(N'INVALID: [HK-DTEXT-0003] 引用符が閉じていません');
                 RETURN NULL;
             END;
             SET @out += SUBSTRING(@pattern, @i + 1, @j - @i - 1);
@@ -618,12 +618,12 @@ BEGIN
             @ea int, @eb int, @eya int, @eyb int, @l nvarchar(100), @r nvarchar(100);
     IF @style NOT IN (0, 1, 2, 3)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: style は 0〜3 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] style は 0〜3 です');
         RETURN NULL;
     END;
     IF @from_date > @to_date
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 開始日が終了日より後です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0007] 開始日が終了日より後です');
         RETURN NULL;
     END;
     IF @style IN (0, 1)
@@ -676,7 +676,7 @@ BEGIN
     IF @style = 0 RETURN CAST(@y AS nvarchar(10)) + N'年' + CAST(@m AS nvarchar(10)) + N'月';
     IF @style NOT IN (1, 2, 3)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: style は 0〜3 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] style は 0〜3 です');
         RETURN NULL;
     END;
     SET @last = DATEFROMPARTS(@y, @m, hikarikit._dim(@y, @m));

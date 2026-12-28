@@ -2,11 +2,15 @@
       * UFWARFRO  西暦 → 元号と和暦年
       *   CALL 'UFWARFRO' USING 日付 9(8) 元号 9 和暦年 9(4) 戻り S9(4)
       *   1873-01-01 より前は -1（RANGE）、不正な日付は -2。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-DATE-0003
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFWARFRO.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFERA.
        01  WS-E                PIC 9.
        01  WS-SY               PIC 9(4).
@@ -31,6 +35,7 @@
                GOBACK
            END-IF
            IF LK-DATE < 18730101
+               MOVE "HK-DATE-0003" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF

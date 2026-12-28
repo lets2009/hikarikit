@@ -15,7 +15,7 @@ namespace MileageTechno.HikariKit.Dates
             on = on.Date;
             if (on < birth)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "基準日が生年月日より前です");
+                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "基準日が生年月日より前です", DatesErrorCodes.BaseBeforeBirth);
             }
             int age = on.Year - birth.Year;
             if (on.Month * 100 + on.Day < birth.Month * 100 + birth.Day)

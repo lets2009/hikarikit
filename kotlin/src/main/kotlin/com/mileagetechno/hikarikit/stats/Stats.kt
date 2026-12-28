@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.stats
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import com.mileagetechno.hikarikit.bizcore.Scaled
@@ -105,18 +107,18 @@ object Stats {
     private fun parseP(p: String): LongArray {
         val d = parseDec(p)
         if (d.sc > 4 || d.m.signum() < 0 || d.m.compareTo(BigInteger.TEN.pow(d.sc)) > 0) {
-            throw HikariKitError.invalidMsg("位置は 0〜1（小数点以下 4 桁まで）です")
+            throw HikariKitError.invalidMsg("位置は 0〜1（小数点以下 4 桁まで）です", StatsErrorCodes.BAD_QUANTILE_POSITION)
         }
         return longArrayOf(d.m.toLong(), BigInteger.TEN.pow(d.sc).toLong())
     }
 
     private fun needMethod(method: Int): Int {
-        if (method < 1 || method > 9) throw HikariKitError.invalidMsg("方法は 1〜9 です")
+        if (method < 1 || method > 9) throw HikariKitError.invalidMsg("方法は 1〜9 です", ComErrorCodes.BAD_ENUM)
         return method
     }
 
     private fun needFlag(v: Int): Int {
-        if (v < 0 || v > 1) throw HikariKitError.invalidMsg("0 か 1 です")
+        if (v < 0 || v > 1) throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM)
         return v
     }
 
@@ -294,7 +296,7 @@ object Stats {
         val k = needFlag(kind)
         val d = pDigits(digits)
         val m = pMode(mode)
-        if (x.xs.size != y.xs.size) throw HikariKitError.invalidMsg("件数が違います")
+        if (x.xs.size != y.xs.size) throw HikariKitError.invalidMsg("件数が違います", StatsErrorCodes.COUNT_MISMATCH)
         val n = x.xs.size
         if (n == 0 || (k == 1 && n < 2)) return null
         var tx = BigInteger.ZERO
@@ -318,9 +320,9 @@ object Stats {
         val w = parseDlist(weights)
         val d = pDigits(digits)
         val m = pMode(mode)
-        if (x.xs.size != w.xs.size) throw HikariKitError.invalidMsg("件数が違います")
+        if (x.xs.size != w.xs.size) throw HikariKitError.invalidMsg("件数が違います", StatsErrorCodes.COUNT_MISMATCH)
         for (v in w.xs) {
-            if (v.signum() < 0) throw HikariKitError.invalidMsg("重みが負です")
+            if (v.signum() < 0) throw HikariKitError.invalidMsg("重みが負です", StatsErrorCodes.NEGATIVE_WEIGHT)
         }
         if (x.xs.isEmpty()) return null
         var num = BigInteger.ZERO
@@ -336,7 +338,7 @@ object Stats {
         val v = parseDec(value)
         val d = pDigits(digits)
         val m = pMode(mode)
-        if (v.m.signum() < 0) throw HikariKitError.invalidMsg("負の値の平方根です")
+        if (v.m.signum() < 0) throw HikariKitError.invalidMsg("負の値の平方根です", BizcoreErrorCodes.NEGATIVE_SQRT)
         return fmtDec(sqrtRatioRound(v.m, pow10(v.sc), d, m), d)
     }
 

@@ -1,11 +1,13 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec
 import com.mileagetechno.hikarikit.bizcore.Scaled.parseDec
 import com.mileagetechno.hikarikit.bizcore.Scaled.rescale
 import com.mileagetechno.hikarikit.datescalc.DateCore
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes
 import java.math.BigInteger
 
 /** aggregate モジュール内の共通の部品（同じパッケージの中だけで使う）。 */
@@ -50,13 +52,13 @@ internal object AggUtil {
     @JvmStatic
     fun pdate(s: String): Int {
         if (s.length != 10 || s[4] != '-' || s[7] != '-' || !dig(s, 0, 4) || !dig(s, 5, 7) || !dig(s, 8, 10)) {
-            throw HikariKitError.invalidMsg("日付の形が不正です")
+            throw HikariKitError.invalidMsg("日付の形が不正です", DatesCalcErrorCodes.DATE_FORMAT)
         }
         val y = s.substring(0, 4).toInt()
         val m = s.substring(5, 7).toInt()
         val d = s.substring(8, 10).toInt()
         if (y < 1 || m < 1 || m > 12 || d < 1 || d > DateCore.dim(y, m)) {
-            throw HikariKitError.invalidMsg("存在しない日付です")
+            throw HikariKitError.invalidMsg("存在しない日付です", ComErrorCodes.NO_SUCH_DATE)
         }
         return DateCore.toOrd(y, m, d)
     }
@@ -66,7 +68,7 @@ internal object AggUtil {
     fun colDec(rows: List<List<String>>, c: Int): DList {
         val ps = ArrayList<Dec>()
         for (r in rows) {
-            if (r.size <= c) throw HikariKitError.invalidMsg("行の列が足りません")
+            if (r.size <= c) throw HikariKitError.invalidMsg("行の列が足りません", AggregateErrorCodes.ROW_TOO_SHORT)
             ps.add(parseDec(r[c]))
         }
         if (ps.isEmpty()) return DList(ArrayList(), 0)

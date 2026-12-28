@@ -22,7 +22,7 @@ namespace MileageTechno.HikariKit.Fixed
             int? w = Cp932.CharWidth(c);
             if (!w.HasValue)
             {
-                if (other == 0) throw Fail.Invalid(Num.Str(pos));
+                if (other == 0) throw Fail.Invalid(Num.Str(pos), "不正な値です", FixedErrorCodes.CharNotInCp932);
                 return other;
             }
             return w.Value;
@@ -30,13 +30,13 @@ namespace MileageTechno.HikariKit.Fixed
 
         internal static void OtherOk(int other)
         {
-            if (other < 0 || other > 2) throw Fail.Invalid(null, "CP932 に無い文字の扱いが不正です");
+            if (other < 0 || other > 2) throw Fail.Invalid(null, "CP932 に無い文字の扱いが不正です", ComErrorCodes.BadEnum);
         }
 
         internal static void WidthArg(long width)
         {
-            if (width < 0) throw Fail.Invalid(null, "幅が負です");
-            if (width > MaxWidth) throw Fail.Range("幅が大きすぎます");
+            if (width < 0) throw Fail.Invalid(null, "幅が負です", FixedErrorCodes.BadWidth);
+            if (width > MaxWidth) throw Fail.Range("幅が大きすぎます", FixedErrorCodes.WidthTooLarge);
         }
 
         internal static long ByteLength(int[] cps, int other)

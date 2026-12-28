@@ -13,12 +13,12 @@ module HikariKit
 
       # HH:MM（半角・ゼロ埋め・時は 00〜47）→ 0:00 からの分
       def clock_minutes(text)
-        raise B.invalid(nil, 'HH:MM の形ではありません') unless text.length == 5 && text[2] == ':' && T.digits?(text[0, 2]) && T.digits?(text[3..])
+        raise B.invalid(nil, 'HH:MM の形ではありません', error_code: ErrorCodes::CLOCK_FORMAT) unless text.length == 5 && text[2] == ':' && T.digits?(text[0, 2]) && T.digits?(text[3..])
 
         h = text[0, 2].to_i
         m = text[3..].to_i
-        raise B.invalid(nil, '分は 00〜59 です') if m > 59
-        raise B.range_error('時は 00〜47 です') if h > 47
+        raise B.invalid(nil, '分は 00〜59 です', error_code: ErrorCodes::MINUTE_OVER_59) if m > 59
+        raise B.range_error('時は 00〜47 です', error_code: ErrorCodes::CLOCK_HOUR_OUT_OF_RANGE) if h > 47
 
         h * 60 + m
       end
@@ -40,13 +40,13 @@ module HikariKit
         end
         if s.include?(':')
           h, _, mm = s.partition(':')
-          raise B.parse_error unless h.length.between?(1, 2) && T.digits?(h) && mm.length == 2 && T.digits?(mm)
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE) unless h.length.between?(1, 2) && T.digits?(h) && mm.length == 2 && T.digits?(mm)
 
           hh = h.to_i
           m = mm.to_i
         elsif s.include?('時')
           h, _, rest = s.partition('時')
-          raise B.parse_error unless h.length.between?(1, 2) && T.digits?(h)
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE) unless h.length.between?(1, 2) && T.digits?(h)
 
           hh = h.to_i
           if rest.empty?
@@ -56,29 +56,29 @@ module HikariKit
           elsif rest.end_with?('分') && (rest.length - 1).between?(1, 2) && T.digits?(rest[0...-1])
             m = rest[0...-1].to_i
           else
-            raise B.parse_error
+            raise B.parse_error(error_code: ErrorCodes::UNREADABLE)
           end
         elsif s.length == 4 && T.digits?(s) && ampm.nil?
           hh = s[0, 2].to_i
           m = s[2..].to_i
         else
-          raise B.parse_error
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE)
         end
-        raise B.invalid(nil, '分は 00〜59 です') if m > 59
+        raise B.invalid(nil, '分は 00〜59 です', error_code: ErrorCodes::MINUTE_OVER_59) if m > 59
 
         if ampm
-          raise B.invalid(nil, '午前・午後は 0〜11 時です') if hh > 11
+          raise B.invalid(nil, '午前・午後は 0〜11 時です', error_code: ErrorCodes::BAD_AMPM_HOUR) if hh > 11
 
           hh += 12 * ampm
         elsif hh > 47
-          raise B.range_error('時は 00〜47 です')
+          raise B.range_error('時は 00〜47 です', error_code: ErrorCodes::CLOCK_HOUR_OUT_OF_RANGE)
         end
         format_clock(hh * 60 + m)
       end
 
       # 時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）
       def format(time, style)
-        raise B.invalid(nil, '書き方の番号が不正です') unless style.between?(0, 4)
+        raise B.invalid(nil, '書き方の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless style.between?(0, 4)
 
         t = clock_minutes(time)
         h = t / 60
@@ -96,7 +96,7 @@ module HikariKit
             "#{h}時#{m}分"
           end
         else
-          raise B.range_error('午前・午後は 24 時未満だけです') if h >= 24
+          raise B.range_error('午前・午後は 24 時未満だけです', error_code: ErrorCodes::AMPM_NOT_ALLOWED) if h >= 24
 
           "#{h < 12 ? '午前' : '午後'}#{h % 12}時#{m}分"
         end
@@ -107,7 +107,7 @@ module HikariKit
       end
 
       def from_minutes(minutes)
-        raise B.range_error('分は 0〜2879 です') if minutes.negative? || minutes > CLOCK_MAX
+        raise B.range_error('分は 0〜2879 です', error_code: ErrorCodes::CLOCK_RESULT_OUT_OF_RANGE) if minutes.negative? || minutes > CLOCK_MAX
 
         format_clock(minutes)
       end
@@ -117,7 +117,7 @@ module HikariKit
         x = clock_minutes(from_time)
         y = clock_minutes(to_time)
         if y < x
-          raise B.invalid(nil, '終了が開始より前です') unless overnight
+          raise B.invalid(nil, '終了が開始より前です', error_code: ErrorCodes::TIME_PERIOD_REVERSED) unless overnight
 
           return y + 1440 - x
         end
@@ -127,10 +127,10 @@ module HikariKit
       # 時刻に分（負も可）を足す
       def add_minutes(time, minutes)
         t = clock_minutes(time)
-        raise B.range_error('分が大きすぎます') if minutes.abs > ADD_LIMIT
+        raise B.range_error('分が大きすぎます', error_code: ErrorCodes::ADD_MINUTES_TOO_LARGE) if minutes.abs > ADD_LIMIT
 
         r = t + minutes
-        raise B.range_error('結果が 00:00〜47:59 の外です') if r.negative? || r > CLOCK_MAX
+        raise B.range_error('結果が 00:00〜47:59 の外です', error_code: ErrorCodes::CLOCK_RESULT_OUT_OF_RANGE) if r.negative? || r > CLOCK_MAX
 
         format_clock(r)
       end
@@ -141,7 +141,7 @@ module HikariKit
         x2 = clock_minutes(a_to)
         y1 = clock_minutes(b_from)
         y2 = clock_minutes(b_to)
-        raise B.invalid(nil, '開始が終了より後です') if x1 > x2 || y1 > y2
+        raise B.invalid(nil, '開始が終了より後です', error_code: ErrorCodes::TIME_PERIOD_REVERSED) if x1 > x2 || y1 > y2
 
         [0, [x2, y2].min - [x1, y1].max].max
       end

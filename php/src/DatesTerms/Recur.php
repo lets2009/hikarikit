@@ -12,6 +12,10 @@ use MileageTechno\HikariKit\Bizcore\Spec;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalc\HikariKitCalcException;
 use MileageTechno\HikariKit\DatesCalendar\CompanyCalendar;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
+use MileageTechno\HikariKit\Dates\DateErrorCodes;
+use MileageTechno\HikariKit\DatesCalendar\ErrorCodes as DatesCalendarErrorCodes;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
 
 /** 繰り返しの予定（関数 id dates.terms.recur_next）。 */
 final class Recur
@@ -62,12 +66,12 @@ final class Recur
         $spec = Spec::parse($rule, $allowed);
         $typ = $spec['type'] ?? null;
         if ($typ === null || !array_key_exists($typ, self::REC_KEYS)) {
-            throw Err::invalid('type');
+            throw Err::invalid('type', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
         }
         foreach ($spec as $k => $_) {
             $k = (string) $k;
             if (!in_array($k, self::REC_COMMON, true) && !in_array($k, self::REC_KEYS[$typ], true)) {
-                throw Err::invalid($k);
+                throw Err::invalid($k, '不正な値です', DatesTermsErrorCodes::SPEC_KEY_NOT_ALLOWED);
             }
         }
         $r = ['type' => $typ];
@@ -77,20 +81,20 @@ final class Recur
         if (in_array('short', self::REC_KEYS[$typ], true)) {
             $sh = $spec['short'] ?? 'clip';
             if ($sh !== 'clip' && $sh !== 'skip') {
-                throw Err::invalid('short');
+                throw Err::invalid('short', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
             }
             $r['short'] = $sh;
         }
         if ($typ === 'weekly') {
             if (!array_key_exists('weekday', $spec)) {
-                throw Err::invalid('weekday');
+                throw Err::invalid('weekday', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
             }
             $items = explode(',', $spec['weekday']);
             $idx = [];
             foreach ($items as $t) {
                 $p = array_search($t, self::WD, true);
                 if ($p === false) {
-                    throw Err::invalid('weekday');
+                    throw Err::invalid('weekday', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
                 }
                 $idx[$p + 1] = true;
             }
@@ -104,20 +108,20 @@ final class Recur
         if ($typ === 'monthly_nth') {
             $nth = Spec::int($spec, 'nth', -5, 5);
             if ($nth === 0) {
-                throw Err::invalid('nth');
+                throw Err::invalid('nth', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
             }
             $r['nth'] = $nth;
             $wd = $spec['weekday'] ?? null;
             $p = $wd === null ? false : array_search($wd, self::WD, true);
             if ($p === false) {
-                throw Err::invalid('weekday');
+                throw Err::invalid('weekday', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
             }
             $r['weekday'] = $p + 1;
         }
         if ($typ === 'monthly_bd') {
             $nth = Spec::int($spec, 'nth', -23, 23);
             if ($nth === 0) {
-                throw Err::invalid('nth');
+                throw Err::invalid('nth', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
             }
             $r['nth'] = $nth;
         }
@@ -125,7 +129,7 @@ final class Recur
             $r['month'] = Spec::int($spec, 'month', 1, 12);
             $r['day'] = Spec::int($spec, 'day', 1, 31);
             if ($r['day'] > Core::dim(2000, $r['month'])) {
-                throw Err::invalid('day');
+                throw Err::invalid('day', '不正な値です', DatesTermsErrorCodes::BAD_RULE);
             }
         }
         return $r;
@@ -184,7 +188,7 @@ final class Recur
                 }
                 $scans++;
                 if ($scans > self::REC_SCAN_LIMIT) {
-                    throw Err::range('探す範囲が広すぎます');
+                    throw Err::range('探す範囲が広すぎます', DatesTermsErrorCodes::SEARCH_TOO_WIDE);
                 }
                 $mo = $r['month'];
                 $d = $r['day'];
@@ -213,7 +217,7 @@ final class Recur
             }
             $scans++;
             if ($scans > self::REC_SCAN_LIMIT) {
-                throw Err::range('探す範囲が広すぎます');
+                throw Err::range('探す範囲が広すぎます', DatesTermsErrorCodes::SEARCH_TOO_WIDE);
             }
             $dm = Core::dim($y, $m);
             $c = null;
@@ -259,7 +263,7 @@ final class Recur
     {
         $this->budget++;
         if ($this->budget > self::REC_BD_BUDGET) {
-            throw Err::range('カレンダーを調べる回数が多すぎます');
+            throw Err::range('カレンダーを調べる回数が多すぎます', DatesTermsErrorCodes::SEARCH_TOO_WIDE);
         }
         return CompanyCalendar::isBd($this->cal, $d);
     }
@@ -270,13 +274,13 @@ final class Recur
         for ($i = 0; $i < Core::LIST_LIMIT; $i++) {
             $c += $direction;
             if ($c < Core::MIN_ORD || $c > Core::MAX_ORD) {
-                throw Err::range();
+                throw Err::range('範囲の外です', DateErrorCodes::DATE_OUT_OF_RANGE);
             }
             if ($this->bd($c)) {
                 return $c;
             }
         }
-        throw Err::range();
+        throw Err::range('範囲の外です', DatesCalendarErrorCodes::NO_BUSINESS_DAY_IN_LIMIT);
     }
 
     private function adjust(int $d, int $mode): int
@@ -302,7 +306,7 @@ final class Recur
     private function nthBd(int $y, int $m, int $k): int
     {
         if ($k === 0) {
-            throw Core::invalid('n が 0 です');
+            throw Core::invalid('n が 0 です', DateErrorCodes::BAD_NTH_OR_MONTH);
         }
         list($lo, $hi) = CompanyCalendar::monthRange($y, $m);
         $c = 0;
@@ -326,7 +330,7 @@ final class Recur
                 }
             }
         }
-        throw Core::invalid('その月に無い営業日です');
+        throw Core::invalid('その月に無い営業日です', DateErrorCodes::NOT_ENOUGH_BUSINESS_DAYS);
     }
 
     /**
@@ -339,10 +343,10 @@ final class Recur
     {
         $r = self::parseRule($rule);
         if ($n < 1) {
-            throw Err::invalid(null, '個数は 1 以上です');
+            throw Err::invalid(null, '個数は 1 以上です', DatesTermsErrorCodes::BAD_COUNT);
         }
         if ($n > Util::LIST_LIMIT) {
-            throw Err::range('個数は 3700 までです');
+            throw Err::range('個数は 3700 までです', BizcoreErrorCodes::TOO_MANY_ITEMS);
         }
         $cal = new self(CompanyCalendar::parse($calendar));
         $a = Core::ordOf($anchor);
@@ -364,6 +368,6 @@ final class Recur
                 }
             }
         }
-        throw Err::range('予定が 9999-12-31 までに足りません');
+        throw Err::range('予定が 9999-12-31 までに足りません', DateErrorCodes::DATE_OUT_OF_RANGE);
     }
 }

@@ -27,7 +27,7 @@ module HikariKit
       # 番号から端数処理を得る。範囲外は MoneyError
       def of_code(code)
         unless code.is_a?(Integer) && code >= 0 && code < ALL.size
-          raise MoneyError, "端数処理の番号が不正です: #{code.inspect}"
+          raise MoneyError.new("端数処理の番号が不正です: #{code.inspect}", error_code: ComErrorCodes::BAD_ENUM)
         end
 
         ALL[code]

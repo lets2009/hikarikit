@@ -3,9 +3,12 @@
 /// 金額モジュールのエラー（範囲外の金額・不正な税率や端数処理の指定）。正解表の `!INVALID` に対応
 public struct HikariKitMoneyError: Error, CustomStringConvertible {
     public let message: String
+    /// エラー番号（`HK-…`。一覧は docs/error-codes.md。番号なしで作ったときは nil）。文面の先頭にも `[番号] ` が付く
+    public let errorCode: String?
 
-    public init(_ message: String) {
-        self.message = message
+    public init(_ message: String, errorCode: String? = nil) {
+        self.message = errorCode.map { "[\($0)] " + message } ?? message
+        self.errorCode = errorCode
     }
 
     public var description: String { message }
@@ -28,7 +31,7 @@ public enum Rounding: Int, CaseIterable {
     /// 番号から。範囲外なら `HikariKitMoneyError`
     public init(code: Int) throws {
         guard let r = Rounding(rawValue: code) else {
-            throw HikariKitMoneyError("端数処理の番号が不正です: \(code)")
+            throw HikariKitMoneyError("端数処理の番号が不正です: \(code)", errorCode: ComErrorCodes.badEnum)
         }
         self = r
     }

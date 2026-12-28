@@ -3,6 +3,7 @@
 import '../bizcore/errors.dart';
 import '../bizcore/num.dart';
 import 'allocate_dec.dart';
+import 'error_codes.dart';
 
 /// 単価・掛け率・値引き・利益率・値入率。金額は整数（円）。
 abstract final class AllocatePrice {
@@ -19,7 +20,7 @@ abstract final class AllocatePrice {
     checkEnum(rounding, 4);
     checkLongArg(amount);
     final (r, s) = parseDec(rate);
-    if (r.isNegative) throw invalid(null, '掛け率が負です');
+    if (r.isNegative) throw invalid(null, '掛け率が負です', AllocateErrorCodes.negativeValue);
     final a = amountOk(BigInt.from(amount));
     return out(amountOk(rd(a * r, BigInt.from(100) * tp(s), rounding)));
   }
@@ -32,12 +33,12 @@ abstract final class AllocatePrice {
     checkLongArg(amount);
     final (v, s) = parseDec(value);
     final a = BigInt.from(amount);
-    if (a.isNegative || v.isNegative) throw invalid(null, '金額・値が負です');
+    if (a.isNegative || v.isNegative) throw invalid(null, '金額・値が負です', AllocateErrorCodes.negativeValue);
     BigInt? d;
     if (kind == 0) {
-      if (v > BigInt.from(100) * tp(s)) throw invalid(null, '率が 100 を超えています');
+      if (v > BigInt.from(100) * tp(s)) throw invalid(null, '率が 100 を超えています', AllocateErrorCodes.discountRateOver100);
     } else {
-      if (s != 0 || v > a) throw invalid(null, '値引きの額が不正です');
+      if (s != 0 || v > a) throw invalid(null, '値引きの額が不正です', AllocateErrorCodes.discountAmountInvalid);
       d = v;
     }
     amountOk(a);
@@ -51,7 +52,7 @@ abstract final class AllocatePrice {
     checkEnum(rounding, 4);
     final (m, s) = parseDec(margin);
     final hundred = BigInt.from(100) * tp(s);
-    if (scale < 0 || scale > 9 || m >= hundred) throw invalid(null, '桁数・利益率が不正です');
+    if (scale < 0 || scale > 9 || m >= hundred) throw invalid(null, '桁数・利益率が不正です', AllocateErrorCodes.marginInvalid);
     return fmtDecChecked(rd(BigInt.from(100) * m * tp(scale), hundred - m, rounding), scale);
   }
 
@@ -60,7 +61,7 @@ abstract final class AllocatePrice {
     checkEnum(rounding, 4);
     final (u, s) = parseDec(markup);
     final hundred = BigInt.from(100) * tp(s);
-    if (scale < 0 || scale > 9 || hundred + u <= BigInt.zero) throw invalid(null, '桁数・値入率が不正です');
+    if (scale < 0 || scale > 9 || hundred + u <= BigInt.zero) throw invalid(null, '桁数・値入率が不正です', AllocateErrorCodes.markupInvalid);
     return fmtDecChecked(rd(BigInt.from(100) * u * tp(scale), hundred + u, rounding), scale);
   }
 
@@ -73,9 +74,9 @@ abstract final class AllocatePrice {
     final (p, s) = parseDec(percent);
     final one = BigInt.from(100) * tp(s);
     final c = BigInt.from(cost);
-    if (c.isNegative) throw invalid(null, '原価が負です');
-    if (kind == 0 && p >= one) throw invalid(null, '利益率が 100 以上です');
-    if (kind == 1 && one + p <= BigInt.zero) throw invalid(null, '値入率が −100 以下です');
+    if (c.isNegative) throw invalid(null, '原価が負です', AllocateErrorCodes.negativeValue);
+    if (kind == 0 && p >= one) throw invalid(null, '利益率が 100 以上です', AllocateErrorCodes.marginInvalid);
+    if (kind == 1 && one + p <= BigInt.zero) throw invalid(null, '値入率が −100 以下です', AllocateErrorCodes.markupInvalid);
     amountOk(c);
     final v = kind == 0 ? rd(c * one, one - p, rounding) : rd(c * (one + p), one, rounding);
     return out(amountOk(v));

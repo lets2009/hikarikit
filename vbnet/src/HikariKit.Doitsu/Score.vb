@@ -25,8 +25,8 @@ Namespace MileageTechno.HikariKit.Doitsu
         Friend Const DefaultThreshold As Integer = 80
         Friend Const DefaultMaxPairs As Integer = 1000000
 
-        Friend Shared Function Bad(msg As String) As HikariKitDoitsuException
-            Return New HikariKitDoitsuException(msg)
+        Friend Shared Function Bad(msg As String, Optional errorCode As String = Nothing) As HikariKitDoitsuException
+            Return New HikariKitDoitsuException(msg, errorCode)
         End Function
 
         ''' <summary>fields・block の 1 項目</summary>
@@ -69,40 +69,40 @@ Namespace MileageTechno.HikariKit.Doitsu
         End Function
 
         Friend Shared Function ParseSpec(spec As String, ParamArray allowed As String()) As Spec
-            If spec Is Nothing Then Throw Bad("spec が Nothing です")
+            If spec Is Nothing Then Throw Bad("spec が Nothing です", DoitsuErrorCodes.SpecSyntax)
             Dim seen As New Dictionary(Of String, String)()
             For Each part As String In spec.Split(";"c)
                 Dim i As Integer = part.IndexOf("="c)
-                If i < 0 Then Throw Bad("spec は 名前=値 を ; でつなぐ")
+                If i < 0 Then Throw Bad("spec は 名前=値 を ; でつなぐ", DoitsuErrorCodes.SpecSyntax)
                 Dim name As String = part.Substring(0, i)
-                If Array.IndexOf(allowed, name) < 0 OrElse seen.ContainsKey(name) Then Throw Bad("spec の名前が不正です: " & name)
+                If Array.IndexOf(allowed, name) < 0 OrElse seen.ContainsKey(name) Then Throw Bad("spec の名前が不正です: " & name, DoitsuErrorCodes.BadSpecName)
                 seen(name) = part.Substring(i + 1)
             Next
-            If Not seen.ContainsKey("fields") Then Throw Bad("spec に fields がありません")
+            If Not seen.ContainsKey("fields") Then Throw Bad("spec に fields がありません", DoitsuErrorCodes.MissingFields)
             Dim s As New Spec()
             For Each x As String In seen("fields").Split(","c)
                 Dim f As Fld = ParseFld(x, 4, MaxWeight)
-                If f Is Nothing Then Throw Bad("fields は 列:種類:重み を , でつなぐ")
+                If f Is Nothing Then Throw Bad("fields は 列:種類:重み を , でつなぐ", DoitsuErrorCodes.BadFields)
                 s.Fields.Add(f)
             Next
-            If s.Fields.Count > MaxFields Then Throw Bad("fields が多すぎます")
+            If s.Fields.Count > MaxFields Then Throw Bad("fields が多すぎます", DoitsuErrorCodes.TooManyFields)
             Dim v As String = Nothing
             If seen.TryGetValue("threshold", v) Then
                 Dim t As Integer = ParseUint(v, 3)
-                If t < 1 OrElse t > 100 Then Throw Bad("threshold は 1〜100")
+                If t < 1 OrElse t > 100 Then Throw Bad("threshold は 1〜100", DoitsuErrorCodes.BadThreshold)
                 s.Threshold = t
             End If
             If seen.TryGetValue("block", v) Then
                 For Each x As String In v.Split(","c)
                     Dim f As Fld = ParseFld(x, 2, MaxBlockLen)
-                    If f Is Nothing Then Throw Bad("block は 列:種類:長さ を , でつなぐ")
+                    If f Is Nothing Then Throw Bad("block は 列:種類:長さ を , でつなぐ", DoitsuErrorCodes.BadBlock)
                     s.Block.Add(f)
                 Next
-                If s.Block.Count > MaxBlocks Then Throw Bad("block が多すぎます")
+                If s.Block.Count > MaxBlocks Then Throw Bad("block が多すぎます", DoitsuErrorCodes.TooManyBlocks)
             End If
             If seen.TryGetValue("max_pairs", v) Then
                 Dim m As Integer = ParseUint(v, 8)
-                If m < 1 OrElse m > MaxPairsLimit Then Throw Bad("max_pairs は 1〜10000000")
+                If m < 1 OrElse m > MaxPairsLimit Then Throw Bad("max_pairs は 1〜10000000", DoitsuErrorCodes.BadMaxPairs)
                 s.MaxPairs = m
             End If
             Return s

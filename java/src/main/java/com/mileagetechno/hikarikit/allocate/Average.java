@@ -31,11 +31,11 @@ public final class Average {
     private static BigInteger qty(String cell) {
         Dec.Dv d = Dec.parseDec(cell);
         if (d.frac > QTY_SCALE) {
-            throw HikariKitError.invalidMsg("数量は小数点以下 3 桁までです");
+            throw HikariKitError.invalidMsg("数量は小数点以下 3 桁までです", AllocateErrorCodes.QTY_TOO_MANY_DECIMALS);
         }
         BigInteger q = d.v.multiply(Dec.p10(QTY_SCALE - d.frac));
         if (q.signum() < 0) {
-            throw HikariKitError.invalidMsg("数量が負です");
+            throw HikariKitError.invalidMsg("数量が負です", AllocateErrorCodes.NEGATIVE_VALUE);
         }
         return q;
     }
@@ -43,14 +43,14 @@ public final class Average {
     private static BigInteger amt(String cell) {
         Dec.Dv d = Dec.parseDec(cell);
         if (d.frac != 0 || d.v.signum() < 0) {
-            throw HikariKitError.invalidMsg("金額は 0 以上の整数です");
+            throw HikariKitError.invalidMsg("金額は 0 以上の整数です", AllocateErrorCodes.AMOUNT_NOT_NONNEG_INTEGER);
         }
         return d.v;
     }
 
     private static List<Row> rows(List<List<String>> rows, boolean onlyIn) {
         if (rows.isEmpty()) {
-            throw HikariKitError.invalidMsg("表が空です");
+            throw HikariKitError.invalidMsg("表が空です", AllocateErrorCodes.TABLE_EMPTY);
         }
         List<Row> out = new ArrayList<Row>();
         for (List<String> r : rows) {
@@ -58,17 +58,17 @@ public final class Average {
                 BigInteger q = qty(r.get(1));
                 BigInteger a = amt(r.get(2));
                 if (q.signum() <= 0) {
-                    throw HikariKitError.invalidMsg("数量が 0 以下です");
+                    throw HikariKitError.invalidMsg("数量が 0 以下です", AllocateErrorCodes.QTY_NOT_POSITIVE);
                 }
                 out.add(new Row(true, q, a));
             } else if (r.size() == 2 && r.get(0).equals("O") && !onlyIn) {
                 BigInteger q = qty(r.get(1));
                 if (q.signum() <= 0) {
-                    throw HikariKitError.invalidMsg("数量が 0 以下です");
+                    throw HikariKitError.invalidMsg("数量が 0 以下です", AllocateErrorCodes.QTY_NOT_POSITIVE);
                 }
                 out.add(new Row(false, q, BigInteger.ZERO));
             } else {
-                throw HikariKitError.invalidMsg("受払の行の形が不正です");
+                throw HikariKitError.invalidMsg("受払の行の形が不正です", AllocateErrorCodes.BAD_LEDGER_ROW);
             }
         }
         return out;
@@ -101,16 +101,16 @@ public final class Average {
         List<Dec.Dv> pr = Dec.parseDecList(prices, 12, 6);
         List<Dec.Dv> qs = Dec.parseDecList(quantities, 12, 6);
         if (pr.isEmpty() || pr.size() != qs.size() || scale < 0 || scale > 6) {
-            throw HikariKitError.invalidMsg("件数・桁数が不正です");
+            throw HikariKitError.invalidMsg("件数・桁数が不正です", AllocateErrorCodes.WEIGHTED_ARGS_INVALID);
         }
         for (Dec.Dv p : pr) {
             if (p.v.signum() < 0) {
-                throw HikariKitError.invalidMsg("負の単価・数量です");
+                throw HikariKitError.invalidMsg("負の単価・数量です", AllocateErrorCodes.NEGATIVE_VALUE);
             }
         }
         for (Dec.Dv q : qs) {
             if (q.v.signum() < 0) {
-                throw HikariKitError.invalidMsg("負の単価・数量です");
+                throw HikariKitError.invalidMsg("負の単価・数量です", AllocateErrorCodes.NEGATIVE_VALUE);
             }
         }
         int sp = 0;
@@ -130,7 +130,7 @@ public final class Average {
             num = num.add(p.multiply(q));
         }
         if (sumQ.signum() == 0) {
-            throw HikariKitError.invalidMsg("数量の合計が 0 です");
+            throw HikariKitError.invalidMsg("数量の合計が 0 です", AllocateErrorCodes.QTY_TOTAL_ZERO);
         }
         return Dec.fmtDecChecked(Num.roundDiv(num.multiply(Dec.p10(scale)), sumQ.multiply(Dec.p10(sp)), rounding), scale);
     }
@@ -149,7 +149,7 @@ public final class Average {
         Dec.needItems(rows);
         int ps = priceScale;
         if (ps < 0 || ps > 6) {
-            throw HikariKitError.invalidMsg("平均単価の桁数が不正です");
+            throw HikariKitError.invalidMsg("平均単価の桁数が不正です", AllocateErrorCodes.PRICE_SCALE_OUT_OF_RANGE);
         }
         List<Row> rs = rows(rows, false);
         BigInteger q = BigInteger.ZERO;
@@ -164,7 +164,7 @@ public final class Average {
                 price = price(a, q, ps, rounding);
             } else {
                 if (r.q.compareTo(q) > 0) {
-                    throw HikariKitError.invalidMsg("在庫より多い払出です");
+                    throw HikariKitError.invalidMsg("在庫より多い払出です", AllocateErrorCodes.ISSUE_MORE_THAN_STOCK);
                 }
                 pay = pay(r.q, q, a, price, ps, rounding);
                 q = q.subtract(r.q);
@@ -174,7 +174,7 @@ public final class Average {
                 }
             }
             if (q.compareTo(Dec.AMOUNT_LIMIT) >= 0 || a.compareTo(Dec.AMOUNT_LIMIT) >= 0 || price.compareTo(Dec.FIXED_LIMIT) >= 0) {
-                throw HikariKitError.range("在庫が範囲の外です");
+                throw HikariKitError.range("在庫が範囲の外です", AllocateErrorCodes.STOCK_OUT_OF_RANGE);
             }
             out.add(Arrays.asList(Decimal.formatDecimal(q, QTY_SCALE), a.toString(), Decimal.formatDecimal(price, ps), pay.toString()));
         }
@@ -196,11 +196,11 @@ public final class Average {
         Dec.Dv iqv = Dec.parseDec(issueQty);
         int ps = priceScale;
         if (ps < 0 || ps > 6) {
-            throw HikariKitError.invalidMsg("平均単価の桁数が不正です");
+            throw HikariKitError.invalidMsg("平均単価の桁数が不正です", AllocateErrorCodes.PRICE_SCALE_OUT_OF_RANGE);
         }
         List<Row> rs = rows(rows, true);
         if (iqv.frac > QTY_SCALE || iqv.v.signum() < 0) {
-            throw HikariKitError.invalidMsg("払出数量が不正です");
+            throw HikariKitError.invalidMsg("払出数量が不正です", AllocateErrorCodes.ISSUE_QTY_INVALID);
         }
         BigInteger iq = iqv.v.multiply(Dec.p10(QTY_SCALE - iqv.frac));
         BigInteger q = BigInteger.ZERO;
@@ -210,10 +210,10 @@ public final class Average {
             a = a.add(r.a);
         }
         if (iq.compareTo(q) > 0) {
-            throw HikariKitError.invalidMsg("払出数量が在庫より多いです");
+            throw HikariKitError.invalidMsg("払出数量が在庫より多いです", AllocateErrorCodes.ISSUE_MORE_THAN_STOCK);
         }
         if (q.compareTo(Dec.AMOUNT_LIMIT) >= 0 || a.compareTo(Dec.AMOUNT_LIMIT) >= 0) {
-            throw HikariKitError.range("在庫が範囲の外です");
+            throw HikariKitError.range("在庫が範囲の外です", AllocateErrorCodes.STOCK_OUT_OF_RANGE);
         }
         BigInteger price = price(a, q, ps, rounding);
         BigInteger pay = iq.signum() > 0 ? pay(iq, q, a, price, ps, rounding) : BigInteger.ZERO;

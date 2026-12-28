@@ -49,11 +49,11 @@ final class Util {
         }
         for (String p : split(s, ',')) {
             if (!digits(p) || p.length() > 4 || Integer.parseInt(p) < 1) {
-                throw HikariKitError.invalid(what, "列番号が不正です");
+                throw HikariKitError.invalid(what, "列番号が不正です", ReportErrorCodes.BAD_COLUMN_LIST);
             }
             Integer v = Integer.valueOf(p);
             if (out.contains(v)) {
-                throw HikariKitError.invalid(what, "列番号が重複しています");
+                throw HikariKitError.invalid(what, "列番号が重複しています", ReportErrorCodes.BAD_COLUMN_LIST);
             }
             out.add(v);
         }
@@ -68,11 +68,11 @@ final class Util {
         int w = rows.get(0).size();
         for (List<String> r : rows) {
             if (r.size() != w) {
-                throw HikariKitError.invalidMsg("行の列数がそろっていません");
+                throw HikariKitError.invalidMsg("行の列数がそろっていません", ReportErrorCodes.RAGGED_ROWS);
             }
         }
         if (w < 1) {
-            throw HikariKitError.invalidMsg("列がありません");
+            throw HikariKitError.invalidMsg("列がありません", ReportErrorCodes.NO_COLUMNS);
         }
         return w;
     }

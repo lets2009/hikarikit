@@ -25,13 +25,13 @@ object Abc {
     /** spec の百分率（小数点以下 2 桁まで）→ 1/100 % 単位の整数。誤りは INVALID@名前。 */
     private fun pct2(sp: Map<String, String>, name: String): BigInteger {
         val v = sDec(sp, name)
-        if (v.sc > 2) throw HikariKitError.invalid(name, "小数点以下は 2 桁までです")
+        if (v.sc > 2) throw HikariKitError.invalid(name, "小数点以下は 2 桁までです", RankingErrorCodes.PERCENT_TOO_MANY_DECIMALS)
         return v.m.multiply(BigInteger.TEN.pow(2 - v.sc))
     }
 
     private fun pct2Arg(s: String): BigInteger {
         val v = parseDec(s)
-        if (v.sc > 2) throw HikariKitError.invalidMsg("小数点以下は 2 桁までです")
+        if (v.sc > 2) throw HikariKitError.invalidMsg("小数点以下は 2 桁までです", RankingErrorCodes.PERCENT_TOO_MANY_DECIMALS)
         return v.m.multiply(BigInteger.TEN.pow(2 - v.sc))
     }
 
@@ -43,20 +43,20 @@ object Abc {
         val a100 = pct2(sp, "a")
         val b100 = pct2(sp, "b")
         if (!(a100.signum() > 0 && a100 < b100 && b100 <= TEN_THOUSAND)) {
-            throw HikariKitError.invalid("b", "境目は 0 < a < b <= 100 です")
+            throw HikariKitError.invalid("b", "境目は 0 < a < b <= 100 です", RankingErrorCodes.BAD_ABC_BOUNDARY)
         }
         val edge = Spec.specInt(sp, "edge", 0L, 1L, 0L).toInt()
         val d = Spec.specInt(sp, "digits", 0L, DIG_FRAC.toLong(), 2L).toInt()
         val m = Spec.specInt(sp, "mode", 0L, 3L, 1L).toInt()
         val l: DList = Rank.colDec(rows, 1)
         for (x in l.xs) {
-            if (x.signum() < 0) throw HikariKitError.invalidMsg("金額が負です")
+            if (x.signum() < 0) throw HikariKitError.invalidMsg("金額が負です", RankingErrorCodes.NEGATIVE_AMOUNT)
         }
         val out = ArrayList<List<String>>()
         if (rows.isEmpty()) return out
         var total = BigInteger.ZERO
         for (x in l.xs) total = total.add(x)
-        if (total.signum() == 0) throw HikariKitError.invalidMsg("合計が 0 です")
+        if (total.signum() == 0) throw HikariKitError.invalidMsg("合計が 0 です", RankingErrorCodes.TOTAL_ZERO)
         val idx = Rank.orderIdx(l.xs, 0)
         var cum = BigInteger.ZERO
         val aT = a100.multiply(total)
@@ -89,7 +89,7 @@ object Abc {
         val l = Rank.colDec(rows, 2)
         for (r in rows) {
             if (r.size < 6 || !(r[5] == "A" || r[5] == "B" || r[5] == "C")) {
-                throw HikariKitError.invalidMsg("classify の結果の形ではありません")
+                throw HikariKitError.invalidMsg("classify の結果の形ではありません", RankingErrorCodes.BAD_CLASSIFY_RESULT)
             }
         }
         val cls = arrayOf("A", "B", "C")
@@ -121,11 +121,11 @@ object Abc {
         val l = parseDlist(values)
         val p = pct2Arg(pct)
         if (!(p.signum() > 0 && p <= TEN_THOUSAND)) {
-            throw HikariKitError.invalidMsg("累積構成比は 0 より大きく 100 以下です")
+            throw HikariKitError.invalidMsg("累積構成比は 0 より大きく 100 以下です", RankingErrorCodes.BAD_PARETO_PERCENT)
         }
         var total = BigInteger.ZERO
         for (x in l.xs) {
-            if (x.signum() < 0) throw HikariKitError.invalidMsg("金額が負です")
+            if (x.signum() < 0) throw HikariKitError.invalidMsg("金額が負です", RankingErrorCodes.NEGATIVE_AMOUNT)
             total = total.add(x)
         }
         if (total.signum() == 0) return null

@@ -9,6 +9,7 @@
 //! - 長音・ハイフン類（ー ｰ ‐ − – — ― －）→ -。中黒（・ ･）→ .
 //! - それ以外の文字（漢字・、 。 , & など）は [`TextError`]。位置は [`TextError::index`] で分かる。
 
+use crate::text::error_codes as ec;
 use super::error::TextError;
 use super::kana;
 use std::collections::HashSet;
@@ -130,7 +131,7 @@ fn invalid(index: usize, c: u32) -> TextError {
     TextError::new(
         index,
         format!("全銀フォーマットで使えない文字です: 位置 {} 「{}」", index, shown),
-    )
+    ).with_code(ec::CHAR_NOT_ZENGIN)
 }
 
 // ---- 口座名義の略語 --------------------------------------------------
@@ -283,7 +284,7 @@ pub fn account_name(s: &str, ext: bool) -> Result<String, TextError> {
             return Err(TextError::new(
                 i,
                 format!("同じ種類の略語が 2 回あります: 位置 {} 「{}」", i, hit.name),
-            ));
+            ).with_code(ec::DUPLICATE_ABBREVIATION));
         }
         append_text(&mut out, &cps, buf_start, i, after_abbrev, true, ext)?;
         let len = hit.name.chars().count();

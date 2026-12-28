@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'doitsu/error_codes'
+require_relative 'com_error_codes'
 require_relative 'nayose'
 require_relative 'doitsu/error'
 require_relative 'doitsu/doitsu'

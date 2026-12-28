@@ -24,6 +24,7 @@
        01  IN-REC              PIC X(65536).
        WORKING-STORAGE SECTION.
        COPY RNCTX.
+       COPY UFERRCD.
        01  WS-FS               PIC XX.
        01  WS-RLEN             PIC 9(6).
        01  WS-LIST             PIC X(16384).
@@ -144,6 +145,9 @@
            ELSE
                MOVE SPACES TO RN-FN
                MOVE RN-LINE (1:WS-L1) TO RN-FN (1:WS-L1)
+      *        番号は、ライブラリ（と実行役が自分で作る誤り）が入れたものだけ。
+      *        呼ぶ前に空にし、失敗なのに空なら番号なしのまま出す
+               MOVE SPACES TO UF-LAST-ERROR-CODE
                CALL 'RNDISP' USING RN-CTX
                IF RN-FOUND NOT = "Y"
                    DISPLAY "ERR" WS-TAB "!PROTOCOL" WS-TAB
@@ -156,9 +160,21 @@
                            DISPLAY "OK" WS-TAB
                        END-IF
                    ELSE
-                       DISPLAY "ERR" WS-TAB
+                       IF UF-LAST-ERROR-CODE = SPACES
+                          OR RN-ECODE (1:9) = "!PROTOCOL"
+                          OR RN-ECODE (1:12) = "!UNSUPPORTED"
+                           DISPLAY "ERR" WS-TAB
                                FUNCTION TRIM (RN-ECODE TRAILING) WS-TAB
                                FUNCTION TRIM (RN-EMSG TRAILING)
+                       ELSE
+                           DISPLAY "ERR" WS-TAB
+                               FUNCTION TRIM (RN-ECODE TRAILING) WS-TAB
+                               "["
+                               FUNCTION TRIM (UF-LAST-ERROR-CODE
+                                              TRAILING)
+                               "] "
+                               FUNCTION TRIM (RN-EMSG TRAILING)
+                       END-IF
                    END-IF
                END-IF
                PERFORM FLUSH-OUT

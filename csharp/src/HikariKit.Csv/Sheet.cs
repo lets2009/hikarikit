@@ -18,7 +18,7 @@ namespace MileageTechno.HikariKit.Csv
         {
             char d = Core.Delim(delim);
             string nl = Core.Newline(newline);
-            if (flags < 0 || flags > 3) throw Fail.Invalid(null, "flags が不正です");
+            if (flags < 0 || flags > 3) throw Fail.Invalid(null, "flags が不正です", CsvErrorCodes.BadFlags);
             var sb = new StringBuilder();
             if ((flags & 1) != 0) sb.Append(Core.Bom);
             for (int r = 0; r < table.Count; r++)
@@ -96,7 +96,7 @@ namespace MileageTechno.HikariKit.Csv
         /// <summary>項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID</summary>
         public static long CheckColumns(string text, int delim, long expected)
         {
-            if (expected < 0) throw Fail.Invalid(null, "項目の数が負です");
+            if (expected < 0) throw Fail.Invalid(null, "項目の数が負です", CsvErrorCodes.NegativeColumnCount);
             List<int> counts = ColumnCounts(text, delim);
             if (counts.Count == 0) return 0;
             long want = expected == 0 ? counts[0] : expected;
@@ -110,7 +110,7 @@ namespace MileageTechno.HikariKit.Csv
         /// <summary>row 行目（1 始まり）・col 列目の項目。範囲の外は null。row・col が 1 未満は !INVALID</summary>
         public static string GetCell(string text, int delim, long row, long col)
         {
-            if (row < 1 || col < 1) throw Fail.Invalid(null, "行・列は 1 以上です");
+            if (row < 1 || col < 1) throw Fail.Invalid(null, "行・列は 1 以上です", CsvErrorCodes.RowColTooSmall);
             List<string[]> recs = Core.SheetParse(text, delim, true);
             if (row > recs.Count || col > recs[(int)(row - 1)].Length) return null;
             return recs[(int)(row - 1)][(int)(col - 1)];

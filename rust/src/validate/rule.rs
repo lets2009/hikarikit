@@ -1,6 +1,7 @@
 //! 列ごとの検査の規則（`validate.rule.*`）。
 
 use super::value::*;
+use crate::validate::error_codes as ec;
 use super::{reason, REASON_CODES};
 use crate::bizcore::{invalid, invalid_w, range, Big, Res};
 use crate::dates_text;
@@ -118,15 +119,15 @@ pub(super) fn rule_def(kind: &str) -> Option<RuleDef> {
 }
 
 pub(super) fn norm_rule_params(kind: &str, params: &[String]) -> Res<Vec<RParam>> {
-    let rd = rule_def(kind).ok_or_else(|| invalid("不正な値です"))?;
+    let rd = rule_def(kind).ok_or_else(|| invalid("不正な値です").with_code(ec::UNKNOWN_RULE))?;
     if rd.list {
         if params.is_empty() {
-            return Err(invalid("不正な値です"));
+            return Err(invalid("不正な値です").with_code(ec::BAD_RULE_PARAM));
         }
         return Ok(params.iter().map(|p| RParam::string(p)).collect());
     }
     if params.len() > rd.spec.len() {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_RULE_PARAM));
     }
     let mut out: Vec<RParam> = Vec::with_capacity(rd.spec.len());
     for (i, sp) in rd.spec.iter().enumerate() {
@@ -136,7 +137,7 @@ pub(super) fn norm_rule_params(kind: &str, params: &[String]) -> Res<Vec<RParam>
                     out.push(RParam::int(d));
                     continue;
                 }
-                _ => return Err(invalid("不正な値です")),
+                _ => return Err(invalid("不正な値です").with_code(ec::BAD_RULE_PARAM)),
             }
         }
         let p = &params[i];
@@ -144,33 +145,33 @@ pub(super) fn norm_rule_params(kind: &str, params: &[String]) -> Res<Vec<RParam>
             Typ::Dec => out.push(RParam::dec(read_number(p, 0)?)),
             Typ::Date => {
                 if date_parts(p, "-").is_none() {
-                    return Err(invalid("不正な値です"));
+                    return Err(invalid("不正な値です").with_code(ec::BAD_RULE_PARAM));
                 }
                 out.push(RParam::string(p));
             }
             Typ::Mask => {
                 mask_parse(p)?;
                 if p.is_empty() {
-                    return Err(invalid("不正な値です"));
+                    return Err(invalid("不正な値です").with_code(ec::BAD_MASK));
                 }
                 out.push(RParam::string(p));
             }
             Typ::Int => {
                 if !is_dig(p) || p.len() > 9 || atoi(p) < sp.lo || atoi(p) > sp.hi {
-                    return Err(invalid("不正な値です"));
+                    return Err(invalid("不正な値です").with_code(ec::BAD_RULE_PARAM));
                 }
                 out.push(RParam::int(atoi(p)));
             }
             Typ::Str => {
                 if p.is_empty() {
-                    return Err(invalid("不正な値です"));
+                    return Err(invalid("不正な値です").with_code(ec::BAD_RULE_PARAM));
                 }
                 out.push(RParam::string(p));
             }
         }
     }
     if kind == "decimal" && out[1].i > out[0].i {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_RULE_PARAM));
     }
     Ok(out)
 }
@@ -182,15 +183,15 @@ pub(super) struct RuleP {
 
 pub(super) fn prep_rules(rs: &[Vec<String>]) -> Res<BTreeMap<i64, Vec<RuleP>>> {
     if rs.len() > 10000 {
-        return Err(range());
+        return Err(range().with_code(ec::TOO_MANY_RULES));
     }
     let mut cols: BTreeMap<i64, Vec<RuleP>> = BTreeMap::new();
     for (idx, r) in rs.iter().enumerate() {
         let w = format!("rules:{}", idx + 1);
         if r.len() < 2 || !is_dig(&r[0]) || r[0].len() > 4 || r[0].starts_with('0') || atoi(&r[0]) > MAX_COLS {
-            return Err(invalid_w(&w, ""));
+            return Err(invalid_w(&w, "").with_code(ec::BAD_RULE_ROW));
         }
-        let p = norm_rule_params(&r[1], &r[2..]).map_err(|_| invalid_w(&w, ""))?;
+        let p = norm_rule_params(&r[1], &r[2..]).map_err(|e| if crate::migrate::err_kind(&e) == "INVALID" { invalid_w(&w, "").inherit(&e) } else { invalid_w(&w, "").with_code(ec::BAD_RULE_ROW) })?;
         cols.entry(atoi(&r[0])).or_default().push(RuleP { kind: r[1].clone(), p });
     }
     Ok(cols)
@@ -210,7 +211,7 @@ pub fn check_value(text: &str, kind: &str, params: &[String]) -> Res<i64> {
     if strip(text).is_empty() {
         return Ok(0);
     }
-    let rd = rule_def(kind).ok_or_else(|| invalid("不正な値です"))?;
+    let rd = rule_def(kind).ok_or_else(|| invalid("不正な値です").with_code(ec::UNKNOWN_RULE))?;
     let ok = rd.f.map(|f| f(text, &p).unwrap_or(false)).unwrap_or(false);
     Ok(if ok { 0 } else { rd.code })
 }

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'money/error_codes'
+require_relative 'com_error_codes'
 require_relative 'money/error'
 require_relative 'money/rounding'
 require_relative 'money/tax'

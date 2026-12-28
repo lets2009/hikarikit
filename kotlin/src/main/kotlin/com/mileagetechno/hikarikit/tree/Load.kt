@@ -58,7 +58,7 @@ class Load private constructor() {
             val t = Load()
             for (r in rows) {
                 if (r.size < 2 || r[0].isEmpty()) {
-                    throw HikariKitError.invalidMsg("行の形が不正です（子|親|…）")
+                    throw HikariKitError.invalidMsg("行の形が不正です（子|親|…）", TreeErrorCodes.BAD_ROW)
                 }
             }
             for (r in rows) {
@@ -85,7 +85,7 @@ class Load private constructor() {
             }
             t.cyc = cycleSet(t.ids, t.par)
             if (!tolerant && (t.dups.isNotEmpty() || t.cyc.isNotEmpty())) {
-                throw HikariKitError.invalidMsg("id の重複か循環があります")
+                throw HikariKitError.invalidMsg("id の重複か循環があります", TreeErrorCodes.DUP_OR_CYCLE)
             }
             for (k in t.ids) {
                 t.kids[k] = ArrayList()

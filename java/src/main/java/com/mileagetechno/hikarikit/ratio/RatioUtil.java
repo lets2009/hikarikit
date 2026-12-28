@@ -4,6 +4,7 @@ import static com.mileagetechno.hikarikit.bizcore.Scaled.divRound;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.rescale;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList;
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec;
@@ -35,7 +36,7 @@ final class RatioUtil {
         List<Dec> ps = new ArrayList<Dec>();
         for (List<String> r : rows) {
             if (r.size() <= c) {
-                throw HikariKitError.invalidMsg("行の列が足りません");
+                throw HikariKitError.invalidMsg("行の列が足りません", RatioErrorCodes.ROW_TOO_SHORT);
             }
             ps.add(parseDec(r.get(c)));
         }
@@ -55,7 +56,7 @@ final class RatioUtil {
 
     static int needFlag(int v) {
         if (v < 0 || v > 1) {
-            throw HikariKitError.invalidMsg("0 か 1 です");
+            throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
         return v;
     }

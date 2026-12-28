@@ -3,6 +3,8 @@ import { invalid, rangeError } from '../bizcore/index.js';
 import { ck, fmtDec, needRows, parseDec, rescale } from '../bizcore/scaled.js';
 import { load } from './load.js';
 import type { Loaded } from './load.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 const OUTLINE_CHARS = 10000000; // dfs_order の番号の長さの合計の上限
 
@@ -47,7 +49,7 @@ function preorder(t: Loaded, sort = 0, nums = false): [string, number, string | 
       if (nums) {
         nn = num + '.' + String(i + 1);
         used += nn.length;
-        if (used > OUTLINE_CHARS) throw rangeError('番号が長すぎます');
+        if (used > OUTLINE_CHARS) throw rangeError('番号が長すぎます', ec.OUTLINE_TOO_LONG);
       }
       stack.push([ch[i]!, dep + 1, nn]);
     }
@@ -56,7 +58,7 @@ function preorder(t: Loaded, sort = 0, nums = false): [string, number, string | 
 }
 
 function need(t: Loaded, k: string): void {
-  if (!t.row.has(k)) throw invalid(null, '表に無い id です');
+  if (!t.row.has(k)) throw invalid(null, '表に無い id です', ec.UNKNOWN_ID);
 }
 
 function tree(table: readonly (readonly string[])[]): Loaded {
@@ -89,7 +91,7 @@ function up(t: Loaded, k: string): string[] {
 }
 
 function need01(v: number): number {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', com.BAD_ENUM);
   return v;
 }
 
@@ -215,7 +217,7 @@ export class Tree {
 
   static rollup(table: string[][], agg: number): string[][] {
     const rows = needRows(table);
-    if (agg < 0 || agg > 3) throw invalid(null, '集計は 0〜3 です');
+    if (agg < 0 || agg > 3) throw invalid(null, '集計は 0〜3 です', com.BAD_ENUM);
     const t = load(rows);
     const vals = new Map<string, bigint>();
     const ps: [string, bigint, number][] = [];

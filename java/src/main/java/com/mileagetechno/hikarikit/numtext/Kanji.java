@@ -39,7 +39,7 @@ public final class Kanji {
      */
     public static long parse(String text) {
         if (text.codePointCount(0, text.length()) > KANJI_MAX) {
-            throw HikariKitError.parse("文字列が長すぎます");
+            throw HikariKitError.parse("文字列が長すぎます", null, NumtextErrorCodes.TEXT_TOO_LONG);
         }
         String t = text;
         if (t.startsWith("金")) {
@@ -51,7 +51,7 @@ public final class Kanji {
             t = t.substring(0, t.length() - 1);
         }
         if (t.isEmpty()) {
-            throw HikariKitError.parse("数字がありません");
+            throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER);
         }
         if (t.equals("零")) {
             return 0;
@@ -65,7 +65,7 @@ public final class Kanji {
         }
         if (allDigits) {
             if (t.length() > 16) {
-                throw HikariKitError.range("桁数が多すぎます");
+                throw HikariKitError.range("桁数が多すぎます", NumtextErrorCodes.TOO_MANY_DIGITS);
             }
             long v = 0;
             for (int i = 0; i < t.length(); i++) {
@@ -90,7 +90,7 @@ public final class Kanji {
                 if (pos < n && smallOrder(t.charAt(pos)) > 0) {
                     int o = smallOrder(t.charAt(pos));
                     if (o >= lastSmall) {
-                        throw HikariKitError.parse("単位の順序が不正です");
+                        throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER);
                     }
                     sec = sec.add(BigInteger.valueOf(d < 0 ? 1 : d).multiply(Num.pow10(o)));
                     lastSmall = o;
@@ -105,12 +105,12 @@ public final class Kanji {
                 break;
             }
             if (!anyTerm) {
-                throw HikariKitError.parse("数字がありません");
+                throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER);
             }
             if (pos < n && bigOrder(t.charAt(pos)) > 0) {
                 int o = bigOrder(t.charAt(pos));
                 if (o >= lastBig) {
-                    throw HikariKitError.parse("単位の順序が不正です");
+                    throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER);
                 }
                 total = total.add(sec.multiply(Num.pow10(4 * o)));
                 lastBig = o;
@@ -122,7 +122,7 @@ public final class Kanji {
             }
             total = total.add(sec);
             if (pos != n) {
-                throw HikariKitError.parse("読めない文字があります");
+                throw HikariKitError.parse("読めない文字があります", null, NumtextErrorCodes.NOT_A_NUMBER);
             }
             break;
         }
@@ -138,7 +138,7 @@ public final class Kanji {
     public static String toPositional(long number) {
         Num.checkLongArg(number);
         if (number < 0 || BigInteger.valueOf(number).compareTo(VALUE_LIMIT) >= 0) {
-            throw HikariKitError.range("範囲の外です");
+            throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         String s = Long.toString(number);
         StringBuilder sb = new StringBuilder();

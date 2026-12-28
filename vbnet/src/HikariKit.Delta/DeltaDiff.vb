@@ -54,7 +54,7 @@ Namespace MileageTechno.HikariKit.Delta
             r.Cols = MigrateCore.OptCols(o, "cols", MigrateCore.MaxCols)
             If r.Cols IsNot Nothing Then
                 For Each c As Integer In r.Cols
-                    If r.Key.Contains(c) Then Throw Fail.Invalid("cols")
+                    If r.Key.Contains(c) Then Throw Fail.Invalid("cols", "不正な値です", DeltaErrorCodes.ColsOverlapKey)
                 Next
             End If
             r.Num = If(MigrateCore.OptCols(o, "num", MigrateCore.MaxCols), New List(Of Integer)())
@@ -101,7 +101,7 @@ Namespace MileageTechno.HikariKit.Delta
                 End If
                 output.Add(it)
             Next
-            If minDup >= 0 AndAlso sp.DupKey = 0 Then Throw Fail.Invalid(label & ":" & minDup.ToString(CultureInfo.InvariantCulture))      ' 2 回目以降の行のうち、いちばん若い行
+            If minDup >= 0 AndAlso sp.DupKey = 0 Then Throw Fail.Invalid(label & ":" & minDup.ToString(CultureInfo.InvariantCulture), "不正な値です", DeltaErrorCodes.DuplicateKey)      ' 2 回目以降の行のうち、いちばん若い行
             Return output
         End Function
 

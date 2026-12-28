@@ -4,6 +4,9 @@
 import '../bizcore/errors.dart';
 import '../bizcore/num.dart';
 import '../bizcore/table.dart';
+import '../bizcore/error_codes.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 final int _amountLimit = tenPow(15);
 final int _fixedLimit = tenPow(18);
@@ -17,11 +20,11 @@ const List<int> _negMarks = [0x2D, 0x25B2, 0x25B3];
 const List<int> _signs = [0x2D, 0x2B, 0x25B2, 0x25B3];
 
 void _checkMode(int mode) {
-  if (mode < 0 || mode > 3) throw invalid(null, '端数処理の番号が不正です');
+  if (mode < 0 || mode > 3) throw invalid(null, '端数処理の番号が不正です', ComErrorCodes.badEnum);
 }
 
 void _checkEnum(int v, int n) {
-  if (v < 0 || v >= n) throw invalid(null, '番号が不正です');
+  if (v < 0 || v >= n) throw invalid(null, '番号が不正です', ComErrorCodes.badEnum);
 }
 
 /// 全角英数・記号と全角の空白を半角にする。さらに `−`（U+2212）を `-`、`￥`（U+FFE5）を `¥` にする。
@@ -49,7 +52,7 @@ List<int> _strip(List<int> t, {bool left = true, bool right = true}) {
 
 /// 符号・かっこ・通貨記号・円 を取り除いて (本体, 負か) を返す。読めなければ !PARSE。
 (String, bool) _stripWrappers(String text) {
-  if (cps(text).length > _textMax) throw parseError('文字列が長すぎます');
+  if (cps(text).length > _textMax) throw parseError('文字列が長すぎます', null, NumtextErrorCodes.textTooLong);
   var t = _strip(_toHalf(text));
   final signs = <int>[];
   if (t.length >= 2 && t.first == 0x28 && t.last == 0x29) {
@@ -70,10 +73,10 @@ List<int> _strip(List<int> t, {bool left = true, bool right = true}) {
     t = _strip(t.sublist(1), right: false);
   }
   if (t.isNotEmpty && t.last == 0x5186) {
-    if (cur) throw parseError('¥ と 円 が両方あります');
+    if (cur) throw parseError('¥ と 円 が両方あります', null, NumtextErrorCodes.currencyMarkConflict);
     t = _strip(t.sublist(0, t.length - 1), left: false);
   }
-  if (signs.length > 1) throw parseError('符号が 2 つあります');
+  if (signs.length > 1) throw parseError('符号が 2 つあります', null, NumtextErrorCodes.tooManySigns);
   final neg = signs.isNotEmpty && (signs[0] == 0x28 || _negMarks.contains(signs[0]));
   return (fromCps(t), neg);
 }
@@ -97,13 +100,13 @@ abstract final class NumtextParse {
   /// 10^18 以上・桁数の上限（整数部 18 桁・小数部 18 桁）超過は !RANGE。
   static int fixed(String text, int scale, int rounding) {
     _checkMode(rounding);
-    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です');
+    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes.badDigits);
     final (body, neg) = _stripWrappers(text);
-    if (!_numFull.hasMatch(body)) throw parseError('数字として読めません');
+    if (!_numFull.hasMatch(body)) throw parseError('数字として読めません', null, NumtextErrorCodes.notANumber);
     final (u, f, over) = _numValue(body, _runFracFixed);
-    if (over) throw rangeError('桁数が多すぎます');
+    if (over) throw rangeError('桁数が多すぎます', NumtextErrorCodes.tooManyDigits);
     final v = bigRoundDiv(u * bigTenPow(scale), bigTenPow(f), rounding);
-    if (v >= BigInt.from(_fixedLimit)) throw rangeError('範囲の外です');
+    if (v >= BigInt.from(_fixedLimit)) throw rangeError('範囲の外です', NumtextErrorCodes.valueOutOfRange);
     return neg ? -v.toInt() : v.toInt();
   }
 
@@ -112,7 +115,7 @@ abstract final class NumtextParse {
   static int amount(String text, int rounding) {
     _checkMode(rounding);
     final (body, neg) = _stripWrappers(text);
-    if (body == '') throw parseError('数字がありません');
+    if (body == '') throw parseError('数字がありません', null, NumtextErrorCodes.notANumber);
     final b = cps(body);
     var flagged = false;
     final kUnit = bigTenPow(_runFracAmount);
@@ -137,7 +140,7 @@ abstract final class NumtextParse {
         pos = p;
         if (pos < n && _small.containsKey(String.fromCharCode(b[pos]))) {
           final o = _small[String.fromCharCode(b[pos])]!;
-          if (o >= lastSmall) throw parseError('単位の順序が不正です');
+          if (o >= lastSmall) throw parseError('単位の順序が不正です', null, NumtextErrorCodes.badUnitOrder);
           sec += (num ?? kUnit) * bigTenPow(o);
           lastSmall = o;
           pos += 1;
@@ -150,10 +153,10 @@ abstract final class NumtextParse {
         }
         break;
       }
-      if (!anyTerm) throw parseError('数字がありません');
+      if (!anyTerm) throw parseError('数字がありません', null, NumtextErrorCodes.notANumber);
       if (pos < n && _big.containsKey(String.fromCharCode(b[pos]))) {
         final o = _big[String.fromCharCode(b[pos])]!;
-        if (o >= lastBig) throw parseError('単位の順序が不正です');
+        if (o >= lastBig) throw parseError('単位の順序が不正です', null, NumtextErrorCodes.badUnitOrder);
         total += sec * bigTenPow(4 * o);
         lastBig = o;
         pos += 1;
@@ -161,12 +164,12 @@ abstract final class NumtextParse {
         continue;
       }
       total += sec;
-      if (pos != n) throw parseError('読めない文字があります');
+      if (pos != n) throw parseError('読めない文字があります', null, NumtextErrorCodes.notANumber);
       break;
     }
-    if (flagged) throw rangeError('桁数が多すぎます');
+    if (flagged) throw rangeError('桁数が多すぎます', NumtextErrorCodes.tooManyDigits);
     final v = bigRoundDiv(total, kUnit, rounding);
-    if (v >= BigInt.from(_amountLimit)) throw rangeError('範囲の外です');
+    if (v >= BigInt.from(_amountLimit)) throw rangeError('範囲の外です', NumtextErrorCodes.valueOutOfRange);
     return neg ? -v.toInt() : v.toInt();
   }
 }
@@ -186,17 +189,17 @@ abstract final class NumtextKanji {
   /// 位取りの書き方（二〇二六）は 16 桁を超えると !RANGE。
   static int parse(String text) {
     var t = cps(text).map(String.fromCharCode).toList();
-    if (t.length > _kanjiMax) throw parseError('文字列が長すぎます');
+    if (t.length > _kanjiMax) throw parseError('文字列が長すぎます', null, NumtextErrorCodes.textTooLong);
     if (t.isNotEmpty && t.first == '金') t = t.sublist(1);
     if (t.length >= 2 && t[t.length - 2] == '円' && t.last == '也') {
       t = t.sublist(0, t.length - 2);
     } else if (t.isNotEmpty && t.last == '円') {
       t = t.sublist(0, t.length - 1);
     }
-    if (t.isEmpty) throw parseError('数字がありません');
+    if (t.isEmpty) throw parseError('数字がありません', null, NumtextErrorCodes.notANumber);
     if (t.length == 1 && t[0] == '零') return 0;
     if (t.every(_kd.containsKey)) {
-      if (t.length > 16) throw rangeError('桁数が多すぎます');
+      if (t.length > 16) throw rangeError('桁数が多すぎます', NumtextErrorCodes.tooManyDigits);
       var v = 0;
       for (final c in t) {
         v = v * 10 + _kd[c]!;
@@ -219,7 +222,7 @@ abstract final class NumtextKanji {
         }
         if (pos < n && _ks.containsKey(t[pos])) {
           final o = _ks[t[pos]]!;
-          if (o >= lastSmall) throw parseError('単位の順序が不正です');
+          if (o >= lastSmall) throw parseError('単位の順序が不正です', null, NumtextErrorCodes.badUnitOrder);
           sec += (d ?? 1) * tenPow(o);
           lastSmall = o;
           pos += 1;
@@ -232,10 +235,10 @@ abstract final class NumtextKanji {
         }
         break;
       }
-      if (!anyTerm) throw parseError('数字がありません');
+      if (!anyTerm) throw parseError('数字がありません', null, NumtextErrorCodes.notANumber);
       if (pos < n && _kb.containsKey(t[pos])) {
         final o = _kb[t[pos]]!;
-        if (o >= lastBig) throw parseError('単位の順序が不正です');
+        if (o >= lastBig) throw parseError('単位の順序が不正です', null, NumtextErrorCodes.badUnitOrder);
         total += sec * tenPow(4 * o);
         lastBig = o;
         pos += 1;
@@ -243,7 +246,7 @@ abstract final class NumtextKanji {
         continue;
       }
       total += sec;
-      if (pos != n) throw parseError('読めない文字があります');
+      if (pos != n) throw parseError('読めない文字があります', null, NumtextErrorCodes.notANumber);
       break;
     }
     return total;
@@ -252,7 +255,7 @@ abstract final class NumtextKanji {
   /// 数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE。
   static String toPositional(int number) {
     checkLongArg(number);
-    if (number < 0 || number >= _kanjiValueLimit) throw rangeError('範囲の外です');
+    if (number < 0 || number >= _kanjiValueLimit) throw rangeError('範囲の外です', NumtextErrorCodes.valueOutOfRange);
     const d = '〇一二三四五六七八九';
     return number.toString().codeUnits.map((c) => d[c - 0x30]).join();
   }
@@ -276,7 +279,7 @@ abstract final class NumtextFormat {
   /// 固定小数（整数・小数点以下 [scale] 桁）を小数の文字列にする。scale は 0〜18（外は !INVALID）。[withComma] なら整数部を 3 桁区切り。
   static String fixed(int value, int scale, bool withComma) {
     checkLongArg(value);
-    if (scale < 0 || scale > 18) throw invalid(null, '小数点以下の桁数が 0〜18 の外です');
+    if (scale < 0 || scale > 18) throw invalid(null, '小数点以下の桁数が 0〜18 の外です', NumtextErrorCodes.scaleOutOfRange);
     final neg = value < 0;
     final s = _absStr(value).padLeft(scale + 1, '0');
     var ip = scale > 0 ? s.substring(0, s.length - scale) : s;
@@ -299,7 +302,7 @@ abstract final class NumtextFormat {
     _checkEnum(style, 2);
     checkLongArg(amount);
     final a = amount.abs();
-    if (a >= _kanjiValueLimit) throw rangeError('範囲の外です');
+    if (a >= _kanjiValueLimit) throw rangeError('範囲の外です', NumtextErrorCodes.valueOutOfRange);
     final parts = [
       (a ~/ tenPow(12), '兆'),
       (a ~/ tenPow(8) % tenPow(4), '億'),
@@ -318,10 +321,16 @@ abstract final class NumtextFormat {
     _checkEnum(unit, 6);
     _checkMode(rounding);
     checkLongArg(amount);
-    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です');
-    if (amount.abs() >= _amountLimit) throw rangeError('金額が範囲の外です');
-    final v = muldiv(amount, tenPow(scale), _unitFactor[unit], rounding);
-    if (v.abs() >= _fixedLimit) throw rangeError('結果が範囲の外です');
+    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes.badDigits);
+    if (amount.abs() >= _amountLimit) throw rangeError('金額が範囲の外です', NumtextErrorCodes.valueOutOfRange);
+    int v;
+    try {
+      v = muldiv(amount, tenPow(scale), _unitFactor[unit], rounding);
+    } on HikariKitError catch (e) {
+      if (e.kind == ErrorKind.range) throw rangeError('結果が範囲の外です', NumtextErrorCodes.valueOutOfRange);
+      rethrow;
+    }
+    if (v.abs() >= _fixedLimit) throw rangeError('結果が範囲の外です', NumtextErrorCodes.valueOutOfRange);
     return v;
   }
 
@@ -330,10 +339,16 @@ abstract final class NumtextFormat {
     _checkEnum(unit, 6);
     _checkMode(rounding);
     checkLongArg(value);
-    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です');
-    if (value.abs() >= _fixedLimit) throw rangeError('値が範囲の外です');
-    final v = muldiv(value, _unitFactor[unit], tenPow(scale), rounding);
-    if (v.abs() >= _amountLimit) throw rangeError('結果が範囲の外です');
+    if (scale < 0 || scale > 9) throw invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes.badDigits);
+    if (value.abs() >= _fixedLimit) throw rangeError('値が範囲の外です', NumtextErrorCodes.valueOutOfRange);
+    int v;
+    try {
+      v = muldiv(value, _unitFactor[unit], tenPow(scale), rounding);
+    } on HikariKitError catch (e) {
+      if (e.kind == ErrorKind.range) throw rangeError('結果が範囲の外です', NumtextErrorCodes.valueOutOfRange);
+      rethrow;
+    }
+    if (v.abs() >= _amountLimit) throw rangeError('結果が範囲の外です', NumtextErrorCodes.valueOutOfRange);
     return v;
   }
 }
@@ -345,16 +360,16 @@ abstract final class NumtextFixed {
     _checkMode(rounding);
     checkLongArg(value);
     if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) {
-      throw invalid(null, '小数点以下の桁数が 0〜18 の外です');
+      throw invalid(null, '小数点以下の桁数が 0〜18 の外です', NumtextErrorCodes.scaleOutOfRange);
     }
-    if (value.abs() >= _fixedLimit) throw rangeError('値が範囲の外です');
+    if (value.abs() >= _fixedLimit) throw rangeError('値が範囲の外です', NumtextErrorCodes.valueOutOfRange);
     BigInt v;
     if (toScale >= fromScale) {
       v = BigInt.from(value) * bigTenPow(toScale - fromScale);
     } else {
       v = bigRoundDiv(BigInt.from(value), bigTenPow(fromScale - toScale), rounding);
     }
-    if (v.abs() >= BigInt.from(_fixedLimit)) throw rangeError('結果が範囲の外です');
+    if (v.abs() >= BigInt.from(_fixedLimit)) throw rangeError('結果が範囲の外です', NumtextErrorCodes.valueOutOfRange);
     return v.toInt();
   }
 }

@@ -4,6 +4,7 @@
 //! 利用者が直接呼ぶ関数は持たない。手本は Python 版 `python/hikarikit/bizcore/`。浮動小数点は使わない。
 //! 外部クレートなし（128 ビットまでは `i128`・`u128`、それを超える計算は自前の [`Big`]）。
 
+pub mod error_codes;
 mod big;
 mod decimal;
 mod error;

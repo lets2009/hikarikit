@@ -5,6 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports MileageTechno.HikariKit.DatesCalc
+Imports MileageTechno.HikariKit.Dates
 
 Namespace MileageTechno.HikariKit.DatesCalendar
 
@@ -20,7 +21,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
                 Dim h As String = DateCore.HolidayName(n)
                 If h IsNot Nothing Then
                     res.Add(New String() {DateCore.FmtDate(n), h})
-                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError()
+                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong)
                 End If
             Next
             Return res
@@ -28,7 +29,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
 
         ''' <summary>その年の祝日の表 [[YYYY-MM-DD, 名前], ...]（振替休日・国民の休日を含む）</summary>
         Public Shared Function ListYear(year As Integer) As List(Of String())
-            If year < DateCore.HolMin OrElse year > DateCore.HolMax Then Throw DateCore.RangeError()
+            If year < DateCore.HolMin OrElse year > DateCore.HolMax Then Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange)
             Return Rows(DateCore.ToOrd(year, 1, 1), DateCore.ToOrd(year, 12, 31))
         End Function
 
@@ -38,7 +39,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
             Dim b As Integer = DateCore.OrdOf(toDate)
             For Each n As Integer In New Integer() {a, b}
                 Dim y As Integer = DateCore.FromOrd(n).Year
-                If y < DateCore.HolMin OrElse y > DateCore.HolMax Then Throw DateCore.RangeError()
+                If y < DateCore.HolMin OrElse y > DateCore.HolMax Then Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange)
             Next
             Return Rows(a, b)
         End Function
@@ -47,13 +48,13 @@ Namespace MileageTechno.HikariKit.DatesCalendar
         Public Shared Function NextHoliday([date] As DateTime) As String()
             Dim n As Integer = DateCore.OrdOf([date])
             Dim y As Integer = DateCore.FromOrd(n).Year
-            If y < DateCore.HolMin OrElse y > DateCore.HolMax Then Throw DateCore.RangeError()
+            If y < DateCore.HolMin OrElse y > DateCore.HolMax Then Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange)
             Dim last As Long = DateCore.ToOrd(DateCore.HolMax, 12, 31)
             For c As Long = CLng(n) + 1 To last
                 Dim h As String = DateCore.HolidayName(c)
                 If h IsNot Nothing Then Return New String() {DateCore.FmtDate(c), h}
             Next
-            Throw DateCore.RangeError()
+            Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange)
         End Function
 
     End Class

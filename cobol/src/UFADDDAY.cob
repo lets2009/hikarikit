@@ -4,11 +4,15 @@
       *   0001-01-01~9999-12-31 を外れると -1（RANGE）
       *   通日は UFDCORD・UFDCDAT（0001-01-01 を 1 とする自前の計算。
       *   標準の INTEGER-OF-DATE は 1601 年からなので使わない）
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-DATE-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFADDDAY.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-SER              PIC S9(10).
        01  WS-SER9             PIC S9(9).
        01  WS-RC2              PIC S9(4).
@@ -27,6 +31,7 @@
            CALL 'UFDCORD' USING LK-DATE WS-SER9 WS-RC2
            COMPUTE WS-SER = WS-SER9 + LK-N
            IF WS-SER < 1 OR WS-SER > 3652059
+               MOVE "HK-DATE-0002" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF

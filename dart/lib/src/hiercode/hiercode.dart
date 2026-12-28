@@ -4,6 +4,8 @@ library;
 
 import '../bizcore/bizcore.dart';
 import '../tree/loaded.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 const List<String> _seps = ['', '-', '.', '/', '_', ':'];
 const List<String> _hcKnown = ['widths', 'sep', 'pad', 'chars'];
@@ -25,7 +27,7 @@ _Cfg _cfg(String spec) {
   final c = _Cfg();
   final ws = sp['widths']!.split(',');
   if (!ws.every((w) => w.length == 1 && w.codeUnitAt(0) >= 0x30 && w.codeUnitAt(0) <= 0x39) || ws.length > _levelMax) {
-    throw invalid('widths', 'widths の書き方が不正です');
+    throw invalid('widths', 'widths の書き方が不正です', HiercodeErrorCodes.badWidths);
   }
   c.w = [for (final w in ws) int.parse(w)];
   var mn = c.w[0], mx = c.w[0], sum = 0;
@@ -34,12 +36,12 @@ _Cfg _cfg(String spec) {
     if (x > mx) mx = x;
     sum += x;
   }
-  if (mn < 1 || mx > _widthMax || sum > _totalMax) throw invalid('widths', 'widths の範囲が不正です');
+  if (mn < 1 || mx > _widthMax || sum > _totalMax) throw invalid('widths', 'widths の範囲が不正です', HiercodeErrorCodes.badWidths);
   c.sep = sp['sep'] ?? '';
-  if (!_seps.contains(c.sep)) throw invalid('sep', 'sep が不正です');
+  if (!_seps.contains(c.sep)) throw invalid('sep', 'sep が不正です', HiercodeErrorCodes.badSep);
   c.pad = specInt(sp, 'pad', lo: 0, hi: 1, defaultValue: 0);
   final ch = sp['chars'] ?? 'digit';
-  if (ch != 'digit' && ch != 'alnum') throw invalid('chars', 'chars は digit か alnum です');
+  if (ch != 'digit' && ch != 'alnum') throw invalid('chars', 'chars は digit か alnum です', HiercodeErrorCodes.badChars);
   c.alnum = ch == 'alnum';
   c.K = c.w.length;
   return c;
@@ -60,7 +62,7 @@ bool _okseg(String s, int w, _Cfg c) {
 
 /// コード → 段ごとの文字列のリスト。誤りは !INVALID。
 List<String> _parseCode(String code, _Cfg c) {
-  if (code == '') throw invalid(null, 'コードが空です');
+  if (code == '') throw invalid(null, 'コードが空です', HiercodeErrorCodes.codeEmpty);
   List<String> parts;
   if (c.sep != '') {
     parts = code.split(c.sep);
@@ -75,10 +77,10 @@ List<String> _parseCode(String code, _Cfg c) {
     }
     int L;
     if (c.pad == 1) {
-      if (n != tot) throw invalid(null, 'コードの長さが不正です');
+      if (n != tot) throw invalid(null, 'コードの長さが不正です', HiercodeErrorCodes.badCodeLength);
       L = c.K;
     } else {
-      if (!cuts.contains(n)) throw invalid(null, 'コードの長さが不正です');
+      if (!cuts.contains(n)) throw invalid(null, 'コードの長さが不正です', HiercodeErrorCodes.badCodeLength);
       L = cuts.indexOf(n) + 1;
     }
     parts = [];
@@ -89,12 +91,12 @@ List<String> _parseCode(String code, _Cfg c) {
     }
   }
   if (c.pad == 1) {
-    if (parts.length != c.K) throw invalid(null, '段の数が不正です');
+    if (parts.length != c.K) throw invalid(null, '段の数が不正です', HiercodeErrorCodes.badLevelCount);
   } else if (parts.length > c.K) {
-    throw invalid(null, '段の数が不正です');
+    throw invalid(null, '段の数が不正です', HiercodeErrorCodes.badLevelCount);
   }
   for (var i = 0; i < parts.length; i++) {
-    if (!_okseg(parts[i], c.w[i], c)) throw invalid(null, '段の書き方が不正です');
+    if (!_okseg(parts[i], c.w[i], c)) throw invalid(null, '段の書き方が不正です', HiercodeErrorCodes.badSegment);
   }
   final zero = [for (final w in c.w) '0' * w];
   final segs = [...parts];
@@ -103,9 +105,9 @@ List<String> _parseCode(String code, _Cfg c) {
       segs.removeLast();
     }
   }
-  if (segs.isEmpty) throw invalid(null, 'コードが全部 0 です');
+  if (segs.isEmpty) throw invalid(null, 'コードが全部 0 です', HiercodeErrorCodes.zeroSegment);
   for (var i = 0; i < segs.length; i++) {
-    if (segs[i] == zero[i]) throw invalid(null, '段が 0 です');
+    if (segs[i] == zero[i]) throw invalid(null, '段が 0 です', HiercodeErrorCodes.zeroSegment);
   }
   return segs;
 }
@@ -123,7 +125,7 @@ String _fmtCode(List<String> segs, _Cfg c) {
 int _segval(String s, _Cfg c) => c.alnum ? int.parse(s, radix: 36) : int.parse(s);
 
 String _segstr(int v, int w, _Cfg c) {
-  if (v < 1) throw invalid(null, '段の番号は 1 以上です');
+  if (v < 1) throw invalid(null, '段の番号は 1 以上です', HiercodeErrorCodes.zeroSegment);
   String s;
   if (c.alnum) {
     final digs = <String>[];
@@ -136,7 +138,7 @@ String _segstr(int v, int w, _Cfg c) {
   } else {
     s = '$v';
   }
-  if (s.length > w) throw rangeError('段の桁数に入りません');
+  if (s.length > w) throw rangeError('段の桁数に入りません', HiercodeErrorCodes.segmentOverflow);
   return s.padLeft(w, '0');
 }
 
@@ -181,9 +183,9 @@ abstract final class HierCode {
   static String join(List<String> segments, String spec) {
     final c = _cfg(spec);
     final segs = needList(segments);
-    if (segs.isEmpty || segs.length > c.K) throw invalid(null, '段の数が不正です');
+    if (segs.isEmpty || segs.length > c.K) throw invalid(null, '段の数が不正です', HiercodeErrorCodes.badLevelCount);
     for (var i = 0; i < segs.length; i++) {
-      if (!_okseg(segs[i], c.w[i], c) || segs[i] == '0' * c.w[i]) throw invalid(null, '段の書き方が不正です');
+      if (!_okseg(segs[i], c.w[i], c) || segs[i] == '0' * c.w[i]) throw invalid(null, '段の書き方が不正です', HiercodeErrorCodes.badSegment);
     }
     return _fmtCode(segs, c);
   }
@@ -248,7 +250,7 @@ abstract final class HierCode {
     while (stack.isNotEmpty) {
       final (k, no, psegs) = stack.removeLast();
       final L = psegs.length + 1;
-      if (L > c.K) throw rangeError('段の数が多すぎます');
+      if (L > c.K) throw rangeError('段の数が多すぎます', HiercodeErrorCodes.tooManyLevels);
       final segs = [...psegs, _segstr(no, c.w[L - 1], c)];
       out.add([k, _fmtCode(segs, c)]);
       final ch = t.kids[k]!;
@@ -262,11 +264,11 @@ abstract final class HierCode {
   /// 次の兄弟のコード（fill 1 なら空いている最小の番号）
   static String nextSibling(List<String> codes, String parent, String spec, int fill) {
     final c = _cfg(spec);
-    if (fill < 0 || fill > 1) throw invalid(null, 'fill は 0 か 1 です');
+    if (fill < 0 || fill > 1) throw invalid(null, 'fill は 0 か 1 です', ComErrorCodes.badEnum);
     final cs = [for (final x in needList(codes)) _parseCode(x, c)];
     final psegs = parent == '' ? <String>[] : _parseCode(parent, c);
     final L = psegs.length + 1;
-    if (L > c.K) throw rangeError('段の数が多すぎます');
+    if (L > c.K) throw rangeError('段の数が多すぎます', HiercodeErrorCodes.tooManyLevels);
     final used = <int>{};
     for (final s in cs) {
       if (s.length == L && _listEq(s.sublist(0, L - 1), psegs)) used.add(_segval(s.last, c));

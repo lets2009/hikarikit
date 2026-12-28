@@ -9,7 +9,7 @@
 static int fail_rc(rn_err *e, int rc)
 {
     if (rc == UF_ERR_BUFFER) return rn_fail(e, "!INTERNAL", "メモリが足りません");
-    return rn_rc(e, rc);
+    return rn_rc_code(e, rc);
 }
 
 /* 実行役の表（rn_table）を同一判定の表にする。rows は呼び出し側が free */

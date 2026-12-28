@@ -2,6 +2,7 @@
 import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
 import 'rules.dart';
+import 'error_codes.dart';
 
 (int, int, int, int, int) _optsCheck(String options) {
   final o = parseOpts(options, const ['header', 'trim', 'nulls', 'all', 'max_errors']);
@@ -15,10 +16,10 @@ import 'rules.dart';
 }
 
 List<int> _keyCols(List<String> cols) {
-  if (cols.isEmpty || cols.length > 20) throw invalid();
+  if (cols.isEmpty || cols.length > 20) throw invalid(null, '不正な値です', ValidateErrorCodes.badKeyColumns);
   final out = <int>[];
   for (final c in cols) {
-    if (!isDig(c) || c.length > 4 || c[0] == '0' || int.parse(c) > maxCols || out.contains(int.parse(c))) throw invalid();
+    if (!isDig(c) || c.length > 4 || c[0] == '0' || int.parse(c) > maxCols || out.contains(int.parse(c))) throw invalid(null, '不正な値です', ValidateErrorCodes.badKeyColumns);
     out.add(int.parse(c));
   }
   return out;
@@ -38,32 +39,32 @@ class _RowRule {
 const List<String> _rowKinds = ['le', 'lt', 'eq', 'ne', 'sumeq', 'prodeq', 'reqif', 'reqany'];
 
 List<_RowRule> _prepRowRules(List<List<String>> rr) {
-  if (rr.length > 10000) throw rangeError();
+  if (rr.length > 10000) throw rangeError('範囲の外です', ValidateErrorCodes.tooManyRules);
   final out = <_RowRule>[];
   int col(String x, String w) {
-    if (!_isColStr(x)) throw invalid(w);
+    if (!_isColStr(x)) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
     return int.parse(x);
   }
 
   for (var i = 1; i <= rr.length; i++) {
     final r = rr[i - 1];
     final w = 'rules:$i';
-    if (r.isEmpty || !_rowKinds.contains(r[0])) throw invalid(w);
+    if (r.isEmpty || !_rowKinds.contains(r[0])) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
     final k = r[0];
     if (k == 'le' || k == 'lt' || k == 'eq' || k == 'ne') {
-      if ((r.length != 3 && r.length != 4) || (r.length == 4 && r[3] != 'n' && r[3] != 'd' && r[3] != 's')) throw invalid(w);
+      if ((r.length != 3 && r.length != 4) || (r.length == 4 && r[3] != 'n' && r[3] != 'd' && r[3] != 's')) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
       out.add(_RowRule(k, [col(r[1], w), col(r[2], w)], r.length == 4 ? r[3] : 'n'));
     } else if (k == 'sumeq') {
-      if (r.length < 3) throw invalid(w);
+      if (r.length < 3) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
       out.add(_RowRule(k, [for (final x in r.skip(1)) col(x, w)], null));
     } else if (k == 'prodeq') {
-      if (r.length != 4) throw invalid(w);
+      if (r.length != 4) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
       out.add(_RowRule(k, [for (final x in r.skip(1)) col(x, w)], null));
     } else if (k == 'reqif') {
-      if (r.length != 4) throw invalid(w);
+      if (r.length != 4) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
       out.add(_RowRule(k, [col(r[1], w), col(r[3], w)], r[2]));
     } else {
-      if (r.length < 3) throw invalid(w);
+      if (r.length < 3) throw invalid(w, '不正な値です', ValidateErrorCodes.badRuleRow);
       out.add(_RowRule(k, [for (final x in r.skip(1)) col(x, w)], null));
     }
   }
@@ -139,7 +140,7 @@ abstract final class TableCheck {
       if (r.length != 5) throw shapeError(); // 誤りの一覧は 行|列|番号|理由|値 の 5 列
     }
     for (final r in errors) {
-      if (!isDig(r[2])) throw invalid();
+      if (!isDig(r[2])) throw invalid(null, '不正な値です', ValidateErrorCodes.badErrorList);
       final k = BigInt.parse(r[2]);
       cnt[k] = (cnt[k] ?? 0) + 1;
     }
@@ -176,7 +177,7 @@ abstract final class TableCheck {
     final header = optInt(o, 'header', 0, 1, 0), rheader = optInt(o, 'ref_header', 0, 1, 0);
     final fold = optInt(o, 'fold', 0, 7, 0), skip = optInt(o, 'skip_blank', 0, 1, 1);
     final kc = _keyCols(cols), rc = _keyCols(refcols);
-    if (kc.length != rc.length) throw invalid();
+    if (kc.length != rc.length) throw invalid(null, '不正な値です', ValidateErrorCodes.keyColumnCountMismatch);
     final keys = {
       for (final (_, r) in dataRows(ref, rheader)) _tupleKey([for (final c in rc) foldKey(cell(r, c), fold)])
     };
@@ -266,7 +267,7 @@ abstract final class TableCheck {
     final cs = <int>[];
     for (final name in const ['key', 'value', 'tkey', 'tvalue']) {
       final v = o[name]!;
-      if (!_isColStr(v)) throw invalid(name);
+      if (!_isColStr(v)) throw invalid(name, '不正な値です', ValidateErrorCodes.badSumColumn);
       cs.add(int.parse(v));
     }
     final kcol = cs[0], vcol = cs[1], tkcol = cs[2], tvcol = cs[3];

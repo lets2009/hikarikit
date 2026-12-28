@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
+	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -17,10 +19,10 @@ func durationMinutes(text string) int {
 	if strings.Contains(s, ":") {
 		h, _, mm := partition(s, ":")
 		if !(len(h) >= 1 && len(h) <= 5 && digits(h) && len(mm) == 2 && digits(mm)) {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		if atoi(mm) > 59 {
-			panic(bz.Invalid("分は 00〜59 です"))
+			panic(bz.Invalid("分は 00〜59 です", CodeMinuteOver59))
 		}
 		return atoi(h)*60 + atoi(mm)
 	}
@@ -29,10 +31,10 @@ func durationMinutes(text string) int {
 		if strings.Contains(hp, ".") {
 			ip, _, fp := partition(hp, ".")
 			if rest != "" || !digits(ip) || len(ip) > 5 || !digits(fp) {
-				panic(bz.ParseErr("読み取れません"))
+				panic(bz.ParseErr("読み取れません", CodeUnreadable))
 			}
 			if len(fp) > 4 {
-				panic(bz.Invalid("小数点以下は 4 桁までです"))
+				panic(bz.Invalid("小数点以下は 4 桁までです", bizcore.CodeTooManyDecimals))
 			}
 			d := 1
 			for range fp {
@@ -40,12 +42,12 @@ func durationMinutes(text string) int {
 			}
 			num := (atoi(ip)*d + atoi(fp)) * 60
 			if num%d != 0 {
-				panic(bz.Invalid("分で割り切れません（丸めるなら from_decimal）"))
+				panic(bz.Invalid("分で割り切れません（丸めるなら from_decimal）", CodeNotWholeMinute))
 			}
 			return num / d
 		}
 		if !(digits(hp) && len(hp) <= 5) {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		h := atoi(hp)
 		switch {
@@ -58,24 +60,24 @@ func durationMinutes(text string) int {
 			if len(body) >= 1 && len(body) <= 2 && digits(body) {
 				m := atoi(body)
 				if m > 59 {
-					panic(bz.Invalid("分は 0〜59 です"))
+					panic(bz.Invalid("分は 0〜59 です", CodeMinuteOver59))
 				}
 				return h*60 + m
 			}
 		}
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	if strings.HasSuffix(s, "分") {
 		body := s[:len(s)-len("分")]
 		if len(body) >= 1 && len(body) <= 7 && digits(body) {
 			v := atoi(body)
 			if v > durMax {
-				panic(bz.RangeErr("時間が大きすぎます"))
+				panic(bz.RangeErr("時間が大きすぎます", CodeDurationOutOfRange))
 			}
 			return v
 		}
 	}
-	panic(bz.ParseErr("読み取れません"))
+	panic(bz.ParseErr("読み取れません", CodeUnreadable))
 }
 
 // DurationParse は時間の書き方（7:30・7時間30分・7時間半・7.75時間・450分。全角数字も読む）を分にする。
@@ -89,10 +91,10 @@ func DurationParse(text string) (r int, err error) {
 func DurationFormat(minutes int64, style int) (r string, err error) {
 	defer bz.Catch(&err)
 	if style < 0 || style > 3 {
-		panic(bz.Invalid("書き方の番号が不正です"))
+		panic(bz.Invalid("書き方の番号が不正です", comcodes.CodeBadEnum))
 	}
 	if minutes < 0 || minutes > durMax {
-		panic(bz.RangeErr("分は 0〜5999999 です"))
+		panic(bz.RangeErr("分は 0〜5999999 です", CodeDurationOutOfRange))
 	}
 	h, m := minutes/60, minutes%60
 	switch style {
@@ -117,10 +119,10 @@ func DurationToDecimal(minutes int64, digitsN int, mode int) (r string, err erro
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(mode)
 	if digitsN < 0 || digitsN > 4 {
-		panic(bz.Invalid("桁数は 0〜4 です"))
+		panic(bz.Invalid("桁数は 0〜4 です", CodeBadDecimalDigits))
 	}
 	if minutes < 0 || minutes > durMax {
-		panic(bz.RangeErr("分は 0〜5999999 です"))
+		panic(bz.RangeErr("分は 0〜5999999 です", CodeDurationOutOfRange))
 	}
 	d := int64(1)
 	for i := 0; i < digitsN; i++ {
@@ -140,13 +142,13 @@ func DurationFromDecimal(text string, mode int) (r int, err error) {
 	s := readText(text)
 	ip, dot, fp := partition(s, ".")
 	if !digits(ip) || (dot != "" && !digits(fp)) {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	if len(fp) > 4 {
-		panic(bz.Invalid("小数点以下は 4 桁までです"))
+		panic(bz.Invalid("小数点以下は 4 桁までです", bizcore.CodeTooManyDecimals))
 	}
 	if len(ip) > 5 {
-		panic(bz.RangeErr("時間が大きすぎます"))
+		panic(bz.RangeErr("時間が大きすぎます", CodeDurationOutOfRange))
 	}
 	d := int64(1)
 	for range fp {
@@ -165,14 +167,14 @@ func DurationHmsToSeconds(text string) (r int, err error) {
 	s := readText(text)
 	parts := strings.Split(s, ":")
 	if len(parts) != 3 {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	h, m, sec := parts[0], parts[1], parts[2]
 	if !(len(h) >= 1 && len(h) <= 5 && digits(h) && len(m) == 2 && digits(m) && len(sec) == 2 && digits(sec)) {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	if atoi(m) > 59 || atoi(sec) > 59 {
-		panic(bz.Invalid("分・秒は 00〜59 です"))
+		panic(bz.Invalid("分・秒は 00〜59 です", CodeMinuteOver59))
 	}
 	return atoi(h)*3600 + atoi(m)*60 + atoi(sec), nil
 }
@@ -181,7 +183,7 @@ func DurationHmsToSeconds(text string) (r int, err error) {
 func DurationSecondsToHms(seconds int64) (r string, err error) {
 	defer bz.Catch(&err)
 	if seconds < 0 || seconds > secMax {
-		panic(bz.RangeErr("秒は 0〜359999999 です"))
+		panic(bz.RangeErr("秒は 0〜359999999 です", CodeDurationOutOfRange))
 	}
 	return fmt.Sprintf("%d:%02d:%02d", seconds/3600, seconds/60%60, seconds%60), nil
 }
@@ -191,10 +193,10 @@ func DurationRoundMinutes(minutes int64, unit int, mode int) (r int64, err error
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(mode)
 	if unit < 1 || unit > 1440 {
-		panic(bz.Invalid("単位は 1〜1440 分です"))
+		panic(bz.Invalid("単位は 1〜1440 分です", CodeBadRoundUnit))
 	}
 	if minutes < 0 || minutes > durMax {
-		panic(bz.RangeErr("分は 0〜5999999 です"))
+		panic(bz.RangeErr("分は 0〜5999999 です", CodeDurationOutOfRange))
 	}
 	return bz.RoundDiv(minutes, int64(unit), mode) * int64(unit), nil
 }

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.textcheck;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.encoding.Cp932;
 
@@ -33,7 +34,7 @@ public final class Kind {
 
     private static void flagsOk(int flags, int mx) {
         if (flags < 0 || flags > mx) {
-            throw HikariKitError.invalidMsg("flags が不正です");
+            throw HikariKitError.invalidMsg("flags が不正です", TextCheckErrorCodes.BAD_FLAGS);
         }
     }
 
@@ -112,7 +113,7 @@ public final class Kind {
     /** 半角数字 7 桁（ハイフンを除いたもの）。形が違えば null。 */
     private static String postalDigits(String s, int style) {
         if (style < 0 || style > 2) {
-            throw HikariKitError.invalidMsg("形の番号が不正です");
+            throw HikariKitError.invalidMsg("形の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         String d;
         if (s.length() == 8 && s.charAt(3) == '-' && (style == 0 || style == 2)) {
@@ -208,7 +209,7 @@ public final class Kind {
 
     private static boolean allWidth(String s, int width, boolean letters) {
         if (width < 0 || width > 2) {
-            throw HikariKitError.invalidMsg("幅の番号が不正です");
+            throw HikariKitError.invalidMsg("幅の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         if (s.isEmpty()) {
             return false;
@@ -252,7 +253,7 @@ public final class Kind {
      */
     public static int jisLevel(String ch) {
         if (ch.codePointCount(0, ch.length()) != 1) {
-            throw HikariKitError.invalidMsg("1 文字ではありません");
+            throw HikariKitError.invalidMsg("1 文字ではありません", TextCheckErrorCodes.NOT_ONE_CHAR);
         }
         return level(ch.codePointAt(0));
     }
@@ -263,7 +264,7 @@ public final class Kind {
      */
     public static boolean isJisX0208(String s, int maxLevel, boolean singleByte) {
         if (maxLevel != 1 && maxLevel != 2) {
-            throw HikariKitError.invalidMsg("水準が不正です");
+            throw HikariKitError.invalidMsg("水準が不正です", TextCheckErrorCodes.BAD_LEVEL);
         }
         if (s.isEmpty()) {
             return false;
@@ -330,7 +331,7 @@ public final class Kind {
     public static String formatPostalCode(String s, boolean hyphen) {
         String d = postalDigits(s, 2);
         if (d == null) {
-            throw HikariKitError.invalidMsg("郵便番号の形ではありません");
+            throw HikariKitError.invalidMsg("郵便番号の形ではありません", TextCheckErrorCodes.BAD_POSTAL_FORMAT);
         }
         return hyphen ? d.substring(0, 3) + "-" + d.substring(3) : d;
     }
@@ -400,7 +401,7 @@ public final class Kind {
      */
     public static boolean isKanaName(String s, int kind, int sep) {
         if (kind < 0 || kind > 2 || sep < 0 || sep > 2) {
-            throw HikariKitError.invalidMsg("種類・区切りの番号が不正です");
+            throw HikariKitError.invalidMsg("種類・区切りの番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         int[] c = cps(s);
         int count = 0;

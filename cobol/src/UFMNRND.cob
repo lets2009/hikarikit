@@ -10,11 +10,15 @@
       *   ROUNDED 句は使わず、商と余りから決める（方言に左右されない）。
       *   rc  0 正常 / -2 分母が 0 以下・方法が 0~3 でない
       *   規則は Java 版 Tax.round と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-COM-0001 HK-MONEY-0003
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFMNRND.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-A                PIC S9(18).
        01  WS-Q                PIC S9(18).
        01  WS-R                PIC S9(18).
@@ -32,7 +36,14 @@
                                 LK-RC.
        MAIN-PARA.
            MOVE 0 TO LK-RESULT
-           IF LK-DEN <= 0 OR LK-MODE > 3
+      *    判定の順は手本（Python）と同じ: 端数処理の指定 → 割る数
+           IF LK-MODE > 3
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
+               MOVE -2 TO LK-RC
+               GOBACK
+           END-IF
+           IF LK-DEN <= 0
+               MOVE "HK-MONEY-0003" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

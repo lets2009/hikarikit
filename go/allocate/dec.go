@@ -6,6 +6,7 @@ import (
 
 	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -34,7 +35,7 @@ func absB(a *big.Int) *big.Int { return new(big.Int).Abs(a) }
 // checkEnum は列挙の番号（0〜n−1）。外は !INVALID。
 func checkEnum(v, n int) {
 	if v < 0 || v >= n {
-		panic(bz.Invalid("番号が不正です"))
+		panic(bz.Invalid("番号が不正です", comcodes.CodeBadEnum))
 	}
 }
 
@@ -47,7 +48,7 @@ func checkLongs(xs []int64) {
 // needItems は一覧・表の件数の上限（1000）。超えたら !RANGE。
 func needItems(n int) {
 	if n > listMax {
-		panic(bz.RangeErr("件数が多すぎます（1000 件まで）"))
+		panic(bz.RangeErr("件数が多すぎます（1000 件まで）", bizcore.CodeTooManyItems))
 	}
 }
 
@@ -62,7 +63,7 @@ func parseDec(s string, maxDigits, maxFrac int) (*big.Int, int) {
 		digits--
 	}
 	if frac > maxFrac || digits > maxDigits {
-		panic(bz.RangeErr("桁数が多すぎます"))
+		panic(bz.RangeErr("桁数が多すぎます", bizcore.CodeDecimalTooLong))
 	}
 	return v, frac
 }
@@ -84,7 +85,7 @@ func parseDecList(items []string, maxDigits, maxFrac int) []dec {
 // amountOK は金額（円）の絶対値が 10^15 未満か。外は !RANGE。
 func amountOK(a *big.Int) int64 {
 	if absB(a).Cmp(amountLimit) >= 0 {
-		panic(bz.RangeErr("金額が範囲の外です"))
+		panic(bz.RangeErr("金額が範囲の外です", CodeAmountOutOfRange))
 	}
 	return a.Int64()
 }
@@ -92,7 +93,7 @@ func amountOK(a *big.Int) int64 {
 // fmtDecChecked は整数 u を 10^scale で割った小数の文字列（|u| は 10^18 未満。外は !RANGE）。
 func fmtDecChecked(u *big.Int, scale int) string {
 	if absB(u).Cmp(fixedLimit) >= 0 {
-		panic(bz.RangeErr("結果が範囲の外です"))
+		panic(bz.RangeErr("結果が範囲の外です", CodeResultOutOfRange))
 	}
 	return bz.FormatDecimalBig(u, scale, false)
 }

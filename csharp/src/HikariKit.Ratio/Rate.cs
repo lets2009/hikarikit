@@ -28,7 +28,7 @@ namespace MileageTechno.HikariKit.Ratio
             var ps = new List<Dec>();
             foreach (string[] r in rows)
             {
-                if (r.Length <= c) throw Fail.Invalid(null, "行の列が足りません");
+                if (r.Length <= c) throw Fail.Invalid(null, "行の列が足りません", RatioErrorCodes.RowTooShort);
                 ps.Add(Scaled.ParseDec(r[c]));
             }
             S = 0;
@@ -41,7 +41,7 @@ namespace MileageTechno.HikariKit.Ratio
 
         internal static int NeedFlag(long v)
         {
-            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です");
+            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です", ComErrorCodes.BadEnum);
             return (int)v;
         }
 
@@ -56,18 +56,18 @@ namespace MileageTechno.HikariKit.Ratio
             if (s.Length == 4 && AllDigits(s))
             {
                 long y = long.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
-                if (y < 1) throw Fail.Range("0000 年は扱えません");
+                if (y < 1) throw Fail.Range("0000 年は扱えません", RatioErrorCodes.YearZero);
                 return new long[] { 0, y };
             }
             if (s.Length == 7 && s[4] == '-' && AllDigits(s.Substring(0, 4)) && AllDigits(s.Substring(5)))
             {
                 long y = long.Parse(s.Substring(0, 4), System.Globalization.CultureInfo.InvariantCulture);
                 long mo = long.Parse(s.Substring(5), System.Globalization.CultureInfo.InvariantCulture);
-                if (mo < 1 || mo > 12) throw Fail.Invalid(null, "月が不正です");
-                if (y < 1) throw Fail.Range("0000 年は扱えません");
+                if (mo < 1 || mo > 12) throw Fail.Invalid(null, "月が不正です", RatioErrorCodes.BadPeriodMonth);
+                if (y < 1) throw Fail.Range("0000 年は扱えません", RatioErrorCodes.YearZero);
                 return new long[] { 1, y * 12 + mo - 1 };
             }
-            throw Fail.Invalid(null, "期の書き方が不正です");
+            throw Fail.Invalid(null, "期の書き方が不正です", RatioErrorCodes.BadPeriodText);
         }
 
         /// <summary>割合（unit 0: %・1: ‰・2: 倍）。分母が 0 なら null</summary>
@@ -75,7 +75,7 @@ namespace MileageTechno.HikariKit.Ratio
         {
             Dec n = Scaled.ParseDec(numer);
             Dec dd = Scaled.ParseDec(denom);
-            if (unit < 0 || unit > 2) throw Fail.Invalid(null, "単位は 0〜2 です");
+            if (unit < 0 || unit > 2) throw Fail.Invalid(null, "単位は 0〜2 です", ComErrorCodes.BadEnum);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
             if (dd.M.IsZero) return null;
             return Scaled.FmtDec(DecRatio(n.M, n.Sc, dd.M, dd.Sc, Units[unit], d, m), d);
@@ -108,7 +108,7 @@ namespace MileageTechno.HikariKit.Ratio
             int S;
             var xs = Scaled.ParseDlist(values, out S);
             int d = Scaled.PDigits(digits);
-            foreach (BigInteger x in xs) if (x.Sign < 0) throw Fail.Invalid(null, "値が負です");
+            foreach (BigInteger x in xs) if (x.Sign < 0) throw Fail.Invalid(null, "値が負です", RatioErrorCodes.NegativeValue);
             var res = new List<string>();
             if (xs.Count == 0) return res;
             BigInteger total = Sum(xs);
@@ -154,10 +154,10 @@ namespace MileageTechno.HikariKit.Ratio
             if (cap != "")
             {
                 Dec c = Scaled.ParseDec(cap);
-                if (c.M.Sign < 0) throw Fail.Invalid(null, "上限が負です");
+                if (c.M.Sign < 0) throw Fail.Invalid(null, "上限が負です", RatioErrorCodes.NegativeValue);
                 capv = Scaled.DivRoundNock(c.M, 1, d - c.Sc, m);
             }
-            if (a.M.Sign < 0 || t.M.Sign < 0) throw Fail.Invalid(null, "実績・目標が負です");
+            if (a.M.Sign < 0 || t.M.Sign < 0) throw Fail.Invalid(null, "実績・目標が負です", RatioErrorCodes.NegativeValue);
             if (t.M.IsZero) return null;
             BigInteger v = DecRatio(a.M, a.Sc, t.M, t.Sc, 100, d, m);
             if (capv.HasValue && v > capv.Value) v = capv.Value;
@@ -172,7 +172,7 @@ namespace MileageTechno.HikariKit.Ratio
             var ps = Scaled.ParseDlist(previous, out sp);
             int k = NeedFlag(kind);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (cs.Count != ps.Count) throw Fail.Invalid(null, "件数が違います");
+            if (cs.Count != ps.Count) throw Fail.Invalid(null, "件数が違います", RatioErrorCodes.CountMismatch);
             var res = new List<string>();
             if (cs.Count == 0) return res;
             int s = Math.Max(sc, sp);
@@ -189,10 +189,10 @@ namespace MileageTechno.HikariKit.Ratio
         public static IList<string[]> SeriesChange(IList<string[]> table, long lag, long digits, long mode)
         {
             Scaled.NeedRows(table.Count);
-            if (lag < 1 || lag > 1200) throw Fail.Invalid(null, "期数は 1〜1200 です");
+            if (lag < 1 || lag > 1200) throw Fail.Invalid(null, "期数は 1〜1200 です", RatioErrorCodes.BadLag);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
             foreach (string[] r in table)
-                if (r.Length < 2) throw Fail.Invalid(null, "行の列が足りません");
+                if (r.Length < 2) throw Fail.Invalid(null, "行の列が足りません", RatioErrorCodes.RowTooShort);
             var keys = new List<long[]>();
             foreach (string[] r in table) keys.Add(SeriesKey(r[0]));
             int S;
@@ -200,11 +200,11 @@ namespace MileageTechno.HikariKit.Ratio
             var res = new List<string[]>();
             if (table.Count == 0) return res;
             long kind0 = keys[0][0];
-            foreach (long[] k in keys) if (k[0] != kind0) throw Fail.Invalid(null, "期の書き方がそろっていません");
+            foreach (long[] k in keys) if (k[0] != kind0) throw Fail.Invalid(null, "期の書き方がそろっていません", RatioErrorCodes.PeriodStyleMixed);
             var pos = new Dictionary<long, BigInteger>();
             for (int i = 0; i < keys.Count; i++)
             {
-                if (pos.ContainsKey(keys[i][1])) throw Fail.Invalid(null, "同じ期が 2 回あります");
+                if (pos.ContainsKey(keys[i][1])) throw Fail.Invalid(null, "同じ期が 2 回あります", RatioErrorCodes.DuplicatePeriod);
                 pos[keys[i][1]] = xs[i];
             }
             for (int i = 0; i < table.Count; i++)

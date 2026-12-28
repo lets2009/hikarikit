@@ -9,6 +9,7 @@
  * 不正な入力は {@link HikariKitNumberError}。
  */
 import { HikariKitNumberError } from './error.js';
+import * as ec from './error_codes.js';
 
 // ---- 個人番号（マイナンバー） ------------------------------------------
 
@@ -69,7 +70,7 @@ export function gtinCheckDigit(body: string): number {
   requireDigits(body, -1, 'GTIN');
   const len = body.length;
   if (len !== 7 && len !== 11 && len !== 12 && len !== 13) {
-    throw new HikariKitNumberError('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' + len);
+    throw new HikariKitNumberError('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' + len, ec.BAD_GTIN_LENGTH);
   }
   let sum = 0;
   for (let n = 1; n <= len; n++) {
@@ -171,6 +172,6 @@ function isDigits(s: string | null | undefined, len: number): s is string {
 
 function requireDigits(s: string, len: number, what: string): void {
   if (!isDigits(s, len)) {
-    throw new HikariKitNumberError(what + 'は半角数字' + (len >= 0 ? len + ' 桁' : '') + 'で指定してください: ' + s);
+    throw new HikariKitNumberError(what + 'は半角数字' + (len >= 0 ? len + ' 桁' : '') + 'で指定してください: ' + s, ec.BAD_DIGITS);
   }
 }

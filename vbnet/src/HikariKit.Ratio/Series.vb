@@ -20,7 +20,7 @@ Namespace MileageTechno.HikariKit.Ratio
             Dim S As Integer
             Dim xs As List(Of BigInteger) = Scaled.ParseDlist(values, S)
             If (window < 1) OrElse (window > Scaled.NMax) Then
-                Throw Fail.Invalid(Nothing, "窓は 1〜100000 です")
+                Throw Fail.Invalid(Nothing, "窓は 1〜100000 です", RatioErrorCodes.BadWindow)
             End If
             Dim pt As Integer = Rate.NeedFlag([partial])
             Dim d As Integer = Scaled.PDigits(digits)
@@ -84,12 +84,12 @@ Namespace MileageTechno.HikariKit.Ratio
             Dim S As Integer
             Dim xs As List(Of BigInteger) = Scaled.ParseDlist(values, S)
             If basePos < 1 Then
-                Throw Fail.Invalid(Nothing, "基準の位置は 1 以上です")
+                Throw Fail.Invalid(Nothing, "基準の位置は 1 以上です", RatioErrorCodes.BadBasePosition)
             End If
             Dim d As Integer = Scaled.PDigits(digits)
             Dim m As Integer = Scaled.PMode(mode)
             If basePos > xs.Count Then
-                Throw Fail.Invalid(Nothing, "基準の位置が件数を超えています")
+                Throw Fail.Invalid(Nothing, "基準の位置が件数を超えています", RatioErrorCodes.BadBasePosition)
             End If
             Dim bs As BigInteger = xs(CInt(basePos) - 1)
             If bs.IsZero Then

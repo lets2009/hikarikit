@@ -3,10 +3,12 @@ package com.mileagetechno.hikarikit.aggregate;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.parseDec;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.rescale;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList;
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -58,13 +60,13 @@ final class AggUtil {
     static int pdate(String s) {
         if (s == null || s.length() != 10 || s.charAt(4) != '-' || s.charAt(7) != '-' || !dig(s, 0, 4) || !dig(s, 5, 7)
                 || !dig(s, 8, 10)) {
-            throw HikariKitError.invalidMsg("日付の形が不正です");
+            throw HikariKitError.invalidMsg("日付の形が不正です", DatesCalcErrorCodes.DATE_FORMAT);
         }
         int y = Integer.parseInt(s.substring(0, 4));
         int m = Integer.parseInt(s.substring(5, 7));
         int d = Integer.parseInt(s.substring(8, 10));
         if (y < 1 || m < 1 || m > 12 || d < 1 || d > DateCore.dim(y, m)) {
-            throw HikariKitError.invalidMsg("存在しない日付です");
+            throw HikariKitError.invalidMsg("存在しない日付です", ComErrorCodes.NO_SUCH_DATE);
         }
         return DateCore.toOrd(y, m, d);
     }
@@ -74,7 +76,7 @@ final class AggUtil {
         List<Dec> ps = new ArrayList<Dec>();
         for (List<String> r : rows) {
             if (r.size() <= c) {
-                throw HikariKitError.invalidMsg("行の列が足りません");
+                throw HikariKitError.invalidMsg("行の列が足りません", AggregateErrorCodes.ROW_TOO_SHORT);
             }
             ps.add(parseDec(r.get(c)));
         }

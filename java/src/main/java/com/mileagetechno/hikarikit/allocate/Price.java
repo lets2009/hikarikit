@@ -40,7 +40,7 @@ public final class Price {
         Num.checkLongArg(amount);
         Dec.Dv r = Dec.parseDec(rate);
         if (r.v.signum() < 0) {
-            throw HikariKitError.invalidMsg("掛け率が負です");
+            throw HikariKitError.invalidMsg("掛け率が負です", AllocateErrorCodes.NEGATIVE_VALUE);
         }
         BigInteger a = Dec.amountOk(BigInteger.valueOf(amount));
         return Dec.amountOk(Num.roundDiv(a.multiply(r.v), HUNDRED.multiply(Dec.p10(r.frac)), rounding)).longValue();
@@ -63,16 +63,16 @@ public final class Price {
         Dec.Dv v = Dec.parseDec(value);
         BigInteger a = BigInteger.valueOf(amount);
         if (a.signum() < 0 || v.v.signum() < 0) {
-            throw HikariKitError.invalidMsg("金額・値が負です");
+            throw HikariKitError.invalidMsg("金額・値が負です", AllocateErrorCodes.NEGATIVE_VALUE);
         }
         BigInteger d = null;
         if (kind == 0) {
             if (v.v.compareTo(HUNDRED.multiply(Dec.p10(v.frac))) > 0) {
-                throw HikariKitError.invalidMsg("率が 100 を超えています");
+                throw HikariKitError.invalidMsg("率が 100 を超えています", AllocateErrorCodes.DISCOUNT_RATE_OVER_100);
             }
         } else {
             if (v.frac != 0 || v.v.compareTo(a) > 0) {
-                throw HikariKitError.invalidMsg("値引きの額が不正です");
+                throw HikariKitError.invalidMsg("値引きの額が不正です", AllocateErrorCodes.DISCOUNT_AMOUNT_INVALID);
             }
             d = v.v;
         }
@@ -97,7 +97,7 @@ public final class Price {
         Dec.Dv m = Dec.parseDec(margin);
         BigInteger one = HUNDRED.multiply(Dec.p10(m.frac));
         if (scale < 0 || scale > 9 || m.v.compareTo(one) >= 0) {
-            throw HikariKitError.invalidMsg("桁数・利益率が不正です");
+            throw HikariKitError.invalidMsg("桁数・利益率が不正です", AllocateErrorCodes.MARGIN_INVALID);
         }
         return Dec.fmtDecChecked(
                 Num.roundDiv(HUNDRED.multiply(m.v).multiply(Dec.p10(scale)), one.subtract(m.v), rounding), scale);
@@ -116,7 +116,7 @@ public final class Price {
         Dec.Dv u = Dec.parseDec(markup);
         BigInteger one = HUNDRED.multiply(Dec.p10(u.frac));
         if (scale < 0 || scale > 9 || one.add(u.v).signum() <= 0) {
-            throw HikariKitError.invalidMsg("桁数・値入率が不正です");
+            throw HikariKitError.invalidMsg("桁数・値入率が不正です", AllocateErrorCodes.MARKUP_INVALID);
         }
         return Dec.fmtDecChecked(
                 Num.roundDiv(HUNDRED.multiply(u.v).multiply(Dec.p10(scale)), one.add(u.v), rounding), scale);
@@ -140,13 +140,13 @@ public final class Price {
         BigInteger one = HUNDRED.multiply(Dec.p10(p.frac));
         BigInteger c = BigInteger.valueOf(cost);
         if (c.signum() < 0) {
-            throw HikariKitError.invalidMsg("原価が負です");
+            throw HikariKitError.invalidMsg("原価が負です", AllocateErrorCodes.NEGATIVE_VALUE);
         }
         if (kind == 0 && p.v.compareTo(one) >= 0) {
-            throw HikariKitError.invalidMsg("利益率が 100 以上です");
+            throw HikariKitError.invalidMsg("利益率が 100 以上です", AllocateErrorCodes.MARGIN_INVALID);
         }
         if (kind == 1 && one.add(p.v).signum() <= 0) {
-            throw HikariKitError.invalidMsg("値入率が −100 以下です");
+            throw HikariKitError.invalidMsg("値入率が −100 以下です", AllocateErrorCodes.MARKUP_INVALID);
         }
         Dec.amountOk(c);
         BigInteger v;

@@ -3,10 +3,14 @@
 //!
 //! 関数 id `allocate.split.by_ratio` → [`split::by_ratio`]。金額は整数（円）で 10^15 未満。
 
+pub mod error_codes;
 pub mod average;
 pub mod price;
 pub mod split;
 
+use crate::bizcore::error_codes as bec;
+use crate::com_error_codes as com;
+use crate::allocate::error_codes as ec;
 use crate::bizcore::{
     big_round_div, check_long_arg, format_decimal_big, invalid, parse_decimal_parts, range_msg, Big, Res,
 };
@@ -29,7 +33,7 @@ fn p10(k: usize) -> Big {
 /// 列挙の番号（0〜n−1）。外は !INVALID
 fn check_enum(v: i64, n: i64) -> Res<i32> {
     if v < 0 || v >= n {
-        return Err(invalid("番号が不正です"));
+        return Err(invalid("番号が不正です").with_code(com::BAD_ENUM));
     }
     Ok(v as i32)
 }
@@ -44,7 +48,7 @@ fn check_longs(xs: &[i64]) -> Res<()> {
 /// 一覧・表の件数の上限（1000）。超えたら !RANGE
 fn need_items(n: usize) -> Res<()> {
     if n > LIST_MAX {
-        return Err(range_msg("件数が多すぎます（1000 件まで）"));
+        return Err(range_msg("件数が多すぎます（1000 件まで）").with_code(bec::TOO_MANY_ITEMS));
     }
     Ok(())
 }
@@ -60,7 +64,7 @@ fn parse_dec(s: &str, max_digits: usize, max_frac: usize) -> Res<(Big, usize)> {
         digits -= 1;
     }
     if frac > max_frac || digits > max_digits {
-        return Err(range_msg("桁数が多すぎます"));
+        return Err(range_msg("桁数が多すぎます").with_code(bec::DECIMAL_TOO_LONG));
     }
     Ok((v, frac))
 }
@@ -73,7 +77,7 @@ fn parse_dec_list(items: &[String], max_digits: usize, max_frac: usize) -> Res<V
 /// 金額（円）の絶対値が 10^15 未満か。外は !RANGE
 fn amount_ok(a: &Big) -> Res<i64> {
     if a.abs() >= bi(AMOUNT_LIMIT) {
-        return Err(range_msg("金額が範囲の外です"));
+        return Err(range_msg("金額が範囲の外です").with_code(ec::AMOUNT_OUT_OF_RANGE));
     }
     Ok(a.to_i64().unwrap_or(0))
 }
@@ -81,7 +85,7 @@ fn amount_ok(a: &Big) -> Res<i64> {
 /// 整数 u を 10^scale で割った小数の文字列（|u| は 10^18 未満。外は !RANGE）
 fn fmt_dec_checked(u: &Big, scale: usize) -> Res<String> {
     if u.abs() >= bi(FIXED_LIMIT) {
-        return Err(range_msg("結果が範囲の外です"));
+        return Err(range_msg("結果が範囲の外です").with_code(ec::RESULT_OUT_OF_RANGE));
     }
     Ok(format_decimal_big(u, scale, false))
 }

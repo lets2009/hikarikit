@@ -4,6 +4,8 @@ package HikariKit::TextCheck;
 # 依存: HikariKit::Encoding（CP932 の表。検査の 3 関数だけ）。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::TextCheck::ErrorCodes;
 use utf8;
 
 use HikariKit::Bizcore qw(invalid);
@@ -20,7 +22,7 @@ sub _zkana { return (($_[0] >= 0x30A1 && $_[0] <= 0x30FA) || ($_[0] >= 0x30FC &&
 sub _hkana { return ($_[0] >= 0xFF66 && $_[0] <= 0xFF9F) ? 1 : 0 }
 sub _hira { return (($_[0] >= 0x3041 && $_[0] <= 0x3096) || $_[0] == 0x309D || $_[0] == 0x309E || $_[0] == 0x30FC) ? 1 : 0 }
 
-sub _flags_ok { invalid(undef, 'flags が不正です') if $_[0] < 0 || $_[0] > $_[1] }
+sub _flags_ok { invalid(undef, 'flags が不正です', HikariKit::TextCheck::ErrorCodes::BAD_FLAGS) if $_[0] < 0 || $_[0] > $_[1] }
 
 sub _ords { return map { ord } split //, $_[0] }
 
@@ -66,7 +68,7 @@ sub _is_ctl {
 
 sub _postal_digits {
     my ($s, $style) = @_;
-    invalid(undef, '形の番号が不正です') unless $style == 0 || $style == 1 || $style == 2;
+    invalid(undef, '形の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $style == 0 || $style == 1 || $style == 2;
     my $d;
     if (length($s) == 8 && substr($s, 3, 1) eq '-' && ($style == 0 || $style == 2)) { $d = substr($s, 0, 3) . substr($s, 4) }
     elsif (length($s) == 7 && ($style == 1 || $style == 2)) { $d = $s }
@@ -119,7 +121,7 @@ sub kind_is_hiragana {
 
 sub kind_is_alnum {
     my ($s, $width) = @_;
-    invalid(undef, '幅の番号が不正です') unless $width == 0 || $width == 1 || $width == 2;
+    invalid(undef, '幅の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $width == 0 || $width == 1 || $width == 2;
     return 0 if $s eq '';
     for my $o (_ords($s)) { return 0 unless _alnum_ch($o, $width, 1) }
     return 1;
@@ -127,7 +129,7 @@ sub kind_is_alnum {
 
 sub kind_is_digits {
     my ($s, $width) = @_;
-    invalid(undef, '幅の番号が不正です') unless $width == 0 || $width == 1 || $width == 2;
+    invalid(undef, '幅の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $width == 0 || $width == 1 || $width == 2;
     return 0 if $s eq '';
     for my $o (_ords($s)) { return 0 unless _alnum_ch($o, $width, 0) }
     return 1;
@@ -149,13 +151,13 @@ sub kind_find_platform_dependent {
 
 sub kind_jis_level {
     my ($ch) = @_;
-    invalid(undef, '1 文字ではありません') if length($ch) != 1;
+    invalid(undef, '1 文字ではありません', HikariKit::TextCheck::ErrorCodes::NOT_ONE_CHAR) if length($ch) != 1;
     return _level($ch);
 }
 
 sub kind_is_jis_x0208 {
     my ($s, $max_level, $single_byte) = @_;
-    invalid(undef, '水準が不正です') unless $max_level == 1 || $max_level == 2;
+    invalid(undef, '水準が不正です', HikariKit::TextCheck::ErrorCodes::BAD_LEVEL) unless $max_level == 1 || $max_level == 2;
     return 0 if $s eq '';
     for my $c (split //, $s) {
         my $lv = _level($c);
@@ -193,7 +195,7 @@ sub kind_is_postal_code { return defined _postal_digits($_[0], $_[1]) ? 1 : 0 }
 sub kind_format_postal_code {
     my ($s, $hyphen) = @_;
     my $d = _postal_digits($s, 2);
-    invalid(undef, '郵便番号の形ではありません') unless defined $d;
+    invalid(undef, '郵便番号の形ではありません', HikariKit::TextCheck::ErrorCodes::BAD_POSTAL_FORMAT) unless defined $d;
     return $hyphen ? substr($d, 0, 3) . '-' . substr($d, 3) : $d;
 }
 
@@ -215,7 +217,7 @@ sub kind_is_email {
 
 sub kind_is_kana_name {
     my ($s, $kind, $sep) = @_;
-    invalid(undef, '種類・区切りの番号が不正です') if !($kind == 0 || $kind == 1 || $kind == 2) || !($sep == 0 || $sep == 1 || $sep == 2);
+    invalid(undef, '種類・区切りの番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) if !($kind == 0 || $kind == 1 || $kind == 2) || !($sep == 0 || $sep == 1 || $sep == 2);
     my $ok = (\&_zkana, \&_hkana, \&_hira)[$kind];
     my $part = sub {
         my ($p) = @_;
@@ -238,13 +240,13 @@ sub _ws {
     my ($scope) = @_;
     return \%WS_SPACES if $scope == 0;
     return \%WS_ALL if $scope == 1;
-    invalid(undef, '空白の範囲の番号が不正です');
+    invalid(undef, '空白の範囲の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM);
 }
 
 sub clean_trim {
     my ($s, $scope, $mode) = @_;
     my $ws = _ws($scope);
-    invalid(undef, '取り除く側の番号が不正です') unless $mode == 0 || $mode == 1 || $mode == 2;
+    invalid(undef, '取り除く側の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1 || $mode == 2;
     my @c = split //, $s;
     my ($a, $b) = (0, scalar @c);
     if ($mode == 0 || $mode == 1) { $a++ while $a < $b && $ws->{ ord $c[$a] } }
@@ -255,7 +257,7 @@ sub clean_trim {
 sub clean_squeeze_spaces {
     my ($s, $scope, $keep) = @_;
     my $ws = _ws($scope);
-    invalid(undef, '残し方の番号が不正です') unless $keep == 0 || $keep == 1;
+    invalid(undef, '残し方の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $keep == 0 || $keep == 1;
     my @c = split //, $s;
     my $out = '';
     my $i = 0;
@@ -275,7 +277,7 @@ sub clean_squeeze_spaces {
 
 sub clean_normalize_newline {
     my ($s, $style) = @_;
-    invalid(undef, '改行の番号が不正です') unless $style == 0 || $style == 1 || $style == 2;
+    invalid(undef, '改行の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $style == 0 || $style == 1 || $style == 2;
     my $nl = ("\r\n", "\n", "\r")[$style];
     my @c = split //, $s;
     my $out = '';

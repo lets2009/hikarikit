@@ -7,6 +7,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Text
 Imports MileageTechno.HikariKit.DatesCalc
+Imports MileageTechno.HikariKit.Dates
 
 Namespace MileageTechno.HikariKit.DatesCalendar
 
@@ -62,8 +63,8 @@ Namespace MileageTechno.HikariKit.DatesCalendar
 
         Private Shared ReadOnly CalCache As New Dictionary(Of String, Cal)()
 
-        Friend Shared Function InvalidAt(Optional where As String = Nothing, Optional message As String = "カレンダーの定義が不正です") As HikariKitCalendarException
-            Return New HikariKitCalendarException(message & If(String.IsNullOrEmpty(where), "", "（" & where & "）"), where)
+        Friend Shared Function InvalidAt(Optional where As String = Nothing, Optional message As String = "カレンダーの定義が不正です", Optional errorCode As String = Nothing) As HikariKitCalendarException
+            Return New HikariKitCalendarException(message & If(String.IsNullOrEmpty(where), "", "（" & where & "）"), where, errorCode)
         End Function
 
         Private Shared Function Items(value As String) As String()
@@ -73,24 +74,24 @@ Namespace MileageTechno.HikariKit.DatesCalendar
         Private Shared Function ParseMd(t As String, name As String, idx As Integer) As Integer
             Dim where As String = name & ":" & DateCore.Str(idx)
             If t.Length <> 5 OrElse t(2) <> "-"c OrElse Not DateCore.IsDig(t.Substring(0, 2)) OrElse Not DateCore.IsDig(t.Substring(3)) Then
-                Throw InvalidAt(where)
+                Throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadYearlyItem)
             End If
             Dim m As Integer = CInt(DateCore.DigVal(t.Substring(0, 2)))
             Dim d As Integer = CInt(DateCore.DigVal(t.Substring(3)))
-            If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](2000, m) Then Throw InvalidAt(where)      ' 2/29 は書いてよい（うるう年だけ休み）
+            If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](2000, m) Then Throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadYearlyItem)      ' 2/29 は書いてよい（うるう年だけ休み）
             Return m * 100 + d
         End Function
 
         Private Shared Function ParseDateItem(t As String, name As String, idx As Integer) As Long()
             Dim where As String = name & ":" & DateCore.Str(idx)
             Dim parts As String() = t.Split(New String() {".."}, StringSplitOptions.None)
-            If parts.Length > 2 Then Throw InvalidAt(where)
+            If parts.Length > 2 Then Throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem)
             Dim a As Integer
             Dim b As Integer
-            If Not DateCore.TryParseIso(parts(0), a) Then Throw InvalidAt(where)
+            If Not DateCore.TryParseIso(parts(0), a) Then Throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem)
             b = a
-            If parts.Length = 2 AndAlso Not DateCore.TryParseIso(parts(1), b) Then Throw InvalidAt(where)
-            If a > b Then Throw InvalidAt(where)
+            If parts.Length = 2 AndAlso Not DateCore.TryParseIso(parts(1), b) Then Throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem)
+            If a > b Then Throw InvalidAt(where, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDateItem)
             Return New Long() {a, b}
         End Function
 
@@ -150,20 +151,20 @@ Namespace MileageTechno.HikariKit.DatesCalendar
                 Dim eqi As Integer = seg.IndexOf("="c)
                 Dim name As String = If(eqi < 0, seg, seg.Substring(0, eqi))
                 Dim value As String = If(eqi < 0, "", seg.Substring(eqi + 1))
-                If Array.IndexOf(CalNames, name) < 0 Then Throw InvalidAt(name)
-                If Not seen.Add(name) Then Throw InvalidAt(name)
-                If eqi < 0 Then Throw InvalidAt(name)
+                If Array.IndexOf(CalNames, name) < 0 Then Throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.UnknownOrDuplicateName)
+                If Not seen.Add(name) Then Throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.UnknownOrDuplicateName)
+                If eqi < 0 Then Throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.MissingEquals)
                 If name = "base" Then
-                    If Array.IndexOf(CalBases, value) < 0 Then Throw InvalidAt(name)
+                    If Array.IndexOf(CalBases, value) < 0 Then Throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadBaseOrHoliday)
                     cal.Base = value
                 ElseIf name = "holiday" Then
-                    If value <> "jp" AndAlso value <> "none" Then Throw InvalidAt(name)
+                    If value <> "jp" AndAlso value <> "none" Then Throw InvalidAt(name, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadBaseOrHoliday)
                     cal.Holiday = value
                 ElseIf name = "weekly" Then
                     Dim its As String() = Items(value)
                     For i As Integer = 0 To its.Length - 1
                         Dim w As Integer = Array.IndexOf(CalWd, its(i))
-                        If w < 0 Then Throw InvalidAt("weekly:" & DateCore.Str(i + 1))
+                        If w < 0 Then Throw InvalidAt("weekly:" & DateCore.Str(i + 1), "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadWeeklyOrNth)
                         cal.Weekly(w + 1) = True
                     Next
                 ElseIf name = "nth" Then
@@ -173,14 +174,14 @@ Namespace MileageTechno.HikariKit.DatesCalendar
                         Dim wd As String = If(t.Length >= 3, t.Substring(t.Length - 3), t)
                         Dim head As String = If(t.Length > 3, t.Substring(0, t.Length - 3), "")
                         Dim w As Integer = Array.IndexOf(CalWd, wd)
-                        If w < 0 OrElse Array.IndexOf(NthHeads, head) < 0 Then Throw InvalidAt("nth:" & DateCore.Str(i + 1))
+                        If w < 0 OrElse Array.IndexOf(NthHeads, head) < 0 Then Throw InvalidAt("nth:" & DateCore.Str(i + 1), "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadWeeklyOrNth)
                         cal.Nth.Add(New Integer() {Integer.Parse(head, CultureInfo.InvariantCulture), w + 1})
                     Next
                 ElseIf name = "yearly" Then
                     Dim its As String() = Items(value)
                     For i As Integer = 0 To its.Length - 1
                         Dim parts As String() = its(i).Split(New String() {".."}, StringSplitOptions.None)
-                        If parts.Length > 2 Then Throw InvalidAt("yearly:" & DateCore.Str(i + 1))
+                        If parts.Length > 2 Then Throw InvalidAt("yearly:" & DateCore.Str(i + 1), "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadYearlyItem)
                         Dim a As Integer = ParseMd(parts(0), "yearly", i + 1)
                         Dim b As Integer = If(parts.Length = 1, a, ParseMd(parts(1), "yearly", i + 1))
                         cal.Yearly.Add(New Integer() {a, b})
@@ -254,7 +255,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
             Dim y As Integer = p.Year
             Dim m As Integer = p.Month
             Dim d As Integer = p.Day
-            If cal.UsesHoliday AndAlso (y < DateCore.HolMin OrElse y > DateCore.HolMax) Then Throw DateCore.RangeError()
+            If cal.UsesHoliday AndAlso (y < DateCore.HolMin OrElse y > DateCore.HolMax) Then Throw DateCore.RangeError("祝日は 1955〜2099 年だけです", DatesErrorCodes.HolidayYearOutOfRange)
             Dim w As Integer = DateCore.IsoWd(n)
             If cal.Base <> "none" Then
                 If w = 6 Then Return "土曜"
@@ -300,14 +301,14 @@ Namespace MileageTechno.HikariKit.DatesCalendar
             Dim c As Long = n
             For i As Integer = 0 To DateCore.ListLimit - 1
                 c += direction
-                If c < DateCore.MinOrd OrElse c > DateCore.MaxOrd Then Throw DateCore.RangeError()
+                If c < DateCore.MinOrd OrElse c > DateCore.MaxOrd Then Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.DateOutOfRange)
                 If IsBd(cal, c) Then Return c
             Next
-            Throw DateCore.RangeError()
+            Throw DateCore.RangeError("3,700 日探しても営業日がありません", DatesCalendarErrorCodes.NoBusinessDayInLimit)
         End Function
 
         Private Shared Function AdjustOrd(n As Long, mode As Integer, text As String) As Long
-            If mode < 0 OrElse mode > 4 Then Throw InvalidAt()                   ' 列挙の番号の誤りは、定義の誤りより先
+            If mode < 0 OrElse mode > 4 Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", ComErrorCodes.BadEnum)                   ' 列挙の番号の誤りは、定義の誤りより先
             Dim cal As Cal = ParseCalendar(text)
             If mode = 0 OrElse IsBd(cal, n) Then Return n
             If mode = 1 Then Return [Step](cal, n, 1)
@@ -335,7 +336,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
         End Function
 
         Public Shared Function NthBd(cal As Cal, y As Integer, m As Integer, k As Integer) As Long
-            If k = 0 Then Throw InvalidAt()
+            If k = 0 Then Throw InvalidAt(Nothing, "何番目かに 0 は渡せません", DatesErrorCodes.BadNthOrMonth)
             Dim days As List(Of Long) = MonthDays(y, m)
             If k < 0 Then days.Reverse()
             Dim target As Long = Math.Abs(CLng(k))
@@ -346,7 +347,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
                     If c = target Then Return n
                 End If
             Next
-            Throw InvalidAt()
+            Throw InvalidAt(Nothing, "その月に指定した番目の営業日がありません", DatesErrorCodes.NotEnoughBusinessDays)
         End Function
 
         ' ---- 営業時間
@@ -356,34 +357,59 @@ Namespace MileageTechno.HikariKit.DatesCalendar
         ''' 決め: 空白は許さない。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
         ''' </summary>
         Friend Shared Function ParseHours(text As String) As List(Of Integer())
-            If text.Length = 0 Then Throw InvalidAt()
+            If text.Length = 0 Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadHours)
             Dim res As New List(Of Integer())()
             For Each part As String In text.Split(","c)
-                If part.Length <> 11 OrElse part(5) <> "-"c Then Throw InvalidAt()
-                Dim a As Integer = Hm(part.Substring(0, 5), False)
-                Dim b As Integer = Hm(part.Substring(6), True)
-                If a >= b OrElse (res.Count > 0 AndAlso a < res(res.Count - 1)(1)) Then Throw InvalidAt()
+                If part.Length <> 11 OrElse part(5) <> "-"c Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadHours)
+                Dim a As Integer = Hm(part.Substring(0, 5), False, DatesCalendarErrorCodes.BadHours)
+                Dim b As Integer = Hm(part.Substring(6), True, DatesCalendarErrorCodes.BadHours)
+                If a >= b OrElse (res.Count > 0 AndAlso a < res(res.Count - 1)(1)) Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadHours)
                 res.Add(New Integer() {a, b})
             Next
             Return res
         End Function
 
-        Friend Shared Function Hm(t As String, allow24 As Boolean) As Integer
+        Friend Shared Function Hm(t As String, allow24 As Boolean, errorCode As String) As Integer
             If t.Length <> 5 OrElse t(2) <> ":"c OrElse Not DateCore.IsDig(t.Substring(0, 2)) OrElse Not DateCore.IsDig(t.Substring(3)) Then
-                Throw InvalidAt()
+                Throw InvalidAt(Nothing, "HH:MM の形ではありません", errorCode)
             End If
             Dim h As Integer = CInt(DateCore.DigVal(t.Substring(0, 2)))
             Dim mi As Integer = CInt(DateCore.DigVal(t.Substring(3)))
-            If mi > 59 OrElse h > 24 OrElse (h = 24 AndAlso (mi <> 0 OrElse Not allow24)) Then Throw InvalidAt()
+            If mi > 59 OrElse h > 24 OrElse (h = 24 AndAlso (mi <> 0 OrElse Not allow24)) Then Throw InvalidAt(Nothing, "時刻が不正です", errorCode)
             Return h * 60 + mi
         End Function
 
         ''' <summary><c>YYYY-MM-DD HH:MM</c> → {通日, 0 時からの分}。形の誤りは Invalid</summary>
         Friend Shared Function ParseDt(s As String) As Long()
-            If s.Length <> 16 OrElse s(10) <> " "c Then Throw InvalidAt()
+            s = OneCharPairs(s)
+            If s.Length <> 16 OrElse s(10) <> " "c Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", DatesCalendarErrorCodes.BadDatetime)
             Dim n As Long = DateCore.ParseIso(s.Substring(0, 10))
-            Dim minutes As Long = Hm(s.Substring(11), False)
+            Dim minutes As Long = Hm(s.Substring(11), False, DatesCalendarErrorCodes.BadDatetime)
             Return New Long() {n, minutes}
+        End Function
+
+        ''' <summary>サロゲートペア（UTF-16 で 2 つ）を 1 文字に数える（長さと位置を、手本の 1 文字ずつの数え方にそろえる）。日付や時刻としては読めない文字なので、1 文字の別の文字に置く</summary>
+        Private Shared Function OneCharPairs(s As String) As String
+            Dim any As Boolean = False
+            For Each ch As Char In s
+                If Char.IsHighSurrogate(ch) Then
+                    any = True
+                    Exit For
+                End If
+            Next
+            If Not any Then Return s
+            Dim sb As New StringBuilder(s.Length)
+            Dim i As Integer = 0
+            While i < s.Length
+                If Char.IsHighSurrogate(s(i)) AndAlso i + 1 < s.Length AndAlso Char.IsLowSurrogate(s(i + 1)) Then
+                    sb.Append(ChrW(&HFFFD))
+                    i += 1
+                Else
+                    sb.Append(s(i))
+                End If
+                i += 1
+            End While
+            Return sb.ToString()
         End Function
 
         Friend Shared Function FmtDt(n As Long, hm As Long) As String
@@ -467,7 +493,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
             For n As Integer = a To b
                 If IsBd(cal, n) Then
                     res.Add(DateCore.DateOf(n))
-                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError()
+                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong)
                 End If
             Next
             Return res
@@ -483,7 +509,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
                 Dim r As String = ClosedReasonOf(cal, n)
                 If r IsNot Nothing Then
                     res.Add(New String() {DateCore.FmtDate(n), r})
-                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError()
+                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong)
                 End If
             Next
             Return res
@@ -512,7 +538,7 @@ Namespace MileageTechno.HikariKit.DatesCalendar
         ''' <summary>営業時間だけを数えて minutes 分後の日時（<c>YYYY-MM-DD HH:MM</c>）。hours は <c>09:00-12:00,13:00-18:00</c> の形</summary>
         Public Shared Function AddBusinessMinutes(datetimeText As String, minutes As Integer, hours As String, calendar As String) As String
             Dim dt As Long() = ParseDt(datetimeText)
-            If minutes < 0 Then Throw InvalidAt()
+            If minutes < 0 Then Throw InvalidAt(Nothing, "カレンダーの定義が不正です", DatesCalendarErrorCodes.NegativeMinutes)
             Dim periods As List(Of Integer()) = ParseHours(hours)
             Dim cal As Cal = ParseCalendar(calendar)
             Dim day As Long = dt(0)

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'dates_calc/error_codes'
+require_relative 'com_error_codes'
 require_relative 'dates'
 require_relative 'dates_calc/core'
 require_relative 'dates_calc/date_calc'

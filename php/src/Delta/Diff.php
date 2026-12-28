@@ -6,6 +6,7 @@ namespace MileageTechno\HikariKit\Delta;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Migrate\Core;
+use MileageTechno\HikariKit\Delta\ErrorCodes as DeltaErrorCodes;
 
 /**
  * 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出（仕様は docs/migrate.md）。
@@ -26,7 +27,7 @@ final class Diff
         $key = Core::parseCols($o['key'], 'key', 20);
         $cols = Core::optCols($o, 'cols', Core::MAX_COLS);
         if ($cols !== null && count(array_intersect($cols, $key)) > 0) {
-            throw Err::invalid('cols');
+            throw Err::invalid('cols', '不正な値です', DeltaErrorCodes::COLS_OVERLAP_KEY);
         }
         $num = Core::optCols($o, 'num', Core::MAX_COLS);
         if ($num === null) {
@@ -89,7 +90,7 @@ final class Diff
             $lastK = $k;
         }
         if ($minDup !== null && $dupkey === 0) {
-            throw Err::invalid($label . ':' . $minDup);      // 2 回目以降の行のうち、いちばん若い行
+            throw Err::invalid($label . ':' . $minDup, '不正な値です', DeltaErrorCodes::DUPLICATE_KEY);      // 2 回目以降の行のうち、いちばん若い行
         }
         return $out;
     }

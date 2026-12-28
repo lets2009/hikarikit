@@ -40,7 +40,7 @@ public final class Split {
             int last = pos.get(pos.size() - 1).intValue();
             shares[last] = shares[last].add(total.subtract(got));
             if (shares[last].signum() < 0) {
-                throw HikariKitError.range("調整した値が負になります");
+                throw HikariKitError.range("調整した値が負になります", AllocateErrorCodes.ADJUSTED_NEGATIVE);
             }
             return Arrays.asList(shares);
         }
@@ -96,11 +96,11 @@ public final class Split {
             }
         }
         if (weights.isEmpty() || neg || sum.signum() == 0) {
-            throw HikariKitError.invalidMsg("重みが不正です");
+            throw HikariKitError.invalidMsg("重みが不正です", AllocateErrorCodes.WEIGHTS_INVALID);
         }
         Dec.amountOk(total);
         if (sum.compareTo(Dec.AMOUNT_LIMIT) >= 0) {
-            throw HikariKitError.range("重みの合計が範囲の外です");
+            throw HikariKitError.range("重みの合計が範囲の外です", AllocateErrorCodes.SUM_OUT_OF_RANGE);
         }
         List<BigInteger> sh = splitAbs(total.abs(), weights, mode);
         if (total.signum() < 0) {
@@ -152,11 +152,11 @@ public final class Split {
         Dec.checkEnum(remainder, 4);
         Num.checkLongArg(total);
         if (n < 1) {
-            throw HikariKitError.invalidMsg("人数が 1 未満です");
+            throw HikariKitError.invalidMsg("人数が 1 未満です", AllocateErrorCodes.PEOPLE_LESS_THAN_1);
         }
         Dec.amountOk(BigInteger.valueOf(total));
         if (n > 1000) {
-            throw HikariKitError.range("人数が多すぎます");
+            throw HikariKitError.range("人数が多すぎます", AllocateErrorCodes.PEOPLE_TOO_MANY);
         }
         long a = Math.abs(total);
         long q = a / n;
@@ -201,7 +201,7 @@ public final class Split {
         Num.checkLongArg(discount);
         if (amounts.isEmpty() || anyNegative(amounts) || discount < 0
                 || BigInteger.valueOf(discount).compareTo(Dec.sum(amounts)) > 0) {
-            throw HikariKitError.invalidMsg("明細・値引きが不正です");
+            throw HikariKitError.invalidMsg("明細・値引きが不正です", AllocateErrorCodes.LINES_DISCOUNT_INVALID);
         }
         return toLongs(discountSharesBig(bigs(amounts), BigInteger.valueOf(discount), remainder));
     }
@@ -232,7 +232,7 @@ public final class Split {
         Dec.needItems(amounts);
         BigInteger total = Dec.sum(amounts);
         if (amounts.isEmpty() || anyNegative(amounts) || discount < 0 || BigInteger.valueOf(discount).compareTo(total) > 0) {
-            throw HikariKitError.invalidMsg("明細・値引きが不正です");
+            throw HikariKitError.invalidMsg("明細・値引きが不正です", AllocateErrorCodes.LINES_DISCOUNT_INVALID);
         }
         if (discount == 0) {
             return new ArrayList<Long>(amounts);
@@ -240,7 +240,7 @@ public final class Split {
         BigInteger d = BigInteger.valueOf(discount);
         Dec.amountOk(d);
         if (total.compareTo(Dec.AMOUNT_LIMIT) >= 0) {
-            throw HikariKitError.range("明細の合計が範囲の外です");
+            throw HikariKitError.range("明細の合計が範囲の外です", AllocateErrorCodes.SUM_OUT_OF_RANGE);
         }
         List<BigInteger> sh = discountSharesBig(bigs(amounts), d, remainder);
         List<Long> out = new ArrayList<Long>();
@@ -266,7 +266,7 @@ public final class Split {
         Dec.checkLongs(nets);
         Dec.needItems(nets);
         if (nets.isEmpty() || anyNegative(nets) || rate < 0 || rate > 100) {
-            throw HikariKitError.invalidMsg("明細・税率が不正です");
+            throw HikariKitError.invalidMsg("明細・税率が不正です", AllocateErrorCodes.LINES_TAX_INVALID);
         }
         BigInteger total = Dec.sum(nets);
         Dec.amountOk(total);

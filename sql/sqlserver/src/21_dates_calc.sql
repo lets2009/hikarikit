@@ -71,7 +71,7 @@ BEGIN
     DECLARE @e int;
     IF @n < 1 OR @n > 3652059
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 日付が範囲外です');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0002] 日付が範囲外です');
         RETURN NULL;
     END;
     RETURN DATEADD(day, CAST(@n - 1 AS int), CAST('0001-01-01' AS date));
@@ -94,7 +94,7 @@ WITH INLINE = OFF
 AS
 BEGIN
     DECLARE @e int;
-    IF @y < 1 OR @y > 9999 SET @e = hikarikit._raise(N'RANGE: 年は 1〜9999 です');
+    IF @y < 1 OR @y > 9999 SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0011] 年は 1〜9999 です');
     RETURN 0;
 END;
 GO
@@ -104,7 +104,7 @@ WITH INLINE = OFF
 AS
 BEGIN
     DECLARE @e int;
-    IF @m < 1 OR @m > 12 SET @e = hikarikit._raise(N'INVALID: 月は 1〜12 です');
+    IF @m < 1 OR @m > 12 SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0003] 月は 1〜12 です');
     RETURN 0;
 END;
 GO
@@ -114,7 +114,7 @@ WITH INLINE = OFF
 AS
 BEGIN
     DECLARE @e int;
-    IF @sm < 1 OR @sm > 12 SET @e = hikarikit._raise(N'INVALID: 年度の始まりの月は 1〜12 です');
+    IF @sm < 1 OR @sm > 12 SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0004] 年度の始まりの月は 1〜12 です');
     RETURN 0;
 END;
 GO
@@ -127,19 +127,19 @@ BEGIN
     DECLARE @e int, @y int, @m int;
     IF @s COLLATE Latin1_General_100_BIN2 NOT LIKE N'[0-9][0-9][0-9][0-9]-[0-9][0-9]'
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: YYYY-MM の形ではありません');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0002] YYYY-MM の形ではありません');
         RETURN NULL;
     END;
     SET @y = CAST(SUBSTRING(@s, 1, 4) AS int);
     SET @m = CAST(SUBSTRING(@s, 6, 2) AS int);
     IF @m < 1 OR @m > 12
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 月は 1〜12 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0003] 月は 1〜12 です');
         RETURN NULL;
     END;
     IF @y < 1
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 年が範囲外です');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0002] 年が範囲外です');
         RETURN NULL;
     END;
     RETURN @y * 100 + @m;
@@ -163,7 +163,7 @@ BEGIN
     SET @y2 = hikarikit._fdiv(@t, 12);
     IF @y2 < 1 OR @y2 > 9999
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 年が範囲外です');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0002] 年が範囲外です');
         RETURN NULL;
     END;
     RETURN CAST(@y2 * 100 + hikarikit._fmod(@t, 12) + 1 AS int);
@@ -178,7 +178,7 @@ BEGIN
     DECLARE @e int, @y int = YEAR(@d), @m int = MONTH(@d), @dd int = DAY(@d), @ym int, @y2 int, @m2 int, @dm int;
     IF @mode NOT IN (0, 1, 2)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 月末の扱いは 0・1・2 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 月末の扱いは 0・1・2 です');
         RETURN NULL;
     END;
     SET @ym = hikarikit._ym_add(@y, @m, @k);
@@ -214,7 +214,7 @@ BEGIN
     DECLARE @e int;
     IF @start = 0 RETURN hikarikit._wd(@d) - 1;
     IF @start = 1 RETURN hikarikit._wd(@d) % 7;
-    SET @e = hikarikit._raise(N'INVALID: 週の始まりは 0（月曜）か 1（日曜）です');
+    SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 週の始まりは 0（月曜）か 1（日曜）です');
     RETURN 0;
 END;
 GO
@@ -229,7 +229,7 @@ BEGIN
     DECLARE @e int, @w int = hikarikit._wd(@d);
     IF @style = 0 RETURN @w;
     IF @style = 1 RETURN @w % 7;
-    SET @e = hikarikit._raise(N'INVALID: style は 0 か 1 です');
+    SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] style は 0 か 1 です');
     RETURN NULL;
 END;
 GO
@@ -244,7 +244,7 @@ BEGIN
     IF @style = 1 RETURN SUBSTRING(N'月火水木金土日', @w, 1) + N'曜日';
     IF @style = 2 RETURN CHOOSE(@w, N'Mon', N'Tue', N'Wed', N'Thu', N'Fri', N'Sat', N'Sun');
     IF @style = 3 RETURN CHOOSE(@w, N'Monday', N'Tuesday', N'Wednesday', N'Thursday', N'Friday', N'Saturday', N'Sunday');
-    SET @e = hikarikit._raise(N'INVALID: style は 0〜3 です');
+    SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] style は 0〜3 です');
     RETURN NULL;
 END;
 GO
@@ -265,7 +265,7 @@ BEGIN
     DECLARE @e int, @n bigint = hikarikit._ord(@d), @delta int;
     IF @weekday < 1 OR @weekday > 7
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 曜日は 1〜7 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 曜日は 1〜7 です');
         RETURN NULL;
     END;
     SET @delta = hikarikit._fmod(@weekday - hikarikit._wd(@d), 7);
@@ -281,7 +281,7 @@ BEGIN
     DECLARE @e int, @n bigint = hikarikit._ord(@d), @delta int;
     IF @weekday < 1 OR @weekday > 7
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 曜日は 1〜7 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 曜日は 1〜7 です');
         RETURN NULL;
     END;
     SET @delta = hikarikit._fmod(hikarikit._wd(@d) - @weekday, 7);
@@ -299,7 +299,7 @@ BEGIN
     SET @e = hikarikit._need_month(@month);
     IF @weekday < 1 OR @weekday > 7 OR @n = 0 OR @n > 5 OR @n < -5
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: n か曜日が範囲外です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0005] n か曜日が範囲外です');
         RETURN NULL;
     END;
     SET @e = hikarikit._need_year(@year);
@@ -311,7 +311,7 @@ BEGIN
         SET @day = @dm - hikarikit._fmod(hikarikit._wd(DATEADD(day, @dm - 1, @first)) - @weekday, 7) - 7 * (-@n - 1);
     IF @day < 1 OR @day > @dm
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: その月に該当の日がありません');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0006] その月に該当の日がありません');
         RETURN NULL;
     END;
     RETURN DATEADD(day, @day - 1, @first);
@@ -352,7 +352,7 @@ BEGIN
     DECLARE @e int, @y2 bigint, @m int = MONTH(@d), @dd int = DAY(@d);
     IF @leap_mode NOT IN (0, 1)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: leap_mode は 0 か 1 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] leap_mode は 0 か 1 です');
         RETURN NULL;
     END;
     SET @y2 = CAST(YEAR(@d) AS bigint) + @n;
@@ -419,7 +419,7 @@ BEGIN
     IF @from_date IS NULL OR @to_date IS NULL RETURN;
     IF @to_date < @from_date
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 終了日が開始日より前です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0007] 終了日が開始日より前です');
         RETURN;
     END;
     SET @m = hikarikit._diff_months(@from_date, @to_date);
@@ -509,7 +509,7 @@ BEGIN
     IF @cnt <= 0 RETURN;
     IF @cnt > 3700
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 一覧が 3,700 個を超えます');
+        SET @e = hikarikit._raise(N'RANGE: [HK-CALC-0009] 一覧が 3,700 個を超えます');
         RETURN;
     END;
     WHILE @i < @cnt
@@ -658,7 +658,7 @@ BEGIN
     DECLARE @e int, @lo date, @hi date;
     IF @a_from > @a_to OR @b_from > @b_to
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 期間の始めが終わりより後です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0008] 期間の始めが終わりより後です');
         RETURN NULL;
     END;
     SET @lo = CASE WHEN @a_from > @b_from THEN @a_from ELSE @b_from END;
@@ -674,7 +674,7 @@ BEGIN
     DECLARE @e int, @lo date, @hi date, @n int;
     IF @a_from > @a_to OR @b_from > @b_to
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 期間の始めが終わりより後です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0008] 期間の始めが終わりより後です');
         RETURN NULL;
     END;
     SET @lo = CASE WHEN @a_from > @b_from THEN @a_from ELSE @b_from END;
@@ -693,7 +693,7 @@ BEGIN
     IF @from_date IS NULL OR @to_date IS NULL OR @weekdays IS NULL RETURN;
     IF @weekdays < 1 OR @weekdays > 127
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: weekdays は 1〜127 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0010] weekdays は 1〜127 です');
         RETURN;
     END;
     IF @from_date > @to_date RETURN;
@@ -705,7 +705,7 @@ BEGIN
             SET @k += 1;
             IF @k > 3700
             BEGIN
-                SET @e = hikarikit._raise(N'RANGE: 一覧が 3,700 個を超えます');
+                SET @e = hikarikit._raise(N'RANGE: [HK-CALC-0009] 一覧が 3,700 個を超えます');
                 RETURN;
             END;
             INSERT INTO @out (ord, value) VALUES (@k, @c);
@@ -742,7 +742,7 @@ BEGIN
     DECLARE @e int;
     IF @d < CAST('1873-01-01' AS date) OR @d > CAST('2099-12-31' AS date)
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 和暦は 1873-01-01〜2099-12-31 だけです');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 和暦は 1873-01-01〜2099-12-31 だけです');
         RETURN NULL;
     END;
     RETURN CASE WHEN @d >= CAST('2019-05-01' AS date) THEN 5 WHEN @d >= CAST('1989-01-08' AS date) THEN 4
@@ -802,19 +802,19 @@ BEGIN
     END;
     IF @k = 0 OR @year < 1
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 元号か年が不正です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0011] 元号か年が不正です');
         RETURN NULL;
     END;
     SET @gy = CHOOSE(@k, 1868, 1912, 1926, 1989, 2019) + CAST(@year AS bigint) - 1;
     SET @ee = CHOOSE(@k, 1912, 1926, 1989, 2019, 0);
     IF @k < 5 AND @gy > @ee
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: その元号にない年です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0012] その元号にない年です');
         RETURN NULL;
     END;
     IF @gy < 1873 OR @gy > 2099
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 和暦は 1873〜2099 年だけです');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 和暦は 1873〜2099 年だけです');
         RETURN NULL;
     END;
     RETURN CAST(@gy AS int);
@@ -832,14 +832,14 @@ BEGIN
     -- LEN は末尾の空白を数えないので、バイト数から数える
     IF DATALENGTH(@text) <> @w * 2 OR @text COLLATE Latin1_General_100_BIN2 LIKE N'%[^0-9]%'
     BEGIN
-        SET @e = hikarikit._raise(N'PARSE: 半角数字で決まったけた数で書いてください');
+        SET @e = hikarikit._raise(N'PARSE: [HK-CALC-0013] 半角数字で決まったけた数で書いてください');
         RETURN NULL;
     END;
     SET @g = CAST(SUBSTRING(@text, 1, 1) AS int);
     SET @yy = CAST(SUBSTRING(@text, 2, 2) AS int);
     IF @g < 1 OR @g > 5 OR @yy < 1
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 元号の番号（1〜5）か年が不正です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0014] 元号の番号（1〜5）か年が不正です');
         RETURN NULL;
     END;
     RETURN @g * 100 + @yy;
@@ -853,7 +853,7 @@ BEGIN
     DECLARE @e int;
     IF @rule NOT IN (0, 1)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: rule は 0（法律どおり）か 1（年度で切り替え）です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] rule は 0（法律どおり）か 1（年度で切り替え）です');
         RETURN NULL;
     END;
     RETURN 0;
@@ -888,12 +888,12 @@ BEGIN
     SET @gy = YEAR(hikarikit._era_start(@g)) + @yy - 1;
     IF @gy < @first OR (@last IS NOT NULL AND @gy > @last)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: その元号にない年です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-CALC-0012] その元号にない年です');
         RETURN NULL;
     END;
     IF @gy < 1873 OR @gy > 2099
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 和暦は 1873〜2099 年だけです');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 和暦は 1873〜2099 年だけです');
         RETURN NULL;
     END;
     RETURN @gy;
@@ -948,18 +948,18 @@ BEGIN
     SET @d = CAST(SUBSTRING(@text, 6, 2) AS int);
     IF @m < 1 OR @m > 12
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日です');
         RETURN NULL;
     END;
     IF @d < 1 OR @d > hikarikit._dim(@y, @m)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日です');
         RETURN NULL;
     END;
     SET @date = DATEFROMPARTS(@y, @m, @d);
     IF hikarikit._era_idx_rule(@date, @rule) <> @g
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: その元号の期間にない日です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] その元号の期間にない日です');
         RETURN NULL;
     END;
     RETURN @date;
@@ -1003,7 +1003,7 @@ BEGIN
     IF @text IS NULL OR @rule IS NULL RETURN NULL;
     IF DATALENGTH(@text) <> 16 OR @text COLLATE Latin1_General_100_BIN2 LIKE N'%[^0-9]%'
     BEGIN
-        SET @e = hikarikit._raise(N'PARSE: 半角数字 8 けたで書いてください');
+        SET @e = hikarikit._raise(N'PARSE: [HK-CALC-0013] 半角数字 8 けたで書いてください');
         RETURN NULL;
     END;
     SET @y = CAST(SUBSTRING(@text, 1, 4) AS int);
@@ -1011,12 +1011,12 @@ BEGIN
     SET @d = CAST(SUBSTRING(@text, 7, 2) AS int);
     IF @y < 1 OR @m < 1 OR @m > 12
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日です');
         RETURN NULL;
     END;
     IF @d < 1 OR @d > hikarikit._dim(@y, @m)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 存在しない日です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日です');
         RETURN NULL;
     END;
     RETURN hikarikit.dates_wareki_to_code(DATEFROMPARTS(@y, @m, @d), @rule);
@@ -1033,7 +1033,7 @@ BEGIN
     SET @g = hikarikit._era_idx(@d);
     IF @style < 0 OR @style > 3
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: style は 0〜3 です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] style は 0〜3 です');
         RETURN NULL;
     END;
     SET @e = hikarikit._need_era_rule(@rule);
@@ -1083,7 +1083,7 @@ BEGIN
     DECLARE @e int, @byr int, @bm int, @bd int, @oy int, @om int, @sy int, @entry int, @g int;
     IF @on_date < @birth
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 基準日が生年月日より前です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0007] 基準日が生年月日より前です');
         RETURN NULL;
     END;
     SET @byr = YEAR(@birth); SET @bm = MONTH(@birth); SET @bd = DAY(@birth);

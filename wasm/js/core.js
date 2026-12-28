@@ -17,6 +17,9 @@ class HikariKitError extends Error {
     this.name = 'HikariKitError';
     /** エラーの書き方（例 `!INVALID@3`） */
     this.code = code;
+    const n = /^\[(HK-[A-Z]+-\d{4})\] /.exec(message || '');
+    /** エラー番号（`HK-CSV-0001` など。一覧は docs/error-codes.md）。無ければ null。文面の先頭にも付く */
+    this.errorCode = n ? n[1] : null;
     const m = /^!([A-Z]+)(?:@(.*))?$/.exec(code);
     /** 種類（`RANGE`・`INVALID`・`PARSE`・`PROTOCOL`・`INTERNAL` など） */
     this.kind = m ? m[1] : 'INTERNAL';

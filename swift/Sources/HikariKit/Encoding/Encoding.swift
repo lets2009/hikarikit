@@ -38,12 +38,12 @@ public enum EncodingUtf8 {
             case 0xF0: (need, lo, hi) = (3, 0x90, 0xBF)
             case 0xF1...0xF3: (need, lo, hi) = (3, 0x80, 0xBF)
             case 0xF4: (need, lo, hi) = (3, 0x80, 0x8F)
-            default: throw EncodingCore.badAt(i)
+            default: throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf8)
             }
-            if i + need >= n { throw EncodingCore.badAt(i) }
-            if !(lo <= d[i + 1] && d[i + 1] <= hi) { throw EncodingCore.badAt(i) }
+            if i + need >= n { throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf8) }
+            if !(lo <= d[i + 1] && d[i + 1] <= hi) { throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf8) }
             if need >= 2 {
-                for k in 2...need where !(0x80...0xBF).contains(d[i + k]) { throw EncodingCore.badAt(i) }
+                for k in 2...need where !(0x80...0xBF).contains(d[i + k]) { throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf8) }
             }
             let o: UInt32
             switch need {
@@ -64,7 +64,7 @@ public enum EncodingUtf8 {
 
 public enum EncodingUtf16 {
     public static func encode(_ s: String, _ endian: Int, _ bom: Bool) throws -> [UInt8] {
-        if endian != 0 && endian != 1 { throw BizError.invalid("バイト順が不正です") }
+        if endian != 0 && endian != 1 { throw BizError.invalid("バイト順が不正です", errorCode: ComErrorCodes.badEnum) }
         var units: [UInt32] = []
         if bom { units.append(0xFEFF) }
         for c in s.unicodeScalars {
@@ -92,7 +92,7 @@ public enum EncodingUtf16 {
     }
 
     public static func decode(_ d: [UInt8], _ endian0: Int) throws -> String {
-        if endian0 < 0 || endian0 > 2 { throw BizError.invalid("バイト順が不正です") }
+        if endian0 < 0 || endian0 > 2 { throw BizError.invalid("バイト順が不正です", errorCode: ComErrorCodes.badEnum) }
         var endian = endian0
         var start = 0
         if endian == 2 {
@@ -101,7 +101,7 @@ public enum EncodingUtf16 {
             } else if d.count >= 2 && d[0] == 0xFF && d[1] == 0xFE {
                 endian = 1
             } else {
-                throw EncodingCore.badAt(0)
+                throw EncodingCore.badAt(0, EncodingErrorCodes.noBom)
             }
             start = 2
         }
@@ -112,16 +112,16 @@ public enum EncodingUtf16 {
         var out = String.UnicodeScalarView()
         var i = start
         while i < n {
-            if i + 1 >= n { throw EncodingCore.badAt(i) }
+            if i + 1 >= n { throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf16) }
             let u = unit(i)
             if (0xD800...0xDBFF).contains(u) {
-                if i + 3 >= n { throw EncodingCore.badAt(i) }
+                if i + 3 >= n { throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf16) }
                 let v = unit(i + 2)
-                if !(0xDC00...0xDFFF).contains(v) { throw EncodingCore.badAt(i) }
+                if !(0xDC00...0xDFFF).contains(v) { throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf16) }
                 out.append(Unicode.Scalar(0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00)) ?? "\u{FFFD}")
                 i += 4
             } else if (0xDC00...0xDFFF).contains(u) {
-                throw EncodingCore.badAt(i)
+                throw EncodingCore.badAt(i, EncodingErrorCodes.badUtf16)
             } else {
                 out.append(Unicode.Scalar(u) ?? "\u{FFFD}")
                 i += 2
@@ -146,9 +146,9 @@ public enum EncodingConvert {
         var out: [Unicode.Scalar: [Unicode.Scalar]] = [:]
         if m.isEmpty { return out }
         let items = cps(m).splitBy(cps(";"))
-        if items.count > maxMap { throw BizError.range("置き換え表の項目が多すぎます") }
+        if items.count > maxMap { throw BizError.range("置き換え表の項目が多すぎます", errorCode: EncodingErrorCodes.tableTooLarge) }
         for (n, item) in items.enumerated() {
-            let bad = BizError.invalid(at: "map:\(n + 1)", "")
+            let bad = BizError.invalid(at: "map:\(n + 1)", "", errorCode: EncodingErrorCodes.badReplaceTable)
             guard let i = item.firstIndex(of: "=") else { throw bad }
             let left = Array(item[..<i])
             let right = Array(item[(i + 1)...])
@@ -267,7 +267,7 @@ public enum EncodingCp932 {
                 out.append(contentsOf: b)
             } else {
                 switch onError {
-                case 0: throw EncodingCore.badAt(pos)
+                case 0: throw EncodingCore.badAt(pos, EncodingErrorCodes.charNotConvertible)
                 case 1: out.append(0x3F)
                 case 2: out.append(contentsOf: encodeChar("\u{3013}") ?? [])
                 default: break
@@ -292,7 +292,7 @@ public enum EncodingCp932 {
             if let c = c {
                 out.append(c)
             } else {
-                if onError == 0 { throw EncodingCore.badAt(i) }
+                if onError == 0 { throw EncodingCore.badAt(i, EncodingErrorCodes.badBytes) }
                 if onError == 1 { out.append("\u{FFFD}") }
             }
             i += n

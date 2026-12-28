@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Encoding;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
 
 /**
  * 文字コードの変換（docs/encoding.md）。UTF-8・UTF-16・BOM・CP932・EBCDIC（日本語）・利用者の表・外字の置き換え表。
@@ -52,33 +53,33 @@ final class Convert
         }
         $items = explode(';', $m);
         if (count($items) > self::MAX_MAP) {
-            throw Err::range('置き換え表の項目が多すぎます');
+            throw Err::range('置き換え表の項目が多すぎます', EncodingErrorCodes::TABLE_TOO_LARGE);
         }
         foreach ($items as $idx => $item) {
             $where = 'map:' . ($idx + 1);
             $eq = strpos($item, '=');
             if ($eq === false) {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_REPLACE_TABLE);
             }
             $left = substr($item, 0, $eq);
             $right = Str::sub($item, $eq + 1);
             $src = self::parseU($left);
             if ($src === null) {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_REPLACE_TABLE);
             }
             $dst = [];
             if ($right !== '') {
                 foreach (explode(',', $right) as $tok) {
                     $v = self::parseU($tok);
                     if ($v === null) {
-                        throw Err::invalid($where);
+                        throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_REPLACE_TABLE);
                     }
                     $dst[] = $v;
                 }
             }
             $ch = U8::encode($src);
             if (count($dst) > 8 || array_key_exists($ch, $out)) {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_REPLACE_TABLE);
             }
             $out[$ch] = U8::fromCps($dst);
         }

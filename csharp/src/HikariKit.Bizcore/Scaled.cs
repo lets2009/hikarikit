@@ -47,8 +47,8 @@ namespace MileageTechno.HikariKit.Bizcore
         public static Dec ParseDec(string s)
         {
             bool neg; string ip, fp;
-            if (!Decimals.Split(s, out neg, out ip, out fp)) throw Fail.Invalid(null, "小数ではありません");
-            if (ip.Length + fp.Length > DigTotal || fp.Length > DigFrac) throw Fail.Range("小数の桁が多すぎます");
+            if (!Decimals.Split(s, out neg, out ip, out fp)) throw Fail.Invalid(null, "小数ではありません", BizcoreErrorCodes.NotDecimal);
+            if (ip.Length + fp.Length > DigTotal || fp.Length > DigFrac) throw Fail.Range("小数の桁が多すぎます", BizcoreErrorCodes.DecimalTooLong);
             BigInteger v = BigInteger.Parse(ip + fp, System.Globalization.CultureInfo.InvariantCulture);
             return new Dec(neg ? -v : v, fp.Length);
         }
@@ -62,7 +62,7 @@ namespace MileageTechno.HikariKit.Bizcore
             }
             catch (HikariKitException)
             {
-                throw Fail.Invalid(name, "小数の指定が不正です");
+                throw Fail.Invalid(name, "小数の指定が不正です", BizcoreErrorCodes.BadDecimalSpec);
             }
         }
 
@@ -70,7 +70,7 @@ namespace MileageTechno.HikariKit.Bizcore
         public static BigInteger Rescale(BigInteger m, int sc, int S)
         {
             BigInteger x = m * Num.Pow10(S - sc);
-            if (BigInteger.Abs(x) >= ScaledMax) throw Fail.Range("値が大きすぎます");
+            if (BigInteger.Abs(x) >= ScaledMax) throw Fail.Range("値が大きすぎます", BizcoreErrorCodes.ValueTooLarge);
             return x;
         }
 
@@ -82,7 +82,7 @@ namespace MileageTechno.HikariKit.Bizcore
             if (items == null || items.Count == 0) return res;
             var ps = new List<Dec>();
             foreach (string p in items) ps.Add(ParseDec(p));
-            if (ps.Count > nmax) throw Fail.Range("件数が多すぎます");
+            if (ps.Count > nmax) throw Fail.Range("件数が多すぎます", BizcoreErrorCodes.TooManyItems);
             foreach (Dec d in ps) if (d.Sc > S) S = d.Sc;
             foreach (Dec d in ps) res.Add(Rescale(d.M, d.Sc, S));
             return res;
@@ -99,13 +99,13 @@ namespace MileageTechno.HikariKit.Bizcore
         /// <summary>文字列の一覧の件数を確かめる（nmax を超えたら !RANGE）</summary>
         public static void NeedList(int count, int nmax = NMax)
         {
-            if (count > nmax) throw Fail.Range("件数が多すぎます");
+            if (count > nmax) throw Fail.Range("件数が多すぎます", BizcoreErrorCodes.TooManyItems);
         }
 
         /// <summary>表の行数を確かめる（nmax を超えたら !RANGE）</summary>
         public static void NeedRows(int count, int nmax = NMax)
         {
-            if (count > nmax) throw Fail.Range("行が多すぎます");
+            if (count > nmax) throw Fail.Range("行が多すぎます", BizcoreErrorCodes.TooManyRows);
         }
 
         /// <summary>(整数, 桁数) → 小数の文字列（桁数どおり。-0 は 0）</summary>
@@ -137,7 +137,7 @@ namespace MileageTechno.HikariKit.Bizcore
         /// <summary>小数点以下の桁数 0〜9（外は !INVALID）</summary>
         public static int PDigits(long d)
         {
-            if (d < 0 || d > DigFrac) throw Fail.Invalid(null, "桁数が 0〜9 ではありません");
+            if (d < 0 || d > DigFrac) throw Fail.Invalid(null, "桁数が 0〜9 ではありません", BizcoreErrorCodes.BadDigits);
             return (int)d;
         }
 
@@ -180,7 +180,7 @@ namespace MileageTechno.HikariKit.Bizcore
         /// <summary>10^k（k は 0〜18。外は !RANGE）</summary>
         public static BigInteger Pow10(int k)
         {
-            if (k < 0 || k > 18) throw Fail.Range("桁が大きすぎます");
+            if (k < 0 || k > 18) throw Fail.Range("桁が大きすぎます", BizcoreErrorCodes.ValueTooLarge);
             return Num.Pow10(k);
         }
     }

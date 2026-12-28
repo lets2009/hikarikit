@@ -26,6 +26,9 @@ type
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Hiercode.ErrorCodes;
+
 const
   LEVEL_MAX = 8;
   WIDTH_MAX = 6;
@@ -56,7 +59,7 @@ begin
     if not ((Length(Ws[I]) = 1) and (Ws[I][1] >= '0') and (Ws[I][1] <= '9')) then
       Ok := False;
   if not Ok then
-    RaiseInvalidAt('widths', 'widths の書き方が不正です');
+    RaiseInvalidAt('widths', 'widths の書き方が不正です', HIERCODE_E_BAD_WIDTHS);
   Result.W := nil;
   SetLength(Result.W, Length(Ws));
   Mn := 99;
@@ -72,21 +75,21 @@ begin
     Inc(Sm, Result.W[I]);
   end;
   if (Mn < 1) or (Mx > WIDTH_MAX) or (Sm > TOTAL_MAX) then
-    RaiseInvalidAt('widths', 'widths の範囲が不正です');
+    RaiseInvalidAt('widths', 'widths の範囲が不正です', HIERCODE_E_BAD_WIDTHS);
   if SpecHas(Sp, 'sep') then
     Result.Sep := SpecGet(Sp, 'sep')
   else
     Result.Sep := '';
   if (Result.Sep <> '') and (Result.Sep <> '-') and (Result.Sep <> '.') and (Result.Sep <> '/') and
     (Result.Sep <> '_') and (Result.Sep <> ':') then
-    RaiseInvalidAt('sep', 'sep が不正です');
+    RaiseInvalidAt('sep', 'sep が不正です', HIERCODE_E_BAD_SEP);
   Result.Pad := Integer(SpecIntDef(Sp, 'pad', 0, 1, 0));
   if SpecHas(Sp, 'chars') then
     Ch := SpecGet(Sp, 'chars')
   else
     Ch := 'digit';
   if (Ch <> 'digit') and (Ch <> 'alnum') then
-    RaiseInvalidAt('chars', 'chars は digit か alnum です');
+    RaiseInvalidAt('chars', 'chars は digit か alnum です', HIERCODE_E_BAD_CHARS);
   Result.Alnum := Ch = 'alnum';
   Result.K := Length(Result.W);
 end;
@@ -151,7 +154,7 @@ var
   Cuts: array of Integer;
 begin
   if Code = '' then
-    RaiseInvalid('コードが空です');
+    RaiseInvalid('コードが空です', HIERCODE_E_CODE_EMPTY);
   if C.Sep <> '' then
     Parts := SplitSep(Code, C.Sep)
   else
@@ -168,7 +171,7 @@ begin
     if C.Pad = 1 then
     begin
       if N <> Tot then
-        RaiseInvalid('コードの長さが不正です');
+        RaiseInvalid('コードの長さが不正です', HIERCODE_E_BAD_CODE_LENGTH);
       L := C.K;
     end
     else
@@ -180,7 +183,7 @@ begin
           Break;
         end;
       if L = 0 then
-        RaiseInvalid('コードの長さが不正です');
+        RaiseInvalid('コードの長さが不正です', HIERCODE_E_BAD_CODE_LENGTH);
     end;
     SetLength(Parts, L);
     Pos := 1;
@@ -193,22 +196,22 @@ begin
   if C.Pad = 1 then
   begin
     if Length(Parts) <> C.K then
-      RaiseInvalid('段の数が不正です');
+      RaiseInvalid('段の数が不正です', HIERCODE_E_BAD_LEVEL_COUNT);
   end
   else if Length(Parts) > C.K then
-    RaiseInvalid('段の数が不正です');
+    RaiseInvalid('段の数が不正です', HIERCODE_E_BAD_LEVEL_COUNT);
   for I := 0 to High(Parts) do
     if not OkSeg(Parts[I], C.W[I], C) then
-      RaiseInvalid('段の書き方が不正です');
+      RaiseInvalid('段の書き方が不正です', HIERCODE_E_BAD_SEGMENT);
   Cnt := Length(Parts);
   if C.Pad = 1 then
     while (Cnt > 0) and (Parts[Cnt - 1] = Zeros(C.W[Cnt - 1])) do
       Dec(Cnt);
   if Cnt = 0 then
-    RaiseInvalid('コードが全部 0 です');
+    RaiseInvalid('コードが全部 0 です', HIERCODE_E_ZERO_SEGMENT);
   for I := 0 to Cnt - 1 do
     if Parts[I] = Zeros(C.W[I]) then
-      RaiseInvalid('段が 0 です');
+      RaiseInvalid('段が 0 です', HIERCODE_E_ZERO_SEGMENT);
   Segs := nil;
   SetLength(Segs, Cnt);
   for I := 0 to Cnt - 1 do
@@ -266,7 +269,7 @@ begin
   else
     Result := IntStr(V);
   if Length(Result) > W then
-    RaiseRange('段の桁数に入りません');
+    RaiseRange('段の桁数に入りません', HIERCODE_E_SEGMENT_OVERFLOW);
   while Length(Result) < W do
     Result := '0' + Result;
 end;
@@ -312,10 +315,10 @@ begin
   C := Cfg(Spec);
   NeedList(Length(Segments));
   if (Length(Segments) = 0) or (Length(Segments) > C.K) then
-    RaiseInvalid('段の数が不正です');
+    RaiseInvalid('段の数が不正です', HIERCODE_E_BAD_LEVEL_COUNT);
   for I := 0 to High(Segments) do
     if (not OkSeg(Segments[I], C.W[I], C)) or (Segments[I] = Zeros(C.W[I])) then
-      RaiseInvalid('段の書き方が不正です');
+      RaiseInvalid('段の書き方が不正です', HIERCODE_E_BAD_SEGMENT);
   Result := FmtCode(Segments, Length(Segments), C);
 end;
 
@@ -514,7 +517,7 @@ begin
     Psegs := StSegs[Sp];
     L := Length(Psegs) + 1;
     if L > C.K then
-      RaiseRange('段の数が多すぎます');
+      RaiseRange('段の数が多すぎます', HIERCODE_E_TOO_MANY_LEVELS);
     Segs := nil;
     SetLength(Segs, L);
     for I := 0 to L - 2 do
@@ -547,7 +550,7 @@ var
 begin
   C := Cfg(Spec);
   if (Fill < 0) or (Fill > 1) then
-    RaiseInvalid('fill は 0 か 1 です');
+    RaiseInvalid('fill は 0 か 1 です', COM_E_BAD_ENUM);
   NeedList(Length(Codes));
   SetLength(Cs, Length(Codes));
   for I := 0 to High(Codes) do
@@ -557,7 +560,7 @@ begin
     Psegs := ParseCode(Parent, C);
   L := Length(Psegs) + 1;
   if L > C.K then
-    RaiseRange('段の数が多すぎます');
+    RaiseRange('段の数が多すぎます', HIERCODE_E_TOO_MANY_LEVELS);
   Used := nil;
   N := 0;
   SetLength(Used, Length(Cs));

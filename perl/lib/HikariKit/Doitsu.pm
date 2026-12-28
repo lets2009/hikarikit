@@ -3,6 +3,7 @@ package HikariKit::Doitsu;
 # 名寄せ（HikariKit::Nayose）に依存する。浮動小数点は使わない。
 use strict;
 use warnings;
+use HikariKit::Doitsu::ErrorCodes;
 use utf8;
 
 use HikariKit::Error;
@@ -46,7 +47,7 @@ use constant {
     MAX_PAIRS_LIMIT => 10_000_000, DEFAULT_THRESHOLD => 80, DEFAULT_MAX_PAIRS => 1_000_000,
 };
 
-sub _bad { HikariKit::Error->throw(kind => 'INVALID', message => $_[0]) }
+sub _bad { HikariKit::Error->throw(kind => 'INVALID', message => $_[0], error_code => $_[1]) }
 
 # 空の文字列は ('') にする（空の部分を不正として扱うため）。末尾の空の部分も残す。
 sub _spl {
@@ -60,36 +61,36 @@ sub _parse_spec {
     my %seen;
     for my $part (_spl($spec, ';')) {
         my $i = index($part, '=');
-        _bad('spec は 名前=値 を ; でつなぐ') if $i < 0;
+        _bad('spec は 名前=値 を ; でつなぐ', HikariKit::Doitsu::ErrorCodes::SPEC_SYNTAX) if $i < 0;
         my ($name, $value) = (substr($part, 0, $i), substr($part, $i + 1));
-        _bad("spec の名前が不正です: $name") if !$allowed->{$name} || exists $seen{$name};
+        _bad("spec の名前が不正です: $name", HikariKit::Doitsu::ErrorCodes::BAD_SPEC_NAME) if !$allowed->{$name} || exists $seen{$name};
         $seen{$name} = $value;
     }
-    _bad('spec に fields がありません') unless exists $seen{fields};
+    _bad('spec に fields がありません', HikariKit::Doitsu::ErrorCodes::MISSING_FIELDS) unless exists $seen{fields};
     my @fields;
     for my $x (_spl($seen{fields}, ',')) {
-        _bad('fields は 列:種類:重み を , でつなぐ')
+        _bad('fields は 列:種類:重み を , でつなぐ', HikariKit::Doitsu::ErrorCodes::BAD_FIELDS)
             unless $x =~ /\A([1-9][0-9]{0,8}):([a-z]+):([1-9][0-9]{0,3})\z/ && $KIND{$2} && $3 <= MAX_WEIGHT;
         push @fields, [ 0 + $1, $2, 0 + $3 ];
     }
-    _bad('fields が多すぎます') if @fields > MAX_FIELDS;
+    _bad('fields が多すぎます', HikariKit::Doitsu::ErrorCodes::TOO_MANY_FIELDS) if @fields > MAX_FIELDS;
     my %sp = (fields => \@fields, threshold => DEFAULT_THRESHOLD, block => [], max_pairs => DEFAULT_MAX_PAIRS);
     if (exists $seen{threshold}) {
         my $v = $seen{threshold};
-        _bad('threshold は 1〜100') unless $v =~ /\A[1-9][0-9]{0,2}\z/ && $v <= 100;
+        _bad('threshold は 1〜100', HikariKit::Doitsu::ErrorCodes::BAD_THRESHOLD) unless $v =~ /\A[1-9][0-9]{0,2}\z/ && $v <= 100;
         $sp{threshold} = 0 + $v;
     }
     if (exists $seen{block}) {
         for my $x (_spl($seen{block}, ',')) {
-            _bad('block は 列:種類:長さ を , でつなぐ')
+            _bad('block は 列:種類:長さ を , でつなぐ', HikariKit::Doitsu::ErrorCodes::BAD_BLOCK)
                 unless $x =~ /\A([1-9][0-9]{0,8}):([a-z]+):([1-9][0-9]?)\z/ && $KIND{$2} && $3 <= MAX_BLOCK_LEN;
             push @{ $sp{block} }, [ 0 + $1, $2, 0 + $3 ];
         }
-        _bad('block が多すぎます') if @{ $sp{block} } > MAX_BLOCKS;
+        _bad('block が多すぎます', HikariKit::Doitsu::ErrorCodes::TOO_MANY_BLOCKS) if @{ $sp{block} } > MAX_BLOCKS;
     }
     if (exists $seen{max_pairs}) {
         my $v = $seen{max_pairs};
-        _bad('max_pairs は 1〜10000000') unless $v =~ /\A[1-9][0-9]{0,7}\z/ && $v <= MAX_PAIRS_LIMIT;
+        _bad('max_pairs は 1〜10000000', HikariKit::Doitsu::ErrorCodes::BAD_MAX_PAIRS) unless $v =~ /\A[1-9][0-9]{0,7}\z/ && $v <= MAX_PAIRS_LIMIT;
         $sp{max_pairs} = 0 + $v;
     }
     return \%sp;
@@ -234,7 +235,7 @@ sub _candidates {
     my $n = @$rows;
     my $msg = '比べる組の数が max_pairs を超えています';
     if (!@{ $sp->{block} }) {
-        _bad($msg) if $n * ($n - 1) / 2 > $sp->{max_pairs};
+        _bad($msg, HikariKit::Doitsu::ErrorCodes::TOO_MANY_PAIRS) if $n * ($n - 1) / 2 > $sp->{max_pairs};
         return [ map { my $i = $_; map { [ $i, $_ ] } $i + 1 .. $n - 1 } 0 .. $n - 1 ];
     }
     my %pairs;
@@ -252,7 +253,7 @@ sub _candidates {
                     my $key = "$idx->[$x],$idx->[$y]";
                     next if exists $pairs{$key};
                     $pairs{$key} = [ $idx->[$x], $idx->[$y] ];
-                    _bad($msg) if ++$count > $sp->{max_pairs};
+                    _bad($msg, HikariKit::Doitsu::ErrorCodes::TOO_MANY_PAIRS) if ++$count > $sp->{max_pairs};
                 }
             }
         }
@@ -267,7 +268,7 @@ sub _prepare {
         my $w = 0;
         for my $r (@$rows) { $w = @$r if @$r > $w }
         for my $c ((map { $_->[0] } @{ $sp->{fields} }), (map { $_->[0] } @{ $sp->{block} })) {
-            _bad('列の番号が表の幅を超えています') if $c > $w;
+            _bad('列の番号が表の幅を超えています', HikariKit::Doitsu::ErrorCodes::COLUMN_BEYOND_WIDTH) if $c > $w;
         }
     }
     my $fields = $sp->{fields};

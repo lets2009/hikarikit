@@ -1,5 +1,7 @@
 //! 時刻（`time.clock.*`）。
 
+use crate::com_error_codes as com;
+use crate::time::error_codes as ec;
 use super::*;
 use crate::bizcore::{invalid, parse_err, range_msg};
 
@@ -12,14 +14,14 @@ pub fn clock_minutes(text: &str) -> Res<i64> {
     let hs: String = r.iter().take(2).collect();
     let ms: String = r.iter().skip(3).collect();
     if r.len() != 5 || r[2] != ':' || !digits(&hs) || !digits(&ms) {
-        return Err(invalid("HH:MM の形ではありません"));
+        return Err(invalid("HH:MM の形ではありません").with_code(ec::CLOCK_FORMAT));
     }
     let (h, m) = (atoi(&hs), atoi(&ms));
     if m > 59 {
-        return Err(invalid("分は 00〜59 です"));
+        return Err(invalid("分は 00〜59 です").with_code(ec::MINUTE_OVER_59));
     }
     if h > 47 {
-        return Err(range_msg("時は 00〜47 です"));
+        return Err(range_msg("時は 00〜47 です").with_code(ec::CLOCK_HOUR_OUT_OF_RANGE));
     }
     Ok(h * 60 + m)
 }
@@ -42,7 +44,7 @@ pub fn parse(text: &str) -> Res<String> {
         ampm = 1;
         s = r;
     }
-    let bad = || parse_err("読み取れません");
+    let bad = || parse_err("読み取れません").with_code(ec::UNREADABLE);
     let (mut hh, m);
     if s.contains(':') {
         let (h, _, mm) = partition(s, ":");
@@ -73,15 +75,15 @@ pub fn parse(text: &str) -> Res<String> {
         return Err(bad());
     }
     if m > 59 {
-        return Err(invalid("分は 00〜59 です"));
+        return Err(invalid("分は 00〜59 です").with_code(ec::MINUTE_OVER_59));
     }
     if ampm >= 0 {
         if hh > 11 {
-            return Err(invalid("午前・午後は 0〜11 時です"));
+            return Err(invalid("午前・午後は 0〜11 時です").with_code(ec::BAD_AMPM_HOUR));
         }
         hh += 12 * ampm;
     } else if hh > 47 {
-        return Err(range_msg("時は 00〜47 です"));
+        return Err(range_msg("時は 00〜47 です").with_code(ec::CLOCK_HOUR_OUT_OF_RANGE));
     }
     Ok(format_clock(hh * 60 + m))
 }
@@ -89,7 +91,7 @@ pub fn parse(text: &str) -> Res<String> {
 /// 時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）
 pub fn format(t: &str, style: i64) -> Res<String> {
     if !(0..=4).contains(&style) {
-        return Err(invalid("書き方の番号が不正です"));
+        return Err(invalid("書き方の番号が不正です").with_code(com::BAD_ENUM));
     }
     let x = clock_minutes(t)?;
     let (h, m) = (x / 60, x % 60);
@@ -104,7 +106,7 @@ pub fn format(t: &str, style: i64) -> Res<String> {
         },
         _ => {
             if h >= 24 {
-                return Err(range_msg("午前・午後は 24 時未満だけです"));
+                return Err(range_msg("午前・午後は 24 時未満だけです").with_code(ec::AMPM_NOT_ALLOWED));
             }
             let p = if h >= 12 { "午後" } else { "午前" };
             format!("{}{}時{}分", p, h % 12, m)
@@ -120,7 +122,7 @@ pub fn to_minutes(t: &str) -> Res<i64> {
 /// 0:00 からの分（0〜2879）を時刻にする。外は !RANGE
 pub fn from_minutes(minutes: i64) -> Res<String> {
     if !(0..=CLOCK_MAX).contains(&minutes) {
-        return Err(range_msg("分は 0〜2879 です"));
+        return Err(range_msg("分は 0〜2879 です").with_code(ec::CLOCK_RESULT_OUT_OF_RANGE));
     }
     Ok(format_clock(minutes))
 }
@@ -130,7 +132,7 @@ pub fn diff_minutes(from: &str, to: &str, overnight: bool) -> Res<i64> {
     let (x, y) = (clock_minutes(from)?, clock_minutes(to)?);
     if y < x {
         if !overnight {
-            return Err(invalid("終了が開始より前です"));
+            return Err(invalid("終了が開始より前です").with_code(ec::TIME_PERIOD_REVERSED));
         }
         return Ok(y + 1440 - x);
     }
@@ -141,11 +143,11 @@ pub fn diff_minutes(from: &str, to: &str, overnight: bool) -> Res<i64> {
 pub fn add_minutes(t: &str, minutes: i64) -> Res<String> {
     let x = clock_minutes(t)?;
     if !(-ADD_LIMIT..=ADD_LIMIT).contains(&minutes) {
-        return Err(range_msg("分が大きすぎます"));
+        return Err(range_msg("分が大きすぎます").with_code(ec::ADD_MINUTES_TOO_LARGE));
     }
     let v = x + minutes;
     if !(0..=CLOCK_MAX).contains(&v) {
-        return Err(range_msg("結果が 00:00〜47:59 の外です"));
+        return Err(range_msg("結果が 00:00〜47:59 の外です").with_code(ec::CLOCK_RESULT_OUT_OF_RANGE));
     }
     Ok(format_clock(v))
 }
@@ -154,7 +156,7 @@ pub fn add_minutes(t: &str, minutes: i64) -> Res<String> {
 pub fn overlap_minutes(a_from: &str, a_to: &str, b_from: &str, b_to: &str) -> Res<i64> {
     let (x1, x2, y1, y2) = (clock_minutes(a_from)?, clock_minutes(a_to)?, clock_minutes(b_from)?, clock_minutes(b_to)?);
     if x1 > x2 || y1 > y2 {
-        return Err(invalid("開始が終了より後です"));
+        return Err(invalid("開始が終了より後です").with_code(ec::TIME_PERIOD_REVERSED));
     }
     let (lo, hi) = (x1.max(y1), x2.min(y2));
     Ok((hi - lo).max(0))

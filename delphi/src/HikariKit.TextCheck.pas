@@ -45,7 +45,7 @@ type
 implementation
 
 uses
-  HikariKit.Encoding;
+  HikariKit.Encoding, HikariKit.ComErrorCodes, HikariKit.TextCheck.ErrorCodes;
 
 const
   SPACE_FULL = $3000;
@@ -86,7 +86,7 @@ end;
 procedure FlagsOk(Flags, Mx: Int64);
 begin
   if (Flags < 0) or (Flags > Mx) then
-    RaiseInvalid('flags が不正です');
+    RaiseInvalid('flags が不正です', TEXT_CHECK_E_BAD_FLAGS);
 end;
 
 function AlnumCh(O: Integer; Width: Int64; Letters: Boolean): Boolean;
@@ -169,7 +169,7 @@ var
   I: Integer;
 begin
   if (Style < 0) or (Style > 2) then
-    RaiseInvalid('形の番号が不正です');
+    RaiseInvalid('形の番号が不正です', COM_E_BAD_ENUM);
   Result := '';
   if (Length(S) = 8) and (S[4] = '-') and ((Style = 0) or (Style = 2)) then
     Result := Copy(S, 1, 3) + Copy(S, 5, 4)
@@ -267,7 +267,7 @@ var
   I: Integer;
 begin
   if (Width < 0) or (Width > 2) then
-    RaiseInvalid('幅の番号が不正です');
+    RaiseInvalid('幅の番号が不正です', COM_E_BAD_ENUM);
   Result := False;
   if S = '' then
     Exit;
@@ -284,7 +284,7 @@ var
   I: Integer;
 begin
   if (Width < 0) or (Width > 2) then
-    RaiseInvalid('幅の番号が不正です');
+    RaiseInvalid('幅の番号が不正です', COM_E_BAD_ENUM);
   Result := False;
   if S = '' then
     Exit;
@@ -323,7 +323,7 @@ var
 begin
   Cps := ToCodePoints(Ch);
   if Length(Cps) <> 1 then
-    RaiseInvalid('1 文字ではありません');
+    RaiseInvalid('1 文字ではありません', TEXT_CHECK_E_NOT_ONE_CHAR);
   Result := Level(Cps[0]);
 end;
 
@@ -333,7 +333,7 @@ var
   I, Lv: Integer;
 begin
   if (MaxLevel <> 1) and (MaxLevel <> 2) then
-    RaiseInvalid('水準が不正です');
+    RaiseInvalid('水準が不正です', TEXT_CHECK_E_BAD_LEVEL);
   Result := False;
   if S = '' then
     Exit;
@@ -412,7 +412,7 @@ var
 begin
   D := PostalDigits(S, 2);
   if D = '' then
-    RaiseInvalid('郵便番号の形ではありません');
+    RaiseInvalid('郵便番号の形ではありません', TEXT_CHECK_E_BAD_POSTAL_FORMAT);
   if Hyphen then
     Result := Copy(D, 1, 3) + '-' + Copy(D, 4, 4)
   else
@@ -515,7 +515,7 @@ var
 
 begin
   if (Kind < 0) or (Kind > 2) or (Sep < 0) or (Sep > 2) then
-    RaiseInvalid('種類・区切りの番号が不正です');
+    RaiseInvalid('種類・区切りの番号が不正です', COM_E_BAD_ENUM);
   Cps := ToCodePoints(S);
   Spaces := nil;
   for I := 0 to High(Cps) do
@@ -551,7 +551,7 @@ end;
 procedure NeedScope(Scope: Int64);
 begin
   if (Scope <> 0) and (Scope <> 1) then
-    RaiseInvalid('空白の範囲の番号が不正です');
+    RaiseInvalid('空白の範囲の番号が不正です', COM_E_BAD_ENUM);
 end;
 
 class function TClean.Trim(const S: UnicodeString; Scope, Mode: Int64): UnicodeString;
@@ -560,7 +560,7 @@ var
 begin
   NeedScope(Scope);
   if (Mode < 0) or (Mode > 2) then
-    RaiseInvalid('取り除く側の番号が不正です');
+    RaiseInvalid('取り除く側の番号が不正です', COM_E_BAD_ENUM);
   A := 1;
   B := Length(S);
   if (Mode = 0) or (Mode = 1) then
@@ -579,7 +579,7 @@ var
 begin
   NeedScope(Scope);
   if (Keep <> 0) and (Keep <> 1) then
-    RaiseInvalid('残し方の番号が不正です');
+    RaiseInvalid('残し方の番号が不正です', COM_E_BAD_ENUM);
   R := '';
   SetLength(R, Length(S));
   K := 0;
@@ -615,7 +615,7 @@ var
   I, K, L: Integer;
 begin
   if (Style < 0) or (Style > 2) then
-    RaiseInvalid('改行の番号が不正です');
+    RaiseInvalid('改行の番号が不正です', COM_E_BAD_ENUM);
   case Style of
     0: Nl := #13#10;
     1: Nl := #10;

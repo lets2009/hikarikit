@@ -23,7 +23,7 @@ object Combination {
             var seenLimit = false
             for (part in spec.split(";")) {
                 val i = part.indexOf('=')
-                if (i < 0) throw HikariKitTsugoException("spec は 名前=値 を ; でつなぐ")
+                if (i < 0) throw HikariKitTsugoException("spec は 名前=値 を ; でつなぐ", TsugoErrorCodes.SPEC_SYNTAX)
                 val name = part.substring(0, i)
                 val v = part.substring(i + 1)
                 if (name == "max" && !seenMax && MAX.matches(v)) {
@@ -36,14 +36,14 @@ object Combination {
                     seenLimit = true
                     limit = v.toLong()
                 } else {
-                    throw HikariKitTsugoException("spec が不正です: $part")
+                    throw HikariKitTsugoException("spec が不正です: $part", TsugoErrorCodes.BAD_FIND_SPEC)
                 }
             }
-            if (mx > 100) throw HikariKitTsugoException("max は 1〜100")
+            if (mx > 100) throw HikariKitTsugoException("max は 1〜100", TsugoErrorCodes.MAX_TOO_LARGE)
         }
-        if (target < 0 || target > AMOUNT_MAX) throw HikariKitTsugoException("金額は 0〜10^15")
+        if (target < 0 || target > AMOUNT_MAX) throw HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AMOUNT_OUT_OF_RANGE)
         for (a in amounts) {
-            if (a < 0 || a > AMOUNT_MAX) throw HikariKitTsugoException("金額は 0〜10^15")
+            if (a < 0 || a > AMOUNT_MAX) throw HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AMOUNT_OUT_OF_RANGE)
         }
         val n = amounts.size
         var examined = 0L

@@ -8,7 +8,7 @@ static int b1(rn_buf *o, int v) { rn_put_bool(o, v == 1); return 0; }
 
 static int digit(int rc, rn_buf *o, rn_err *e)
 {
-    if (rc < 0) return rn_rc_inv(e, rc);
+    if (rc < 0) return rn_rc_code(e, rc);
     rn_put_ll(o, rc);
     return 0;
 }

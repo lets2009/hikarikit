@@ -176,16 +176,16 @@ namespace MileageTechno.HikariKit.Validate
         internal static object[] NormRuleParams(string kind, IList<string> parameters)
         {
             RuleDef rd = Find(kind);
-            if (rd == null) throw Fail.Invalid();
+            if (rd == null) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.UnknownRule);
             if (rd.IsList)
             {
-                if (parameters.Count == 0) throw Fail.Invalid();
+                if (parameters.Count == 0) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
                 var l = new object[parameters.Count];
                 for (int k = 0; k < l.Length; k++) l[k] = parameters[k];
                 return l;
             }
             RP[] spec = rd.Params;
-            if (parameters.Count > spec.Length) throw Fail.Invalid();
+            if (parameters.Count > spec.Length) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
             var output = new object[spec.Length];
             for (int i = 0; i < spec.Length; i++)
             {
@@ -197,36 +197,36 @@ namespace MileageTechno.HikariKit.Validate
                         output[i] = (int)sp.Default;
                         continue;
                     }
-                    throw Fail.Invalid();
+                    throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
                 }
                 string p = parameters[i];
                 if (sp.Type == 2) output[i] = MigrateCore.ReadNumber(p, 0);
                 else if (sp.Type == 3)
                 {
                     int y, m, dd;
-                    if (!ValueCheck.DateParts(p, "-", out y, out m, out dd)) throw Fail.Invalid();
+                    if (!ValueCheck.DateParts(p, "-", out y, out m, out dd)) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
                     output[i] = p;
                 }
                 else if (sp.Type == 4)
                 {
                     ValueCheck.MaskParse(p);
-                    if (p.Length == 0) throw Fail.Invalid();
+                    if (p.Length == 0) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadMask);
                     output[i] = p;
                 }
                 else if (sp.Type == 0)
                 {
-                    if (!MigrateCore.IsDig(p) || p.Length > 9) throw Fail.Invalid();
+                    if (!MigrateCore.IsDig(p) || p.Length > 9) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
                     long v = long.Parse(p, CultureInfo.InvariantCulture);
-                    if (v < sp.Lo || v > sp.Hi) throw Fail.Invalid();
+                    if (v < sp.Lo || v > sp.Hi) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
                     output[i] = (int)v;
                 }
                 else
                 {
-                    if (p.Length == 0) throw Fail.Invalid();
+                    if (p.Length == 0) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
                     output[i] = p;
                 }
             }
-            if (kind == "decimal" && (int)output[1] > (int)output[0]) throw Fail.Invalid();
+            if (kind == "decimal" && (int)output[1] > (int)output[0]) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadRuleParam);
             return output;
         }
 
@@ -258,7 +258,7 @@ namespace MileageTechno.HikariKit.Validate
 
         internal static SortedDictionary<int, List<ColRule>> PrepRules(IList<string[]> rules)
         {
-            if (rules.Count > 10000) throw Fail.Range();
+            if (rules.Count > 10000) throw Fail.Range("範囲の外です", ValidateErrorCodes.TooManyRules);
             var cols = new SortedDictionary<int, List<ColRule>>();
             for (int i = 1; i <= rules.Count; i++)
             {
@@ -266,7 +266,7 @@ namespace MileageTechno.HikariKit.Validate
                 string w = "rules:" + i.ToString(CultureInfo.InvariantCulture);
                 if (r.Length < 2 || !MigrateCore.IsDig(r[0]) || r[0].Length > 4 || r[0][0] == '0'
                     || int.Parse(r[0], CultureInfo.InvariantCulture) > MigrateCore.MaxCols)
-                    throw Fail.Invalid(w);
+                    throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
                 object[] p;
                 try
                 {
@@ -276,7 +276,8 @@ namespace MileageTechno.HikariKit.Validate
                 }
                 catch (Exception e) when (MigrateCore.IsCaught(e))
                 {
-                    throw Fail.Invalid(w);
+                    // !INVALID の誤りは番号を引き継ぐ。!RANGE・!PARSE は種類が変わるので、この行の番号にする
+                    throw Fail.Invalid(w, errorCode: MigrateCore.KindIsInvalid(e) ? MigrateCore.ErrorCodeOf(e) : ValidateErrorCodes.BadRuleRow);
                 }
                 int col = int.Parse(r[0], CultureInfo.InvariantCulture);
                 List<ColRule> l;

@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\DecimalFormat;
 use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\HikariKitError;
+use MileageTechno\HikariKit\DecimalFormat\ErrorCodes as DecimalFormatErrorCodes;
 
 /** ゾーン 10 進（1 バイトに 1 桁。符号は最後の桁）。 */
 final class Zoned
@@ -25,7 +26,7 @@ final class Zoned
     {
         $n = strlen($raw);
         if ($n === 0) {
-            throw Err::parse('空です');
+            throw Err::parse('空です', null, DecimalFormatErrorCodes::EMPTY_DATA);
         }
         $digs = '';
         $neg = false;
@@ -36,17 +37,17 @@ final class Zoned
                 $z = $b >> 4;
                 $d = $b & 15;
                 if ($d > 9) {
-                    throw Err::parse('桁に 0〜9 以外があります');
+                    throw Err::parse('桁に 0〜9 以外があります', null, DecimalFormatErrorCodes::BAD_DIGIT_BYTE);
                 }
                 if (!$last || !$signed) {
                     if ($z !== 0xF) {
-                        throw Err::parse('ゾーンが F ではありません');
+                        throw Err::parse('ゾーンが F ではありません', null, DecimalFormatErrorCodes::BAD_DIGIT_BYTE);
                     }
                 } else {
                     $allowed = $style === 0 ? [0xC => false, 0xD => true, 0xF => false]
                         : [0xA => false, 0xB => true, 0xC => false, 0xD => true, 0xE => false, 0xF => false];
                     if (!array_key_exists($z, $allowed)) {
-                        throw Err::parse('符号のゾーンが不正です');
+                        throw Err::parse('符号のゾーンが不正です', null, DecimalFormatErrorCodes::BAD_SIGN);
                     }
                     $neg = $allowed[$z];
                 }
@@ -57,7 +58,7 @@ final class Zoned
                     $d = $b - 0x70;
                     $neg = true;
                 } else {
-                    throw Err::parse('桁が不正です');
+                    throw Err::parse('桁が不正です', null, DecimalFormatErrorCodes::BAD_DIGIT_BYTE);
                 }
             } else {
                 if ($last && $signed) {
@@ -70,12 +71,12 @@ final class Zoned
                         $d = $q;
                         $neg = true;
                     } else {
-                        throw Err::parse('符号の文字が不正です');
+                        throw Err::parse('符号の文字が不正です', null, DecimalFormatErrorCodes::BAD_SIGN);
                     }
                 } elseif ($b >= 0x30 && $b <= 0x39) {
                     $d = $b - 0x30;
                 } else {
-                    throw Err::parse('桁が不正です');
+                    throw Err::parse('桁が不正です', null, DecimalFormatErrorCodes::BAD_DIGIT_BYTE);
                 }
             }
             $digs .= (string) $d;
@@ -126,10 +127,10 @@ final class Zoned
         Util::checkEnum($style, 4);
         list($digits, $neg) = self::read($data, $style, $signed);
         if (strlen($data) > Util::MAX_ZONED_BYTES) {
-            throw Err::range('バイト数が多すぎます');
+            throw Err::range('バイト数が多すぎます', DecimalFormatErrorCodes::TOO_MANY_BYTES);
         }
         if (Util::tooBig($digits)) {
-            throw Err::range('18 桁を超えます');
+            throw Err::range('18 桁を超えます', DecimalFormatErrorCodes::VALUE_TOO_MANY_DIGITS);
         }
         $v = (int) ltrim($digits, '0');
         return $neg ? -$v : $v;

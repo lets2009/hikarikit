@@ -20,7 +20,7 @@ func NeedColumns(rows [][]string, ncols ...int) error {
 // NeedCount は一覧・表の件数が limit を超えたら !RANGE。
 func NeedCount(n, limit int) error {
 	if n > limit {
-		return RangeErr("件数が多すぎます")
+		return RangeErr("件数が多すぎます", CodeTooManyItems)
 	}
 	return nil
 }

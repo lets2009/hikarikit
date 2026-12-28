@@ -109,7 +109,7 @@ public enum ValidateValue {
         while i < r.count {
             let c = r[i]
             if c == "\\" {
-                if i + 1 >= r.count { throw BizError.invalid("不正な値です") }
+                if i + 1 >= r.count { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badMask) }
                 out.append(MaskItem(lit: true, ch: r[i + 1]))
                 i += 2
             } else {
@@ -145,7 +145,7 @@ public enum ValidateValue {
     }
 
     static func isDecimalInner(_ t: String, _ prec: Int, _ scale: Int) throws -> Bool {
-        if prec < 1 || prec > 38 || scale < 0 || scale > prec { throw BizError.invalid("不正な値です") }
+        if prec < 1 || prec > 38 || scale < 0 || scale > prec { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badDecimalSpec) }
         let body = dropSign(cps(t))
         var ip = body
         var fp: Cps = []
@@ -162,7 +162,7 @@ public enum ValidateValue {
     }
 
     static func isDateInner(_ t: String, _ mode: Int) throws -> Bool {
-        if mode < 0 || mode > 2 { throw BizError.invalid("不正な値です") }
+        if mode < 0 || mode > 2 { throw BizError.invalid("不正な値です", errorCode: ComErrorCodes.badEnum) }
         if mode == 2 { return (try? DateText.parseDate(t)) != nil }
         if dateParts(t, "-") != nil { return true }
         if mode == 1 {
@@ -173,7 +173,7 @@ public enum ValidateValue {
     }
 
     static func isTimeInner(_ t: String, _ mode: Int) throws -> Bool {
-        if mode < 0 || mode > 2 { throw BizError.invalid("不正な値です") }
+        if mode < 0 || mode > 2 { throw BizError.invalid("不正な値です", errorCode: ComErrorCodes.badEnum) }
         let r = cps(t)
         let n = mode == 2 ? 8 : 5
         if r.count != n || r[2] != ":" || (mode == 2 && r[5] != ":") { return false }
@@ -193,14 +193,14 @@ public enum ValidateValue {
     }
 
     static func isPostalInner(_ t: String, _ mode: Int) throws -> Bool {
-        if mode < 0 || mode > 1 { throw BizError.invalid("不正な値です") }
+        if mode < 0 || mode > 1 { throw BizError.invalid("不正な値です", errorCode: ComErrorCodes.badEnum) }
         let r = cps(t)
         if r.count == 8 && r[3] == "-" { return Array(r[0..<3]).isAsciiDigits && Array(r[4..<8]).isAsciiDigits }
         return mode == 1 && r.count == 7 && r.isAsciiDigits
     }
 
     static func isEmailInner(_ t: String, _ mode: Int) throws -> Bool {
-        if mode < 0 || mode > 1 { throw BizError.invalid("不正な値です") }
+        if mode < 0 || mode > 1 { throw BizError.invalid("不正な値です", errorCode: ComErrorCodes.badEnum) }
         let u = cps(t)
         if u.count > 254 || u.filter({ $0 == "@" }).count != 1 { return false }
         let i = u.firstIndex(of: "@") ?? 0
@@ -217,14 +217,14 @@ public enum ValidateValue {
     }
 
     static func isCharsetInner(_ t: String, _ cl: Int) throws -> Bool {
-        if cl < 1 || cl > 2047 { throw BizError.invalid("不正な値です") }
+        if cl < 1 || cl > 2047 { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badCharsetClasses) }
         let bits = classBits.filter { cl & $0 != 0 }
         return t.unicodeScalars.allSatisfy { c in bits.contains { classMatches($0, c.value) } }
     }
 
     static func matchesMaskInner(_ t: String, _ mask: String) throws -> Bool {
         let mk = try maskParse(mask)
-        if mk.isEmpty { throw BizError.invalid("不正な値です") }
+        if mk.isEmpty { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badMask) }
         let r = cps(t)
         if r.count != mk.count { return false }
         for i in 0..<r.count where !maskOk(mk[i], r[i]) { return false }

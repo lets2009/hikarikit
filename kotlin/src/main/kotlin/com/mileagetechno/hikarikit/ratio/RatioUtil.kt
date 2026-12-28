@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ratio
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList
 import com.mileagetechno.hikarikit.bizcore.Scaled.Dec
@@ -27,7 +28,7 @@ internal object RatioUtil {
     fun colDec(rows: List<List<String>>, c: Int): DList {
         val ps = ArrayList<Dec>()
         for (r in rows) {
-            if (r.size <= c) throw HikariKitError.invalidMsg("行の列が足りません")
+            if (r.size <= c) throw HikariKitError.invalidMsg("行の列が足りません", RatioErrorCodes.ROW_TOO_SHORT)
             ps.add(parseDec(r[c]))
         }
         if (ps.isEmpty()) return DList(ArrayList(), 0)
@@ -40,7 +41,7 @@ internal object RatioUtil {
 
     @JvmStatic
     fun needFlag(v: Int): Int {
-        if (v < 0 || v > 1) throw HikariKitError.invalidMsg("0 か 1 です")
+        if (v < 0 || v > 1) throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM)
         return v
     }
 

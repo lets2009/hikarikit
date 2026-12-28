@@ -12,11 +12,15 @@
       *       -2 flags が 0~255 でない / -3 出力欄が足りない
       *       -4 不正な Shift_JIS のバイト並び
       *   規則は Java 版 Nayose.normalizeText と同じ（docs/nayose.md）。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-NAYOSE-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFNYTXT.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-CODES-G.
            05  WS-CODE         PIC 9(5) OCCURS 25000 TIMES.
        01  WS-N                PIC S9(9).
@@ -41,6 +45,7 @@
                MOVE SPACES TO LK-OUT (1:LK-SIZE)
            END-IF
            IF LK-FLAGS < 0 OR LK-FLAGS > 255
+               MOVE "HK-NAYOSE-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

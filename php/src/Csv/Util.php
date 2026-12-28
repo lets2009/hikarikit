@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Csv;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Csv\ErrorCodes as CsvErrorCodes;
 
 /**
  * CSV・TSV・Excel のセル番地の内部の部品（docs/csv.md）。標準ライブラリの csv 関数（fgetcsv など）も浮動小数点も使わない。
@@ -30,7 +32,7 @@ final class Util
     public static function delim(int $d): string
     {
         if (!array_key_exists($d, self::DELIMS)) {
-            throw Err::invalid(null, '区切りの番号が不正です');
+            throw Err::invalid(null, '区切りの番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         return self::DELIMS[$d];
     }
@@ -56,7 +58,7 @@ final class Util
     public static function quote(string $s, string $d, int $mode): string
     {
         if ($mode !== 0 && $mode !== 1 && $mode !== 2) {
-            throw Err::invalid(null, '引用の番号が不正です');
+            throw Err::invalid(null, '引用の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $need = strpos($s, $d) !== false || strpos($s, '"') !== false || strpos($s, "\r") !== false || strpos($s, "\n") !== false;
         if ($mode === 1) {
@@ -87,11 +89,11 @@ final class Util
                     $buf = '';
                     while (true) {
                         if ($i >= $n) {
-                            throw Err::parse('引用符が閉じていません');
+                            throw Err::parse('引用符が閉じていません', null, CsvErrorCodes::UNCLOSED_QUOTE);
                         }
                         $q = strpos($text, '"', $i);
                         if ($q === false) {
-                            throw Err::parse('引用符が閉じていません');
+                            throw Err::parse('引用符が閉じていません', null, CsvErrorCodes::UNCLOSED_QUOTE);
                         }
                         $buf .= substr($text, $i, $q - $i);
                         $i = $q;
@@ -105,7 +107,7 @@ final class Util
                     }
                     $row[] = $buf;
                     if ($i < $n && $text[$i] !== $d && $text[$i] !== "\r" && $text[$i] !== "\n") {
-                        throw Err::parse('閉じ引用符のあとに余計な文字があります');
+                        throw Err::parse('閉じ引用符のあとに余計な文字があります', null, CsvErrorCodes::TEXT_AFTER_QUOTE);
                     }
                 } else {
                     $j = $i;
@@ -127,7 +129,7 @@ final class Util
             }
             $recs[] = ($row === $emptyRow) ? $emptyRow : $row;
             if (count($recs) > self::MAX_RECORDS) {
-                throw Err::range('行が多すぎます');
+                throw Err::range('行が多すぎます', CsvErrorCodes::TOO_MANY_RECORDS);
             }
             if ($i < $n) {
                 if ($text[$i] === "\r") {

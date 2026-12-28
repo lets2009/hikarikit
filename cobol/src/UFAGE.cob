@@ -4,11 +4,15 @@
       *                      年齢 S9(4) 戻り S9(4)
       *   年齢計算ニ関スル法律による（2/29 生まれは平年なら 3/1 に加算）。
       *   基準日が生年月日より前なら -2（INVALID）。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-DATE-0007
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFAGE.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-BY               PIC 9(4).
        01  WS-BMD              PIC 9(4).
        01  WS-Y                PIC 9(4).
@@ -32,6 +36,7 @@
                GOBACK
            END-IF
            IF LK-ON < LK-BIRTH
+               MOVE "HK-DATE-0007" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

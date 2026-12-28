@@ -30,16 +30,16 @@ Namespace MileageTechno.HikariKit.Bizcore
                 For Each part As String In text.Split(";"c)
                     If part.Length = 0 Then Continue For
                     Dim eq As Integer = part.IndexOf("="c)
-                    If eq <= 0 Then Throw Fail.Invalid([where], "spec の書き方が不正です")
+                    If eq <= 0 Then Throw Fail.Invalid([where], "spec の書き方が不正です", BizcoreErrorCodes.SpecSyntax)
                     Dim name As String = part.Substring(0, eq)
-                    If Not ok.Contains(name) OrElse sp._values.ContainsKey(name) Then Throw Fail.Invalid(name, "spec の名前が不正です")
+                    If Not ok.Contains(name) OrElse sp._values.ContainsKey(name) Then Throw Fail.Invalid(name, "spec の名前が不正です", BizcoreErrorCodes.SpecUnknownName)
                     sp._values(name) = part.Substring(eq + 1)
                     sp._names.Add(name)
                 Next
             End If
             If required IsNot Nothing Then
                 For Each name As String In required
-                    If Not sp._values.ContainsKey(name) Then Throw Fail.Invalid(name, "spec に必要な名前がありません")
+                    If Not sp._values.ContainsKey(name) Then Throw Fail.Invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SpecMissingName)
                 Next
             End If
             Return sp
@@ -66,7 +66,7 @@ Namespace MileageTechno.HikariKit.Bizcore
         ''' <summary>値の文字列。無ければ !INVALID@名前</summary>
         Public Function Str(name As String) As String
             Dim v As String = Nothing
-            If Not _values.TryGetValue(name, v) Then Throw Fail.Invalid(name, "spec に必要な名前がありません")
+            If Not _values.TryGetValue(name, v) Then Throw Fail.Invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SpecMissingName)
             Return v
         End Function
 

@@ -1,6 +1,7 @@
 // JP Hikari Kit Swift 版の実行役（ランナー）の共通部分。取り決めは docs/runner-protocol.md。
 // 値の読み書き・関数の表の型・エラーの表記。JP Hikari Kit のモジュールには依存しない（モジュールごとの部分は Modules/）。
 import Foundation
+import HikariKit
 
 let runnerVersion = "1.0.0"
 let nullText = "!NULL"
@@ -120,7 +121,7 @@ func entry(_ types: String, _ ret: String, _ fn: @escaping (Args) throws -> RVal
 /// 番号から列挙の値を探す。無ければ !INVALID
 func enumValue<T>(_ table: [(Int, T)], _ code: Int) throws -> T {
     for (k, v) in table where k == code { return v }
-    throw RunnerError("!INVALID", "列挙の番号が不正です: \(code)")
+    throw RunnerError("!INVALID", "[\(ComErrorCodes.badEnum)] 列挙の番号が不正です: \(code)")
 }
 
 // ---------------------------------------------------------------------------
@@ -293,7 +294,7 @@ private func parseDate(_ s: String) throws -> RDate {
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
     let days = [0, 31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
     // 形は合うが存在しない日（2100-02-29・0000-01-01）は、その言語の「不正な日付」のエラー（!INVALID）
-    guard y >= 1, m >= 1, m <= 12, d >= 1, d <= days[m] else { throw RunnerError("!INVALID", "存在しない日付です: \(s)") }
+    guard y >= 1, m >= 1, m <= 12, d >= 1, d <= days[m] else { throw RunnerError("!INVALID", "[\(ComErrorCodes.noSuchDate)] 存在しない日付です: \(s)") }
     return RDate(year: y, month: m, day: d)
 }
 
@@ -399,7 +400,7 @@ func handle(_ fields: [String], _ line: String, _ funcs: [String: Entry], errorC
     if e.longMinInvalid {
         for (i, t0) in e.types.enumerated() where t0 == "long" || t0 == "long?" {
             if i < args.count, let x = args[i], case .int(let n) = x, n == Int.min {
-                return "ERR\t!INVALID\t" + oneLine("64 ビットの最小値は受けません")
+                return "ERR\t!INVALID\t" + oneLine("[\(ComErrorCodes.int64Min)] 64 ビットの最小値は受けません")
             }
         }
     }

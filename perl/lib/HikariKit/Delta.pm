@@ -2,6 +2,7 @@ package HikariKit::Delta;
 # 前後の 2 つの表をキーで突き合わせた差分（追加・削除・変更した列・件数）の抽出。Python 版 hikarikit/delta の Perl 版（docs/migrate.md）。
 use strict;
 use warnings;
+use HikariKit::Delta::ErrorCodes;
 use utf8;
 use sort 'stable';
 
@@ -15,7 +16,7 @@ sub _delta_spec {
     my $cols = opt_cols($o, 'cols', MAX_COLS);
     if ($cols) {
         my %k = map { $_ => 1 } @$key;
-        invalid('cols') if grep { $k{$_} } @$cols;
+        invalid('cols', undef, HikariKit::Delta::ErrorCodes::COLS_OVERLAP_KEY) if grep { $k{$_} } @$cols;
     }
     my $num = opt_cols($o, 'num', MAX_COLS) || [];
     return ($key, $cols, opt_int($o, 'header', 0, 1, 0), opt_int($o, 'dupkey', 0, 2, 0), opt_int($o, 'trim', 0, 1, 0), $num);
@@ -55,7 +56,7 @@ sub _load_keyed {
     if (@dups && $dupkey == 0) {
         my $m = $dups[0];
         for (@dups) { $m = $_ if $_ < $m }
-        invalid("$label:$m");
+        invalid("$label:$m", undef, HikariKit::Delta::ErrorCodes::DUPLICATE_KEY);
     }
     return \@out;
 }

@@ -9,7 +9,7 @@ module HikariKit
       # 基準日時点の満年齢（年齢計算ニ関スル法律による。2/29 生まれは平年なら 3/1 に加算）。
       # 基準日が生年月日より前なら DateError（:invalid）。
       def age(birth, on)
-        raise DateError.new(:invalid, '基準日が生年月日より前です') if on < birth
+        raise DateError.new(:invalid, '基準日が生年月日より前です', error_code: ErrorCodes::BASE_BEFORE_BIRTH) if on < birth
 
         a = on.year - birth.year
         a -= 1 if on.month * 100 + on.day < birth.month * 100 + birth.day

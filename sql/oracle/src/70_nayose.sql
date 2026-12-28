@@ -173,7 +173,7 @@ create or replace package body uf_nayose as
     procedure check_flags(p_flags number) is
     begin
         if p_flags is not null and (p_flags < 0 or p_flags > 255) then
-            uf_err.err_invalid('flags は 0〜255');
+            uf_err.err_invalid('HK-NAYOSE-0001', 'flags は 0〜255');
         end if;
     end;
 
@@ -417,7 +417,7 @@ create or replace package body uf_nayose as
     begin
         check_flags(p_flags);
         if p_mode is not null and (p_mode < 0 or p_mode > 2) then
-            uf_err.err_invalid('corp_mode は 0〜2');
+            uf_err.err_invalid('HK-COM-0001', 'corp_mode は 0〜2');
         end if;
         if p_s is null or p_flags is null or p_mode is null then
             return null;

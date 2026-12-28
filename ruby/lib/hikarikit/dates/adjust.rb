@@ -21,7 +21,7 @@ module HikariKit
       # C 版などの番号（0〜4）から。範囲外は DateError（:invalid）
       def self.of_code(code)
         unless code.is_a?(Integer) && code >= 0 && code < VALUES.length
-          raise DateError.new(:invalid, "寄せ方の番号が不正です: #{code}")
+          raise DateError.new(:invalid, "寄せ方の番号が不正です: #{code}", error_code: ComErrorCodes::BAD_ENUM)
         end
 
         VALUES[code]

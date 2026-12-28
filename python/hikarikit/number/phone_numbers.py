@@ -7,6 +7,7 @@
 
 from ._phone_area_table import RULES as _RULES_TEXT
 from .check_digits import CheckDigits
+from . import error_codes as ec
 from .errors import HikariKitNumberError
 
 _RULES = {}
@@ -17,8 +18,8 @@ for _r in _RULES_TEXT.split(";"):
 _IGNORED = " 　-‐−ー－―()（）."
 
 
-def _invalid(s):
-    return HikariKitNumberError("整形できない番号です: %s" % (s,))
+def _invalid(s, code):
+    return HikariKitNumberError("整形できない番号です: %s" % (s,), code)
 
 
 def _phone_digits(s):
@@ -58,7 +59,7 @@ class PhoneNumbers:
         """
         d = _phone_digits(s)
         if d is None or not d.startswith("0"):
-            raise _invalid(s)
+            raise _invalid(s, ec.CANNOT_FORMAT_PHONE)
         n = len(d)
         if n == 11 and d.startswith("0800"):
             return d[0:4] + "-" + d[4:7] + "-" + d[7:]
@@ -75,7 +76,7 @@ class PhoneNumbers:
                     length = _RULES.get(d[0:k])
                     if length is not None:
                         return d[0:length] + "-" + d[length:6] + "-" + d[6:]
-        raise _invalid(s)
+        raise _invalid(s, ec.CANNOT_FORMAT_PHONE)
 
     @staticmethod
     def is_valid_phone(s):
@@ -94,7 +95,7 @@ class PhoneNumbers:
         7 桁でなければ :class:`HikariKitNumberError`（実在するかは確かめない）。
         """
         if s is None:
-            raise _invalid(None)
+            raise _invalid(None, ec.CANNOT_FORMAT_POSTAL)
         t = s
         a = 0
         b = len(t)
@@ -107,8 +108,8 @@ class PhoneNumbers:
             t = t[1:]
         t = CheckDigits.normalize(t)
         if len(t) != 7:
-            raise _invalid(s)
+            raise _invalid(s, ec.CANNOT_FORMAT_POSTAL)
         for c in t:
             if c < "0" or c > "9":
-                raise _invalid(s)
+                raise _invalid(s, ec.CANNOT_FORMAT_POSTAL)
         return t[:3] + "-" + t[3:]

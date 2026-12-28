@@ -27,14 +27,14 @@ internal object ReplaceMap {
         val out = HashMap<Int, IntArray>()
         if (m.isEmpty()) return out
         val items = m.split(";")
-        if (items.size > MAX_MAP) throw HikariKitError.range("置き換え表の項目が多すぎます")
+        if (items.size > MAX_MAP) throw HikariKitError.range("置き換え表の項目が多すぎます", EncodingErrorCodes.TABLE_TOO_LARGE)
         for (n in 1..items.size) {
             val item = items[n - 1]
             val where = "map:$n"
             val eq = item.indexOf('=')
-            if (eq < 0) throw HikariKitError.invalid(where)
+            if (eq < 0) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE)
             val src = parseU(item.substring(0, eq))
-            if (src < 0) throw HikariKitError.invalid(where)
+            if (src < 0) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE)
             val right = item.substring(eq + 1)
             var dst = IntArray(0)
             if (right.isNotEmpty()) {
@@ -42,11 +42,11 @@ internal object ReplaceMap {
                 dst = IntArray(toks.size)
                 for (k in toks.indices) {
                     val v = parseU(toks[k])
-                    if (v < 0) throw HikariKitError.invalid(where)
+                    if (v < 0) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE)
                     dst[k] = v
                 }
             }
-            if (dst.size > 8 || out.containsKey(src)) throw HikariKitError.invalid(where)
+            if (dst.size > 8 || out.containsKey(src)) throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE)
             out[src] = dst
         }
         return out

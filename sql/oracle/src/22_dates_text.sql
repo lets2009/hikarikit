@@ -82,7 +82,7 @@ create or replace package body uf_dtx as
                     end loop;
                     b := case when j <= n then substr(s, j, 1) else null end;
                     if (is_digit(a) or instr(kall, a) > 0) and b is not null and (is_digit(b) or instr(kall, b) > 0) then
-                        uf_dc.e_parse();
+                        uf_dc.e_parse('HK-DTEXT-0001');
                     end if;
                 end if;
             else
@@ -161,7 +161,7 @@ create or replace package body uf_dtx as
                 j := j + 1;
             end loop;
             r := kanji_value(substr(s, i, j - i));
-            if r is null then uf_dc.e_parse(); end if;
+            if r is null then uf_dc.e_parse('HK-DTEXT-0001'); end if;
             return 'k|' || r || '|' || j;
         end if;
         return null;
@@ -228,12 +228,12 @@ create or replace package body uf_dtx as
                 s := strip_(substr(s, 1, length(s) - 3));
             end if;
         end if;
-        if with_day = 1 and s is null then uf_dc.e_parse(); end if;
+        if with_day = 1 and s is null then uf_dc.e_parse('HK-DTEXT-0001'); end if;
         s := squeeze(s);
         if with_day = 0 and length(s) > 1 and substr(s, -1) in ('分', '度') then
             s := substr(s, 1, length(s) - 1);
         end if;
-        if s is null then uf_dc.e_parse(); end if;
+        if s is null then uf_dc.e_parse('HK-DTEXT-0001'); end if;
         n := length(s);
 
         -- ---- 書き方を読む（_scan）
@@ -262,90 +262,90 @@ create or replace package body uf_dtx as
                     gan := true; yv := 1; ykind := 'g'; i := i + 1;
                 else
                     t := read_num(s, i);
-                    if t is null then uf_dc.e_parse(); end if;
+                    if t is null then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                     tk := fld(t, 1);
-                    if tk = 'a' and to_number(fld(t, 3)) > 3 then uf_dc.e_parse(); end if;
+                    if tk = 'a' and to_number(fld(t, 3)) > 3 then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                     ykind := tk; yv := to_number(fld(t, 2)); i := to_number(fld(t, 4));
                 end if;
             else
                 t := read_num(s, i);
-                if t is null then uf_dc.e_parse(); end if;
+                if t is null then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                 tk := fld(t, 1);
                 tf := fld(t, 3);
                 -- 西暦の年の書き方: 半角は 4 桁、漢数字は 〇 の並べ書き 4 文字か千の位がある位取り
                 if tk = 'a' then
-                    if to_number(tf) <> 4 then uf_dc.e_parse(); end if;
+                    if to_number(tf) <> 4 then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                 elsif not (tf = 'p4' or tf = 'l1') then
-                    uf_dc.e_parse();
+                    uf_dc.e_parse('HK-DTEXT-0001');
                 end if;
                 ykind := tk; yv := to_number(fld(t, 2)); i := to_number(fld(t, 4));
             end if;
-            if i > n then uf_dc.e_parse(); end if;
+            if i > n then uf_dc.e_parse('HK-DTEXT-0001'); end if;
             sep := substr(s, i, 1);
             if sep = '年' then
                 marker := true;
             elsif sep in ('.', '/', '-') and not gan and ykind = 'a' then
                 marker := false;
             else
-                uf_dc.e_parse();
+                uf_dc.e_parse('HK-DTEXT-0001');
             end if;
             i := i + 1;
             t := read_num(s, i);
-            if t is null then uf_dc.e_parse(); end if;
+            if t is null then uf_dc.e_parse('HK-DTEXT-0001'); end if;
             tk := fld(t, 1);
-            if (tk = 'a' and to_number(fld(t, 3)) > 2) or (not marker and tk <> 'a') then uf_dc.e_parse(); end if;
+            if (tk = 'a' and to_number(fld(t, 3)) > 2) or (not marker and tk <> 'a') then uf_dc.e_parse('HK-DTEXT-0001'); end if;
             mv := to_number(fld(t, 2)); i := to_number(fld(t, 4));
             if marker then
-                if substr(s, i, 1) is null or substr(s, i, 1) <> '月' then uf_dc.e_parse(); end if;
+                if substr(s, i, 1) is null or substr(s, i, 1) <> '月' then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                 i := i + 1;
                 if with_day = 1 then
                     t := read_num(s, i);
-                    if t is null then uf_dc.e_parse(); end if;
-                    if fld(t, 1) = 'a' and to_number(fld(t, 3)) > 2 then uf_dc.e_parse(); end if;
+                    if t is null then uf_dc.e_parse('HK-DTEXT-0001'); end if;
+                    if fld(t, 1) = 'a' and to_number(fld(t, 3)) > 2 then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                     dv := to_number(fld(t, 2)); i := to_number(fld(t, 4));
-                    if substr(s, i, 1) is null or substr(s, i, 1) <> '日' then uf_dc.e_parse(); end if;
+                    if substr(s, i, 1) is null or substr(s, i, 1) <> '日' then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                     i := i + 1;
                 end if;
             elsif with_day = 1 then
-                if substr(s, i, 1) is null or substr(s, i, 1) <> sep then uf_dc.e_parse(); end if;
+                if substr(s, i, 1) is null or substr(s, i, 1) <> sep then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                 t := read_num(s, i + 1);
-                if t is null or fld(t, 1) <> 'a' or to_number(fld(t, 3)) > 2 then uf_dc.e_parse(); end if;
+                if t is null or fld(t, 1) <> 'a' or to_number(fld(t, 3)) > 2 then uf_dc.e_parse('HK-DTEXT-0001'); end if;
                 dv := to_number(fld(t, 2)); i := to_number(fld(t, 4));
             end if;
-            if i <> n + 1 then uf_dc.e_parse(); end if;
+            if i <> n + 1 then uf_dc.e_parse('HK-DTEXT-0001'); end if;
         end if;
 
         -- ---- 意味を確かめる
         if with_day = 1 then
             if era = 0 then
-                if mv < 1 or mv > 12 or dv < 1 or dv > uf_dc.dim(yv, mv) then uf_dc.e_invalid(); end if;
-                if yv < 1 or yv > 9999 then uf_dc.e_range(); end if;
+                if mv < 1 or mv > 12 or dv < 1 or dv > uf_dc.dim(yv, mv) then uf_dc.e_invalid('HK-COM-0002'); end if;
+                if yv < 1 or yv > 9999 then uf_dc.e_range('HK-DATE-0011'); end if;
                 ord_ := uf_dc.to_ord(yv, mv, dv);
             else
-                if yv < 1 then uf_dc.e_invalid(); end if;
+                if yv < 1 then uf_dc.e_invalid('HK-DATE-0005'); end if;
                 gy := uf_dc.era_start_year(era) + yv - 1;
-                if mv < 1 or mv > 12 or dv < 1 or dv > uf_dc.dim(gy, mv) then uf_dc.e_invalid(); end if;
+                if mv < 1 or mv > 12 or dv < 1 or dv > uf_dc.dim(gy, mv) then uf_dc.e_invalid('HK-COM-0002'); end if;
                 ord_ := uf_dc.to_ord(gy, mv, dv);
-                if ord_ < wmin then uf_dc.e_range(); end if;
-                if ord_ < era_ord_start(era) or (era_ord_end(era) is not null and ord_ > era_ord_end(era)) then uf_dc.e_invalid(); end if;
-                if ord_ > wmax then uf_dc.e_range(); end if;
+                if ord_ < wmin then uf_dc.e_range('HK-DATE-0003'); end if;
+                if ord_ < era_ord_start(era) or (era_ord_end(era) is not null and ord_ > era_ord_end(era)) then uf_dc.e_invalid('HK-DATE-0004'); end if;
+                if ord_ > wmax then uf_dc.e_range('HK-DATE-0003'); end if;
             end if;
-            if wd > 0 and mod(ord_ - 1, 7) + 1 <> wd then uf_dc.e_invalid(); end if;
+            if wd > 0 and mod(ord_ - 1, 7) + 1 <> wd then uf_dc.e_invalid('HK-DTEXT-0002'); end if;
             return ord_;
         end if;
         -- 年月
-        if mv < 1 or mv > 12 then uf_dc.e_invalid(); end if;
+        if mv < 1 or mv > 12 then uf_dc.e_invalid('HK-CALC-0003'); end if;
         if era = 0 then
-            if yv < 1 or yv > 9999 then uf_dc.e_range(); end if;
+            if yv < 1 or yv > 9999 then uf_dc.e_range('HK-DATE-0011'); end if;
             return yv * 100 + mv;
         end if;
-        if yv < 1 then uf_dc.e_invalid(); end if;
+        if yv < 1 then uf_dc.e_invalid('HK-DATE-0005'); end if;
         gy := uf_dc.era_start_year(era) + yv - 1;
         first_ := uf_dc.to_ord(gy, mv, 1);
         last_ := uf_dc.to_ord(gy, mv, uf_dc.dim(gy, mv));
-        if last_ < wmin then uf_dc.e_range(); end if;
-        if last_ < era_ord_start(era) or (era_ord_end(era) is not null and first_ > era_ord_end(era)) then uf_dc.e_invalid(); end if;
-        if first_ > wmax then uf_dc.e_range(); end if;
+        if last_ < wmin then uf_dc.e_range('HK-DATE-0003'); end if;
+        if last_ < era_ord_start(era) or (era_ord_end(era) is not null and first_ > era_ord_end(era)) then uf_dc.e_invalid('HK-DATE-0004'); end if;
+        if first_ > wmax then uf_dc.e_range('HK-DATE-0003'); end if;
         return gy * 100 + mv;
     end;
 
@@ -401,7 +401,7 @@ begin
         c := substr(pattern, i, 1);
         if c = '"' then
             j := nvl(instr(substr(pattern, i + 1), '"'), 0);
-            if j = 0 then uf_dc.e_invalid(); end if;
+            if j = 0 then uf_dc.e_invalid('HK-DTEXT-0003'); end if;
             res := res || substr(pattern, i + 1, j - 1);
             i := i + j + 1;
             continue;
@@ -451,8 +451,8 @@ begin
     if p_from is null or p_to is null or style is null then return null; end if;
     na := uf_dc.ymd(p_from, ay, am, ad);
     nb := uf_dc.ymd(p_to, byr, bm, bd);
-    if style not in (0, 1, 2, 3) then uf_dc.e_invalid(); end if;
-    if na > nb then uf_dc.e_invalid(); end if;
+    if style not in (0, 1, 2, 3) then uf_dc.e_invalid('HK-COM-0001'); end if;
+    if na > nb then uf_dc.e_invalid('HK-CALC-0007'); end if;
     if style in (0, 1) then
         left_ := ay || '年' || am || '月' || ad || '日';
         if style = 1 and na = nb then return left_; end if;
@@ -501,7 +501,7 @@ begin
     y := trunc(p / 100);
     m := mod(p, 100);
     if style = 0 then return y || '年' || m || '月'; end if;
-    if style not in (1, 2, 3) then uf_dc.e_invalid(); end if;
+    if style not in (1, 2, 3) then uf_dc.e_invalid('HK-COM-0001'); end if;
     e := uf_dc.era_idx(uf_dc.to_ord(y, m, uf_dc.dim(y, m)));
     ey := y - uf_dc.era_start_year(e) + 1;
     if style = 1 then return uf_dc.era_name(e) || uf_dtx.era_year_text(ey) || '年' || m || '月'; end if;

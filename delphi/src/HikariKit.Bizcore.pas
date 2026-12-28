@@ -22,7 +22,9 @@ type
     FWhere: UnicodeString;
     FHasWhere: Boolean;
   public
-    constructor CreateBiz(AKind: TBizKind; const AMessage: UnicodeString; AHasWhere: Boolean; const AWhere: UnicodeString);
+    { ACode はエラー番号（'HK-CSV-0001' など。省略すると番号なし）。文面の先頭に '[番号] ' が付く }
+    constructor CreateBiz(AKind: TBizKind; const AMessage: UnicodeString; AHasWhere: Boolean; const AWhere: UnicodeString;
+      const ACode: UnicodeString = '');
     property BizKind: TBizKind read FBizKind;
     property Where: UnicodeString read FWhere;
     property HasWhere: Boolean read FHasWhere;
@@ -71,10 +73,11 @@ const
   NULL_INT = Low(Int64);
 
 { ---- エラー ---- }
-procedure RaiseRange(const Msg: UnicodeString = '範囲の外です');
-procedure RaiseInvalid(const Msg: UnicodeString = '不正な値です');
-procedure RaiseInvalidAt(const Where: UnicodeString; const Msg: UnicodeString = '不正な値です');
-procedure RaiseParse(const Msg: UnicodeString = '読み取れません');
+{ Code はエラー番号（省略すると番号なし。文面の先頭に '[番号] ' が付く） }
+procedure RaiseRange(const Msg: UnicodeString = '範囲の外です'; const Code: UnicodeString = '');
+procedure RaiseInvalid(const Msg: UnicodeString = '不正な値です'; const Code: UnicodeString = '');
+procedure RaiseInvalidAt(const Where: UnicodeString; const Msg: UnicodeString = '不正な値です'; const Code: UnicodeString = '');
+procedure RaiseParse(const Msg: UnicodeString = '読み取れません'; const Code: UnicodeString = '');
 procedure RaiseShape(const Msg: UnicodeString = '表の列の数が違います');
 
 { ---- 多倍長 ---- }
@@ -298,10 +301,13 @@ function PowTen(K: Integer): TBig;
 
 implementation
 
+uses
+  HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes;
+
 { ================================================================ エラー }
 
 constructor EBizError.CreateBiz(AKind: TBizKind; const AMessage: UnicodeString; AHasWhere: Boolean;
-  const AWhere: UnicodeString);
+  const AWhere: UnicodeString; const ACode: UnicodeString);
 var
   K: THikariKitErrorKind;
   Msg: UnicodeString;
@@ -315,7 +321,7 @@ begin
   Msg := AMessage;
   if AHasWhere and (AWhere <> '') then
     Msg := Msg + '（' + AWhere + '）';
-  inherited CreateKind(K, Msg);
+  inherited CreateCoded(K, ACode, Msg);
   FBizKind := AKind;
   FHasWhere := AHasWhere;
   FWhere := AWhere;
@@ -334,27 +340,27 @@ begin
     Result := Result + '@' + FWhere;
 end;
 
-procedure RaiseRange(const Msg: UnicodeString);
+procedure RaiseRange(const Msg: UnicodeString; const Code: UnicodeString);
 begin
-  raise EBizError.CreateBiz(bkRange, Msg, False, '');
+  raise EBizError.CreateBiz(bkRange, Msg, False, '', Code);
 end;
 
-procedure RaiseInvalid(const Msg: UnicodeString);
+procedure RaiseInvalid(const Msg: UnicodeString; const Code: UnicodeString);
 begin
-  raise EBizError.CreateBiz(bkInvalid, Msg, False, '');
+  raise EBizError.CreateBiz(bkInvalid, Msg, False, '', Code);
 end;
 
-procedure RaiseInvalidAt(const Where: UnicodeString; const Msg: UnicodeString);
+procedure RaiseInvalidAt(const Where: UnicodeString; const Msg: UnicodeString; const Code: UnicodeString);
 begin
   if Where = W_NONE then
-    raise EBizError.CreateBiz(bkInvalid, Msg, False, '')
+    raise EBizError.CreateBiz(bkInvalid, Msg, False, '', Code)
   else
-    raise EBizError.CreateBiz(bkInvalid, Msg, True, Where);
+    raise EBizError.CreateBiz(bkInvalid, Msg, True, Where, Code);
 end;
 
-procedure RaiseParse(const Msg: UnicodeString);
+procedure RaiseParse(const Msg: UnicodeString; const Code: UnicodeString);
 begin
-  raise EBizError.CreateBiz(bkParse, Msg, False, '');
+  raise EBizError.CreateBiz(bkParse, Msg, False, '', Code);
 end;
 
 procedure RaiseShape(const Msg: UnicodeString);
@@ -787,7 +793,7 @@ var
   QM, RM: TMag;
 begin
   if Length(B.Mag) = 0 then
-    RaiseInvalid('0 で割ります');
+    RaiseInvalid('0 で割ります', BIZCORE_E_BAD_DIVISOR);
   MagDivMod(A.Mag, B.Mag, QM, RM);
   Q := MakeBig(A.Neg <> B.Neg, QM);
   R := MakeBig(A.Neg, RM);
@@ -854,7 +860,7 @@ var
   U: UInt64;
 begin
   if not BigFitsI64(A) then
-    RaiseRange('64 ビットの整数に入りません');
+    RaiseRange('64 ビットの整数に入りません', BIZCORE_E_INT64_OVERFLOW);
   U := 0;
   if Length(A.Mag) >= 1 then
     U := A.Mag[0];
@@ -869,7 +875,7 @@ function BigToI64Limit(const A: TBig; Limit: Int64): Int64;
 begin
   Result := BigToI64(A);
   if (Result > Limit) or (Result < -Limit) then
-    RaiseRange('答えが範囲に入りません');
+    RaiseRange('答えが範囲に入りません', BIZCORE_E_ANSWER_OUT_OF_RANGE);
 end;
 
 function BigToStr(const A: TBig): UnicodeString;
@@ -1043,7 +1049,7 @@ var
   Bits, I: Integer;
 begin
   if N.Neg then
-    RaiseInvalid('負の数の平方根です');
+    RaiseInvalid('負の数の平方根です', BIZCORE_E_NEGATIVE_SQRT);
   if Length(N.Mag) = 0 then
   begin
     Result := BigOf(0);
@@ -1113,14 +1119,14 @@ end;
 function CheckI64(X: Int64): Int64;
 begin
   if X = Low(Int64) then
-    RaiseRange('64 ビットの整数に入りません');
+    RaiseRange('64 ビットの整数に入りません', BIZCORE_E_INT64_OVERFLOW);
   Result := X;
 end;
 
 function CheckLongArg(X: Int64): Int64;
 begin
   if X = Low(Int64) then
-    RaiseInvalid('64 ビットの最小値は受けません');
+    RaiseInvalid('64 ビットの最小値は受けません', COM_E_INT64_MIN);
   Result := X;
 end;
 
@@ -1128,7 +1134,7 @@ function CheckRoundMode(Mode: Int64; AllowHalfDown: Boolean): Integer;
 begin
   if (Mode < 0) or (Mode > 3) then
     if not (AllowHalfDown and (Mode = 4)) then
-      RaiseInvalid('端数処理の番号が不正です');
+      RaiseInvalid('端数処理の番号が不正です', COM_E_BAD_ENUM);
   Result := Integer(Mode);
 end;
 
@@ -1146,9 +1152,9 @@ var
   Up: Boolean;
 begin
   if D <= 0 then
-    RaiseInvalid('割る数が 0 以下です');
+    RaiseInvalid('割る数が 0 以下です', BIZCORE_E_BAD_DIVISOR);
   if (Mode < 0) or (Mode > 4) then
-    RaiseInvalid('端数処理の番号が不正です');
+    RaiseInvalid('端数処理の番号が不正です', COM_E_BAD_ENUM);
   A := AbsU(N);
   Dd := UInt64(D);
   Q := A div Dd;
@@ -1178,7 +1184,7 @@ begin
       Result := Low(Int64);
       Exit;
     end;
-    RaiseRange('答えが範囲に入りません');
+    RaiseRange('答えが範囲に入りません', BIZCORE_E_ANSWER_OUT_OF_RANGE);
   end;
   Result := Int64(Q);
   if N < 0 then
@@ -1192,9 +1198,9 @@ var
   C: Integer;
 begin
   if (BigSign(D) <= 0) then
-    RaiseInvalid('割る数が 0 以下です');
+    RaiseInvalid('割る数が 0 以下です', BIZCORE_E_BAD_DIVISOR);
   if (Mode < 0) or (Mode > 4) then
-    RaiseInvalid('端数処理の番号が不正です');
+    RaiseInvalid('端数処理の番号が不正です', COM_E_BAD_ENUM);
   A := BigAbs(N);
   BigDivModTrunc(A, D, Q, R);
   if BigIsZero(R) or (Mode = ROUND_DOWN) then
@@ -1270,9 +1276,9 @@ var
   Big: TBig;
 begin
   if C <= 0 then
-    RaiseInvalid('割る数が 0 以下です');
+    RaiseInvalid('割る数が 0 以下です', BIZCORE_E_BAD_DIVISOR);
   if (Mode < 0) or (Mode > 4) then
-    RaiseInvalid('端数処理の番号が不正です');
+    RaiseInvalid('端数処理の番号が不正です', COM_E_BAD_ENUM);
   if MulFits(A, B, P) then
     Result := RoundDiv(P, C, Mode)
   else
@@ -1281,7 +1287,7 @@ begin
     Result := BigToI64(Big);
   end;
   if (Result > Limit) or (Result < -Limit) then
-    RaiseRange('答えが範囲に入りません');
+    RaiseRange('答えが範囲に入りません', BIZCORE_E_ANSWER_OUT_OF_RANGE);
 end;
 
 function ISqrt64(N: Int64): Int64;
@@ -1290,7 +1296,7 @@ var
   U: UInt64;
 begin
   if N < 0 then
-    RaiseInvalid('負の数の平方根です');
+    RaiseInvalid('負の数の平方根です', BIZCORE_E_NEGATIVE_SQRT);
   if N = 0 then
   begin
     Result := 0;
@@ -1313,7 +1319,7 @@ var
   I: Integer;
 begin
   if (K < 0) or (K > 18) then
-    RaiseRange('桁が大きすぎます');
+    RaiseRange('桁が大きすぎます', BIZCORE_E_VALUE_TOO_LARGE);
   Result := 1;
   for I := 1 to K do
     Result := Result * 10;
@@ -1344,12 +1350,12 @@ begin
   else
     Start := 1;
   if (Length(S) < Start) or (Length(S) - Start + 1 > 18) then
-    RaiseInvalidAt(Where, '整数ではありません');
+    RaiseInvalidAt(Where, '整数ではありません', BIZCORE_E_NOT_INTEGER);
   Acc := 0;
   for I := Start to Length(S) do
   begin
     if (S[I] < '0') or (S[I] > '9') then
-      RaiseInvalidAt(Where, '整数ではありません');
+      RaiseInvalidAt(Where, '整数ではありません', BIZCORE_E_NOT_INTEGER);
     Dg := Ord(S[I]) - Ord('0');
     Acc := Acc * 10 + Dg;
   end;
@@ -1357,12 +1363,12 @@ begin
     Acc := -Acc;
   Result := Acc;
   if HasLo and (Result < Lo) then
-    RaiseInvalidAt(Where, '範囲の外です');
+    RaiseInvalidAt(Where, '範囲の外です', BIZCORE_E_INTEGER_NOT_ALLOWED);
   if HasHi and (Result > Hi) then
   begin
     if RangeIsError then
-      RaiseRange('範囲の外です');
-    RaiseInvalidAt(Where, '範囲の外です');
+      RaiseRange('範囲の外です', BIZCORE_E_INTEGER_TOO_LARGE);
+    RaiseInvalidAt(Where, '範囲の外です', BIZCORE_E_INTEGER_NOT_ALLOWED);
   end;
 end;
 
@@ -1434,13 +1440,13 @@ var
   I: Integer;
 begin
   if (not SplitDecimal(S, Neg, Ip, Fp)) or (Neg and not AllowNeg) then
-    RaiseInvalidAt(Where, '小数ではありません');
+    RaiseInvalidAt(Where, '小数ではありません', BIZCORE_E_NOT_DECIMAL);
   if Scale < 0 then
     Scale := 0;
   if Length(Fp) > Scale then
-    RaiseInvalidAt(Where, '小数点以下の桁が多すぎます');
+    RaiseInvalidAt(Where, '小数点以下の桁が多すぎます', BIZCORE_E_TOO_MANY_DECIMALS);
   if (MaxIntDigits > 0) and (LeadZeroTrimLen(Ip) > MaxIntDigits) then
-    RaiseInvalidAt(Where, '桁が多すぎます');
+    RaiseInvalidAt(Where, '桁が多すぎます', BIZCORE_E_TOO_MANY_INT_DIGITS);
   Dg := Ip + Fp;
   for I := Length(Fp) + 1 to Scale do
     Dg := Dg + '0';
@@ -1448,7 +1454,7 @@ begin
   if Neg then
     V := -V;
   if not BigFitsI64(V) then
-    RaiseInvalidAt(Where, '桁が多すぎます');
+    RaiseInvalidAt(Where, '桁が多すぎます', BIZCORE_E_TOO_MANY_INT_DIGITS);
   Result := BigToI64(V);
 end;
 
@@ -1460,13 +1466,13 @@ var
   I: Integer;
 begin
   if (not SplitDecimal(S, Neg, Ip, Fp)) or (Neg and not AllowNeg) then
-    RaiseInvalidAt(Where, '小数ではありません');
+    RaiseInvalidAt(Where, '小数ではありません', BIZCORE_E_NOT_DECIMAL);
   if Scale < 0 then
     Scale := 0;
   if Length(Fp) > Scale then
-    RaiseInvalidAt(Where, '小数点以下の桁が多すぎます');
+    RaiseInvalidAt(Where, '小数点以下の桁が多すぎます', BIZCORE_E_TOO_MANY_DECIMALS);
   if (MaxIntDigits > 0) and (LeadZeroTrimLen(Ip) > MaxIntDigits) then
-    RaiseInvalidAt(Where, '桁が多すぎます');
+    RaiseInvalidAt(Where, '桁が多すぎます', BIZCORE_E_TOO_MANY_INT_DIGITS);
   Dg := Ip + Fp;
   for I := Length(Fp) + 1 to Scale do
     Dg := Dg + '0';
@@ -1481,7 +1487,7 @@ var
   Ip, Fp: UnicodeString;
 begin
   if not SplitDecimal(S, Neg, Ip, Fp) then
-    RaiseInvalidAt(Where, '小数ではありません');
+    RaiseInvalidAt(Where, '小数ではありません', BIZCORE_E_NOT_DECIMAL);
   V := BigFromDigits(Ip + Fp);
   if Neg then
     V := -V;
@@ -1557,7 +1563,7 @@ begin
         Continue;
       K := IndexOfChar(Parts[P], '=');
       if (K = 0) or (K = 1) then
-        RaiseInvalidAt(Where, 'spec の書き方が不正です');
+        RaiseInvalidAt(Where, 'spec の書き方が不正です', BIZCORE_E_SPEC_SYNTAX);
       Name := Copy(Parts[P], 1, K - 1);
       Value := Copy(Parts[P], K + 1, Length(Parts[P]));
       Found := False;
@@ -1569,7 +1575,7 @@ begin
           if Result.Names[I] = Name then
             Found := False;
       if not Found then
-        RaiseInvalidAt(Name, 'spec の名前が不正です');
+        RaiseInvalidAt(Name, 'spec の名前が不正です', BIZCORE_E_SPEC_UNKNOWN_NAME);
       SetLength(Result.Names, Length(Result.Names) + 1);
       SetLength(Result.Values, Length(Result.Values) + 1);
       Result.Names[High(Result.Names)] := Name;
@@ -1578,7 +1584,7 @@ begin
   end;
   for I := 0 to High(Required) do
     if not SpecHas(Result, Required[I]) then
-      RaiseInvalidAt(Required[I], 'spec に必要な名前がありません');
+      RaiseInvalidAt(Required[I], 'spec に必要な名前がありません', BIZCORE_E_SPEC_MISSING_NAME);
 end;
 
 function ParseSpecAny(const Text: UnicodeString; const Where: UnicodeString): TSpec;
@@ -1598,11 +1604,11 @@ begin
       Continue;
     K := IndexOfChar(Parts[P], '=');
     if (K = 0) or (K = 1) then
-      RaiseInvalidAt(Where, 'spec の書き方が不正です');
+      RaiseInvalidAt(Where, 'spec の書き方が不正です', BIZCORE_E_SPEC_SYNTAX);
     Name := Copy(Parts[P], 1, K - 1);
     for I := 0 to High(Result.Names) do
       if Result.Names[I] = Name then
-        RaiseInvalidAt(Name, 'spec の名前が不正です');
+        RaiseInvalidAt(Name, 'spec の名前が不正です', BIZCORE_E_SPEC_UNKNOWN_NAME);
     SetLength(Result.Names, Length(Result.Names) + 1);
     SetLength(Result.Values, Length(Result.Values) + 1);
     Result.Names[High(Result.Names)] := Name;
@@ -1642,7 +1648,7 @@ begin
   if not SpecHas(Sp, Name) then
   begin
     if not HasDef then
-      RaiseInvalidAt(Name, 'spec に必要な名前がありません');
+      RaiseInvalidAt(Name, 'spec に必要な名前がありません', BIZCORE_E_SPEC_MISSING_NAME);
     Result := Def;
     Exit;
   end;
@@ -1665,7 +1671,7 @@ begin
   if not SpecHas(Sp, Name) then
   begin
     if not HasDef then
-      RaiseInvalidAt(Name, 'spec に必要な名前がありません');
+      RaiseInvalidAt(Name, 'spec に必要な名前がありません', BIZCORE_E_SPEC_MISSING_NAME);
     Result := Def;
     Exit;
   end;
@@ -1695,7 +1701,7 @@ end;
 procedure NeedCount(N, Limit: Int64);
 begin
   if N > Limit then
-    RaiseRange('件数が多すぎます（' + IntStr(Limit) + ' 件まで）');
+    RaiseRange('件数が多すぎます（' + IntStr(Limit) + ' 件まで）', BIZCORE_E_TOO_MANY_ITEMS);
 end;
 
 function FullwidthAsciiToHalf(const S: UnicodeString): UnicodeString;
@@ -2107,9 +2113,9 @@ var
   V: Int64;
 begin
   if not SplitDecimal(S, Neg, Ip, Fp) then
-    RaiseInvalid('小数ではありません');
+    RaiseInvalid('小数ではありません', BIZCORE_E_NOT_DECIMAL);
   if (Length(Ip) + Length(Fp) > SC_DIG_TOTAL) or (Length(Fp) > SC_DIG_FRAC) then
-    RaiseRange('小数の桁が多すぎます');
+    RaiseRange('小数の桁が多すぎます', BIZCORE_E_DECIMAL_TOO_LONG);
   V := Ck(BigFromDigits(Ip + Fp));
   if Neg then
     V := -V;
@@ -2123,7 +2129,7 @@ begin
     Result := ParseDec(SpecGet(Sp, Name));
   except
     on E: EBizError do
-      RaiseInvalidAt(Name, '小数の指定が不正です');
+      RaiseInvalidAt(Name, '小数の指定が不正です', BIZCORE_E_BAD_DECIMAL_SPEC);
   end;
 end;
 
@@ -2136,7 +2142,7 @@ begin
   else
     X := BigOf(M) * BigPow10(S2 - Sc);
   if (X >= BigOf(SC_SCALED_MAX)) or (X <= -BigOf(SC_SCALED_MAX)) then
-    RaiseRange('値が大きすぎます');
+    RaiseRange('値が大きすぎます', BIZCORE_E_VALUE_TOO_LARGE);
   Result := BigToI64(X);
 end;
 
@@ -2153,7 +2159,7 @@ begin
   for I := 0 to High(Items) do
     Ps[I] := ParseDec(Items[I]);
   if Length(Ps) > NMax then
-    RaiseRange('件数が多すぎます');
+    RaiseRange('件数が多すぎます', BIZCORE_E_TOO_MANY_ITEMS);
   for I := 0 to High(Ps) do
     if Ps[I].Sc > S then
       S := Ps[I].Sc;
@@ -2175,13 +2181,13 @@ end;
 procedure NeedList(N: Integer; NMax: Integer);
 begin
   if N > NMax then
-    RaiseRange('件数が多すぎます');
+    RaiseRange('件数が多すぎます', BIZCORE_E_TOO_MANY_ITEMS);
 end;
 
 procedure NeedRows(N: Integer; NMax: Integer);
 begin
   if N > NMax then
-    RaiseRange('行が多すぎます');
+    RaiseRange('行が多すぎます', BIZCORE_E_TOO_MANY_ROWS);
 end;
 
 function FmtDec(M: Int64; Sc: Integer): UnicodeString;
@@ -2224,14 +2230,14 @@ end;
 function PDigits(D: Int64): Integer;
 begin
   if (D < 0) or (D > SC_DIG_FRAC) then
-    RaiseInvalid('桁数が 0〜9 ではありません');
+    RaiseInvalid('桁数が 0〜9 ではありません', BIZCORE_E_BAD_DIGITS);
   Result := Integer(D);
 end;
 
 function PRange(V, Lo, Hi: Int64): Int64;
 begin
   if (V < Lo) or (V > Hi) then
-    RaiseInvalid('範囲の外です');
+    RaiseInvalid('範囲の外です', BIZCORE_E_INTEGER_NOT_ALLOWED);
   Result := V;
 end;
 
@@ -2292,7 +2298,7 @@ end;
 function PowTen(K: Integer): TBig;
 begin
   if (K < 0) or (K > 18) then
-    RaiseRange('桁が大きすぎます');
+    RaiseRange('桁が大きすぎます', BIZCORE_E_VALUE_TOO_LARGE);
   Result := BigPow10(K);
 end;
 

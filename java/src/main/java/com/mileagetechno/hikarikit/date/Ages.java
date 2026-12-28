@@ -16,7 +16,7 @@ public final class Ages {
         Objects.requireNonNull(birth, "birth");
         Objects.requireNonNull(on, "on");
         if (on.isBefore(birth)) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, "基準日が生年月日より前です");
+            throw new HikariKitDateException(HikariKitDateException.Kind.INVALID, DateErrorCodes.BASE_BEFORE_BIRTH, "基準日が生年月日より前です");
         }
         int age = on.getYear() - birth.getYear();
         if (on.getMonthValue() * 100 + on.getDayOfMonth() < birth.getMonthValue() * 100 + birth.getDayOfMonth()) {

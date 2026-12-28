@@ -25,7 +25,7 @@ func Load(rows [][]string, tolerant bool) *Loaded {
 	t := &Loaded{Row: map[string][]string{}, Dups: map[string]int{}, RawPar: map[string]string{}, Par: map[string]string{}}
 	for _, r := range rows {
 		if len(r) < 2 || r[0] == "" {
-			panic(bz.Invalid("行の形が不正です（子|親|…）"))
+			panic(bz.Invalid("行の形が不正です（子|親|…）", CodeBadRow))
 		}
 	}
 	for _, r := range rows {
@@ -55,7 +55,7 @@ func Load(rows [][]string, tolerant bool) *Loaded {
 	}
 	t.Cyc = CycleSet(t.IDs, t.Par)
 	if !tolerant && (len(t.Dups) > 0 || len(t.Cyc) > 0) {
-		panic(bz.Invalid("id の重複か循環があります"))
+		panic(bz.Invalid("id の重複か循環があります", CodeDupOrCycle))
 	}
 	t.Kids = make(map[string][]string, len(t.IDs))
 	for _, k := range t.IDs {

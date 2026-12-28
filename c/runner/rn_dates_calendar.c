@@ -5,6 +5,7 @@
 
 #include "rn.h"
 #include "uf_dates_calendar.h"
+#include "uf_error.h"
 
 static int dget(const rn_val *v, uf_ymd *d, rn_err *e)
 {
@@ -14,7 +15,7 @@ static int dget(const rn_val *v, uf_ymd *d, rn_err *e)
     d->m = v->dt.m;
     d->d = v->dt.d;
     rc = uf_calc_ord_of(*d, &o);
-    if (rc) return rn_rc(e, rc);
+    if (rc) return rn_rc_code(e, rc);
     return 0;
 }
 
@@ -27,13 +28,14 @@ static int fail_cal(rn_err *e, int rc, const uf_cal_err *ce)
     if (rc == UF_ERR_INVALID && ce->has_where) {
         char code[160];
         snprintf(code, sizeof code, "!INVALID@%s", ce->where);
-        return rn_fail(e, code, "カレンダーの定義が不正です");
+        if (!uf_last_error_code()) return rn_fail(e, "!INTERNAL", "エラー番号がありません");
+        return rn_failf(e, code, "[%s] カレンダーの定義が不正です", uf_last_error_code());
     }
-    return rn_rc(e, rc);
+    return rn_rc_code(e, rc);
 }
 
 #define RCC(expr) do { int rc_ = (expr); if (rc_) return fail_cal(e, rc_, &ce); } while (0)
-#define RC(expr) do { int rc_ = (expr); if (rc_) return rn_rc(e, rc_); } while (0)
+#define RC(expr) do { int rc_ = (expr); if (rc_) return rn_rc_code(e, rc_); } while (0)
 
 static void put_table(rn_buf *o, const uf_table *t)
 {

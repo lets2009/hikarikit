@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.textcheck;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 
 /** 文字の整え（docs/text-check.md）。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部。 */
@@ -17,7 +18,7 @@ public final class Clean {
 
     private static void scopeOk(int scope) {
         if (scope != 0 && scope != 1) {
-            throw HikariKitError.invalidMsg("空白の範囲の番号が不正です");
+            throw HikariKitError.invalidMsg("空白の範囲の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 
@@ -25,7 +26,7 @@ public final class Clean {
     public static String trim(String s, int scope, int mode) {
         scopeOk(scope);
         if (mode < 0 || mode > 2) {
-            throw HikariKitError.invalidMsg("取り除く側の番号が不正です");
+            throw HikariKitError.invalidMsg("取り除く側の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         int[] c = s.codePoints().toArray();
         int a = 0;
@@ -47,7 +48,7 @@ public final class Clean {
     public static String squeezeSpaces(String s, int scope, int keep) {
         scopeOk(scope);
         if (keep != 0 && keep != 1) {
-            throw HikariKitError.invalidMsg("残し方の番号が不正です");
+            throw HikariKitError.invalidMsg("残し方の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         int[] c = s.codePoints().toArray();
         StringBuilder out = new StringBuilder(s.length());
@@ -71,7 +72,7 @@ public final class Clean {
     /** CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない。 */
     public static String normalizeNewline(String s, int style) {
         if (style < 0 || style > 2) {
-            throw HikariKitError.invalidMsg("改行の番号が不正です");
+            throw HikariKitError.invalidMsg("改行の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         String nl = style == 0 ? "\r\n" : style == 1 ? "\n" : "\r";
         StringBuilder out = new StringBuilder(s.length());
@@ -110,7 +111,7 @@ public final class Clean {
     /** {@link Kind#findControl} と同じ種類の文字を取り除く。 */
     public static String removeControl(String s, int flags) {
         if (flags < 0 || flags > 15) {
-            throw HikariKitError.invalidMsg("flags が不正です");
+            throw HikariKitError.invalidMsg("flags が不正です", TextCheckErrorCodes.BAD_FLAGS);
         }
         StringBuilder out = new StringBuilder(s.length());
         int i = 0;

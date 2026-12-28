@@ -9,11 +9,15 @@
       *   既存の日付モジュールの祝日（内閣府の表と全日照合済み。振替休日・
       *   国民の休日は「休日」）。1955~2099 年だけ（外は -1）。
       *   一覧は 3,700 行まで（超えると -1）。名前は CP932。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-DATE-0001 HK-CALC-0009
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFDKHOL.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-N                PIC S9(9).
        01  WS-N1               PIC S9(9).
        01  WS-N2               PIC S9(9).
@@ -41,6 +45,7 @@
 
        F-01.
            IF DCP-I (1) < 1955 OR DCP-I (1) > 2099
+               MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                MOVE -1 TO DCP-RC
                GOBACK
            END-IF
@@ -64,6 +69,7 @@
            DIVIDE DCP-D (2) BY 10000 GIVING WS-Y2
            IF WS-Y1 < 1955 OR WS-Y1 > 2099 OR WS-Y2 < 1955
               OR WS-Y2 > 2099
+               MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                MOVE -1 TO DCP-RC
                GOBACK
            END-IF
@@ -77,6 +83,7 @@
            END-IF
            DIVIDE DCP-D (1) BY 10000 GIVING WS-Y1
            IF WS-Y1 < 1955 OR WS-Y1 > 2099
+               MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                MOVE -1 TO DCP-RC
                GOBACK
            END-IF
@@ -95,6 +102,7 @@
                END-IF
                ADD 1 TO WS-N
            END-PERFORM
+           MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
            MOVE -1 TO DCP-RC
            GOBACK.
 
@@ -110,6 +118,7 @@
                    ADD 1 TO DCP-RN
                    IF DCP-RN > 3700
                        MOVE 0 TO DCP-RN
+                       MOVE "HK-CALC-0009" TO UF-LAST-ERROR-CODE
                        MOVE -1 TO DCP-RC
                        GOBACK
                    END-IF

@@ -41,7 +41,7 @@ module HikariKit
               nn = num + '.' + (i + 1).to_s
               used += nn.length
               if used > OUTLINE_CHARS
-                raise Bz.range_error('番号が長すぎます')
+                raise Bz.range_error('番号が長すぎます', error_code: ErrorCodes::OUTLINE_TOO_LONG)
               end
             end
             stack << [ch[i], dep + 1, nn]
@@ -52,7 +52,7 @@ module HikariKit
 
       def self._need(t, k)
         if !t.row.key?(k)
-          raise Bz.invalid(nil, '表に無い id です')
+          raise Bz.invalid(nil, '表に無い id です', error_code: ErrorCodes::UNKNOWN_ID)
         end
         nil
       end
@@ -85,7 +85,7 @@ module HikariKit
 
       def self._need01(v)
         if v < 0 || v > 1
-          raise Bz.invalid(nil, '0 か 1 です')
+          raise Bz.invalid(nil, '0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
         end
         return v
       end
@@ -221,7 +221,7 @@ module HikariKit
         def self.rollup(table, agg)
           rows = Sc.need_rows(table)
           if agg < 0 || agg > 3
-            raise Bz.invalid(nil, '集計は 0〜3 です')
+            raise Bz.invalid(nil, '集計は 0〜3 です', error_code: ComErrorCodes::BAD_ENUM)
           end
           t = LoadLib.load(rows)
           vals = {}

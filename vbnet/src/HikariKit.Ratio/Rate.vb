@@ -32,7 +32,7 @@ Namespace MileageTechno.HikariKit.Ratio
             Dim ps As List(Of Dec) = New List(Of Dec)()
             For Each r As String() In rows
                 If r.Length <= c Then
-                    Throw Fail.Invalid(Nothing, "行の列が足りません")
+                    Throw Fail.Invalid(Nothing, "行の列が足りません", RatioErrorCodes.RowTooShort)
                 End If
                 ps.Add(Scaled.ParseDec(r(c)))
             Next
@@ -54,7 +54,7 @@ Namespace MileageTechno.HikariKit.Ratio
 
         Friend Shared Function NeedFlag(v As Long) As Integer
             If (v < 0) OrElse (v > 1) Then
-                Throw Fail.Invalid(Nothing, "0 か 1 です")
+                Throw Fail.Invalid(Nothing, "0 か 1 です", ComErrorCodes.BadEnum)
             End If
             Return CInt(v)
         End Function
@@ -68,7 +68,7 @@ Namespace MileageTechno.HikariKit.Ratio
             If (s.Length = 4) AndAlso AllDigits(s) Then
                 Dim y As Long = Long.Parse(s, System.Globalization.CultureInfo.InvariantCulture)
                 If y < 1 Then
-                    Throw Fail.Range("0000 年は扱えません")
+                    Throw Fail.Range("0000 年は扱えません", RatioErrorCodes.YearZero)
                 End If
                 Return New Long() {0, y}
             End If
@@ -76,14 +76,14 @@ Namespace MileageTechno.HikariKit.Ratio
                 Dim y As Long = Long.Parse(s.Substring(0, 4), System.Globalization.CultureInfo.InvariantCulture)
                 Dim mo As Long = Long.Parse(s.Substring(5), System.Globalization.CultureInfo.InvariantCulture)
                 If (mo < 1) OrElse (mo > 12) Then
-                    Throw Fail.Invalid(Nothing, "月が不正です")
+                    Throw Fail.Invalid(Nothing, "月が不正です", RatioErrorCodes.BadPeriodMonth)
                 End If
                 If y < 1 Then
-                    Throw Fail.Range("0000 年は扱えません")
+                    Throw Fail.Range("0000 年は扱えません", RatioErrorCodes.YearZero)
                 End If
                 Return New Long() {1, ((y * 12) + mo) - 1}
             End If
-            Throw Fail.Invalid(Nothing, "期の書き方が不正です")
+            Throw Fail.Invalid(Nothing, "期の書き方が不正です", RatioErrorCodes.BadPeriodText)
         End Function
 
         ''' <summary>割合（unit 0: %・1: ‰・2: 倍）。分母が 0 なら null</summary>
@@ -91,7 +91,7 @@ Namespace MileageTechno.HikariKit.Ratio
             Dim n As Dec = Scaled.ParseDec(numer)
             Dim dd As Dec = Scaled.ParseDec(denom)
             If (unit < 0) OrElse (unit > 2) Then
-                Throw Fail.Invalid(Nothing, "単位は 0〜2 です")
+                Throw Fail.Invalid(Nothing, "単位は 0〜2 です", ComErrorCodes.BadEnum)
             End If
             Dim d As Integer = Scaled.PDigits(digits)
             Dim m As Integer = Scaled.PMode(mode)
@@ -136,7 +136,7 @@ Namespace MileageTechno.HikariKit.Ratio
             Dim d As Integer = Scaled.PDigits(digits)
             For Each x As BigInteger In xs
                 If x.Sign < 0 Then
-                    Throw Fail.Invalid(Nothing, "値が負です")
+                    Throw Fail.Invalid(Nothing, "値が負です", RatioErrorCodes.NegativeValue)
                 End If
             Next
             Dim res As List(Of String) = New List(Of String)()
@@ -203,12 +203,12 @@ Namespace MileageTechno.HikariKit.Ratio
             If Not String.Equals(cap, "") Then
                 Dim c As Dec = Scaled.ParseDec(cap)
                 If c.M.Sign < 0 Then
-                    Throw Fail.Invalid(Nothing, "上限が負です")
+                    Throw Fail.Invalid(Nothing, "上限が負です", RatioErrorCodes.NegativeValue)
                 End If
                 capv = Scaled.DivRoundNock(c.M, 1, d - c.Sc, m)
             End If
             If (a.M.Sign < 0) OrElse (t.M.Sign < 0) Then
-                Throw Fail.Invalid(Nothing, "実績・目標が負です")
+                Throw Fail.Invalid(Nothing, "実績・目標が負です", RatioErrorCodes.NegativeValue)
             End If
             If t.M.IsZero Then
                 Return Nothing
@@ -230,7 +230,7 @@ Namespace MileageTechno.HikariKit.Ratio
             Dim d As Integer = Scaled.PDigits(digits)
             Dim m As Integer = Scaled.PMode(mode)
             If cs.Count <> ps.Count Then
-                Throw Fail.Invalid(Nothing, "件数が違います")
+                Throw Fail.Invalid(Nothing, "件数が違います", RatioErrorCodes.CountMismatch)
             End If
             Dim res As List(Of String) = New List(Of String)()
             If cs.Count = 0 Then
@@ -257,13 +257,13 @@ Namespace MileageTechno.HikariKit.Ratio
         Public Shared Function SeriesChange(table As IList(Of String()), lag As Long, digits As Long, mode As Long) As IList(Of String())
             Scaled.NeedRows(table.Count)
             If (lag < 1) OrElse (lag > 1200) Then
-                Throw Fail.Invalid(Nothing, "期数は 1〜1200 です")
+                Throw Fail.Invalid(Nothing, "期数は 1〜1200 です", RatioErrorCodes.BadLag)
             End If
             Dim d As Integer = Scaled.PDigits(digits)
             Dim m As Integer = Scaled.PMode(mode)
             For Each r As String() In table
                 If r.Length < 2 Then
-                    Throw Fail.Invalid(Nothing, "行の列が足りません")
+                    Throw Fail.Invalid(Nothing, "行の列が足りません", RatioErrorCodes.RowTooShort)
                 End If
             Next
             Dim keys As List(Of Long()) = New List(Of Long())()
@@ -279,13 +279,13 @@ Namespace MileageTechno.HikariKit.Ratio
             Dim kind0 As Long = keys(0)(0)
             For Each k As Long() In keys
                 If k(0) <> kind0 Then
-                    Throw Fail.Invalid(Nothing, "期の書き方がそろっていません")
+                    Throw Fail.Invalid(Nothing, "期の書き方がそろっていません", RatioErrorCodes.PeriodStyleMixed)
                 End If
             Next
             Dim pos As Dictionary(Of Long, BigInteger) = New Dictionary(Of Long, BigInteger)()
             For i As Integer = 0 To (keys.Count) - 1
                 If pos.ContainsKey(keys(i)(1)) Then
-                    Throw Fail.Invalid(Nothing, "同じ期が 2 回あります")
+                    Throw Fail.Invalid(Nothing, "同じ期が 2 回あります", RatioErrorCodes.DuplicatePeriod)
                 End If
                 pos(keys(i)(1)) = xs(i)
             Next

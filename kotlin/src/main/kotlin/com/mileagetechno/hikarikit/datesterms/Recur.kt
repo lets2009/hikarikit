@@ -1,9 +1,12 @@
 package com.mileagetechno.hikarikit.datesterms
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Spec
+import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.datescalc.DateCore
 import com.mileagetechno.hikarikit.datescalendar.CompanyCalendar.Cal
+import com.mileagetechno.hikarikit.datescalendar.DatesCalendarErrorCodes
 import java.time.LocalDate
 import java.util.TreeSet
 
@@ -61,10 +64,10 @@ object Recur {
         for (ks in REC_KEYS.values) allowed.addAll(ks)
         val spec = Spec.parse(rule, allowed, emptyList(), "spec")
         val typ = spec["type"]
-        if (typ == null || !REC_KEYS.containsKey(typ)) throw HikariKitError.invalid("type")
+        if (typ == null || !REC_KEYS.containsKey(typ)) throw HikariKitError.invalid("type", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
         val keys = REC_KEYS.getValue(typ)
         for (k in spec.keys) {
-            if (!REC_COMMON.contains(k) && !keys.contains(k)) throw HikariKitError.invalid(k)
+            if (!REC_COMMON.contains(k) && !keys.contains(k)) throw HikariKitError.invalid(k, "不正な値です", DatesTermsErrorCodes.SPEC_KEY_NOT_ALLOWED)
         }
         val r = Rule(typ)
         r.interval = Spec.specInt(spec, "interval", 1L, REC_INTERVAL_MAX.getValue(typ).toLong(), 1L).toInt()
@@ -72,15 +75,15 @@ object Recur {
         r.adjust = Spec.specInt(spec, "adjust", 0L, 4L, 0L).toInt()
         if (keys.contains("short")) {
             val sh = spec["short"] ?: "clip"
-            if (sh != "clip" && sh != "skip") throw HikariKitError.invalid("short")
+            if (sh != "clip" && sh != "skip") throw HikariKitError.invalid("short", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
             r.clip = sh == "clip"
         }
         if (typ == "weekly") {
-            val wtext = spec["weekday"] ?: throw HikariKitError.invalid("weekday")
+            val wtext = spec["weekday"] ?: throw HikariKitError.invalid("weekday", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
             val set = TreeSet<Int>()
             for (t in splitComma(wtext)) {
                 val idx = wdIndex(t)
-                if (idx < 0) throw HikariKitError.invalid("weekday")
+                if (idx < 0) throw HikariKitError.invalid("weekday", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
                 set.add(idx + 1)
             }
             r.weekdays = set.toIntArray()
@@ -90,22 +93,22 @@ object Recur {
         }
         if (typ == "monthly_nth") {
             val nth = Spec.specInt(spec, "nth", -5L, 5L)
-            if (nth == 0L) throw HikariKitError.invalid("nth")
+            if (nth == 0L) throw HikariKitError.invalid("nth", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
             r.nth = nth.toInt()
             val wd = spec["weekday"]
             val idx = if (wd == null) -1 else wdIndex(wd)
-            if (idx < 0) throw HikariKitError.invalid("weekday")
+            if (idx < 0) throw HikariKitError.invalid("weekday", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
             r.weekday = idx + 1
         }
         if (typ == "monthly_bd") {
             val nth = Spec.specInt(spec, "nth", -23L, 23L)
-            if (nth == 0L) throw HikariKitError.invalid("nth")
+            if (nth == 0L) throw HikariKitError.invalid("nth", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
             r.nth = nth.toInt()
         }
         if (typ == "yearly") {
             r.month = Spec.specInt(spec, "month", 1L, 12L).toInt()
             r.day = Spec.specInt(spec, "day", 1L, 31L).toInt()
-            if (r.day > DateCore.dim(2000, r.month)) throw HikariKitError.invalid("day")
+            if (r.day > DateCore.dim(2000, r.month)) throw HikariKitError.invalid("day", "不正な値です", DatesTermsErrorCodes.BAD_RULE)
         }
         return r
     }
@@ -116,7 +119,7 @@ object Recur {
 
         fun bd(d: Int): Boolean {
             count++
-            if (count > REC_BD_BUDGET) throw HikariKitError.range("カレンダーを調べる回数が多すぎます")
+            if (count > REC_BD_BUDGET) throw HikariKitError.range("カレンダーを調べる回数が多すぎます", DatesTermsErrorCodes.SEARCH_TOO_WIDE)
             return TermsUtil.isBd(cal, d)
         }
 
@@ -124,10 +127,10 @@ object Recur {
             var c = d
             for (i in 0 until DateCore.LIST_LIMIT) {
                 c += direction
-                if (c < DateCore.MIN_ORD || c > DateCore.MAX_ORD) throw HikariKitError.range()
+                if (c < DateCore.MIN_ORD || c > DateCore.MAX_ORD) throw HikariKitError.range("範囲の外です", DateErrorCodes.DATE_OUT_OF_RANGE)
                 if (bd(c)) return c
             }
-            throw HikariKitError.range()
+            throw HikariKitError.range("範囲の外です", DatesCalendarErrorCodes.NO_BUSINESS_DAY_IN_LIMIT)
         }
 
         fun adjust(d: Int, mode: Int): Int {
@@ -251,7 +254,7 @@ object Recur {
                     return
                 }
                 scans++
-                if (scans > REC_SCAN_LIMIT) throw HikariKitError.range("探す範囲が広すぎます")
+                if (scans > REC_SCAN_LIMIT) throw HikariKitError.range("探す範囲が広すぎます", DatesTermsErrorCodes.SEARCH_TOO_WIDE)
                 val mo = r.month
                 val d = r.day
                 var c = -1L
@@ -272,7 +275,7 @@ object Recur {
                 return
             }
             scans++
-            if (scans > REC_SCAN_LIMIT) throw HikariKitError.range("探す範囲が広すぎます")
+            if (scans > REC_SCAN_LIMIT) throw HikariKitError.range("探す範囲が広すぎます", DatesTermsErrorCodes.SEARCH_TOO_WIDE)
             val yi = y.toInt()
             val dm = DateCore.dim(yi, m)
             var c = -1L
@@ -312,8 +315,8 @@ object Recur {
     @JvmStatic
     fun recurNext(rule: String, anchor: LocalDate, fromDate: LocalDate, n: Int, calendar: String): List<LocalDate> {
         val r = parseRule(rule)
-        if (n < 1) throw HikariKitError.invalidMsg("個数は 1 以上です")
-        if (n > TermsUtil.LIST_LIMIT) throw HikariKitError.range("個数は 3700 までです")
+        if (n < 1) throw HikariKitError.invalidMsg("個数は 1 以上です", DatesTermsErrorCodes.BAD_COUNT)
+        if (n > TermsUtil.LIST_LIMIT) throw HikariKitError.range("個数は 3700 までです", BizcoreErrorCodes.TOO_MANY_ITEMS)
         val cal = Budget(TermsUtil.parseCalendar(calendar))
         val a = DateCore.ordOf(anchor)
         val f = DateCore.ordOf(fromDate)
@@ -333,6 +336,6 @@ object Recur {
                 if (out.size == n) return out
             }
         }
-        throw HikariKitError.range("予定が 9999-12-31 までに足りません")
+        throw HikariKitError.range("予定が 9999-12-31 までに足りません", DateErrorCodes.DATE_OUT_OF_RANGE)
     }
 }

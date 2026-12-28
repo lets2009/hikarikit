@@ -15,7 +15,7 @@ declare
     y int := extract(year from d)::int;
 begin
     if y < 1955 or y > 2099 then
-        perform hikarikit._e_range('祝日は 1955〜2099 年だけです');
+        perform hikarikit._e_range('HK-DATE-0001', '祝日は 1955〜2099 年だけです');
     end if;
     return (select h.hname from hikarikit.calendar_holiday h where h.hday = d);
 end
@@ -52,10 +52,10 @@ declare
     m int;
     d int;
 begin
-    if t !~ '^[0-9]{2}-[0-9]{2}$' then perform hikarikit._e_invalid_at(nm || ':' || idx); end if;
+    if t !~ '^[0-9]{2}-[0-9]{2}$' then perform hikarikit._e_invalid_at('HK-CAL-0005', nm || ':' || idx); end if;
     m := substr(t, 1, 2)::int;
     d := substr(t, 4, 2)::int;
-    if m < 1 or m > 12 or d < 1 or d > hikarikit._dim(2000, m) then perform hikarikit._e_invalid_at(nm || ':' || idx); end if;
+    if m < 1 or m > 12 or d < 1 or d > hikarikit._dim(2000, m) then perform hikarikit._e_invalid_at('HK-CAL-0005', nm || ':' || idx); end if;
     return substr(t, 1, 2) || substr(t, 4, 2);
 end
 $$;
@@ -118,23 +118,23 @@ begin
         eq := position('=' in seg);
         if eq = 0 then nm := seg; val := ''; else nm := substr(seg, 1, eq - 1); val := substr(seg, eq + 1); end if;
         if nm not in ('base', 'weekly', 'nth', 'yearly', 'holiday', 'dates', 'work') then
-            perform hikarikit._e_invalid_at(nm);
+            perform hikarikit._e_invalid_at('HK-CAL-0001', nm);
         end if;
-        if position(',' || nm || ',' in seen) > 0 then perform hikarikit._e_invalid_at(nm); end if;
+        if position(',' || nm || ',' in seen) > 0 then perform hikarikit._e_invalid_at('HK-CAL-0001', nm); end if;
         seen := seen || nm || ',';
-        if eq = 0 then perform hikarikit._e_invalid_at(nm); end if;
+        if eq = 0 then perform hikarikit._e_invalid_at('HK-CAL-0002', nm); end if;
         if nm = 'base' then
-            if val not in ('none', 'std', 'bank', 'gov') then perform hikarikit._e_invalid_at(nm); end if;
+            if val not in ('none', 'std', 'bank', 'gov') then perform hikarikit._e_invalid_at('HK-CAL-0003', nm); end if;
             base_ := val;
         elsif nm = 'holiday' then
-            if val not in ('jp', 'none') then perform hikarikit._e_invalid_at(nm); end if;
+            if val not in ('jp', 'none') then perform hikarikit._e_invalid_at('HK-CAL-0003', nm); end if;
             hol := val;
         else
             items := case when val = '' then array[]::text[] else string_to_array(val, ',') end;
             if nm = 'weekly' then
                 for i in 1..coalesce(array_length(items, 1), 0) loop
                     w := array_position(wds, items[i]);
-                    if w is null then perform hikarikit._e_invalid_at('weekly:' || i); end if;
+                    if w is null then perform hikarikit._e_invalid_at('HK-CAL-0004', 'weekly:' || i); end if;
                     weekly := hikarikit._keys_add(weekly, w::text);
                 end loop;
             elsif nm = 'nth' then
@@ -143,14 +143,14 @@ begin
                     w := array_position(wds, right(t, 3));
                     head := case when length(t) >= 3 then left(t, length(t) - 3) else '' end;
                     if length(t) < 3 or w is null or head not in ('1', '2', '3', '4', '5', '-1', '-2', '-3', '-4', '-5') then
-                        perform hikarikit._e_invalid_at('nth:' || i);
+                        perform hikarikit._e_invalid_at('HK-CAL-0004', 'nth:' || i);
                     end if;
                     nth := hikarikit._keys_add(nth, w || lpad((head::int + 10)::text, 2, '0'));
                 end loop;
             elsif nm = 'yearly' then
                 for i in 1..coalesce(array_length(items, 1), 0) loop
                     parts := string_to_array(items[i], '..');
-                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at('yearly:' || i); end if;
+                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at('HK-CAL-0005', 'yearly:' || i); end if;
                     ka := hikarikit._cal_md(parts[1], 'yearly', i);
                     kb := case when array_length(parts, 1) = 1 then ka else hikarikit._cal_md(parts[2], 'yearly', i) end;
                     yearly := hikarikit._keys_add(yearly, ka || kb);
@@ -158,10 +158,10 @@ begin
             else
                 for i in 1..coalesce(array_length(items, 1), 0) loop
                     parts := string_to_array(items[i], '..');
-                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at(nm || ':' || i); end if;
+                    if items[i] = '' or array_length(parts, 1) > 2 then perform hikarikit._e_invalid_at('HK-CAL-0006', nm || ':' || i); end if;
                     ka := hikarikit._cal_iso(parts[1]);
                     kb := case when array_length(parts, 1) = 1 then ka else hikarikit._cal_iso(parts[2]) end;
-                    if ka is null or kb is null or ka > kb collate "C" then perform hikarikit._e_invalid_at(nm || ':' || i); end if;
+                    if ka is null or kb is null or ka > kb collate "C" then perform hikarikit._e_invalid_at('HK-CAL-0006', nm || ':' || i); end if;
                     if nm = 'dates' then dates_ := hikarikit._keys_add(dates_, ka || kb);
                     else work_ := hikarikit._keys_add(work_, ka || kb); end if;
                 end loop;
@@ -277,7 +277,7 @@ declare
 begin
     if hikarikit._cal_in_ranges(ds, hikarikit._cal_sec(nc, 'work')) then return null; end if;
     uses := base_ <> 'none' or coalesce(hikarikit._cal_sec(nc, 'holiday'), 'none') = 'jp';
-    if uses and (y < 1955 or y > 2099) then perform hikarikit._e_range(); end if;
+    if uses and (y < 1955 or y > 2099) then perform hikarikit._e_range('HK-DATE-0001'); end if;
     w := extract(isodow from d)::int;
     if base_ <> 'none' then
         if w = 6 then return '土曜'; end if;
@@ -331,10 +331,10 @@ declare
 begin
     for i in 1..3700 loop
         c := c + direction;
-        if c < 1 or c > 3652059 then perform hikarikit._e_range(); end if;
+        if c < 1 or c > 3652059 then perform hikarikit._e_range('HK-DATE-0002'); end if;
         if hikarikit._cal_reason(hikarikit._dt(c), nc) is null then return hikarikit._dt(c); end if;
     end loop;
-    perform hikarikit._e_range();
+    perform hikarikit._e_range('HK-CAL-0010');
     return null;
 end
 $$;
@@ -349,7 +349,7 @@ declare
     c int := 0;
     d date;
 begin
-    if k = 0 then perform hikarikit._e_invalid_at(); end if;
+    if k = 0 then perform hikarikit._e_invalid_at('HK-DATE-0010'); end if;
     perform hikarikit._need_month(m);
     perform hikarikit._need_year(y);
     first := make_date(y, m, 1);
@@ -361,7 +361,7 @@ begin
             if c = abs(k) then return d; end if;
         end if;
     end loop;
-    perform hikarikit._e_invalid_at();
+    perform hikarikit._e_invalid_at('HK-DATE-0012');
     return null;
 end
 $$;
@@ -376,12 +376,12 @@ declare
     last_end int := -1;
     out text := '';
 begin
-    if p_text = '' then perform hikarikit._e_invalid_at(); end if;
+    if p_text = '' then perform hikarikit._e_invalid_at('HK-CAL-0007'); end if;
     foreach part in array string_to_array(p_text, ',') loop
-        if length(part) <> 11 or substr(part, 6, 1) <> '-' then perform hikarikit._e_invalid_at(); end if;
-        a := hikarikit._cal_hm(substr(part, 1, 5), false);
-        b := hikarikit._cal_hm(substr(part, 7, 5), true);
-        if a >= b or (last_end >= 0 and a < last_end) then perform hikarikit._e_invalid_at(); end if;
+        if length(part) <> 11 or substr(part, 6, 1) <> '-' then perform hikarikit._e_invalid_at('HK-CAL-0007'); end if;
+        a := hikarikit._cal_hm(substr(part, 1, 5), false, 'HK-CAL-0007');
+        b := hikarikit._cal_hm(substr(part, 7, 5), true, 'HK-CAL-0007');
+        if a >= b or (last_end >= 0 and a < last_end) then perform hikarikit._e_invalid_at('HK-CAL-0007'); end if;
         last_end := b;
         out := out || case when out = '' then '' else ',' end || a || '-' || b;
     end loop;
@@ -389,16 +389,16 @@ begin
 end
 $$;
 
-create or replace function hikarikit._cal_hm(t text, allow24 boolean) returns int
+create or replace function hikarikit._cal_hm(t text, allow24 boolean, code text) returns int
 language plpgsql immutable as $$
 declare
     h int;
     mi int;
 begin
-    if t !~ '^[0-9]{2}:[0-9]{2}$' then perform hikarikit._e_invalid_at(); end if;
+    if t !~ '^[0-9]{2}:[0-9]{2}$' then perform hikarikit._e_invalid_at(code); end if;
     h := substr(t, 1, 2)::int;
     mi := substr(t, 4, 2)::int;
-    if mi > 59 or h > 24 or (h = 24 and (mi <> 0 or not allow24)) then perform hikarikit._e_invalid_at(); end if;
+    if mi > 59 or h > 24 or (h = 24 and (mi <> 0 or not allow24)) then perform hikarikit._e_invalid_at(code); end if;
     return h * 60 + mi;
 end
 $$;
@@ -410,11 +410,15 @@ declare
     d date;
     iso text;
 begin
-    if length(s) <> 16 or substr(s, 11, 1) <> ' ' then perform hikarikit._e_invalid_at(); end if;
+    if length(s) <> 16 or substr(s, 11, 1) <> ' ' then perform hikarikit._e_invalid_at('HK-CAL-0008'); end if;
     iso := hikarikit._cal_iso(substr(s, 1, 10));
-    if iso is null then perform hikarikit._e_invalid(); end if;
+    if iso is null then
+        -- 形の誤りと、存在しない日付で番号が分かれる（手本の parse_iso と同じ）
+        if substr(s, 1, 10) !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then perform hikarikit._e_invalid('HK-CALC-0001'); end if;
+        perform hikarikit._e_invalid('HK-COM-0002');
+    end if;
     d := to_date(iso, 'YYYYMMDD');
-    return hikarikit._ord(d)::bigint * 10000 + hikarikit._cal_hm(substr(s, 12, 5), false);
+    return hikarikit._ord(d)::bigint * 10000 + hikarikit._cal_hm(substr(s, 12, 5), false, 'HK-CAL-0008');
 end
 $$;
 
@@ -487,7 +491,7 @@ declare
     f date;
 begin
     perform hikarikit._ord(d);
-    if mode not in (0, 1, 2, 3, 4) then perform hikarikit._e_invalid_at(); end if;
+    if mode not in (0, 1, 2, 3, 4) then perform hikarikit._e_invalid_at('HK-COM-0001'); end if;
     nc := hikarikit._cal_normalize(calendar);
     if mode = 0 or hikarikit._cal_reason(d, nc) is null then return d; end if;
     if mode = 1 then return hikarikit._cal_step(d, 1, nc); end if;
@@ -541,7 +545,7 @@ begin
     while c <= to_date loop
         if hikarikit._cal_reason(c, nc) is null then
             k := k + 1;
-            if k > 3700 then perform hikarikit._e_range(); end if;
+            if k > 3700 then perform hikarikit._e_range('HK-CALC-0009'); end if;
             ord := k;
             value := c;
             return next;
@@ -568,7 +572,7 @@ begin
         r := hikarikit._cal_reason(c, nc);
         if r is not null then
             k := k + 1;
-            if k > 3700 then perform hikarikit._e_range(); end if;
+            if k > 3700 then perform hikarikit._e_range('HK-CALC-0009'); end if;
             ord := k;
             day := c;
             reason := r;
@@ -633,7 +637,7 @@ declare
     st int;
     mm int;
 begin
-    if minutes < 0 then perform hikarikit._e_invalid_at(); end if;
+    if minutes < 0 then perform hikarikit._e_invalid_at('HK-CAL-0009'); end if;
     ph := hikarikit._cal_hours(hours);
     nc := hikarikit._cal_normalize(calendar);
     periods := string_to_array(ph, ',');
@@ -699,7 +703,7 @@ $$;
 create or replace function hikarikit.dates_holidays_list_year(year int) returns table (ord int, day date, name text)
 language plpgsql immutable strict as $$
 begin
-    if year < 1955 or year > 2099 then perform hikarikit._e_range(); end if;
+    if year < 1955 or year > 2099 then perform hikarikit._e_range('HK-DATE-0001'); end if;
     return query select (row_number() over (order by h.hday))::int, h.hday, h.hname
                    from hikarikit.calendar_holiday h
                   where h.hday between make_date(year, 1, 1) and make_date(year, 12, 31) order by h.hday;
@@ -713,10 +717,10 @@ begin
     perform hikarikit._ord(to_date);
     if extract(year from from_date) < 1955 or extract(year from from_date) > 2099
        or extract(year from to_date) < 1955 or extract(year from to_date) > 2099 then
-        perform hikarikit._e_range();
+        perform hikarikit._e_range('HK-DATE-0001');
     end if;
     if (select count(*) from hikarikit.calendar_holiday h where h.hday between from_date and to_date) > 3700 then
-        perform hikarikit._e_range();
+        perform hikarikit._e_range('HK-CALC-0009');
     end if;
     return query select (row_number() over (order by h.hday))::int, h.hday, h.hname
                    from hikarikit.calendar_holiday h where h.hday between from_date and to_date order by h.hday;
@@ -730,9 +734,9 @@ declare
     r record;
 begin
     perform hikarikit._ord(d);
-    if extract(year from d) < 1955 or extract(year from d) > 2099 then perform hikarikit._e_range(); end if;
+    if extract(year from d) < 1955 or extract(year from d) > 2099 then perform hikarikit._e_range('HK-DATE-0001'); end if;
     select h.hday as dd, h.hname as nn into r from hikarikit.calendar_holiday h where h.hday > d order by h.hday limit 1;
-    if not found then perform hikarikit._e_range(); end if;
+    if not found then perform hikarikit._e_range('HK-DATE-0001'); end if;
     ord := 1; day := r.dd; name := r.nn;
     return next;
 end

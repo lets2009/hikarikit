@@ -36,7 +36,7 @@ public final class Combination {
             for (String part : spec.split(";", -1)) {
                 int i = part.indexOf('=');
                 if (i < 0) {
-                    throw new HikariKitTsugoException("spec は 名前=値 を ; でつなぐ");
+                    throw new HikariKitTsugoException(TsugoErrorCodes.SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ");
                 }
                 String name = part.substring(0, i);
                 String v = part.substring(i + 1);
@@ -50,19 +50,19 @@ public final class Combination {
                     seenLimit = true;
                     limit = Long.parseLong(v);
                 } else {
-                    throw new HikariKitTsugoException("spec が不正です: " + part);
+                    throw new HikariKitTsugoException(TsugoErrorCodes.BAD_FIND_SPEC, "spec が不正です: " + part);
                 }
             }
             if (mx > 100) {
-                throw new HikariKitTsugoException("max は 1〜100");
+                throw new HikariKitTsugoException(TsugoErrorCodes.MAX_TOO_LARGE, "max は 1〜100");
             }
         }
         if (target < 0 || target > AMOUNT_MAX) {
-            throw new HikariKitTsugoException("金額は 0〜10^15");
+            throw new HikariKitTsugoException(TsugoErrorCodes.AMOUNT_OUT_OF_RANGE, "金額は 0〜10^15");
         }
         for (Long a : amounts) {
             if (a.longValue() < 0 || a.longValue() > AMOUNT_MAX) {
-                throw new HikariKitTsugoException("金額は 0〜10^15");
+                throw new HikariKitTsugoException(TsugoErrorCodes.AMOUNT_OUT_OF_RANGE, "金額は 0〜10^15");
             }
         }
         int n = amounts.size();

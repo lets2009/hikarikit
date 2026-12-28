@@ -1,5 +1,7 @@
 //! 固定小数の文字列・負の金額の書き方・3億5,000万 の形・単位の換算（`numtext.format.*`）。
 
+use crate::bizcore::error_codes as bec;
+use crate::numtext::error_codes as ec;
 use super::core::*;
 use crate::bizcore::{check_long_arg, invalid, muldiv_limit, range_msg, Res};
 
@@ -7,7 +9,7 @@ use crate::bizcore::{check_long_arg, invalid, muldiv_limit, range_msg, Res};
 pub fn fixed(value: i64, scale: i64, with_comma: bool) -> Res<String> {
     check_long_arg(value)?;
     if !(0..=18).contains(&scale) {
-        return Err(invalid("小数点以下の桁数が 0〜18 の外です"));
+        return Err(invalid("小数点以下の桁数が 0〜18 の外です").with_code(ec::SCALE_OUT_OF_RANGE));
     }
     let scale = scale as usize;
     let mut s = value.unsigned_abs().to_string();
@@ -55,7 +57,7 @@ pub fn man_oku(amount: i64, style: i64) -> Res<String> {
     check_long_arg(amount)?;
     let a = amount.abs();
     if a >= KANJI_LIMIT {
-        return Err(range_msg("範囲の外です"));
+        return Err(range_msg("範囲の外です").with_code(ec::VALUE_OUT_OF_RANGE));
     }
     let parts: [(i64, &str); 4] = [
         (a / pow10(12), "兆"),
@@ -84,7 +86,7 @@ pub fn man_oku(amount: i64, style: i64) -> Res<String> {
 
 /// a×b÷c を端数処理して、絶対値が limit 以上なら !RANGE
 fn mul_div_range(a: i64, b: i64, c: i64, mode: i32, limit: i64) -> Res<i64> {
-    muldiv_limit(a, b, c, mode, limit - 1)
+    muldiv_limit(a, b, c, mode, limit - 1).map_err(|_| range_msg("結果が範囲の外です").with_code(ec::VALUE_OUT_OF_RANGE))
 }
 
 /// 金額（円）を千円・万円などの単位にする（結果は小数点以下 scale 桁の固定小数）。
@@ -94,10 +96,10 @@ pub fn to_unit(amount: i64, unit: i64, scale: i64, rounding: i64) -> Res<i64> {
     let mode = round_mode(rounding)?;
     check_long_arg(amount)?;
     if !(0..=9).contains(&scale) {
-        return Err(invalid("小数点以下の桁数が 0〜9 の外です"));
+        return Err(invalid("小数点以下の桁数が 0〜9 の外です").with_code(bec::BAD_DIGITS));
     }
     if amount.abs() >= AMOUNT_LIMIT {
-        return Err(range_msg("金額が範囲の外です"));
+        return Err(range_msg("金額が範囲の外です").with_code(ec::VALUE_OUT_OF_RANGE));
     }
     mul_div_range(amount, pow10(scale), UNIT_FACTOR[unit as usize], mode, FIXED_LIMIT)
 }
@@ -108,10 +110,10 @@ pub fn from_unit(value: i64, scale: i64, unit: i64, rounding: i64) -> Res<i64> {
     let mode = round_mode(rounding)?;
     check_long_arg(value)?;
     if !(0..=9).contains(&scale) {
-        return Err(invalid("小数点以下の桁数が 0〜9 の外です"));
+        return Err(invalid("小数点以下の桁数が 0〜9 の外です").with_code(bec::BAD_DIGITS));
     }
     if value.abs() >= FIXED_LIMIT {
-        return Err(range_msg("値が範囲の外です"));
+        return Err(range_msg("値が範囲の外です").with_code(ec::VALUE_OUT_OF_RANGE));
     }
     mul_div_range(value, UNIT_FACTOR[unit as usize], pow10(scale), mode, AMOUNT_LIMIT)
 }

@@ -10,6 +10,10 @@ import {
   isDig, isoWd, ordOf, pad, parseError, parseYm, rangeError, toOrd,
 } from '../dates_calc/core.js';
 import type { DateInput, EraRow } from '../dates_calc/core.js';
+import * as com from '../com_error_codes.js';
+import * as dtec from '../dates/error_codes.js';
+import * as cec from '../dates_calc/error_codes.js';
+import * as ec from './error_codes.js';
 
 /** format_range の書式 */
 export const RANGE_SEIREKI = 0; // 2026年4月1日〜2027年3月31日
@@ -88,7 +92,7 @@ function squeezeWs(s: string): string {
         let j = i + 1;
         while (j < s.length && isWs(s[j]!)) j++;
         const b = s[j]!; // 前後の空白は取り除いてあるので、空白の並びは文字列の最後まで続かない
-        if ((isDigit1(a) || isKall(a)) && (isDigit1(b) || isKall(b))) throw parseError();
+        if ((isDigit1(a) || isKall(a)) && (isDigit1(b) || isKall(b))) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
       }
       continue;
     }
@@ -174,7 +178,7 @@ function readNum(s: string, i: number): NumTok | null {
     let j = i;
     while (j < s.length && isKall(s[j])) j++;
     const r = kanjiValue(s.slice(i, j));
-    if (r === null) throw parseError();
+    if (r === null) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
     return { kind: 'k', value: r[0], form: r[1], next: j };
   }
   return null;
@@ -235,20 +239,20 @@ function scan(s: string, withDay: boolean): Scanned {
       i += 1;
     } else {
       const t = readNum(s, i);
-      if (t === null) throw parseError();
-      if (t.kind === 'a' && (t.form as number) > 3) throw parseError();
+      if (t === null) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
+      if (t.kind === 'a' && (t.form as number) > 3) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
       ykind = t.kind;
       yv = t.value;
       i = t.next;
     }
   } else {
     const t = readNum(s, i);
-    if (t === null || !gregYearOk(t)) throw parseError();
+    if (t === null || !gregYearOk(t)) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
     ykind = t.kind;
     yv = t.value;
     i = t.next;
   }
-  if (i >= s.length) throw parseError();
+  if (i >= s.length) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
   const sep = s[i]!;
   let marker: boolean;
   if (sep === '年') {
@@ -256,49 +260,49 @@ function scan(s: string, withDay: boolean): Scanned {
   } else if ((sep === '.' || sep === '/' || sep === '-') && !gan && ykind === 'a') {
     marker = false; // 記号の区切りは半角の数だけ
   } else {
-    throw parseError();
+    throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
   }
   i += 1;
   let t = readNum(s, i);
-  if (t === null || (t.kind === 'a' && (t.form as number) > 2) || (!marker && t.kind !== 'a')) throw parseError();
+  if (t === null || (t.kind === 'a' && (t.form as number) > 2) || (!marker && t.kind !== 'a')) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
   const mv = t.value;
   i = t.next;
   let dv: number | null = null;
   if (marker) {
-    if (!s.startsWith('月', i)) throw parseError();
+    if (!s.startsWith('月', i)) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
     i += 1;
     if (withDay) {
       t = readNum(s, i);
-      if (t === null || (t.kind === 'a' && (t.form as number) > 2)) throw parseError();
+      if (t === null || (t.kind === 'a' && (t.form as number) > 2)) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
       dv = t.value;
       i = t.next;
-      if (!s.startsWith('日', i)) throw parseError();
+      if (!s.startsWith('日', i)) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
       i += 1;
     }
   } else if (withDay) {
-    if (!s.startsWith(sep, i)) throw parseError();
+    if (!s.startsWith(sep, i)) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
     t = readNum(s, i + 1);
-    if (t === null || t.kind !== 'a' || (t.form as number) > 2) throw parseError();
+    if (t === null || t.kind !== 'a' || (t.form as number) > 2) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
     dv = t.value;
     i = t.next;
   }
-  if (i !== s.length) throw parseError();
+  if (i !== s.length) throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
   return { era, y: yv, m: mv, d: dv };
 }
 
 function resolveDate(era: EraRow | null, yv: number, m: number, d: number): number {
   if (era === null) {
-    if (m < 1 || m > 12 || d < 1 || d > dim(yv, m)) throw invalid();
-    if (yv < 1 || yv > 9999) throw rangeError();
+    if (m < 1 || m > 12 || d < 1 || d > dim(yv, m)) throw invalid('存在しない日付です', com.NO_SUCH_DATE);
+    if (yv < 1 || yv > 9999) throw rangeError('年が 1〜9999 の外です', dtec.YEAR_OUT_OF_RANGE);
     return toOrd(yv, m, d);
   }
-  if (yv < 1) throw invalid();
+  if (yv < 1) throw invalid('和暦の年が不正です', dtec.BAD_ERA_YEAR);
   const gy = fromOrd(era.first)[0] + yv - 1;
-  if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) throw invalid();
+  if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) throw invalid('存在しない日付です', com.NO_SUCH_DATE);
   const n = toOrd(gy, m, d);
-  if (n < WAREKI_MIN_ORD) throw rangeError();
-  if (n < era.first || (era.last !== null && n > era.last)) throw invalid();
-  if (n > WAREKI_MAX_ORD) throw rangeError();
+  if (n < WAREKI_MIN_ORD) throw rangeError('和暦で扱えない年です', dtec.WAREKI_OUT_OF_RANGE);
+  if (n < era.first || (era.last !== null && n > era.last)) throw invalid('その元号の期間にない日です', dtec.OUTSIDE_ERA);
+  if (n > WAREKI_MAX_ORD) throw rangeError('和暦で扱えない年です', dtec.WAREKI_OUT_OF_RANGE);
   return n;
 }
 
@@ -306,11 +310,11 @@ function parseDateOrd(text: string): number {
   let s = stripWs(norm(text));
   const [rest, wd] = stripWeekday(s);
   s = rest;
-  if (s === '') throw parseError();
+  if (s === '') throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
   s = squeezeWs(s);
   const r = scan(s, true);
   const n = resolveDate(r.era, r.y, r.m, r.d!);
-  if (wd !== null && isoWd(n) !== wd) throw invalid(); // 曜日が日付と合わない
+  if (wd !== null && isoWd(n) !== wd) throw invalid('日付と曜日が合いません', ec.WEEKDAY_MISMATCH); // 曜日が日付と合わない
   return n;
 }
 
@@ -329,7 +333,7 @@ function formatDateOrd(n: number, pattern: string): string {
     const c = pattern[i]!;
     if (c === '"') {
       const j = pattern.indexOf('"', i + 1);
-      if (j < 0) throw invalid(); // 決め: 閉じていない引用符は INVALID
+      if (j < 0) throw invalid('表示形式の引用符が閉じていません', ec.UNCLOSED_QUOTE); // 決め: 閉じていない引用符は INVALID
       out += pattern.slice(i + 1, j);
       i = j + 1;
       continue;
@@ -373,8 +377,8 @@ function formatDateOrd(n: number, pattern: string): string {
 }
 
 function formatRangeOrd(a: number, b: number, style: number): string {
-  if (style !== 0 && style !== 1 && style !== 2 && style !== 3) throw invalid();
-  if (a > b) throw invalid();
+  if (style !== 0 && style !== 1 && style !== 2 && style !== 3) throw invalid('区分の番号が表にありません', com.BAD_ENUM);
+  if (a > b) throw invalid('終了日が開始日より前です', cec.END_BEFORE_START);
   if (style === 0 || style === 1) {
     const [ay, am, ad] = fromOrd(a);
     const [by, bm, bd] = fromOrd(b);
@@ -403,28 +407,28 @@ function parseYearMonthText(text: string): string {
   let s = stripWs(norm(text));
   s = squeezeWs(s);
   if (s.length > 1 && (s[s.length - 1] === '分' || s[s.length - 1] === '度')) s = s.slice(0, -1); // 決め: `分` `度` はどの書き方の後ろにもつけてよい
-  if (s === '') throw parseError();
+  if (s === '') throw parseError('日付・年月の書き方が読み取れません', ec.UNREADABLE);
   const r = scan(s, false);
   const m = r.m;
-  if (m < 1 || m > 12) throw invalid();
+  if (m < 1 || m > 12) throw invalid('月が 1〜12 の外です', cec.BAD_MONTH);
   if (r.era === null) {
-    if (r.y < 1 || r.y > 9999) throw rangeError();
+    if (r.y < 1 || r.y > 9999) throw rangeError('年が 1〜9999 の外です', dtec.YEAR_OUT_OF_RANGE);
     return fmtYm(r.y, m);
   }
-  if (r.y < 1) throw invalid();
+  if (r.y < 1) throw invalid('和暦の年が不正です', dtec.BAD_ERA_YEAR);
   const gy = fromOrd(r.era.first)[0] + r.y - 1;
   const first = toOrd(gy, m, 1);
   const last = toOrd(gy, m, dim(gy, m));
-  if (last < WAREKI_MIN_ORD) throw rangeError();
-  if (last < r.era.first || (r.era.last !== null && first > r.era.last)) throw invalid(); // その元号の日が 1 日も無い月
-  if (first > WAREKI_MAX_ORD) throw rangeError();
+  if (last < WAREKI_MIN_ORD) throw rangeError('和暦で扱えない年です', dtec.WAREKI_OUT_OF_RANGE);
+  if (last < r.era.first || (r.era.last !== null && first > r.era.last)) throw invalid('その元号の期間にない日です', dtec.OUTSIDE_ERA); // その元号の日が 1 日も無い月
+  if (first > WAREKI_MAX_ORD) throw rangeError('和暦で扱えない年です', dtec.WAREKI_OUT_OF_RANGE);
   return fmtYm(gy, m);
 }
 
 function formatYearMonthText(ym: string, style: number): string {
   const [y, m] = parseYm(ym);
   if (style === 0) return `${y}年${m}月`;
-  if (style !== 1 && style !== 2 && style !== 3) throw invalid();
+  if (style !== 1 && style !== 2 && style !== 3) throw invalid('区分の番号が表にありません', com.BAD_ENUM);
   const last = toOrd(y, m, dim(y, m)); // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
   const [e, ey] = eraParts(last);
   if (style === 1) return `${e.name}${fmtEraYear(ey, true)}年${m}月`;

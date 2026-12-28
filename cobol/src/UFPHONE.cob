@@ -15,11 +15,15 @@
       *   rc  0 正常 / -1 大きさが 0~4096 でない / -2 整形できない番号
       *       -3 出力欄が足りない / -4 不正な Shift_JIS のバイト並び
       *   出力の余りは空白で埋める。規則は Java 版 PhoneNumbers と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-NUM-0004
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFPHONE.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFPHTBL.
        01  WS-CODES.
            05  WS-CODE         PIC 9(5) OCCURS 4096 TIMES.
@@ -66,6 +70,7 @@
                    PERFORM FORMAT-IT
                END-IF
                IF WS-BAD = "Y"
+                   MOVE "HK-NUM-0004" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO LK-RC
                ELSE
                    PERFORM STORE-RESULT

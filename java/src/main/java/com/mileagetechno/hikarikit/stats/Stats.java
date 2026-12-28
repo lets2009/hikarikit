@@ -11,6 +11,8 @@ import static com.mileagetechno.hikarikit.bizcore.Scaled.pow10;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.scaledDiv;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.sqrtRatioRound;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList;
@@ -125,21 +127,21 @@ public final class Stats {
     private static long[] parseP(String p) {
         Dec d = parseDec(p);
         if (d.sc > 4 || d.m.signum() < 0 || d.m.compareTo(BigInteger.TEN.pow(d.sc)) > 0) {
-            throw HikariKitError.invalidMsg("位置は 0〜1（小数点以下 4 桁まで）です");
+            throw HikariKitError.invalidMsg("位置は 0〜1（小数点以下 4 桁まで）です", StatsErrorCodes.BAD_QUANTILE_POSITION);
         }
         return new long[] {d.m.longValue(), BigInteger.TEN.pow(d.sc).longValue()};
     }
 
     private static int needMethod(int method) {
         if (method < 1 || method > 9) {
-            throw HikariKitError.invalidMsg("方法は 1〜9 です");
+            throw HikariKitError.invalidMsg("方法は 1〜9 です", ComErrorCodes.BAD_ENUM);
         }
         return method;
     }
 
     private static int needFlag(int v) {
         if (v < 0 || v > 1) {
-            throw HikariKitError.invalidMsg("0 か 1 です");
+            throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
         return v;
     }
@@ -356,7 +358,7 @@ public final class Stats {
         int d = pDigits(digits);
         int m = pMode(mode);
         if (x.xs.size() != y.xs.size()) {
-            throw HikariKitError.invalidMsg("件数が違います");
+            throw HikariKitError.invalidMsg("件数が違います", StatsErrorCodes.COUNT_MISMATCH);
         }
         int n = x.xs.size();
         if (n == 0 || (k == 1 && n < 2)) {
@@ -383,11 +385,11 @@ public final class Stats {
         int d = pDigits(digits);
         int m = pMode(mode);
         if (x.xs.size() != w.xs.size()) {
-            throw HikariKitError.invalidMsg("件数が違います");
+            throw HikariKitError.invalidMsg("件数が違います", StatsErrorCodes.COUNT_MISMATCH);
         }
         for (BigInteger v : w.xs) {
             if (v.signum() < 0) {
-                throw HikariKitError.invalidMsg("重みが負です");
+                throw HikariKitError.invalidMsg("重みが負です", StatsErrorCodes.NEGATIVE_WEIGHT);
             }
         }
         if (x.xs.isEmpty()) {
@@ -410,7 +412,7 @@ public final class Stats {
         int d = pDigits(digits);
         int m = pMode(mode);
         if (v.m.signum() < 0) {
-            throw HikariKitError.invalidMsg("負の値の平方根です");
+            throw HikariKitError.invalidMsg("負の値の平方根です", BizcoreErrorCodes.NEGATIVE_SQRT);
         }
         return fmtDec(sqrtRatioRound(v.m, pow10(v.sc), d, m), d);
     }

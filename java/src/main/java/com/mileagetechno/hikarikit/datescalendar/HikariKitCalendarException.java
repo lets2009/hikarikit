@@ -11,8 +11,8 @@ public final class HikariKitCalendarException extends HikariKitCalcException {
 
     private final String where;
 
-    HikariKitCalendarException(HikariKitCalcException base, String where) {
-        super(base.getKind(), base.getMessage());
+    HikariKitCalendarException(String errorCode, String message, String where) {
+        super(Kind.INVALID, errorCode, message);
         this.where = where;
     }
 

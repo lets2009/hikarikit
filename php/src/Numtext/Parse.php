@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Numtext;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\Numtext\ErrorCodes as NumtextErrorCodes;
 
 /** 数字のゆれ（全角・桁区切り・円・¥・▲△・かっこ・万 億 兆 千 百 十）を読んで金額・固定小数にする。 */
 final class Parse
@@ -27,20 +29,20 @@ final class Parse
     {
         Util::checkMode($rounding);
         if ($scale < 0 || $scale > 9) {
-            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です');
+            throw Err::invalid(null, '小数点以下の桁数が 0〜9 の外です', BizcoreErrorCodes::BAD_DIGITS);
         }
         list($body, $neg) = Util::stripWrappers($text);
         if (preg_match(Util::NUM_FULL_RE, $body, $m) !== 1) {
-            throw Err::parse('数字として読めません');
+            throw Err::parse('数字として読めません', null, NumtextErrorCodes::NOT_A_NUMBER);
         }
         $flag = false;
         list($u, $f) = Util::numValue($m[0], Util::RUN_FRAC_FIXED, $flag);
         if ($flag) {
-            throw Err::range('桁数が多すぎます');
+            throw Err::range('桁数が多すぎます', NumtextErrorCodes::TOO_MANY_DIGITS);
         }
         $v = N::roundDiv(N::mul($u, N::pow10($scale)), N::pow10($f), $rounding);
         if (N::cmp($v, Util::FIXED_LIMIT) >= 0) {
-            throw Err::range('範囲の外です');
+            throw Err::range('範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         return (int) ($neg ? N::neg($v) : $v);
     }
@@ -54,7 +56,7 @@ final class Parse
         Util::checkMode($rounding);
         list($body, $neg) = Util::stripWrappers($text);
         if ($body === '') {
-            throw Err::parse('数字がありません');
+            throw Err::parse('数字がありません', null, NumtextErrorCodes::NOT_A_NUMBER);
         }
         $flag = false;
         $pos = 0;
@@ -77,7 +79,7 @@ final class Parse
                 if ($ch !== '' && isset(self::SMALL[$ch])) {
                     $o = self::SMALL[$ch];
                     if ($o >= $lastSmall) {
-                        throw Err::parse('単位の順序が不正です');
+                        throw Err::parse('単位の順序が不正です', null, NumtextErrorCodes::BAD_UNIT_ORDER);
                     }
                     $sec = N::add($sec, N::mul($num === null ? self::K : $num, N::pow10($o)));
                     $lastSmall = $o;
@@ -92,13 +94,13 @@ final class Parse
                 break;
             }
             if (!$anyTerm) {
-                throw Err::parse('数字がありません');
+                throw Err::parse('数字がありません', null, NumtextErrorCodes::NOT_A_NUMBER);
             }
             $ch = $pos < $n ? Str::sub($body, $pos, 3) : '';
             if ($ch !== '' && isset(self::BIG[$ch])) {
                 $o = self::BIG[$ch];
                 if ($o >= $lastBig) {
-                    throw Err::parse('単位の順序が不正です');
+                    throw Err::parse('単位の順序が不正です', null, NumtextErrorCodes::BAD_UNIT_ORDER);
                 }
                 $total = N::add($total, N::mul($sec, N::pow10(4 * $o)));
                 $lastBig = $o;
@@ -110,16 +112,16 @@ final class Parse
             }
             $total = N::add($total, $sec);
             if ($pos !== $n) {
-                throw Err::parse('読めない文字があります');
+                throw Err::parse('読めない文字があります', null, NumtextErrorCodes::NOT_A_NUMBER);
             }
             break;
         }
         if ($flag) {
-            throw Err::range('桁数が多すぎます');
+            throw Err::range('桁数が多すぎます', NumtextErrorCodes::TOO_MANY_DIGITS);
         }
         $v = N::roundDiv($total, self::K, $rounding);
         if (N::cmp($v, Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('範囲の外です');
+            throw Err::range('範囲の外です', NumtextErrorCodes::VALUE_OUT_OF_RANGE);
         }
         return (int) ($neg ? N::neg($v) : $v);
     }

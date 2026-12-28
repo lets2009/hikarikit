@@ -7,6 +7,8 @@ import {
 } from '../migrate/core.js';
 import type { Caught } from '../migrate/core.js';
 import { sha256 } from './sha256.js';
+import * as mec from '../migrate/error_codes.js';
+import * as ec from './error_codes.js';
 
 const te = utf8Encode;
 const asc = (s: string): Uint8Array => Uint8Array.from(s, (c) => c.charCodeAt(0));
@@ -127,7 +129,7 @@ function readColNums(rows: Rows, col: number, blankMode: number): Array<[bigint,
   for (const [i, r] of rows) {
     const c = cell(r, col);
     if (strip(c) === '') {
-      if (blankMode === 1) throw invalid(String(i));
+      if (blankMode === 1) throw invalid(String(i), '空のセルがあります', ec.BLANK_NUMBER);
       continue;
     }
     try {
@@ -148,17 +150,17 @@ function parseCtSpec(spec: string): [Array<[number, string]>, string | null] {
   const items: Array<[number, string]> = [];
   if (o.has('cols')) {
     const parts = o.get('cols')!.split(',');
-    if (parts.length > MAX_COLS) throw invalid('cols');
+    if (parts.length > MAX_COLS) throw invalid('cols', 'コントロールトータルの指定が不正です', ec.BAD_CONTROL_SPEC);
     for (const p of parts) {
       const i = p.indexOf(':');
       const c = i < 0 ? p : p.slice(0, i);
       const k = i < 0 ? '' : p.slice(i + 1);
-      if (!isDig(c) || c.length > 4 || c[0] === '0' || Number(c) > MAX_COLS || !CT_KINDS.includes(k)) throw invalid('cols');
+      if (!isDig(c) || c.length > 4 || c[0] === '0' || Number(c) > MAX_COLS || !CT_KINDS.includes(k)) throw invalid('cols', 'コントロールトータルの指定が不正です', ec.BAD_CONTROL_SPEC);
       items.push([Number(c), k]);
     }
   }
   const tk = o.get('table') ?? null;
-  if (tk !== null && tk !== 'hash' && tk !== 'ordhash') throw invalid('table');
+  if (tk !== null && tk !== 'hash' && tk !== 'ordhash') throw invalid('table', 'コントロールトータルの指定が不正です', ec.BAD_CONTROL_SPEC);
   return [items, tk];
 }
 
@@ -204,7 +206,7 @@ export class Totals {
     const o = parseOpts(options, ['trim', 'num']);
     const t = optInt(o, 'trim', 0, 1, 0);
     const num = optCols(o, 'num', MAX_COLS) ?? [];
-    if (cells.length > MAX_COLS) throw rangeError();
+    if (cells.length > MAX_COLS) throw rangeError('行の列数が多すぎます', ec.ROW_TOO_WIDE);
     return hex(rowDigest(rowCells(cells, null, cells.length, t, num, 1))).slice(0, 32);
   }
 
@@ -265,7 +267,7 @@ export class Totals {
     }
     let sc = 0;
     for (const [, s] of allv) if (s > sc) sc = s;
-    if (sc > MAX_SCALE_SUM) throw rangeError();
+    if (sc > MAX_SCALE_SUM) throw rangeError('小数点以下の桁数が多すぎます', mec.SCALE_TOO_LARGE);
     const out: string[][] = [];
     for (const k of sortedStr(groups.keys())) {
       const [n, vs] = groups.get(k)!;
@@ -304,7 +306,7 @@ export class Totals {
   /** 移行の前後のコントロールトータルを突き合わせる */
   static compareTotals(a: readonly (readonly string[])[], b: readonly (readonly string[])[]): string[][] {
     for (const r of [...a, ...b]) if (r.length !== 3) throw shapeError(); // 表の列の数が決まった形（列|種類|値）と違う（boundary-rules §2.1）
-    for (const r of [...a, ...b]) if (!isDig(r[0]!)) throw invalid();
+    for (const r of [...a, ...b]) if (!isDig(r[0]!)) throw invalid(null, 'コントロールトータルの列が数字ではありません', ec.BAD_TOTAL_COLUMN);
     const da = new Map<string, [TotKey, string]>();
     const db = new Map<string, [TotKey, string]>();
     for (const r of a) da.set(keyStr(totKey(r)), [totKey(r), r[2]!]);
@@ -380,8 +382,8 @@ export class Totals {
 
   /** 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る） */
   static blockHashes(table: readonly (readonly string[])[], size: number, options: string): string[][] {
-    if (size < 1) throw invalid();
-    if (size > MAX_LEN * 10) throw rangeError();
+    if (size < 1) throw invalid(null, '区間の行数が 1 未満です', ec.BAD_BLOCK_SIZE);
+    if (size > MAX_LEN * 10) throw rangeError('区間の行数が多すぎます', ec.BLOCK_SIZE_TOO_LARGE);
     const [h, t, num, cols] = rowOpts(options);
     const rows = dataRows(table, h);
     const w = width(table);

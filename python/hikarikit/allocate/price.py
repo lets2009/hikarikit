@@ -6,6 +6,8 @@
 
 from hikarikit.bizcore import check_long_arg, invalid, round_div
 
+from . import error_codes as ec
+
 from ._dec import amount_ok, check_enum, fmt_dec_checked, parse_dec
 
 
@@ -28,7 +30,7 @@ class Price(object):
         check_long_arg(amount)
         r, s = parse_dec(rate)
         if r < 0:
-            raise invalid(message="掛け率が負です")
+            raise invalid(message="掛け率が負です", code=ec.NEGATIVE_VALUE)
         amount_ok(amount)
         return amount_ok(round_div(amount * r, 100 * 10 ** s, rounding))
 
@@ -41,14 +43,14 @@ class Price(object):
         check_long_arg(amount)
         v, s = parse_dec(value)
         if amount < 0 or v < 0:
-            raise invalid(message="金額・値が負です")
+            raise invalid(message="金額・値が負です", code=ec.NEGATIVE_VALUE)
         if kind == 0:
             if v > 100 * 10 ** s:
-                raise invalid(message="率が 100 を超えています")
+                raise invalid(message="率が 100 を超えています", code=ec.DISCOUNT_RATE_OVER_100)
             d = None
         else:
             if s != 0 or v > amount:
-                raise invalid(message="値引きの額が不正です")
+                raise invalid(message="値引きの額が不正です", code=ec.DISCOUNT_AMOUNT_INVALID)
             d = v
         amount_ok(amount)
         if d is None:
@@ -62,7 +64,7 @@ class Price(object):
         check_enum(rounding, 4)
         m, s = parse_dec(margin)
         if scale < 0 or scale > 9 or m >= 100 * 10 ** s:
-            raise invalid(message="桁数・利益率が不正です")
+            raise invalid(message="桁数・利益率が不正です", code=ec.MARGIN_INVALID)
         return fmt_dec_checked(round_div(100 * m * 10 ** scale, 100 * 10 ** s - m, rounding), scale)
 
     @staticmethod
@@ -71,7 +73,7 @@ class Price(object):
         check_enum(rounding, 4)
         u, s = parse_dec(markup)
         if scale < 0 or scale > 9 or 100 * 10 ** s + u <= 0:
-            raise invalid(message="桁数・値入率が不正です")
+            raise invalid(message="桁数・値入率が不正です", code=ec.MARKUP_INVALID)
         return fmt_dec_checked(round_div(100 * u * 10 ** scale, 100 * 10 ** s + u, rounding), scale)
 
     @staticmethod
@@ -84,11 +86,11 @@ class Price(object):
         p, s = parse_dec(percent)
         one = 100 * 10 ** s
         if cost < 0:
-            raise invalid(message="原価が負です")
+            raise invalid(message="原価が負です", code=ec.NEGATIVE_VALUE)
         if kind == 0 and p >= one:
-            raise invalid(message="利益率が 100 以上です")
+            raise invalid(message="利益率が 100 以上です", code=ec.MARGIN_INVALID)
         if kind == 1 and one + p <= 0:
-            raise invalid(message="値入率が −100 以下です")
+            raise invalid(message="値入率が −100 以下です", code=ec.MARKUP_INVALID)
         amount_ok(cost)
         if kind == 0:
             v = round_div(cost * one, one - p, rounding)

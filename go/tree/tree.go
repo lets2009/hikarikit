@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // outlineChars は dfs_order の番号の長さの合計の上限（深い木で番号が 2 乗に増えるのを防ぐ）。
@@ -57,7 +58,7 @@ func preorder(t *Loaded, sortMode int, nums bool) []node {
 				nn = cur.num + "." + strconv.Itoa(i+1)
 				used += len(nn)
 				if used > outlineChars {
-					panic(bz.RangeErr("番号が長すぎます"))
+					panic(bz.RangeErr("番号が長すぎます", CodeOutlineTooLong))
 				}
 			}
 			stack = append(stack, node{ch[i], cur.dep + 1, nn})
@@ -68,7 +69,7 @@ func preorder(t *Loaded, sortMode int, nums bool) []node {
 
 func need(t *Loaded, k string) {
 	if _, ok := t.Row[k]; !ok {
-		panic(bz.Invalid("表に無い id です"))
+		panic(bz.Invalid("表に無い id です", CodeUnknownId))
 	}
 }
 
@@ -109,7 +110,7 @@ func up(t *Loaded, k string) []string {
 
 func need01(v int) int {
 	if v < 0 || v > 1 {
-		panic(bz.Invalid("0 か 1 です"))
+		panic(bz.Invalid("0 か 1 です", comcodes.CodeBadEnum))
 	}
 	return v
 }
@@ -319,7 +320,7 @@ func Rollup(table [][]string, agg int) (res [][]string, err error) {
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
 	if agg < 0 || agg > 3 {
-		panic(bz.Invalid("集計は 0〜3 です"))
+		panic(bz.Invalid("集計は 0〜3 です", comcodes.CodeBadEnum))
 	}
 	t := Load(rows, false)
 	type pv struct {

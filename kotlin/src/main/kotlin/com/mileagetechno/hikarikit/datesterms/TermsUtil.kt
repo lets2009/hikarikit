@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datesterms
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Table
 import com.mileagetechno.hikarikit.datescalc.DateCalc
@@ -43,7 +44,7 @@ internal object TermsUtil {
     fun digitsAt(s: String, i: Int, maxlen: Int): Pair<Long, Int> {
         var j = i
         while (j < s.length && s[j] in '0'..'9') j++
-        if (j == i || j - i > maxlen) throw HikariKitError.parse()
+        if (j == i || j - i > maxlen) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         return Pair(s.substring(i, j).toLong(), j)
     }
 
@@ -64,7 +65,7 @@ internal object TermsUtil {
 
     /** 列挙の番号の確かめ（範囲の検査より先に行う。boundary-rules §4） */
     fun needEnum(value: Long, lo: Int, hi: Int) {
-        if (value < lo || value > hi) throw HikariKitError.invalidMsg("番号が不正です")
+        if (value < lo || value > hi) throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM)
     }
 
     /** 通日に月を足す（mode 0 丸める・1 あふれる・2 月末を保つ）。datescalc の公開の API を通す。 */

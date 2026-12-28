@@ -3,6 +3,8 @@
  */
 import { HOL_MAX, HOL_MIN, LIST_LIMIT, fmtDate, fromOrd, holidayName, ordOf, rangeError, toOrd } from '../dates_calc/core.js';
 import type { DateInput } from '../dates_calc/core.js';
+import * as dtec from '../dates/error_codes.js';
+import * as cec from '../dates_calc/error_codes.js';
 
 function holRows(a: number, b: number): string[][] {
   const rows: string[][] = [];
@@ -10,7 +12,7 @@ function holRows(a: number, b: number): string[][] {
     const h = holidayName(n);
     if (h !== null) {
       rows.push([fmtDate(n), h]);
-      if (rows.length > LIST_LIMIT) throw rangeError();
+      if (rows.length > LIST_LIMIT) throw rangeError('一覧が 3,700 個を超えます', cec.LIST_TOO_LONG);
     }
   }
   return rows;
@@ -18,7 +20,7 @@ function holRows(a: number, b: number): string[][] {
 
 /** その年の祝日の表 `[[YYYY-MM-DD, 名前], ...]`（振替休日・国民の休日を含む）。 */
 export function listYear(year: number): string[][] {
-  if (year < HOL_MIN || year > HOL_MAX) throw rangeError();
+  if (year < HOL_MIN || year > HOL_MAX) throw rangeError('祝日の表にない年です', dtec.HOLIDAY_YEAR_OUT_OF_RANGE);
   return holRows(toOrd(year, 1, 1), toOrd(year, 12, 31));
 }
 
@@ -27,7 +29,7 @@ export function listRange(from: DateInput, to: DateInput): string[][] {
   const b = ordOf(to);
   for (const n of [a, b]) {
     const y = fromOrd(n)[0];
-    if (y < HOL_MIN || y > HOL_MAX) throw rangeError();
+    if (y < HOL_MIN || y > HOL_MAX) throw rangeError('祝日の表にない年です', dtec.HOLIDAY_YEAR_OUT_OF_RANGE);
   }
   return holRows(a, b);
 }
@@ -36,11 +38,11 @@ export function listRange(from: DateInput, to: DateInput): string[][] {
 export function nextHoliday(date: DateInput): string[] {
   const n = ordOf(date);
   const y = fromOrd(n)[0];
-  if (y < HOL_MIN || y > HOL_MAX) throw rangeError();
+  if (y < HOL_MIN || y > HOL_MAX) throw rangeError('祝日の表にない年です', dtec.HOLIDAY_YEAR_OUT_OF_RANGE);
   const last = toOrd(HOL_MAX, 12, 31);
   for (let c = n + 1; c <= last; c++) {
     const h = holidayName(c);
     if (h !== null) return [fmtDate(c), h];
   }
-  throw rangeError();
+  throw rangeError('祝日の表にない年です', dtec.HOLIDAY_YEAR_OUT_OF_RANGE);
 }

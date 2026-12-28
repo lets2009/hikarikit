@@ -36,27 +36,27 @@ object Record {
 
     /** 項目の定義を読む。誤りは !INVALID@何番目（1 始まり）、大きすぎるのは !RANGE。 */
     private fun parseSpec(spec: String): List<Field> {
-        if (spec.isEmpty()) throw HikariKitError.invalid("1")
+        if (spec.isEmpty()) throw HikariKitError.invalid("1", "不正な値です", FixedErrorCodes.SPEC_EMPTY)
         val items = spec.split(",")
-        if (items.size > MAX_FIELDS) throw HikariKitError.range("項目が多すぎます")
+        if (items.size > MAX_FIELDS) throw HikariKitError.range("項目が多すぎます", FixedErrorCodes.TOO_MANY_FIELDS)
         val out = ArrayList<Field>()
         val names = HashSet<String>()
         for (n in 1..items.size) {
             val p = items[n - 1].split(":")
             if (p.size != 4 || !isName(p[0]) || !(p[3] == "X" || p[3] == "M" || p[3] == "C" || p[3] == "9" || p[3] == "S")) {
-                throw HikariKitError.invalid(n.toString())
+                throw HikariKitError.invalid(n.toString(), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION)
             }
             for (k in 1..2) {
-                if (!digits(p[k]) || p[k].length > 9) throw HikariKitError.invalid(n.toString())
+                if (!digits(p[k]) || p[k].length > 9) throw HikariKitError.invalid(n.toString(), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION)
             }
             val pos = p[1].toInt()
             val ln = p[2].toInt()
-            if (pos < 1 || ln < 1) throw HikariKitError.invalid(n.toString())
-            if (pos.toLong() + ln - 1 > Width.MAX_WIDTH) throw HikariKitError.range("レコードが長すぎます")
+            if (pos < 1 || ln < 1) throw HikariKitError.invalid(n.toString(), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION)
+            if (pos.toLong() + ln - 1 > Width.MAX_WIDTH) throw HikariKitError.range("レコードが長すぎます", FixedErrorCodes.RECORD_TOO_LONG)
             val kind = p[3][0]
-            if (kind == 'M' && ln % 2 != 0) throw HikariKitError.invalid(n.toString())
+            if (kind == 'M' && ln % 2 != 0) throw HikariKitError.invalid(n.toString(), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION)
             if (p[0][0] != '_') {
-                if (names.contains(p[0])) throw HikariKitError.invalid(n.toString())
+                if (names.contains(p[0])) throw HikariKitError.invalid(n.toString(), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION)
                 names.add(p[0])
             }
             out.add(Field(p[0], pos, ln, kind))
@@ -74,7 +74,7 @@ object Record {
         for (i in 0 until spans.size - 1) {
             val a = spans[i]
             val b = spans[i + 1]
-            if (b[0] <= a[1]) throw HikariKitError.invalid(maxOf(a[2], b[2]).toString())
+            if (b[0] <= a[1]) throw HikariKitError.invalid(maxOf(a[2], b[2]).toString(), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION)
         }
         return out
     }
@@ -101,23 +101,23 @@ object Record {
         var i = 0
         while (i < raw.size) {
             val a = Cp932.decodeAt(raw, i)
-            if (a.cp < 0) throw HikariKitError.parse("CP932 として読めません")
+            if (a.cp < 0) throw HikariKitError.parse("CP932 として読めません", null, FixedErrorCodes.BAD_CP932_BYTES)
             if (a.len != 1) allSingle = false
             if (a.len != 2) allDouble = false
             sb.appendCodePoint(a.cp)
             i += a.len
         }
         if (kind == 'X') {
-            if (!allSingle) throw HikariKitError.parse("半角の項目に全角があります")
+            if (!allSingle) throw HikariKitError.parse("半角の項目に全角があります", null, FixedErrorCodes.FIELD_KIND_MISMATCH)
             return rstrip(sb, ' '.code)
         }
         if (kind == 'M') {
-            if (!allDouble) throw HikariKitError.parse("全角の項目に半角があります")
+            if (!allDouble) throw HikariKitError.parse("全角の項目に半角があります", null, FixedErrorCodes.FIELD_KIND_MISMATCH)
             return rstrip(sb, 0x3000)
         }
         if (kind == 'C') return rstrip(sb, ' '.code)
         for (b in raw) {
-            if ((b.toInt() and 0xFF) >= 0x80) throw HikariKitError.parse("数字の項目に半角英数以外があります")
+            if ((b.toInt() and 0xFF) >= 0x80) throw HikariKitError.parse("数字の項目に半角英数以外があります", null, FixedErrorCodes.NOT_A_NUMBER)
         }
         var t = String(CharArray(raw.size) { (raw[it].toInt() and 0xFF).toChar() })
         var blank = true
@@ -131,7 +131,7 @@ object Record {
             neg = t[0] == '-'
             t = t.substring(1)
         }
-        if (!digits(t)) throw HikariKitError.parse("数字の項目が数字ではありません")
+        if (!digits(t)) throw HikariKitError.parse("数字の項目が数字ではありません", null, FixedErrorCodes.NOT_A_NUMBER)
         var z = 0
         while (z < t.length && t[z] == '0') z++
         t = if (z == t.length) "0" else t.substring(z)
@@ -140,7 +140,7 @@ object Record {
 
     private fun splitBytes(data: ByteArray, spec: String): List<List<String>> {
         val fields = parseSpec(spec)
-        if (data.size != recLen(fields)) throw HikariKitError.parse("レコードの長さが定義と違います")
+        if (data.size != recLen(fields)) throw HikariKitError.parse("レコードの長さが定義と違います", null, FixedErrorCodes.RECORD_LENGTH_MISMATCH)
         val out = ArrayList<List<String>>()
         for (f in fields) {
             if (f.name[0] == '_') continue
@@ -156,7 +156,7 @@ object Record {
         while (i < line.length) {
             val cp = line.codePointAt(i)
             i += Character.charCount(cp)
-            val b = Cp932.encodeChar(cp) ?: throw HikariKitError.invalid(pos.toString())
+            val b = Cp932.encodeChar(cp) ?: throw HikariKitError.invalid(pos.toString(), "不正な値です", FixedErrorCodes.CHAR_NOT_IN_CP932)
             out.write(b, 0, b.size)
             pos++
         }
@@ -168,19 +168,19 @@ object Record {
         val b: ByteArray = try {
             lineBytes(value)
         } catch (e: HikariKitError) {
-            throw HikariKitError.invalid(name)
+            throw HikariKitError.invalid(name, "不正な値です", e.errorCode)
         }
         val pad: ByteArray
         val chars = value.codePointCount(0, value.length)
         if (kind == 'X') {
             for (x in b) {
                 val u = x.toInt() and 0xFF
-                if (u >= 0x80 && !(u in 0xA1..0xDF)) throw HikariKitError.invalid(name)
+                if (u >= 0x80 && !(u in 0xA1..0xDF)) throw HikariKitError.invalid(name, "不正な値です", FixedErrorCodes.VALUE_KIND_MISMATCH)
             }
             // 1 バイトの文字だけが残るので、バイトの数は文字の数と同じ
             pad = byteArrayOf(' '.code.toByte())
         } else if (kind == 'M') {
-            if (b.size != 2 * chars) throw HikariKitError.invalid(name)
+            if (b.size != 2 * chars) throw HikariKitError.invalid(name, "不正な値です", FixedErrorCodes.VALUE_KIND_MISMATCH)
             pad = Cp932.encodeChar(0x3000)!!
         } else if (kind == 'C') {
             pad = byteArrayOf(' '.code.toByte())
@@ -196,20 +196,20 @@ object Record {
                 neg = true
                 t = t.substring(1)
             }
-            if (!digits(t)) throw HikariKitError.invalid(name)
+            if (!digits(t)) throw HikariKitError.invalid(name, "不正な値です", FixedErrorCodes.VALUE_NOT_A_NUMBER)
             var z = 0
             while (z < t.length && t[z] == '0') z++
             t = if (z == t.length) "0" else t.substring(z)
             if (t == "0") neg = false
             val digitLen = t.length + (if (neg) 1 else 0)
-            if (digitLen > len) throw HikariKitError.range("桁があふれます")
+            if (digitLen > len) throw HikariKitError.range("桁があふれます", FixedErrorCodes.DIGITS_OVERFLOW)
             val sb = StringBuilder(len)
             if (neg) sb.append('-')
             for (k in digitLen until len) sb.append('0')
             sb.append(t)
             return ByteArray(sb.length) { sb[it].code.toByte() }
         }
-        if (b.size > len) throw HikariKitError.range("項目の長さを超えています")
+        if (b.size > len) throw HikariKitError.range("項目の長さを超えています", FixedErrorCodes.VALUE_TOO_LONG)
         val out = ByteArray(len)
         System.arraycopy(b, 0, out, 0, b.size)
         var off = b.size
@@ -225,7 +225,7 @@ object Record {
         val fields = parseSpec(spec)
         val vals = LinkedHashMap<String, String>()
         for (row in table) {
-            if (vals.containsKey(row[0])) throw HikariKitError.invalid(row[0])
+            if (vals.containsKey(row[0])) throw HikariKitError.invalid(row[0], "不正な値です", FixedErrorCodes.FIELD_NAME_MISMATCH)
             vals[row[0]] = row[1]
         }
         val names = HashSet<String>()
@@ -233,13 +233,13 @@ object Record {
             if (f.name[0] != '_') names.add(f.name)
         }
         for (k in vals.keys) {
-            if (!names.contains(k)) throw HikariKitError.invalid(k)
+            if (!names.contains(k)) throw HikariKitError.invalid(k, "不正な値です", FixedErrorCodes.FIELD_NAME_MISMATCH)
         }
         val buf = ByteArray(recLen(fields))
         buf.fill(' '.code.toByte())
         for (f in fields) {
             if (f.name[0] == '_') continue
-            val v = vals[f.name] ?: throw HikariKitError.invalid(f.name)
+            val v = vals[f.name] ?: throw HikariKitError.invalid(f.name, "不正な値です", FixedErrorCodes.FIELD_NAME_MISMATCH)
             val enc = encodeField(f.name, v, f.len, f.kind)
             System.arraycopy(enc, 0, buf, f.pos - 1, f.len)
         }

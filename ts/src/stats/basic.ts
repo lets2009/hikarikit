@@ -4,6 +4,9 @@ import { invalid, roundDiv } from '../bizcore/index.js';
 import {
   ck, fmtAns, fmtDec, pDigits, pMode, parseDec, parseDlist, pow10, scaledDiv, sqrtRatioRound,
 } from '../bizcore/scaled.js';
+import * as bec from '../bizcore/error_codes.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 function cmp(a: bigint, b: bigint): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -83,17 +86,17 @@ function quantileRat(ys: readonly bigint[], a: bigint, b: bigint, method: number
 /** 分位の位置 p（0〜1 の小数。小数点以下 4 桁まで）→ [分子, 分母] */
 function parseP(p: string): [bigint, bigint] {
   const [m, s] = parseDec(p);
-  if (s > 4 || m < 0n || m > 10n ** BigInt(s)) throw invalid(null, '位置は 0〜1（小数点以下 4 桁まで）です');
+  if (s > 4 || m < 0n || m > 10n ** BigInt(s)) throw invalid(null, '位置は 0〜1（小数点以下 4 桁まで）です', ec.BAD_QUANTILE_POSITION);
   return [m, 10n ** BigInt(s)];
 }
 
 function needMethod(method: number): number {
-  if (method < 1 || method > 9) throw invalid(null, '方法は 1〜9 です');
+  if (method < 1 || method > 9) throw invalid(null, '方法は 1〜9 です', com.BAD_ENUM);
   return method;
 }
 
 function needFlag(v: number): number {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', com.BAD_ENUM);
   return v;
 }
 
@@ -243,7 +246,7 @@ export class Stats {
     const k = needFlag(kind);
     const d = pDigits(digits);
     const m = pMode(mode);
-    if (xs.length !== ys.length) throw invalid(null, '件数が違います');
+    if (xs.length !== ys.length) throw invalid(null, '件数が違います', ec.COUNT_MISMATCH);
     const n = xs.length;
     if (n === 0 || (k === 1 && n < 2)) return null;
     let tx = 0n;
@@ -265,8 +268,8 @@ export class Stats {
     const [ws] = parseDlist(weights);
     const d = pDigits(digits);
     const m = pMode(mode);
-    if (xs.length !== ws.length) throw invalid(null, '件数が違います');
-    if (ws.some((w) => w < 0n)) throw invalid(null, '重みが負です');
+    if (xs.length !== ws.length) throw invalid(null, '件数が違います', ec.COUNT_MISMATCH);
+    if (ws.some((w) => w < 0n)) throw invalid(null, '重みが負です', ec.NEGATIVE_WEIGHT);
     if (xs.length === 0) return null;
     let num = 0n;
     for (let i = 0; i < xs.length; i++) num += xs[i]! * ws[i]!;
@@ -279,7 +282,7 @@ export class Stats {
     const [mm, s] = parseDec(value);
     const d = pDigits(digits);
     const m = pMode(mode);
-    if (mm < 0n) throw invalid(null, '負の値の平方根です');
+    if (mm < 0n) throw invalid(null, '負の値の平方根です', bec.NEGATIVE_SQRT);
     return fmtDec(sqrtRatioRound(mm, pow10(s), d, m), d);
   }
 

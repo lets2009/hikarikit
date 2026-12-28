@@ -8,6 +8,7 @@
 //! [`base`] は、`dates_text`・`dates_calendar`・`koyomi` が通日の計算・エラー・元号・祝日の引き口として使う部品
 //! （これらは `dates` を直接使わず、このモジュールを通す）。
 
+pub mod error_codes;
 pub mod base;
 mod calc;
 

@@ -4,6 +4,8 @@ import (
 	"math"
 	"math/big"
 	"math/bits"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // 端数処理の番号（どのモジュールも同じ）。
@@ -38,7 +40,7 @@ func IsASCIIDigits(s string) bool {
 // CheckI64 は |x| が 2^63−1 を超えたら !RANGE（−2^63 も使わない）。
 func CheckI64(x int64) (int64, error) {
 	if x == math.MinInt64 {
-		return 0, RangeErr("64 ビットの整数に入りません")
+		return 0, RangeErr("64 ビットの整数に入りません", CodeInt64Overflow)
 	}
 	return x, nil
 }
@@ -46,7 +48,7 @@ func CheckI64(x int64) (int64, error) {
 // CheckBig は x が ±(2^63−1) に入れば int64 にして返す。入らなければ !RANGE。
 func CheckBig(x *big.Int) (int64, error) {
 	if !x.IsInt64() || x.Int64() == math.MinInt64 {
-		return 0, RangeErr("64 ビットの整数に入りません")
+		return 0, RangeErr("64 ビットの整数に入りません", CodeInt64Overflow)
 	}
 	return x.Int64(), nil
 }
@@ -58,7 +60,7 @@ func CheckBigLimit(x *big.Int, limit int64) (int64, error) {
 		return 0, err
 	}
 	if v > limit || v < -limit {
-		return 0, RangeErr("答えが範囲に入りません")
+		return 0, RangeErr("答えが範囲に入りません", CodeAnswerOutOfRange)
 	}
 	return v, nil
 }
@@ -70,7 +72,7 @@ func CheckRoundMode(mode int, allowHalfDown bool) error {
 		max = 4
 	}
 	if mode < 0 || mode > max {
-		return Invalid("端数処理の番号が不正です")
+		return Invalid("端数処理の番号が不正です", comcodes.CodeBadEnum)
 	}
 	return nil
 }
@@ -102,10 +104,10 @@ func roundUp(q, r, d uint64, mode int) bool {
 // 答えが int64 に入らないときは !RANGE。
 func RoundDiv(n, d int64, mode int) (int64, error) {
 	if d <= 0 {
-		return 0, Invalid("割る数が 0 以下です")
+		return 0, Invalid("割る数が 0 以下です", CodeBadDivisor)
 	}
 	if !validMode(mode) {
-		return 0, Invalid("端数処理の番号が不正です")
+		return 0, Invalid("端数処理の番号が不正です", comcodes.CodeBadEnum)
 	}
 	a := absU(n)
 	q, r := a/uint64(d), a%uint64(d)
@@ -125,7 +127,7 @@ func absU(n int64) uint64 {
 // signed は絶対値 v と符号から int64 にする（入らなければ !RANGE。−2^63 は使わない）。
 func signed(v uint64, neg bool) (int64, error) {
 	if v > math.MaxInt64 {
-		return 0, RangeErr("答えが範囲に入りません")
+		return 0, RangeErr("答えが範囲に入りません", CodeAnswerOutOfRange)
 	}
 	if neg {
 		return -int64(v), nil
@@ -140,19 +142,19 @@ func MulDiv(a, b, c int64, mode int) (int64, error) { return MulDivLimit(a, b, c
 // MulDivLimit は MulDiv で、答えの絶対値が limit を超えたら !RANGE。
 func MulDivLimit(a, b, c int64, mode int, limit int64) (int64, error) {
 	if c <= 0 {
-		return 0, Invalid("割る数が 0 以下です")
+		return 0, Invalid("割る数が 0 以下です", CodeBadDivisor)
 	}
 	if !validMode(mode) {
-		return 0, Invalid("端数処理の番号が不正です")
+		return 0, Invalid("端数処理の番号が不正です", comcodes.CodeBadEnum)
 	}
 	hi, lo := bits.Mul64(absU(a), absU(b))
 	if hi >= uint64(c) {
-		return 0, RangeErr("答えが範囲に入りません") // 商が 64 ビットに入らない
+		return 0, RangeErr("答えが範囲に入りません", CodeAnswerOutOfRange) // 商が 64 ビットに入らない
 	}
 	q, r := bits.Div64(hi, lo, uint64(c))
 	if r != 0 && roundUp(q, r, uint64(c), mode) {
 		if q == math.MaxUint64 {
-			return 0, RangeErr("答えが範囲に入りません")
+			return 0, RangeErr("答えが範囲に入りません", CodeAnswerOutOfRange)
 		}
 		q++
 	}
@@ -161,7 +163,7 @@ func MulDivLimit(a, b, c int64, mode int, limit int64) (int64, error) {
 		return 0, err
 	}
 	if v > limit || v < -limit {
-		return 0, RangeErr("答えが範囲に入りません")
+		return 0, RangeErr("答えが範囲に入りません", CodeAnswerOutOfRange)
 	}
 	return v, nil
 }
@@ -169,10 +171,10 @@ func MulDivLimit(a, b, c int64, mode int, limit int64) (int64, error) {
 // BigRoundDiv は n ÷ d（d > 0）を端数処理した整数（多倍長）。負の n は 0 を中心に対称。
 func BigRoundDiv(n, d *big.Int, mode int) (*big.Int, error) {
 	if d.Sign() <= 0 {
-		return nil, Invalid("割る数が 0 以下です")
+		return nil, Invalid("割る数が 0 以下です", CodeBadDivisor)
 	}
 	if !validMode(mode) {
-		return nil, Invalid("端数処理の番号が不正です")
+		return nil, Invalid("端数処理の番号が不正です", comcodes.CodeBadEnum)
 	}
 	a := new(big.Int).Abs(n)
 	q, r := new(big.Int).QuoRem(a, d, new(big.Int))
@@ -216,7 +218,7 @@ func BigFloorDivMod(n, d *big.Int) (q, m *big.Int) {
 // ISqrt は n（0 以上）の平方根の整数部（浮動小数点を使わない）。
 func ISqrt(n *big.Int) (*big.Int, error) {
 	if n.Sign() < 0 {
-		return nil, Invalid("負の数の平方根です")
+		return nil, Invalid("負の数の平方根です", CodeNegativeSqrt)
 	}
 	return new(big.Int).Sqrt(n), nil
 }
@@ -236,7 +238,7 @@ func FloorMod(a, b int64) int64 { return a - FloorDiv(a, b)*b }
 // Pow10 は 10^k（k は 0〜18）。外は !RANGE。
 func Pow10(k int) (int64, error) {
 	if k < 0 || k > 18 {
-		return 0, RangeErr("桁が大きすぎます")
+		return 0, RangeErr("桁が大きすぎます", CodeAnswerOutOfRange)
 	}
 	v := int64(1)
 	for i := 0; i < k; i++ {
@@ -257,7 +259,7 @@ func ParseASCIIInt(s string, lo, hi *int64, where *string, rangeIsError bool) (i
 		body = body[1:]
 	}
 	if !IsASCIIDigits(body) || len(body) > 18 {
-		return 0, InvalidAt(where, "整数ではありません")
+		return 0, InvalidAt(where, "整数ではありません", CodeNotInteger)
 	}
 	var v int64
 	for i := 0; i < len(body); i++ {
@@ -267,13 +269,13 @@ func ParseASCIIInt(s string, lo, hi *int64, where *string, rangeIsError bool) (i
 		v = -v
 	}
 	if lo != nil && v < *lo {
-		return 0, InvalidAt(where, "範囲の外です")
+		return 0, InvalidAt(where, "範囲の外です", CodeIntegerNotAllowed)
 	}
 	if hi != nil && v > *hi {
 		if rangeIsError {
-			return 0, RangeErr("範囲の外です")
+			return 0, RangeErr("範囲の外です", CodeIntegerTooLarge)
 		}
-		return 0, InvalidAt(where, "範囲の外です")
+		return 0, InvalidAt(where, "範囲の外です", CodeIntegerNotAllowed)
 	}
 	return v, nil
 }

@@ -65,7 +65,7 @@ module HikariKit
         require_digits(body, -1, 'GTIN')
         len = body.length
         unless [7, 11, 12, 13].include?(len)
-          raise NumberError, "GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: #{len}"
+          raise NumberError.new("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: #{len}", error_code: ErrorCodes::BAD_GTIN_LENGTH)
         end
 
         sum = 0
@@ -141,7 +141,7 @@ module HikariKit
       def require_digits(s, len, what)
         return if digits?(s, len)
 
-        raise NumberError, "#{what}は半角数字#{len >= 0 ? "#{len} 桁" : ''}で指定してください: #{s}"
+        raise NumberError.new("#{what}は半角数字#{len >= 0 ? "#{len} 桁" : ''}で指定してください: #{s}", error_code: ErrorCodes::BAD_DIGITS)
       end
 
       private_class_method :digits?, :require_digits

@@ -1,6 +1,7 @@
 """表の検査: 規則による誤りの一覧と集計、キーの重複、参照先の有無、行の中の列の間、合計と明細（仕様は ``docs/validate.md``）。"""
 
 from ..bizcore import invalid, range_error, shape_error
+from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_COLS, _data_rows, _isdig, cell, check_table, dec_cmp, fmt_dec, fold_key,
     is_blank, opt_int, parse_opts, read_number, strip, sum_scaled)
 from .rules import (REASONS, RULES, _date_iso, _run_rule, prep_rules)
@@ -14,11 +15,11 @@ def _opts_check(options):
 
 def _key_cols(cols):
     if not cols or len(cols) > 20:
-        raise invalid()
+        raise invalid(code=ec.BAD_KEY_COLUMNS)
     out = []
     for c in cols:
         if not _isdig(c) or len(c) > 4 or c[0] == "0" or int(c) > MAX_COLS or int(c) in out:
-            raise invalid()
+            raise invalid(code=ec.BAD_KEY_COLUMNS)
         out.append(int(c))
     return out
 
@@ -29,38 +30,38 @@ ROW_KINDS = ("le", "lt", "eq", "ne", "sumeq", "prodeq", "reqif", "reqany")
 
 def _prep_row_rules(rr):
     if len(rr) > 10000:
-        raise range_error()
+        raise range_error(code=ec.TOO_MANY_RULES)
     out = []
 
     def col(x, w):
         if not _isdig(x) or len(x) > 4 or x[0] == "0" or int(x) > MAX_COLS:
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_RULE_ROW)
         return int(x)
 
     for i, r in enumerate(rr, 1):
         w = "rules:%d" % i
         if not r or r[0] not in ROW_KINDS:
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_RULE_ROW)
         k = r[0]
         if k in ("le", "lt", "eq", "ne"):
             if len(r) not in (3, 4) or (len(r) == 4 and r[3] not in ("n", "d", "s")):
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_RULE_ROW)
             out.append((k, [col(r[1], w), col(r[2], w)], r[3] if len(r) == 4 else "n"))
         elif k == "sumeq":
             if len(r) < 3:
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_RULE_ROW)
             out.append((k, [col(x, w) for x in r[1:]], None))
         elif k == "prodeq":
             if len(r) != 4:
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_RULE_ROW)
             out.append((k, [col(x, w) for x in r[1:]], None))
         elif k == "reqif":
             if len(r) != 4:
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_RULE_ROW)
             out.append((k, [col(r[1], w), col(r[3], w)], r[2]))
         else:
             if len(r) < 3:
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_RULE_ROW)
             out.append((k, [col(x, w) for x in r[1:]], None))
     return out
 
@@ -130,7 +131,7 @@ class TableCheck:
                 raise shape_error()          # 誤りの一覧は 行|列|番号|理由|値 の 5 列（boundary-rules §2.1）
         for r in errors:
             if not _isdig(r[2]):
-                raise invalid()
+                raise invalid(code=ec.BAD_ERROR_LIST)
             cnt[int(r[2])] = cnt.get(int(r[2]), 0) + 1
         return [[str(k), REASONS.get(k, ""), str(cnt[k])] for k in sorted(cnt)]
 
@@ -160,7 +161,7 @@ class TableCheck:
         fold, skip = opt_int(o, "fold", 0, 7, 0), opt_int(o, "skip_blank", 0, 1, 1)
         kc, rc = _key_cols(cols), _key_cols(refcols)
         if len(kc) != len(rc):
-            raise invalid()
+            raise invalid(code=ec.KEY_COLUMN_COUNT_MISMATCH)
         keys = {tuple(fold_key(cell(r, c), fold) for c in rc) for _, r in _data_rows(ref, rheader)}
         out = []
         for ri, row in _data_rows(table, header):
@@ -240,7 +241,7 @@ class TableCheck:
         for name in ("key", "value", "tkey", "tvalue"):
             v = o[name]
             if not _isdig(v) or len(v) > 4 or v[0] == "0" or int(v) > MAX_COLS:
-                raise invalid(name)
+                raise invalid(name, code=ec.BAD_SUM_COLUMN)
             cs.append(int(v))
         kcol, vcol, tkcol, tvcol = cs
         h, th, trim = opt_int(o, "header", 0, 1, 0), opt_int(o, "total_header", 0, 1, 0), opt_int(o, "trim", 0, 1, 0)

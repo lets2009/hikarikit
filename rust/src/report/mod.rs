@@ -7,6 +7,7 @@
 //! 依存: `crate::bizcore`（エラー・spec・小数の部品 `scaled`）。浮動小数点は使わない。
 //! 設計書: `docs/report-design.md`、説明書: `docs/report.md`。手本は Python 版 `python/hikarikit/report/report.py`。
 
+pub mod error_codes;
 pub mod break_;
 pub mod format;
 pub mod page;

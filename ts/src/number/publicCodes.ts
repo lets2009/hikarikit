@@ -5,6 +5,7 @@
  * `*CheckDigit` は不正な入力に {@link HikariKitNumberError}。
  */
 import { HikariKitNumberError } from './error.js';
+import * as ec from './error_codes.js';
 
 const PREFECTURES: readonly string[] = [
   '北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県', '茨城県', '栃木県', '群馬県',
@@ -33,7 +34,7 @@ export function prefectureName(code: string | null | undefined): string | null {
  */
 export function localGovernmentCodeCheckDigit(body: string): number {
   if (!isDigits(body, 5)) {
-    throw new HikariKitNumberError('地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' + body);
+    throw new HikariKitNumberError('地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' + body, ec.BAD_PUBLIC_CODE_BODY);
   }
   const w = [6, 5, 4, 3, 2];
   let sum = 0;
@@ -61,7 +62,7 @@ export function isValidLocalGovernmentCode(code: string | null | undefined): boo
 export function schoolCodeCheckDigit(body: string): number {
   if (typeof body !== 'string' || body.length !== 12 || body.charAt(0) < 'A' || body.charAt(0) > 'H'
       || !isDigits(body.substring(1), 11)) {
-    throw new HikariKitNumberError('学校コードの先頭 12 桁が不正です: ' + body);
+    throw new HikariKitNumberError('学校コードの先頭 12 桁が不正です: ' + body, ec.BAD_PUBLIC_CODE_BODY);
   }
   return schoolCd(body, true);
 }
@@ -123,7 +124,7 @@ function schoolCd(code: string, split: boolean): number {
  */
 export function insurerNumberCheckDigit(body: string): number {
   if (!isDigits(body, 7) && !isDigits(body, 5)) {
-    throw new HikariKitNumberError('保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' + body);
+    throw new HikariKitNumberError('保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' + body, ec.BAD_PUBLIC_CODE_BODY);
   }
   let sum = 0;
   for (let n = 1; n <= body.length; n++) {

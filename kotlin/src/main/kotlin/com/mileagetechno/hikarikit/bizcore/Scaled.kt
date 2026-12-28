@@ -41,7 +41,7 @@ object Scaled {
     /** 小数の文字列 → (整数, 桁数)。形の誤りは INVALID、数字が 15 個・小数が 9 桁を超えれば RANGE。 */
     @JvmStatic
     fun parseDec(s: String?): Dec {
-        if (s == null) throw HikariKitError.invalidMsg("小数ではありません")
+        if (s == null) throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL)
         var i = 0
         var neg = false
         if (i < s.length && s[i] == '-') {
@@ -50,18 +50,18 @@ object Scaled {
         }
         val st = i
         while (i < s.length && isDigit(s[i])) i++
-        if (i == st) throw HikariKitError.invalidMsg("小数ではありません")
+        if (i == st) throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL)
         val ip = s.substring(st, i)
         var fp = ""
         if (i < s.length) {
-            if (s[i] != '.') throw HikariKitError.invalidMsg("小数ではありません")
+            if (s[i] != '.') throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL)
             i++
             val fs = i
             while (i < s.length && isDigit(s[i])) i++
-            if (i == fs || i != s.length) throw HikariKitError.invalidMsg("小数ではありません")
+            if (i == fs || i != s.length) throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL)
             fp = s.substring(fs, i)
         }
-        if (ip.length + fp.length > DIG_TOTAL || fp.length > DIG_FRAC) throw HikariKitError.range("小数の桁が多すぎます")
+        if (ip.length + fp.length > DIG_TOTAL || fp.length > DIG_FRAC) throw HikariKitError.range("小数の桁が多すぎます", BizcoreErrorCodes.DECIMAL_TOO_LONG)
         val v = BigInteger(ip + fp)
         return Dec(if (neg) v.negate() else v, fp.length)
     }
@@ -72,7 +72,7 @@ object Scaled {
         try {
             return parseDec(spec[name])
         } catch (e: HikariKitError) {
-            throw HikariKitError.invalid(name, "小数の指定が不正です")
+            throw HikariKitError.invalid(name, "小数の指定が不正です", BizcoreErrorCodes.BAD_DECIMAL_SPEC)
         }
     }
 
@@ -80,7 +80,7 @@ object Scaled {
     @JvmStatic
     fun rescale(m: BigInteger, sc: Int, s: Int): BigInteger {
         val x = m.multiply(BigInteger.TEN.pow(s - sc))
-        if (x.abs() >= SCALED_MAX) throw HikariKitError.range("値が大きすぎます")
+        if (x.abs() >= SCALED_MAX) throw HikariKitError.range("値が大きすぎます", BizcoreErrorCodes.VALUE_TOO_LARGE)
         return x
     }
 
@@ -89,7 +89,7 @@ object Scaled {
     fun parseDlist(items: List<String>, nmax: Int = N_MAX): DList {
         if (items.isEmpty()) return DList(ArrayList(), 0)
         val ps = items.map { parseDec(it) }
-        if (ps.size > nmax) throw HikariKitError.range("件数が多すぎます")
+        if (ps.size > nmax) throw HikariKitError.range("件数が多すぎます", BizcoreErrorCodes.TOO_MANY_ITEMS)
         var s = 0
         for (p in ps) s = maxOf(s, p.sc)
         return DList(ps.map { rescale(it.m, it.sc, s) }, s)
@@ -102,14 +102,14 @@ object Scaled {
     /** 一覧の件数を確かめる（nmax を超えたら RANGE）。 */
     @JvmStatic
     fun <T> needList(items: List<T>, nmax: Int = N_MAX): List<T> {
-        if (items.size > nmax) throw HikariKitError.range("件数が多すぎます")
+        if (items.size > nmax) throw HikariKitError.range("件数が多すぎます", BizcoreErrorCodes.TOO_MANY_ITEMS)
         return items
     }
 
     /** 表の行数を確かめる（nmax を超えたら RANGE）。 */
     @JvmStatic
     fun <T> needRows(rows: List<T>, nmax: Int = N_MAX): List<T> {
-        if (rows.size > nmax) throw HikariKitError.range("行が多すぎます")
+        if (rows.size > nmax) throw HikariKitError.range("行が多すぎます", BizcoreErrorCodes.TOO_MANY_ROWS)
         return rows
     }
 
@@ -137,7 +137,7 @@ object Scaled {
     /** 小数点以下の桁数 0〜9（外は INVALID）。 */
     @JvmStatic
     fun pDigits(d: Int): Int {
-        if (d < 0 || d > DIG_FRAC) throw HikariKitError.invalidMsg("桁数が 0〜9 ではありません")
+        if (d < 0 || d > DIG_FRAC) throw HikariKitError.invalidMsg("桁数が 0〜9 ではありません", BizcoreErrorCodes.BAD_DIGITS)
         return d
     }
 

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.bizcore
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import java.math.BigInteger
 
 /**
@@ -53,7 +54,7 @@ object Num {
     /** |x| が 2^63−1 を超えたら RANGE。x を返す（BigInteger のまま）。 */
     @JvmStatic
     fun checkBig(x: BigInteger): BigInteger {
-        if (x > I64 || x < NEG_I64) throw HikariKitError.range("64 ビットの整数に入りません")
+        if (x > I64 || x < NEG_I64) throw HikariKitError.range("64 ビットの整数に入りません", BizcoreErrorCodes.INT64_OVERFLOW)
         return x
     }
 
@@ -72,22 +73,22 @@ object Num {
     /** long の引数の −2^63 はどの関数でも受けない（INVALID）。 */
     @JvmStatic
     fun checkLongArg(x: Long): Long {
-        if (x == Long.MIN_VALUE) throw HikariKitError.invalidMsg("64 ビットの最小値は受けません")
+        if (x == Long.MIN_VALUE) throw HikariKitError.invalidMsg("64 ビットの最小値は受けません", ComErrorCodes.INT64_MIN)
         return x
     }
 
     /** 端数処理の番号が 0〜3（allowHalfDown なら 0〜4）でなければ INVALID。 */
     @JvmStatic
     fun checkRoundMode(mode: Int, allowHalfDown: Boolean = false): Int {
-        if (mode < 0 || mode > (if (allowHalfDown) 4 else 3)) throw HikariKitError.invalidMsg("端数処理の番号が不正です")
+        if (mode < 0 || mode > (if (allowHalfDown) 4 else 3)) throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM)
         return mode
     }
 
     /** n ÷ d（d > 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す。 */
     @JvmStatic
     fun roundDiv(n: BigInteger, d: BigInteger, mode: Int): BigInteger {
-        if (d.signum() <= 0) throw HikariKitError.invalidMsg("割る数が 0 以下です")
-        if (mode < 0 || mode > 4) throw HikariKitError.invalidMsg("端数処理の番号が不正です")
+        if (d.signum() <= 0) throw HikariKitError.invalidMsg("割る数が 0 以下です", BizcoreErrorCodes.BAD_DIVISOR)
+        if (mode < 0 || mode > 4) throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM)
         val neg = n.signum() < 0
         val a = if (neg) n.negate() else n
         val qr = a.divideAndRemainder(d)
@@ -109,7 +110,7 @@ object Num {
     @JvmStatic
     fun roundDiv(n: Long, d: Long, mode: Int): Long {
         if (n == Long.MIN_VALUE || d <= 0) return roundDiv(big(n), big(d), mode).toLong()
-        if (mode < 0 || mode > 4) throw HikariKitError.invalidMsg("端数処理の番号が不正です")
+        if (mode < 0 || mode > 4) throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM)
         val neg = n < 0
         val a = if (neg) -n else n
         val q = a / d
@@ -132,14 +133,14 @@ object Num {
     fun muldiv(a: Long, b: Long, c: Long, mode: Int, limit: Long = Long.MAX_VALUE): Long {
         val v = roundDiv(big(a).multiply(big(b)), big(c), mode)
         val lim = big(limit)
-        if (v > lim || v < lim.negate()) throw HikariKitError.range("答えが範囲に入りません")
+        if (v > lim || v < lim.negate()) throw HikariKitError.range("答えが範囲に入りません", BizcoreErrorCodes.ANSWER_OUT_OF_RANGE)
         return v.toLong()
     }
 
     /** n（0 以上）の平方根の整数部（ニュートン法）。 */
     @JvmStatic
     fun isqrt(n: BigInteger): BigInteger {
-        if (n.signum() < 0) throw HikariKitError.invalidMsg("負の数の平方根です")
+        if (n.signum() < 0) throw HikariKitError.invalidMsg("負の数の平方根です", BizcoreErrorCodes.NEGATIVE_SQRT)
         if (n.signum() == 0) return BigInteger.ZERO
         var x = BigInteger.ONE.shiftLeft((n.bitLength() + 1) / 2)
         while (true) {
@@ -166,13 +167,13 @@ object Num {
     @JvmStatic
     fun parseAsciiInt(s: String?, lo: Long?, hi: Long?, where: String?, rangeIsError: Boolean = false): Long {
         if (s == null || !isIntShape(s) || (if (s.startsWith("-")) s.length - 1 else s.length) > 18) {
-            throw HikariKitError.invalid(where, "整数ではありません")
+            throw HikariKitError.invalid(where, "整数ではありません", BizcoreErrorCodes.NOT_INTEGER)
         }
         val v = s.toLong()
-        if (lo != null && v < lo) throw HikariKitError.invalid(where, "範囲の外です")
+        if (lo != null && v < lo) throw HikariKitError.invalid(where, "範囲の外です", BizcoreErrorCodes.INTEGER_NOT_ALLOWED)
         if (hi != null && v > hi) {
-            if (rangeIsError) throw HikariKitError.range("範囲の外です")
-            throw HikariKitError.invalid(where, "範囲の外です")
+            if (rangeIsError) throw HikariKitError.range("範囲の外です", BizcoreErrorCodes.INTEGER_TOO_LARGE)
+            throw HikariKitError.invalid(where, "範囲の外です", BizcoreErrorCodes.INTEGER_NOT_ALLOWED)
         }
         return v
     }

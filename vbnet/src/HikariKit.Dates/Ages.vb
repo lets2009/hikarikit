@@ -20,7 +20,7 @@ Namespace MileageTechno.HikariKit.Dates
             birth = birth.Date
             [on] = [on].Date
             If [on] < birth Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "基準日が生年月日より前です")
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Invalid, "基準日が生年月日より前です", DatesErrorCodes.BaseBeforeBirth)
             End If
             Dim a As Integer = [on].Year - birth.Year
             If [on].Month * 100 + [on].Day < birth.Month * 100 + birth.Day Then

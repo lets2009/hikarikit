@@ -11,8 +11,9 @@
 --     'INVALID@3: ' 同じ INVALID で、使えない文字の位置（0 始まり・コードポイント単位）つき（text の全銀変換）
 --     'INVALID@yearly:2: ' カレンダーの定義の誤り。場所（名前:何番目）つき（error_kind は ': ' までを返す）
 --     'PARSE: '     文字列を読み取れない
---   TRY…CATCH の CATCH の中で  hikarikit.error_kind(ERROR_MESSAGE())  を呼ぶと 'RANGE' 'INVALID' 'INVALID@3' 'PARSE' が返る
---   （JP Hikari Kit 以外のエラーなら NULL）。
+--   種類のあとに、理由ごとの番号が付く: 'INVALID: [HK-TAX-0001] 文面'（'INVALID@3: [HK-TEXT-0001] 文面'）。番号の一覧は docs/error-codes.md。
+--   TRY…CATCH の CATCH の中で  hikarikit.error_kind(ERROR_MESSAGE())  を呼ぶと 'RANGE' 'INVALID' 'INVALID@3' 'PARSE' が返り、
+--   hikarikit.error_code(ERROR_MESSAGE())  を呼ぶと 'HK-TAX-0001' のような番号が返る（どちらも JP Hikari Kit 以外のエラーなら NULL）。
 --   関数は WITH INLINE = OFF（スカラー関数のインライン化なし）にしている。インライン化されると、エラーを起こすだけの代入が消えることがあるため。
 
 SET ANSI_NULLS ON;
@@ -49,6 +50,29 @@ BEGIN
         SET @q = CHARINDEX(N': ', @t COLLATE Latin1_General_100_BIN2);
         IF @q > 0 RETURN SUBSTRING(@t, 1, @q - 1);
     END;
+    RETURN NULL;
+END;
+GO
+
+-- CATCH の中でエラーの番号を取り出す: 'HK-TAX-0001' など。JP Hikari Kit のエラーでなければ NULL。
+-- 値の頭が 'RANGE: [HK-TAX-0001] …' の形（種類のすぐあとの [ ] の中）。変換エラーの文面は長い値（約 2,000 文字）を途中で切るが、番号は頭にあるので残る
+-- （場所つきの INVALID@場所: の場所が約 2,000 文字を超えるときだけ、番号まで切れて NULL になる）。
+-- error_kind の戻り値は nvarchar(40) で場所の長い INVALID@場所 が切れるので、ここでは error_kind の長さを使わない
+CREATE OR ALTER FUNCTION hikarikit.error_code(@message nvarchar(max)) RETURNS nvarchar(40)
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @k nvarchar(40) = hikarikit.error_kind(@message), @p int, @t nvarchar(max), @q int, @r int, @c nvarchar(40);
+    IF @k IS NULL RETURN NULL;
+    SET @p = CHARINDEX(N'value ''', @message COLLATE Latin1_General_100_BIN2);
+    SET @t = SUBSTRING(@message, @p + 7, LEN(@message + N'x') - 1);
+    SET @q = CHARINDEX(N': [HK-', @t COLLATE Latin1_General_100_BIN2);
+    IF @q = 0 RETURN NULL;
+    IF @k COLLATE Latin1_General_100_BIN2 NOT LIKE N'INVALID@%' AND @q <> LEN(@k) + 1 RETURN NULL;
+    SET @r = CHARINDEX(N']', @t COLLATE Latin1_General_100_BIN2, @q + 3);
+    IF @r = 0 RETURN NULL;
+    SET @c = SUBSTRING(@t, @q + 3, @r - (@q + 3));
+    IF @c COLLATE Latin1_General_100_BIN2 LIKE N'HK-[A-Z]%-[0-9][0-9][0-9][0-9]' RETURN @c;
     RETURN NULL;
 END;
 GO

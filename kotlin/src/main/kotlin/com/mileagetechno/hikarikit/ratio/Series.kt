@@ -19,7 +19,7 @@ object Series {
     @JvmStatic
     fun movingAverage(values: List<String>, window: Int, partial: Int, digits: Int, mode: Int): List<String> {
         val l = parseDlist(values)
-        if (window < 1 || window > N_MAX) throw HikariKitError.invalidMsg("窓は 1〜100000 です")
+        if (window < 1 || window > N_MAX) throw HikariKitError.invalidMsg("窓は 1〜100000 です", RatioErrorCodes.BAD_WINDOW)
         val pt = needFlag(partial)
         val d = pDigits(digits)
         val m = pMode(mode)
@@ -74,10 +74,10 @@ object Series {
     @JvmStatic
     fun index(values: List<String>, basePos: Int, digits: Int, mode: Int): List<String>? {
         val l = parseDlist(values)
-        if (basePos < 1) throw HikariKitError.invalidMsg("基準の位置は 1 以上です")
+        if (basePos < 1) throw HikariKitError.invalidMsg("基準の位置は 1 以上です", RatioErrorCodes.BAD_BASE_POSITION)
         val d = pDigits(digits)
         val m = pMode(mode)
-        if (basePos > l.xs.size) throw HikariKitError.invalidMsg("基準の位置が件数を超えています")
+        if (basePos > l.xs.size) throw HikariKitError.invalidMsg("基準の位置が件数を超えています", RatioErrorCodes.BAD_BASE_POSITION)
         val base = l.xs[basePos - 1]
         if (base.signum() == 0) return null
         val out = ArrayList<String>()

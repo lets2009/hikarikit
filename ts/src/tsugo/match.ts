@@ -1,6 +1,7 @@
 /** 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない（整数は bigint）。 */
 import * as Nayose from '../nayose/nayose.js';
 import { HikariKitTsugoError } from './error.js';
+import * as ec from './error_codes.js';
 
 export type MatchStatus = 'MATCH' | 'DIFF' | 'LEFT' | 'RIGHT' | 'BAD';
 
@@ -39,23 +40,23 @@ function parseSpec(spec: string): Spec {
   for (const part of spec.split(';')) {
     const i = part.indexOf('=');
     if (i < 0) {
-      throw new HikariKitTsugoError('spec は 名前=値 を ; でつなぐ');
+      throw new HikariKitTsugoError('spec は 名前=値 を ; でつなぐ', ec.SPEC_SYNTAX);
     }
     const name = part.slice(0, i);
     if (!['key', 'cmp', 'norm', 'match'].includes(name) || seen.has(name)) {
-      throw new HikariKitTsugoError('spec の名前が不正です: ' + name);
+      throw new HikariKitTsugoError('spec の名前が不正です: ' + name, ec.BAD_SPEC_NAME);
     }
     seen.set(name, part.slice(i + 1));
   }
   const keyText = seen.get('key');
   if (keyText === undefined) {
-    throw new HikariKitTsugoError('spec に key がありません');
+    throw new HikariKitTsugoError('spec に key がありません', ec.MISSING_KEY);
   }
   const s: Spec = { keys: [], cmps: [], norm: 0, best: false };
   for (const x of keyText.split(',')) {
     const m = COLS.exec(x);
     if (!m) {
-      throw new HikariKitTsugoError('key の列の組が不正です');
+      throw new HikariKitTsugoError('key の列の組が不正です', ec.BAD_KEY);
     }
     s.keys.push([Number(m[1]), Number(m[2])]);
   }
@@ -64,15 +65,15 @@ function parseSpec(spec: string): Spec {
     for (const x of cmpText.split(',')) {
       const f = x.split(':');
       if (f.length !== 4 || !KINDS.includes(f[2]!) || !TOL.test(f[3]!)) {
-        throw new HikariKitTsugoError('cmp の項目が不正です');
+        throw new HikariKitTsugoError('cmp の項目が不正です', ec.BAD_CMP);
       }
       const m = COLS.exec(f[0] + ':' + f[1]);
       if (!m) {
-        throw new HikariKitTsugoError('cmp の列の組が不正です');
+        throw new HikariKitTsugoError('cmp の列の組が不正です', ec.BAD_CMP);
       }
       const tol = BigInt(f[3]!);
       if ((f[2] === 'text' || f[2] === 'number') && tol !== 0n) {
-        throw new HikariKitTsugoError('text・number の許容は 0');
+        throw new HikariKitTsugoError('text・number の許容は 0', ec.BAD_CMP);
       }
       s.cmps.push({ left: Number(m[1]), right: Number(m[2]), kind: f[2]!, tol });
     }
@@ -80,13 +81,13 @@ function parseSpec(spec: string): Spec {
   const normText = seen.get('norm');
   if (normText !== undefined) {
     if (!NORM.test(normText) || Number(normText) > 255) {
-      throw new HikariKitTsugoError('norm は 0〜255');
+      throw new HikariKitTsugoError('norm は 0〜255', ec.BAD_NORM);
     }
     s.norm = Number(normText);
   }
   const match = seen.get('match') ?? 'order';
   if (match !== 'order' && match !== 'best') {
-    throw new HikariKitTsugoError('match は order か best');
+    throw new HikariKitTsugoError('match は order か best', ec.BAD_MATCH_MODE);
   }
   s.best = match === 'best';
   return s;
@@ -210,12 +211,12 @@ export function reconcile(
     }
     for (const k of sp.keys) {
       if (k[side] > width) {
-        throw new HikariKitTsugoError('列の番号が表の幅を超えています');
+        throw new HikariKitTsugoError('列の番号が表の幅を超えています', ec.COLUMN_BEYOND_WIDTH);
       }
     }
     for (const c of sp.cmps) {
       if ((side === 0 ? c.left : c.right) > width) {
-        throw new HikariKitTsugoError('列の番号が表の幅を超えています');
+        throw new HikariKitTsugoError('列の番号が表の幅を超えています', ec.COLUMN_BEYOND_WIDTH);
       }
     }
   }
@@ -313,7 +314,7 @@ export function summary(result: readonly { readonly status: string }[]): string 
   for (const r of result) {
     const i = (STATUSES as string[]).indexOf(r.status);
     if (i < 0) {
-      throw new HikariKitTsugoError('状態が不正です: ' + r.status);
+      throw new HikariKitTsugoError('状態が不正です: ' + r.status, ec.BAD_STATUS);
     }
     counts[i]!++;
   }

@@ -23,22 +23,22 @@ private func cols(_ s: String, _ what: String) throws -> [Int] {
     }
     parts.append(cur)
     for p in parts {
-        if !isDigitsCps(p) || p.count > 4 { throw BizError.invalid(at: what, "列番号が不正です") }
+        if !isDigitsCps(p) || p.count > 4 { throw BizError.invalid(at: what, "列番号が不正です", errorCode: ReportErrorCodes.badColumnList) }
         var v = 0
         for c in p { v = v * 10 + Int(c.value - 48) }
-        if v < 1 { throw BizError.invalid(at: what, "列番号が不正です") }
-        if out.contains(v) { throw BizError.invalid(at: what, "列番号が重複しています") }
+        if v < 1 { throw BizError.invalid(at: what, "列番号が不正です", errorCode: ReportErrorCodes.badColumnList) }
+        if out.contains(v) { throw BizError.invalid(at: what, "列番号が重複しています", errorCode: ReportErrorCodes.badColumnList) }
         out.append(v)
     }
     return out
 }
 
 /// 全部の行の列数が同じであること（列数を返す）
-private func rect(_ rows: [[String]], _ minw: Int = 1) throws -> Int {
+func rect(_ rows: [[String]], _ minw: Int = 1) throws -> Int {
     if rows.isEmpty { return 0 }
     let w = rows[0].count
-    for r in rows where r.count != w { throw BizError.invalid("行の列数がそろっていません") }
-    if w < minw { throw BizError.invalid("列がありません") }
+    for r in rows where r.count != w { throw BizError.invalid("行の列数がそろっていません", errorCode: ReportErrorCodes.raggedRows) }
+    if w < minw { throw BizError.invalid("列がありません", errorCode: ReportErrorCodes.noColumns) }
     return w
 }
 
@@ -73,13 +73,13 @@ public enum ReportBreak {
         var labelcol: Int? = nil
         if let lc = sp.get("labelcol") {
             let lcs = try cols(lc, "labelcol")
-            if lcs.count != 1 { throw BizError.invalid(at: "labelcol", "labelcol は列 1 つです") }
+            if lcs.count != 1 { throw BizError.invalid(at: "labelcol", "labelcol は列 1 つです", errorCode: ReportErrorCodes.badLabelColumn) }
             labelcol = lcs[0]
         }
-        if keys.count > keyMax { throw BizError.invalid(at: "keys", "キーは 8 つまでです") }
-        if !Set(keys).isDisjoint(with: Set(sums)) { throw BizError.invalid(at: "sum", "キーの列は合計できません") }
+        if keys.count > keyMax { throw BizError.invalid(at: "keys", "キーは 8 つまでです", errorCode: ReportErrorCodes.tooManyKeys) }
+        if !Set(keys).isDisjoint(with: Set(sums)) { throw BizError.invalid(at: "sum", "キーの列は合計できません", errorCode: ReportErrorCodes.sumKeyOverlap) }
         if let l = labelcol, keys.contains(l) || sums.contains(l) {
-            throw BizError.invalid(at: "labelcol", "見出しの列がキー・合計の列と重なっています")
+            throw BizError.invalid(at: "labelcol", "見出しの列がキー・合計の列と重なっています", errorCode: ReportErrorCodes.badLabelColumn)
         }
         let nKeys = keys.count
         var labels: [Int: String] = [:]
@@ -90,12 +90,12 @@ public enum ReportBreak {
             if u.count >= 1 && u[0] == "s" && isDigitsCps(Array(u[1...])) {
                 var v = 0
                 for c in u[1...] { v = v * 10 + Int(c.value - 48) }
-                if v > nKeys { throw BizError.invalid(at: name, "キーの数より大きい段の見出しです") }
+                if v > nKeys { throw BizError.invalid(at: name, "キーの数より大きい段の見出しです", errorCode: ReportErrorCodes.badLevelLabel) }
             }
         }
         let w = try rect(rows)
         for c in keys + sums + (labelcol.map { [$0] } ?? []) where c > w {
-            throw BizError.invalid("列番号が列数を超えています")
+            throw BizError.invalid("列番号が列数を超えています", errorCode: ReportErrorCodes.columnOutOfTable)
         }
         if rows.isEmpty { return [] }
         // 合計する列ごとの桁数
@@ -150,9 +150,9 @@ public enum ReportBreak {
     public static func breakLevels(_ table: [[String]], _ keys: String) throws -> [Int] {
         let rows = try Bz.needRows(table)
         let ks = try cols(keys, "keys")
-        if ks.count > keyMax { throw BizError.invalid(at: "keys", "キーは 8 つまでです") }
+        if ks.count > keyMax { throw BizError.invalid(at: "keys", "キーは 8 つまでです", errorCode: ReportErrorCodes.tooManyKeys) }
         let w = try rect(rows)
-        if ks.contains(where: { $0 > w }) { throw BizError.invalid("列番号が列数を超えています") }
+        if ks.contains(where: { $0 > w }) { throw BizError.invalid("列番号が列数を超えています", errorCode: ReportErrorCodes.columnOutOfTable) }
         return levels(rows, ks)
     }
 
@@ -161,10 +161,10 @@ public enum ReportBreak {
         let sp = try Bz.parseSpec(spec, allowed: runKnown)
         let keys = try cols(sp.get("keys") ?? "", "keys")
         let sc = try cols(sp.get("sum") ?? "", "sum")
-        if sc.count != 1 { throw BizError.invalid(at: "sum", "sum は列 1 つです") }
-        if keys.count > keyMax { throw BizError.invalid(at: "keys", "キーは 8 つまでです") }
+        if sc.count != 1 { throw BizError.invalid(at: "sum", "sum は列 1 つです", errorCode: ReportErrorCodes.badSumCount) }
+        if keys.count > keyMax { throw BizError.invalid(at: "keys", "キーは 8 つまでです", errorCode: ReportErrorCodes.tooManyKeys) }
         let w = try rect(rows)
-        if (keys + sc).contains(where: { $0 > w }) { throw BizError.invalid("列番号が列数を超えています") }
+        if (keys + sc).contains(where: { $0 > w }) { throw BizError.invalid("列番号が列数を超えています", errorCode: ReportErrorCodes.columnOutOfTable) }
         var ps: [(Int, Int)] = []
         for r in rows { ps.append(try Bz.parseDec(r[sc[0] - 1])) }
         if rows.isEmpty { return [] }
@@ -201,7 +201,7 @@ private func kinds(_ ks: [String]) throws -> [Kind] {
         } else if u.count == 2 && u[0] == "S" && u[1].value >= 49 && u[1].value <= 56 {
             out.append(Kind(isD: false, level: Int(u[1].value - 48)))
         } else {
-            throw BizError.invalid("行の種類が不正です")
+            throw BizError.invalid("行の種類が不正です", errorCode: ReportErrorCodes.badRowKind)
         }
     }
     return out
@@ -212,7 +212,7 @@ private func pageStarts(_ kinds: [Kind], _ perPage: Int, _ sp: Spec) throws -> [
     let keep = try Bz.specInt(sp, "keep", lo: 0, hi: 1, default: 1)
     let newpage = try Bz.specInt(sp, "newpage", lo: 0, hi: keyMax, default: 0)
     let cap = perPage - head
-    if cap < 1 { throw BizError.invalid(at: "head", "見出しの行数が 1 ページの行数以上です") }
+    if cap < 1 { throw BizError.invalid(at: "head", "見出しの行数が 1 ページの行数以上です", errorCode: ReportErrorCodes.headTooLarge) }
     let n = kinds.count
     var starts: [Int] = []
     if n == 0 { return starts }
@@ -248,8 +248,8 @@ private func pageStarts(_ kinds: [Kind], _ perPage: Int, _ sp: Spec) throws -> [
 }
 
 private func perPageOf(_ v: Int) throws -> Int {
-    if v < 1 { throw BizError.invalid("1 ページの行数は 1 以上です") }
-    if v > perPageMax { throw BizError.range("1 ページの行数は 1000 までです") }
+    if v < 1 { throw BizError.invalid("1 ページの行数は 1 以上です", errorCode: ReportErrorCodes.perPageTooSmall) }
+    if v > perPageMax { throw BizError.range("1 ページの行数は 1000 までです", errorCode: ReportErrorCodes.perPageTooLarge) }
     return v
 }
 
@@ -284,13 +284,13 @@ public enum ReportPage {
     public static func carry(_ amounts: [String], _ pages: [Int]) throws -> [[String]] {
         let items = try Bz.needList(amounts)
         let ps = try Bz.needList(pages)
-        if items.count != ps.count { throw BizError.invalid("件数が違います") }
+        if items.count != ps.count { throw BizError.invalid("件数が違います", errorCode: ReportErrorCodes.countMismatch) }
         if ps.isEmpty { return [] }
         var bad = ps[0] != 1
         if !bad {
             for i in 1..<ps.count where !(ps[i] - ps[i - 1] == 0 || ps[i] - ps[i - 1] == 1) { bad = true }
         }
-        if bad { throw BizError.invalid("ページ番号は 1 から 0 か 1 ずつ増えます") }
+        if bad { throw BizError.invalid("ページ番号は 1 から 0 か 1 ずつ増えます", errorCode: ReportErrorCodes.badPageNumbers) }
         var parsed: [(Int, Int)?] = []
         for a in items { parsed.append(a.isEmpty ? nil : try Bz.parseDec(a)) }
         var S = 0
@@ -312,7 +312,7 @@ public enum ReportPage {
 
 private func cpWidth(_ ch: Unicode.Scalar) throws -> Int {
     let o = ch.value
-    if o < 0x20 || o == 0x7F { throw BizError.invalid("制御文字は幅を決められません") }
+    if o < 0x20 || o == 0x7F { throw BizError.invalid("制御文字は幅を決められません", errorCode: ReportErrorCodes.controlChar) }
     if (o >= 0x20 && o <= 0x7E) || (o >= 0xFF61 && o <= 0xFF9F) { return 1 }
     return 2
 }
@@ -323,8 +323,8 @@ private func width(_ s: Cps) throws -> Int {
     return w
 }
 
-private func needRange(_ v: Int, _ lo: Int, _ hi: Int) throws -> Int {
-    if v < lo || v > hi { throw BizError.invalid("範囲の外です") }
+private func needRange(_ v: Int, _ lo: Int, _ hi: Int, errorCode: String = ComErrorCodes.badEnum) throws -> Int {
+    if v < lo || v > hi { throw BizError.invalid("範囲の外です", errorCode: errorCode) }
     return v
 }
 
@@ -338,7 +338,7 @@ public enum ReportFormat {
         let mode = try Bz.specInt(sp, "mode", lo: 0, hi: 1, default: 0)
         let st = try cols(sp.get("starts") ?? "", "starts")
         let w = try rect(rows)
-        if cs.contains(where: { $0 > w }) { throw BizError.invalid("列番号が列数を超えています") }
+        if cs.contains(where: { $0 > w }) { throw BizError.invalid("列番号が列数を超えています", errorCode: ReportErrorCodes.columnOutOfTable) }
         let starts = Set(st)
         var out: [[String]] = []
         for (i, r) in rows.enumerated() {
@@ -366,13 +366,13 @@ public enum ReportFormat {
     }
 
     public static func fit(_ text: String, _ w0: Int, _ align: Int, _ overflow: Int) throws -> String {
-        let w = try needRange(w0, 0, 1000)
+        let w = try needRange(w0, 0, 1000, errorCode: ReportErrorCodes.badWidth)
         let al = try needRange(align, 0, 2)
         let ov = try needRange(overflow, 0, 1)
         var t = cps(text)
         var tw = try width(t)
         if tw > w {
-            if ov == 0 { throw BizError.range("幅に入りません") }
+            if ov == 0 { throw BizError.range("幅に入りません", errorCode: ReportErrorCodes.textTooWide) }
             var cut: Cps = []
             var acc = 0
             for ch in t {
@@ -394,7 +394,7 @@ public enum ReportFormat {
 
     public static func amount(_ value: String, _ w0: Int, _ negStyle: Int, _ comma: Bool, _ fullwidth: Bool) throws -> String {
         let (m, sc) = try Bz.parseDec(value)
-        let w = try needRange(w0, 0, 1000)
+        let w = try needRange(w0, 0, 1000, errorCode: ReportErrorCodes.badWidth)
         let ns = try needRange(negStyle, 0, 4)
         let neg = m < 0
         let body = cps(Bz.fmtDec(m < 0 ? -m : m, sc))
@@ -446,7 +446,7 @@ public enum ReportFormat {
             }
         }
         let tw = try width(s)
-        if tw > w && w > 0 { throw BizError.range("幅に入りません") }
+        if tw > w && w > 0 { throw BizError.range("幅に入りません", errorCode: ReportErrorCodes.textTooWide) }
         if w > 0 {
             let unit = fullwidth ? 2 : 1
             let k = (w - tw) / unit

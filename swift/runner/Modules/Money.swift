@@ -23,7 +23,7 @@ func moneyFunctions() -> [String: Entry] {
             // 表の欄の整数: 引数の long と同じ書き方（ASCII の -?[0-9]+・64 ビット）。読めなければ製品の引数の誤り !INVALID
             func cell(_ v: String) throws -> Int {
                 do { return try parseInt(v) } catch is ProtocolError {
-                    throw RunnerError("!INVALID", "税率・金額が整数ではありません: \(v)")
+                    throw RunnerError("!INVALID", "[\(MoneyErrorCodes.cellNotInteger)] 税率・金額が整数ではありません: \(v)")
                 }
             }
             var lines: [ConsumptionTax.Line] = []

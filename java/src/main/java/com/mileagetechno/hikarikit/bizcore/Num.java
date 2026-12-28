@@ -2,6 +2,8 @@ package com.mileagetechno.hikarikit.bizcore;
 
 import java.math.BigInteger;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+
 /**
  * 整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（docs/boundary-rules.md §2・§3）。
  *
@@ -50,7 +52,7 @@ public final class Num {
     /** |x| が 2^63−1 を超えたら RANGE。x を返す（BigInteger のまま）。 */
     public static BigInteger checkBig(BigInteger x) {
         if (x.compareTo(I64) > 0 || x.compareTo(NEG_I64) < 0) {
-            throw HikariKitError.range("64 ビットの整数に入りません");
+            throw HikariKitError.range("64 ビットの整数に入りません", BizcoreErrorCodes.INT64_OVERFLOW);
         }
         return x;
     }
@@ -72,7 +74,7 @@ public final class Num {
     /** long の引数の −2^63 はどの関数でも受けない（INVALID）。 */
     public static long checkLongArg(long x) {
         if (x == Long.MIN_VALUE) {
-            throw HikariKitError.invalidMsg("64 ビットの最小値は受けません");
+            throw HikariKitError.invalidMsg("64 ビットの最小値は受けません", ComErrorCodes.INT64_MIN);
         }
         return x;
     }
@@ -80,7 +82,7 @@ public final class Num {
     /** 端数処理の番号が 0〜3（allowHalfDown なら 0〜4）でなければ INVALID。 */
     public static int checkRoundMode(int mode, boolean allowHalfDown) {
         if (mode < 0 || mode > (allowHalfDown ? 4 : 3)) {
-            throw HikariKitError.invalidMsg("端数処理の番号が不正です");
+            throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         return mode;
     }
@@ -92,10 +94,10 @@ public final class Num {
     /** n ÷ d（d &gt; 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す。 */
     public static BigInteger roundDiv(BigInteger n, BigInteger d, int mode) {
         if (d.signum() <= 0) {
-            throw HikariKitError.invalidMsg("割る数が 0 以下です");
+            throw HikariKitError.invalidMsg("割る数が 0 以下です", BizcoreErrorCodes.BAD_DIVISOR);
         }
         if (mode < 0 || mode > 4) {
-            throw HikariKitError.invalidMsg("端数処理の番号が不正です");
+            throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         boolean neg = n.signum() < 0;
         BigInteger a = neg ? n.negate() : n;
@@ -130,7 +132,7 @@ public final class Num {
             return roundDiv(big(n), big(d), mode).longValue();
         }
         if (mode < 0 || mode > 4) {
-            throw HikariKitError.invalidMsg("端数処理の番号が不正です");
+            throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         boolean neg = n < 0;
         long a = neg ? -n : n;
@@ -162,7 +164,7 @@ public final class Num {
     public static long muldiv(long a, long b, long c, int mode, long limit) {
         BigInteger v = roundDiv(big(a).multiply(big(b)), big(c), mode);
         if (v.compareTo(big(limit)) > 0 || v.compareTo(big(limit).negate()) < 0) {
-            throw HikariKitError.range("答えが範囲に入りません");
+            throw HikariKitError.range("答えが範囲に入りません", BizcoreErrorCodes.ANSWER_OUT_OF_RANGE);
         }
         return v.longValue();
     }
@@ -175,7 +177,7 @@ public final class Num {
     /** n（0 以上）の平方根の整数部（ニュートン法）。 */
     public static BigInteger isqrt(BigInteger n) {
         if (n.signum() < 0) {
-            throw HikariKitError.invalidMsg("負の数の平方根です");
+            throw HikariKitError.invalidMsg("負の数の平方根です", BizcoreErrorCodes.NEGATIVE_SQRT);
         }
         if (n.signum() == 0) {
             return BigInteger.ZERO;
@@ -214,17 +216,17 @@ public final class Num {
      */
     public static long parseAsciiInt(String s, Long lo, Long hi, String where, boolean rangeIsError) {
         if (!isIntShape(s) || (s.startsWith("-") ? s.length() - 1 : s.length()) > 18) {
-            throw HikariKitError.invalid(where, "整数ではありません");
+            throw HikariKitError.invalid(where, "整数ではありません", BizcoreErrorCodes.NOT_INTEGER);
         }
         long v = Long.parseLong(s);
         if (lo != null && v < lo.longValue()) {
-            throw HikariKitError.invalid(where, "範囲の外です");
+            throw HikariKitError.invalid(where, "範囲の外です", BizcoreErrorCodes.INTEGER_NOT_ALLOWED);
         }
         if (hi != null && v > hi.longValue()) {
             if (rangeIsError) {
-                throw HikariKitError.range("範囲の外です");
+                throw HikariKitError.range("範囲の外です", BizcoreErrorCodes.INTEGER_TOO_LARGE);
             }
-            throw HikariKitError.invalid(where, "範囲の外です");
+            throw HikariKitError.invalid(where, "範囲の外です", BizcoreErrorCodes.INTEGER_NOT_ALLOWED);
         }
         return v;
     }
@@ -254,7 +256,7 @@ public final class Num {
         BigInteger r = roundDiv(a.multiply(b), c, mode);
         BigInteger lim = BigInteger.valueOf(limit);
         if (r.compareTo(lim) > 0 || r.compareTo(lim.negate()) < 0) {
-            throw HikariKitError.range("答えが範囲に入りません");
+            throw HikariKitError.range("答えが範囲に入りません", BizcoreErrorCodes.ANSWER_OUT_OF_RANGE);
         }
         return r.longValue();
     }

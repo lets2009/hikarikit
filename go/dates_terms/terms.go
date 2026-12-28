@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/dates"
 	dc "mileage-techno.com/hikarikit/dates_calc"
 )
 
@@ -55,7 +56,7 @@ func specTerms(text string) *terms {
 	if spec.Has("days") {
 		for _, k := range []string{"after", "pay"} {
 			if spec.Has(k) {
-				panic(bz.InvalidW(k, "不正な値です"))
+				panic(bz.InvalidW(k, "不正な値です", CodeSpecKeyNotAllowed))
 			}
 		}
 		return &terms{close: day31(closeV), days: int(bz.SpecInt(spec, "days", 1, siteDaysMax, bz.Required))}
@@ -87,7 +88,7 @@ func dayAt(s []rune, i int) (int, int, bool) {
 		n, j := digitsAt(s, i, 3)
 		if j < len(s) && s[j] == '日' {
 			if n < 1 || n > 31 {
-				panic(bz.Invalid("日は 1〜31 です"))
+				panic(bz.Invalid("日は 1〜31 です", CodeBadClosingDay))
 			}
 			return day31(n), j + 1, true
 		}
@@ -98,10 +99,10 @@ func dayAt(s []rune, i int) (int, int, bool) {
 func phrasePay(s []rune, i, close, after int) *terms {
 	pay, j, ok := dayAt(s, i)
 	if !ok {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	if !inSuffix(string(s[j:])) {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	return &terms{close: close, after: after, pay: pay, days: -1}
 }
@@ -113,7 +114,7 @@ func phraseTerms(text string) *terms {
 	}
 	closeV, i, ok := dayAt(s, 0)
 	if !ok {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	switch {
 	case hasAt(s, i, "締め"):
@@ -121,14 +122,14 @@ func phraseTerms(text string) *terms {
 	case hasAt(s, i, "締"):
 		i++
 	default:
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	// N日後払い・N日サイト
 	if i < len(s) && isDig(s[i]) {
 		n, j := digitsAt(s, i, 4)
 		if j < len(s) && s[j] == '日' && (hasAt(s, j+1, "後") || hasAt(s, j+1, "サイト")) {
 			if n < 1 || n > siteDaysMax {
-				panic(bz.Invalid("日数は 1〜3650 です"))
+				panic(bz.Invalid("日数は 1〜3650 です", CodeBadTermLength))
 			}
 			if hasAt(s, j+1, "後") {
 				j += 2
@@ -136,13 +137,13 @@ func phraseTerms(text string) *terms {
 				j += 4
 			}
 			if !inSuffix(string(s[j:])) {
-				panic(bz.ParseErr("読み取れません"))
+				panic(bz.ParseErr("読み取れません", CodeUnreadable))
 			}
 			return &terms{close: closeV, days: n}
 		}
 		if j < len(s) && strings.ContainsRune(kaChars, s[j]) && hasAt(s, j+1, "月後") {
 			if n < 1 || n > 120 {
-				panic(bz.Invalid("月数は 1〜120 です"))
+				panic(bz.Invalid("月数は 1〜120 です", CodeBadTermLength))
 			}
 			after := n
 			i = j + 3
@@ -160,7 +161,7 @@ func phraseTerms(text string) *terms {
 			return phrasePay(s, i+len([]rune(wa.w)), closeV, wa.a)
 		}
 	}
-	panic(bz.ParseErr("読み取れません"))
+	panic(bz.ParseErr("読み取れません", CodeUnreadable))
 }
 
 // readTerms は締めと支払いの書き方（日本語か close=…;after=…;pay=… の spec）を読む。
@@ -173,7 +174,7 @@ func readTerms(text string) *terms {
 
 func needClose(c int) {
 	if c < 0 || c > 31 {
-		panic(bz.Invalid("締め日は 0〜31 です（0 と 31 は月末）"))
+		panic(bz.Invalid("締め日は 0〜31 です（0 と 31 は月末）", CodeBadClosingDay))
 	}
 }
 
@@ -183,7 +184,7 @@ func prevCloseNextDay(y, m, c int) int {
 		if c == 0 || c >= 31 {
 			return 1
 		}
-		panic(bz.RangeErr("0001-01 より前の締め日は扱えません"))
+		panic(bz.RangeErr("0001-01 より前の締め日は扱えません", dates.CodeDateOutOfRange))
 	}
 	py, pm := ymAdd(y, m, -1)
 	return closeOf(py, pm, c) + 1
@@ -202,7 +203,7 @@ func payOrd(n int, t *terms) int {
 // needNaming は期間の始まりの月で名づけるのは締め日 0〜28 だけ。
 func needNaming(c, naming int) {
 	if naming == 1 && c > 28 {
-		panic(bz.Invalid("期間の始まりの月で名づけるのは締め日 0〜28 だけです"))
+		panic(bz.Invalid("期間の始まりの月で名づけるのは締め日 0〜28 だけです", CodeNamingClosingDay))
 	}
 }
 
@@ -230,7 +231,7 @@ func TermsClosingDate(date time.Time, closingDay int64) (r time.Time, err error)
 // closingArg は long の締め日を int にする（範囲の外は !INVALID）。
 func closingArg(v int64) int {
 	if v < 0 || v > 31 {
-		panic(bz.Invalid("締め日は 0〜31 です（0 と 31 は月末）"))
+		panic(bz.Invalid("締め日は 0〜31 です（0 と 31 は月末）", CodeBadClosingDay))
 	}
 	return int(v)
 }
@@ -252,7 +253,7 @@ func TermsClosingDates(fromYM, toYM string, closingDay int) (r []time.Time, err 
 	needClose(closingDay)
 	cnt := (yb*12 + mb) - (ya*12 + ma) + 1
 	if cnt > monthLimit {
-		panic(bz.RangeErr("月の一覧は 1200 か月までです"))
+		panic(bz.RangeErr("月の一覧は 1200 か月までです", CodeTooManyMonths))
 	}
 	out := []time.Time{}
 	for k := 0; k < cnt; k++ {
@@ -308,7 +309,7 @@ func TermsPaymentDates(fromYM, toYM, termsText, calendar string, adjust int) (r 
 	cal := parseCalendar(calendar)
 	cnt := (yb*12 + mb) - (ya*12 + ma) + 1
 	if cnt > monthLimit {
-		panic(bz.RangeErr("月の一覧は 1200 か月までです"))
+		panic(bz.RangeErr("月の一覧は 1200 か月までです", CodeTooManyMonths))
 	}
 	out := []time.Time{}
 	for k := 0; k < cnt; k++ {
@@ -324,7 +325,7 @@ func TermsBillDueDate(date time.Time, site, calendar string, adjust int) (r time
 	needEnum(adjust, 0, 1, 2, 3, 4)
 	s := squash(site)
 	if len(s) == 0 {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	v, j := digitsAt(s, 0, 6)
 	rest := string(s[j:])
@@ -335,22 +336,22 @@ func TermsBillDueDate(date time.Time, site, calendar string, adjust int) (r time
 	case "m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月":
 		kind = 'm'
 	default:
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	if v < 1 {
-		panic(bz.Invalid("サイトは 1 以上です"))
+		panic(bz.Invalid("サイトは 1 以上です", CodeBadTermLength))
 	}
 	cal := parseCalendar(calendar)
 	base := ordOf(date)
 	var d int
 	if kind == 'd' {
 		if v > siteDaysMax {
-			panic(bz.RangeErr("日数は 3650 までです"))
+			panic(bz.RangeErr("日数は 3650 までです", CodeTermTooLong))
 		}
 		d = chk(base + v)
 	} else {
 		if v > siteMonthsMax {
-			panic(bz.RangeErr("月数は 120 までです"))
+			panic(bz.RangeErr("月数は 120 までです", CodeTermTooLong))
 		}
 		d = bz.Must(dc.AddMonthsOrd(base, v, 0))
 	}

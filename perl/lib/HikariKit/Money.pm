@@ -2,6 +2,8 @@ package HikariKit::Money;
 # JP Hikari Kit 金額モジュール（Java 版 money パッケージ: Rounding・Tax・KanjiNumbers の Perl 版）。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Money::ErrorCodes;
 use utf8;
 
 use Config ();
@@ -41,7 +43,7 @@ use constant {
 # 扱う金額の絶対値の上限（この値未満）
 use constant LIMIT => 1_000_000_000_000_000;
 
-sub _invalid { HikariKit::Error->throw(kind => 'INVALID', message => $_[0]) }
+sub _invalid { HikariKit::Error->throw(kind => 'INVALID', message => $_[0], error_code => $_[1]) }
 
 # 整数（数字だけの文字列も可）を検査して整数にする。64 ビット符号つきの範囲外は undef
 sub _int {
@@ -59,14 +61,14 @@ sub _int {
 sub _check_amount {
     my ($a) = @_;
     $a = _int($a, '金額');
-    _invalid("金額が範囲外です（絶対値 1,000 兆円未満）: $a") if $a <= -(LIMIT) || $a >= LIMIT;
+    _invalid("金額が範囲外です（絶対値 1,000 兆円未満）: $a", HikariKit::Money::ErrorCodes::AMOUNT_OUT_OF_RANGE) if $a <= -(LIMIT) || $a >= LIMIT;
     return $a;
 }
 
 sub _check_rate {
     my ($r) = @_;
     $r = _int($r, '税率');
-    _invalid("税率が範囲外です（0〜100）: $r") if $r < 0 || $r > 100;
+    _invalid("税率が範囲外です（0〜100）: $r", HikariKit::Money::ErrorCodes::RATE_OUT_OF_RANGE) if $r < 0 || $r > 100;
     return $r;
 }
 
@@ -83,8 +85,8 @@ sub round {
     my ($num, $den, $mode) = @_;
     $num = _int($num, '分子');
     $den = _int($den, '分母');
-    _invalid("割る数は正にしてください: $den") if $den <= 0;
-    _invalid('範囲外です') if $num == -9223372036854775807 - 1;
+    _invalid("割る数は正にしてください: $den", HikariKit::Money::ErrorCodes::DENOMINATOR_NOT_POSITIVE) if $den <= 0;
+    _invalid('範囲外です', HikariKit::ComErrorCodes::INT64_MIN) if $num == -9223372036854775807 - 1;
     $mode = rounding_of_code($mode);
     my ($q, $r);
     {
@@ -110,7 +112,7 @@ sub round {
 
 sub rounding_of_code {
     my ($code) = @_;
-    _invalid('端数処理の番号が不正です: ' . ($code // 'undef')) unless defined $code && $code =~ /\A[0-3]\z/;
+    _invalid('端数処理の番号が不正です: ' . ($code // 'undef'), HikariKit::ComErrorCodes::BAD_ENUM) unless defined $code && $code =~ /\A[0-3]\z/;
     return $code + 0;
 }
 
@@ -202,13 +204,13 @@ sub to_daiji { return _build($_[0], 1) }
 
 sub receipt_amount {
     my $n = _int($_[0], '金額');
-    _invalid("金額が範囲外です（1 以上 1 京未満）: $n") if $n <= 0 || $n >= KANJI_MAX;
+    _invalid("金額が範囲外です（1 以上 1 京未満）: $n", HikariKit::Money::ErrorCodes::RECEIPT_AMOUNT_OUT_OF_RANGE) if $n <= 0 || $n >= KANJI_MAX;
     return '金' . to_daiji($n) . '円也';
 }
 
 sub with_commas {
     my $n = _int($_[0], '金額');
-    _invalid('範囲外です') if $n == -9223372036854775807 - 1;
+    _invalid('範囲外です', HikariKit::ComErrorCodes::INT64_MIN) if $n == -9223372036854775807 - 1;
     my $s = $n < 0 ? -$n : $n;
     1 while $s =~ s/\A([0-9]+)([0-9]{3})/$1,$2/;
     return ($n < 0 ? '-' : '') . $s;
@@ -227,7 +229,7 @@ sub _digit {
 sub _build {
     my ($n, $daiji) = @_;
     $n = _int($n, '数');
-    _invalid("範囲外です（0 以上 1 京未満）: $n") if $n < 0 || $n >= KANJI_MAX;
+    _invalid("範囲外です（0 以上 1 京未満）: $n", HikariKit::Money::ErrorCodes::KANJI_OUT_OF_RANGE) if $n < 0 || $n >= KANJI_MAX;
     return '零' if $n == 0;
     my @pow = (1, 10_000, 100_000_000, 1_000_000_000_000);
     my @vals = (1000, 100, 10, 1);

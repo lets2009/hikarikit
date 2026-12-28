@@ -25,7 +25,7 @@ public final class Page {
         for (String k : ks) {
             boolean ok = k.equals("D") || k.equals("G") || (k.length() == 2 && k.charAt(0) == 'S' && k.charAt(1) >= '1' && k.charAt(1) <= '8');
             if (!ok) {
-                throw HikariKitError.invalidMsg("行の種類が不正です");
+                throw HikariKitError.invalidMsg("行の種類が不正です", ReportErrorCodes.BAD_ROW_KIND);
             }
         }
         return ks;
@@ -38,7 +38,7 @@ public final class Page {
         int newpage = (int) Spec.specInt(sp, "newpage", 0L, (long) Util.KEY_MAX, 0L);
         int cap = perPage - head;
         if (cap < 1) {
-            throw HikariKitError.invalid("head", "見出しの行数が 1 ページの行数以上です");
+            throw HikariKitError.invalid("head", "見出しの行数が 1 ページの行数以上です", ReportErrorCodes.HEAD_TOO_LARGE);
         }
         int n = kinds.size();
         List<Integer> starts = new ArrayList<Integer>();
@@ -80,10 +80,10 @@ public final class Page {
 
     private static int perPage(int v) {
         if (v < 1) {
-            throw HikariKitError.invalidMsg("1 ページの行数は 1 以上です");
+            throw HikariKitError.invalidMsg("1 ページの行数は 1 以上です", ReportErrorCodes.PER_PAGE_TOO_SMALL);
         }
         if (v > Util.PER_PAGE_MAX) {
-            throw HikariKitError.range("1 ページの行数は 1000 までです");
+            throw HikariKitError.range("1 ページの行数は 1000 までです", ReportErrorCodes.PER_PAGE_TOO_LARGE);
         }
         return v;
     }
@@ -124,7 +124,7 @@ public final class Page {
         List<String> items = needList(amounts);
         List<Integer> ps = needList(pages);
         if (items.size() != ps.size()) {
-            throw HikariKitError.invalidMsg("件数が違います");
+            throw HikariKitError.invalidMsg("件数が違います", ReportErrorCodes.COUNT_MISMATCH);
         }
         List<List<String>> out = new ArrayList<List<String>>();
         if (ps.isEmpty()) {
@@ -138,7 +138,7 @@ public final class Page {
             }
         }
         if (bad) {
-            throw HikariKitError.invalidMsg("ページ番号は 1 から 0 か 1 ずつ増えます");
+            throw HikariKitError.invalidMsg("ページ番号は 1 から 0 か 1 ずつ増えます", ReportErrorCodes.BAD_PAGE_NUMBERS);
         }
         List<Dec> parsed = new ArrayList<Dec>();
         int s = 0;

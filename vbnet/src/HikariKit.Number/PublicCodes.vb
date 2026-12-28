@@ -48,7 +48,7 @@ Namespace MileageTechno.HikariKit.Number
         ''' <param name="body">第 1〜5 桁</param>
         Public Shared Function LocalGovernmentCodeCheckDigit(body As String) As Integer
             If Not IsDigits(body, 5) Then
-                Throw New HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " & If(body, "null"))
+                Throw New HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " & If(body, "null"), NumberErrorCodes.BadPublicCodeBody)
             End If
             Dim w As Integer() = {6, 5, 4, 3, 2}
             Dim sum As Integer = 0
@@ -76,7 +76,7 @@ Namespace MileageTechno.HikariKit.Number
         Public Shared Function SchoolCodeCheckDigit(body As String) As Integer
             If body Is Nothing OrElse body.Length <> 12 OrElse body(0) < "A"c OrElse body(0) > "H"c _
                 OrElse Not IsDigits(body.Substring(1), 11) Then
-                Throw New HikariKitNumberException("学校コードの先頭 12 桁が不正です: " & If(body, "null"))
+                Throw New HikariKitNumberException("学校コードの先頭 12 桁が不正です: " & If(body, "null"), NumberErrorCodes.BadPublicCodeBody)
             End If
             Return SchoolCd(body, True)
         End Function
@@ -136,7 +136,7 @@ Namespace MileageTechno.HikariKit.Number
         ''' <param name="body">検証番号を除いた 7 桁（国民健康保険は 5 桁）</param>
         Public Shared Function InsurerNumberCheckDigit(body As String) As Integer
             If Not IsDigits(body, 7) AndAlso Not IsDigits(body, 5) Then
-                Throw New HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " & If(body, "null"))
+                Throw New HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " & If(body, "null"), NumberErrorCodes.BadPublicCodeBody)
             End If
             Dim sum As Integer = 0
             For n As Integer = 1 To body.Length

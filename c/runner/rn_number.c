@@ -17,7 +17,7 @@ static int f_v_phone(const rn_val *a, rn_buf *o, rn_err *e) { (void)e; return b1
 
 static int digit(int rc, rn_buf *o, rn_err *e)
 {
-    if (rc < 0) return rn_rc_inv(e, rc);
+    if (rc < 0) return rn_rc_code(e, rc);
     rn_put_ll(o, rc);
     return 0;
 }
@@ -42,7 +42,7 @@ static int f_normalize(const rn_val *a, rn_buf *o, rn_err *e)
         n = sizeof out;
     }
     rc = uf_number_normalize(a[0].s, p, n);
-    if (rc != UF_OK) { free(heap); return rn_rc_inv(e, rc); }
+    if (rc != UF_OK) { free(heap); return rn_rc_code(e, rc); }
     rn_put_str(o, p);
     free(heap);
     return 0;
@@ -52,7 +52,7 @@ static int f_phone(const rn_val *a, rn_buf *o, rn_err *e)
 {
     char out[64];
     int rc = uf_format_phone(a[0].s, out, sizeof out);
-    if (rc != UF_OK) return rn_rc_inv(e, rc);
+    if (rc != UF_OK) return rn_rc_code(e, rc);
     rn_put_str(o, out);
     return 0;
 }
@@ -61,7 +61,7 @@ static int f_postal(const rn_val *a, rn_buf *o, rn_err *e)
 {
     char out[64];
     int rc = uf_format_postal_code(a[0].s, out, sizeof out);
-    if (rc != UF_OK) return rn_rc_inv(e, rc);
+    if (rc != UF_OK) return rn_rc_code(e, rc);
     rn_put_str(o, out);
     return 0;
 }

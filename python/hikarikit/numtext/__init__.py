@@ -12,7 +12,11 @@
 
 import re
 
+from hikarikit import com_error_codes as com
 from hikarikit.bizcore import check_long_arg, fullwidth_ascii_to_half, invalid, parse_error, range_error, round_div
+from hikarikit.bizcore import error_codes as bec
+
+from . import error_codes as ec
 
 AMOUNT_LIMIT = 10 ** 15       # 金額（円）の絶対値はこの値未満（既存の money と同じ）
 FIXED_LIMIT = 10 ** 18        # 固定小数（整数）の絶対値はこの値未満
@@ -29,12 +33,12 @@ _SIGNS = "-+▲△"
 
 def _check_mode(mode):
     if isinstance(mode, bool) or not isinstance(mode, int) or mode < 0 or mode > 3:
-        raise invalid(message="端数処理の番号が不正です")
+        raise invalid(message="端数処理の番号が不正です", code=com.BAD_ENUM)
 
 
 def _check_enum(v, n):
     if isinstance(v, bool) or not isinstance(v, int) or v < 0 or v >= n:
-        raise invalid(message="番号が不正です")
+        raise invalid(message="番号が不正です", code=com.BAD_ENUM)
 
 
 def _to_half(s):
@@ -45,7 +49,7 @@ def _to_half(s):
 def _strip_wrappers(text):
     """符号・かっこ・通貨記号・円 を取り除いて (本体, 負か) を返す。読めなければ !PARSE。"""
     if len(text) > TEXT_MAX:
-        raise parse_error("文字列が長すぎます")
+        raise parse_error("文字列が長すぎます", code=ec.TEXT_TOO_LONG)
     t = _to_half(text).strip(SPACES)
     signs = []
     if t.startswith("(") and t.endswith(")") and len(t) >= 2:
@@ -63,10 +67,10 @@ def _strip_wrappers(text):
         t = t[1:].lstrip(SPACES)
     if t.endswith("円"):
         if cur:
-            raise parse_error("¥ と 円 が両方あります")
+            raise parse_error("¥ と 円 が両方あります", code=ec.CURRENCY_MARK_CONFLICT)
         t = t[:-1].rstrip(SPACES)
     if len(signs) > 1:
-        raise parse_error("符号が 2 つあります")
+        raise parse_error("符号が 2 つあります", code=ec.TOO_MANY_SIGNS)
     neg = bool(signs) and signs[0] in ("(",) + tuple(_NEG_MARKS)
     return t, neg
 
@@ -96,18 +100,18 @@ class Parse(object):
         途中の最大は 10^18 × 10^9（約 10^27）。"""
         _check_mode(rounding)
         if scale < 0 or scale > 9:
-            raise invalid(message="小数点以下の桁数が 0〜9 の外です")
+            raise invalid(message="小数点以下の桁数が 0〜9 の外です", code=bec.BAD_DIGITS)
         body, neg = _strip_wrappers(text)
         m = _NUM.fullmatch(body)
         if not m:
-            raise parse_error("数字として読めません")
+            raise parse_error("数字として読めません", code=ec.NOT_A_NUMBER)
         flags = []
         u, f = _num_value(m, RUN_FRAC_FIXED, flags)
         if flags:
-            raise range_error("桁数が多すぎます")
+            raise range_error("桁数が多すぎます", ec.TOO_MANY_DIGITS)
         v = round_div(u * 10 ** scale, 10 ** f, rounding)
         if v >= FIXED_LIMIT:
-            raise range_error("範囲の外です")
+            raise range_error("範囲の外です", ec.VALUE_OUT_OF_RANGE)
         return -v if neg else v
 
     @staticmethod
@@ -119,7 +123,7 @@ class Parse(object):
         _check_mode(rounding)
         body, neg = _strip_wrappers(text)
         if body == "":
-            raise parse_error("数字がありません")
+            raise parse_error("数字がありません", code=ec.NOT_A_NUMBER)
         flags = []
 
         def num_at(pos):
@@ -139,7 +143,7 @@ class Parse(object):
                 if pos < n and body[pos] in _SMALL:
                     o = _SMALL[body[pos]]
                     if o >= last_small:
-                        raise parse_error("単位の順序が不正です")
+                        raise parse_error("単位の順序が不正です", code=ec.BAD_UNIT_ORDER)
                     sec += (_K if num is None else num) * 10 ** o
                     last_small = o
                     pos += 1
@@ -150,11 +154,11 @@ class Parse(object):
                     any_term = True
                 break
             if not any_term:
-                raise parse_error("数字がありません")
+                raise parse_error("数字がありません", code=ec.NOT_A_NUMBER)
             if pos < n and body[pos] in _BIG:
                 o = _BIG[body[pos]]
                 if o >= last_big:
-                    raise parse_error("単位の順序が不正です")
+                    raise parse_error("単位の順序が不正です", code=ec.BAD_UNIT_ORDER)
                 total += sec * 10 ** (4 * o)
                 last_big = o
                 pos += 1
@@ -163,13 +167,13 @@ class Parse(object):
                 continue
             total += sec
             if pos != n:
-                raise parse_error("読めない文字があります")
+                raise parse_error("読めない文字があります", code=ec.NOT_A_NUMBER)
             break
         if flags:
-            raise range_error("桁数が多すぎます")
+            raise range_error("桁数が多すぎます", ec.TOO_MANY_DIGITS)
         v = round_div(total, _K, rounding)
         if v >= AMOUNT_LIMIT:
-            raise range_error("範囲の外です")
+            raise range_error("範囲の外です", ec.VALUE_OUT_OF_RANGE)
         return -v if neg else v
 
 
@@ -189,7 +193,7 @@ class Kanji(object):
         """漢数字・大字（一万二千・壱万弐千・金壱万円也・二〇二六）を数にする。money の書き出しの逆。読めなければ !PARSE（60 文字まで）。
         位取りの書き方（二〇二六）は 16 桁を超えると !RANGE。"""
         if len(text) > KANJI_MAX:
-            raise parse_error("文字列が長すぎます")
+            raise parse_error("文字列が長すぎます", code=ec.TEXT_TOO_LONG)
         t = text
         if t.startswith("金"):
             t = t[1:]
@@ -198,12 +202,12 @@ class Kanji(object):
         elif t.endswith("円"):
             t = t[:-1]
         if t == "":
-            raise parse_error("数字がありません")
+            raise parse_error("数字がありません", code=ec.NOT_A_NUMBER)
         if t == "零":
             return 0
         if all(c in _KD for c in t):               # 位取りの書き方（二〇二六）。一桁だけ（一）もここ
             if len(t) > 16:
-                raise range_error("桁数が多すぎます")
+                raise range_error("桁数が多すぎます", ec.TOO_MANY_DIGITS)
             v = 0
             for c in t:
                 v = v * 10 + _KD[c]
@@ -221,7 +225,7 @@ class Kanji(object):
                 if pos < n and t[pos] in _KS:
                     o = _KS[t[pos]]
                     if o >= last_small:
-                        raise parse_error("単位の順序が不正です")
+                        raise parse_error("単位の順序が不正です", code=ec.BAD_UNIT_ORDER)
                     sec += (1 if d is None else d) * 10 ** o
                     last_small = o
                     pos += 1
@@ -232,11 +236,11 @@ class Kanji(object):
                     any_term = True
                 break
             if not any_term:
-                raise parse_error("数字がありません")
+                raise parse_error("数字がありません", code=ec.NOT_A_NUMBER)
             if pos < n and t[pos] in _KB:
                 o = _KB[t[pos]]
                 if o >= last_big:
-                    raise parse_error("単位の順序が不正です")
+                    raise parse_error("単位の順序が不正です", code=ec.BAD_UNIT_ORDER)
                 total += sec * 10 ** (4 * o)
                 last_big = o
                 pos += 1
@@ -245,7 +249,7 @@ class Kanji(object):
                 continue
             total += sec
             if pos != n:
-                raise parse_error("読めない文字があります")
+                raise parse_error("読めない文字があります", code=ec.NOT_A_NUMBER)
             break
         return total
 
@@ -254,7 +258,7 @@ class Kanji(object):
         """数を位取りの漢数字（2026 → 二〇二六）にする。0 以上 1 京未満。外は !RANGE。"""
         check_long_arg(number)
         if number < 0 or number >= KANJI_VALUE_LIMIT:
-            raise range_error("範囲の外です")
+            raise range_error("範囲の外です", ec.VALUE_OUT_OF_RANGE)
         return "".join("〇一二三四五六七八九"[int(c)] for c in str(number))
 
 
@@ -271,7 +275,7 @@ class Format(object):
         -123450・scale 2・区切りあり → ``-1,234.50``。"""
         check_long_arg(value)
         if scale < 0 or scale > 18:
-            raise invalid(message="小数点以下の桁数が 0〜18 の外です")
+            raise invalid(message="小数点以下の桁数が 0〜18 の外です", code=ec.SCALE_OUT_OF_RANGE)
         neg = value < 0
         s = str(abs(value)).rjust(scale + 1, "0")
         ip, fp = (s[:-scale], s[-scale:]) if scale else (s, "")
@@ -296,7 +300,7 @@ class Format(object):
         check_long_arg(amount)
         a = abs(amount)
         if a >= KANJI_VALUE_LIMIT:
-            raise range_error("範囲の外です")
+            raise range_error("範囲の外です", ec.VALUE_OUT_OF_RANGE)
         parts = ((a // 10 ** 12, "兆"), (a // 10 ** 8 % 10 ** 4, "億"), (a // 10 ** 4 % 10 ** 4, "万"), (a % 10 ** 4, ""))
         s = "".join("{:,}".format(v) + u for v, u in parts if v)
         if s == "":
@@ -313,12 +317,12 @@ class Format(object):
         _check_mode(rounding)
         check_long_arg(amount)
         if scale < 0 or scale > 9:
-            raise invalid(message="小数点以下の桁数が 0〜9 の外です")
+            raise invalid(message="小数点以下の桁数が 0〜9 の外です", code=bec.BAD_DIGITS)
         if abs(amount) >= AMOUNT_LIMIT:
-            raise range_error("金額が範囲の外です")
+            raise range_error("金額が範囲の外です", ec.VALUE_OUT_OF_RANGE)
         v = round_div(amount * 10 ** scale, UNIT_FACTOR[unit], rounding)
         if abs(v) >= FIXED_LIMIT:
-            raise range_error("結果が範囲の外です")
+            raise range_error("結果が範囲の外です", ec.VALUE_OUT_OF_RANGE)
         return v
 
     @staticmethod
@@ -328,12 +332,12 @@ class Format(object):
         _check_mode(rounding)
         check_long_arg(value)
         if scale < 0 or scale > 9:
-            raise invalid(message="小数点以下の桁数が 0〜9 の外です")
+            raise invalid(message="小数点以下の桁数が 0〜9 の外です", code=bec.BAD_DIGITS)
         if abs(value) >= FIXED_LIMIT:
-            raise range_error("値が範囲の外です")
+            raise range_error("値が範囲の外です", ec.VALUE_OUT_OF_RANGE)
         v = round_div(value * UNIT_FACTOR[unit], 10 ** scale, rounding)
         if abs(v) >= AMOUNT_LIMIT:
-            raise range_error("結果が範囲の外です")
+            raise range_error("結果が範囲の外です", ec.VALUE_OUT_OF_RANGE)
         return v
 
 
@@ -346,15 +350,15 @@ class Fixed(object):
         _check_mode(rounding)
         check_long_arg(value)
         if from_scale < 0 or from_scale > 18 or to_scale < 0 or to_scale > 18:
-            raise invalid(message="小数点以下の桁数が 0〜18 の外です")
+            raise invalid(message="小数点以下の桁数が 0〜18 の外です", code=ec.SCALE_OUT_OF_RANGE)
         if abs(value) >= FIXED_LIMIT:
-            raise range_error("値が範囲の外です")
+            raise range_error("値が範囲の外です", ec.VALUE_OUT_OF_RANGE)
         if to_scale >= from_scale:
             v = value * 10 ** (to_scale - from_scale)
         else:
             v = round_div(value, 10 ** (from_scale - to_scale), rounding)
         if abs(v) >= FIXED_LIMIT:
-            raise range_error("結果が範囲の外です")
+            raise range_error("結果が範囲の外です", ec.VALUE_OUT_OF_RANGE)
         return v
 
 

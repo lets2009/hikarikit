@@ -42,6 +42,9 @@ func (e *runnerError) Error() string { return e.msg }
 
 func invalid(msg string) error { return &runnerError{"!INVALID", msg} }
 
+// invalidCode は番号つきの !INVALID（文の先頭に「[HK-COM-0002] 」を付ける。共通の部品なので番号は文字列で書く）。
+func invalidCode(code, msg string) error { return invalid("[" + code + "] " + msg) }
+
 // ---------------------------------------------------------------------------
 // 値の読み書き（docs/runner-protocol.md「値の書き方」）
 // ---------------------------------------------------------------------------
@@ -192,7 +195,7 @@ func parseDate(s string) (time.Time, error) {
 	// 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29・0000-01-01）は、取り決めどおり !INVALID（!PROTOCOL ではない）
 	d, err := time.Parse("2006-01-02", s)
 	if err != nil || d.Year() < 1 {
-		return time.Time{}, invalid("存在しない日付です: " + s)
+		return time.Time{}, invalidCode("HK-COM-0002", "存在しない日付です: "+s)
 	}
 	return d, nil
 }
@@ -404,7 +407,7 @@ func addX(id, types, ret string, call func(a args) (any, error)) {
 // enumCode は番号が lo〜hi ならそのまま返す。外れたら !INVALID。
 func enumCode(code, lo, hi int) (int, error) {
 	if code < lo || code > hi {
-		return 0, invalid("列挙の番号が不正です: " + strconv.Itoa(code))
+		return 0, invalidCode("HK-COM-0001", "列挙の番号が不正です: "+strconv.Itoa(code))
 	}
 	return code, nil
 }
@@ -489,7 +492,7 @@ func handle(line string) (out string, quit bool) {
 	if expansion[fields[0]] {
 		for i, t := range f.types {
 			if strings.TrimSuffix(t, "?") == "long" && a[i] != nil && a[i].(int64) == math.MinInt64 {
-				return "ERR\t!INVALID\t64 ビットの最小値は受けません", false
+				return "ERR\t!INVALID\t[HK-COM-0005] 64 ビットの最小値は受けません", false
 			}
 		}
 	}

@@ -6,10 +6,13 @@ package HikariKit::DatesCalc::Core;
 # 例外は日付モジュールと同じ HikariKit::Error（kind が RANGE / INVALID / PARSE）。64 ビット整数の Perl が前提。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::DatesCalc::ErrorCodes;
 use utf8;
 use Exporter 'import';
 
 use HikariKit::Error;
+use HikariKit::Dates::ErrorCodes;
 use HikariKit::Dates;
 
 our @EXPORT_OK = qw(
@@ -34,19 +37,21 @@ use constant {
 my @CUM = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334);
 
 # ---- 例外（投げる）
+# 第 2 引数 $code はエラー番号。省くと番号なし。
 sub range_error {
-    my ($m) = @_;
-    HikariKit::Error->throw(kind => 'RANGE', message => defined $m ? $m : '日付が範囲外です');
+    my ($m, $code) = @_;
+    # 番号を省くと「日付が範囲外」（手本 dates_calc/_core.py の range_error の省略時の値）
+    HikariKit::Error->throw(kind => 'RANGE', message => defined $m ? $m : '日付が範囲外です', error_code => defined $code ? $code : HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE);
 }
 
 sub invalid {
-    my ($m) = @_;
-    HikariKit::Error->throw(kind => 'INVALID', message => defined $m ? $m : '不正な値です');
+    my ($m, $code) = @_;
+    HikariKit::Error->throw(kind => 'INVALID', message => defined $m ? $m : '不正な値です', error_code => $code);
 }
 
 sub parse_error {
-    my ($m) = @_;
-    HikariKit::Error->throw(kind => 'PARSE', message => defined $m ? $m : '読み取れません');
+    my ($m, $code) = @_;
+    HikariKit::Error->throw(kind => 'PARSE', message => defined $m ? $m : '読み取れません', error_code => $code);
 }
 
 # ---- 整数の割り算（浮動小数点を使わない）。割る数は正
@@ -136,18 +141,18 @@ sub isdig { return defined $_[0] && $_[0] =~ /\A[0-9]+\z/ ? 1 : 0 }
 # YYYY-MM-DD（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID。
 sub parse_iso {
     my ($s) = @_;
-    invalid('YYYY-MM-DD の形ではありません') unless defined $s && !ref $s && $s =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/;
+    invalid('YYYY-MM-DD の形ではありません', HikariKit::DatesCalc::ErrorCodes::DATE_FORMAT) unless defined $s && !ref $s && $s =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/;
     my ($y, $m, $d) = ($1 + 0, $2 + 0, $3 + 0);
-    invalid('存在しない日付です') if $y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > dim($y, $m);
+    invalid('存在しない日付です', HikariKit::ComErrorCodes::NO_SUCH_DATE) if $y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > dim($y, $m);
     return to_ord($y, $m, $d);
 }
 
 # YYYY-MM → (年, 月)。形の誤り・月が 1〜12 以外は INVALID、0000 年は RANGE。
 sub parse_ym {
     my ($s) = @_;
-    invalid('YYYY-MM の形ではありません') unless defined $s && !ref $s && $s =~ /\A([0-9]{4})-([0-9]{2})\z/;
+    invalid('YYYY-MM の形ではありません', HikariKit::DatesCalc::ErrorCodes::YEAR_MONTH_FORMAT) unless defined $s && !ref $s && $s =~ /\A([0-9]{4})-([0-9]{2})\z/;
     my ($y, $m) = ($1 + 0, $2 + 0);
-    invalid('月は 1〜12 です') if $m < 1 || $m > 12;
+    invalid('月は 1〜12 です', HikariKit::DatesCalc::ErrorCodes::BAD_MONTH) if $m < 1 || $m > 12;
     range_error() if $y < 1;
     return ($y, $m);
 }
@@ -166,11 +171,11 @@ sub ym_add {
 }
 
 sub need_year {
-    range_error('年は 1〜9999 です') if $_[0] < 1 || $_[0] > 9999;
+    range_error('年は 1〜9999 です', HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if $_[0] < 1 || $_[0] > 9999;
 }
 
 sub need_month {
-    invalid('月は 1〜12 です') if $_[0] < 1 || $_[0] > 12;
+    invalid('月は 1〜12 です', HikariKit::DatesCalc::ErrorCodes::BAD_MONTH) if $_[0] < 1 || $_[0] > 12;
 }
 
 # ---- 曜日の名前
@@ -192,7 +197,7 @@ our $WAREKI_MAX_ORD = to_ord(WAREKI_MAX_YEAR, 12, 31);
 # 通日の元号の行（1873-01-01〜2099-12-31 の外は RANGE）
 sub era_of_ord {
     my ($n) = @_;
-    range_error('和暦は 1873-01-01〜2099-12-31 だけです') if $n < $WAREKI_MIN_ORD || $n > $WAREKI_MAX_ORD;
+    range_error('和暦は 1873-01-01〜2099-12-31 だけです', HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $n < $WAREKI_MIN_ORD || $n > $WAREKI_MAX_ORD;
     for my $e (reverse @ERAS) {
         return $e if $n >= $e->[3];
     }
@@ -214,7 +219,7 @@ sub holiday_name {
     my ($n) = @_;
     return $HOL_CACHE{$n} if exists $HOL_CACHE{$n};
     my ($y) = from_ord($n);
-    range_error('祝日は 1955〜2099 年だけです') if $y < HOL_MIN || $y > HOL_MAX;
+    range_error('祝日は 1955〜2099 年だけです', HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if $y < HOL_MIN || $y > HOL_MAX;
     %HOL_CACHE = () if keys(%HOL_CACHE) > 20000;
     return $HOL_CACHE{$n} = HikariKit::Dates::holiday_name_of_days($n - EPOCH_ORD);
 }

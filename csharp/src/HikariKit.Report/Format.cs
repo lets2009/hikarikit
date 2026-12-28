@@ -15,7 +15,7 @@ namespace MileageTechno.HikariKit.Report
 
         private static int CpWidth(int o)
         {
-            if (o < 0x20 || o == 0x7F) throw Fail.Invalid(null, "制御文字は幅を決められません");
+            if (o < 0x20 || o == 0x7F) throw Fail.Invalid(null, "制御文字は幅を決められません", ReportErrorCodes.ControlChar);
             if ((o >= 0x20 && o <= 0x7E) || (o >= 0xFF61 && o <= 0xFF9F)) return 1;
             return 2;
         }
@@ -27,9 +27,9 @@ namespace MileageTechno.HikariKit.Report
             return sum;
         }
 
-        private static long NeedRange(long v, long lo, long hi)
+        private static long NeedRange(long v, long lo, long hi, string errorCode = ComErrorCodes.BadEnum)
         {
-            if (v < lo || v > hi) throw Fail.Invalid(null, "範囲の外です");
+            if (v < lo || v > hi) throw Fail.Invalid(null, "範囲の外です", errorCode);
             return v;
         }
 
@@ -42,7 +42,7 @@ namespace MileageTechno.HikariKit.Report
             long mode = sp.IntOr("mode", 0, 0, 1);
             List<int> st = ReportCommon.Cols(ReportCommon.GetOr(sp, "starts", ""), "starts");
             int w = ReportCommon.Rect(table);
-            if (cols.Any(c => c > w)) throw Fail.Invalid(null, "列番号が列数を超えています");
+            if (cols.Any(c => c > w)) throw Fail.Invalid(null, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable);
             var starts = new HashSet<int>(st);
             var res = new List<string[]>();
             for (int i = 0; i < table.Count; i++)
@@ -77,13 +77,13 @@ namespace MileageTechno.HikariKit.Report
         /// <summary>幅 width に合わせる（align 0: 左・1: 右・2: 中央。overflow 0: 超えたら !RANGE・1: 切り捨て）</summary>
         public static string Fit(string text, long width, long align, long overflow)
         {
-            long w = NeedRange(width, 0, 1000);
+            long w = NeedRange(width, 0, 1000, ReportErrorCodes.BadWidth);
             long al = NeedRange(align, 0, 2);
             long ov = NeedRange(overflow, 0, 1);
             int tw = Width(text);
             if (tw > w)
             {
-                if (ov == 0) throw Fail.Range("幅に入りません");
+                if (ov == 0) throw Fail.Range("幅に入りません", ReportErrorCodes.TextTooWide);
                 var cut = new StringBuilder();
                 int acc = 0;
                 foreach (int cp in CodePoints.ToArray(text))
@@ -107,7 +107,7 @@ namespace MileageTechno.HikariKit.Report
         public static string Amount(string value, long width, long negStyle, bool comma, bool fullwidth)
         {
             Dec v = Scaled.ParseDec(value);
-            long w = NeedRange(width, 0, 1000);
+            long w = NeedRange(width, 0, 1000, ReportErrorCodes.BadWidth);
             long ns = NeedRange(negStyle, 0, 4);
             bool neg = v.M.Sign < 0;
             string body = Scaled.FmtDec(BigInteger.Abs(v.M), v.Sc);
@@ -148,7 +148,7 @@ namespace MileageTechno.HikariKit.Report
                 else s = s + (fullwidth ? "－" : "-");
             }
             int tw = Width(s);
-            if (tw > w && w > 0) throw Fail.Range("幅に入りません");
+            if (tw > w && w > 0) throw Fail.Range("幅に入りません", ReportErrorCodes.TextTooWide);
             string pad = fullwidth ? "　" : " ";
             if (w > 0)
             {

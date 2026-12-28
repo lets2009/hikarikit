@@ -19,10 +19,13 @@ public struct HikariKitDateError: Error, CustomStringConvertible {
 
     public let kind: Kind
     public let message: String
+    /// エラー番号（`HK-…`。一覧は docs/error-codes.md。番号なしで作ったときは nil）。文面の先頭にも `[番号] ` が付く
+    public let errorCode: String?
 
-    public init(_ kind: Kind, _ message: String) {
+    public init(_ kind: Kind, _ message: String, errorCode: String? = nil) {
         self.kind = kind
-        self.message = message
+        self.message = errorCode.map { "[\($0)] " + message } ?? message
+        self.errorCode = errorCode
     }
 
     public var description: String { "\(kind.rawValue): \(message)" }
@@ -37,7 +40,7 @@ public struct CalendarDate: Comparable, Hashable, CustomStringConvertible {
     /// 存在しない日付なら INVALID
     public init(year: Int, month: Int, day: Int) throws {
         guard month >= 1, month <= 12, day >= 1, day <= CalendarDate.daysInMonth(year: year, month: month) else {
-            throw HikariKitDateError(.invalid, "存在しない日付です: \(year)-\(month)-\(day)")
+            throw HikariKitDateError(.invalid, "存在しない日付です: \(year)-\(month)-\(day)", errorCode: ComErrorCodes.noSuchDate)
         }
         self.year = year
         self.month = month

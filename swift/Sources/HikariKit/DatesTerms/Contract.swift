@@ -4,8 +4,8 @@ public enum Contract {
     /// 期間の書き方（1年・6か月・2年6か月・90日・4週間など）→ ('m' 月数 か 'd' 日数)
     static func parsePeriod(_ text: String) throws -> (Character, Int) {
         let s = TermsCore.squash(text)
-        if s.isEmpty { throw BizError.parse("読み取れません") }
-        let bad = BizError.parse("読み取れません")
+        if s.isEmpty { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
+        let bad = BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable)
         var i = 0
         var months = -1, days = -1
         var lastM = -1, lastD = -1
@@ -57,12 +57,12 @@ public enum Contract {
         }
         if months >= 0 && days >= 0 { throw bad }
         if months >= 0 {
-            if months == 0 { throw BizError.invalid("期間が 0 です") }
-            if months > TermsCore.termMonthsMax { throw BizError.range("期間が長すぎます") }
+            if months == 0 { throw BizError.invalid("期間が 0 です", errorCode: DatesTermsErrorCodes.badTermLength) }
+            if months > TermsCore.termMonthsMax { throw BizError.range("期間が長すぎます", errorCode: DatesTermsErrorCodes.termTooLong) }
             return ("m", months)
         }
-        if days == 0 { throw BizError.invalid("期間が 0 です") }
-        if days > TermsCore.termDaysMax { throw BizError.range("期間が長すぎます") }
+        if days == 0 { throw BizError.invalid("期間が 0 です", errorCode: DatesTermsErrorCodes.badTermLength) }
+        if days > TermsCore.termDaysMax { throw BizError.range("期間が長すぎます", errorCode: DatesTermsErrorCodes.termTooLong) }
         return ("d", days)
     }
 
@@ -93,8 +93,8 @@ public enum Contract {
     public static func renewalEnd(_ start: CalendarDate, _ term: String, _ n: Int, _ firstDay: Int) throws -> CalendarDate {
         try TermsCore.needEnum(firstDay, [0, 1])
         let (kind, k) = try parsePeriod(term)
-        if n < 0 { throw BizError.invalid("更新の回数が負です") }
-        if n > TermsCore.renewLimit { throw BizError.range("更新の回数は 10000 までです") }
+        if n < 0 { throw BizError.invalid("更新の回数が負です", errorCode: DatesTermsErrorCodes.badCount) }
+        if n > TermsCore.renewLimit { throw BizError.range("更新の回数は 10000 までです", errorCode: DatesTermsErrorCodes.tooManyRenewals) }
         var e = try periodEnd(try firstBase(try DatesCore.ordOf(start), firstDay), kind, k)
         for _ in 0..<n { e = try periodEnd(try DatesCore.chk(e + 1), kind, k) }
         return try DatesCore.dateOf(e)
@@ -106,7 +106,7 @@ public enum Contract {
         let s = try DatesCore.ordOf(start)
         let o = try DatesCore.ordOf(on)
         let base = try firstBase(s, firstDay)
-        if o < s { throw BizError.invalid("調べる日が開始日より前です") }
+        if o < s { throw BizError.invalid("調べる日が開始日より前です", errorCode: DatesTermsErrorCodes.onBeforeStart) }
         var frm = s
         var e = try periodEnd(base, kind, k)
         var cnt = 0
@@ -114,7 +114,7 @@ public enum Contract {
             frm = try DatesCore.chk(e + 1)
             e = try periodEnd(frm, kind, k)
             cnt += 1
-            if cnt > TermsCore.renewLimit { throw BizError.range("更新の回数が 10000 を超えます") }
+            if cnt > TermsCore.renewLimit { throw BizError.range("更新の回数が 10000 を超えます", errorCode: DatesTermsErrorCodes.tooManyRenewals) }
         }
         return [try DatesCore.dateOf(frm), try DatesCore.dateOf(e)]
     }

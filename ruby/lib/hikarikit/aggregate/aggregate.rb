@@ -24,12 +24,12 @@ module HikariKit
       def self._pdate(s)
         m = s.is_a?(String) ? ISO.match(s) : nil
         if !Bz::Py.t(m)
-          raise Bz.invalid(nil, '日付の形が不正です')
+          raise Bz.invalid(nil, '日付の形が不正です', error_code: HikariKit::DatesCalc::ErrorCodes::DATE_FORMAT)
         end
         begin
           return Bz::Py.date(Bz::Py.int(m[1]), Bz::Py.int(m[2]), Bz::Py.int(m[3]))
         rescue ArgumentError
-          raise Bz.invalid(nil, '存在しない日付です')
+          raise Bz.invalid(nil, '存在しない日付です', error_code: ComErrorCodes::NO_SUCH_DATE)
         end
       end
 
@@ -37,7 +37,7 @@ module HikariKit
         ps = []
         for r in Bz::Py.iter(rows)
           if r.length <= c
-            raise Bz.invalid(nil, '行の列が足りません')
+            raise Bz.invalid(nil, '行の列が足りません', error_code: ErrorCodes::ROW_TOO_SHORT)
           end
           ps << Sc.parse_dec(r[c])
         end
@@ -59,16 +59,16 @@ module HikariKit
       def self._period_args(spec, unit)
         sp = Bz.parse_spec(spec, PERIOD_KNOWN)
         if [3, 4, 5].include?(unit) && !sp.key?('start')
-          raise Bz.invalid('start', 'start が必要です')
+          raise Bz.invalid('start', 'start が必要です', error_code: Bz::ErrorCodes::SPEC_MISSING_NAME)
         end
         if unit == 7 && !sp.key?('closing')
-          raise Bz.invalid('closing', 'closing が必要です')
+          raise Bz.invalid('closing', 'closing が必要です', error_code: Bz::ErrorCodes::SPEC_MISSING_NAME)
         end
         start = Bz.spec_int(sp, 'start', 1, 12, 4)
         closing = Bz.spec_int(sp, 'closing', 0, 31, 31)
         naming = Bz.spec_int(sp, 'naming', 0, 1, 0)
         if unit == 7 && naming == 1 && closing > 28
-          raise Bz.invalid('naming', 'naming=1 の締め日は 0〜28 です')
+          raise Bz.invalid('naming', 'naming=1 の締め日は 0〜28 です', error_code: ErrorCodes::BAD_NAMING_CLOSING)
         end
         fill = Bz.spec_int(sp, 'fill', 0, 1, 0)
         return [start, closing, naming, fill]
@@ -76,7 +76,7 @@ module HikariKit
 
       def self._need_unit(unit)
         if unit < 0 || unit > 7
-          raise Bz.invalid(nil, '単位は 0〜7 です')
+          raise Bz.invalid(nil, '単位は 0〜7 です', error_code: ComErrorCodes::BAD_ENUM)
         end
         return unit
       end
@@ -109,7 +109,7 @@ module HikariKit
       def self._all_labels(d1, d2, unit, start, closing, naming)
         n1, n2 = Dc.ord_of(d1), Dc.ord_of(d2)
         if n2 - n1 > SPAN_MAX
-          raise Bz.range_error('期間が長すぎます')
+          raise Bz.range_error('期間が長すぎます', error_code: ErrorCodes::PERIOD_TOO_LONG)
         end
         seen = Set.new
         for n in (n1...n2 + 1)
@@ -132,7 +132,7 @@ module HikariKit
           u = AggregateLib._need_unit(unit)
           start, closing, naming, _ = AggregateLib._period_args(spec, u)
           if a > b
-            raise Bz.invalid(nil, '開始が終了より後です')
+            raise Bz.invalid(nil, '開始が終了より後です', error_code: HikariKit::DatesCalc::ErrorCodes::PERIOD_REVERSED)
           end
           return AggregateLib._all_labels(a, b, u, start, closing, naming)
         end
@@ -144,7 +144,7 @@ module HikariKit
           dates = []
           for r in rows
             if r.length < 2
-              raise Bz.invalid(nil, '行の列が足りません')
+              raise Bz.invalid(nil, '行の列が足りません', error_code: ErrorCodes::ROW_TOO_SHORT)
             end
             dates << AggregateLib._pdate(r[0])
           end
@@ -177,13 +177,13 @@ module HikariKit
 
       def self._need_band(width, open_from)
         if width < 1 || width > 100
-          raise Bz.invalid(nil, '幅は 1〜100 です')
+          raise Bz.invalid(nil, '幅は 1〜100 です', error_code: ErrorCodes::BAD_BAND_WIDTH)
         end
         if open_from < 0 || open_from > AGE_MAX
-          raise Bz.invalid(nil, 'まとめる年齢は 0〜200 です')
+          raise Bz.invalid(nil, 'まとめる年齢は 0〜200 です', error_code: ErrorCodes::BAD_OPEN_FROM)
         end
         if open_from > 0 && open_from % width != 0
-          raise Bz.invalid(nil, 'まとめる年齢は幅の倍数です')
+          raise Bz.invalid(nil, 'まとめる年齢は幅の倍数です', error_code: ErrorCodes::BAD_OPEN_FROM)
         end
         nil
       end
@@ -192,10 +192,10 @@ module HikariKit
       class Age
         def self.age_band(age, width, open_from)
           if age < 0
-            raise Bz.invalid(nil, '年齢が負です')
+            raise Bz.invalid(nil, '年齢が負です', error_code: ErrorCodes::AGE_NEGATIVE)
           end
           if age > AGE_MAX
-            raise Bz.range_error('年齢は 200 までです')
+            raise Bz.range_error('年齢は 200 までです', error_code: ErrorCodes::AGE_TOO_LARGE)
           end
           AggregateLib._need_band(width, open_from)
           if open_from > 0 && age >= open_from
@@ -211,14 +211,14 @@ module HikariKit
           AggregateLib._need_band(width, open_from)
           ds = bs.map { |b| AggregateLib._pdate(b) }
           if ds.any? { |d| d > on }
-            raise Bz.invalid(nil, '基準日より後の生年月日があります')
+            raise Bz.invalid(nil, '基準日より後の生年月日があります', error_code: ErrorCodes::BIRTH_AFTER_BASE_DATE)
           end
           if ds.empty?
             return []
           end
           ages = ds.map { |d| AggregateLib._age(d, on) }
           if ages.max > AGE_MAX
-            raise Bz.range_error('年齢は 200 までです')
+            raise Bz.range_error('年齢は 200 までです', error_code: ErrorCodes::AGE_TOO_LARGE)
           end
           key = ages.map { |a| (open_from > 0 && a >= open_from) ? open_from : a / width * width }
           lo, hi = key.min, key.max
@@ -255,7 +255,7 @@ module HikariKit
           sm, ss = (sp.key?('start')) ? Sc.s_dec(sp, 'start') : [0, 0]
           right = Bz.spec_int(sp, 'right', 0, 1, 0)
           if wm <= 0
-            raise Bz.invalid('width', '階級の幅は正です')
+            raise Bz.invalid('width', '階級の幅は正です', error_code: ErrorCodes::BAD_CLASS_WIDTH)
           end
           if xs.empty?
             return []
@@ -267,7 +267,7 @@ module HikariKit
           ks = xs2.map { |x| AggregateLib._class_index(x, w, st, right) }
           k0, k1 = ks.min, ks.max
           if k1 - k0 + 1 > HIST_MAX
-            raise Bz.range_error('階級が多すぎます')
+            raise Bz.range_error('階級が多すぎます', error_code: ErrorCodes::TOO_MANY_CLASSES)
           end
           cnt = {}
           for k in ks
@@ -286,10 +286,10 @@ module HikariKit
           wm, ws = Sc.parse_dec(width)
           sm, ss = Sc.parse_dec(start)
           if right < 0 || right > 1
-            raise Bz.invalid(nil, 'right は 0 か 1 です')
+            raise Bz.invalid(nil, 'right は 0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
           end
           if wm <= 0
-            raise Bz.invalid(nil, '階級の幅は正です')
+            raise Bz.invalid(nil, '階級の幅は正です', error_code: ErrorCodes::BAD_CLASS_WIDTH)
           end
           sh = [vs, ws, ss].max
           x = Sc.rescale(vm, vs, sh)
@@ -317,14 +317,14 @@ module HikariKit
           total = Bz.spec_int(sp, 'total', 0, 1, 0)
           label = sp.fetch('label', '合計')
           if !['sum', 'count'].include?(agg)
-            raise Bz.invalid('agg', 'agg は sum か count です')
+            raise Bz.invalid('agg', 'agg は sum か count です', error_code: ErrorCodes::BAD_AGG)
           end
           if !['first', 'asc'].include?(order)
-            raise Bz.invalid('order', 'order は first か asc です')
+            raise Bz.invalid('order', 'order は first か asc です', error_code: ErrorCodes::BAD_ORDER)
           end
           for r in rows
             if r.length < ((agg == 'sum') ? 3 : 2)
-              raise Bz.invalid(nil, '行の列が足りません')
+              raise Bz.invalid(nil, '行の列が足りません', error_code: ErrorCodes::ROW_TOO_SHORT)
             end
           end
           if agg == 'sum'
@@ -384,7 +384,7 @@ module HikariKit
           d = Bz.spec_int(sp, 'digits', 0, Sc::DIG_FRAC, 2)
           m = Bz.spec_int(sp, 'mode', 0, 3, 1)
           if !['first', 'asc'].include?(order)
-            raise Bz.invalid('order', 'order は first か asc です')
+            raise Bz.invalid('order', 'order は first か asc です', error_code: ErrorCodes::BAD_ORDER)
           end
           xs, s_u = AggregateLib._col_dec(rows, 1)
           if rows.empty?

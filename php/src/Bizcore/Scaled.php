@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Bizcore;
 
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+
 /**
  * 小数の一覧・固定小数の計算の部品（集計・分析・階層・帳票の 8 モジュール stats・ranking・aggregate・ratio・tree・bom・hiercode・report が使う）。
  * Python 版 bizcore.scaled の移植。
@@ -45,12 +47,12 @@ final class Scaled
     public static function parseDec(string $s): array
     {
         if (preg_match('/\A(-?)([0-9]+)(?:\.([0-9]+))?\z/', $s, $m) !== 1) {
-            throw Err::invalid(null, '小数ではありません');
+            throw Err::invalid(null, '小数ではありません', BizcoreErrorCodes::NOT_DECIMAL);
         }
         $ip = $m[2];
         $fp = isset($m[3]) ? $m[3] : '';
         if (strlen($ip) + strlen($fp) > self::DIG_TOTAL || strlen($fp) > self::DIG_FRAC) {
-            throw Err::range('小数の桁が多すぎます');
+            throw Err::range('小数の桁が多すぎます', BizcoreErrorCodes::DECIMAL_TOO_LONG);
         }
         $v = (int) ltrim($ip . $fp, '0');
         return [$m[1] === '-' ? -$v : $v, strlen($fp)];
@@ -67,7 +69,7 @@ final class Scaled
         try {
             return self::parseDec($spec[$name]);
         } catch (HikariKitError $e) {
-            throw Err::invalid($name, '小数の指定が不正です');
+            throw Err::invalid($name, '小数の指定が不正です', BizcoreErrorCodes::BAD_DECIMAL_SPEC);
         }
     }
 
@@ -80,7 +82,7 @@ final class Scaled
         }
         $x = Big::ofInt($m)->mulPow10($k);
         if (Big::cmp($x->abs(), self::SCALED_MAX) >= 0) {
-            throw Err::range('値が大きすぎます');
+            throw Err::range('値が大きすぎます', BizcoreErrorCodes::VALUE_TOO_LARGE);
         }
         return (int) $x->toInt();
     }
@@ -109,7 +111,7 @@ final class Scaled
             }
         }
         if (count($vs) > $nmax) {
-            throw Err::range('件数が多すぎます');
+            throw Err::range('件数が多すぎます', BizcoreErrorCodes::TOO_MANY_ITEMS);
         }
         $out = [];
         foreach ($vs as $i => $v) {
@@ -142,7 +144,7 @@ final class Scaled
     public static function needList(array $items, int $nmax = self::N_MAX): array
     {
         if (count($items) > $nmax) {
-            throw Err::range('件数が多すぎます');
+            throw Err::range('件数が多すぎます', BizcoreErrorCodes::TOO_MANY_ITEMS);
         }
         return $items;
     }
@@ -156,7 +158,7 @@ final class Scaled
     public static function needRows(array $rows, int $nmax = self::N_MAX): array
     {
         if (count($rows) > $nmax) {
-            throw Err::range('行が多すぎます');
+            throw Err::range('行が多すぎます', BizcoreErrorCodes::TOO_MANY_ROWS);
         }
         return $rows;
     }
@@ -191,7 +193,7 @@ final class Scaled
     public static function pDigits(int $d): int
     {
         if ($d < 0 || $d > self::DIG_FRAC) {
-            throw Err::invalid(null, '桁数が 0〜9 ではありません');
+            throw Err::invalid(null, '桁数が 0〜9 ではありません', BizcoreErrorCodes::BAD_DIGITS);
         }
         return $d;
     }
@@ -200,7 +202,7 @@ final class Scaled
     public static function pRange(int $v, int $lo, int $hi): int
     {
         if ($v < $lo || $v > $hi) {
-            throw Err::invalid(null, '範囲の外です');
+            throw Err::invalid(null, '範囲の外です', BizcoreErrorCodes::INTEGER_NOT_ALLOWED);
         }
         return $v;
     }

@@ -10,12 +10,13 @@ class HikariKitCalendarException extends HikariKitDateException {
   final String? where;
 
   /// 例外を作る
-  HikariKitCalendarException(String message, [this.where]) : super(DateErrorKind.invalid, message);
+  HikariKitCalendarException(String message, [this.where, String? errorCode]) : super(DateErrorKind.invalid, message, errorCode);
 
   /// 場所つきの INVALID（内部用）
-  static HikariKitCalendarException invalidAt([String? where]) => HikariKitCalendarException(
+  static HikariKitCalendarException invalidAt([String? where, String? errorCode]) => HikariKitCalendarException(
       'カレンダーの定義が不正です${where != null && where.isNotEmpty ? '（$where）' : ''}',
-      where);
+      where,
+      errorCode);
 
   @override
   String toString() => 'HikariKitCalendarException($kindName${where == null ? '' : '@$where'}): $message';

@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\DecimalFormat;
 
 use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
+use MileageTechno\HikariKit\DecimalFormat\ErrorCodes as DecimalFormatErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 10 進数の形式（decimal_format）の内部の部品。設計書 docs/decimal_format-design.md・説明書 docs/decimal_format.md。
@@ -26,14 +28,14 @@ final class Util
     public static function checkDigits(int $digits): void
     {
         if ($digits < 1 || $digits > self::MAX_DIGITS) {
-            throw Err::invalid(null, '桁数が 1〜18 の外です');
+            throw Err::invalid(null, '桁数が 1〜18 の外です', DecimalFormatErrorCodes::BAD_DIGIT_COUNT);
         }
     }
 
     public static function checkEnum(int $v, int $n): void
     {
         if ($v < 0 || $v >= $n) {
-            throw Err::invalid(null, '番号が不正です');
+            throw Err::invalid(null, '番号が不正です', ComErrorCodes::BAD_ENUM);
         }
     }
 
@@ -45,14 +47,14 @@ final class Util
     public static function storeMagnitude(int $value, int $digits, bool $signed, int $overflow): array
     {
         if ($overflow !== 0 && $overflow !== 1) {
-            throw Err::invalid(null, 'あふれの扱いの番号が不正です');
+            throw Err::invalid(null, 'あふれの扱いの番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $lim = Arith::POW10[$digits];
         $neg = $value < 0;
         $a = $neg ? -$value : $value;
         if ($overflow === 0) {
             if ($a >= $lim || ($neg && !$signed)) {
-                throw Err::range('桁があふれます');
+                throw Err::range('桁があふれます', DecimalFormatErrorCodes::DIGITS_OVERFLOW);
             }
             return [$a, $neg];
         }

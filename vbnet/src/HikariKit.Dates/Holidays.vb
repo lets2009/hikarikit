@@ -31,7 +31,7 @@ Namespace MileageTechno.HikariKit.Dates
             [date] = [date].Date
             If [date].Year < MinYear OrElse [date].Year > MaxYear Then
                 Throw New HikariKitDateException(HikariKitDateErrorKind.Range,
-                    "祝日は " & MinYear & "〜" & MaxYear & " 年だけ扱えます: " & Wareki.Iso([date]))
+                    "祝日は " & MinYear & "〜" & MaxYear & " 年だけ扱えます: " & Wareki.Iso([date]), DatesErrorCodes.HolidayYearOutOfRange)
             End If
             Dim name As String = National([date])
             If name IsNot Nothing Then

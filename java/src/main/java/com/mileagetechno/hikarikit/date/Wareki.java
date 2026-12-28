@@ -3,6 +3,8 @@ package com.mileagetechno.hikarikit.date;
 import java.time.LocalDate;
 import java.util.Objects;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+
 /**
  * 和暦（元号）の変換。
  *
@@ -37,7 +39,7 @@ public final class Wareki {
     public static Era eraOf(LocalDate date) {
         Objects.requireNonNull(date, "date");
         if (date.isBefore(MIN_DATE)) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: " + date);
+            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, DateErrorCodes.WAREKI_OUT_OF_RANGE, "1873-01-01 より前は扱えません: " + date);
         }
         for (int i = ERAS.length - 1; i > 0; i--) {
             if (!date.isBefore(ERAS[i].start())) {
@@ -59,18 +61,18 @@ public final class Wareki {
     public static LocalDate toDate(Era era, int eraYear, int month, int day) {
         Objects.requireNonNull(era, "era");
         if (eraYear < 1 || eraYear > 9999 - era.start().getYear() + 1) {
-            throw invalid("和暦の年が不正です: " + eraYear);
+            throw invalid(DateErrorCodes.BAD_ERA_YEAR, "和暦の年が不正です: " + eraYear);
         }
         int y = era.start().getYear() + eraYear - 1;
         if (month < 1 || month > 12 || day < 1 || day > DateUtil.daysInMonth(y, month)) {
-            throw invalid("存在しない日付です: " + era.kanji() + eraYear + "年" + month + "月" + day + "日");
+            throw invalid(ComErrorCodes.NO_SUCH_DATE, "存在しない日付です: " + era.kanji() + eraYear + "年" + month + "月" + day + "日");
         }
         LocalDate d = LocalDate.of(y, month, day);
         if (d.isBefore(MIN_DATE)) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, "1873-01-01 より前は扱えません: " + d);
+            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, DateErrorCodes.WAREKI_OUT_OF_RANGE, "1873-01-01 より前は扱えません: " + d);
         }
         if (eraOf(d) != era) {
-            throw invalid(era.kanji() + "の期間外です: " + era.kanji() + eraYear + "年" + month + "月" + day + "日");
+            throw invalid(DateErrorCodes.OUTSIDE_ERA, era.kanji() + "の期間外です: " + era.kanji() + eraYear + "年" + month + "月" + day + "日");
         }
         return d;
     }
@@ -225,10 +227,10 @@ public final class Wareki {
     }
 
     private static HikariKitDateException parseError(String text) {
-        return new HikariKitDateException(HikariKitDateException.Kind.PARSE, "和暦として読めません: " + text);
+        return new HikariKitDateException(HikariKitDateException.Kind.PARSE, DateErrorCodes.WAREKI_UNREADABLE, "和暦として読めません: " + text);
     }
 
-    private static HikariKitDateException invalid(String message) {
-        return new HikariKitDateException(HikariKitDateException.Kind.INVALID, message);
+    private static HikariKitDateException invalid(String code, String message) {
+        return new HikariKitDateException(HikariKitDateException.Kind.INVALID, code, message);
     }
 }

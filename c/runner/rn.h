@@ -59,11 +59,21 @@ void rn_put_cell(rn_buf *o, const char *s);      /* 表のセル（; | も書き
 void rn_put_hex(rn_buf *o, const unsigned char *b, size_t n);
 void rn_put_null(rn_buf *o);
 
+/* C の戻り値が、決まりの種類と違う番号（正本 catalog/error-codes の各 JSON の c_return。表は rn_<分野>_errors.h に生成される）。
+ * 各分野の登録の関数で rn_register_returns に渡す。表にある番号（戻り値が rc のとき）だけ、種類を kind に読み替える */
+typedef struct { const char *code; int rc; const char *kind; } rn_ret;
+void rn_register_returns(const rn_ret *tbl, size_t n);
+/* 戻り値 rc と番号 code から、実行役の種類（"!RANGE"・"!INVALID"・"!PARSE"。それ以外は NULL） */
+const char *rn_kind_of(int rc, const char *code);
+
 /* エラー */
 int rn_fail(rn_err *e, const char *code, const char *msg);
 int rn_failf(rn_err *e, const char *code, const char *fmt, ...);
-int rn_rc(rn_err *e, int rc);       /* RANGE・INVALID・PARSE をそのまま表記にする */
-int rn_rc_inv(rn_err *e, int rc);   /* 負ならすべて !INVALID（正解表がそう書いているモジュール用） */
+/* 製品が失敗して返したとき（戻り値 rc が負）。直前の番号（uf_last_error_code）を文面の先頭に付け、種類は戻り値のまま
+ * （rn_register_returns の表にある違いだけ読み替える）。番号が無い失敗は付け忘れなので !INTERNAL */
+int rn_rc_code(rn_err *e, int rc);
+/* 区分の番号の誤り（手本の実行役は、関数を呼ぶ前に区分へ読み替える。誤りなら HK-COM-0001 で失敗） */
+int rn_enum_fail(rn_err *e, const char *what);
 
 /* 引数の便利関数 */
 int rn_int(const rn_val *v);        /* int の範囲に収める */

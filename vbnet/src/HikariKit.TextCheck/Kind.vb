@@ -52,7 +52,7 @@ Namespace MileageTechno.HikariKit.TextCheck
         End Function
 
         Friend Shared Sub FlagsOk(flags As Integer, mx As Integer)
-            If flags < 0 OrElse flags > mx Then Throw Fail.Invalid(Nothing, "flags が不正です")
+            If flags < 0 OrElse flags > mx Then Throw Fail.Invalid(Nothing, "flags が不正です", TextCheckErrorCodes.BadFlags)
         End Sub
 
         Private Shared Function AlnumCh(o As Integer, width As Integer, letters As Boolean) As Boolean
@@ -92,7 +92,7 @@ Namespace MileageTechno.HikariKit.TextCheck
         End Function
 
         Private Shared Function PostalDigits(s As String, style As Integer) As String
-            If style < 0 OrElse style > 2 Then Throw Fail.Invalid(Nothing, "形の番号が不正です")
+            If style < 0 OrElse style > 2 Then Throw Fail.Invalid(Nothing, "形の番号が不正です", ComErrorCodes.BadEnum)
             Dim d As String
             If s.Length = 8 AndAlso s(3) = "-"c AndAlso (style = 0 OrElse style = 2) Then
                 d = s.Substring(0, 3) & s.Substring(4)
@@ -159,7 +159,7 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも</summary>
         Public Shared Function IsAlnum(s As String, width As Integer) As Boolean
-            If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です")
+            If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です", ComErrorCodes.BadEnum)
             If s.Length = 0 Then Return False
             For Each o As Integer In CodePoints.ToArray(s)
                 If Not AlnumCh(o, width, True) Then Return False
@@ -169,7 +169,7 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>数字だけ。width は <see cref="IsAlnum"/> と同じ</summary>
         Public Shared Function IsDigits(s As String, width As Integer) As Boolean
-            If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です")
+            If width < 0 OrElse width > 2 Then Throw Fail.Invalid(Nothing, "幅の番号が不正です", ComErrorCodes.BadEnum)
             If s.Length = 0 Then Return False
             For Each o As Integer In CodePoints.ToArray(s)
                 If Not AlnumCh(o, width, False) Then Return False
@@ -193,13 +193,13 @@ Namespace MileageTechno.HikariKit.TextCheck
         ''' <summary>1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・−1 CP932 に無い。1 文字でなければ !INVALID</summary>
         Public Shared Function JisLevel(ch As String) As Integer
             Dim cps As Integer() = CodePoints.ToArray(ch)
-            If cps.Length <> 1 Then Throw Fail.Invalid(Nothing, "1 文字ではありません")
+            If cps.Length <> 1 Then Throw Fail.Invalid(Nothing, "1 文字ではありません", TextCheckErrorCodes.NotOneChar)
             Return Level(cps(0))
         End Function
 
         ''' <summary>全部が JIS X 0208 の字。maxLevel 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。singleByte が true なら半角（ASCII・半角カナ）も許す</summary>
         Public Shared Function IsJisX0208(s As String, maxLevel As Integer, singleByte As Boolean) As Boolean
-            If maxLevel <> 1 AndAlso maxLevel <> 2 Then Throw Fail.Invalid(Nothing, "水準が不正です")
+            If maxLevel <> 1 AndAlso maxLevel <> 2 Then Throw Fail.Invalid(Nothing, "水準が不正です", TextCheckErrorCodes.BadLevel)
             If s.Length = 0 Then Return False
             For Each c As Integer In CodePoints.ToArray(s)
                 Dim lv As Integer = Level(c)
@@ -252,7 +252,7 @@ Namespace MileageTechno.HikariKit.TextCheck
         ''' <summary>どちらの形も受けて、hyphen が true なら <c>123-4567</c>、false なら <c>1234567</c>。形が違えば !INVALID</summary>
         Public Shared Function FormatPostalCode(s As String, hyphen As Boolean) As String
             Dim d As String = PostalDigits(s, 2)
-            If d Is Nothing Then Throw Fail.Invalid(Nothing, "郵便番号の形ではありません")
+            If d Is Nothing Then Throw Fail.Invalid(Nothing, "郵便番号の形ではありません", TextCheckErrorCodes.BadPostalFormat)
             Return If(hyphen, d.Substring(0, 3) & "-" & d.Substring(3), d)
         End Function
 
@@ -317,7 +317,7 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも</summary>
         Public Shared Function IsKanaName(s As String, kind As Integer, sep As Integer) As Boolean
-            If kind < 0 OrElse kind > 2 OrElse sep < 0 OrElse sep > 2 Then Throw Fail.Invalid(Nothing, "種類・区切りの番号が不正です")
+            If kind < 0 OrElse kind > 2 OrElse sep < 0 OrElse sep > 2 Then Throw Fail.Invalid(Nothing, "種類・区切りの番号が不正です", ComErrorCodes.BadEnum)
             Dim cps As Integer() = CodePoints.ToArray(s)
             Dim spaces As New List(Of Integer)()
             For i As Integer = 0 To cps.Length - 1

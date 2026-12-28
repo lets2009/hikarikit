@@ -58,14 +58,14 @@ function MatchRowToStrings(const R: TMatchRow): TUniStringArray;
 implementation
 
 uses
-  HikariKit.Nayose;
+  HikariKit.Nayose, HikariKit.Tsugo.ErrorCodes;
 
 const
   AMOUNT_MAX = Int64(1000000000000000);
 
-procedure Bad(const Msg: UnicodeString);
+procedure Bad(const Msg, Code: UnicodeString);
 begin
-  raise EHikariKitTsugoError.CreateKind(ukInvalid, Msg);
+  raise EHikariKitTsugoError.CreateCoded(ukInvalid, Code, Msg);
 end;
 
 function MatchRowToStrings(const R: TMatchRow): TUniStringArray;
@@ -172,7 +172,7 @@ begin
   begin
     P := IndexOfChar(Parts[I], '=');
     if P = 0 then
-      Bad('spec は 名前=値 を ; でつなぐ');
+      Bad('spec は 名前=値 を ; でつなぐ', TSUGO_E_SPEC_SYNTAX);
     Name := Copy(Parts[I], 1, P - 1);
     Val := Copy(Parts[I], P + 1, Length(Parts[I]));
     NameIdx := -1;
@@ -180,12 +180,12 @@ begin
       if Names[K] = Name then
         NameIdx := K;
     if (NameIdx < 0) or Seen[NameIdx] then
-      Bad('spec の名前が不正です: ' + Name);
+      Bad('spec の名前が不正です: ' + Name, TSUGO_E_BAD_SPEC_NAME);
     Seen[NameIdx] := True;
     Vals[NameIdx] := Val;
   end;
   if not Seen[0] then
-    Bad('spec に key がありません');
+    Bad('spec に key がありません', TSUGO_E_MISSING_KEY);
   Result.Keys := nil;
   Result.Cmps := nil;
   Result.Norm := 0;
@@ -196,7 +196,7 @@ begin
   begin
     KP := SplitChar(Parts[I], ':');
     if (Length(KP) <> 2) or not ParseColPair(KP[0], KP[1], CL, CR) then
-      Bad('key の列の組が不正です');
+      Bad('key の列の組が不正です', TSUGO_E_BAD_KEY);
     Result.Keys[I].L := CL;
     Result.Keys[I].R := CR;
   end;
@@ -208,7 +208,7 @@ begin
     begin
       F := SplitChar(Parts[I], ':');
       if Length(F) <> 4 then
-        Bad('cmp の項目が不正です');
+        Bad('cmp の項目が不正です', TSUGO_E_BAD_CMP);
       if F[2] = 'text' then
         Result.Cmps[I].Kind := ckText
       else if F[2] = 'amount' then
@@ -218,13 +218,13 @@ begin
       else if F[2] = 'number' then
         Result.Cmps[I].Kind := ckNumber
       else
-        Bad('cmp の項目が不正です');
+        Bad('cmp の項目が不正です', TSUGO_E_BAD_CMP);
       if not ParseNat(F[3], 18, True, Tol) then
-        Bad('cmp の項目が不正です');
+        Bad('cmp の項目が不正です', TSUGO_E_BAD_CMP);
       if not ParseColPair(F[0], F[1], CL, CR) then
-        Bad('cmp の列の組が不正です');
+        Bad('cmp の列の組が不正です', TSUGO_E_BAD_CMP);
       if (Result.Cmps[I].Kind in [ckText, ckNumber]) and (Tol <> 0) then
-        Bad('text・number の許容は 0');
+        Bad('text・number の許容は 0', TSUGO_E_BAD_CMP);
       Result.Cmps[I].L := CL;
       Result.Cmps[I].R := CR;
       Result.Cmps[I].Tol := Tol;
@@ -233,7 +233,7 @@ begin
   if Seen[2] then
   begin
     if not ParseNat(Vals[2], 3, True, V) or (V > 255) then
-      Bad('norm は 0〜255');
+      Bad('norm は 0〜255', TSUGO_E_BAD_NORM);
     Result.Norm := Integer(V);
   end;
   if Seen[3] then
@@ -241,7 +241,7 @@ begin
   else
     MatchText := 'order';
   if (MatchText <> 'order') and (MatchText <> 'best') then
-    Bad('match は order か best');
+    Bad('match は order か best', TSUGO_E_BAD_MATCH_MODE);
   Result.Best := MatchText = 'best';
 end;
 
@@ -655,7 +655,7 @@ begin
       else
         T := Sp.Keys[K].R;
       if T > Width then
-        Bad('列の番号が表の幅を超えています');
+        Bad('列の番号が表の幅を超えています', TSUGO_E_COLUMN_BEYOND_WIDTH);
     end;
     for K := 0 to High(Sp.Cmps) do
     begin
@@ -664,7 +664,7 @@ begin
       else
         T := Sp.Cmps[K].R;
       if T > Width then
-        Bad('列の番号が表の幅を超えています');
+        Bad('列の番号が表の幅を超えています', TSUGO_E_COLUMN_BEYOND_WIDTH);
     end;
   end;
   NL := Length(Left);
@@ -806,7 +806,7 @@ begin
       if NAMES[K] = Rows[I].Status then
         Idx := K;
     if Idx < 0 then
-      Bad('状態が不正です: ' + Rows[I].Status);
+      Bad('状態が不正です: ' + Rows[I].Status, TSUGO_E_BAD_STATUS);
     Inc(Counts[Idx]);
   end;
   Result := '';
@@ -842,7 +842,7 @@ begin
     begin
       P := IndexOfChar(Parts[I], '=');
       if P = 0 then
-        Bad('spec は 名前=値 を ; でつなぐ');
+        Bad('spec は 名前=値 を ; でつなぐ', TSUGO_E_SPEC_SYNTAX);
       Name := Copy(Parts[I], 1, P - 1);
       Val := Copy(Parts[I], P + 1, Length(Parts[I]));
       if (Name = 'max') and (not SeenMax) and ParseNat(Val, 3, False, V) then
@@ -861,16 +861,16 @@ begin
         Limit := V;
       end
       else
-        Bad('spec が不正です: ' + Parts[I]);
+        Bad('spec が不正です: ' + Parts[I], TSUGO_E_BAD_FIND_SPEC);
     end;
     if Mx > 100 then
-      Bad('max は 1〜100');
+      Bad('max は 1〜100', TSUGO_E_MAX_TOO_LARGE);
   end;
   if (Target < 0) or (Target > AMOUNT_MAX) then
-    Bad('金額は 0〜10^15');
+    Bad('金額は 0〜10^15', TSUGO_E_AMOUNT_OUT_OF_RANGE);
   for I := 0 to High(Amounts) do
     if (Amounts[I] < 0) or (Amounts[I] > AMOUNT_MAX) then
-      Bad('金額は 0〜10^15');
+      Bad('金額は 0〜10^15', TSUGO_E_AMOUNT_OUT_OF_RANGE);
   N := Length(Amounts);
   Examined := 0;
   Idx := nil;

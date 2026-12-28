@@ -66,9 +66,9 @@ Namespace MileageTechno.HikariKit.DatesTerms
             Dim sp As MileageTechno.HikariKit.Bizcore.Spec = MileageTechno.HikariKit.Bizcore.Spec.Parse(rule, allowed)
             Dim typ As String = sp.Get("type")
             Dim keys As String() = If(typ Is Nothing, Nothing, KeysOf(typ))
-            If keys Is Nothing Then Throw Fail.Invalid("type")
+            If keys Is Nothing Then Throw Fail.Invalid("type", "type", DatesTermsErrorCodes.BadRule)
             For Each k As String In sp.Names
-                If Array.IndexOf(RecCommon, k) < 0 AndAlso Array.IndexOf(keys, k) < 0 Then Throw Fail.Invalid(k)
+                If Array.IndexOf(RecCommon, k) < 0 AndAlso Array.IndexOf(keys, k) < 0 Then Throw Fail.Invalid(k, "不正な値です", DatesTermsErrorCodes.SpecKeyNotAllowed)
             Next
             Dim r As New Recur.Rule()
             r.Type = typ
@@ -77,16 +77,16 @@ Namespace MileageTechno.HikariKit.DatesTerms
             r.Adjust = sp.IntOr("adjust", 0, 0, 4)
             If Array.IndexOf(keys, "short") >= 0 Then
                 Dim sh As String = If(sp.Has("short"), sp.Get("short"), "clip")
-                If sh <> "clip" AndAlso sh <> "skip" Then Throw Fail.Invalid("short")
+                If sh <> "clip" AndAlso sh <> "skip" Then Throw Fail.Invalid("short", "short", DatesTermsErrorCodes.BadRule)
                 r.Short = sh
             End If
             If typ = "weekly" Then
-                If Not sp.Has("weekday") Then Throw Fail.Invalid("weekday")
+                If Not sp.Has("weekday") Then Throw Fail.Invalid("weekday", "weekday", DatesTermsErrorCodes.BadRule)
                 Dim items As String() = sp.Get("weekday").Split(","c)
                 Dim wset As New SortedSet(Of Integer)()
                 For Each t As String In items
                     Dim ix As Integer = Array.IndexOf(Wd, t)
-                    If ix < 0 Then Throw Fail.Invalid("weekday")
+                    If ix < 0 Then Throw Fail.Invalid("weekday", "weekday", DatesTermsErrorCodes.BadRule)
                     wset.Add(ix + 1)
                 Next
                 r.Weekdays = New List(Of Integer)(wset)
@@ -94,22 +94,22 @@ Namespace MileageTechno.HikariKit.DatesTerms
             If typ = "monthly_day" Then r.Day = sp.Int("day", 1, 31)
             If typ = "monthly_nth" Then
                 Dim nth As Long = sp.Int("nth", -5, 5)
-                If nth = 0 Then Throw Fail.Invalid("nth")
+                If nth = 0 Then Throw Fail.Invalid("nth", "nth", DatesTermsErrorCodes.BadRule)
                 r.Nth = nth
                 Dim wdText As String = sp.Get("weekday")
                 Dim ix As Integer = If(wdText Is Nothing, -1, Array.IndexOf(Wd, wdText))
-                If ix < 0 Then Throw Fail.Invalid("weekday")
+                If ix < 0 Then Throw Fail.Invalid("weekday", "weekday", DatesTermsErrorCodes.BadRule)
                 r.Weekday = ix + 1
             End If
             If typ = "monthly_bd" Then
                 Dim nth As Long = sp.Int("nth", -23, 23)
-                If nth = 0 Then Throw Fail.Invalid("nth")
+                If nth = 0 Then Throw Fail.Invalid("nth", "nth", DatesTermsErrorCodes.BadRule)
                 r.Nth = nth
             End If
             If typ = "yearly" Then
                 r.Month = sp.Int("month", 1, 12)
                 r.Day = sp.Int("day", 1, 31)
-                If r.Day > DateCore.[Dim](2000, CInt(r.Month)) Then Throw Fail.Invalid("day")
+                If r.Day > DateCore.[Dim](2000, CInt(r.Month)) Then Throw Fail.Invalid("day", "day", DatesTermsErrorCodes.BadRule)
             End If
             Return r
         End Function
@@ -154,7 +154,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
                     Dim y As Long = ay + k * itv
                     If y > 9999 Then Exit Function
                     scans += 1
-                    If scans > RecScanLimit Then Throw Fail.Range("探す範囲が広すぎます")
+                    If scans > RecScanLimit Then Throw Fail.Range("探す範囲が広すぎます", DatesTermsErrorCodes.SearchTooWide)
                     Dim mo As Integer = CInt(r.Month)
                     Dim d As Long = r.Day
                     Dim c As Long = -1
@@ -176,7 +176,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
                 Dim m As Integer = CInt(DateCore.FloorMod(t, 12)) + 1
                 If y > 9999 Then Exit Function
                 scans += 1
-                If scans > RecScanLimit Then Throw Fail.Range("探す範囲が広すぎます")
+                If scans > RecScanLimit Then Throw Fail.Range("探す範囲が広すぎます", DatesTermsErrorCodes.SearchTooWide)
                 Dim dm As Integer = DateCore.[Dim](y, m)
                 Dim c As Long = -1
                 If typ = "monthly_day" Then
@@ -226,7 +226,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
 
             Private Function Bd(d As Long) As Boolean
                 _n += 1
-                If _n > RecBdBudget Then Throw Fail.Range("カレンダーを調べる回数が多すぎます")
+                If _n > RecBdBudget Then Throw Fail.Range("カレンダーを調べる回数が多すぎます", DatesTermsErrorCodes.SearchTooWide)
                 Return CompanyCalendar.IsBd(_cal, d)
             End Function
 
@@ -234,10 +234,10 @@ Namespace MileageTechno.HikariKit.DatesTerms
                 Dim c As Long = d
                 For i As Integer = 0 To DateCore.ListLimit - 1
                     c += direction
-                    If c < DateCore.MinOrd OrElse c > DateCore.MaxOrd Then Throw Fail.Range()
+                    If c < DateCore.MinOrd OrElse c > DateCore.MaxOrd Then Throw Fail.Range("日付が範囲外です", DatesErrorCodes.DateOutOfRange)
                     If Bd(c) Then Return c
                 Next
-                Throw Fail.Range()
+                Throw Fail.Range("3,700 日探しても営業日がありません", DatesCalendarErrorCodes.NoBusinessDayInLimit)
             End Function
 
             Private Shared Function SameMonth(a As Long, b As Long) As Boolean
@@ -259,7 +259,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             End Function
 
             Public Function NthBd(y As Integer, m As Integer, k As Integer) As Long
-                If k = 0 Then Throw DateCore.InvalidError("n が 0 です")
+                If k = 0 Then Throw DateCore.InvalidError("n が 0 です", DatesErrorCodes.NotEnoughBusinessDays)
                 Dim days As List(Of Long) = CompanyCalendar.MonthDays(y, m)
                 If k < 0 Then days.Reverse()
                 Dim target As Long = Math.Abs(CLng(k))
@@ -270,7 +270,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
                         If c = target Then Return d
                     End If
                 Next
-                Throw DateCore.InvalidError("その月に無い営業日です")
+                Throw DateCore.InvalidError("その月に無い営業日です", DatesErrorCodes.NotEnoughBusinessDays)
             End Function
         End Class
 
@@ -280,8 +280,8 @@ Namespace MileageTechno.HikariKit.DatesTerms
         ''' </summary>
         Public Shared Function RecurNext(rule As String, anchor As DateTime, fromDate As DateTime, n As Integer, calendar As String) As List(Of DateTime)
             Dim r As Recur.Rule = ParseRule(rule)
-            If n < 1 Then Throw Fail.Invalid(Nothing, "個数は 1 以上です")
-            If n > TermsUtil.ListLimit Then Throw Fail.Range("個数は 3700 までです")
+            If n < 1 Then Throw Fail.Invalid(Nothing, "個数は 1 以上です", DatesTermsErrorCodes.BadCount)
+            If n > TermsUtil.ListLimit Then Throw Fail.Range("個数は 3700 までです", BizcoreErrorCodes.TooManyItems)
             Dim cal As New Budget(CompanyCalendar.ParseCalendar(calendar))
             Dim a As Long = DateCore.OrdOf(anchor)
             Dim f As Long = DateCore.OrdOf(fromDate)
@@ -298,7 +298,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
                     If outl.Count = n Then Return outl
                 End If
             Next
-            Throw Fail.Range("予定が 9999-12-31 までに足りません")
+            Throw Fail.Range("予定が 9999-12-31 までに足りません", DatesErrorCodes.DateOutOfRange)
         End Function
     End Class
 

@@ -6,6 +6,9 @@
 #include "uf_public_codes.h"
 
 #include <string.h>
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_number_errors.h"
 
 static const char *const PREFECTURES[47] = {
     "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県", "茨城県", "栃木県", "群馬県",
@@ -49,7 +52,8 @@ int uf_local_government_code_check_digit(const char *body)
 {
     static const int w[5] = {6, 5, 4, 3, 2};
     int sum = 0, i;
-    if (!is_digits(body, 5)) return UF_ERR_INVALID;
+    if (!body) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!is_digits(body, 5)) return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_BAD_PUBLIC_CODE_BODY);
     for (i = 0; i < 5; i++) sum += (body[i] - '0') * w[i];
     return (11 - sum % 11) % 10;
 }
@@ -93,7 +97,8 @@ static int school_cd(const char *b, int split)
 
 int uf_school_code_check_digit(const char *body)
 {
-    if (!body || strlen(body) != 12 || !school_shape_ok(body)) return UF_ERR_INVALID;
+    if (!body) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (strlen(body) != 12 || !school_shape_ok(body)) return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_BAD_PUBLIC_CODE_BODY);
     return school_cd(body, 1);
 }
 
@@ -134,7 +139,8 @@ int uf_insurer_number_check_digit(const char *body)
 {
     size_t len, n;
     int sum = 0;
-    if (!is_digits(body, 7) && !is_digits(body, 5)) return UF_ERR_INVALID;
+    if (!body) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (!is_digits(body, 7) && !is_digits(body, 5)) return uf_fail(UF_ERR_INVALID, UF_NUMBER_E_BAD_PUBLIC_CODE_BODY);
     len = strlen(body);
     for (n = 1; n <= len; n++) {
         int p = (body[len - n] - '0') * (n % 2 == 1 ? 2 : 1);

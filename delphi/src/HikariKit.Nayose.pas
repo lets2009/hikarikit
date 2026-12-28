@@ -66,7 +66,7 @@ type
 implementation
 
 uses
-  HikariKit.Nayose.Tables;
+  HikariKit.Nayose.Tables, HikariKit.Nayose.ErrorCodes, HikariKit.ComErrorCodes;
 
 type
   TPair = record
@@ -148,9 +148,9 @@ var
   GCorpVariants: TCorpVariantArray;
   GCorpFormals: TCorpFormalArray;
 
-procedure NayoseError(const Msg: UnicodeString);
+procedure NayoseError(const Msg, Code: UnicodeString);
 begin
-  raise EHikariKitNayoseError.CreateKind(ukInvalid, Msg);
+  raise EHikariKitNayoseError.CreateCoded(ukInvalid, Code, Msg);
 end;
 
 { ---- 入れ物 ---- }
@@ -430,7 +430,7 @@ end;
 procedure CheckFlags(Flags: Integer);
 begin
   if (Flags < 0) or (Flags > 255) then
-    NayoseError('flags は 0〜255');
+    NayoseError('flags は 0〜255', NAYOSE_E_BAD_FLAGS);
 end;
 
 function IsKana(C: Integer): Boolean;
@@ -767,7 +767,7 @@ var
 begin
   CheckFlags(Flags);
   if (CorpMode < 0) or (CorpMode > 2) then
-    NayoseError('corp_mode は 0〜2');
+    NayoseError('corp_mode は 0〜2', COM_E_BAD_ENUM);
   if CorpMode = NAYOSE_CORP_KEEP then
   begin
     Result := NormalizeText(S, Flags);

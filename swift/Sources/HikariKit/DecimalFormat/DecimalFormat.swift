@@ -4,13 +4,13 @@ enum DecimalFormatCore {
     static let maxDigits = 18
 
     static func checkDigits(_ digits: Int) throws -> Int {
-        if digits < 1 || digits > maxDigits { throw BizError.invalid("桁数が 1〜18 の外です") }
+        if digits < 1 || digits > maxDigits { throw BizError.invalid("桁数が 1〜18 の外です", errorCode: DecimalFormatErrorCodes.badDigitCount) }
         return digits
     }
 
     @discardableResult
     static func checkEnum(_ v: Int, _ n: Int) throws -> Int {
-        if v < 0 || v >= n { throw BizError.invalid("番号が不正です") }
+        if v < 0 || v >= n { throw BizError.invalid("番号が不正です", errorCode: ComErrorCodes.badEnum) }
         return v
     }
 
@@ -22,12 +22,12 @@ enum DecimalFormatCore {
 
     /// 値を桁数に収めた (絶対値, 負か)。overflow 0 はあふれたら !RANGE・1 は桁を切り捨てる
     static func storeMagnitude(_ value: Int, _ digits: Int, _ signed: Bool, _ overflow: Int) throws -> (Int, Bool) {
-        if overflow != 0 && overflow != 1 { throw BizError.invalid("あふれの扱いの番号が不正です") }
+        if overflow != 0 && overflow != 1 { throw BizError.invalid("あふれの扱いの番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let lim = pow10(digits)
         var neg = value < 0
         var a = value < 0 ? -value : value
         if overflow == 0 {
-            if a >= lim || (neg && !signed) { throw BizError.range("桁があふれます") }
+            if a >= lim || (neg && !signed) { throw BizError.range("桁があふれます", errorCode: DecimalFormatErrorCodes.digitsOverflow) }
             return (a, neg)
         }
         a %= lim
@@ -44,7 +44,7 @@ enum DecimalFormatCore {
         var i = 0
         while i < d.count && d[i] == 0x30 { i += 1 }
         let t = d[i...]
-        if t.count > 18 { throw BizError.range("18 桁を超えます") }
+        if t.count > 18 { throw BizError.range("18 桁を超えます", errorCode: DecimalFormatErrorCodes.valueTooManyDigits) }
         return t.reduce(0) { $0 * 10 + Int($1 - 0x30) }
     }
 }
@@ -70,8 +70,8 @@ public enum DecimalFormatPacked {
         }
     }
 
-    private static func packedRead(_ data: [UInt8], _ style: Int, _ signed: Bool) -> ([UInt8], Bool)? {
-        if data.isEmpty { return nil }
+    private static func packedRead(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> ([UInt8], Bool) {
+        if data.isEmpty { throw BizError.parse("空です", errorCode: DecimalFormatErrorCodes.emptyData) }
         var nib: [UInt8] = []
         for b in data {
             nib.append(b >> 4)
@@ -80,11 +80,11 @@ public enum DecimalFormatPacked {
         let last = nib.removeLast()
         var digits: [UInt8] = []
         for d in nib {
-            if d > 9 { return nil }
+            if d > 9 { throw BizError.parse("桁に 0〜9 以外があります", errorCode: DecimalFormatErrorCodes.badDigitByte) }
             digits.append(0x30 + d)
         }
         let (neg, ok) = packedSign(last, style, signed)
-        if !ok { return nil }
+        if !ok { throw BizError.parse("符号の半バイトが不正です", errorCode: DecimalFormatErrorCodes.badSign) }
         return (digits, neg)
     }
 
@@ -109,15 +109,15 @@ public enum DecimalFormatPacked {
 
     public static func decode(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Int {
         try C.checkEnum(style, 3)
-        guard let (digits, neg) = packedRead(data, style, signed) else { throw BizError.parse("読み取れません") }
-        if data.count > maxPackedBytes { throw BizError.range("バイト数が多すぎます") }
+        let (digits, neg) = try packedRead(data, style, signed)
+        if data.count > maxPackedBytes { throw BizError.range("バイト数が多すぎます", errorCode: DecimalFormatErrorCodes.tooManyBytes) }
         let v = try C.digitsToInt(digits)
         return neg ? -v : v
     }
 
     public static func isValid(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Bool {
         try C.checkEnum(style, 3)
-        return packedRead(data, style, signed) != nil
+        return (try? packedRead(data, style, signed)) != nil
     }
 }
 
@@ -127,8 +127,8 @@ public enum DecimalFormatZoned {
     private static let posLetters = Array("{ABCDEFGHI".utf8)
     private static let negLetters = Array("}JKLMNOPQR".utf8)
 
-    private static func zonedRead(_ data: [UInt8], _ style: Int, _ signed: Bool) -> ([UInt8], Bool)? {
-        if data.isEmpty { return nil }
+    private static func zonedRead(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> ([UInt8], Bool) {
+        if data.isEmpty { throw BizError.parse("空です", errorCode: DecimalFormatErrorCodes.emptyData) }
         var digs: [UInt8] = []
         var neg = false
         for (i, b) in data.enumerated() {
@@ -138,10 +138,10 @@ public enum DecimalFormatZoned {
             case 0, 1:
                 let z = b >> 4
                 let dd = b & 15
-                if dd > 9 { return nil }
+                if dd > 9 { throw BizError.parse("桁に 0〜9 以外があります", errorCode: DecimalFormatErrorCodes.badDigitByte) }
                 d = dd
                 if !last || !signed {
-                    if z != 0xF { return nil }
+                    if z != 0xF { throw BizError.parse("ゾーンが F ではありません", errorCode: DecimalFormatErrorCodes.badDigitByte) }
                 } else {
                     var n = false
                     var ok = false
@@ -158,7 +158,7 @@ public enum DecimalFormatZoned {
                         default: break
                         }
                     }
-                    if !ok { return nil }
+                    if !ok { throw BizError.parse("符号のゾーンが不正です", errorCode: DecimalFormatErrorCodes.badSign) }
                     neg = n
                 }
             case 2:
@@ -168,7 +168,7 @@ public enum DecimalFormatZoned {
                     d = b - 0x70
                     neg = true
                 } else {
-                    return nil
+                    throw BizError.parse("桁が不正です", errorCode: DecimalFormatErrorCodes.badDigitByte)
                 }
             default:
                 if last && signed {
@@ -178,12 +178,12 @@ public enum DecimalFormatZoned {
                         d = UInt8(p)
                         neg = true
                     } else {
-                        return nil
+                        throw BizError.parse("符号の文字が不正です", errorCode: DecimalFormatErrorCodes.badSign)
                     }
                 } else if b >= 0x30 && b <= 0x39 {
                     d = b - 0x30
                 } else {
-                    return nil
+                    throw BizError.parse("桁が不正です", errorCode: DecimalFormatErrorCodes.badDigitByte)
                 }
             }
             digs.append(0x30 + d)
@@ -221,15 +221,15 @@ public enum DecimalFormatZoned {
 
     public static func decode(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Int {
         try C.checkEnum(style, 4)
-        guard let (digits, neg) = zonedRead(data, style, signed) else { throw BizError.parse("読み取れません") }
-        if data.count > maxZonedBytes { throw BizError.range("バイト数が多すぎます") }
+        let (digits, neg) = try zonedRead(data, style, signed)
+        if data.count > maxZonedBytes { throw BizError.range("バイト数が多すぎます", errorCode: DecimalFormatErrorCodes.tooManyBytes) }
         let v = try C.digitsToInt(digits)
         return neg ? -v : v
     }
 
     public static func isValid(_ data: [UInt8], _ style: Int, _ signed: Bool) throws -> Bool {
         try C.checkEnum(style, 4)
-        return zonedRead(data, style, signed) != nil
+        return (try? zonedRead(data, style, signed)) != nil
     }
 }
 
@@ -273,7 +273,7 @@ public enum DecimalFormatBinary {
         try C.checkEnum(table, 2)
         let dg = try C.checkDigits(digits)
         let size = binSize(dg, table)
-        if data.count != size { throw BizError.parse("バイト数が合いません") }
+        if data.count != size { throw BizError.parse("バイト数が合いません", errorCode: DecimalFormatErrorCodes.byteLengthMismatch) }
         var u: UInt64 = 0
         for i in 0..<size {
             let b = endian == 0 ? data[i] : data[size - 1 - i]
@@ -283,16 +283,16 @@ public enum DecimalFormatBinary {
         if size == 8 {
             if signed {
                 v = Int(Int64(bitPattern: u))
-                if v == Int.min { throw BizError.range("64 ビットに入りません") }
+                if v == Int.min { throw BizError.range("64 ビットに入りません", errorCode: BizcoreErrorCodes.int64Overflow) }
             } else {
-                if u > UInt64(Int.max) { throw BizError.range("64 ビットに入りません") }
+                if u > UInt64(Int.max) { throw BizError.range("64 ビットに入りません", errorCode: BizcoreErrorCodes.int64Overflow) }
                 v = Int(u)
             }
         } else {
             v = Int(u)
             if signed && u >= UInt64(1) << UInt64(size * 8 - 1) { v -= 1 << (size * 8) }
         }
-        if check && (v < 0 ? -v : v) >= C.pow10(dg) { throw BizError.range("PICTURE の桁数に収まりません") }
+        if check && (v < 0 ? -v : v) >= C.pow10(dg) { throw BizError.range("PICTURE の桁数に収まりません", errorCode: DecimalFormatErrorCodes.pictureOverflow) }
         return v
     }
 }

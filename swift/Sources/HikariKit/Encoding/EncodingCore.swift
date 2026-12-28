@@ -2,10 +2,10 @@
 // 文字の数え方は Unicode のコードポイント。変換の表は EncodingTables（埋め込み。初回に 1 回だけ解析する）。
 
 enum EncodingCore {
-    static func badAt(_ pos: Int) -> BizError { BizError.invalid(at: String(pos), "") }
+    static func badAt(_ pos: Int, _ code: String) -> BizError { BizError.invalid(at: String(pos), "", errorCode: code) }
 
     static func checkRange(_ v: Int, _ lo: Int, _ hi: Int, _ msg: String) throws {
-        if v < lo || v > hi { throw BizError.invalid(msg) }
+        if v < lo || v > hi { throw BizError.invalid(msg, errorCode: ComErrorCodes.badEnum) }
     }
 
     static let hexDigits = Array("0123456789abcdefABCDEF".unicodeScalars)
@@ -80,7 +80,7 @@ final class EncCodec {
         var i = 0
         while i < s.count {
             guard let (length, kind, code) = find(s, i) else {
-                if onError == 0 { throw EncodingCore.badAt(i) }
+                if onError == 0 { throw EncodingCore.badAt(i, EncodingErrorCodes.charNotConvertible) }
                 if onError == 1 {
                     if shifted {
                         out.append(UInt8(si))
@@ -119,7 +119,7 @@ final class EncCodec {
         let n = d.count
         var i = 0
         func bad(_ pos: Int, _ length: Int) throws -> Int {
-            if onError == 0 { throw EncodingCore.badAt(pos) }
+            if onError == 0 { throw EncodingCore.badAt(pos, EncodingErrorCodes.badBytes) }
             if onError == 1 { out.append("\u{FFFD}") }
             return length
         }
@@ -158,7 +158,7 @@ final class EncCodec {
                 i += try bad(i, 1)
             }
         }
-        if shifted && onError == 0 { throw EncodingCore.badAt(n) }
+        if shifted && onError == 0 { throw EncodingCore.badAt(n, EncodingErrorCodes.badBytes) }
         return String(out)
     }
 
@@ -267,7 +267,7 @@ final class EncCodec {
     private static var codecs: [Int: EncCodec] = [:]
 
     static func ebcdicCodec(_ ccsid: Int) throws -> EncCodec {
-        if ![37, 290, 930, 939, 1390, 1399].contains(ccsid) { throw BizError.invalid("CCSID が不正です") }
+        if ![37, 290, 930, 939, 1390, 1399].contains(ccsid) { throw BizError.invalid("CCSID が不正です", errorCode: ComErrorCodes.badEnum) }
         if let c = codecs[ccsid] { return c }
         let data = ebcdic
         let spec = data.cc[ccsid] ?? [:]
@@ -304,13 +304,13 @@ final class EncCodec {
 
     private static func parseCustomUncached(_ table: String) throws -> EncCodec {
         let items: [Cps] = table.isEmpty ? [] : cps(table).splitBy(cps(";"))
-        if items.count > maxTable { throw BizError.range("変換表の項目が多すぎます") }
+        if items.count > maxTable { throw BizError.range("変換表の項目が多すぎます", errorCode: EncodingErrorCodes.tableTooLarge) }
         var so = -1, si = -1
         var sent: [EncEntry] = [], dent: [EncEntry] = []
         var seenS = Set<Int>(), seenD = Set<Int>()
         for (n, item) in items.enumerated() {
             let loc = "table:\(n + 1)"
-            let bad = BizError.invalid(at: loc, "")
+            let bad = BizError.invalid(at: loc, "", errorCode: EncodingErrorCodes.badConversionTable)
             if item.startsWith(cps("so=")) || item.startsWith(cps("si=")) {
                 guard let v = EncodingCore.hexTok(item[3...], 2) else { throw bad }
                 if item[1] == "o" {
@@ -359,10 +359,10 @@ final class EncCodec {
             let e = EncEntry(code: code, cps: cpl, flag: flag)
             if kind == "s" { sent.append(e) } else { dent.append(e) }
         }
-        if (so < 0) != (si < 0) || (so >= 0 && so == si) { throw BizError.invalid(at: "table:so", "") }
+        if (so < 0) != (si < 0) || (so >= 0 && so == si) { throw BizError.invalid(at: "table:so", "", errorCode: EncodingErrorCodes.badConversionTable) }
         let sbytes = Set(sent.map { $0.code })
-        if so >= 0 && (sbytes.contains(so) || sbytes.contains(si)) { throw BizError.invalid(at: "table:so", "") }
-        if so < 0 && dent.contains(where: { sbytes.contains($0.code >> 8) }) { throw BizError.invalid(at: "table:lead", "") }
+        if so >= 0 && (sbytes.contains(so) || sbytes.contains(si)) { throw BizError.invalid(at: "table:so", "", errorCode: EncodingErrorCodes.badConversionTable) }
+        if so < 0 && dent.contains(where: { sbytes.contains($0.code >> 8) }) { throw BizError.invalid(at: "table:lead", "", errorCode: EncodingErrorCodes.badConversionTable) }
         return EncCodec(sent, dent, so: so, si: si)
     }
 }

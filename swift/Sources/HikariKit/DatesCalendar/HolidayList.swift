@@ -7,7 +7,7 @@ public enum HolidayList {
         while n <= b {
             if let h = try DatesCore.holidayName(n) {
                 out.append([DatesCore.fmtDate(n), h])
-                if out.count > DatesCore.listLimit { throw DatesCore.rangeError() }
+                if out.count > DatesCore.listLimit { throw DatesCore.rangeError(errorCode: DatesCalcErrorCodes.listTooLong) }
             }
             n += 1
         }
@@ -15,7 +15,7 @@ public enum HolidayList {
     }
 
     private static func needHolidayYear(_ y: Int) throws {
-        if y < DatesCore.holMin || y > DatesCore.holMax { throw DatesCore.rangeError() }
+        if y < DatesCore.holMin || y > DatesCore.holMax { throw DatesCore.rangeError(errorCode: DatesErrorCodes.holidayYearOutOfRange) }
     }
 
     /// その年の祝日の表 `[[YYYY-MM-DD, 名前], ...]`（振替休日・国民の休日を含む）。
@@ -42,6 +42,6 @@ public enum HolidayList {
             if let h = try DatesCore.holidayName(c) { return [DatesCore.fmtDate(c), h] }
             c += 1
         }
-        throw DatesCore.rangeError()
+        throw DatesCore.rangeError(errorCode: DatesErrorCodes.holidayYearOutOfRange)
     }
 }

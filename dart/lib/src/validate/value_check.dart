@@ -4,6 +4,8 @@ import '../bizcore/table.dart';
 import '../dates_calc/core.dart' show DatesCore;
 import '../dates_text/date_text.dart';
 import '../migrate/migrate_core.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 bool _dg(List<int> s, int a, int b) => b > a && s.sublist(a, b).every((c) => c >= 0x30 && c <= 0x39);
 
@@ -53,7 +55,7 @@ List<(String, int)> maskParse(String mask) {
   while (i < r.length) {
     final c = r[i];
     if (c == 0x5C) {
-      if (i + 1 >= r.length) throw invalid();
+      if (i + 1 >= r.length) throw invalid(null, '不正な値です', ValidateErrorCodes.badMask);
       out.add(('lit', r[i + 1]));
       i += 2;
     } else {
@@ -107,7 +109,7 @@ abstract final class ValueCheck {
 
   /// DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる
   static bool isDecimal(String t, int prec, int scale) {
-    if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw invalid();
+    if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw invalid(null, '不正な値です', ValidateErrorCodes.badDecimalSpec);
     final body = _body(t);
     final dot = body.indexOf('.');
     final ip0 = dot >= 0 ? body.substring(0, dot) : body;
@@ -119,7 +121,7 @@ abstract final class ValueCheck {
 
   /// 日付の形か調べる
   static bool isDate(String t, int mode) {
-    if (mode < 0 || mode > 2) throw invalid();
+    if (mode < 0 || mode > 2) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     if (mode == 2) return dateOk(t);
     if (dateParts(t, '-') != null) return true;
     return mode == 1 && (dateParts(t, '/') != null || dateParts(t, '') != null);
@@ -127,7 +129,7 @@ abstract final class ValueCheck {
 
   /// 時刻の形か調べる
   static bool isTime(String text, int mode) {
-    if (mode < 0 || mode > 2) throw invalid();
+    if (mode < 0 || mode > 2) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     final t = cps(text);
     final n = mode == 2 ? 8 : 5;
     if (t.length != n || t[2] != 0x3A || (mode == 2 && t[5] != 0x3A)) return false;
@@ -150,7 +152,7 @@ abstract final class ValueCheck {
 
   /// 郵便番号の形か調べる（存在は調べない）
   static bool isPostal(String text, int mode) {
-    if (mode != 0 && mode != 1) throw invalid();
+    if (mode != 0 && mode != 1) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     final t = cps(text);
     if (t.length == 8 && t[3] == 0x2D) return _dg(t, 0, 3) && _dg(t, 4, 8);
     return mode == 1 && t.length == 7 && _dg(t, 0, 7);
@@ -158,7 +160,7 @@ abstract final class ValueCheck {
 
   /// メールアドレスの形か調べる
   static bool isEmail(String text, int mode) {
-    if (mode != 0 && mode != 1) throw invalid();
+    if (mode != 0 && mode != 1) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     final t = cps(text);
     final ats = [for (var i = 0; i < t.length; i++) if (t[i] == 0x40) i];
     if (t.length > 254 || ats.length != 1) return false;
@@ -192,7 +194,7 @@ abstract final class ValueCheck {
 
   /// 使える文字の種類だけでできているか調べる
   static bool isCharset(String t, int classes) {
-    if (classes < 1 || classes > 2047) throw invalid();
+    if (classes < 1 || classes > 2047) throw invalid(null, '不正な値です', ValidateErrorCodes.badCharsetClasses);
     final fs = [for (final (bit, f) in _classes) if (classes & bit != 0) f];
     return t.runes.every((c) => fs.any((f) => f(c)));
   }
@@ -200,7 +202,7 @@ abstract final class ValueCheck {
   /// 型（マスク）に合うか調べる（999-9999 など）
   static bool matchesMask(String t, String mask) {
     final m = maskParse(mask);
-    if (m.isEmpty) throw invalid();
+    if (m.isEmpty) throw invalid(null, '不正な値です', ValidateErrorCodes.badMask);
     final r = cps(t);
     if (r.length != m.length) return false;
     for (var i = 0; i < m.length; i++) {

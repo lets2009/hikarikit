@@ -1,6 +1,8 @@
 import 'era.dart';
 import 'hikarikit_date_exception.dart';
 import 'ymd.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 /// 和暦の書式
 enum WarekiStyle {
@@ -31,7 +33,7 @@ abstract final class Wareki {
   static Era eraOf(Ymd date) {
     if (date.isBefore(minDate)) {
       throw HikariKitDateException(
-          DateErrorKind.range, '1873-01-01 より前は扱えません: $date');
+          DateErrorKind.range, '1873-01-01 より前は扱えません: $date', DatesErrorCodes.warekiOutOfRange);
     }
     for (var i = Era.values.length - 1; i >= 0; i--) {
       if (!date.isBefore(Era.values[i].start)) return Era.values[i];
@@ -46,20 +48,20 @@ abstract final class Wareki {
   /// その元号の期間に無い日付（平成31年5月1日 など）は [DateErrorKind.invalid]。
   static Ymd toDate(Era era, int eraYear, int month, int day) {
     if (eraYear < 1 || eraYear > 9999 - era.startYear + 1) {
-      throw _invalid('和暦の年が不正です: $eraYear');
+      throw _invalid('和暦の年が不正です: $eraYear', DatesErrorCodes.badEraYear);
     }
     final y = era.startYear + eraYear - 1;
     if (month < 1 || month > 12 || day < 1 || day > Ymd.daysInMonth(y, month)) {
-      throw _invalid('存在しない日付です: ${era.kanji}$eraYear年$month月$day日');
+      throw _invalid('存在しない日付です: ${era.kanji}$eraYear年$month月$day日', ComErrorCodes.noSuchDate);
     }
     final d = Ymd(y, month, day);
     if (d.isBefore(minDate)) {
       throw HikariKitDateException(
-          DateErrorKind.range, '1873-01-01 より前は扱えません: $d');
+          DateErrorKind.range, '1873-01-01 より前は扱えません: $d', DatesErrorCodes.warekiOutOfRange);
     }
     if (eraOf(d) != era) {
       throw _invalid(
-          '${era.kanji}の期間外です: ${era.kanji}$eraYear年$month月$day日');
+          '${era.kanji}の期間外です: ${era.kanji}$eraYear年$month月$day日', DatesErrorCodes.outsideEra);
     }
     return d;
   }
@@ -94,7 +96,7 @@ abstract final class Wareki {
   /// 読めない形は [DateErrorKind.parse]、元号の期間外・存在しない日付は
   /// [DateErrorKind.invalid]、範囲外は [DateErrorKind.range]。
   static Ymd parse(String? text) {
-    if (text == null) throw _parseError(null);
+    if (text == null) throw _parseError(null, DatesErrorCodes.warekiUnreadable);
     var s = _normalize(text);
     if (RegExp(r'^[1-5][0-9]{6}$').hasMatch(s)) {
       // 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
@@ -127,7 +129,7 @@ abstract final class Wareki {
         }
       }
     }
-    if (era == null) throw _parseError(text);
+    if (era == null) throw _parseError(text, DatesErrorCodes.warekiUnreadable);
 
     int ey;
     if (s.startsWith('元', pos)) {
@@ -140,18 +142,18 @@ abstract final class Wareki {
     }
     final sep1 = _readSeparator(s, pos, '年');
     pos = sep1.$2;
-    if (sep1.$1 == 0) throw _parseError(text);
+    if (sep1.$1 == 0) throw _parseError(text, DatesErrorCodes.warekiUnreadable);
     final rm = _readNumber(s, pos, text);
     final m = rm.$1;
     pos = rm.$2;
     final sep2 = _readSeparator(s, pos, '月');
     pos = sep2.$2;
-    if (sep2.$1 == 0 || sep1.$1 != sep2.$1) throw _parseError(text);
+    if (sep2.$1 == 0 || sep1.$1 != sep2.$1) throw _parseError(text, DatesErrorCodes.warekiUnreadable);
     final rd = _readNumber(s, pos, text);
     final d = rd.$1;
     pos = rd.$2;
     if (sep1.$1 == 1 && s.startsWith('日', pos)) pos++;
-    if (pos != s.length) throw _parseError(text);
+    if (pos != s.length) throw _parseError(text, DatesErrorCodes.warekiUnreadable);
     return toDate(era, ey, m, d);
   }
 
@@ -174,12 +176,12 @@ abstract final class Wareki {
     var v = 0;
     var n = 0;
     while (p < s.length && s.codeUnitAt(p) >= 0x30 && s.codeUnitAt(p) <= 0x39) {
-      if (n >= 4) throw _parseError(original);
+      if (n >= 4) throw _parseError(original, DatesErrorCodes.warekiUnreadable);
       v = v * 10 + (s.codeUnitAt(p) - 0x30);
       p++;
       n++;
     }
-    if (n == 0) throw _parseError(original);
+    if (n == 0) throw _parseError(original, DatesErrorCodes.warekiUnreadable);
     return (v, p);
   }
 
@@ -192,9 +194,9 @@ abstract final class Wareki {
     return (0, pos);
   }
 
-  static HikariKitDateException _parseError(String? text) =>
-      HikariKitDateException(DateErrorKind.parse, '和暦として読めません: $text');
+  static HikariKitDateException _parseError(String? text, [String? errorCode]) =>
+      HikariKitDateException(DateErrorKind.parse, '和暦として読めません: $text', errorCode);
 
-  static HikariKitDateException _invalid(String message) =>
-      HikariKitDateException(DateErrorKind.invalid, message);
+  static HikariKitDateException _invalid(String message, [String? errorCode]) =>
+      HikariKitDateException(DateErrorKind.invalid, message, errorCode);
 }

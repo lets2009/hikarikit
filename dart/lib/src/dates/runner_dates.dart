@@ -6,6 +6,7 @@ import 'holidays.dart';
 import 'hikarikit_date_exception.dart';
 import 'wareki.dart';
 import 'ymd.dart';
+import '../com_error_codes.dart';
 
 typedef _F = (String, String, Object? Function(List<Object?>));
 
@@ -28,7 +29,7 @@ BusinessCalendar _cal(Object? flags, Object? closed) =>
 
 WarekiStyle _style(int code) {
   if (code < 0 || code >= WarekiStyle.values.length) {
-    throw ('!INVALID', '列挙の番号が不正です: $code');
+    throw ('!INVALID', '[${ComErrorCodes.badEnum}] 列挙の番号が不正です: $code');
   }
   return WarekiStyle.values[code];
 }

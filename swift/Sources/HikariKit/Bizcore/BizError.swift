@@ -19,11 +19,14 @@ public struct BizError: Error, CustomStringConvertible {
     public let message: String
     /// 場所（無ければ nil）
     public let location: String?
+    /// エラー番号（`HK-…`。一覧は docs/error-codes.md。番号なしで作ったときは nil）。文面の先頭にも `[番号] ` が付く
+    public let errorCode: String?
 
-    public init(_ kind: Kind, _ message: String, location: String? = nil) {
+    public init(_ kind: Kind, _ message: String, location: String? = nil, errorCode: String? = nil) {
         self.kind = kind
-        self.message = message
+        self.message = errorCode.map { "[\($0)] " + message } ?? message
         self.location = location
+        self.errorCode = errorCode
     }
 
     /// 実行役の書き方（`!RANGE`・`!INVALID@spec` など）
@@ -32,21 +35,21 @@ public struct BizError: Error, CustomStringConvertible {
     public var description: String { "\(kind.rawValue): \(message)" }
 
     /// 範囲の外（場所は付けない）
-    public static func range(_ message: String = "範囲の外です") -> BizError { BizError(.range, message) }
+    public static func range(_ message: String = "範囲の外です", errorCode: String? = nil) -> BizError { BizError(.range, message, errorCode: errorCode) }
 
     /// 場所なしの INVALID
-    public static func invalid(_ message: String = "不正な値です") -> BizError { BizError(.invalid, message) }
+    public static func invalid(_ message: String = "不正な値です", errorCode: String? = nil) -> BizError { BizError(.invalid, message, errorCode: errorCode) }
 
     /// 場所つき（nil なら場所なし）の INVALID
-    public static func invalid(at location: String?, _ message: String = "不正な値です") -> BizError {
+    public static func invalid(at location: String?, _ message: String = "不正な値です", errorCode: String? = nil) -> BizError {
         var m = message
         if let w = location, !w.isEmpty { m += "（\(w)）" }
-        return BizError(.invalid, m, location: location)
+        return BizError(.invalid, m, location: location, errorCode: errorCode)
     }
 
     /// 読み取れない（場所は付けない）
-    public static func parse(_ message: String = "読み取れません") -> BizError { BizError(.parse, message) }
+    public static func parse(_ message: String = "読み取れません", errorCode: String? = nil) -> BizError { BizError(.parse, message, errorCode: errorCode) }
 
     /// 表の列の数の誤り
-    public static func shape(_ message: String = "表の列の数が違います") -> BizError { BizError(.shape, message) }
+    public static func shape(_ message: String = "表の列の数が違います", errorCode: String? = nil) -> BizError { BizError(.shape, message, errorCode: errorCode) }
 }

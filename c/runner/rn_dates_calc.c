@@ -14,12 +14,12 @@ static int dget(const rn_val *v, uf_ymd *d, rn_err *e)
     d->m = v->dt.m;
     d->d = v->dt.d;
     rc = uf_calc_ord_of(*d, &o);
-    if (rc) return rn_rc(e, rc);
+    if (rc) return rn_rc_code(e, rc);
     return 0;
 }
 
 #define DATE(var, idx) uf_ymd var; do { if (dget(&a[idx], &var, e)) return 1; } while (0)
-#define RC(expr) do { int rc_ = (expr); if (rc_) return rn_rc(e, rc_); } while (0)
+#define RC(expr) do { int rc_ = (expr); if (rc_) return rn_rc_code(e, rc_); } while (0)
 #define OUT_DATE(v_) rn_put_date(o, (v_).y, (v_).m, (v_).d)
 
 static int f_weekday(const rn_val *a, rn_buf *o, rn_err *e)

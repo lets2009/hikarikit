@@ -32,27 +32,27 @@ namespace MileageTechno.HikariKit.CharEncoding
             var o = new Dictionary<int, int[]>();
             if (m.Length == 0) return o;
             string[] items = m.Split(';');
-            if (items.Length > MaxMap) throw Fail.Range("置き換え表の項目が多すぎます");
+            if (items.Length > MaxMap) throw Fail.Range("置き換え表の項目が多すぎます", EncodingErrorCodes.TableTooLarge);
             for (int n = 1; n <= items.Length; n++)
             {
                 string item = items[n - 1];
                 string where = "map:" + Num.Str(n);
                 int eq = item.IndexOf('=');
-                if (eq < 0) throw Fail.Invalid(where);
+                if (eq < 0) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadReplaceTable);
                 string left = item.Substring(0, eq), right = item.Substring(eq + 1);
                 long src = ParseU(left);
-                if (src < 0) throw Fail.Invalid(where);
+                if (src < 0) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadReplaceTable);
                 var dst = new List<int>();
                 if (right.Length != 0)
                 {
                     foreach (string tok in right.Split(','))
                     {
                         long v = ParseU(tok);
-                        if (v < 0) throw Fail.Invalid(where);
+                        if (v < 0) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadReplaceTable);
                         dst.Add((int)v);
                     }
                 }
-                if (dst.Count > 8 || o.ContainsKey((int)src)) throw Fail.Invalid(where);
+                if (dst.Count > 8 || o.ContainsKey((int)src)) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadReplaceTable);
                 o[(int)src] = dst.ToArray();
             }
             return o;

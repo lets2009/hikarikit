@@ -1,12 +1,14 @@
 //! ratio.series: 時系列。
 
+use crate::com_error_codes as com;
+use crate::ratio::error_codes as ec;
 use super::dec_ratio;
 use crate::bizcore::scaled::{ck128, div_round, fmt_dec, p_digits, p_mode, parse_dlist, N_MAX};
 use crate::bizcore::{invalid, Big, Res};
 
 fn need_flag(v: i64) -> Res<i64> {
     if !(0..=1).contains(&v) {
-        return Err(invalid("0 か 1 です"));
+        return Err(invalid("0 か 1 です").with_code(com::BAD_ENUM));
     }
     Ok(v)
 }
@@ -15,7 +17,7 @@ fn need_flag(v: i64) -> Res<i64> {
 pub fn moving_average(values: &[String], window: i64, partial: i64, digits: i64, mode: i64) -> Res<Vec<String>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     if !(1..=N_MAX as i64).contains(&window) {
-        return Err(invalid("窓は 1〜100000 です"));
+        return Err(invalid("窓は 1〜100000 です").with_code(ec::BAD_WINDOW));
     }
     let pt = need_flag(partial)?;
     let d = p_digits(digits)?;
@@ -78,12 +80,12 @@ pub fn cumulative_share(values: &[String], digits: i64, mode: i64) -> Res<Option
 pub fn index(values: &[String], base_pos: i64, digits: i64, mode: i64) -> Res<Option<Vec<String>>> {
     let (xs, s) = parse_dlist(values, N_MAX)?;
     if base_pos < 1 {
-        return Err(invalid("基準の位置は 1 以上です"));
+        return Err(invalid("基準の位置は 1 以上です").with_code(ec::BAD_BASE_POSITION));
     }
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
     if base_pos > xs.len() as i64 {
-        return Err(invalid("基準の位置が件数を超えています"));
+        return Err(invalid("基準の位置が件数を超えています").with_code(ec::BAD_BASE_POSITION));
     }
     let base = xs[(base_pos - 1) as usize];
     if base == 0 {

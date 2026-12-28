@@ -26,8 +26,8 @@ public final class Match {
     private static final Pattern INT = Pattern.compile("-?[0-9]{1,18}");
     private static final Pattern DATE = Pattern.compile("([0-9]{4})-([0-9]{2})-([0-9]{2})");
 
-    private static HikariKitTsugoException bad(String msg) {
-        return new HikariKitTsugoException(msg);
+    private static HikariKitTsugoException bad(String code, String msg) {
+        return new HikariKitTsugoException(code, msg);
     }
 
     private static final class Cmp {
@@ -56,23 +56,23 @@ public final class Match {
         for (String part : spec.split(";", -1)) {
             int i = part.indexOf('=');
             if (i < 0) {
-                throw bad("spec は 名前=値 を ; でつなぐ");
+                throw bad(TsugoErrorCodes.SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ");
             }
             String name = part.substring(0, i);
             if (!(name.equals("key") || name.equals("cmp") || name.equals("norm") || name.equals("match"))
                     || seen.containsKey(name)) {
-                throw bad("spec の名前が不正です: " + name);
+                throw bad(TsugoErrorCodes.BAD_SPEC_NAME, "spec の名前が不正です: " + name);
             }
             seen.put(name, part.substring(i + 1));
         }
         if (!seen.containsKey("key")) {
-            throw bad("spec に key がありません");
+            throw bad(TsugoErrorCodes.MISSING_KEY, "spec に key がありません");
         }
         Spec s = new Spec();
         for (String x : seen.get("key").split(",", -1)) {
             Matcher m = COLS.matcher(x);
             if (!m.matches()) {
-                throw bad("key の列の組が不正です");
+                throw bad(TsugoErrorCodes.BAD_KEY, "key の列の組が不正です");
             }
             s.keys.add(new int[] {Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))});
         }
@@ -80,15 +80,15 @@ public final class Match {
             for (String x : seen.get("cmp").split(",", -1)) {
                 String[] f = x.split(":", -1);
                 if (f.length != 4 || !KINDS.contains(f[2]) || !TOL.matcher(f[3]).matches()) {
-                    throw bad("cmp の項目が不正です");
+                    throw bad(TsugoErrorCodes.BAD_CMP, "cmp の項目が不正です");
                 }
                 Matcher m = COLS.matcher(f[0] + ":" + f[1]);
                 if (!m.matches()) {
-                    throw bad("cmp の列の組が不正です");
+                    throw bad(TsugoErrorCodes.BAD_CMP, "cmp の列の組が不正です");
                 }
                 long tol = Long.parseLong(f[3]);
                 if ((f[2].equals("text") || f[2].equals("number")) && tol != 0) {
-                    throw bad("text・number の許容は 0");
+                    throw bad(TsugoErrorCodes.BAD_CMP, "text・number の許容は 0");
                 }
                 s.cmps.add(new Cmp(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), f[2], tol));
             }
@@ -96,13 +96,13 @@ public final class Match {
         if (seen.containsKey("norm")) {
             String v = seen.get("norm");
             if (!NORM.matcher(v).matches() || Integer.parseInt(v) > 255) {
-                throw bad("norm は 0〜255");
+                throw bad(TsugoErrorCodes.BAD_NORM, "norm は 0〜255");
             }
             s.norm = Integer.parseInt(v);
         }
         String match = seen.containsKey("match") ? seen.get("match") : "order";
         if (!(match.equals("order") || match.equals("best"))) {
-            throw bad("match は order か best");
+            throw bad(TsugoErrorCodes.BAD_MATCH_MODE, "match は order か best");
         }
         s.best = match.equals("best");
         return s;
@@ -250,12 +250,12 @@ public final class Match {
             }
             for (int[] k : sp.keys) {
                 if (k[side] > width) {
-                    throw bad("列の番号が表の幅を超えています");
+                    throw bad(TsugoErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています");
                 }
             }
             for (Cmp c : sp.cmps) {
                 if ((side == 0 ? c.left : c.right) > width) {
-                    throw bad("列の番号が表の幅を超えています");
+                    throw bad(TsugoErrorCodes.COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています");
                 }
             }
         }
@@ -363,7 +363,7 @@ public final class Match {
         for (MatchRow r : result) {
             int i = STATUSES.indexOf(r.getStatus());
             if (i < 0) {
-                throw bad("状態が不正です: " + r.getStatus());
+                throw bad(TsugoErrorCodes.BAD_STATUS, "状態が不正です: " + r.getStatus());
             }
             counts[i]++;
         }

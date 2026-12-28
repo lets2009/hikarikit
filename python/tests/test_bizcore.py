@@ -26,6 +26,14 @@ class RoundTest(unittest.TestCase):
         self.assertEqual("!INVALID", code(lambda: round_div(1, 2, 5)))
         self.assertEqual("!INVALID", code(lambda: round_div(1, 0, 0)))
 
+    def test_関数の入力では起きない番号(self):
+        for want, f in (("HK-BIZ-0002", lambda: round_div(1, 0, 0)), ("HK-BIZ-0003", lambda: muldiv(1 << 62, 4, 2, 0)),
+                        ("HK-BIZ-0007", lambda: parse_ascii_int("11", 0, 10, range_is_error=True))):
+            with self.assertRaises(HikariKitError) as r:
+                f()
+            self.assertEqual(want, r.exception.error_code)
+            self.assertTrue(str(r.exception).startswith("[%s] " % want))
+
     def test_muldivは答えが入れば返す(self):
         big = 10 ** 18
         self.assertEqual(big, muldiv(big, big, big, 0))              # 途中は 10^36

@@ -6,7 +6,7 @@ enum TextCheckCore {
 
     @discardableResult
     static func flagsOk(_ flags: Int, _ mx: Int) throws -> Int {
-        if flags < 0 || flags > mx { throw BizError.invalid("flags が不正です") }
+        if flags < 0 || flags > mx { throw BizError.invalid("flags が不正です", errorCode: TextCheckErrorCodes.badFlags) }
         return flags
     }
 
@@ -34,12 +34,12 @@ public enum TextCheckClean {
     }
 
     private static func checkScope(_ scope: Int) throws {
-        if scope != 0 && scope != 1 { throw BizError.invalid("空白の範囲の番号が不正です") }
+        if scope != 0 && scope != 1 { throw BizError.invalid("空白の範囲の番号が不正です", errorCode: ComErrorCodes.badEnum) }
     }
 
     public static func trim(_ s: String, _ scope: Int, _ mode: Int) throws -> String {
         try checkScope(scope)
-        if mode < 0 || mode > 2 { throw BizError.invalid("取り除く側の番号が不正です") }
+        if mode < 0 || mode > 2 { throw BizError.invalid("取り除く側の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let rs = cps(s)
         var a = 0
         var b = rs.count
@@ -50,7 +50,7 @@ public enum TextCheckClean {
 
     public static func squeezeSpaces(_ s: String, _ scope: Int, _ keep: Int) throws -> String {
         try checkScope(scope)
-        if keep != 0 && keep != 1 { throw BizError.invalid("残し方の番号が不正です") }
+        if keep != 0 && keep != 1 { throw BizError.invalid("残し方の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let rs = cps(s)
         var out: Cps = []
         var i = 0
@@ -69,7 +69,7 @@ public enum TextCheckClean {
     }
 
     public static func normalizeNewline(_ s: String, _ style: Int) throws -> String {
-        if style < 0 || style > 2 { throw BizError.invalid("改行の番号が不正です") }
+        if style < 0 || style > 2 { throw BizError.invalid("改行の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let nl: Cps = [cps("\r\n"), cps("\n"), cps("\r")][style]
         let rs = cps(s)
         var b: Cps = []
@@ -151,7 +151,7 @@ public enum TextCheckKind {
     }
 
     private static func postalDigits(_ s: String, _ style: Int) throws -> Cps? {
-        if style < 0 || style > 2 { throw BizError.invalid("形の番号が不正です") }
+        if style < 0 || style > 2 { throw BizError.invalid("形の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let r = cps(s)
         let d: Cps
         if r.count == 8 && r[3] == "-" && (style == 0 || style == 2) {
@@ -202,7 +202,7 @@ public enum TextCheckKind {
     }
 
     private static func isAlnumImpl(_ s: String, _ width: Int, _ letters: Bool) throws -> Bool {
-        if width < 0 || width > 2 { throw BizError.invalid("幅の番号が不正です") }
+        if width < 0 || width > 2 { throw BizError.invalid("幅の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         if s.isEmpty { return false }
         return s.unicodeScalars.allSatisfy { alnumCh($0.value, width, letters) }
     }
@@ -219,12 +219,12 @@ public enum TextCheckKind {
 
     public static func jisLevel(_ ch: String) throws -> Int {
         let u = cps(ch)
-        if u.count != 1 { throw BizError.invalid("1 文字ではありません") }
+        if u.count != 1 { throw BizError.invalid("1 文字ではありません", errorCode: TextCheckErrorCodes.notOneChar) }
         return level(u[0])
     }
 
     public static func isJisX0208(_ s: String, _ maxLevel: Int, _ singleByte: Bool) throws -> Bool {
-        if maxLevel != 1 && maxLevel != 2 { throw BizError.invalid("水準が不正です") }
+        if maxLevel != 1 && maxLevel != 2 { throw BizError.invalid("水準が不正です", errorCode: TextCheckErrorCodes.badLevel) }
         if s.isEmpty { return false }
         for c in s.unicodeScalars {
             switch level(c) {
@@ -251,7 +251,7 @@ public enum TextCheckKind {
     public static func isPostalCode(_ s: String, _ style: Int) throws -> Bool { try postalDigits(s, style) != nil }
 
     public static func formatPostalCode(_ s: String, _ hyphen: Bool) throws -> String {
-        guard let d = try postalDigits(s, 2) else { throw BizError.invalid("郵便番号の形ではありません") }
+        guard let d = try postalDigits(s, 2) else { throw BizError.invalid("郵便番号の形ではありません", errorCode: TextCheckErrorCodes.badPostalFormat) }
         if hyphen { return str(d[0..<3]) + "-" + str(d[3...]) }
         return str(d)
     }
@@ -276,7 +276,7 @@ public enum TextCheckKind {
     }
 
     public static func isKanaName(_ s: String, _ kind: Int, _ sep: Int) throws -> Bool {
-        if kind < 0 || kind > 2 || sep < 0 || sep > 2 { throw BizError.invalid("種類・区切りの番号が不正です") }
+        if kind < 0 || kind > 2 || sep < 0 || sep > 2 { throw BizError.invalid("種類・区切りの番号が不正です", errorCode: ComErrorCodes.badEnum) }
         func ok(_ o: UInt32) -> Bool { kind == 0 ? zkana(o) : (kind == 1 ? hkana(o) : hira(o)) }
         func part(_ p: ArraySlice<Unicode.Scalar>) -> Bool { !p.isEmpty && p.allSatisfy { ok($0.value) } }
         let rs = cps(s)

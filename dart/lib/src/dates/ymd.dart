@@ -1,4 +1,5 @@
 import 'hikarikit_date_exception.dart';
+import '../com_error_codes.dart';
 
 /// 年月日だけを持つ日付（時刻・タイムゾーンを持たない。グレゴリオ暦の先発計算）。
 ///
@@ -21,7 +22,7 @@ final class Ymd implements Comparable<Ymd> {
   factory Ymd(int year, int month, int day) {
     if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
       throw HikariKitDateException(
-          DateErrorKind.invalid, '存在しない日付です: $year-$month-$day');
+          DateErrorKind.invalid, '存在しない日付です: $year-$month-$day', ComErrorCodes.noSuchDate);
     }
     return Ymd._(year, month, day);
   }

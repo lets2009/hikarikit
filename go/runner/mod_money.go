@@ -12,11 +12,11 @@ import (
 // cellInt は表の欄の整数（ASCII の -?[0-9]+・64 ビットに入る）。読めなければ !INVALID。
 func cellInt(s string) (int64, error) {
 	if !(isDigits(s) || (len(s) > 1 && s[0] == '-' && isDigits(s[1:]))) {
-		return 0, invalid("税率・金額が整数ではありません: " + s)
+		return 0, invalidCode(money.CodeCellNotInteger, "税率・金額が整数ではありません: "+s)
 	}
 	n, err := strconv.ParseInt(s, 10, 64)
 	if err != nil {
-		return 0, invalid("税率・金額が整数ではありません: " + s)
+		return 0, invalidCode(money.CodeCellNotInteger, "税率・金額が整数ではありません: "+s)
 	}
 	return n, nil
 }

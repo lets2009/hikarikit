@@ -8,6 +8,7 @@ import {
 import type { ErrorKind, Spec } from '../bizcore/index.js';
 import { HikariKitDateError } from '../dates/error.js';
 import { Cp932 } from '../text/index.js';
+import * as ec from './error_codes.js';
 
 /** 表の行数 */
 export const MAX_ROWS = 2000000;
@@ -46,9 +47,14 @@ export function codeOf(e: Caught): string {
  */
 export function at(e: Caught, where: string): HikariKitError {
   let kind: ErrorKind = e.kind as ErrorKind;
-  if (kind === 'RANGE') return new HikariKitError('RANGE', '');
-  if (kind === 'PARSE') kind = 'INVALID';
-  return new HikariKitError(kind, '', where);
+  let code = e.errorCode;
+  if (kind === 'RANGE') return new HikariKitError('RANGE', '', null, code);
+  if (kind === 'PARSE') {
+    // 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
+    kind = 'INVALID';
+    code = ec.CELL_UNREADABLE;
+  }
+  return new HikariKitError(kind, '', where, code);
 }
 
 /** 既存のモジュールの関数を呼ぶ。そのモジュールの例外は !INVALID にする（日付・このモジュールの例外はそのまま） */
@@ -58,7 +64,7 @@ export function lib<T>(f: () => T): T {
   } catch (e) {
     if (isCatch(e)) throw e;
     /* node:coverage ignore next 4 */
-    if (e instanceof Error && e.name.startsWith('HikariKit')) throw invalid();
+    if (e instanceof Error && e.name.startsWith('HikariKit')) throw invalid(null, '不正な値です', (e as { errorCode?: string | null }).errorCode ?? null);
     throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
   }
 }
@@ -119,19 +125,19 @@ export function foldKey(s0: string, flags: number): string {
 
 export function parseCols(v: string, where: string, maxn = 100): number[] {
   const parts = v.split(',');
-  if (parts.length > maxn) throw invalid(where);
+  if (parts.length > maxn) throw invalid(where, '列番号の指定が不正です', ec.BAD_COLUMN_LIST);
   const out: number[] = [];
   for (const p of parts) {
-    if (!isDig(p) || p.length > 4 || p[0] === '0') throw invalid(where);
+    if (!isDig(p) || p.length > 4 || p[0] === '0') throw invalid(where, '列番号の指定が不正です', ec.BAD_COLUMN_LIST);
     const n = Number(p);
-    if (n < 1 || n > MAX_COLS || out.includes(n)) throw invalid(where);
+    if (n < 1 || n > MAX_COLS || out.includes(n)) throw invalid(where, '列番号の指定が不正です', ec.BAD_COLUMN_LIST);
     out.push(n);
   }
   return out;
 }
 
 export function checkTable(t: readonly unknown[]): void {
-  if (t.length > MAX_ROWS) throw rangeError();
+  if (t.length > MAX_ROWS) throw rangeError('表の行が多すぎます', ec.TOO_MANY_ROWS);
 }
 
 /** 1 始まりの列番号のセル。行が短ければ空 */
@@ -146,8 +152,8 @@ export function width(t: readonly (readonly string[])[]): number {
 }
 
 export function needCol(c: number): number {
-  if (c < 1) throw invalid();
-  if (c > MAX_COLS) throw rangeError();
+  if (c < 1) throw invalid(null, '列番号が 1 未満です', ec.BAD_COLUMN_NUMBER);
+  if (c > MAX_COLS) throw rangeError('列番号が大きすぎます', ec.COLUMN_TOO_LARGE);
   return c;
 }
 
@@ -190,32 +196,32 @@ export function readNumber(text: string, mode = 0): [bigint, number] {
     neg += 1;
     s = strip(s.slice(0, -1));
   }
-  if (neg > 1 || s === '') throw parseError();
+  if (neg > 1 || s === '') throw parseError('数として読めません', null, ec.NUMBER_UNREADABLE);
   let ip: string;
   let fp: string;
   const dot = s.indexOf('.');
   if (dot >= 0) {
     ip = s.slice(0, dot);
     fp = s.slice(dot + 1);
-    if (!isDig(fp)) throw parseError();
+    if (!isDig(fp)) throw parseError('数として読めません', null, ec.NUMBER_UNREADABLE);
   } else {
     ip = s;
     fp = '';
   }
   if (ip.includes(',')) {
     const g = ip.split(',');
-    if (!(g[0]!.length >= 1 && g[0]!.length <= 3 && g.slice(1).every((x) => x.length === 3) && g.every(isDig))) throw parseError();
+    if (!(g[0]!.length >= 1 && g[0]!.length <= 3 && g.slice(1).every((x) => x.length === 3) && g.every(isDig))) throw parseError('数として読めません', null, ec.NUMBER_UNREADABLE);
     ip = g.join('');
   }
-  if (!isDig(ip)) throw parseError();
+  if (!isDig(ip)) throw parseError('数として読めません', null, ec.NUMBER_UNREADABLE);
   ip = ip.replace(/^0+/, '') || '0';
   if (mode === 2) {
     fp = fp.replace(/0+$/, '');
   } else if (mode === 1) {
-    if (fp.replace(/^0+|0+$/g, '') !== '') throw invalid();
+    if (fp.replace(/^0+|0+$/g, '') !== '') throw invalid(null, '整数にできません', ec.NOT_WHOLE_NUMBER);
     fp = '';
   }
-  if ((ip === '0' ? 0 : ip.length) + fp.length > MAX_DIGITS) throw rangeError(); // 整数部が 0 だけなら 0 桁と数える
+  if ((ip === '0' ? 0 : ip.length) + fp.length > MAX_DIGITS) throw rangeError('数の桁が多すぎます', ec.NUMBER_TOO_LONG); // 整数部が 0 だけなら 0 桁と数える
   const v = BigInt(ip + fp);
   return [neg > 0 && v !== 0n ? -v : v, fp.length];
 }
@@ -262,7 +268,7 @@ export function parseBool(text: string): boolean | null {
   if (BLANK_TOKENS.includes(t)) return null;
   if (TRUE_TOKENS.includes(t)) return true;
   if (FALSE_TOKENS.includes(t)) return false;
-  throw invalid();
+  throw invalid(null, '真偽として読めません', ec.BAD_BOOL);
 }
 
 // ---------------------------------------------------------------- 長さ・文字
@@ -270,7 +276,7 @@ export function parseBool(text: string): boolean | null {
 export function charLen(o: number, unit: number): number {
   if (unit === 0) return 1;
   if (unit === 2) return o < 0x80 ? 1 : o < 0x800 ? 2 : o < 0x10000 ? 3 : 4;
-  if (!Cp932.isCp932Char(o)) throw invalid();
+  if (!Cp932.isCp932Char(o)) throw invalid(null, 'CP932 で表せない文字があります', ec.CHAR_NOT_CP932);
   return o <= 0x7f || (o >= 0xff61 && o <= 0xff9f) ? 1 : 2;
 }
 
@@ -283,7 +289,7 @@ export function textLength(s: string, unit: number): number {
 export function surrogateFree(s: string): void {
   for (const c of s) {
     const o = c.codePointAt(0)!;
-    if (o >= 0xd800 && o <= 0xdfff) throw invalid();
+    if (o >= 0xd800 && o <= 0xdfff) throw invalid(null, '文字列に不正な文字が含まれています', ec.SURROGATE_CHAR);
   }
 }
 
@@ -295,10 +301,10 @@ export function surrogateFree(s: string): void {
 export function sumScaled(vals: readonly (readonly [bigint, number])[], check = true): [bigint, number] {
   let sc = 0;
   for (const [, s] of vals) if (s > sc) sc = s;
-  if (sc > MAX_SCALE_SUM) throw rangeError();
+  if (sc > MAX_SCALE_SUM) throw rangeError('小数点以下の桁数が多すぎます', ec.SCALE_TOO_LARGE);
   let total = 0n;
   for (const [v, s] of vals) total += v * 10n ** BigInt(sc - s);
-  if (check && babs(total) > I63) throw rangeError();
+  if (check && babs(total) > I63) throw rangeError('合計が範囲の外です', ec.SUM_OUT_OF_RANGE);
   return [total, sc];
 }
 

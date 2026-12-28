@@ -24,7 +24,7 @@ object Diff {
         val cols = MigrateCore.optCols(o, "cols", MAX_COLS)
         if (cols != null) {
             for (c in cols) {
-                if (key.contains(c)) throw HikariKitError.invalid("cols")
+                if (key.contains(c)) throw HikariKitError.invalid("cols", "不正な値です", DeltaErrorCodes.COLS_OVERLAP_KEY)
             }
         }
         val n = MigrateCore.optCols(o, "num", MAX_COLS)
@@ -63,7 +63,7 @@ object Diff {
             out.add(Item(it.key, it.idx, it.row))
         }
         if (minDup >= 0 && sp.dupkey == 0) {
-            throw HikariKitError.invalid("$label:$minDup") // 2 回目以降の行のうち、いちばん若い行
+            throw HikariKitError.invalid("$label:$minDup", "不正な値です", DeltaErrorCodes.DUPLICATE_KEY) // 2 回目以降の行のうち、いちばん若い行
         }
         return out
     }

@@ -2,6 +2,8 @@
 import { HikariKitError, invalid, parseSpec, rangeError, specInt } from '../bizcore/index.js';
 import { needList, needRows } from '../bizcore/scaled.js';
 import { load } from '../tree/load.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 const SEPS = ['', '-', '.', '/', '_', ':'];
 const HC_KNOWN = ['widths', 'sep', 'pad', 'chars'];
@@ -22,19 +24,19 @@ function cfgOf(spec: string): Cfg {
   const sp = parseSpec(spec, HC_KNOWN, ['widths']);
   const ws = sp.get('widths')!.split(',');
   if (!ws.every((w) => w.length === 1 && w >= '0' && w <= '9') || ws.length > LEVEL_MAX) {
-    throw invalid('widths', 'widths の書き方が不正です');
+    throw invalid('widths', 'widths の書き方が不正です', ec.BAD_WIDTHS);
   }
   const w = ws.map((x) => Number(x));
   let sum = 0;
   for (const x of w) sum += x;
   if (Math.min(...w) < 1 || Math.max(...w) > WIDTH_MAX || sum > TOTAL_MAX) {
-    throw invalid('widths', 'widths の範囲が不正です');
+    throw invalid('widths', 'widths の範囲が不正です', ec.BAD_WIDTHS);
   }
   const sep = sp.get('sep') ?? '';
-  if (!SEPS.includes(sep)) throw invalid('sep', 'sep が不正です');
+  if (!SEPS.includes(sep)) throw invalid('sep', 'sep が不正です', ec.BAD_SEP);
   const pad = Number(specInt(sp, 'pad', { lo: 0n, hi: 1n, default: 0n }));
   const ch = sp.get('chars') ?? 'digit';
-  if (ch !== 'digit' && ch !== 'alnum') throw invalid('chars', 'chars は digit か alnum です');
+  if (ch !== 'digit' && ch !== 'alnum') throw invalid('chars', 'chars は digit か alnum です', ec.BAD_CHARS);
   return { w, sep, pad, alnum: ch === 'alnum', K: w.length };
 }
 
@@ -53,7 +55,7 @@ function okseg(s: string, w: number, c: Cfg): boolean {
 
 /** コード → 段ごとの文字列のリスト。誤りは !INVALID。 */
 function parseCode(code: string, c: Cfg): string[] {
-  if (code === '') throw invalid(null, 'コードが空です');
+  if (code === '') throw invalid(null, 'コードが空です', ec.CODE_EMPTY);
   let parts: string[];
   if (c.sep !== '') {
     parts = code.split(c.sep);
@@ -68,10 +70,10 @@ function parseCode(code: string, c: Cfg): string[] {
     }
     let L: number;
     if (c.pad === 1) {
-      if (n !== tot) throw invalid(null, 'コードの長さが不正です');
+      if (n !== tot) throw invalid(null, 'コードの長さが不正です', ec.BAD_CODE_LENGTH);
       L = c.K;
     } else {
-      if (!cuts.includes(n)) throw invalid(null, 'コードの長さが不正です');
+      if (!cuts.includes(n)) throw invalid(null, 'コードの長さが不正です', ec.BAD_CODE_LENGTH);
       L = cuts.indexOf(n) + 1;
     }
     parts = [];
@@ -82,21 +84,21 @@ function parseCode(code: string, c: Cfg): string[] {
     }
   }
   if (c.pad === 1) {
-    if (parts.length !== c.K) throw invalid(null, '段の数が不正です');
+    if (parts.length !== c.K) throw invalid(null, '段の数が不正です', ec.BAD_LEVEL_COUNT);
   } else if (parts.length > c.K) {
-    throw invalid(null, '段の数が不正です');
+    throw invalid(null, '段の数が不正です', ec.BAD_LEVEL_COUNT);
   }
   for (let i = 0; i < parts.length; i++) {
-    if (!okseg(parts[i]!, c.w[i]!, c)) throw invalid(null, '段の書き方が不正です');
+    if (!okseg(parts[i]!, c.w[i]!, c)) throw invalid(null, '段の書き方が不正です', ec.BAD_SEGMENT);
   }
   const zero = c.w.map((w) => '0'.repeat(w));
   const segs = [...parts];
   if (c.pad === 1) {
     while (segs.length > 0 && segs[segs.length - 1] === zero[segs.length - 1]) segs.pop();
   }
-  if (segs.length === 0) throw invalid(null, 'コードが全部 0 です');
+  if (segs.length === 0) throw invalid(null, 'コードが全部 0 です', ec.ZERO_SEGMENT);
   for (let i = 0; i < segs.length; i++) {
-    if (segs[i] === zero[i]) throw invalid(null, '段が 0 です');
+    if (segs[i] === zero[i]) throw invalid(null, '段が 0 です', ec.ZERO_SEGMENT);
   }
   return segs;
 }
@@ -129,7 +131,7 @@ function segstr(v: number, w: number, c: Cfg): string {
   } else {
     s = String(v);
   }
-  if (s.length > w) throw rangeError('段の桁数に入りません');
+  if (s.length > w) throw rangeError('段の桁数に入りません', ec.SEGMENT_OVERFLOW);
   return s.padStart(w, '0');
 }
 
@@ -169,9 +171,9 @@ export class HierCode {
   static join(segments: string[], spec: string): string {
     const c = cfgOf(spec);
     const segs = needList(segments);
-    if (segs.length === 0 || segs.length > c.K) throw invalid(null, '段の数が不正です');
+    if (segs.length === 0 || segs.length > c.K) throw invalid(null, '段の数が不正です', ec.BAD_LEVEL_COUNT);
     for (let i = 0; i < segs.length; i++) {
-      if (!okseg(segs[i]!, c.w[i]!, c) || segs[i] === '0'.repeat(c.w[i]!)) throw invalid(null, '段の書き方が不正です');
+      if (!okseg(segs[i]!, c.w[i]!, c) || segs[i] === '0'.repeat(c.w[i]!)) throw invalid(null, '段の書き方が不正です', ec.BAD_SEGMENT);
     }
     return fmtCode(segs, c);
   }
@@ -226,7 +228,7 @@ export class HierCode {
     while (stack.length > 0) {
       const [k, no, psegs] = stack.pop()!;
       const L = psegs.length + 1;
-      if (L > c.K) throw rangeError('段の数が多すぎます');
+      if (L > c.K) throw rangeError('段の数が多すぎます', ec.TOO_MANY_LEVELS);
       const segs = [...psegs, segstr(no, c.w[L - 1]!, c)];
       out.push([k, fmtCode(segs, c)]);
       const ch = t.kids.get(k)!;
@@ -237,11 +239,11 @@ export class HierCode {
 
   static nextSibling(codes: string[], parent: string, spec: string, fill: number): string {
     const c = cfgOf(spec);
-    if (fill < 0 || fill > 1) throw invalid(null, 'fill は 0 か 1 です');
+    if (fill < 0 || fill > 1) throw invalid(null, 'fill は 0 か 1 です', com.BAD_ENUM);
     const cs = needList(codes).map((x) => parseCode(x, c));
     const psegs = parent === '' ? [] : parseCode(parent, c);
     const L = psegs.length + 1;
-    if (L > c.K) throw rangeError('段の数が多すぎます');
+    if (L > c.K) throw rangeError('段の数が多すぎます', ec.TOO_MANY_LEVELS);
     const used = new Set<number>();
     for (const s of cs) {
       if (s.length === L && cmpSegs(s.slice(0, L - 1), psegs) === 0) used.add(segval(s[s.length - 1]!, c));

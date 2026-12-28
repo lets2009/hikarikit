@@ -2,11 +2,15 @@
       * UFDCDAT  通日 → 日付（UFDCORD の逆）
       *   CALL 'UFDCDAT' USING 通日 S9(9) 日付 9(8) 戻り S9(4)
       *   1~3652059 の外は -1（RANGE）。dates_calc の部品
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-DATE-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFDCDAT.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-N0               PIC S9(9).
        01  WS-Q400             PIC S9(9).
        01  WS-Q100             PIC S9(9).
@@ -26,6 +30,7 @@
            MOVE 0 TO LK-DATE
            MOVE 0 TO LK-RC
            IF LK-ORD < 1 OR LK-ORD > 3652059
+               MOVE "HK-DATE-0002" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF

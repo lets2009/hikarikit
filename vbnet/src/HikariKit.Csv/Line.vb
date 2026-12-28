@@ -33,14 +33,14 @@ Namespace MileageTechno.HikariKit.Csv
         Public Shared Function ParseRecord(text As String, delim As Integer) As List(Of String())
             Dim d As Char = Core.Delim(delim)
             Dim recs As List(Of String()) = Core.ParseRecords(text, d)
-            If recs.Count <> 1 Then Throw Fail.Parse("1 件ではありません")
+            If recs.Count <> 1 Then Throw Fail.Parse("1 件ではありません", Nothing, CsvErrorCodes.NotOneRecord)
             Return recs
         End Function
 
         ''' <summary>1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID）</summary>
         Public Shared Function FormatRecord(table As IList(Of String()), delim As Integer, mode As Integer) As String
             Dim d As Char = Core.Delim(delim)
-            If table.Count <> 1 Then Throw Fail.Invalid(Nothing, "1 行ではありません")
+            If table.Count <> 1 Then Throw Fail.Invalid(Nothing, "1 行ではありません", CsvErrorCodes.NotOneRow)
             Dim sb As New StringBuilder()
             Dim row As String() = table(0)
             For i As Integer = 0 To row.Length - 1

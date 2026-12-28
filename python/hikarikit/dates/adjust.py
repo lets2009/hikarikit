@@ -2,6 +2,7 @@
 
 from enum import Enum
 
+from .. import com_error_codes as com
 from .errors import DateErrorKind, HikariKitDateError
 
 
@@ -25,4 +26,4 @@ class Adjust(Enum):
         for a in Adjust:
             if a.value == code:
                 return a
-        raise HikariKitDateError(DateErrorKind.INVALID, "寄せ方の番号が不正です: %s" % (code,))
+        raise HikariKitDateError(DateErrorKind.INVALID, "寄せ方の番号が不正です: %s" % (code,), com.BAD_ENUM)

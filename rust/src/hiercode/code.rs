@@ -1,5 +1,7 @@
 //! hiercode.code: 階層コード。コードの定義は spec（widths・sep・pad・chars）。
 
+use crate::com_error_codes as com;
+use crate::hiercode::error_codes as ec;
 use crate::bizcore::scaled::{need_list, need_rows, N_MAX};
 use crate::bizcore::{invalid, invalid_w, parse_spec, range_msg, spec_int, IntOpt, Res};
 use crate::tree::load::load;
@@ -33,22 +35,22 @@ fn cfg(spec: &str) -> Res<Cfg> {
     let ws: Vec<&str> = sp.get("widths").unwrap_or("").split(',').collect();
     let bad = ws.iter().any(|w| !(w.chars().count() == 1 && w.chars().all(|c| c.is_ascii_digit()))) || ws.len() > LEVEL_MAX;
     if bad {
-        return Err(invalid_w("widths", "widths の書き方が不正です"));
+        return Err(invalid_w("widths", "widths の書き方が不正です").with_code(ec::BAD_WIDTHS));
     }
     let w: Vec<i64> = ws.iter().map(|x| i64::from(x.as_bytes()[0] - b'0')).collect();
     let mn = w.iter().copied().min().unwrap_or(0);
     let mx = w.iter().copied().max().unwrap_or(0);
     if mn < 1 || mx > WIDTH_MAX || w.iter().sum::<i64>() > TOTAL_MAX {
-        return Err(invalid_w("widths", "widths の範囲が不正です"));
+        return Err(invalid_w("widths", "widths の範囲が不正です").with_code(ec::BAD_WIDTHS));
     }
     let sep = sp.get("sep").unwrap_or("").to_string();
     if !SEPS.contains(&sep.as_str()) {
-        return Err(invalid_w("sep", "sep が不正です"));
+        return Err(invalid_w("sep", "sep が不正です").with_code(ec::BAD_SEP));
     }
     let pad = spec_int(&sp, "pad", IntOpt::new(0, 1, Some(0)))? == 1;
     let ch = sp.get("chars").unwrap_or("digit");
     if ch != "digit" && ch != "alnum" {
-        return Err(invalid_w("chars", "chars は digit か alnum です"));
+        return Err(invalid_w("chars", "chars は digit か alnum です").with_code(ec::BAD_CHARS));
     }
     let w: Vec<usize> = w.into_iter().map(|x| x as usize).collect();
     let k = w.len();
@@ -68,7 +70,7 @@ fn zero(w: usize) -> String {
 /// コード → 段ごとの文字列のリスト。誤りは !INVALID（場所なし）
 fn parse_code(code: &str, c: &Cfg) -> Res<Vec<String>> {
     if code.is_empty() {
-        return Err(invalid("コードが空です"));
+        return Err(invalid("コードが空です").with_code(ec::CODE_EMPTY));
     }
     let parts: Vec<String> = if !c.sep.is_empty() {
         code.split(c.sep.as_str()).map(|s| s.to_string()).collect()
@@ -83,13 +85,13 @@ fn parse_code(code: &str, c: &Cfg) -> Res<Vec<String>> {
         }
         let l = if c.pad {
             if n != tot {
-                return Err(invalid("コードの長さが不正です"));
+                return Err(invalid("コードの長さが不正です").with_code(ec::BAD_CODE_LENGTH));
             }
             c.k
         } else {
             match cuts.iter().position(|&x| x == n) {
                 Some(i) => i + 1,
-                None => return Err(invalid("コードの長さが不正です")),
+                None => return Err(invalid("コードの長さが不正です").with_code(ec::BAD_CODE_LENGTH)),
             }
         };
         let mut parts = Vec::new();
@@ -102,14 +104,14 @@ fn parse_code(code: &str, c: &Cfg) -> Res<Vec<String>> {
     };
     if c.pad {
         if parts.len() != c.k {
-            return Err(invalid("段の数が不正です"));
+            return Err(invalid("段の数が不正です").with_code(ec::BAD_LEVEL_COUNT));
         }
     } else if parts.len() > c.k {
-        return Err(invalid("段の数が不正です"));
+        return Err(invalid("段の数が不正です").with_code(ec::BAD_LEVEL_COUNT));
     }
     for (i, s) in parts.iter().enumerate() {
         if !okseg(s, c.w[i], c) {
-            return Err(invalid("段の書き方が不正です"));
+            return Err(invalid("段の書き方が不正です").with_code(ec::BAD_SEGMENT));
         }
     }
     let mut segs = parts;
@@ -119,11 +121,11 @@ fn parse_code(code: &str, c: &Cfg) -> Res<Vec<String>> {
         }
     }
     if segs.is_empty() {
-        return Err(invalid("コードが全部 0 です"));
+        return Err(invalid("コードが全部 0 です").with_code(ec::ZERO_SEGMENT));
     }
     for (i, s) in segs.iter().enumerate() {
         if *s == zero(c.w[i]) {
-            return Err(invalid("段が 0 です"));
+            return Err(invalid("段が 0 です").with_code(ec::ZERO_SEGMENT));
         }
     }
     Ok(segs)
@@ -163,7 +165,7 @@ fn segstr(v: i64, w: usize, c: &Cfg) -> Res<String> {
         v.to_string()
     };
     if s.len() > w {
-        return Err(range_msg("段の桁数に入りません"));
+        return Err(range_msg("段の桁数に入りません").with_code(ec::SEGMENT_OVERFLOW));
     }
     Ok(format!("{}{}", "0".repeat(w - s.len()), s))
 }
@@ -192,11 +194,11 @@ pub fn join(segments: &[String], spec: &str) -> Res<String> {
     let c = cfg(spec)?;
     need_list(segments.len(), N_MAX)?;
     if segments.is_empty() || segments.len() > c.k {
-        return Err(invalid("段の数が不正です"));
+        return Err(invalid("段の数が不正です").with_code(ec::BAD_LEVEL_COUNT));
     }
     for (i, s) in segments.iter().enumerate() {
         if !okseg(s, c.w[i], &c) || *s == zero(c.w[i]) {
-            return Err(invalid("段の書き方が不正です"));
+            return Err(invalid("段の書き方が不正です").with_code(ec::BAD_SEGMENT));
         }
     }
     Ok(fmt_code(segments, &c))
@@ -265,7 +267,7 @@ pub fn from_table(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     while let Some((k, no, psegs)) = stack.pop() {
         let l = psegs.len() + 1;
         if l > c.k {
-            return Err(range_msg("段の数が多すぎます"));
+            return Err(range_msg("段の数が多すぎます").with_code(ec::TOO_MANY_LEVELS));
         }
         let mut segs = psegs;
         segs.push(segstr(no, c.w[l - 1], &c)?);
@@ -282,7 +284,7 @@ pub fn from_table(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
 pub fn next_sibling(codes: &[String], parent: &str, spec: &str, fill: i64) -> Res<String> {
     let c = cfg(spec)?;
     if !(0..=1).contains(&fill) {
-        return Err(invalid("fill は 0 か 1 です"));
+        return Err(invalid("fill は 0 か 1 です").with_code(com::BAD_ENUM));
     }
     need_list(codes.len(), N_MAX)?;
     let mut cs = Vec::with_capacity(codes.len());
@@ -292,7 +294,7 @@ pub fn next_sibling(codes: &[String], parent: &str, spec: &str, fill: i64) -> Re
     let psegs = if parent.is_empty() { Vec::new() } else { parse_code(parent, &c)? };
     let l = psegs.len() + 1;
     if l > c.k {
-        return Err(range_msg("段の数が多すぎます"));
+        return Err(range_msg("段の数が多すぎます").with_code(ec::TOO_MANY_LEVELS));
     }
     let mut used: HashSet<i64> = HashSet::new();
     for s in &cs {

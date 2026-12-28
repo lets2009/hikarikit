@@ -110,6 +110,11 @@ impl E {
         E::Err("!INVALID".to_string(), m.into())
     }
 
+    /// 番号つきの INVALID（文面の先頭に `[番号] ` を付ける。実行役が自分で作る誤り）
+    pub fn invalid_code(code: &str, m: impl Into<String>) -> E {
+        E::Err("!INVALID".to_string(), format!("[{}] {}", code, m.into()))
+    }
+
     pub fn code(c: impl Into<String>, m: impl Into<String>) -> E {
         E::Err(c.into(), m.into())
     }
@@ -278,7 +283,7 @@ fn parse_date(s: &str) -> Result<Val, E> {
     };
     if y < 1 || d < 1 || d > len {
         // 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29・0000-01-01）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-        return Err(E::invalid(format!("存在しない日付です: {}", s)));
+        return Err(E::invalid_code(hikarikit::com_error_codes::NO_SUCH_DATE, format!("存在しない日付です: {}", s)));
     }
     Ok(Val::Date(y, m, d))
 }

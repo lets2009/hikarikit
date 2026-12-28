@@ -1,9 +1,13 @@
 //! 会社のカレンダー（関数 id `dates.calendar.*`・`dates.holidays.list_year` ほか）。
 
+use crate::com_error_codes as com;
+use crate::dates_calc::error_codes as cec;
+use crate::dates_calendar::error_codes as ec;
+use crate::dates::error_codes as dec;
 use super::error::CalendarError;
 use crate::dates_calc::base::{
     atoi, chk, date_of, dim, fmt_date, from_ord, holiday_name, is_dig, iso_wd, need_month, need_year, ord_of,
-    parse_iso, range_error, to_ord, HOL_MAX, HOL_MIN, LIST_LIMIT, MAX_ORD, MIN_ORD, WD_KANJI,
+    parse_iso, range_error, range_error_code, to_ord, HOL_MAX, HOL_MIN, LIST_LIMIT, MAX_ORD, MIN_ORD, WD_KANJI,
 };
 use crate::dates_calc::Date;
 use std::cell::RefCell;
@@ -27,12 +31,12 @@ const CAL_WD: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const CAL_NAMES: [&str; 7] = ["base", "weekly", "nth", "yearly", "holiday", "dates", "work"];
 const CAL_BASES: [&str; 4] = ["none", "std", "bank", "gov"];
 
-fn bad() -> CalendarError {
-    CalendarError::invalid_at(None)
+fn bad(code: &'static str) -> CalendarError {
+    CalendarError::invalid_at(None).with_code(code)
 }
 
-fn bad_at(w: &str) -> CalendarError {
-    CalendarError::invalid_at(Some(w))
+fn bad_at(code: &'static str, w: &str) -> CalendarError {
+    CalendarError::invalid_at(Some(w)).with_code(code)
 }
 
 /// 読み込んだカレンダーの定義
@@ -61,12 +65,12 @@ fn parse_md(t: &str, name: &str, idx: usize) -> R<i64> {
     let b = t.as_bytes();
     let w = format!("{}:{}", name, idx);
     if !t.is_ascii() || b.len() != 5 || b[2] != b'-' || !is_dig(&t[..2]) || !is_dig(&t[3..]) {
-        return Err(bad_at(&w));
+        return Err(bad_at(ec::BAD_YEARLY_ITEM, &w));
     }
     let (m, d) = (atoi(&t[..2]), atoi(&t[3..]));
     if !(1..=12).contains(&m) || d < 1 || d > dim(2000, m) {
         // 2/29 は書いてよい（うるう年だけ休み）
-        return Err(bad_at(&w));
+        return Err(bad_at(ec::BAD_YEARLY_ITEM, &w));
     }
     Ok(m * 100 + d)
 }
@@ -75,12 +79,12 @@ fn parse_date_item(t: &str, name: &str, idx: usize) -> R<(i64, i64)> {
     let w = format!("{}:{}", name, idx);
     let parts: Vec<&str> = t.split("..").collect();
     if parts.len() > 2 {
-        return Err(bad_at(&w));
+        return Err(bad_at(ec::BAD_DATE_ITEM, &w));
     }
-    let a = parse_iso(parts[0]).map_err(|_| bad_at(&w))?;
-    let b = if parts.len() == 1 { a } else { parse_iso(parts[1]).map_err(|_| bad_at(&w))? };
+    let a = parse_iso(parts[0]).map_err(|_| bad_at(ec::BAD_DATE_ITEM, &w))?;
+    let b = if parts.len() == 1 { a } else { parse_iso(parts[1]).map_err(|_| bad_at(ec::BAD_DATE_ITEM, &w))? };
     if a > b {
-        return Err(bad_at(&w));
+        return Err(bad_at(ec::BAD_DATE_ITEM, &w));
     }
     Ok((a, b))
 }
@@ -122,24 +126,24 @@ fn parse_calendar_uncached(text: &str) -> R<Cal> {
         };
         let known = match CAL_NAMES.iter().find(|n| **n == name) {
             Some(k) => *k,
-            None => return Err(bad_at(name)),
+            None => return Err(bad_at(ec::UNKNOWN_OR_DUPLICATE_NAME, name)),
         };
         if !seen.insert(known) {
-            return Err(bad_at(name));
+            return Err(bad_at(ec::UNKNOWN_OR_DUPLICATE_NAME, name));
         }
         if !has_eq {
-            return Err(bad_at(name));
+            return Err(bad_at(ec::MISSING_EQUALS, name));
         }
         match known {
             "base" => {
                 if !CAL_BASES.contains(&value) {
-                    return Err(bad_at(name));
+                    return Err(bad_at(ec::BAD_BASE_OR_HOLIDAY, name));
                 }
                 cal.base = value.to_string();
             }
             "holiday" => {
                 if value != "jp" && value != "none" {
-                    return Err(bad_at(name));
+                    return Err(bad_at(ec::BAD_BASE_OR_HOLIDAY, name));
                 }
                 holiday = value.to_string();
             }
@@ -149,7 +153,7 @@ fn parse_calendar_uncached(text: &str) -> R<Cal> {
                         Some(k) => {
                             cal.weekly.insert(k as i64 + 1);
                         }
-                        None => return Err(bad_at(&format!("weekly:{}", i + 1))),
+                        None => return Err(bad_at(ec::BAD_WEEKLY_OR_NTH, &format!("weekly:{}", i + 1))),
                     }
                 }
             }
@@ -161,9 +165,9 @@ fn parse_calendar_uncached(text: &str) -> R<Cal> {
                     let split = cs.len().saturating_sub(3);
                     let wd_s: String = cs[split..].iter().collect();
                     let head: String = cs[..split].iter().collect();
-                    let k = CAL_WD.iter().position(|x| *x == wd_s).ok_or_else(|| bad_at(&w))?;
+                    let k = CAL_WD.iter().position(|x| *x == wd_s).ok_or_else(|| bad_at(ec::BAD_WEEKLY_OR_NTH, &w))?;
                     if !["1", "2", "3", "4", "5", "-1", "-2", "-3", "-4", "-5"].contains(&head.as_str()) {
-                        return Err(bad_at(&w));
+                        return Err(bad_at(ec::BAD_WEEKLY_OR_NTH, &w));
                     }
                     got.insert((head.parse::<i64>().unwrap_or(0), k as i64 + 1));
                 }
@@ -176,7 +180,7 @@ fn parse_calendar_uncached(text: &str) -> R<Cal> {
                 for (i, t) in items(value).iter().enumerate() {
                     let parts: Vec<&str> = t.split("..").collect();
                     if parts.len() > 2 {
-                        return Err(bad_at(&format!("yearly:{}", i + 1)));
+                        return Err(bad_at(ec::BAD_YEARLY_ITEM, &format!("yearly:{}", i + 1)));
                     }
                     let a = parse_md(parts[0], "yearly", i + 1)?;
                     let b = if parts.len() == 1 { a } else { parse_md(parts[1], "yearly", i + 1)? };
@@ -261,7 +265,7 @@ impl Cal {
         }
         let (y, m, d) = from_ord(n);
         if self.uses_holiday && !(HOL_MIN..=HOL_MAX).contains(&y) {
-            return Err(range_error("日付が範囲外です").into());
+            return Err(range_error_code("日付が範囲外です", dec::HOLIDAY_YEAR_OUT_OF_RANGE).into());
         }
         let w = iso_wd(n);
         if self.base != "none" {
@@ -331,12 +335,12 @@ impl Cal {
                 return Ok(c);
             }
         }
-        Err(range_error("営業日が見つかりません").into())
+        Err(range_error_code("営業日が見つかりません", ec::NO_BUSINESS_DAY_IN_LIMIT).into())
     }
 
     fn nth_bd(&self, y: i64, m: i64, k: i64) -> R<i64> {
         if k == 0 {
-            return Err(bad());
+            return Err(bad(dec::BAD_NTH_OR_MONTH));
         }
         need_month(m)?;
         need_year(y)?;
@@ -354,7 +358,7 @@ impl Cal {
             }
             n += if k > 0 { 1 } else { -1 };
         }
-        Err(bad())
+        Err(bad(dec::NOT_ENOUGH_BUSINESS_DAYS))
     }
 }
 
@@ -404,7 +408,7 @@ pub fn add_business_days(date: Date, n: i64, calendar: &str) -> R<Date> {
 pub fn adjust(date: Date, mode: i64, calendar: &str) -> R<Date> {
     let n = ord_of(date);
     if !(0..=4).contains(&mode) {
-        return Err(bad()); // 列挙の番号の誤りは、定義の誤りより先
+        return Err(bad(com::BAD_ENUM)); // 列挙の番号の誤りは、定義の誤りより先
     }
     let c = parse_calendar(calendar)?;
     if mode == 0 || c.is_bd(n)? {
@@ -455,7 +459,7 @@ pub fn list_business_days(from_date: Date, to_date: Date, calendar: &str) -> R<V
         if c.is_bd(n)? {
             out.push(date_of(n)?);
             if out.len() > LIST_LIMIT {
-                return Err(range_error("一覧が 3,700 個を超えます").into());
+                return Err(range_error_code("一覧が 3,700 個を超えます", cec::LIST_TOO_LONG).into());
             }
         }
     }
@@ -471,7 +475,7 @@ pub fn list_closed_days(from_date: Date, to_date: Date, calendar: &str) -> R<Vec
         if let Some(r) = c.closed_reason(n)? {
             out.push(vec![fmt_date(n), r]);
             if out.len() > LIST_LIMIT {
-                return Err(range_error("一覧が 3,700 個を超えます").into());
+                return Err(range_error_code("一覧が 3,700 個を超えます", cec::LIST_TOO_LONG).into());
             }
         }
     }
@@ -513,7 +517,7 @@ fn hol_rows(a: i64, b: i64) -> R<Vec<Vec<String>>> {
         if let Some(h) = holiday_name(n)? {
             rows.push(vec![fmt_date(n), h.to_string()]);
             if rows.len() > LIST_LIMIT {
-                return Err(range_error("一覧が 3,700 個を超えます").into()); // 祝日の表の更新に備えた守り
+                return Err(range_error_code("一覧が 3,700 個を超えます", cec::LIST_TOO_LONG).into()); // 祝日の表の更新に備えた守り
             }
         }
     }
@@ -523,7 +527,7 @@ fn hol_rows(a: i64, b: i64) -> R<Vec<Vec<String>>> {
 /// その年の祝日の表 `[[YYYY-MM-DD, 名前], ...]`（振替休日・国民の休日を含む）
 pub fn holidays_list_year(year: i64) -> R<Vec<Vec<String>>> {
     if !(HOL_MIN..=HOL_MAX).contains(&year) {
-        return Err(range_error("日付が範囲外です").into());
+        return Err(range_error_code("日付が範囲外です", dec::HOLIDAY_YEAR_OUT_OF_RANGE).into());
     }
     hol_rows(to_ord(year, 1, 1), to_ord(year, 12, 31))
 }
@@ -533,7 +537,7 @@ pub fn holidays_list_range(from_date: Date, to_date: Date) -> R<Vec<Vec<String>>
     let (a, b) = (ord_of(from_date), ord_of(to_date));
     for n in [a, b] {
         if !(HOL_MIN..=HOL_MAX).contains(&from_ord(n).0) {
-            return Err(range_error("日付が範囲外です").into());
+            return Err(range_error_code("日付が範囲外です", dec::HOLIDAY_YEAR_OUT_OF_RANGE).into());
         }
     }
     hol_rows(a, b)
@@ -543,7 +547,7 @@ pub fn holidays_list_range(from_date: Date, to_date: Date) -> R<Vec<Vec<String>>
 pub fn next_holiday(date: Date) -> R<Vec<String>> {
     let n = ord_of(date);
     if !(HOL_MIN..=HOL_MAX).contains(&from_ord(n).0) {
-        return Err(range_error("日付が範囲外です").into());
+        return Err(range_error_code("日付が範囲外です", dec::HOLIDAY_YEAR_OUT_OF_RANGE).into());
     }
     let last = to_ord(HOL_MAX, 12, 31);
     for c in n + 1..=last {
@@ -551,20 +555,20 @@ pub fn next_holiday(date: Date) -> R<Vec<String>> {
             return Ok(vec![fmt_date(c), h.to_string()]);
         }
     }
-    Err(range_error("日付が範囲外です").into())
+    Err(range_error_code("日付が範囲外です", dec::HOLIDAY_YEAR_OUT_OF_RANGE).into())
 }
 
 // ---- 営業時間
 
 /// 時刻 `HH:MM` → 0 時からの分
-pub(crate) fn hm(t: &str, allow24: bool) -> R<i64> {
+pub(crate) fn hm(t: &str, allow24: bool, code: &'static str) -> R<i64> {
     let b = t.as_bytes();
     if !t.is_ascii() || b.len() != 5 || b[2] != b':' || !is_dig(&t[..2]) || !is_dig(&t[3..]) {
-        return Err(bad());
+        return Err(bad(code));
     }
     let (h, mi) = (atoi(&t[..2]), atoi(&t[3..]));
     if mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24)) {
-        return Err(bad());
+        return Err(bad(code));
     }
     Ok(h * 60 + mi)
 }
@@ -573,17 +577,17 @@ pub(crate) fn hm(t: &str, allow24: bool) -> R<i64> {
 /// 決め: 空白は許さない。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
 pub(crate) fn parse_hours(text: &str) -> R<Vec<(i64, i64)>> {
     if text.is_empty() {
-        return Err(bad());
+        return Err(bad(ec::BAD_HOURS));
     }
     let mut out: Vec<(i64, i64)> = Vec::new();
     for part in text.split(',') {
         let b = part.as_bytes();
         if !part.is_ascii() || b.len() != 11 || b[5] != b'-' {
-            return Err(bad());
+            return Err(bad(ec::BAD_HOURS));
         }
-        let (a, e) = (hm(&part[..5], false)?, hm(&part[6..], true)?);
+        let (a, e) = (hm(&part[..5], false, ec::BAD_HOURS)?, hm(&part[6..], true, ec::BAD_HOURS)?);
         if a >= e || out.last().is_some_and(|l| a < l.1) {
-            return Err(bad());
+            return Err(bad(ec::BAD_HOURS));
         }
         out.push((a, e));
     }
@@ -592,12 +596,14 @@ pub(crate) fn parse_hours(text: &str) -> R<Vec<(i64, i64)>> {
 
 /// `YYYY-MM-DD HH:MM` → (通日, 0 時からの分)。形の誤りは INVALID
 pub(crate) fn parse_dt(s: &str) -> R<(i64, i64)> {
-    let b = s.as_bytes();
-    if !s.is_ascii() || b.len() != 16 || b[10] != b' ' {
-        return Err(bad());
+    // 文字数（コードポイント）で数える。ASCII 以外が混じっても、手本と同じ順で日付・時刻の誤りを出す
+    let cs: Vec<char> = s.chars().collect();
+    if cs.len() != 16 || cs[10] != ' ' {
+        return Err(bad(ec::BAD_DATETIME));
     }
-    let n = parse_iso(&s[..10])?;
-    Ok((n, hm(&s[11..], false)?))
+    let (date_part, time_part): (String, String) = (cs[..10].iter().collect(), cs[11..].iter().collect());
+    let n = parse_iso(&date_part)?;
+    Ok((n, hm(&time_part, false, ec::BAD_DATETIME)?))
 }
 
 pub(crate) fn fmt_dt(n: i64, t: i64) -> R<String> {
@@ -614,7 +620,7 @@ pub(crate) fn fmt_dt(n: i64, t: i64) -> R<String> {
 pub fn add_business_minutes(datetime: &str, minutes: i64, hours: &str, calendar: &str) -> R<String> {
     let (n, mut t) = parse_dt(datetime)?;
     if minutes < 0 {
-        return Err(bad());
+        return Err(bad(ec::NEGATIVE_MINUTES));
     }
     let periods = parse_hours(hours)?;
     let c = parse_calendar(calendar)?;

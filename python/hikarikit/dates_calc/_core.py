@@ -8,7 +8,10 @@
 import datetime
 
 from ..dates._util import to_date
+from .. import com_error_codes as com
+from ..dates import error_codes as dec
 from ..dates.errors import DateErrorKind, HikariKitDateError
+from . import error_codes as ec
 
 #: 一覧の要素・営業日を探す日数の上限
 LIST_LIMIT = 3700
@@ -23,16 +26,16 @@ MAX_ORD = 3652059
 _CUM = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
 
 
-def range_error(message="日付が範囲外です"):
-    return HikariKitDateError(DateErrorKind.RANGE, message)
+def range_error(message="日付が範囲外です", code=dec.DATE_OUT_OF_RANGE):
+    return HikariKitDateError(DateErrorKind.RANGE, message, code)
 
 
-def invalid(message="不正な値です"):
-    return HikariKitDateError(DateErrorKind.INVALID, message)
+def invalid(message="不正な値です", code=None):
+    return HikariKitDateError(DateErrorKind.INVALID, message, code)
 
 
-def parse_error(message="読み取れません"):
-    return HikariKitDateError(DateErrorKind.PARSE, message)
+def parse_error(message="読み取れません", code=None):
+    return HikariKitDateError(DateErrorKind.PARSE, message, code)
 
 
 def is_leap(y):
@@ -105,20 +108,20 @@ def isdig(s):
 def parse_iso(s):
     """``YYYY-MM-DD``（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID。"""
     if len(s) != 10 or s[4] != "-" or s[7] != "-" or not isdig(s[:4]) or not isdig(s[5:7]) or not isdig(s[8:]):
-        raise invalid("YYYY-MM-DD の形ではありません")
+        raise invalid("YYYY-MM-DD の形ではありません", ec.DATE_FORMAT)
     y, m, d = int(s[:4]), int(s[5:7]), int(s[8:])
     if y < 1 or m < 1 or m > 12 or d < 1 or d > dim(y, m):
-        raise invalid("存在しない日付です")
+        raise invalid("存在しない日付です", com.NO_SUCH_DATE)
     return to_ord(y, m, d)
 
 
 def parse_ym(s):
     """``YYYY-MM`` → (年, 月)。形の誤り・月が 1〜12 以外は INVALID、0000 年は RANGE。"""
     if len(s) != 7 or s[4] != "-" or not isdig(s[:4]) or not isdig(s[5:]):
-        raise invalid("YYYY-MM の形ではありません")
+        raise invalid("YYYY-MM の形ではありません", ec.YEAR_MONTH_FORMAT)
     y, m = int(s[:4]), int(s[5:])
     if m < 1 or m > 12:
-        raise invalid("月は 1〜12 です")
+        raise invalid("月は 1〜12 です", ec.BAD_MONTH)
     if y < 1:
         raise range_error()
     return y, m
@@ -138,12 +141,12 @@ def ym_add(y, m, k):
 
 def need_year(y):
     if y < 1 or y > 9999:
-        raise range_error("年は 1〜9999 です")
+        raise range_error("年は 1〜9999 です", dec.YEAR_OUT_OF_RANGE)
 
 
 def need_month(m):
     if m < 1 or m > 12:
-        raise invalid("月は 1〜12 です")
+        raise invalid("月は 1〜12 です", ec.BAD_MONTH)
 
 
 # ---- 曜日の名前
@@ -166,7 +169,7 @@ WAREKI_MAX_ORD = to_ord(WAREKI_MAX_YEAR, 12, 31)
 def era_of_ord(n):
     """通日の元号の行（1873-01-01〜2099-12-31 の外は RANGE）"""
     if n < WAREKI_MIN_ORD or n > WAREKI_MAX_ORD:
-        raise range_error("和暦は 1873-01-01〜2099-12-31 だけです")
+        raise range_error("和暦は 1873-01-01〜2099-12-31 だけです", dec.WAREKI_OUT_OF_RANGE)
     for e in reversed(ERAS):
         if n >= e[3]:
             return e
@@ -189,7 +192,7 @@ def holiday_name(n):
         from ..dates.holidays import Holidays
         y, m, d = from_ord(n)
         if y < HOL_MIN or y > HOL_MAX:
-            raise range_error("祝日は 1955〜2099 年だけです")
+            raise range_error("祝日は 1955〜2099 年だけです", dec.HOLIDAY_YEAR_OUT_OF_RANGE)
         if len(_hol_cache) > 20000:
             _hol_cache.clear()
         _hol_cache[n] = Holidays.name_of(datetime.date(y, m, d))

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import java.math.BigInteger
 
@@ -13,12 +14,12 @@ internal object Check {
 
     /** 端数処理の番号は 0〜3。外は INVALID。 */
     fun mode(mode: Int) {
-        if (mode < 0 || mode > 3) throw HikariKitError.invalidMsg("端数処理の番号が不正です")
+        if (mode < 0 || mode > 3) throw HikariKitError.invalidMsg("端数処理の番号が不正です", ComErrorCodes.BAD_ENUM)
     }
 
     /** 列挙の番号は 0〜n−1。外は INVALID。 */
     fun enumRange(v: Int, n: Int) {
-        if (v < 0 || v >= n) throw HikariKitError.invalidMsg("番号が不正です")
+        if (v < 0 || v >= n) throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM)
     }
 
     /** s を 3 桁ごとに , で区切る（s は 0 以上の ASCII の数字だけ・先頭の 0 なし）。 */

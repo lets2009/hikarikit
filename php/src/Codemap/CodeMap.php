@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Codemap;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
 use MileageTechno\HikariKit\Migrate\Core;
+use MileageTechno\HikariKit\Codemap\ErrorCodes as CodemapErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * コード変換表（旧コード→新コード）: 適用（ゆれの吸収・見つからないとき・1 対多の扱い）、検査（空・重複・1 対多・循環・連鎖）、
@@ -44,7 +46,7 @@ final class CodeMap
             'default' => array_key_exists('default', $o) ? $o['default'] : null,
         ];
         if ($r['missing'] === 3 && $r['default'] === null) {
-            throw Err::invalid('default');
+            throw Err::invalid('default', '不正な値です', CodemapErrorCodes::MISSING_DEFAULT);
         }
         return $r;
     }
@@ -65,7 +67,7 @@ final class CodeMap
                 continue;
             }
             if (count($r) < 2) {
-                throw Err::invalid($label . ':' . $i);
+                throw Err::invalid($label . ':' . $i, '不正な値です', CodemapErrorCodes::SHORT_MAP_ROW);
             }
         }
         return self::walk($table, $header);
@@ -127,7 +129,7 @@ final class CodeMap
         if (!array_key_exists($key, $idx)) {
             $m = $o['missing'];
             if ($m === 0) {
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', CodemapErrorCodes::CODE_NOT_FOUND);
             }
             if ($m === 1) {
                 return $code;
@@ -140,7 +142,7 @@ final class CodeMap
         $news = $idx[$key];
         if (self::manyDistinct($news)) {
             if ($o['dup'] === 0) {
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', CodemapErrorCodes::CONFLICTING_MAPPING);
             }
             return $o['dup'] === 1 ? $news[0] : $news[count($news) - 1];
         }
@@ -262,7 +264,7 @@ final class CodeMap
     public static function normalizeKey(string $code, int $fold): string
     {
         if ($fold < 0 || $fold > 7) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ComErrorCodes::BAD_ENUM);
         }
         return Core::foldKey($code, $fold);
     }
@@ -289,7 +291,7 @@ final class CodeMap
     {
         $o = self::mapOpts($options, ['missing', 'default', 'dup', 'fold', 'header', 'blank']);
         if (count($codes) > Core::MAX_LIST) {
-            throw Err::range();
+            throw Err::range('範囲の外です', CodemapErrorCodes::LIST_TOO_LONG);
         }
         $idx = self::index(self::loadMap($mp, $o['header']), $o['fold']);
         $out = [];
@@ -533,7 +535,7 @@ final class CodeMap
         foreach (self::loadMap($mp, $o['header']) as $e) {
             list($i, $old, $new) = $e;
             if (Core::strip($old) === '' || Core::strip($new) === '') {
-                throw Err::invalid('map:' . $i);
+                throw Err::invalid('map:' . $i, '不正な値です', CodemapErrorCodes::BLANK_CODE_IN_MAP);
             }
             $nk = 'k' . $new;
             if (!array_key_exists($nk, $olds)) {
@@ -545,7 +547,7 @@ final class CodeMap
                 $oldSet[$nk]['k' . $old] = true;
                 $olds[$nk][] = $old;
                 if (count($olds[$nk]) > 1 && $o['dup'] === 0) {
-                    throw Err::invalid('map:' . $i);
+                    throw Err::invalid('map:' . $i, '不正な値です', CodemapErrorCodes::CONFLICTING_MAPPING);
                 }
             }
         }
@@ -568,7 +570,7 @@ final class CodeMap
     {
         $o = self::mapOpts($options, ['fold', 'header']);
         if (count($codes) > Core::MAX_LIST) {
-            throw Err::range();
+            throw Err::range('範囲の外です', CodemapErrorCodes::LIST_TOO_LONG);
         }
         $keys = [];
         foreach (self::loadMap($mp, $o['header']) as $e) {
@@ -597,7 +599,7 @@ final class CodeMap
     {
         $o = self::mapOpts($options, ['fold', 'header']);
         if (count($codes) > Core::MAX_LIST) {
-            throw Err::range();
+            throw Err::range('範囲の外です', CodemapErrorCodes::LIST_TOO_LONG);
         }
         $used = [];
         foreach ($codes as $c) {
@@ -638,12 +640,12 @@ final class CodeMap
                     $out[] = [$old, $mid];
                     continue;
                 }
-                throw Err::invalid('a:' . $i);
+                throw Err::invalid('a:' . $i, '不正な値です', CodemapErrorCodes::UNMATCHED_MIDDLE);
             }
             $news = $idx[$k];
             if (self::manyDistinct($news)) {
                 if ($o['dup'] === 0) {
-                    throw Err::invalid('a:' . $i);
+                    throw Err::invalid('a:' . $i, '不正な値です', CodemapErrorCodes::CONFLICTING_MAPPING);
                 }
                 $out[] = [$old, $o['dup'] === 1 ? $news[0] : $news[count($news) - 1]];
             } else {

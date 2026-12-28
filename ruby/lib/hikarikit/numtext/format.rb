@@ -11,7 +11,7 @@ module HikariKit
       # 固定小数（整数・小数点以下 scale 桁）を小数の文字列にする。scale は 0〜18（外は !INVALID）。with_comma なら整数部を 3 桁区切り
       def fixed(value, scale, with_comma)
         B.check_long_arg(value)
-        raise B.invalid(nil, '小数点以下の桁数が 0〜18 の外です') if scale.negative? || scale > 18
+        raise B.invalid(nil, '小数点以下の桁数が 0〜18 の外です', error_code: ErrorCodes::SCALE_OUT_OF_RANGE) if scale.negative? || scale > 18
 
         neg = value.negative?
         s = value.abs.to_s.rjust(scale + 1, '0')
@@ -41,7 +41,7 @@ module HikariKit
         Util.check_enum(style, 2)
         B.check_long_arg(amount)
         a = amount.abs
-        raise B.range_error('範囲の外です') if a >= Kanji::KANJI_VALUE_LIMIT
+        raise B.range_error('範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if a >= Kanji::KANJI_VALUE_LIMIT
 
         parts = [[a / 10**12, '兆'], [a / 10**8 % 10**4, '億'], [a / 10**4 % 10**4, '万'], [a % 10**4, '']]
         s = parts.reject { |v, _| v.zero? }.map { |v, u| Util.commas(v) + u }.join
@@ -55,11 +55,11 @@ module HikariKit
         Util.check_enum(unit, 6)
         Util.check_mode(rounding)
         B.check_long_arg(amount)
-        raise B.invalid(nil, '小数点以下の桁数が 0〜9 の外です') if scale.negative? || scale > 9
-        raise B.range_error('金額が範囲の外です') if amount.abs >= AMOUNT_LIMIT
+        raise B.invalid(nil, '小数点以下の桁数が 0〜9 の外です', error_code: HikariKit::Bizcore::ErrorCodes::BAD_DIGITS) if scale.negative? || scale > 9
+        raise B.range_error('金額が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if amount.abs >= AMOUNT_LIMIT
 
         v = B.round_div(amount * (10**scale), UNIT_FACTOR[unit], rounding)
-        raise B.range_error('結果が範囲の外です') if v.abs >= FIXED_LIMIT
+        raise B.range_error('結果が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v.abs >= FIXED_LIMIT
 
         v
       end
@@ -69,11 +69,11 @@ module HikariKit
         Util.check_enum(unit, 6)
         Util.check_mode(rounding)
         B.check_long_arg(value)
-        raise B.invalid(nil, '小数点以下の桁数が 0〜9 の外です') if scale.negative? || scale > 9
-        raise B.range_error('値が範囲の外です') if value.abs >= FIXED_LIMIT
+        raise B.invalid(nil, '小数点以下の桁数が 0〜9 の外です', error_code: HikariKit::Bizcore::ErrorCodes::BAD_DIGITS) if scale.negative? || scale > 9
+        raise B.range_error('値が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if value.abs >= FIXED_LIMIT
 
         v = B.round_div(value * UNIT_FACTOR[unit], 10**scale, rounding)
-        raise B.range_error('結果が範囲の外です') if v.abs >= AMOUNT_LIMIT
+        raise B.range_error('結果が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v.abs >= AMOUNT_LIMIT
 
         v
       end

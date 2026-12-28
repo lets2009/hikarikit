@@ -5,11 +5,15 @@
       *   1955~2099 年の外は -1（RANGE）、存在しない日は -2。
       *   振替休日・国民の休日は「休日」。
       *   名称はソースの文字コードのまま返す（UTF-8 版は UTF-8、cobol/sjis/ 版は Shift_JIS）。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-DATE-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFHOLNAM.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-YEAR             PIC 9(4).
        01  WS-S                PIC S9(9).
        01  WS-K                PIC S9(9).
@@ -36,6 +40,7 @@
            END-IF
            COMPUTE WS-YEAR = LK-DATE / 10000
            IF WS-YEAR < 1955 OR WS-YEAR > 2099
+               MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF

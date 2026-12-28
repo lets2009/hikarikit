@@ -91,15 +91,15 @@ module HikariKit
       module_function
 
       def norm_rule_params(kind, params)
-        raise B.invalid unless RULES.key?(kind)
+        raise B.invalid(error_code: ErrorCodes::UNKNOWN_RULE) unless RULES.key?(kind)
 
         spec = RULES[kind][0]
         if spec == [:list]
-          raise B.invalid if params.empty?
+          raise B.invalid(error_code: ErrorCodes::BAD_RULE_PARAM) if params.empty?
 
           return params.dup
         end
-        raise B.invalid if params.length > spec.length
+        raise B.invalid(error_code: ErrorCodes::BAD_RULE_PARAM) if params.length > spec.length
 
         out = []
         spec.each_with_index do |sp, i|
@@ -108,31 +108,31 @@ module HikariKit
               out << sp[3]
               next
             end
-            raise B.invalid
+            raise B.invalid(error_code: ErrorCodes::BAD_RULE_PARAM)
           end
           p = params[i]
           if sp == :dec
             out << K.read_number(p, 0)
           elsif sp == :date
-            raise B.invalid unless VC.date_parts(p, '-')
+            raise B.invalid(error_code: ErrorCodes::BAD_RULE_PARAM) unless VC.date_parts(p, '-')
 
             out << p
           elsif sp == :mask
             VC.mask_parse(p)
-            raise B.invalid if p.empty?
+            raise B.invalid(error_code: ErrorCodes::BAD_MASK) if p.empty?
 
             out << p
           elsif sp[0] == :int
-            raise B.invalid if !K.isdig(p) || p.length > 9 || !(p.to_i >= sp[1] && p.to_i <= sp[2])
+            raise B.invalid(error_code: ErrorCodes::BAD_RULE_PARAM) if !K.isdig(p) || p.length > 9 || !(p.to_i >= sp[1] && p.to_i <= sp[2])
 
             out << p.to_i
           else
-            raise B.invalid if p.empty? && !sp[2]
+            raise B.invalid(error_code: ErrorCodes::BAD_RULE_PARAM) if p.empty? && !sp[2]
 
             out << p
           end
         end
-        raise B.invalid if kind == 'decimal' && out[1] > out[0]
+        raise B.invalid(error_code: ErrorCodes::BAD_RULE_PARAM) if kind == 'decimal' && out[1] > out[0]
 
         out
       end
@@ -142,17 +142,17 @@ module HikariKit
       end
 
       def prep_rules(rules)
-        raise B.range_error if rules.length > 10_000
+        raise B.range_error(error_code: ErrorCodes::TOO_MANY_RULES) if rules.length > 10_000
 
         cols = {}
         rules.each_with_index do |r, idx|
           w = "rules:#{idx + 1}"
-          raise B.invalid(w) if r.length < 2 || !K.isdig(r[0]) || r[0].length > 4 || r[0][0] == '0' || r[0].to_i > K::MAX_COLS
+          raise B.invalid(w, error_code: ErrorCodes::BAD_RULE_ROW) if r.length < 2 || !K.isdig(r[0]) || r[0].length > 4 || r[0][0] == '0' || r[0].to_i > K::MAX_COLS
 
           begin
             p = norm_rule_params(r[1], r[2..])
-          rescue *CATCH
-            raise B.invalid(w)
+          rescue *CATCH => e
+            raise B.invalid(w, error_code: e.kind == :invalid ? e.error_code : ErrorCodes::BAD_RULE_ROW)
           end
           (cols[r[0].to_i] ||= []) << [r[1], p]
         end

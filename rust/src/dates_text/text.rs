@@ -1,7 +1,11 @@
 //! 日付・年月の読み書き（関数 id `dates.text.*`）。
 
+use crate::dates_calc::error_codes as cec;
+use crate::com_error_codes as com;
+use crate::dates::error_codes as dec;
+use crate::dates_text::error_codes as ec;
 use crate::dates_calc::base::{
-    date_of, dim, era_parts, fmt_ym, from_ord, invalid, iso_wd, ord_of, parse_error, parse_ym, range_error, to_ord,
+    date_of, dim, era_parts, fmt_ym, from_ord, invalid, iso_wd, ord_of, parse_error, parse_ym, range_error_code, to_ord,
     ERAS, WAREKI_MAX_ORD, WAREKI_MIN_ORD, WD_EN, WD_EN3, WD_KANJI,
 };
 use crate::dates_calc::{Date, DateError};
@@ -116,7 +120,7 @@ fn squeeze_ws(s: &[char]) -> R<Vec<char>> {
             // 後ろの文字が見つからないとき（来ない）は c（空白）を当てて、数字と見なさない
             let next = s[i + 1..].iter().copied().find(|x| !is_ws(*x)).unwrap_or(c);
             if (is_digit(s[i - 1]) || in_kall(s[i - 1])) && (is_digit(next) || in_kall(next)) {
-                return Err(parse_error("読み取れません"));
+                return Err(parse_error("読み取れません").with_code(ec::UNREADABLE));
             }
             continue;
         }
@@ -223,7 +227,7 @@ fn read_num(s: &[char], i: usize) -> R<Option<Num>> {
         }
         return match kanji_value(&s[i..j]) {
             Some((v, m, f)) => Ok(Some(Num { kind: b'k', val: v, mod400: m, form: f, next: j })),
-            None => Err(parse_error("読み取れません")),
+            None => Err(parse_error("読み取れません").with_code(ec::UNREADABLE)),
         };
     }
     Ok(None)
@@ -262,7 +266,7 @@ fn greg_year_ok(t: &Num) -> bool {
 }
 
 fn perr() -> DateError {
-    parse_error("読み取れません")
+    parse_error("読み取れません").with_code(ec::UNREADABLE)
 }
 
 /// 書き方を読んだだけの結果（意味の検査はしない）。元号の番号（西暦は None）・年・月・日（年月のときは -1）
@@ -371,10 +375,10 @@ fn resolve_date(sc: &Scanned) -> R<i64> {
     let ei = match sc.era {
         None => {
             if !(1..=12).contains(&m) || d < 1 || d > dim(yv, m) {
-                return Err(invalid("不正な値です"));
+                return Err(invalid("不正な値です").with_code(com::NO_SUCH_DATE));
             }
             if !(1..=9999).contains(&yv) {
-                return Err(range_error("日付が範囲外です"));
+                return Err(range_error_code("日付が範囲外です", dec::YEAR_OUT_OF_RANGE));
             }
             return Ok(to_ord(yv, m, d));
         }
@@ -382,26 +386,26 @@ fn resolve_date(sc: &Scanned) -> R<i64> {
     };
     let e = &ERAS[ei];
     if yv < 1 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(dec::BAD_ERA_YEAR));
     }
     // 年が丸められているほど大きいときは、うるう年の判定を 400 で割った余りで行う
     let gy = if yv > BIG_YR { 400 + (from_ord(e.start).0 + sc.year_mod - 1) % 400 } else { from_ord(e.start).0 + yv - 1 };
     if !(1..=12).contains(&m) || d < 1 || d > dim(gy, m) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::NO_SUCH_DATE));
     }
     if yv > BIG_YR {
         // はるか先の年: 通日を計算するまでもなく、元号の末日より後（または和暦の範囲より後）
-        return Err(if e.end.is_some() { invalid("不正な値です") } else { range_error("日付が範囲外です") });
+        return Err(if e.end.is_some() { invalid("不正な値です").with_code(dec::OUTSIDE_ERA) } else { range_error_code("日付が範囲外です", dec::WAREKI_OUT_OF_RANGE) });
     }
     let n = to_ord(gy, m, d);
     if n < WAREKI_MIN_ORD {
-        return Err(range_error("日付が範囲外です"));
+        return Err(range_error_code("日付が範囲外です", dec::WAREKI_OUT_OF_RANGE));
     }
     if n < e.start || e.end.is_some_and(|end| n > end) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(dec::OUTSIDE_ERA));
     }
     if n > WAREKI_MAX_ORD {
-        return Err(range_error("日付が範囲外です"));
+        return Err(range_error_code("日付が範囲外です", dec::WAREKI_OUT_OF_RANGE));
     }
     Ok(n)
 }
@@ -418,7 +422,7 @@ fn parse_date_ord(text: &str) -> R<i64> {
     let n = resolve_date(&sc)?;
     if let Some(w) = wd {
         if iso_wd(n) != w {
-            return Err(invalid("不正な値です")); // 曜日が日付と合わない
+            return Err(invalid("不正な値です").with_code(ec::WEEKDAY_MISMATCH)); // 曜日が日付と合わない
         }
     }
     Ok(n)
@@ -447,7 +451,7 @@ fn format_date_ord(n: i64, pattern: &str) -> R<String> {
         let c = p[i];
         if c == '"' {
             match p[i + 1..].iter().position(|x| *x == '"') {
-                None => return Err(invalid("不正な値です")), // 決め: 閉じていない引用符は INVALID
+                None => return Err(invalid("不正な値です").with_code(ec::UNCLOSED_QUOTE)), // 決め: 閉じていない引用符は INVALID
                 Some(k) => {
                     out.extend(p[i + 1..i + 1 + k].iter());
                     i += k + 2;
@@ -497,8 +501,11 @@ fn format_date_ord(n: i64, pattern: &str) -> R<String> {
 }
 
 fn format_range_ord(a: i64, b: i64, style: i64) -> R<String> {
-    if !(0..=3).contains(&style) || a > b {
-        return Err(invalid("不正な値です"));
+    if !(0..=3).contains(&style) {
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
+    }
+    if a > b {
+        return Err(invalid("不正な値です").with_code(cec::END_BEFORE_START));
     }
     if style <= 1 {
         let (ay, am, ad) = from_ord(a);
@@ -547,34 +554,34 @@ fn parse_year_month_str(text: &str) -> R<String> {
     let sc = scan(&s, false)?;
     let (yv, m) = (sc.year, sc.month);
     if !(1..=12).contains(&m) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(cec::BAD_MONTH));
     }
     let ei = match sc.era {
         None => {
             if !(1..=9999).contains(&yv) {
-                return Err(range_error("日付が範囲外です"));
+                return Err(range_error_code("日付が範囲外です", dec::YEAR_OUT_OF_RANGE));
             }
             return Ok(fmt_ym(yv, m));
         }
         Some(i) => i,
     };
     if yv < 1 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(dec::BAD_ERA_YEAR));
     }
     let e = &ERAS[ei];
     if yv > BIG_YR {
-        return Err(if e.end.is_some() { invalid("不正な値です") } else { range_error("日付が範囲外です") });
+        return Err(if e.end.is_some() { invalid("不正な値です").with_code(dec::OUTSIDE_ERA) } else { range_error_code("日付が範囲外です", dec::WAREKI_OUT_OF_RANGE) });
     }
     let gy = from_ord(e.start).0 + yv - 1;
     let (first, last) = (to_ord(gy, m, 1), to_ord(gy, m, dim(gy, m)));
     if last < WAREKI_MIN_ORD {
-        return Err(range_error("日付が範囲外です"));
+        return Err(range_error_code("日付が範囲外です", dec::WAREKI_OUT_OF_RANGE));
     }
     if last < e.start || e.end.is_some_and(|end| first > end) {
-        return Err(invalid("不正な値です")); // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+        return Err(invalid("不正な値です").with_code(dec::OUTSIDE_ERA)); // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
     }
     if first > WAREKI_MAX_ORD {
-        return Err(range_error("日付が範囲外です"));
+        return Err(range_error_code("日付が範囲外です", dec::WAREKI_OUT_OF_RANGE));
     }
     Ok(fmt_ym(gy, m))
 }
@@ -585,7 +592,7 @@ fn format_year_month_str(ym: &str, style: i64) -> R<String> {
         return Ok(format!("{}年{}月", y, m));
     }
     if !(1..=3).contains(&style) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     let last = to_ord(y, m, dim(y, m)); // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
     let (ei, ey) = era_parts(last)?;

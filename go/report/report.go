@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -36,15 +37,15 @@ func cols(s, what string) []int {
 	}
 	for _, p := range strings.Split(s, ",") {
 		if !digits(p) || len(p) > 4 {
-			panic(bz.InvalidAt(what, "列番号が不正です"))
+			panic(bz.InvalidAt(what, "列番号が不正です", CodeBadColumnList))
 		}
 		v, _ := strconv.Atoi(p)
 		if v < 1 {
-			panic(bz.InvalidAt(what, "列番号が不正です"))
+			panic(bz.InvalidAt(what, "列番号が不正です", CodeBadColumnList))
 		}
 		for _, x := range out {
 			if x == v {
-				panic(bz.InvalidAt(what, "列番号が重複しています"))
+				panic(bz.InvalidAt(what, "列番号が重複しています", CodeBadColumnList))
 			}
 		}
 		out = append(out, v)
@@ -60,11 +61,11 @@ func rect(rows [][]string) int {
 	w := len(rows[0])
 	for _, r := range rows {
 		if len(r) != w {
-			panic(bz.Invalid("行の列数がそろっていません"))
+			panic(bz.Invalid("行の列数がそろっていません", CodeRaggedRows))
 		}
 	}
 	if w < 1 {
-		panic(bz.Invalid("列がありません"))
+		panic(bz.Invalid("列がありません", CodeNoColumns))
 	}
 	return w
 }
@@ -149,20 +150,20 @@ func InsertTotals(table [][]string, spec string) (res [][]string, err error) {
 	if lc, ok := sp["labelcol"]; ok {
 		lcs := cols(lc, "labelcol")
 		if len(lcs) != 1 {
-			panic(bz.InvalidAt("labelcol", "labelcol は列 1 つです"))
+			panic(bz.InvalidAt("labelcol", "labelcol は列 1 つです", CodeBadLabelColumn))
 		}
 		labelcol = lcs[0]
 	}
 	if len(keys) > keyMax {
-		panic(bz.InvalidAt("keys", "キーは 8 つまでです"))
+		panic(bz.InvalidAt("keys", "キーは 8 つまでです", CodeTooManyKeys))
 	}
 	for _, k := range keys {
 		if inSet(sums, k) {
-			panic(bz.InvalidAt("sum", "キーの列は合計できません"))
+			panic(bz.InvalidAt("sum", "キーの列は合計できません", CodeSumKeyOverlap))
 		}
 	}
 	if labelcol != 0 && (inSet(keys, labelcol) || inSet(sums, labelcol)) {
-		panic(bz.InvalidAt("labelcol", "見出しの列がキー・合計の列と重なっています"))
+		panic(bz.InvalidAt("labelcol", "見出しの列がキー・合計の列と重なっています", CodeBadLabelColumn))
 	}
 	nKeys := len(keys)
 	labels := map[int]string{}
@@ -172,7 +173,7 @@ func InsertTotals(table [][]string, spec string) (res [][]string, err error) {
 	glabel := specStr(sp, "g", "合計")
 	for _, name := range specNames(spec) {
 		if strings.HasPrefix(name, "s") && digits(name[1:]) && (len(name[1:]) > 18 || mustInt(name[1:]) > nKeys) {
-			panic(bz.InvalidAt(name, "キーの数より大きい段の見出しです"))
+			panic(bz.InvalidAt(name, "キーの数より大きい段の見出しです", CodeBadLevelLabel))
 		}
 	}
 	w := rect(rows)
@@ -182,7 +183,7 @@ func InsertTotals(table [][]string, spec string) (res [][]string, err error) {
 	}
 	for _, c := range chk {
 		if c > w {
-			panic(bz.Invalid("列番号が列数を超えています"))
+			panic(bz.Invalid("列番号が列数を超えています", CodeColumnOutOfTable))
 		}
 	}
 	if len(rows) == 0 {
@@ -274,12 +275,12 @@ func BreakLevels(table [][]string, keys string) (res []int, err error) {
 	bz.NeedRows(len(rows), bz.NMax)
 	ks := cols(keys, "keys")
 	if len(ks) > keyMax {
-		panic(bz.InvalidAt("keys", "キーは 8 つまでです"))
+		panic(bz.InvalidAt("keys", "キーは 8 つまでです", CodeTooManyKeys))
 	}
 	w := rect(rows)
 	for _, k := range ks {
 		if k > w {
-			panic(bz.Invalid("列番号が列数を超えています"))
+			panic(bz.Invalid("列番号が列数を超えています", CodeColumnOutOfTable))
 		}
 	}
 	return levels(rows, ks), nil
@@ -294,15 +295,15 @@ func RunningTotal(table [][]string, spec string) (res []string, err error) {
 	keys := cols(specStr(sp, "keys", ""), "keys")
 	scol := cols(specStr(sp, "sum", ""), "sum")
 	if len(scol) != 1 {
-		panic(bz.InvalidAt("sum", "sum は列 1 つです"))
+		panic(bz.InvalidAt("sum", "sum は列 1 つです", CodeBadSumCount))
 	}
 	if len(keys) > keyMax {
-		panic(bz.InvalidAt("keys", "キーは 8 つまでです"))
+		panic(bz.InvalidAt("keys", "キーは 8 つまでです", CodeTooManyKeys))
 	}
 	w := rect(rows)
 	for _, k := range append(append([]int(nil), keys...), scol...) {
 		if k > w {
-			panic(bz.Invalid("列番号が列数を超えています"))
+			panic(bz.Invalid("列番号が列数を超えています", CodeColumnOutOfTable))
 		}
 	}
 	xs, S := parseCol(rows, scol[0]) // rows が空なら w = 0 で、上の列番号の検査（1 以上）が先に誤りにする
@@ -322,7 +323,7 @@ func RunningTotal(table [][]string, spec string) (res []string, err error) {
 func kindsOK(ks []string) []string {
 	for _, k := range ks {
 		if !(k == "D" || k == "G" || (len(k) == 2 && k[0] == 'S' && k[1] >= '1' && k[1] <= '8')) {
-			panic(bz.Invalid("行の種類が不正です"))
+			panic(bz.Invalid("行の種類が不正です", CodeBadRowKind))
 		}
 	}
 	return ks
@@ -334,7 +335,7 @@ func pageStarts(kinds []string, perPage int, sp bz.Spec) []int {
 	newpage := int(bz.SpecInt(sp, "newpage", 0, keyMax, 0))
 	capN := perPage - head
 	if capN < 1 {
-		panic(bz.InvalidAt("head", "見出しの行数が 1 ページの行数以上です"))
+		panic(bz.InvalidAt("head", "見出しの行数が 1 ページの行数以上です", CodeHeadTooLarge))
 	}
 	n := len(kinds)
 	starts := []int{}
@@ -376,10 +377,10 @@ func pageStarts(kinds []string, perPage int, sp bz.Spec) []int {
 
 func perPageOK(v int) int {
 	if v < 1 {
-		panic(bz.Invalid("1 ページの行数は 1 以上です"))
+		panic(bz.Invalid("1 ページの行数は 1 以上です", CodePerPageTooSmall))
 	}
 	if v > perPageMax {
-		panic(bz.RangeErr("1 ページの行数は 1000 までです"))
+		panic(bz.RangeErr("1 ページの行数は 1000 までです", CodePerPageTooLarge))
 	}
 	return v
 }
@@ -424,7 +425,7 @@ func PageCarry(amounts []string, pages []int64) (res [][]string, err error) {
 	bz.NeedList(len(amounts), bz.NMax)
 	bz.NeedList(len(pages), bz.NMax)
 	if len(amounts) != len(pages) {
-		panic(bz.Invalid("件数が違います"))
+		panic(bz.Invalid("件数が違います", CodeCountMismatch))
 	}
 	if len(pages) == 0 {
 		return [][]string{}, nil
@@ -436,7 +437,7 @@ func PageCarry(amounts []string, pages []int64) (res [][]string, err error) {
 		}
 	}
 	if !ok {
-		panic(bz.Invalid("ページ番号は 1 から 0 か 1 ずつ増えます"))
+		panic(bz.Invalid("ページ番号は 1 から 0 か 1 ずつ増えます", CodeBadPageNumbers))
 	}
 	ms := make([]int64, len(amounts))
 	scs := make([]int, len(amounts))
@@ -475,7 +476,7 @@ func PageCarry(amounts []string, pages []int64) (res [][]string, err error) {
 
 func cpWidth(ch rune) int {
 	if ch < 0x20 || ch == 0x7F {
-		panic(bz.Invalid("制御文字は幅を決められません"))
+		panic(bz.Invalid("制御文字は幅を決められません", CodeControlChar))
 	}
 	if (ch >= 0x20 && ch <= 0x7E) || (ch >= 0xFF61 && ch <= 0xFF9F) {
 		return 1
@@ -493,9 +494,14 @@ func width(s string) int {
 
 const fwDigit = "０１２３４５６７８９"
 
-func needRange(v, lo, hi int) int {
+// code は理由の番号（省略なら列挙の番号の誤り com.BAD_ENUM）。
+func needRange(v, lo, hi int, code ...string) int {
+	c := comcodes.CodeBadEnum
+	if len(code) > 0 {
+		c = code[0]
+	}
 	if v < lo || v > hi {
-		panic(bz.Invalid("範囲の外です"))
+		panic(bz.Invalid("範囲の外です", c))
 	}
 	return v
 }
@@ -512,7 +518,7 @@ func BlankRepeats(table [][]string, spec string) (res [][]string, err error) {
 	w := rect(rows)
 	for _, c := range cs {
 		if c > w {
-			panic(bz.Invalid("列番号が列数を超えています"))
+			panic(bz.Invalid("列番号が列数を超えています", CodeColumnOutOfTable))
 		}
 	}
 	out := [][]string{}
@@ -547,13 +553,13 @@ func DisplayWidth(text string) (res int, err error) {
 // Fit は text を幅 w に整える（align 0 左・1 右・2 中央。overflow 0 は入らなければ !RANGE・1 は切る）。
 func Fit(text string, w, align, overflow int) (res string, err error) {
 	defer bz.Catch(&err)
-	wd := needRange(w, 0, 1000)
+	wd := needRange(w, 0, 1000, CodeBadWidth)
 	al := needRange(align, 0, 2)
 	ov := needRange(overflow, 0, 1)
 	tw := width(text)
 	if tw > wd {
 		if ov == 0 {
-			panic(bz.RangeErr("幅に入りません"))
+			panic(bz.RangeErr("幅に入りません", CodeTextTooWide))
 		}
 		var cut []rune
 		acc := 0
@@ -582,7 +588,7 @@ func Fit(text string, w, align, overflow int) (res string, err error) {
 func Amount(value string, w, negStyle int, comma, fullwidth bool) (res string, err error) {
 	defer bz.Catch(&err)
 	m, sc := bz.ParseDec(value)
-	wd := needRange(w, 0, 1000)
+	wd := needRange(w, 0, 1000, CodeBadWidth)
 	ns := needRange(negStyle, 0, 4)
 	neg := m < 0
 	if neg {
@@ -652,7 +658,7 @@ func Amount(value string, w, negStyle int, comma, fullwidth bool) (res string, e
 	}
 	tw := width(s)
 	if tw > wd && wd > 0 {
-		panic(bz.RangeErr("幅に入りません"))
+		panic(bz.RangeErr("幅に入りません", CodeTextTooWide))
 	}
 	pad := " "
 	if fullwidth {

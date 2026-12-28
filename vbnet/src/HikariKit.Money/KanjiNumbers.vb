@@ -37,7 +37,7 @@ Namespace MileageTechno.HikariKit.Money
         ''' <summary>領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上）</summary>
         Public Shared Function ReceiptAmount(n As Long) As String
             If n <= 0 OrElse n >= Max Then
-                Throw New HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: " & n.ToString(CultureInfo.InvariantCulture))
+                Throw New HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: " & n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.ReceiptAmountOutOfRange)
             End If
             Return "金" & ToDaiji(n) & "円也"
         End Function
@@ -45,7 +45,7 @@ Namespace MileageTechno.HikariKit.Money
         ''' <summary>3 桁区切り（-1234567 → -1,234,567）</summary>
         Public Shared Function WithCommas(n As Long) As String
             If n = Long.MinValue Then
-                Throw New HikariKitMoneyException("範囲外です")
+                Throw New HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min)
             End If
             Dim s As String = (If(n < 0, -n, n)).ToString(CultureInfo.InvariantCulture)
             Dim sb As New StringBuilder()
@@ -61,7 +61,7 @@ Namespace MileageTechno.HikariKit.Money
 
         Private Shared Function Build(n As Long, daiji As Boolean) As String
             If n < 0 OrElse n >= Max Then
-                Throw New HikariKitMoneyException("範囲外です（0 以上 1 京未満）: " & n.ToString(CultureInfo.InvariantCulture))
+                Throw New HikariKitMoneyException("範囲外です（0 以上 1 京未満）: " & n.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.KanjiOutOfRange)
             End If
             If n = 0 Then
                 Return "零"

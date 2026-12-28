@@ -60,7 +60,7 @@ public final class Scaled {
     /** 小数の文字列 → (整数, 桁数)。形の誤りは INVALID、数字が 15 個・小数が 9 桁を超えれば RANGE。 */
     public static Dec parseDec(String s) {
         if (s == null) {
-            throw HikariKitError.invalidMsg("小数ではありません");
+            throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL);
         }
         int i = 0;
         boolean neg = false;
@@ -73,13 +73,13 @@ public final class Scaled {
             i++;
         }
         if (i == st) {
-            throw HikariKitError.invalidMsg("小数ではありません");
+            throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL);
         }
         String ip = s.substring(st, i);
         String fp = "";
         if (i < s.length()) {
             if (s.charAt(i) != '.') {
-                throw HikariKitError.invalidMsg("小数ではありません");
+                throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL);
             }
             i++;
             int fs = i;
@@ -87,12 +87,12 @@ public final class Scaled {
                 i++;
             }
             if (i == fs || i != s.length()) {
-                throw HikariKitError.invalidMsg("小数ではありません");
+                throw HikariKitError.invalidMsg("小数ではありません", BizcoreErrorCodes.NOT_DECIMAL);
             }
             fp = s.substring(fs, i);
         }
         if (ip.length() + fp.length() > DIG_TOTAL || fp.length() > DIG_FRAC) {
-            throw HikariKitError.range("小数の桁が多すぎます");
+            throw HikariKitError.range("小数の桁が多すぎます", BizcoreErrorCodes.DECIMAL_TOO_LONG);
         }
         BigInteger v = new BigInteger(ip + fp);
         return new Dec(neg ? v.negate() : v, fp.length());
@@ -103,7 +103,7 @@ public final class Scaled {
         try {
             return parseDec(spec.get(name));
         } catch (HikariKitError e) {
-            throw HikariKitError.invalid(name, "小数の指定が不正です");
+            throw HikariKitError.invalid(name, "小数の指定が不正です", BizcoreErrorCodes.BAD_DECIMAL_SPEC);
         }
     }
 
@@ -111,7 +111,7 @@ public final class Scaled {
     public static BigInteger rescale(BigInteger m, int sc, int s) {
         BigInteger x = m.multiply(BigInteger.TEN.pow(s - sc));
         if (x.abs().compareTo(SCALED_MAX) >= 0) {
-            throw HikariKitError.range("値が大きすぎます");
+            throw HikariKitError.range("値が大きすぎます", BizcoreErrorCodes.VALUE_TOO_LARGE);
         }
         return x;
     }
@@ -126,7 +126,7 @@ public final class Scaled {
             ps.add(parseDec(p));
         }
         if (ps.size() > nmax) {
-            throw HikariKitError.range("件数が多すぎます");
+            throw HikariKitError.range("件数が多すぎます", BizcoreErrorCodes.TOO_MANY_ITEMS);
         }
         int s = 0;
         for (Dec p : ps) {
@@ -155,7 +155,7 @@ public final class Scaled {
     /** 文字列の一覧の件数を確かめる（nmax を超えたら RANGE）。 */
     public static <T> List<T> needList(List<T> items, int nmax) {
         if (items.size() > nmax) {
-            throw HikariKitError.range("件数が多すぎます");
+            throw HikariKitError.range("件数が多すぎます", BizcoreErrorCodes.TOO_MANY_ITEMS);
         }
         return items;
     }
@@ -167,7 +167,7 @@ public final class Scaled {
     /** 表の行数を確かめる（nmax を超えたら RANGE）。 */
     public static <T> List<T> needRows(List<T> rows, int nmax) {
         if (rows.size() > nmax) {
-            throw HikariKitError.range("行が多すぎます");
+            throw HikariKitError.range("行が多すぎます", BizcoreErrorCodes.TOO_MANY_ROWS);
         }
         return rows;
     }
@@ -206,7 +206,7 @@ public final class Scaled {
     /** 小数点以下の桁数 0〜9（外は INVALID）。 */
     public static int pDigits(int d) {
         if (d < 0 || d > DIG_FRAC) {
-            throw HikariKitError.invalidMsg("桁数が 0〜9 ではありません");
+            throw HikariKitError.invalidMsg("桁数が 0〜9 ではありません", BizcoreErrorCodes.BAD_DIGITS);
         }
         return d;
     }

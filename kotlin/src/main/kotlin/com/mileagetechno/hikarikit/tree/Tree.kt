@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.tree
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
 import java.math.BigInteger
@@ -72,7 +73,7 @@ object Tree {
                     nn = n.num + "." + (i + 1)
                     used += nn.length
                     if (used > OUTLINE_CHARS) {
-                        throw HikariKitError.range("番号が長すぎます")
+                        throw HikariKitError.range("番号が長すぎます", TreeErrorCodes.OUTLINE_TOO_LONG)
                     }
                 }
                 stack.add(Node(ch[i], n.dep + 1, nn))
@@ -83,7 +84,7 @@ object Tree {
 
     private fun need(t: Load, k: String) {
         if (!t.row.containsKey(k)) {
-            throw HikariKitError.invalidMsg("表に無い id です")
+            throw HikariKitError.invalidMsg("表に無い id です", TreeErrorCodes.UNKNOWN_ID)
         }
     }
 
@@ -121,7 +122,7 @@ object Tree {
 
     private fun need01(v: Int): Int {
         if (v < 0 || v > 1) {
-            throw HikariKitError.invalidMsg("0 か 1 です")
+            throw HikariKitError.invalidMsg("0 か 1 です", ComErrorCodes.BAD_ENUM)
         }
         return v
     }
@@ -325,7 +326,7 @@ object Tree {
     fun rollup(table: List<List<String>>, agg: Int): List<List<String>> {
         val rows = Scaled.needRows(table)
         if (agg < 0 || agg > 3) {
-            throw HikariKitError.invalidMsg("集計は 0〜3 です")
+            throw HikariKitError.invalidMsg("集計は 0〜3 です", ComErrorCodes.BAD_ENUM)
         }
         val t = Load.load(rows)
         val pk = ArrayList<String>()

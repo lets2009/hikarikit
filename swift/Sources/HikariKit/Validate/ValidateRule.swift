@@ -77,12 +77,12 @@ public enum ValidateRule {
     static func ruleDef(_ kind: String) -> RuleDef? { ruleTable[kind] }
 
     static func normRuleParams(_ kind: String, _ params: [String]) throws -> [RParam] {
-        guard let rd = ruleDef(kind) else { throw BizError.invalid("不正な値です") }
+        guard let rd = ruleDef(kind) else { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.unknownRule) }
         if rd.list {
-            if params.isEmpty { throw BizError.invalid("不正な値です") }
+            if params.isEmpty { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badRuleParam) }
             return params.map { RParam(s: $0) }
         }
-        if params.count > rd.spec.count { throw BizError.invalid("不正な値です") }
+        if params.count > rd.spec.count { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badRuleParam) }
         var out: [RParam] = []
         for (i, sp) in rd.spec.enumerated() {
             if i >= params.count {
@@ -90,27 +90,27 @@ public enum ValidateRule {
                     out.append(RParam(i: d))
                     continue
                 }
-                throw BizError.invalid("不正な値です")
+                throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badRuleParam)
             }
             let p = params[i]
             switch sp.typ {
             case .dec: out.append(RParam(d: try M.readNumber(p, 0)))
             case .date:
-                if V.dateParts(p, "-") == nil { throw BizError.invalid("不正な値です") }
+                if V.dateParts(p, "-") == nil { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badRuleParam) }
                 out.append(RParam(s: p))
             case .mask:
                 _ = try V.maskParse(p)
-                if p.isEmpty { throw BizError.invalid("不正な値です") }
+                if p.isEmpty { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badMask) }
                 out.append(RParam(s: p))
             case .int:
-                if !M.isDig(p) || p.utf8.count > 9 || M.atoi(p) < sp.lo || M.atoi(p) > sp.hi { throw BizError.invalid("不正な値です") }
+                if !M.isDig(p) || p.utf8.count > 9 || M.atoi(p) < sp.lo || M.atoi(p) > sp.hi { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badRuleParam) }
                 out.append(RParam(i: M.atoi(p)))
             case .str:
-                if p.isEmpty { throw BizError.invalid("不正な値です") }
+                if p.isEmpty { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badRuleParam) }
                 out.append(RParam(s: p))
             }
         }
-        if same(kind, "decimal") && out[1].i > out[0].i { throw BizError.invalid("不正な値です") }
+        if same(kind, "decimal") && out[1].i > out[0].i { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.badRuleParam) }
         return out
     }
 
@@ -121,13 +121,17 @@ public enum ValidateRule {
 
     /// 列の番号ごとの規則（番号の昇順）
     static func prepRules(_ rs: [[String]]) throws -> [(Int, [RuleP])] {
-        if rs.count > 10000 { throw BizError.range() }
+        if rs.count > 10000 { throw BizError.range(errorCode: ValidateErrorCodes.tooManyRules) }
         var cols: [Int: [RuleP]] = [:]
         for (idx, r) in rs.enumerated() {
-            let bad = BizError.invalid(at: "rules:\(idx + 1)", "")
+            let bad = BizError.invalid(at: "rules:\(idx + 1)", "", errorCode: ValidateErrorCodes.badRuleRow)
             if r.count < 2 || !M.isDig(r[0]) || r[0].utf8.count > 4 || r[0].utf8.first == 0x30 || M.atoi(r[0]) > M.maxCols { throw bad }
             let p: [RParam]
-            do { p = try normRuleParams(r[1], Array(r[2...])) } catch { throw bad }
+            do { p = try normRuleParams(r[1], Array(r[2...])) } catch {
+                // INVALID の誤りは番号を引き継ぐ。RANGE・PARSE は種類が変わるので、この行の番号にする
+                let inv = (error as? BizError)?.kind == .invalid || (error as? HikariKitDateError)?.kind == .invalid
+                throw BizError.invalid(at: "rules:\(idx + 1)", "", errorCode: inv ? M.errorCodeOf(error) : ValidateErrorCodes.badRuleRow)
+            }
             cols[M.atoi(r[0]), default: []].append(RuleP(kind: r[1], p: p))
         }
         return cols.keys.sorted().map { ($0, cols[$0]!) }
@@ -141,7 +145,7 @@ public enum ValidateRule {
         let p = try normRuleParams(kind, params)
         if same(kind, "required") { return M.strip(text).isEmpty ? 101 : 0 }
         if M.strip(text).isEmpty { return 0 }
-        guard let rd = ruleDef(kind) else { throw BizError.invalid("不正な値です") }
+        guard let rd = ruleDef(kind) else { throw BizError.invalid("不正な値です", errorCode: ValidateErrorCodes.unknownRule) }
         let ok = (try? rd.f?(text, p)) ?? false
         return ok ? 0 : rd.code
     }

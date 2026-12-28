@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Tsugo;
 
 use MileageTechno\HikariKit\Nayose\Nayose;
+use MileageTechno\HikariKit\Tsugo\ErrorCodes as TsugoErrorCodes;
 
 /**
  * 2 つの表の突合。仕様は docs/tsugo.md。浮動小数点は使わない。
@@ -28,22 +29,22 @@ final class Matcher
         foreach (explode(';', $spec) as $part) {
             $i = strpos($part, '=');
             if ($i === false) {
-                throw new HikariKitTsugoException('spec は 名前=値 を ; でつなぐ');
+                throw new HikariKitTsugoException('spec は 名前=値 を ; でつなぐ', TsugoErrorCodes::SPEC_SYNTAX);
             }
             $name = substr($part, 0, $i);
             if (!in_array($name, ['key', 'cmp', 'norm', 'match'], true) || isset($seen[$name])) {
-                throw new HikariKitTsugoException('spec の名前が不正です: ' . $name);
+                throw new HikariKitTsugoException('spec の名前が不正です: ' . $name, TsugoErrorCodes::BAD_SPEC_NAME);
             }
             $seen[$name] = substr($part, $i + 1);
         }
         if (!isset($seen['key'])) {
-            throw new HikariKitTsugoException('spec に key がありません');
+            throw new HikariKitTsugoException('spec に key がありません', TsugoErrorCodes::MISSING_KEY);
         }
         $colsRe = '/^([1-9][0-9]{0,8}):([1-9][0-9]{0,8})$/D';
         $keys = [];
         foreach (explode(',', $seen['key']) as $x) {
             if (!preg_match($colsRe, $x, $m)) {
-                throw new HikariKitTsugoException('key の列の組が不正です');
+                throw new HikariKitTsugoException('key の列の組が不正です', TsugoErrorCodes::BAD_KEY);
             }
             $keys[] = [(int) $m[1], (int) $m[2]];
         }
@@ -53,14 +54,14 @@ final class Matcher
                 $f = explode(':', $x);
                 if (count($f) !== 4 || !in_array($f[2], self::KINDS, true)
                     || !preg_match('/^(0|[1-9][0-9]{0,17})$/D', $f[3])) {
-                    throw new HikariKitTsugoException('cmp の項目が不正です');
+                    throw new HikariKitTsugoException('cmp の項目が不正です', TsugoErrorCodes::BAD_CMP);
                 }
                 if (!preg_match($colsRe, $f[0] . ':' . $f[1], $m)) {
-                    throw new HikariKitTsugoException('cmp の列の組が不正です');
+                    throw new HikariKitTsugoException('cmp の列の組が不正です', TsugoErrorCodes::BAD_CMP);
                 }
                 $tol = (int) $f[3];
                 if (($f[2] === 'text' || $f[2] === 'number') && $tol !== 0) {
-                    throw new HikariKitTsugoException('text・number の許容は 0');
+                    throw new HikariKitTsugoException('text・number の許容は 0', TsugoErrorCodes::BAD_CMP);
                 }
                 $cmps[] = [(int) $m[1], (int) $m[2], $f[2], $tol];
             }
@@ -69,13 +70,13 @@ final class Matcher
         if (isset($seen['norm'])) {
             $v = $seen['norm'];
             if (!preg_match('/^(0|[1-9][0-9]{0,2})$/D', $v) || (int) $v > 255) {
-                throw new HikariKitTsugoException('norm は 0〜255');
+                throw new HikariKitTsugoException('norm は 0〜255', TsugoErrorCodes::BAD_NORM);
             }
             $norm = (int) $v;
         }
         $match = $seen['match'] ?? 'order';
         if ($match !== 'order' && $match !== 'best') {
-            throw new HikariKitTsugoException('match は order か best');
+            throw new HikariKitTsugoException('match は order か best', TsugoErrorCodes::BAD_MATCH_MODE);
         }
         return ['keys' => $keys, 'cmps' => $cmps, 'norm' => $norm, 'best' => $match === 'best'];
     }
@@ -213,12 +214,12 @@ final class Matcher
             }
             foreach ($sp['keys'] as $k) {
                 if ($k[$side] > $width) {
-                    throw new HikariKitTsugoException('列の番号が表の幅を超えています');
+                    throw new HikariKitTsugoException('列の番号が表の幅を超えています', TsugoErrorCodes::COLUMN_BEYOND_WIDTH);
                 }
             }
             foreach ($sp['cmps'] as $c) {
                 if ($c[$side] > $width) {
-                    throw new HikariKitTsugoException('列の番号が表の幅を超えています');
+                    throw new HikariKitTsugoException('列の番号が表の幅を超えています', TsugoErrorCodes::COLUMN_BEYOND_WIDTH);
                 }
             }
         }
@@ -317,7 +318,7 @@ final class Matcher
         foreach ($result as $r) {
             $i = array_search($r->getStatus(), self::STATUSES, true);
             if ($i === false) {
-                throw new HikariKitTsugoException('状態が不正です: ' . $r->getStatus());
+                throw new HikariKitTsugoException('状態が不正です: ' . $r->getStatus(), TsugoErrorCodes::BAD_STATUS);
             }
             $counts[$i]++;
         }

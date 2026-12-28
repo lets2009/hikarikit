@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\DecimalFormat;
 use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\HikariKitError;
+use MileageTechno\HikariKit\DecimalFormat\ErrorCodes as DecimalFormatErrorCodes;
 
 /** パック 10 進（COMP-3）。1 バイトに 2 桁、最後の半バイトが符号。桁数が偶数なら先頭に 0 の半バイトを足す。 */
 final class Packed
@@ -40,20 +41,20 @@ final class Packed
     private static function read(string $h, int $style, bool $signed): array
     {
         if ($h === '') {
-            throw Err::parse('空です');
+            throw Err::parse('空です', null, DecimalFormatErrorCodes::EMPTY_DATA);
         }
         $n = strlen($h);
         $digits = '';
         for ($i = 0; $i < $n - 1; $i++) {
             $d = hexdec($h[$i]);
             if ($d > 9) {
-                throw Err::parse('桁に 0〜9 以外があります');
+                throw Err::parse('桁に 0〜9 以外があります', null, DecimalFormatErrorCodes::BAD_DIGIT_BYTE);
             }
             $digits .= $h[$i];
         }
         $neg = self::sign(hexdec($h[$n - 1]), $style, $signed);
         if ($neg === null) {
-            throw Err::parse('符号の半バイトが不正です');
+            throw Err::parse('符号の半バイトが不正です', null, DecimalFormatErrorCodes::BAD_SIGN);
         }
         return [$digits, $neg];
     }
@@ -93,10 +94,10 @@ final class Packed
         $h = bin2hex($data);
         list($digits, $neg) = self::read($h, $style, $signed);
         if (intdiv(strlen($h), 2) > Util::MAX_PACKED_BYTES) {
-            throw Err::range('バイト数が多すぎます');
+            throw Err::range('バイト数が多すぎます', DecimalFormatErrorCodes::TOO_MANY_BYTES);
         }
         if (Util::tooBig($digits)) {
-            throw Err::range('18 桁を超えます');
+            throw Err::range('18 桁を超えます', DecimalFormatErrorCodes::VALUE_TOO_MANY_DIGITS);
         }
         $v = $digits === '' ? 0 : (int) ltrim($digits, '0');
         return $neg ? -$v : $v;

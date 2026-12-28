@@ -3,6 +3,7 @@ import { invalid, parseError, rangeError } from '../bizcore/index.js';
 import { addMonthsOrd } from '../dates_calc/calc.js';
 import { chk, dateOf, dim, fromOrd, ordOf, toOrd, ymAdd } from '../dates_calc/core.js';
 import { RENEW_LIMIT, TERM_DAYS_MAX, TERM_MONTHS_MAX, adjustDay, digitsAt, needEnum, parseCalendar, squash } from './util.js';
+import * as ec from './error_codes.js';
 
 const KA = 'かヶケカヵ箇';
 
@@ -12,16 +13,16 @@ const KA = 'かヶケカヵ箇';
  */
 export function parsePeriod(text: string): ['m' | 'd', number] {
   const s = squash(text);
-  if (s === '') throw parseError();
+  if (s === '') throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
   let i = 0;
   let months: number | null = null;
   let days: number | null = null;
   const lastRank: Record<string, number> = { m: -1, d: -1 };
   while (i < s.length) {
-    if (!(s[i]! >= '0' && s[i]! <= '9')) throw parseError();
+    if (!(s[i]! >= '0' && s[i]! <= '9')) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
     const [v, j0] = digitsAt(s, i, 7);
     let j = j0;
-    if (j >= s.length) throw parseError();
+    if (j >= s.length) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
     let grp: 'm' | 'd';
     let rank: number;
     let mult: number;
@@ -38,23 +39,23 @@ export function parsePeriod(text: string): ['m' | 'd', number] {
     } else if (s[j] === '日' || s[j] === 'd') {
       grp = 'd'; rank = 1; mult = 1; j += 1;
     } else {
-      throw parseError();
+      throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
     }
-    if (rank <= lastRank[grp]!) throw parseError();
+    if (rank <= lastRank[grp]!) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
     lastRank[grp] = rank;
     if (j < s.length && s[j] === '間' && !(rank === 0 && grp === 'd')) j += 1;
     if (grp === 'm') months = (months ?? 0) + v * mult;
     else days = (days ?? 0) + v * mult;
     i = j;
   }
-  if (months !== null && days !== null) throw parseError();
+  if (months !== null && days !== null) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
   if (months !== null) {
-    if (months === 0) throw invalid(null, '期間が 0 です');
-    if (months > TERM_MONTHS_MAX) throw rangeError('期間が長すぎます');
+    if (months === 0) throw invalid(null, '期間が 0 です', ec.BAD_TERM_LENGTH);
+    if (months > TERM_MONTHS_MAX) throw rangeError('期間が長すぎます', ec.TERM_TOO_LONG);
     return ['m', months];
   }
-  if (days === 0) throw invalid(null, '期間が 0 です');
-  if ((days as number) > TERM_DAYS_MAX) throw rangeError('期間が長すぎます');
+  if (days === 0) throw invalid(null, '期間が 0 です', ec.BAD_TERM_LENGTH);
+  if ((days as number) > TERM_DAYS_MAX) throw rangeError('期間が長すぎます', ec.TERM_TOO_LONG);
   return ['d', days as number];
 }
 
@@ -101,8 +102,8 @@ export class Contract {
   static renewalEnd(start: string, term: string, n: number, firstDay: number): string {
     needFirstDay(firstDay);
     const [kind, k] = parsePeriod(term);
-    if (n < 0) throw invalid(null, '更新の回数が負です');
-    if (n > RENEW_LIMIT) throw rangeError('更新の回数は 10000 までです');
+    if (n < 0) throw invalid(null, '更新の回数が負です', ec.BAD_COUNT);
+    if (n > RENEW_LIMIT) throw rangeError('更新の回数は 10000 までです', ec.TOO_MANY_RENEWALS);
     let e = periodEnd(firstBase(ordOf(start), firstDay), kind, k);
     for (let i = 0; i < n; i++) e = periodEnd(chk(e + 1), kind, k);
     return dateOf(e);
@@ -115,7 +116,7 @@ export class Contract {
     const s = ordOf(start);
     const o = ordOf(on);
     const base = firstBase(s, firstDay);
-    if (o < s) throw invalid(null, '調べる日が開始日より前です');
+    if (o < s) throw invalid(null, '調べる日が開始日より前です', ec.ON_BEFORE_START);
     let frm = s;
     let e = periodEnd(base, kind, k);
     let cnt = 0;
@@ -123,7 +124,7 @@ export class Contract {
       frm = chk(e + 1);
       e = periodEnd(frm, kind, k);
       cnt += 1;
-      if (cnt > RENEW_LIMIT) throw rangeError('更新の回数が 10000 を超えます');
+      if (cnt > RENEW_LIMIT) throw rangeError('更新の回数が 10000 を超えます', ec.TOO_MANY_RENEWALS);
     }
     return [dateOf(frm), dateOf(e)];
   }

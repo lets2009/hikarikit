@@ -3,6 +3,7 @@ import 'kanji_numbers.dart';
 import 'rounding.dart';
 import 'tax.dart';
 import 'hikarikit_money_exception.dart';
+import 'error_codes.dart';
 
 typedef _F = (String, String, Object? Function(List<Object?>));
 
@@ -27,7 +28,7 @@ final RegExp _cellRe = RegExp(r'^-?[0-9]+$');
 /// 表の欄の整数: 引数の int・long と同じ書き方（ASCII の -?[0-9]+・64 ビット）。読めなければ !INVALID
 int _cell(String v) {
   final n = _cellRe.hasMatch(v) ? int.tryParse(v) : null;
-  if (n == null) throw ('!INVALID', '税率・金額が整数ではありません: $v');
+  if (n == null) throw ('!INVALID', '[${MoneyErrorCodes.cellNotInteger}] 税率・金額が整数ではありません: $v');
   return n;
 }
 

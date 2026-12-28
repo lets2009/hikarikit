@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Tsugo;
 
+use MileageTechno\HikariKit\Tsugo\ErrorCodes as TsugoErrorCodes;
+
 /** 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。 */
 final class Combination
 {
@@ -31,7 +33,7 @@ final class Combination
             foreach (explode(';', $spec) as $part) {
                 $i = strpos($part, '=');
                 if ($i === false) {
-                    throw new HikariKitTsugoException('spec は 名前=値 を ; でつなぐ');
+                    throw new HikariKitTsugoException('spec は 名前=値 を ; でつなぐ', TsugoErrorCodes::SPEC_SYNTAX);
                 }
                 $name = substr($part, 0, $i);
                 $v = substr($part, $i + 1);
@@ -42,21 +44,21 @@ final class Combination
                 } elseif ($name === 'limit' && !isset($seen[$name]) && preg_match('/^[1-9][0-9]{0,11}$/D', $v)) {
                     $limit = (int) $v;
                 } else {
-                    throw new HikariKitTsugoException('spec が不正です: ' . $part);
+                    throw new HikariKitTsugoException('spec が不正です: ' . $part, TsugoErrorCodes::BAD_FIND_SPEC);
                 }
                 $seen[$name] = true;
             }
             if ($mx > 100) {
-                throw new HikariKitTsugoException('max は 1〜100');
+                throw new HikariKitTsugoException('max は 1〜100', TsugoErrorCodes::MAX_TOO_LARGE);
             }
         }
         if ($target < 0 || $target > self::AMOUNT_MAX) {
-            throw new HikariKitTsugoException('金額は 0〜10^15');
+            throw new HikariKitTsugoException('金額は 0〜10^15', TsugoErrorCodes::AMOUNT_OUT_OF_RANGE);
         }
         $amounts = array_values($amounts);
         foreach ($amounts as $a) {
             if ($a < 0 || $a > self::AMOUNT_MAX) {
-                throw new HikariKitTsugoException('金額は 0〜10^15');
+                throw new HikariKitTsugoException('金額は 0〜10^15', TsugoErrorCodes::AMOUNT_OUT_OF_RANGE);
             }
         }
         $n = count($amounts);

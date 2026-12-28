@@ -1,5 +1,6 @@
 //! 単価と数量・掛け率・値引き・利益率と値入率（`allocate.price.*`）。
 
+use crate::allocate::error_codes as ec;
 use super::*;
 
 /// 単価（小数の文字列）× 数量（小数の文字列）= 金額（円）。どちらも負でよい。|結果| ≥ 10^15 は !RANGE。
@@ -17,7 +18,7 @@ pub fn apply_rate(amount: i64, rate: &str, rounding: i64) -> Res<i64> {
     check_long_arg(amount)?;
     let (rv, s) = parse_dec(rate, 18, 9)?;
     if rv.sign() < 0 {
-        return Err(invalid("掛け率が負です"));
+        return Err(invalid("掛け率が負です").with_code(ec::NEGATIVE_VALUE));
     }
     amount_ok(&bi(amount))?;
     amount_ok(&round_div(&(&bi(amount) * &rv), &(&bi(100) * &p10(s)), mode)?)
@@ -31,16 +32,16 @@ pub fn discount(amount: i64, kind: i64, value: &str, rounding: i64) -> Res<i64> 
     check_long_arg(amount)?;
     let (v, s) = parse_dec(value, 18, 9)?;
     if amount < 0 || v.sign() < 0 {
-        return Err(invalid("金額・値が負です"));
+        return Err(invalid("金額・値が負です").with_code(ec::NEGATIVE_VALUE));
     }
     let mut dv = bi(0);
     if kind == 0 {
         if v > &bi(100) * &p10(s) {
-            return Err(invalid("率が 100 を超えています"));
+            return Err(invalid("率が 100 を超えています").with_code(ec::DISCOUNT_RATE_OVER_100));
         }
     } else {
         if s != 0 || v > bi(amount) {
-            return Err(invalid("値引きの額が不正です"));
+            return Err(invalid("値引きの額が不正です").with_code(ec::DISCOUNT_AMOUNT_INVALID));
         }
         dv = v.clone();
     }
@@ -58,7 +59,7 @@ pub fn margin_to_markup(margin: &str, scale: i64, rounding: i64) -> Res<String> 
     let (m, s) = parse_dec(margin, 18, 9)?;
     let hundred = &bi(100) * &p10(s);
     if !(0..=9).contains(&scale) || m >= hundred {
-        return Err(invalid("桁数・利益率が不正です"));
+        return Err(invalid("桁数・利益率が不正です").with_code(ec::MARGIN_INVALID));
     }
     let scale = scale as usize;
     let num = &(&bi(100) * &m) * &p10(scale);
@@ -72,7 +73,7 @@ pub fn markup_to_margin(markup: &str, scale: i64, rounding: i64) -> Res<String> 
     let hundred = &bi(100) * &p10(s);
     let den = &hundred + &u;
     if !(0..=9).contains(&scale) || den.sign() <= 0 {
-        return Err(invalid("桁数・値入率が不正です"));
+        return Err(invalid("桁数・値入率が不正です").with_code(ec::MARKUP_INVALID));
     }
     let scale = scale as usize;
     let num = &(&bi(100) * &u) * &p10(scale);
@@ -88,13 +89,13 @@ pub fn price_from_cost(cost: i64, kind: i64, percent: &str, rounding: i64) -> Re
     let (p, s) = parse_dec(percent, 18, 9)?;
     let one = &bi(100) * &p10(s);
     if cost < 0 {
-        return Err(invalid("原価が負です"));
+        return Err(invalid("原価が負です").with_code(ec::NEGATIVE_VALUE));
     }
     if kind == 0 && p >= one {
-        return Err(invalid("利益率が 100 以上です"));
+        return Err(invalid("利益率が 100 以上です").with_code(ec::MARGIN_INVALID));
     }
     if kind == 1 && (&one + &p).sign() <= 0 {
-        return Err(invalid("値入率が −100 以下です"));
+        return Err(invalid("値入率が −100 以下です").with_code(ec::MARKUP_INVALID));
     }
     amount_ok(&bi(cost))?;
     let v = if kind == 0 {

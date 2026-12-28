@@ -37,20 +37,20 @@ public final class Packed {
     /** 桁の文字列と負か（"1"/"0"）を返す。形が読めなければ PARSE。 */
     private static Object[] read(byte[] data, int style, boolean signed) {
         if (data.length == 0) {
-            throw HikariKitError.parse("空です");
+            throw HikariKitError.parse("空です", null, DecimalFormatErrorCodes.EMPTY_DATA);
         }
         int[] nib = Core.nibbles(data);
         int last = nib.length - 1;
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < last; i++) {
             if (nib[i] > 9) {
-                throw HikariKitError.parse("桁に 0〜9 以外があります");
+                throw HikariKitError.parse("桁に 0〜9 以外があります", null, DecimalFormatErrorCodes.BAD_DIGIT_BYTE);
             }
             sb.append((char) ('0' + nib[i]));
         }
         int neg = packedSign(nib[last], style, signed);
         if (neg < 0) {
-            throw HikariKitError.parse("符号の半バイトが不正です");
+            throw HikariKitError.parse("符号の半バイトが不正です", null, DecimalFormatErrorCodes.BAD_SIGN);
         }
         return new Object[] {sb.toString(), Boolean.valueOf(neg == 1)};
     }
@@ -110,12 +110,12 @@ public final class Packed {
         Core.checkEnum(style, 3);
         Object[] r = read(data, style, signed);
         if (data.length > Core.MAX_PACKED_BYTES) {
-            throw HikariKitError.range("バイト数が多すぎます");
+            throw HikariKitError.range("バイト数が多すぎます", DecimalFormatErrorCodes.TOO_MANY_BYTES);
         }
         String digits = (String) r[0];
         BigInteger v = new BigInteger(digits); // 空でないバイト列は桁が 1 つ以上ある（read が空を PARSE にする）
         if (v.compareTo(BigInteger.TEN.pow(18)) >= 0) {
-            throw HikariKitError.range("18 桁を超えます");
+            throw HikariKitError.range("18 桁を超えます", DecimalFormatErrorCodes.VALUE_TOO_MANY_DIGITS);
         }
         return ((Boolean) r[1]).booleanValue() ? -v.longValue() : v.longValue();
     }

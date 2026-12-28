@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\DatesCalendar;
 
 use DateTimeInterface;
 use MileageTechno\HikariKit\DatesCalc\Core;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
+use MileageTechno\HikariKit\Dates\DateErrorCodes;
 
 /**
  * 祝日の一覧（関数 id dates.holidays.list_year・list_range・next_holiday）。
@@ -26,7 +28,7 @@ final class HolidayList
             if ($h !== null) {
                 $rows[] = [Core::fmtDate($n), $h];
                 if (count($rows) > Core::LIST_LIMIT) {
-                    throw Core::rangeError();
+                    throw Core::rangeError('日付が範囲外です', DatesCalcErrorCodes::LIST_TOO_LONG);
                 }
             }
         }
@@ -41,7 +43,7 @@ final class HolidayList
     public static function listYear(int $year): array
     {
         if ($year < Core::HOL_MIN || $year > Core::HOL_MAX) {
-            throw Core::rangeError();
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         return self::rows(Core::toOrd($year, 1, 1), Core::toOrd($year, 12, 31));
     }
@@ -54,7 +56,7 @@ final class HolidayList
         foreach ([$a, $b] as $n) {
             $y = Core::fromOrd($n)[0];
             if ($y < Core::HOL_MIN || $y > Core::HOL_MAX) {
-                throw Core::rangeError();
+                throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
             }
         }
         return self::rows($a, $b);
@@ -70,7 +72,7 @@ final class HolidayList
         $n = Core::ordOf($date);
         $y = Core::fromOrd($n)[0];
         if ($y < Core::HOL_MIN || $y > Core::HOL_MAX) {
-            throw Core::rangeError();
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         $last = Core::toOrd(Core::HOL_MAX, 12, 31);
         for ($c = $n + 1; $c <= $last; $c++) {
@@ -79,6 +81,6 @@ final class HolidayList
                 return [Core::fmtDate($c), $h];
             }
         }
-        throw Core::rangeError();
+        throw Core::rangeError('日付が範囲外です', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
     }
 }

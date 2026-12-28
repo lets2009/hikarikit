@@ -3,10 +3,13 @@
 //! 表は「行 × 文字列の列」。区切り delim: 0 ,・1 タブ・2 ;・3 |。手本は Python 版 python/hikarikit/csv/。依存は bizcore だけ。
 //! 関数 id `csv.line.quote_field` → [`line::quote_field`]。
 
+pub mod error_codes;
 pub mod cell;
 pub mod line;
 pub mod sheet;
 
+use crate::com_error_codes as com;
+use crate::csv::error_codes as ec;
 use crate::bizcore::{invalid, parse_err, range_msg, Res};
 
 const MAX_COL: i64 = 16384; // Excel の列の数（XFD）
@@ -18,7 +21,7 @@ const NEWLINES: [&str; 3] = ["\r\n", "\n", "\r"];
 
 fn delim_of(d: i64) -> Res<char> {
     if !(0..=3).contains(&d) {
-        return Err(invalid("区切りの番号が不正です"));
+        return Err(invalid("区切りの番号が不正です").with_code(com::BAD_ENUM));
     }
     Ok(DELIMS[d as usize])
 }
@@ -40,7 +43,7 @@ fn is_plain_number(s: &str) -> bool {
 
 fn quote(s: &str, d: char, mode: i64) -> Res<String> {
     if !(0..=2).contains(&mode) {
-        return Err(invalid("引用の番号が不正です"));
+        return Err(invalid("引用の番号が不正です").with_code(com::BAD_ENUM));
     }
     let mut need = s.contains(d) || s.contains(['"', '\r', '\n']);
     if mode == 1 {
@@ -67,7 +70,7 @@ fn parse_records(text: &[char], d: char) -> Res<Vec<Vec<String>>> {
                 let mut buf = String::new();
                 loop {
                     if i >= n {
-                        return Err(parse_err("引用符が閉じていません"));
+                        return Err(parse_err("引用符が閉じていません").with_code(ec::UNCLOSED_QUOTE));
                     }
                     let c = text[i];
                     if c == '"' {
@@ -84,7 +87,7 @@ fn parse_records(text: &[char], d: char) -> Res<Vec<Vec<String>>> {
                 }
                 row.push(buf);
                 if i < n && text[i] != d && text[i] != '\r' && text[i] != '\n' {
-                    return Err(parse_err("閉じ引用符のあとに余計な文字があります"));
+                    return Err(parse_err("閉じ引用符のあとに余計な文字があります").with_code(ec::TEXT_AFTER_QUOTE));
                 }
             } else {
                 let mut j = i;
@@ -106,7 +109,7 @@ fn parse_records(text: &[char], d: char) -> Res<Vec<Vec<String>>> {
         }
         recs.push(row);
         if recs.len() > MAX_RECORDS {
-            return Err(range_msg("行が多すぎます"));
+            return Err(range_msg("行が多すぎます").with_code(ec::TOO_MANY_RECORDS));
         }
         if i < n {
             if text[i] == '\r' {

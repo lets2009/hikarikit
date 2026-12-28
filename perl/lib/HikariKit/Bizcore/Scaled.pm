@@ -3,6 +3,7 @@ package HikariKit::Bizcore::Scaled;
 # 小数は「整数 ＋ 小数点以下の桁数」で持つ。途中の計算は Math::BigInt（普通の整数に収まるなら普通の整数）。答えだけ ck で 64 ビットに戻す。
 use strict;
 use warnings;
+use HikariKit::Bizcore::ErrorCodes;
 use utf8;
 use Exporter 'import';
 use Math::BigInt;
@@ -24,9 +25,9 @@ sub ck { return check_i64($_[0]) }
 # 小数の文字列 → (整数, 小数点以下の桁数)
 sub parse_dec {
     my ($s) = @_;
-    invalid(undef, '小数ではありません') if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)(?:\.([0-9]+))?\z/;
+    invalid(undef, '小数ではありません', HikariKit::Bizcore::ErrorCodes::NOT_DECIMAL) if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)(?:\.([0-9]+))?\z/;
     my ($neg, $ip, $fp) = ($1, $2, $3 // '');
-    range_error('小数の桁が多すぎます') if length($ip) + length($fp) > DIG_TOTAL || length($fp) > DIG_FRAC;
+    range_error('小数の桁が多すぎます', HikariKit::Bizcore::ErrorCodes::DECIMAL_TOO_LONG) if length($ip) + length($fp) > DIG_TOTAL || length($fp) > DIG_FRAC;
     my $v = 0 + ($ip . $fp);
     return ($neg ne '' ? -$v : $v, length $fp);
 }
@@ -36,7 +37,7 @@ sub s_dec {
     my @r = eval { parse_dec($spec->{$name}) };
     if (my $e = $@) {
         die $e unless ref $e && $e->isa('HikariKit::Error');
-        invalid($name, '小数の指定が不正です');
+        invalid($name, '小数の指定が不正です', HikariKit::Bizcore::ErrorCodes::BAD_DECIMAL_SPEC);
     }
     return @r;
 }
@@ -45,7 +46,7 @@ sub s_dec {
 sub rescale {
     my ($m, $sc, $S) = @_;
     my $x = big($m) * pow10($S - $sc);    # |m| < 10^15・S-sc <= 9 なので 10^24 未満（BigInt になりうる）
-    range_error('値が大きすぎます') if abs($x) >= $SCALED_MAX;
+    range_error('値が大きすぎます', HikariKit::Bizcore::ErrorCodes::VALUE_TOO_LARGE) if abs($x) >= $SCALED_MAX;
     return norm($x);
 }
 
@@ -55,7 +56,7 @@ sub parse_dlist {
     $nmax //= N_MAX;
     return ([], 0) unless @$items;
     my @ps = map { [ parse_dec($_) ] } @$items;
-    range_error('件数が多すぎます') if @ps > $nmax;
+    range_error('件数が多すぎます', HikariKit::Bizcore::ErrorCodes::TOO_MANY_ITEMS) if @ps > $nmax;
     my $S = 0;
     for my $p (@ps) { $S = $p->[1] if $p->[1] > $S }
     return ([ map { rescale($_->[0], $_->[1], $S) } @ps ], $S);
@@ -68,13 +69,13 @@ sub realign {
 
 sub need_list {
     my ($items, $nmax) = @_;
-    range_error('件数が多すぎます') if @$items > ($nmax // N_MAX);
+    range_error('件数が多すぎます', HikariKit::Bizcore::ErrorCodes::TOO_MANY_ITEMS) if @$items > ($nmax // N_MAX);
     return $items;
 }
 
 sub need_rows {
     my ($rows, $nmax) = @_;
-    range_error('行が多すぎます') if @$rows > ($nmax // N_MAX);
+    range_error('行が多すぎます', HikariKit::Bizcore::ErrorCodes::TOO_MANY_ROWS) if @$rows > ($nmax // N_MAX);
     return $rows;
 }
 
@@ -100,7 +101,7 @@ sub p_mode { return check_round_mode($_[0]) }
 
 sub p_digits {
     my ($d) = @_;
-    invalid(undef, '桁数が 0〜9 ではありません') if !defined $d || $d < 0 || $d > DIG_FRAC;
+    invalid(undef, '桁数が 0〜9 ではありません', HikariKit::Bizcore::ErrorCodes::BAD_DIGITS) if !defined $d || $d < 0 || $d > DIG_FRAC;
     return $d;
 }
 

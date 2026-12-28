@@ -5,6 +5,7 @@ import static com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_LEN;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.isDig;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.strip;
 
+import com.mileagetechno.hikarikit.bizcore.ErrorKind;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.date.HikariKitDateException;
 import com.mileagetechno.hikarikit.datestext.DateText;
@@ -259,17 +260,17 @@ public final class RuleCheck {
     static Object[] normRuleParams(String kind, List<String> params) {
         Def d = RULES.get(kind);
         if (d == null) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.UNKNOWN_RULE);
         }
         P[] spec = d.spec;
         if (spec.length == 1 && spec[0] == P.LIST) {
             if (params.isEmpty()) {
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
             }
             return params.toArray(new Object[0]);
         }
         if (params.size() > spec.length) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
         }
         Object[] out = new Object[spec.length];
         for (int i = 0; i < spec.length; i++) {
@@ -278,7 +279,7 @@ public final class RuleCheck {
                     out[i] = Integer.valueOf((int) d.dflt[i]);
                     continue;
                 }
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
             }
             String p = params.get(i);
             switch (spec[i]) {
@@ -287,37 +288,37 @@ public final class RuleCheck {
                     break;
                 case DATE:
                     if (ValueCheck.dateParts(p, "-") == null) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
                     }
                     out[i] = p;
                     break;
                 case MASK:
                     ValueCheck.maskParse(p);
                     if (p.isEmpty()) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK);
                     }
                     out[i] = p;
                     break;
                 case INT:
                     if (!isDig(p) || p.length() > 9) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
                     }
                     int v = Integer.parseInt(p);
                     if (v < d.lo[i] || v > d.hi[i]) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
                     }
                     out[i] = Integer.valueOf(v);
                     break;
                 default:
                     if (p.isEmpty()) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
                     }
                     out[i] = p;
                     break;
             }
         }
         if (kind.equals("decimal") && pi(out, 1) > pi(out, 0)) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM);
         }
         return out;
     }
@@ -355,7 +356,7 @@ public final class RuleCheck {
     /** 検査の定義の表（列|種類|引数…）を、列ごとの規則にする。 */
     static Map<Integer, List<Use>> prepRules(List<List<String>> rules) {
         if (rules.size() > 10000) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", ValidateErrorCodes.TOO_MANY_RULES);
         }
         Map<Integer, List<Use>> cols = new TreeMap<Integer, List<Use>>();
         int i = 0;
@@ -364,13 +365,16 @@ public final class RuleCheck {
             String w = "rules:" + i;
             if (r.size() < 2 || !isDig(r.get(0)) || r.get(0).length() > 4 || r.get(0).charAt(0) == '0'
                     || Integer.parseInt(r.get(0)) > MAX_COLS) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
             }
             Object[] p;
             try {
                 p = normRuleParams(r.get(1), r.subList(2, r.size()));
-            } catch (HikariKitError | HikariKitDateException e) {
-                throw HikariKitError.invalid(w);
+            } catch (HikariKitError e) {
+                // INVALID の誤りは番号を引き継ぐ。RANGE・PARSE（数の読み取り）は種類が変わるので、この行の番号にする
+                throw HikariKitError.invalid(w, "不正な値です", e.getKind() == ErrorKind.INVALID ? e.getErrorCode() : ValidateErrorCodes.BAD_RULE_ROW);
+            } catch (HikariKitDateException e) {
+                throw HikariKitError.invalid(w, "不正な値です", e.getKind() == HikariKitDateException.Kind.INVALID ? e.getErrorCode() : ValidateErrorCodes.BAD_RULE_ROW);
             }
             Integer c = Integer.valueOf(Integer.parseInt(r.get(0)));
             List<Use> l = cols.get(c);

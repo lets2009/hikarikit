@@ -22,7 +22,7 @@ final class Ages
         $b = DateUtil::toSerial($birth);
         $o = DateUtil::toSerial($on);
         if ($o < $b) {
-            throw new HikariKitDateException(HikariKitDateException::INVALID, '基準日が生年月日より前です');
+            throw new HikariKitDateException(HikariKitDateException::INVALID, '基準日が生年月日より前です', DateErrorCodes::BASE_BEFORE_BIRTH);
         }
         list($by, $bm, $bd) = DateUtil::ymd($b);
         list($oy, $om, $od) = DateUtil::ymd($o);

@@ -45,11 +45,11 @@ internal object Util {
         }
         for (p in split(s, ',')) {
             if (!digits(p) || p.length > 4 || p.toInt() < 1) {
-                throw HikariKitError.invalid(what, "列番号が不正です")
+                throw HikariKitError.invalid(what, "列番号が不正です", ReportErrorCodes.BAD_COLUMN_LIST)
             }
             val v = p.toInt()
             if (out.contains(v)) {
-                throw HikariKitError.invalid(what, "列番号が重複しています")
+                throw HikariKitError.invalid(what, "列番号が重複しています", ReportErrorCodes.BAD_COLUMN_LIST)
             }
             out.add(v)
         }
@@ -64,11 +64,11 @@ internal object Util {
         val w = rows[0].size
         for (r in rows) {
             if (r.size != w) {
-                throw HikariKitError.invalidMsg("行の列数がそろっていません")
+                throw HikariKitError.invalidMsg("行の列数がそろっていません", ReportErrorCodes.RAGGED_ROWS)
             }
         }
         if (w < 1) {
-            throw HikariKitError.invalidMsg("列がありません")
+            throw HikariKitError.invalidMsg("列がありません", ReportErrorCodes.NO_COLUMNS)
         }
         return w
     }

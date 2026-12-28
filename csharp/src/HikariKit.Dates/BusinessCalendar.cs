@@ -113,7 +113,7 @@ namespace MileageTechno.HikariKit.Dates
             {
                 if ((step > 0 && d.Date == DateTime.MaxValue.Date) || (step < 0 && d.Date == DateTime.MinValue.Date))
                 {
-                    throw new HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました");
+                    throw new HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange);
                 }
                 d = d.AddDays(step);
                 if (IsBusinessDay(d))
@@ -121,7 +121,7 @@ namespace MileageTechno.HikariKit.Dates
                     return d;
                 }
             }
-            throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "営業日が見つかりません（休みが続きすぎます）");
+            throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "営業日が見つかりません（休みが続きすぎます）", DatesErrorCodes.NoBusinessDay);
         }
 
         /// <summary>n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）</summary>
@@ -143,7 +143,7 @@ namespace MileageTechno.HikariKit.Dates
             date = date.Date;
             if (mode < Adjust.None || mode > Adjust.ModifiedPreceding)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " + (int)mode);
+                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "寄せ方が不正です: " + (int)mode, ComErrorCodes.BadEnum);
             }
             if (mode == Adjust.None || IsBusinessDay(date))
             {
@@ -200,7 +200,7 @@ namespace MileageTechno.HikariKit.Dates
             date = date.Date;
             if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です");
+                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "締め日・支払日の指定が不正です", DatesErrorCodes.BadPaymentTerms);
             }
             int dim = DateTime.DaysInMonth(date.Year, date.Month);
             int close = (closingDay == 0 || closingDay > dim) ? dim : closingDay;
@@ -208,7 +208,7 @@ namespace MileageTechno.HikariKit.Dates
             int y = idx / 12, m = idx % 12 + 1;
             if (y > 9999)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました");
+                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "日付が範囲外になりました", DatesErrorCodes.DateOutOfRange);
             }
             dim = DateTime.DaysInMonth(y, m);
             int pd = (payDay == 0 || payDay > dim) ? dim : payDay;
@@ -223,11 +223,11 @@ namespace MileageTechno.HikariKit.Dates
         {
             if (n == 0 || month < 1 || month > 12)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です");
+                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "n または月が不正です", DatesErrorCodes.BadNthOrMonth);
             }
             if (year < 1 || year > 9999)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます: " + year);
+                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "年は 1〜9999 だけ扱えます: " + year, DatesErrorCodes.YearOutOfRange);
             }
             int dim = DateTime.DaysInMonth(year, month);
             int count = 0;
@@ -241,7 +241,7 @@ namespace MileageTechno.HikariKit.Dates
                 }
             }
             throw new HikariKitDateException(HikariKitDateErrorKind.Invalid,
-                year + "年" + month + "月の営業日は " + count + " 日しかありません");
+                year + "年" + month + "月の営業日は " + count + " 日しかありません", DatesErrorCodes.NotEnoughBusinessDays);
         }
 
         /// <summary>その月の最初の営業日</summary>

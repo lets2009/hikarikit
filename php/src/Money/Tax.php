@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Money;
 
+use MileageTechno\HikariKit\Money\ErrorCodes as MoneyErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+
 /**
  * 消費税と端数処理。すべて整数（円）で計算し、浮動小数点は使わない（intdiv と % だけ）。
  *
@@ -25,10 +28,10 @@ final class Tax
     {
         self::require64();
         if ($denominator <= 0) {
-            throw new HikariKitMoneyException('割る数は正にしてください: ' . $denominator);
+            throw new HikariKitMoneyException('割る数は正にしてください: ' . $denominator, MoneyErrorCodes::DENOMINATOR_NOT_POSITIVE);
         }
         if ($numerator === PHP_INT_MIN) {
-            throw new HikariKitMoneyException('範囲外です');
+            throw new HikariKitMoneyException('範囲外です', ComErrorCodes::INT64_MIN);
         }
         $a = abs($numerator); // PHP_INT_MIN 以外は int のまま
         $q = intdiv($a, $denominator);
@@ -47,7 +50,7 @@ final class Tax
                 $up = $r > $denominator - $r || ($r === $denominator - $r && $q % 2 === 1);
                 break;
             default:
-                throw new HikariKitMoneyException('端数処理の番号が不正です: ' . $mode);
+                throw new HikariKitMoneyException('端数処理の番号が不正です: ' . $mode, ComErrorCodes::BAD_ENUM);
         }
         $v = $up ? $q + 1 : $q;
         return $numerator < 0 ? -$v : $v;
@@ -118,21 +121,21 @@ final class Tax
     private static function require64(): void
     {
         if (PHP_INT_SIZE !== 8) {
-            throw new HikariKitMoneyException('64 ビット版の PHP が必要です（PHP_INT_SIZE=' . PHP_INT_SIZE . '）');
+            throw new HikariKitMoneyException('64 ビット版の PHP が必要です（PHP_INT_SIZE=' . PHP_INT_SIZE . '）', MoneyErrorCodes::AMOUNT_OUT_OF_RANGE);
         }
     }
 
     private static function checkAmount(int $a): void
     {
         if ($a <= -self::LIMIT || $a >= self::LIMIT) {
-            throw new HikariKitMoneyException('金額が範囲外です（絶対値 1,000 兆円未満）: ' . $a);
+            throw new HikariKitMoneyException('金額が範囲外です（絶対値 1,000 兆円未満）: ' . $a, MoneyErrorCodes::AMOUNT_OUT_OF_RANGE);
         }
     }
 
     private static function checkRate(int $rate): void
     {
         if ($rate < 0 || $rate > 100) {
-            throw new HikariKitMoneyException('税率が範囲外です（0〜100）: ' . $rate);
+            throw new HikariKitMoneyException('税率が範囲外です（0〜100）: ' . $rate, MoneyErrorCodes::RATE_OUT_OF_RANGE);
         }
     }
 }

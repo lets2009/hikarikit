@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.datescalc
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.date.HikariKitDateException
 import com.mileagetechno.hikarikit.datescalc.DateCore.LIST_LIMIT
 import com.mileagetechno.hikarikit.datescalc.DateCore.WAREKI_MAX_YEAR
@@ -74,7 +76,7 @@ object DateCalc {
     // ---------------------------------------------------------------- 内部
     /** 通日に月を足す（mode 0 丸める・1 あふれる・2 月末を保つ） */
     internal fun addMonthsOrd(n: Int, k: Long, mode: Int): Long {
-        if (mode < 0 || mode > 2) throw invalid("月末の扱いは 0・1・2 です")
+        if (mode < 0 || mode > 2) throw invalid("月末の扱いは 0・1・2 です", ComErrorCodes.BAD_ENUM)
         val v = fromOrd(n)
         val ym = ymAdd(v[0], v[1], k)
         val dm = dim(ym[0], ym[1])
@@ -94,11 +96,11 @@ object DateCalc {
     private fun weekOffset(n: Int, start: Int): Int {
         if (start == 0) return isoWd(n) - 1
         if (start == 1) return isoWd(n) % 7
-        throw invalid("週の始まりは 0（月曜）か 1（日曜）です")
+        throw invalid("週の始まりは 0（月曜）か 1（日曜）です", ComErrorCodes.BAD_ENUM)
     }
 
     private fun needStart(sm: Int) {
-        if (sm < 1 || sm > 12) throw invalid("年度の始まりの月は 1〜12 です")
+        if (sm < 1 || sm > 12) throw invalid("年度の始まりの月は 1〜12 です", DatesCalcErrorCodes.BAD_FISCAL_START_MONTH)
     }
 
     /** (年, 月, 年度の最初の月から何か月目か（0〜11）) */
@@ -126,7 +128,7 @@ object DateCalc {
         val w = isoWd(ordOf(date))
         if (style == 0) return w
         if (style == 1) return w % 7
-        throw invalid("style は 0 か 1 です")
+        throw invalid("style は 0 か 1 です", ComErrorCodes.BAD_ENUM)
     }
 
     /** 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。 */
@@ -139,7 +141,7 @@ object DateCalc {
             1 -> DateCore.WD_KANJI.substring(w, w + 1) + "曜日"
             2 -> DateCore.WD_EN3[w]
             3 -> DateCore.WD_EN[w]
-            else -> throw invalid("style は 0〜3 です")
+            else -> throw invalid("style は 0〜3 です", ComErrorCodes.BAD_ENUM)
         }
     }
 
@@ -152,7 +154,7 @@ object DateCalc {
     @JvmOverloads
     fun nextWeekday(date: LocalDate, weekday: Int, include: Boolean = false): LocalDate {
         val n = ordOf(date)
-        if (weekday < 1 || weekday > 7) throw invalid("曜日は 1〜7 です")
+        if (weekday < 1 || weekday > 7) throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM)
         var delta = Math.floorMod(weekday - isoWd(n), 7)
         if (delta == 0 && !include) delta = 7
         return dateOf(n.toLong() + delta)
@@ -163,7 +165,7 @@ object DateCalc {
     @JvmOverloads
     fun prevWeekday(date: LocalDate, weekday: Int, include: Boolean = false): LocalDate {
         val n = ordOf(date)
-        if (weekday < 1 || weekday > 7) throw invalid("曜日は 1〜7 です")
+        if (weekday < 1 || weekday > 7) throw invalid("曜日は 1〜7 です", ComErrorCodes.BAD_ENUM)
         var delta = Math.floorMod(isoWd(n) - weekday, 7)
         if (delta == 0 && !include) delta = 7
         return dateOf(n.toLong() - delta)
@@ -173,7 +175,7 @@ object DateCalc {
     @JvmStatic
     fun nthWeekday(year: Int, month: Int, n: Int, weekday: Int): LocalDate {
         needMonth(month)
-        if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) throw invalid("n か曜日が範囲外です")
+        if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) throw invalid("n か曜日が範囲外です", DatesCalcErrorCodes.BAD_NTH_OR_WEEKDAY)
         needYear(year.toLong())
         val first = toOrd(year, month, 1)
         val dm = dim(year, month)
@@ -182,7 +184,7 @@ object DateCalc {
         } else {
             dm - Math.floorMod(isoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1)
         }
-        if (day < 1 || day > dm) throw invalid("その月に該当の日がありません")
+        if (day < 1 || day > dm) throw invalid("その月に該当の日がありません", DatesCalcErrorCodes.NO_SUCH_WEEKDAY_IN_MONTH)
         return dateOf((first + day - 1).toLong())
     }
 
@@ -204,7 +206,7 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun addYears(date: LocalDate, n: Int, leapMode: Int = LEAP_FEB28): LocalDate {
-        if (leapMode != 0 && leapMode != 1) throw invalid("leap_mode は 0 か 1 です")
+        if (leapMode != 0 && leapMode != 1) throw invalid("leap_mode は 0 か 1 です", ComErrorCodes.BAD_ENUM)
         val v = fromOrd(ordOf(date))
         val y2 = v[0].toLong() + n
         needYear(y2)
@@ -261,7 +263,7 @@ object DateCalc {
     fun diffYmd(from: LocalDate, to: LocalDate): List<Int> {
         val a = ordOf(from)
         val b = ordOf(to)
-        if (b < a) throw invalid("終了日が開始日より前です")
+        if (b < a) throw invalid("終了日が開始日より前です", DatesCalcErrorCodes.END_BEFORE_START)
         val m = diffMonthsOrd(a, b)
         val base = addMonthsOrd(a, m.toLong(), 0)
         return listOf(m / 12, m % 12, (b - base).toInt())
@@ -328,7 +330,7 @@ object DateCalc {
         val t = DateCore.parseYm(toYm)
         val cnt = (t[0] * 12 + t[1]) - (f[0] * 12 + f[1]) + 1
         if (cnt <= 0) return emptyList()
-        if (cnt > LIST_LIMIT) throw rangeError("一覧が 3,700 個を超えます")
+        if (cnt > LIST_LIMIT) throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG)
         val out = ArrayList<String>()
         for (i in 0 until cnt) {
             val r = ymAdd(f[0], f[1], i.toLong())
@@ -454,7 +456,7 @@ object DateCalc {
         val at = ordOf(aTo)
         val bf = ordOf(bFrom)
         val bt = ordOf(bTo)
-        if (af > at || bf > bt) throw invalid("期間の始めが終わりより後です")
+        if (af > at || bf > bt) throw invalid("期間の始めが終わりより後です", DatesCalcErrorCodes.PERIOD_REVERSED)
         return maxOf(af, bf) <= minOf(at, bt)
     }
 
@@ -465,7 +467,7 @@ object DateCalc {
         val at = ordOf(aTo)
         val bf = ordOf(bFrom)
         val bt = ordOf(bTo)
-        if (af > at || bf > bt) throw invalid("期間の始めが終わりより後です")
+        if (af > at || bf > bt) throw invalid("期間の始めが終わりより後です", DatesCalcErrorCodes.PERIOD_REVERSED)
         return maxOf(0, minOf(at, bt) - maxOf(af, bf) + 1)
     }
 
@@ -475,12 +477,12 @@ object DateCalc {
     fun listDays(from: LocalDate, to: LocalDate, weekdays: Int = 127): List<LocalDate> {
         val f = ordOf(from)
         val t = ordOf(to)
-        if (weekdays < 1 || weekdays > 127) throw invalid("weekdays は 1〜127 です")
+        if (weekdays < 1 || weekdays > 127) throw invalid("weekdays は 1〜127 です", DatesCalcErrorCodes.BAD_WEEKDAY_MASK)
         val out = ArrayList<LocalDate>()
         for (n in f..t) {
             if ((weekdays and (1 shl (isoWd(n) - 1))) != 0) {
                 out.add(dateOf(n.toLong()))
-                if (out.size > LIST_LIMIT) throw rangeError("一覧が 3,700 個を超えます")
+                if (out.size > LIST_LIMIT) throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG)
             }
         }
         return out
@@ -516,10 +518,10 @@ object DateCalc {
     @JvmStatic
     fun toSeireki(era: String, year: Int): Int {
         val e = eraByName(era)
-        if (e == null || year < 1) throw invalid("元号か年が不正です")
+        if (e == null || year < 1) throw invalid("元号か年が不正です", DatesCalcErrorCodes.BAD_ERA_NAME_OR_YEAR)
         val gy = fromOrd(e.first)[0].toLong() + year - 1
-        if (e.hasLast() && gy > fromOrd(e.last)[0]) throw invalid("その元号にない年です")
-        if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError("和暦は 1873〜2099 年だけです")
+        if (e.hasLast() && gy > fromOrd(e.last)[0]) throw invalid("その元号にない年です", DatesCalcErrorCodes.NO_SUCH_ERA_YEAR)
+        if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError("和暦は 1873〜2099 年だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         return gy.toInt()
     }
 
@@ -531,15 +533,15 @@ object DateCalc {
 
     /** 半角数字 width けたを確かめ、(元号の番号, 年) を返す（元号の番号は ERAS の並び順 + 1）。 */
     private fun splitCode(text: String, width: Int): IntArray {
-        if (text.length != width || !isDig(text)) throw parseError()
+        if (text.length != width || !isDig(text)) throw parseError("半角数字 " + width + " けたで書いてください", DatesCalcErrorCodes.CODE_DIGITS)
         val g = text.substring(0, 1).toInt()
         val yy = text.substring(1, 3).toInt()
-        if (g < 1 || g > 5 || yy < 1) throw invalid("元号の番号（1〜5）か年が不正です")
+        if (g < 1 || g > 5 || yy < 1) throw invalid("元号の番号（1〜5）か年が不正です", DatesCalcErrorCodes.BAD_ERA_NUMBER_OR_YEAR)
         return intArrayOf(g, yy)
     }
 
     private fun needRule(rule: Int): Int {
-        if (rule != 0 && rule != 1) throw invalid("rule は 0（法律どおり）か 1（年度で切り替え）です")
+        if (rule != 0 && rule != 1) throw invalid("rule は 0（法律どおり）か 1（年度で切り替え）です", ComErrorCodes.BAD_ENUM)
         return rule
     }
 
@@ -559,8 +561,8 @@ object DateCalc {
     private fun codeYear(g: Int, yy: Int, rule: Int): Int {
         val fl = eraYears(g, rule)
         val gy = fromOrd(DateCore.ERAS[g - 1].first)[0] + yy - 1
-        if (gy < fl[0] || (fl[1] != 0 && gy > fl[1])) throw invalid("その元号にない年です")
-        if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError("和暦は 1873〜2099 年だけです")
+        if (gy < fl[0] || (fl[1] != 0 && gy > fl[1])) throw invalid("その元号にない年です", DatesCalcErrorCodes.NO_SUCH_ERA_YEAR)
+        if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) throw rangeError("和暦は 1873〜2099 年だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE)
         return gy
     }
 
@@ -609,9 +611,9 @@ object DateCalc {
         val y = codeYear(gy[0], gy[1], r)
         val m = text.substring(3, 5).toInt()
         val d = text.substring(5, 7).toInt()
-        if (m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid("存在しない日です")
+        if (m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid("存在しない日です", ComErrorCodes.NO_SUCH_DATE)
         val n = toOrd(y, m, d)
-        if (eraIndex(n, r) != gy[0]) throw invalid("その元号の期間にない日です")
+        if (eraIndex(n, r) != gy[0]) throw invalid("その元号の期間にない日です", DateErrorCodes.OUTSIDE_ERA)
         return dateOf(n.toLong())
     }
 
@@ -642,11 +644,11 @@ object DateCalc {
     @JvmStatic
     @JvmOverloads
     fun ymdToCode(text: String, rule: Int = ERA_RULE_LAW): String {
-        if (text.length != 8 || !isDig(text)) throw parseError()
+        if (text.length != 8 || !isDig(text)) throw parseError("半角数字 8 けたで書いてください", DatesCalcErrorCodes.CODE_DIGITS)
         val y = text.substring(0, 4).toInt()
         val m = text.substring(4, 6).toInt()
         val d = text.substring(6, 8).toInt()
-        if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid("存在しない日です")
+        if (y < 1 || m < 1 || m > 12 || d < 1 || d > dim(y, m)) throw invalid("存在しない日です", ComErrorCodes.NO_SUCH_DATE)
         return toCode(dateOf(toOrd(y, m, d).toLong()), rule)
     }
 
@@ -659,7 +661,7 @@ object DateCalc {
     fun formatWithRule(date: LocalDate, style: Int, rule: Int): String {
         val n = ordOf(date)
         DateCore.eraOfOrd(n) // 1873〜2099 年の外は RANGE（style・rule より先）
-        if (style < 0 || style > 3) throw invalid("style は 0〜3 です")
+        if (style < 0 || style > 3) throw invalid("style は 0〜3 です", ComErrorCodes.BAD_ENUM)
         val r = needRule(rule)
         val gy = eraIndexYear(n, r)
         val v = fromOrd(n)
@@ -694,7 +696,7 @@ object DateCalc {
     fun schoolGrade(birth: LocalDate, on: LocalDate): Int {
         val b = ordOf(birth)
         val o = ordOf(on)
-        if (o < b) throw invalid("基準日が生年月日より前です")
+        if (o < b) throw invalid("基準日が生年月日より前です", DateErrorCodes.BASE_BEFORE_BIRTH)
         val bv = fromOrd(b)
         val ov = fromOrd(o)
         val schoolYear = if (ov[1] >= 4) ov[0] else ov[0] - 1

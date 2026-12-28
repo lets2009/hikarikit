@@ -49,7 +49,7 @@ public enum Holidays {
 
     private static func checkRange(_ date: CalendarDate) throws {
         if date.year < minYear || date.year > maxYear {
-            throw HikariKitDateError(.range, "祝日は \(minYear)〜\(maxYear) 年だけ扱えます: \(date)")
+            throw HikariKitDateError(.range, "祝日は \(minYear)〜\(maxYear) 年だけ扱えます: \(date)", errorCode: DatesErrorCodes.holidayYearOutOfRange)
         }
     }
 

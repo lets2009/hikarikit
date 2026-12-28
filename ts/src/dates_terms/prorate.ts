@@ -2,17 +2,19 @@
 import { invalid, rangeError, roundDiv } from '../bizcore/index.js';
 import { dim, fromOrd, ordOf, toOrd } from '../dates_calc/core.js';
 import { isBusinessDay, needEnum, parseCalendar } from './util.js';
+import * as cec from '../dates_calc/error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 日割りの金額の上限 */
 const AMOUNT_MAX = 10n ** 12n;
 
 function prorateArgs(amount: bigint, a: number, b: number): [number, number, number, number] {
-  if (amount < 0n) throw invalid(null, '金額が負です');
-  if (amount > AMOUNT_MAX) throw rangeError('金額は 10^12 までです');
-  if (a > b) throw invalid(null, '開始が終了より後です');
+  if (amount < 0n) throw invalid(null, '金額が負です', ec.NEGATIVE_AMOUNT);
+  if (amount > AMOUNT_MAX) throw rangeError('金額は 10^12 までです', ec.AMOUNT_TOO_LARGE);
+  if (a > b) throw invalid(null, '開始が終了より後です', cec.END_BEFORE_START);
   const [ya, ma, da] = fromOrd(a);
   const [yb, mb, db] = fromOrd(b);
-  if (ya !== yb || ma !== mb) throw invalid(null, '開始と終了は同じ月です');
+  if (ya !== yb || ma !== mb) throw invalid(null, '開始と終了は同じ月です', ec.NOT_SAME_MONTH);
   return [ya, ma, da, db];
 }
 
@@ -46,7 +48,7 @@ export class Prorate {
     const last = toOrd(y, m, dim(y, m));
     let den = 0;
     for (let n = first; n <= last; n++) if (isBusinessDay(cal, n)) den++;
-    if (den === 0) throw invalid(null, 'その月に営業日がありません');
+    if (den === 0) throw invalid(null, 'その月に営業日がありません', ec.NO_BUSINESS_DAY_IN_MONTH);
     let num = 0;
     for (let n = a; n <= b; n++) if (isBusinessDay(cal, n)) num++;
     return roundDiv(amount * BigInt(num), BigInt(den), mode);

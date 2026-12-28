@@ -3,6 +3,7 @@ import '../bizcore/errors.dart';
 import '../money/rounding.dart';
 import '../money/tax.dart';
 import 'allocate_dec.dart';
+import 'error_codes.dart';
 
 const int _remainderModes = 4; // 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整
 
@@ -14,7 +15,7 @@ List<BigInt> _splitAbs(BigInt total, List<BigInt> w, int mode) {
   if (mode == 3) {
     final shares = [for (final x in w) rd(total * x, s, 1)];
     shares[pos.last] += total - sum(shares);
-    if (shares[pos.last].isNegative) throw rangeError('調整した値が負になります');
+    if (shares[pos.last].isNegative) throw rangeError('調整した値が負になります', AllocateErrorCodes.adjustedNegative);
     return shares;
   }
   final shares = [for (final x in w) total * x ~/ s];
@@ -40,10 +41,10 @@ List<BigInt> _splitAbs(BigInt total, List<BigInt> w, int mode) {
 List<BigInt> _byRatio(BigInt total, List<BigInt> weights, int mode) {
   checkEnum(mode, _remainderModes);
   if (weights.isEmpty || weights.any((x) => x.isNegative) || sum(weights) == BigInt.zero) {
-    throw invalid(null, '重みが不正です');
+    throw invalid(null, '重みが不正です', AllocateErrorCodes.weightsInvalid);
   }
   amountOk(total);
-  if (sum(weights) >= amountLimit) throw rangeError('重みの合計が範囲の外です');
+  if (sum(weights) >= amountLimit) throw rangeError('重みの合計が範囲の外です', AllocateErrorCodes.sumOutOfRange);
   final sh = _splitAbs(total.abs(), weights, mode);
   return total.isNegative ? [for (final x in sh) -x] : sh;
 }
@@ -104,9 +105,9 @@ abstract final class AllocateSplit {
   static List<int> equal(int total, int n, int remainder) {
     checkEnum(remainder, 4);
     checkLongs([total]);
-    if (n < 1) throw invalid(null, '人数が 1 未満です');
+    if (n < 1) throw invalid(null, '人数が 1 未満です', AllocateErrorCodes.peopleLessThan1);
     amountOk(BigInt.from(total));
-    if (n > 1000) throw rangeError('人数が多すぎます');
+    if (n > 1000) throw rangeError('人数が多すぎます', AllocateErrorCodes.peopleTooMany);
     final a = total.abs();
     final q = a ~/ n, r = a % n;
     final o = List.filled(n, q);
@@ -135,7 +136,7 @@ abstract final class AllocateSplit {
     checkLongs([discount]);
     final a = _bl(amounts);
     if (a.isEmpty || a.any((x) => x.isNegative) || discount < 0 || BigInt.from(discount) > sum(a)) {
-      throw invalid(null, '明細・値引きが不正です');
+      throw invalid(null, '明細・値引きが不正です', AllocateErrorCodes.linesDiscountInvalid);
     }
     return _il(_discountShares(a, BigInt.from(discount), remainder));
   }
@@ -149,11 +150,11 @@ abstract final class AllocateSplit {
     final a = _bl(amounts);
     final d = BigInt.from(discount);
     if (a.isEmpty || a.any((x) => x.isNegative) || discount < 0 || d > sum(a)) {
-      throw invalid(null, '明細・値引きが不正です');
+      throw invalid(null, '明細・値引きが不正です', AllocateErrorCodes.linesDiscountInvalid);
     }
     if (discount == 0) return List.of(amounts);
     amountOk(d);
-    if (sum(a) >= amountLimit) throw rangeError('明細の合計が範囲の外です');
+    if (sum(a) >= amountLimit) throw rangeError('明細の合計が範囲の外です', AllocateErrorCodes.sumOutOfRange);
     final sh = _discountShares(a, d, remainder);
     return [for (var i = 0; i < a.length; i++) (a[i] - sh[i]).toInt()];
   }
@@ -166,7 +167,7 @@ abstract final class AllocateSplit {
     checkLongs(nets);
     needItems(nets);
     final n = _bl(nets);
-    if (n.isEmpty || n.any((x) => x.isNegative) || rate < 0 || rate > 100) throw invalid(null, '明細・税率が不正です');
+    if (n.isEmpty || n.any((x) => x.isNegative) || rate < 0 || rate > 100) throw invalid(null, '明細・税率が不正です', AllocateErrorCodes.linesTaxInvalid);
     final total = sum(n);
     amountOk(total);
     final tax = Tax.taxOfNet(total.toInt(), rate, Rounding.ofCode(rounding));

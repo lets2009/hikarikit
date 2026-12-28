@@ -6,11 +6,15 @@
       *          3=翌営業日（月をまたぐなら前営業日）
       *          4=前営業日（月をまたぐなら翌営業日）
       *   営業日ならそのまま返す。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-COM-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFBDADJ.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-NEW              PIC 9(8).
        01  WS-FLAG             PIC 9.
        01  WS-STEP             PIC S9(1).
@@ -33,6 +37,7 @@
                GOBACK
            END-IF
            IF LK-MODE > 4
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

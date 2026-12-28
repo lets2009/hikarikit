@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using MileageTechno.HikariKit.DatesCalc;
+using MileageTechno.HikariKit.Dates;
 
 namespace MileageTechno.HikariKit.DatesCalendar
 {
@@ -16,7 +17,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
                 if (h != null)
                 {
                     rows.Add(new[] { DateCore.FmtDate(n), h });
-                    if (rows.Count > DateCore.ListLimit) throw DateCore.RangeError();
+                    if (rows.Count > DateCore.ListLimit) throw DateCore.RangeError("日付が範囲外です", DatesCalcErrorCodes.ListTooLong);
                 }
             }
             return rows;
@@ -25,7 +26,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
         /// <summary>その年の祝日の表 [[YYYY-MM-DD, 名前], ...]（振替休日・国民の休日を含む）</summary>
         public static List<string[]> ListYear(int year)
         {
-            if (year < DateCore.HolMin || year > DateCore.HolMax) throw DateCore.RangeError();
+            if (year < DateCore.HolMin || year > DateCore.HolMax) throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange);
             return Rows(DateCore.ToOrd(year, 1, 1), DateCore.ToOrd(year, 12, 31));
         }
 
@@ -36,7 +37,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
             foreach (int n in new[] { a, b })
             {
                 int y = DateCore.FromOrd(n).Year;
-                if (y < DateCore.HolMin || y > DateCore.HolMax) throw DateCore.RangeError();
+                if (y < DateCore.HolMin || y > DateCore.HolMax) throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange);
             }
             return Rows(a, b);
         }
@@ -46,14 +47,14 @@ namespace MileageTechno.HikariKit.DatesCalendar
         {
             int n = DateCore.OrdOf(date);
             int y = DateCore.FromOrd(n).Year;
-            if (y < DateCore.HolMin || y > DateCore.HolMax) throw DateCore.RangeError();
+            if (y < DateCore.HolMin || y > DateCore.HolMax) throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange);
             long last = DateCore.ToOrd(DateCore.HolMax, 12, 31);
             for (long c = (long)n + 1; c <= last; c++)
             {
                 string h = DateCore.HolidayName(c);
                 if (h != null) return new[] { DateCore.FmtDate(c), h };
             }
-            throw DateCore.RangeError();
+            throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.HolidayYearOutOfRange);
         }
     }
 }

@@ -2,6 +2,7 @@ package HikariKit::Text;
 # JP Hikari Kit 文字モジュール（Java 版 text パッケージ: Kana・Zengin・Cp932 の Perl 版）。
 use strict;
 use warnings;
+use HikariKit::Text::ErrorCodes;
 use utf8;
 
 use MIME::Base64 ();
@@ -42,8 +43,8 @@ my $HALF_DAKUTEN     = "\x{FF9E}";
 my $HALF_HANDAKUTEN  = "\x{FF9F}";
 
 sub _invalid {
-    my ($index, $message) = @_;
-    HikariKit::Error->throw(kind => 'INVALID', message => $message, index => $index);
+    my ($index, $message, $code) = @_;
+    HikariKit::Error->throw(kind => 'INVALID', message => $message, index => $index, error_code => $code);
 }
 
 # 全角の文字（コードポイント）に対応する半角カナ 1 文字。無ければ undef
@@ -254,7 +255,7 @@ sub _zengin_convert {
         if ($DASH{$cc}) { $out .= '-'; $idx++; next }
         if ($c == 0x30FB || $c == 0xFF65) { $out .= '.'; $idx++; next }
         if ($c == 0x5C || $c == 0xA5 || $c == 0xFFE5) {
-            _invalid($offset + $idx, "全銀フォーマットで使えない文字です: 位置 " . ($offset + $idx) . " 「$cc」") unless $ext;
+            _invalid($offset + $idx, "全銀フォーマットで使えない文字です: 位置 " . ($offset + $idx) . " 「$cc」", HikariKit::Text::ErrorCodes::CHAR_NOT_ZENGIN) unless $ext;
             $out .= '\\';
             $idx++;
             next;
@@ -273,7 +274,7 @@ sub _zengin_convert {
         }
         for my $x (split //, $seq) {
             $x = $SMALL_TO_LARGE_HALF{$x} // $x;
-            _invalid($offset + $idx, "全銀フォーマットで使えない文字です: 位置 " . ($offset + $idx) . " 「" . chr($c) . "」")
+            _invalid($offset + $idx, "全銀フォーマットで使えない文字です: 位置 " . ($offset + $idx) . " 「" . chr($c) . "」", HikariKit::Text::ErrorCodes::CHAR_NOT_ZENGIN)
                 unless _zengin_allowed($x, $ext);
             $out .= $x;
         }
@@ -425,7 +426,7 @@ sub account_name {
         }
         if (!$hit) { $i++; next }
         if ($used{ $hit->{category} }++) {
-            _invalid($i, "同じ種類の略語が 2 回あります: 位置 $i 「$hit->{name}」");
+            _invalid($i, "同じ種類の略語が 2 回あります: 位置 $i 「$hit->{name}」", HikariKit::Text::ErrorCodes::DUPLICATE_ABBREVIATION);
         }
         $out .= _append_text(\@cps, $buf_start, $i, $after, 1, $ext);
         my $len = length $hit->{name};

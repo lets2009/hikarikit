@@ -5,6 +5,9 @@
 #include "uf_numtext.h"
 
 #include <string.h>
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
+#include "uf_numtext_errors.h"
 
 #define AMOUNT_LIMIT 1000000000000000LL      /* 10^15 */
 #define FIXED_LIMIT 1000000000000000000LL    /* 10^18 */
@@ -22,12 +25,12 @@
 
 static void check_mode(uf_ctx *c, int mode)
 {
-    if (mode < 0 || mode > 3) uf_invalid_msg(c, NULL, "端数処理の番号が不正です");
+    if (mode < 0 || mode > 3) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "端数処理の番号が不正です");
 }
 
 static void check_enum(uf_ctx *c, int v, int n)
 {
-    if (v < 0 || v >= n) uf_invalid_msg(c, NULL, "番号が不正です");
+    if (v < 0 || v >= n) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "番号が不正です");
 }
 
 static uf_big *L(uf_ctx *c, long long v) { return uf_big_from_ll(c, v); }
@@ -74,7 +77,7 @@ static span strip_wrappers(uf_ctx *c, const char *text, int *neg)
     int ns = 0, cur = 0;
     unsigned *raw;
     size_t rn = uf_utf8_decode(c, text, &raw);
-    if (rn > TEXT_MAX) uf_parse_err(c, "文字列が長すぎます");
+    if (rn > TEXT_MAX) uf_parse_code(c, UF_NUMTEXT_E_TEXT_TOO_LONG, "文字列が長すぎます");
     t = to_half(c, text);
     strip_both(&t);
     if (t.n >= 2 && t.p[0] == '(' && t.p[t.n - 1] == ')') {
@@ -102,11 +105,11 @@ static span strip_wrappers(uf_ctx *c, const char *text, int *neg)
         lstrip(&t);
     }
     if (t.n && t.p[t.n - 1] == CP_EN) {
-        if (cur) uf_parse_err(c, "¥ と 円 が両方あります");
+        if (cur) uf_parse_code(c, UF_NUMTEXT_E_CURRENCY_MARK_CONFLICT, "¥ と 円 が両方あります");
         t.n--;
         rstrip(&t);
     }
-    if (ns > 1) uf_parse_err(c, "符号が 2 つあります");
+    if (ns > 1) uf_parse_code(c, UF_NUMTEXT_E_TOO_MANY_SIGNS, "符号が 2 つあります");
     *neg = ns > 0 && (signs[0] == '(' || is_neg_mark(signs[0]));
     return t;
 }
@@ -169,13 +172,13 @@ int uf_numtext_parse_fixed(uf_err *err, const char *text, int scale, int roundin
     uf_big *u, *v;
     *out = 0;
     check_mode(&c, rounding);
-    if (scale < 0 || scale > 9) uf_invalid_msg(&c, NULL, "小数点以下の桁数が 0〜9 の外です");
+    if (scale < 0 || scale > 9) uf_invalid_msg_code(&c, UF_BIZCORE_E_BAD_DIGITS, NULL, "小数点以下の桁数が 0〜9 の外です");
     body = strip_wrappers(&c, text, &neg);
-    if (!match_num(body, 0, &end) || end != body.n) uf_parse_err(&c, "数字として読めません");
+    if (!match_num(body, 0, &end) || end != body.n) uf_parse_code(&c, UF_NUMTEXT_E_NOT_A_NUMBER, "数字として読めません");
     u = num_value(&c, body, 0, end, RUN_FRAC_FIXED, &over, &f);
-    if (over) uf_range_msg(&c, "桁数が多すぎます");
+    if (over) uf_range_msg_code(&c, UF_NUMTEXT_E_TOO_MANY_DIGITS, "桁数が多すぎます");
     v = uf_big_round_div(&c, uf_big_mul(&c, u, P(&c, scale)), P(&c, f), rounding);
-    if (uf_big_cmp_ll(v, FIXED_LIMIT) >= 0) uf_range_msg(&c, "範囲の外です");
+    if (uf_big_cmp_ll(v, FIXED_LIMIT) >= 0) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "範囲の外です");
     *out = neg ? -uf_big_to_ll(&c, v) : uf_big_to_ll(&c, v);
     return UF_END(c, err);
 }
@@ -190,7 +193,7 @@ int uf_numtext_parse_amount(uf_err *err, const char *text, int rounding, long lo
     *out = 0;
     check_mode(&c, rounding);
     body = strip_wrappers(&c, text, &neg);
-    if (body.n == 0) uf_parse_err(&c, "数字がありません");
+    if (body.n == 0) uf_parse_code(&c, UF_NUMTEXT_E_NOT_A_NUMBER, "数字がありません");
     total = L(&c, 0);
     k6 = P(&c, RUN_FRAC_AMOUNT);
     for (;;) {
@@ -207,7 +210,7 @@ int uf_numtext_parse_amount(uf_err *err, const char *text, int rounding, long lo
             }
             if (pos < body.n && small_ord(body.p[pos]) >= 0) {
                 int o = small_ord(body.p[pos]);
-                if (o >= last_small) uf_parse_err(&c, "単位の順序が不正です");
+                if (o >= last_small) uf_parse_code(&c, UF_NUMTEXT_E_BAD_UNIT_ORDER, "単位の順序が不正です");
                 sec = uf_big_add(&c, sec, uf_big_mul(&c, num ? num : k6, P(&c, o)));
                 last_small = o;
                 pos++;
@@ -220,10 +223,10 @@ int uf_numtext_parse_amount(uf_err *err, const char *text, int rounding, long lo
             }
             break;
         }
-        if (!any_term) uf_parse_err(&c, "数字がありません");
+        if (!any_term) uf_parse_code(&c, UF_NUMTEXT_E_NOT_A_NUMBER, "数字がありません");
         if (pos < body.n && big_ord(body.p[pos]) >= 0) {
             int o = big_ord(body.p[pos]);
-            if (o >= last_big) uf_parse_err(&c, "単位の順序が不正です");
+            if (o >= last_big) uf_parse_code(&c, UF_NUMTEXT_E_BAD_UNIT_ORDER, "単位の順序が不正です");
             total = uf_big_add(&c, total, uf_big_mul(&c, sec, P(&c, 4 * o)));
             last_big = o;
             pos++;
@@ -231,13 +234,13 @@ int uf_numtext_parse_amount(uf_err *err, const char *text, int rounding, long lo
             continue;
         }
         total = uf_big_add(&c, total, sec);
-        if (pos != body.n) uf_parse_err(&c, "読めない文字があります");
+        if (pos != body.n) uf_parse_code(&c, UF_NUMTEXT_E_NOT_A_NUMBER, "読めない文字があります");
         break;
     }
-    if (over) uf_range_msg(&c, "桁数が多すぎます");
+    if (over) uf_range_msg_code(&c, UF_NUMTEXT_E_TOO_MANY_DIGITS, "桁数が多すぎます");
     {
         uf_big *v = uf_big_round_div(&c, total, k6, rounding);
-        if (uf_big_cmp_ll(v, AMOUNT_LIMIT) >= 0) uf_range_msg(&c, "範囲の外です");
+        if (uf_big_cmp_ll(v, AMOUNT_LIMIT) >= 0) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "範囲の外です");
         *out = neg ? -uf_big_to_ll(&c, v) : uf_big_to_ll(&c, v);
     }
     return UF_END(c, err);
@@ -273,16 +276,16 @@ int uf_numtext_kanji_parse(uf_err *err, const char *text, long long *out)
     int last_big = 4, all_d = 1;
     long long total = 0;
     *out = 0;
-    if (n > KANJI_MAX) uf_parse_err(&c, "文字列が長すぎます");
+    if (n > KANJI_MAX) uf_parse_code(&c, UF_NUMTEXT_E_TEXT_TOO_LONG, "文字列が長すぎます");
     if (n && t[0] == 0x91D1u) { t++; n--; }
     if (n >= 2 && t[n - 2] == CP_EN && t[n - 1] == 0x4E5Fu) n -= 2;
     else if (n && t[n - 1] == CP_EN) n--;
-    if (n == 0) uf_parse_err(&c, "数字がありません");
+    if (n == 0) uf_parse_code(&c, UF_NUMTEXT_E_NOT_A_NUMBER, "数字がありません");
     if (n == 1 && t[0] == 0x96F6u) goto done;
     for (i = 0; i < n; i++) if (kd(t[i]) < 0) all_d = 0;
     if (all_d) {   /* 位取りの書き方（二〇二六）。一桁だけ（一）もここ */
         long long v = 0;
-        if (n > 16) uf_range_msg(&c, "桁数が多すぎます");
+        if (n > 16) uf_range_msg_code(&c, UF_NUMTEXT_E_TOO_MANY_DIGITS, "桁数が多すぎます");
         for (i = 0; i < n; i++) v = v * 10 + kd(t[i]);
         total = v;
         goto done;
@@ -300,7 +303,7 @@ int uf_numtext_kanji_parse(uf_err *err, const char *text, long long *out)
                 int o = ks(t[pos]);
                 long long m = 1;
                 int q;
-                if (o >= last_small) uf_parse_err(&c, "単位の順序が不正です");
+                if (o >= last_small) uf_parse_code(&c, UF_NUMTEXT_E_BAD_UNIT_ORDER, "単位の順序が不正です");
                 for (q = 0; q < o; q++) m *= 10;
                 sec += (d < 0 ? 1 : d) * m;
                 last_small = o;
@@ -314,12 +317,12 @@ int uf_numtext_kanji_parse(uf_err *err, const char *text, long long *out)
             }
             break;
         }
-        if (!any_term) uf_parse_err(&c, "数字がありません");
+        if (!any_term) uf_parse_code(&c, UF_NUMTEXT_E_NOT_A_NUMBER, "数字がありません");
         if (pos < n && kb(t[pos]) >= 0) {
             int o = kb(t[pos]);
             long long m = 1;
             int q;
-            if (o >= last_big) uf_parse_err(&c, "単位の順序が不正です");
+            if (o >= last_big) uf_parse_code(&c, UF_NUMTEXT_E_BAD_UNIT_ORDER, "単位の順序が不正です");
             for (q = 0; q < 4 * o; q++) m *= 10;
             total += sec * m;
             last_big = o;
@@ -328,7 +331,7 @@ int uf_numtext_kanji_parse(uf_err *err, const char *text, long long *out)
             continue;
         }
         total += sec;
-        if (pos != n) uf_parse_err(&c, "読めない文字があります");
+        if (pos != n) uf_parse_code(&c, UF_NUMTEXT_E_NOT_A_NUMBER, "読めない文字があります");
         break;
     }
 done:
@@ -345,7 +348,7 @@ int uf_numtext_kanji_to_positional(uf_err *err, long long number, char **out)
     size_t i;
     *out = NULL;
     uf_check_long_arg(&c, number);
-    if (number < 0 || number >= KANJI_VALUE_LIMIT) uf_range_msg(&c, "範囲の外です");
+    if (number < 0 || number >= KANJI_VALUE_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "範囲の外です");
     s = uf_sprintf(&c, "%lld", number);
     uf_sb_init(&c, &b);
     for (i = 0; s[i]; i++) uf_sb_put(&c, &b, dig[s[i] - '0']);
@@ -378,7 +381,7 @@ int uf_numtext_format_fixed(uf_err *err, long long value, int scale, int with_co
     uf_sb b;
     *out = NULL;
     uf_check_long_arg(&c, value);
-    if (scale < 0 || scale > 18) uf_invalid_msg(&c, NULL, "小数点以下の桁数が 0〜18 の外です");
+    if (scale < 0 || scale > 18) uf_invalid_msg_code(&c, UF_NUMTEXT_E_SCALE_OUT_OF_RANGE, NULL, "小数点以下の桁数が 0〜18 の外です");
     s = uf_sprintf(&c, "%llu", abs_ull(value));
     n = strlen(s);
     if ((size_t)scale + 1 > n) {   /* 0 埋め */
@@ -429,7 +432,7 @@ int uf_numtext_format_man_oku(uf_err *err, long long amount, int style, char **o
     check_enum(&c, style, 2);
     uf_check_long_arg(&c, amount);
     a = abs_ull(amount);
-    if (a >= (unsigned long long)KANJI_VALUE_LIMIT) uf_range_msg(&c, "範囲の外です");
+    if (a >= (unsigned long long)KANJI_VALUE_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "範囲の外です");
     vals[0] = a / 1000000000000ULL;
     vals[1] = a / 100000000ULL % 10000ULL;
     vals[2] = a / 10000ULL % 10000ULL;
@@ -456,10 +459,10 @@ int uf_numtext_format_to_unit(uf_err *err, long long amount, int unit, int scale
     check_enum(&c, unit, 6);
     check_mode(&c, rounding);
     uf_check_long_arg(&c, amount);
-    if (scale < 0 || scale > 9) uf_invalid_msg(&c, NULL, "小数点以下の桁数が 0〜9 の外です");
-    if (amount >= AMOUNT_LIMIT || amount <= -AMOUNT_LIMIT) uf_range_msg(&c, "金額が範囲の外です");
-    v = uf_muldiv(&c, amount, uf_pow10(&c, scale), UNIT_FACTOR[unit], rounding);
-    if (v >= FIXED_LIMIT || v <= -FIXED_LIMIT) uf_range_msg(&c, "結果が範囲の外です");
+    if (scale < 0 || scale > 9) uf_invalid_msg_code(&c, UF_BIZCORE_E_BAD_DIGITS, NULL, "小数点以下の桁数が 0〜9 の外です");
+    if (amount >= AMOUNT_LIMIT || amount <= -AMOUNT_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "金額が範囲の外です");
+    v = uf_muldiv_limit_code(&c, amount, uf_pow10(&c, scale), UNIT_FACTOR[unit], rounding, FIXED_LIMIT - 1, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE);
+    if (v >= FIXED_LIMIT || v <= -FIXED_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "結果が範囲の外です");
     *out = v;
     return UF_END(c, err);
 }
@@ -472,10 +475,10 @@ int uf_numtext_format_from_unit(uf_err *err, long long value, int scale, int uni
     check_enum(&c, unit, 6);
     check_mode(&c, rounding);
     uf_check_long_arg(&c, value);
-    if (scale < 0 || scale > 9) uf_invalid_msg(&c, NULL, "小数点以下の桁数が 0〜9 の外です");
-    if (value >= FIXED_LIMIT || value <= -FIXED_LIMIT) uf_range_msg(&c, "値が範囲の外です");
-    v = uf_muldiv(&c, value, UNIT_FACTOR[unit], uf_pow10(&c, scale), rounding);
-    if (v >= AMOUNT_LIMIT || v <= -AMOUNT_LIMIT) uf_range_msg(&c, "結果が範囲の外です");
+    if (scale < 0 || scale > 9) uf_invalid_msg_code(&c, UF_BIZCORE_E_BAD_DIGITS, NULL, "小数点以下の桁数が 0〜9 の外です");
+    if (value >= FIXED_LIMIT || value <= -FIXED_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "値が範囲の外です");
+    v = uf_muldiv_limit_code(&c, value, UNIT_FACTOR[unit], uf_pow10(&c, scale), rounding, AMOUNT_LIMIT - 1, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE);
+    if (v >= AMOUNT_LIMIT || v <= -AMOUNT_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "結果が範囲の外です");
     *out = v;
     return UF_END(c, err);
 }
@@ -488,11 +491,11 @@ int uf_numtext_fixed_rescale(uf_err *err, long long value, int from_scale, int t
     check_mode(&c, rounding);
     uf_check_long_arg(&c, value);
     if (from_scale < 0 || from_scale > 18 || to_scale < 0 || to_scale > 18)
-        uf_invalid_msg(&c, NULL, "小数点以下の桁数が 0〜18 の外です");
-    if (value >= FIXED_LIMIT || value <= -FIXED_LIMIT) uf_range_msg(&c, "値が範囲の外です");
-    if (to_scale >= from_scale) v = uf_muldiv(&c, value, uf_pow10(&c, to_scale - from_scale), 1, 0);
+        uf_invalid_msg_code(&c, UF_NUMTEXT_E_SCALE_OUT_OF_RANGE, NULL, "小数点以下の桁数が 0〜18 の外です");
+    if (value >= FIXED_LIMIT || value <= -FIXED_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "値が範囲の外です");
+    if (to_scale >= from_scale) v = uf_muldiv_limit_code(&c, value, uf_pow10(&c, to_scale - from_scale), 1, 0, FIXED_LIMIT - 1, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE);
     else v = uf_bz_round_div(&c, value, uf_pow10(&c, from_scale - to_scale), rounding);
-    if (v >= FIXED_LIMIT || v <= -FIXED_LIMIT) uf_range_msg(&c, "結果が範囲の外です");
+    if (v >= FIXED_LIMIT || v <= -FIXED_LIMIT) uf_range_msg_code(&c, UF_NUMTEXT_E_VALUE_OUT_OF_RANGE, "結果が範囲の外です");
     *out = v;
     return UF_END(c, err);
 }

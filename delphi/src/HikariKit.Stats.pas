@@ -34,6 +34,9 @@ type
 
 implementation
 
+uses
+  HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes, HikariKit.Stats.ErrorCodes;
+
 function SumOf(const Xs: TI64Array): TBig;
 var
   I: Integer;
@@ -138,7 +141,7 @@ var
 begin
   D := ParseDec(P);
   if (D.Sc > 4) or (D.M < 0) or (D.M > Pow10(D.Sc)) then
-    RaiseInvalid('位置は 0〜1（小数点以下 4 桁まで）です');
+    RaiseInvalid('位置は 0〜1（小数点以下 4 桁まで）です', STATS_E_BAD_QUANTILE_POSITION);
   Num := D.M;
   Den := Pow10(D.Sc);
 end;
@@ -146,14 +149,14 @@ end;
 function NeedMethod(Method: Int64): Integer;
 begin
   if (Method < 1) or (Method > 9) then
-    RaiseInvalid('方法は 1〜9 です');
+    RaiseInvalid('方法は 1〜9 です', COM_E_BAD_ENUM);
   Result := Integer(Method);
 end;
 
 function NeedFlag(V: Int64): Integer;
 begin
   if (V < 0) or (V > 1) then
-    RaiseInvalid('0 か 1 です');
+    RaiseInvalid('0 か 1 です', COM_E_BAD_ENUM);
   Result := Integer(V);
 end;
 
@@ -448,7 +451,7 @@ begin
   D := PDigits(Digits);
   M := PMode(Mode);
   if Length(X) <> Length(Y) then
-    RaiseInvalid('件数が違います');
+    RaiseInvalid('件数が違います', STATS_E_COUNT_MISMATCH);
   N := Length(X);
   if (N = 0) or ((K = 1) and (N < 2)) then
   begin
@@ -480,10 +483,10 @@ begin
   D := PDigits(Digits);
   M := PMode(Mode);
   if Length(X) <> Length(W) then
-    RaiseInvalid('件数が違います');
+    RaiseInvalid('件数が違います', STATS_E_COUNT_MISMATCH);
   for I := 0 to High(W) do
     if W[I] < 0 then
-      RaiseInvalid('重みが負です');
+      RaiseInvalid('重みが負です', STATS_E_NEGATIVE_WEIGHT);
   if Length(X) = 0 then
   begin
     Result := NULL_STR;
@@ -513,7 +516,7 @@ begin
   D := PDigits(Digits);
   M := PMode(Mode);
   if V.M < 0 then
-    RaiseInvalid('負の値の平方根です');
+    RaiseInvalid('負の値の平方根です', BIZCORE_E_NEGATIVE_SQRT);
   Result := FmtDec(SqrtRatioRound(BigOf(V.M), PowTen(V.Sc), D, M), D);
 end;
 

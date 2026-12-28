@@ -196,7 +196,7 @@ namespace MileageTechno.HikariKit.Nayose
 
         private static void CheckFlags(int flags)
         {
-            if (flags < 0 || flags > 255) throw new HikariKitNayoseException("flags は 0〜255");
+            if (flags < 0 || flags > 255) throw new HikariKitNayoseException("flags は 0〜255", NayoseErrorCodes.BadFlags);
         }
 
         private static bool IsKana(int c)
@@ -442,7 +442,7 @@ namespace MileageTechno.HikariKit.Nayose
         public static string NormalizeCompany(string s, int flags, int corpMode)
         {
             CheckFlags(flags);
-            if (corpMode < 0 || corpMode > 2) throw new HikariKitNayoseException("corp_mode は 0〜2");
+            if (corpMode < 0 || corpMode > 2) throw new HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BadEnum);
             if (corpMode == CorpKeep) return NormalizeText(s, flags);
             Parts p = CompanyParts(s);
             string body = p.Body;

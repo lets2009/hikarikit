@@ -97,7 +97,7 @@ public enum Zengin {
 
     private static func invalid(_ index: Int, _ c: UInt32) -> HikariKitTextError {
         HikariKitTextError(index: index,
-                        message: "全銀フォーマットで使えない文字です: 位置 \(index) 「\(string(fromCodePoints: [c]))」")
+                        message: "全銀フォーマットで使えない文字です: 位置 \(index) 「\(string(fromCodePoints: [c]))」", errorCode: TextErrorCodes.charNotZengin)
     }
 
     // ---- 口座名義の略語 --------------------------------------------------
@@ -208,7 +208,7 @@ public enum Zengin {
                 continue
             }
             if used.contains(h.abbr.category) {
-                throw HikariKitTextError(index: i, message: "同じ種類の略語が 2 回あります: 位置 \(i) 「\(h.abbr.name)」")
+                throw HikariKitTextError(index: i, message: "同じ種類の略語が 2 回あります: 位置 \(i) 「\(h.abbr.name)」", errorCode: TextErrorCodes.duplicateAbbreviation)
             }
             used.append(h.abbr.category)
             out += try textPart(cps, bufStart, i, afterAbbrev, true, ext)

@@ -1,3 +1,4 @@
+use crate::com_error_codes as com;
 use super::error::MoneyError;
 
 /// 端数処理の方法。番号（[`Rounding::code`]）は C 版・COBOL 版などと同じ。
@@ -31,7 +32,7 @@ impl Rounding {
             1 => Ok(Rounding::HalfUp),
             2 => Ok(Rounding::Up),
             3 => Ok(Rounding::HalfEven),
-            _ => Err(MoneyError::new(format!("端数処理の番号が不正です: {}", code))),
+            _ => Err(MoneyError::new(format!("端数処理の番号が不正です: {}", code)).with_code(com::BAD_ENUM)),
         }
     }
 }

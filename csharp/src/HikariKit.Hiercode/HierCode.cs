@@ -32,8 +32,8 @@ namespace MileageTechno.HikariKit.Hiercode
             var c = new Cfg();
             string[] ws = sp.Str("widths").Split(',');
             foreach (string w in ws)
-                if (!(w.Length == 1 && w[0] >= '0' && w[0] <= '9')) throw Fail.Invalid("widths", "widths の書き方が不正です");
-            if (ws.Length > LevelMax) throw Fail.Invalid("widths", "widths の書き方が不正です");
+                if (!(w.Length == 1 && w[0] >= '0' && w[0] <= '9')) throw Fail.Invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BadWidths);
+            if (ws.Length > LevelMax) throw Fail.Invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BadWidths);
             c.W = new int[ws.Length];
             int total = 0, mn = int.MaxValue, mx = int.MinValue;
             for (int i = 0; i < ws.Length; i++)
@@ -43,12 +43,12 @@ namespace MileageTechno.HikariKit.Hiercode
                 mn = Math.Min(mn, c.W[i]);
                 mx = Math.Max(mx, c.W[i]);
             }
-            if (mn < 1 || mx > WidthMax || total > TotalMax) throw Fail.Invalid("widths", "widths の範囲が不正です");
+            if (mn < 1 || mx > WidthMax || total > TotalMax) throw Fail.Invalid("widths", "widths の範囲が不正です", HiercodeErrorCodes.BadWidths);
             c.Sep = sp.Has("sep") ? sp.Get("sep") : "";
-            if (Array.IndexOf(Seps, c.Sep) < 0) throw Fail.Invalid("sep", "sep が不正です");
+            if (Array.IndexOf(Seps, c.Sep) < 0) throw Fail.Invalid("sep", "sep が不正です", HiercodeErrorCodes.BadSep);
             c.Pad = (int)sp.IntOr("pad", 0, 0, 1);
             string ch = sp.Has("chars") ? sp.Get("chars") : "digit";
-            if (ch != "digit" && ch != "alnum") throw Fail.Invalid("chars", "chars は digit か alnum です");
+            if (ch != "digit" && ch != "alnum") throw Fail.Invalid("chars", "chars は digit か alnum です", HiercodeErrorCodes.BadChars);
             c.Alnum = ch == "alnum";
             c.K = c.W.Length;
             return c;
@@ -76,7 +76,7 @@ namespace MileageTechno.HikariKit.Hiercode
         /// <summary>コード → 段ごとの文字列のリスト。誤りは !INVALID</summary>
         private static List<string> ParseCode(string code, Cfg c)
         {
-            if (code == "") throw Fail.Invalid(null, "コードが空です");
+            if (code == "") throw Fail.Invalid(null, "コードが空です", HiercodeErrorCodes.CodeEmpty);
             var parts = new List<string>();
             if (c.Sep != "")
             {
@@ -95,12 +95,12 @@ namespace MileageTechno.HikariKit.Hiercode
                 int L;
                 if (c.Pad == 1)
                 {
-                    if (n != tot) throw Fail.Invalid(null, "コードの長さが不正です");
+                    if (n != tot) throw Fail.Invalid(null, "コードの長さが不正です", HiercodeErrorCodes.BadCodeLength);
                     L = c.K;
                 }
                 else
                 {
-                    if (!cuts.Contains(n)) throw Fail.Invalid(null, "コードの長さが不正です");
+                    if (!cuts.Contains(n)) throw Fail.Invalid(null, "コードの長さが不正です", HiercodeErrorCodes.BadCodeLength);
                     L = cuts.IndexOf(n) + 1;
                 }
                 // n がコードポイントの数と一致するとき、各段の文字は ASCII の英数字か、後の検査で !INVALID になる文字だけ
@@ -114,17 +114,17 @@ namespace MileageTechno.HikariKit.Hiercode
             }
             if (c.Pad == 1)
             {
-                if (parts.Count != c.K) throw Fail.Invalid(null, "段の数が不正です");
+                if (parts.Count != c.K) throw Fail.Invalid(null, "段の数が不正です", HiercodeErrorCodes.BadLevelCount);
             }
-            else if (parts.Count > c.K) throw Fail.Invalid(null, "段の数が不正です");
+            else if (parts.Count > c.K) throw Fail.Invalid(null, "段の数が不正です", HiercodeErrorCodes.BadLevelCount);
             for (int i = 0; i < parts.Count; i++)
-                if (!OkSeg(parts[i], c.W[i], c)) throw Fail.Invalid(null, "段の書き方が不正です");
+                if (!OkSeg(parts[i], c.W[i], c)) throw Fail.Invalid(null, "段の書き方が不正です", HiercodeErrorCodes.BadSegment);
             var segs = new List<string>(parts);
             if (c.Pad == 1)
                 while (segs.Count > 0 && segs[segs.Count - 1] == Zeros(c.W[segs.Count - 1])) segs.RemoveAt(segs.Count - 1);
-            if (segs.Count == 0) throw Fail.Invalid(null, "コードが全部 0 です");
+            if (segs.Count == 0) throw Fail.Invalid(null, "コードが全部 0 です", HiercodeErrorCodes.ZeroSegment);
             for (int i = 0; i < segs.Count; i++)
-                if (segs[i] == Zeros(c.W[i])) throw Fail.Invalid(null, "段が 0 です");
+                if (segs[i] == Zeros(c.W[i])) throw Fail.Invalid(null, "段が 0 です", HiercodeErrorCodes.ZeroSegment);
             return segs;
         }
 
@@ -165,7 +165,7 @@ namespace MileageTechno.HikariKit.Hiercode
                 s = digs.ToString();
             }
             else s = v.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (s.Length > w) throw Fail.Range("段の桁数に入りません");
+            if (s.Length > w) throw Fail.Range("段の桁数に入りません", HiercodeErrorCodes.SegmentOverflow);
             return s.PadLeft(w, '0');
         }
 
@@ -215,9 +215,9 @@ namespace MileageTechno.HikariKit.Hiercode
         {
             Cfg c = MakeCfg(spec);
             Scaled.NeedList(segments.Count);
-            if (segments.Count == 0 || segments.Count > c.K) throw Fail.Invalid(null, "段の数が不正です");
+            if (segments.Count == 0 || segments.Count > c.K) throw Fail.Invalid(null, "段の数が不正です", HiercodeErrorCodes.BadLevelCount);
             for (int i = 0; i < segments.Count; i++)
-                if (!OkSeg(segments[i], c.W[i], c) || segments[i] == Zeros(c.W[i])) throw Fail.Invalid(null, "段の書き方が不正です");
+                if (!OkSeg(segments[i], c.W[i], c) || segments[i] == Zeros(c.W[i])) throw Fail.Invalid(null, "段の書き方が不正です", HiercodeErrorCodes.BadSegment);
             return FmtCode(segments, c);
         }
 
@@ -303,7 +303,7 @@ namespace MileageTechno.HikariKit.Hiercode
                 sn.RemoveAt(top);
                 sp.RemoveAt(top);
                 int L = psegs.Count + 1;
-                if (L > c.K) throw Fail.Range("段の数が多すぎます");
+                if (L > c.K) throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels);
                 var segs = new List<string>(psegs) { SegStr(no, c.W[L - 1], c) };
                 res.Add(new[] { k, FmtCode(segs, c) });
                 List<string> ch = t.Kids[k];
@@ -321,13 +321,13 @@ namespace MileageTechno.HikariKit.Hiercode
         public static string NextSibling(IList<string> codes, string parent, string spec, long fill)
         {
             Cfg c = MakeCfg(spec);
-            if (fill < 0 || fill > 1) throw Fail.Invalid(null, "fill は 0 か 1 です");
+            if (fill < 0 || fill > 1) throw Fail.Invalid(null, "fill は 0 か 1 です", ComErrorCodes.BadEnum);
             Scaled.NeedList(codes.Count);
             var cs = new List<List<string>>();
             foreach (string x in codes) cs.Add(ParseCode(x, c));
             List<string> psegs = parent == "" ? new List<string>() : ParseCode(parent, c);
             int L = psegs.Count + 1;
-            if (L > c.K) throw Fail.Range("段の数が多すぎます");
+            if (L > c.K) throw Fail.Range("段の数が多すぎます", HiercodeErrorCodes.TooManyLevels);
             var used = new HashSet<long>();
             foreach (List<string> s in cs)
             {

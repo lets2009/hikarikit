@@ -7,6 +7,9 @@
 #include <string.h>
 
 #include "uf_dates_calc.h"
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
+#include "uf_time_errors.h"
 
 #define CLOCK_MAX 2879
 #define CLOCK_ADD_LIMIT 10000000LL
@@ -51,11 +54,11 @@ static int clock_minutes(uf_ctx *c, const char *text)
 {
     long long h, m;
     if (strlen(text) != 5 || text[2] != ':' || !digs(text, 2) || !digs(text + 3, 2))
-        uf_invalid_msg(c, NULL, "HH:MM の形ではありません");
+        uf_invalid_msg_code(c, UF_TIME_E_CLOCK_FORMAT, NULL, "HH:MM の形ではありません");
     h = to_num(text, 2);
     m = to_num(text + 3, 2);
-    if (m > 59) uf_invalid_msg(c, NULL, "分は 00〜59 です");
-    if (h > 47) uf_range_msg(c, "時は 00〜47 です");
+    if (m > 59) uf_invalid_msg_code(c, UF_TIME_E_MINUTE_OVER_59, NULL, "分は 00〜59 です");
+    if (h > 47) uf_range_msg_code(c, UF_TIME_E_CLOCK_HOUR_OUT_OF_RANGE, "時は 00〜47 です");
     return (int)(h * 60 + m);
 }
 
@@ -80,32 +83,32 @@ int uf_time_clock_parse(uf_err *err, const char *text, char **out)
     if (colon) {
         size_t hl = (size_t)(colon - s);
         const char *mm = colon + 1;
-        if (!(hl >= 1 && hl <= 2 && digs(s, hl) && strlen(mm) == 2 && digs(mm, 2))) uf_parse_err(&c, "読み取れません");
+        if (!(hl >= 1 && hl <= 2 && digs(s, hl) && strlen(mm) == 2 && digs(mm, 2))) uf_parse_code(&c, UF_TIME_E_UNREADABLE, "読み取れません");
         hh = to_num(s, hl);
         m = to_num(mm, 2);
     } else if (ji) {
         size_t hl = (size_t)(ji - s), rl;
         const char *rest = ji + strlen("時");
-        if (!(hl >= 1 && hl <= 2 && digs(s, hl))) uf_parse_err(&c, "読み取れません");
+        if (!(hl >= 1 && hl <= 2 && digs(s, hl))) uf_parse_code(&c, UF_TIME_E_UNREADABLE, "読み取れません");
         hh = to_num(s, hl);
         rl = strlen(rest);
         if (rl == 0) m = 0;
         else if (strcmp(rest, "半") == 0) m = 30;
         else if (ends_with(rest, rl, "分") && rl - strlen("分") >= 1 && rl - strlen("分") <= 2 && digs(rest, rl - strlen("分")))
             m = to_num(rest, rl - strlen("分"));
-        else uf_parse_err(&c, "読み取れません");
+        else uf_parse_code(&c, UF_TIME_E_UNREADABLE, "読み取れません");
     } else if (strlen(s) == 4 && digs(s, 4) && ampm < 0) {
         hh = to_num(s, 2);
         m = to_num(s + 2, 2);
     } else {
-        uf_parse_err(&c, "読み取れません");
+        uf_parse_code(&c, UF_TIME_E_UNREADABLE, "読み取れません");
     }
-    if (m > 59) uf_invalid_msg(&c, NULL, "分は 00〜59 です");
+    if (m > 59) uf_invalid_msg_code(&c, UF_TIME_E_MINUTE_OVER_59, NULL, "分は 00〜59 です");
     if (ampm >= 0) {
-        if (hh > 11) uf_invalid_msg(&c, NULL, "午前・午後は 0〜11 時です");
+        if (hh > 11) uf_invalid_msg_code(&c, UF_TIME_E_BAD_AMPM_HOUR, NULL, "午前・午後は 0〜11 時です");
         hh += 12 * ampm;
     } else if (hh > 47) {
-        uf_range_msg(&c, "時は 00〜47 です");
+        uf_range_msg_code(&c, UF_TIME_E_CLOCK_HOUR_OUT_OF_RANGE, "時は 00〜47 です");
     }
     *out = uf_xstrdup(&c, format_clock(&c, hh * 60 + m));
     return UF_END(c, err);
@@ -117,7 +120,7 @@ int uf_time_clock_format(uf_err *err, const char *time, int style, char **out)
     int t, h, m;
     char *r;
     *out = NULL;
-    if (style < 0 || style > 4) uf_invalid_msg(&c, NULL, "書き方の番号が不正です");
+    if (style < 0 || style > 4) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "書き方の番号が不正です");
     t = clock_minutes(&c, time);
     h = t / 60;
     m = t % 60;
@@ -131,7 +134,7 @@ int uf_time_clock_format(uf_err *err, const char *time, int style, char **out)
         else r = uf_sprintf(&c, "%d時%d分", h, m);
         break;
     default:
-        if (h >= 24) uf_range_msg(&c, "午前・午後は 24 時未満だけです");
+        if (h >= 24) uf_range_msg_code(&c, UF_TIME_E_AMPM_NOT_ALLOWED, "午前・午後は 24 時未満だけです");
         r = uf_sprintf(&c, "%s%d時%d分", h < 12 ? "午前" : "午後", h % 12, m);
         break;
     }
@@ -151,7 +154,7 @@ int uf_time_clock_from_minutes(uf_err *err, long long minutes, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
-    if (minutes < 0 || minutes > CLOCK_MAX) uf_range_msg(&c, "分は 0〜2879 です");
+    if (minutes < 0 || minutes > CLOCK_MAX) uf_range_msg_code(&c, UF_TIME_E_CLOCK_RESULT_OUT_OF_RANGE, "分は 0〜2879 です");
     *out = uf_xstrdup(&c, format_clock(&c, minutes));
     return UF_END(c, err);
 }
@@ -164,7 +167,7 @@ int uf_time_clock_diff_minutes(uf_err *err, const char *from_time, const char *t
     x = clock_minutes(&c, from_time);
     y = clock_minutes(&c, to_time);
     if (y < x) {
-        if (!overnight) uf_invalid_msg(&c, NULL, "終了が開始より前です");
+        if (!overnight) uf_invalid_msg_code(&c, UF_TIME_E_TIME_PERIOD_REVERSED, NULL, "終了が開始より前です");
         *out = y + 1440 - x;
     } else {
         *out = y - x;
@@ -179,9 +182,9 @@ int uf_time_clock_add_minutes(uf_err *err, const char *time, long long minutes, 
     int t;
     *out = NULL;
     t = clock_minutes(&c, time);
-    if (minutes > CLOCK_ADD_LIMIT || minutes < -CLOCK_ADD_LIMIT) uf_range_msg(&c, "分が大きすぎます");
+    if (minutes > CLOCK_ADD_LIMIT || minutes < -CLOCK_ADD_LIMIT) uf_range_msg_code(&c, UF_TIME_E_ADD_MINUTES_TOO_LARGE, "分が大きすぎます");
     r = t + minutes;
-    if (r < 0 || r > CLOCK_MAX) uf_range_msg(&c, "結果が 00:00〜47:59 の外です");
+    if (r < 0 || r > CLOCK_MAX) uf_range_msg_code(&c, UF_TIME_E_CLOCK_RESULT_OUT_OF_RANGE, "結果が 00:00〜47:59 の外です");
     *out = uf_xstrdup(&c, format_clock(&c, r));
     return UF_END(c, err);
 }
@@ -195,7 +198,7 @@ int uf_time_clock_overlap_minutes(uf_err *err, const char *a_from, const char *a
     x2 = clock_minutes(&c, a_to);
     y1 = clock_minutes(&c, b_from);
     y2 = clock_minutes(&c, b_to);
-    if (x1 > x2 || y1 > y2) uf_invalid_msg(&c, NULL, "開始が終了より後です");
+    if (x1 > x2 || y1 > y2) uf_invalid_msg_code(&c, UF_TIME_E_TIME_PERIOD_REVERSED, NULL, "開始が終了より後です");
     hi = x2 < y2 ? x2 : y2;
     lo = x1 > y1 ? x1 : y1;
     *out = hi - lo > 0 ? hi - lo : 0;
@@ -213,8 +216,8 @@ static long long duration_minutes(uf_ctx *c, const char *text)
     if (colon) {
         size_t hl = (size_t)(colon - s);
         const char *mm = colon + 1;
-        if (!(hl >= 1 && hl <= 5 && digs(s, hl) && strlen(mm) == 2 && digs(mm, 2))) uf_parse_err(c, "読み取れません");
-        if (to_num(mm, 2) > 59) uf_invalid_msg(c, NULL, "分は 00〜59 です");
+        if (!(hl >= 1 && hl <= 5 && digs(s, hl) && strlen(mm) == 2 && digs(mm, 2))) uf_parse_code(c, UF_TIME_E_UNREADABLE, "読み取れません");
+        if (to_num(mm, 2) > 59) uf_invalid_msg_code(c, UF_TIME_E_MINUTE_OVER_59, NULL, "分は 00〜59 です");
         return to_num(s, hl) * 60 + to_num(mm, 2);
     }
     jk = strstr(s, "時間");
@@ -228,30 +231,30 @@ static long long duration_minutes(uf_ctx *c, const char *text)
             size_t ipn = (size_t)(dot - s), fpn = hpn - ipn - 1;
             long long d = 1, num;
             size_t i;
-            if (rl != 0 || !digs(s, ipn) || ipn > 5 || !digs(dot + 1, fpn)) uf_parse_err(c, "読み取れません");
-            if (fpn > 4) uf_invalid_msg(c, NULL, "小数点以下は 4 桁までです");
+            if (rl != 0 || !digs(s, ipn) || ipn > 5 || !digs(dot + 1, fpn)) uf_parse_code(c, UF_TIME_E_UNREADABLE, "読み取れません");
+            if (fpn > 4) uf_invalid_msg_code(c, UF_BIZCORE_E_TOO_MANY_DECIMALS, NULL, "小数点以下は 4 桁までです");
             for (i = 0; i < fpn; i++) d *= 10;
             num = (to_num(s, ipn) * d + to_num(dot + 1, fpn)) * 60;
-            if (num % d != 0) uf_invalid_msg(c, NULL, "分で割り切れません（丸めるなら from_decimal）");
+            if (num % d != 0) uf_invalid_msg_code(c, UF_TIME_E_NOT_WHOLE_MINUTE, NULL, "分で割り切れません（丸めるなら from_decimal）");
             return num / d;
         }
-        if (!(digs(s, hpn) && hpn <= 5)) uf_parse_err(c, "読み取れません");
+        if (!(digs(s, hpn) && hpn <= 5)) uf_parse_code(c, UF_TIME_E_UNREADABLE, "読み取れません");
         h = to_num(s, hpn);
         if (rl == 0) return h * 60;
         if (strcmp(rest, "半") == 0) return h * 60 + 30;
         if (ends_with(rest, rl, "分") && rl - strlen("分") >= 1 && rl - strlen("分") <= 2 && digs(rest, rl - strlen("分"))) {
             long long m = to_num(rest, rl - strlen("分"));
-            if (m > 59) uf_invalid_msg(c, NULL, "分は 0〜59 です");
+            if (m > 59) uf_invalid_msg_code(c, UF_TIME_E_MINUTE_OVER_59, NULL, "分は 0〜59 です");
             return h * 60 + m;
         }
-        uf_parse_err(c, "読み取れません");
+        uf_parse_code(c, UF_TIME_E_UNREADABLE, "読み取れません");
     }
     if (ends_with(s, n, "分") && n - strlen("分") >= 1 && n - strlen("分") <= 7 && digs(s, n - strlen("分"))) {
         long long v = to_num(s, n - strlen("分"));
-        if (v > DUR_MAX) uf_range_msg(c, "時間が大きすぎます");
+        if (v > DUR_MAX) uf_range_msg_code(c, UF_TIME_E_DURATION_OUT_OF_RANGE, "時間が大きすぎます");
         return v;
     }
-    uf_parse_err(c, "読み取れません");
+    uf_parse_code(c, UF_TIME_E_UNREADABLE, "読み取れません");
 }
 
 int uf_time_duration_parse(uf_err *err, const char *text, int *out)
@@ -260,7 +263,7 @@ int uf_time_duration_parse(uf_err *err, const char *text, int *out)
     long long v;
     *out = 0;
     v = duration_minutes(&c, text);
-    if (v > DUR_MAX) uf_range_msg(&c, "時間が大きすぎます");
+    if (v > DUR_MAX) uf_range_msg_code(&c, UF_TIME_E_DURATION_OUT_OF_RANGE, "時間が大きすぎます");
     *out = (int)v;
     return UF_END(c, err);
 }
@@ -271,8 +274,8 @@ int uf_time_duration_format(uf_err *err, long long minutes, int style, char **ou
     long long h, m;
     char *r;
     *out = NULL;
-    if (style < 0 || style > 3) uf_invalid_msg(&c, NULL, "書き方の番号が不正です");
-    if (minutes < 0 || minutes > DUR_MAX) uf_range_msg(&c, "分は 0〜5999999 です");
+    if (style < 0 || style > 3) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "書き方の番号が不正です");
+    if (minutes < 0 || minutes > DUR_MAX) uf_range_msg_code(&c, UF_TIME_E_DURATION_OUT_OF_RANGE, "分は 0〜5999999 です");
     h = minutes / 60;
     m = minutes % 60;
     if (style == 0) r = uf_sprintf(&c, "%lld:%02lld", h, m);
@@ -293,8 +296,8 @@ int uf_time_duration_to_decimal(uf_err *err, long long minutes, int digits, int 
     char *r;
     *out = NULL;
     uf_check_round_mode(&c, mode, 0);
-    if (digits < 0 || digits > 4) uf_invalid_msg(&c, NULL, "桁数は 0〜4 です");
-    if (minutes < 0 || minutes > DUR_MAX) uf_range_msg(&c, "分は 0〜5999999 です");
+    if (digits < 0 || digits > 4) uf_invalid_msg_code(&c, UF_TIME_E_BAD_DECIMAL_DIGITS, NULL, "桁数は 0〜4 です");
+    if (minutes < 0 || minutes > DUR_MAX) uf_range_msg_code(&c, UF_TIME_E_DURATION_OUT_OF_RANGE, "分は 0〜5999999 です");
     for (i = 0; i < digits; i++) d *= 10;
     v = uf_bz_round_div(&c, minutes * d, 60, mode);
     if (digits == 0) r = uf_sprintf(&c, "%lld", v);
@@ -317,9 +320,9 @@ int uf_time_duration_from_decimal(uf_err *err, const char *text, int mode, int *
     dot = strchr(s, '.');
     ipn = dot ? (size_t)(dot - s) : strlen(s);
     fpn = dot ? strlen(dot + 1) : 0;
-    if (!digs(s, ipn) || (dot && !digs(dot + 1, fpn))) uf_parse_err(&c, "読み取れません");
-    if (fpn > 4) uf_invalid_msg(&c, NULL, "小数点以下は 4 桁までです");
-    if (ipn > 5) uf_range_msg(&c, "時間が大きすぎます");
+    if (!digs(s, ipn) || (dot && !digs(dot + 1, fpn))) uf_parse_code(&c, UF_TIME_E_UNREADABLE, "読み取れません");
+    if (fpn > 4) uf_invalid_msg_code(&c, UF_BIZCORE_E_TOO_MANY_DECIMALS, NULL, "小数点以下は 4 桁までです");
+    if (ipn > 5) uf_range_msg_code(&c, UF_TIME_E_DURATION_OUT_OF_RANGE, "時間が大きすぎます");
     for (i = 0; i < fpn; i++) d *= 10;
     ip = to_num(s, ipn);
     fp = dot ? to_num(dot + 1, fpn) : 0;
@@ -338,11 +341,11 @@ int uf_time_duration_hms_to_seconds(uf_err *err, const char *text, int *out)
     s = read_text(&c, text);
     c1 = strchr(s, ':');
     c2 = c1 ? strchr(c1 + 1, ':') : NULL;
-    if (!c1 || !c2 || strchr(c2 + 1, ':')) uf_parse_err(&c, "読み取れません");
+    if (!c1 || !c2 || strchr(c2 + 1, ':')) uf_parse_code(&c, UF_TIME_E_UNREADABLE, "読み取れません");
     hl = (size_t)(c1 - s);
     if (!(hl >= 1 && hl <= 5 && digs(s, hl) && (size_t)(c2 - c1 - 1) == 2 && digs(c1 + 1, 2) && strlen(c2 + 1) == 2 && digs(c2 + 1, 2)))
-        uf_parse_err(&c, "読み取れません");
-    if (to_num(c1 + 1, 2) > 59 || to_num(c2 + 1, 2) > 59) uf_invalid_msg(&c, NULL, "分・秒は 00〜59 です");
+        uf_parse_code(&c, UF_TIME_E_UNREADABLE, "読み取れません");
+    if (to_num(c1 + 1, 2) > 59 || to_num(c2 + 1, 2) > 59) uf_invalid_msg_code(&c, UF_TIME_E_MINUTE_OVER_59, NULL, "分・秒は 00〜59 です");
     *out = (int)(to_num(s, hl) * 3600 + to_num(c1 + 1, 2) * 60 + to_num(c2 + 1, 2));
     return UF_END(c, err);
 }
@@ -351,7 +354,7 @@ int uf_time_duration_seconds_to_hms(uf_err *err, long long seconds, char **out)
 {
     UF_BEGIN(c, err);
     *out = NULL;
-    if (seconds < 0 || seconds > SEC_MAX) uf_range_msg(&c, "秒は 0〜359999999 です");
+    if (seconds < 0 || seconds > SEC_MAX) uf_range_msg_code(&c, UF_TIME_E_DURATION_OUT_OF_RANGE, "秒は 0〜359999999 です");
     *out = uf_xstrdup(&c, uf_sprintf(&c, "%lld:%02lld:%02lld", seconds / 3600, seconds / 60 % 60, seconds % 60));
     return UF_END(c, err);
 }
@@ -361,8 +364,8 @@ int uf_time_duration_round_minutes(uf_err *err, long long minutes, int unit, int
     UF_BEGIN(c, err);
     *out = 0;
     uf_check_round_mode(&c, mode, 0);
-    if (unit < 1 || unit > 1440) uf_invalid_msg(&c, NULL, "単位は 1〜1440 分です");
-    if (minutes < 0 || minutes > DUR_MAX) uf_range_msg(&c, "分は 0〜5999999 です");
+    if (unit < 1 || unit > 1440) uf_invalid_msg_code(&c, UF_TIME_E_BAD_ROUND_UNIT, NULL, "単位は 1〜1440 分です");
+    if (minutes < 0 || minutes > DUR_MAX) uf_range_msg_code(&c, UF_TIME_E_DURATION_OUT_OF_RANGE, "分は 0〜5999999 です");
     *out = uf_bz_round_div(&c, minutes, unit, mode) * unit;
     return UF_END(c, err);
 }
@@ -372,17 +375,19 @@ int uf_time_duration_round_minutes(uf_err *err, long long minutes, int unit, int
 /* "YYYY-MM-DD HH:MM"（時は 00〜23）→ 0001-01-01 00:00 からの分 */
 static long long parse_dt(uf_ctx *c, const char *s)
 {
-    char date[11];
+    char date[64];
+    const char *r = uf_utf8_skip(s, 10);   /* 長さはコードポイントで数える（手本と同じ。日付の所に全角があっても形の判定は先に通る） */
+    size_t dl = (size_t)(r - s);
     long ord;
     long long h, m;
-    if (strlen(s) != 16 || s[10] != ' ' || s[13] != ':' || !digs(s + 11, 2) || !digs(s + 14, 2))
-        uf_invalid_msg(c, NULL, "YYYY-MM-DD HH:MM の形ではありません");
-    memcpy(date, s, 10);
-    date[10] = '\0';
+    if (uf_utf8_len(s) != 16 || strlen(r) != 6 || r[0] != ' ' || r[3] != ':' || !digs(r + 1, 2) || !digs(r + 4, 2))
+        uf_invalid_msg_code(c, UF_TIME_E_DATETIME_FORMAT, NULL, "YYYY-MM-DD HH:MM の形ではありません");
+    memcpy(date, s, dl);
+    date[dl] = '\0';
     uf_chk(c, uf_calc_parse_iso(date, &ord));
-    h = to_num(s + 11, 2);
-    m = to_num(s + 14, 2);
-    if (h > 23 || m > 59) uf_invalid_msg(c, NULL, "時刻が不正です");
+    h = to_num(r + 1, 2);
+    m = to_num(r + 4, 2);
+    if (h > 23 || m > 59) uf_invalid_msg_code(c, UF_TIME_E_BAD_DATETIME_TIME, NULL, "時刻が不正です");
     return (long long)ord * 1440 + h * 60 + m;
 }
 
@@ -393,11 +398,11 @@ int uf_time_datetime_add_minutes(uf_err *err, const char *datetime, long long mi
     char date[11];
     *out = NULL;
     t = parse_dt(&c, datetime);
-    if (minutes > DT_ADD_LIMIT || minutes < -DT_ADD_LIMIT) uf_range_msg(&c, "分が大きすぎます");
+    if (minutes > DT_ADD_LIMIT || minutes < -DT_ADD_LIMIT) uf_range_msg_code(&c, UF_TIME_E_ADD_MINUTES_TOO_LARGE, "分が大きすぎます");
     t += minutes;
     n = uf_floor_div(t, 1440);
     hm = uf_floor_mod(t, 1440);
-    if (n < UF_CALC_MIN_ORD || n > UF_CALC_MAX_ORD) uf_range_msg(&c, "日時が範囲の外です");
+    if (n < UF_CALC_MIN_ORD || n > UF_CALC_MAX_ORD) uf_range_msg_code(&c, UF_TIME_E_DATETIME_OUT_OF_RANGE, "日時が範囲の外です");
     uf_calc_fmt_date((long)n, date);
     *out = uf_xstrdup(&c, uf_sprintf(&c, "%s %02lld:%02lld", date, hm / 60, hm % 60));
     return UF_END(c, err);

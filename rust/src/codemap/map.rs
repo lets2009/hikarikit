@@ -1,5 +1,7 @@
 //! 変換表（`codemap.map.*`）。
 
+use crate::com_error_codes as com;
+use crate::codemap::error_codes as ec;
 use crate::bizcore::{invalid, invalid_w, range, Res};
 use crate::migrate::{
     at, cell, check_table, fold_key, need_col, opt_int, parse_opts, strip, MAX_LIST,
@@ -38,7 +40,7 @@ fn map_opts(options: &str, allowed: &[&str]) -> Res<Opts> {
     let unmatched = opt_int(&o, "unmatched", 0, 2, Some(0))?;
     let def = o.get("default");
     if missing == 3 && def.is_none() {
-        return Err(invalid_w("default", ""));
+        return Err(invalid_w("default", "").with_code(ec::MISSING_DEFAULT));
     }
     Ok(Opts { missing, dup, fold, header, blank, unmatched, def: def.unwrap_or("").to_string() })
 }
@@ -58,7 +60,7 @@ fn load_map(table: &[Vec<String>], header: i64, label: &str) -> Res<Vec<Entry>> 
             continue;
         }
         if r.len() < 2 {
-            return Err(invalid_w(&format!("{}:{}", label, i), ""));
+            return Err(invalid_w(&format!("{}:{}", label, i), "").with_code(ec::SHORT_MAP_ROW));
         }
         out.push(Entry { i, old: r[0].clone(), new: r[1].clone() });
     }
@@ -86,7 +88,7 @@ fn lookup(code: &str, idx: &HashMap<String, Vec<String>>, o: &Opts) -> Res<Strin
         Some(n) => n,
         None => {
             return match o.missing {
-                0 => Err(invalid("不正な値です")),
+                0 => Err(invalid("不正な値です").with_code(ec::CODE_NOT_FOUND)),
                 1 => Ok(code.to_string()),
                 2 => Ok(String::new()),
                 _ => Ok(o.def.clone()),
@@ -95,7 +97,7 @@ fn lookup(code: &str, idx: &HashMap<String, Vec<String>>, o: &Opts) -> Res<Strin
     };
     if uniq(news) > 1 {
         if o.dup == 0 {
-            return Err(invalid("不正な値です"));
+            return Err(invalid("不正な値です").with_code(ec::CONFLICTING_MAPPING));
         }
         if o.dup == 1 {
             return Ok(news[0].clone());
@@ -200,7 +202,7 @@ fn scc(edges: &[Edge]) -> (HashMap<String, usize>, HashMap<usize, usize>, Vec<St
 /// 変換表のキーのゆれをそろえる
 pub fn normalize_key(code: &str, fold: i64) -> Res<String> {
     if !(0..=7).contains(&fold) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     Ok(fold_key(code, fold))
 }
@@ -217,7 +219,7 @@ pub fn apply(code: &str, mp: &[Vec<String>], options: &str) -> Res<String> {
 pub fn apply_all(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
     let o = map_opts(options, &APPLY_ALLOWED)?;
     if codes.len() > MAX_LIST {
-        return Err(range());
+        return Err(range().with_code(ec::LIST_TOO_LONG));
     }
     let idx = index(&load_map(mp, o.header, "map")?, o.fold);
     let mut out = Vec::with_capacity(codes.len());
@@ -382,7 +384,7 @@ pub fn invert(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
     let mut olds: HashMap<String, Vec<String>> = HashMap::new();
     for e in load_map(mp, o.header, "map")? {
         if strip(&e.old).is_empty() || strip(&e.new).is_empty() {
-            return Err(invalid_w(&format!("map:{}", e.i), ""));
+            return Err(invalid_w(&format!("map:{}", e.i), "").with_code(ec::BLANK_CODE_IN_MAP));
         }
         let list = olds.entry(e.new.clone()).or_insert_with(|| {
             order.push(e.new.clone());
@@ -391,7 +393,7 @@ pub fn invert(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
         if !list.contains(&e.old) {
             list.push(e.old.clone());
             if list.len() > 1 && o.dup == 0 {
-                return Err(invalid_w(&format!("map:{}", e.i), ""));
+                return Err(invalid_w(&format!("map:{}", e.i), "").with_code(ec::CONFLICTING_MAPPING));
             }
         }
     }
@@ -408,7 +410,7 @@ pub fn invert(mp: &[Vec<String>], options: &str) -> Res<Vec<Vec<String>>> {
 pub fn unmapped(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
     let o = map_opts(options, &["fold", "header"])?;
     if codes.len() > MAX_LIST {
-        return Err(range());
+        return Err(range().with_code(ec::LIST_TOO_LONG));
     }
     let keys: HashSet<String> = load_map(mp, o.header, "map")?.iter().map(|e| fold_key(&e.old, o.fold)).collect();
     let mut out = Vec::new();
@@ -426,7 +428,7 @@ pub fn unmapped(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<
 pub fn unused(codes: &[String], mp: &[Vec<String>], options: &str) -> Res<Vec<String>> {
     let o = map_opts(options, &["fold", "header"])?;
     if codes.len() > MAX_LIST {
-        return Err(range());
+        return Err(range().with_code(ec::LIST_TOO_LONG));
     }
     let used: HashSet<String> = codes.iter().map(|c| fold_key(c, o.fold)).collect();
     let mut out = Vec::new();
@@ -450,12 +452,12 @@ pub fn compose(a: &[Vec<String>], b: &[Vec<String>], options: &str) -> Res<Vec<V
             None => match o.unmatched {
                 0 => continue,
                 1 => out.push(vec![e.old.clone(), e.new.clone()]),
-                _ => return Err(invalid_w(&format!("a:{}", e.i), "")),
+                _ => return Err(invalid_w(&format!("a:{}", e.i), "").with_code(ec::UNMATCHED_MIDDLE)),
             },
             Some(news) => {
                 if uniq(news) > 1 {
                     if o.dup == 0 {
-                        return Err(invalid_w(&format!("a:{}", e.i), ""));
+                        return Err(invalid_w(&format!("a:{}", e.i), "").with_code(ec::CONFLICTING_MAPPING));
                     }
                     let v = if o.dup == 1 { &news[0] } else { &news[news.len() - 1] };
                     out.push(vec![e.old.clone(), v.clone()]);

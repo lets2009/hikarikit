@@ -31,7 +31,7 @@ public enum CodeMap {
         r.blank = try M.optInt(o, "blank", 0, 1, 0)
         r.unmatched = try M.optInt(o, "unmatched", 0, 2, 0)
         let def = o.get("default")
-        if r.missing == 3 && def == nil { throw BizError.invalid(at: "default", "") }
+        if r.missing == 3 && def == nil { throw BizError.invalid(at: "default", "", errorCode: CodemapErrorCodes.missingDefault) }
         r.def = def ?? ""
         return r
     }
@@ -48,7 +48,7 @@ public enum CodeMap {
         for (idx, r) in table.enumerated() {
             let i = idx + 1
             if header == 1 && i == 1 { continue }
-            if r.count < 2 { throw BizError.invalid(at: "\(label):\(i)", "") }
+            if r.count < 2 { throw BizError.invalid(at: "\(label):\(i)", "", errorCode: CodemapErrorCodes.shortMapRow) }
             out.append(Entry(i: i, old: r[0], new: r[1]))
         }
         return out
@@ -68,14 +68,14 @@ public enum CodeMap {
         if o.blank == 1 && M.strip(cps(code)).isEmpty { return code }
         guard let news = idx[fk(code, o.fold)] else {
             switch o.missing {
-            case 0: throw BizError.invalid("不正な値です")
+            case 0: throw BizError.invalid("不正な値です", errorCode: CodemapErrorCodes.codeNotFound)
             case 1: return code
             case 2: return ""
             default: return o.def
             }
         }
         if uniq(news) > 1 {
-            if o.dup == 0 { throw BizError.invalid("不正な値です") }
+            if o.dup == 0 { throw BizError.invalid("不正な値です", errorCode: CodemapErrorCodes.conflictingMapping) }
             if o.dup == 1 { return news[0] }
             return news[news.count - 1]
         }
@@ -159,7 +159,7 @@ public enum CodeMap {
     }
 
     public static func normalizeKey(_ code: String, _ fold: Int) throws -> String {
-        if fold < 0 || fold > 7 { throw BizError.invalid("不正な値です") }
+        if fold < 0 || fold > 7 { throw BizError.invalid("不正な値です", errorCode: ComErrorCodes.badEnum) }
         return M.foldKey(code, fold)
     }
 
@@ -172,7 +172,7 @@ public enum CodeMap {
 
     public static func applyAll(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] {
         let o = try mapOpts(options, applyAllowed)
-        if codes.count > M.maxList { throw BizError.range() }
+        if codes.count > M.maxList { throw BizError.range(errorCode: CodemapErrorCodes.listTooLong) }
         let idx = index(try loadMap(mp, o.header, "map"), o.fold)
         var out: [String] = []
         for (i, c) in codes.enumerated() {
@@ -298,7 +298,7 @@ public enum CodeMap {
         var order: [String] = []
         var olds: [Key: [String]] = [:]
         for e in try loadMap(mp, o.header, "map") {
-            if isBlank(e.old) || isBlank(e.new) { throw BizError.invalid(at: "map:\(e.i)", "") }
+            if isBlank(e.old) || isBlank(e.new) { throw BizError.invalid(at: "map:\(e.i)", "", errorCode: CodemapErrorCodes.blankCodeInMap) }
             let k = key(e.new)
             if olds[k] == nil {
                 olds[k] = []
@@ -306,7 +306,7 @@ public enum CodeMap {
             }
             if !olds[k]!.contains(where: { same($0, e.old) }) {
                 olds[k]!.append(e.old)
-                if olds[k]!.count > 1 && o.dup == 0 { throw BizError.invalid(at: "map:\(e.i)", "") }
+                if olds[k]!.count > 1 && o.dup == 0 { throw BizError.invalid(at: "map:\(e.i)", "", errorCode: CodemapErrorCodes.conflictingMapping) }
             }
         }
         var out: [[String]] = []
@@ -319,7 +319,7 @@ public enum CodeMap {
 
     public static func unmapped(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] {
         let o = try mapOpts(options, ["fold", "header"])
-        if codes.count > M.maxList { throw BizError.range() }
+        if codes.count > M.maxList { throw BizError.range(errorCode: CodemapErrorCodes.listTooLong) }
         let keys = Set(try loadMap(mp, o.header, "map").map { fk($0.old, o.fold) })
         var out: [String] = []
         var seen = Set<Key>()
@@ -332,7 +332,7 @@ public enum CodeMap {
 
     public static func unused(_ codes: [String], _ mp: [[String]], _ options: String) throws -> [String] {
         let o = try mapOpts(options, ["fold", "header"])
-        if codes.count > M.maxList { throw BizError.range() }
+        if codes.count > M.maxList { throw BizError.range(errorCode: CodemapErrorCodes.listTooLong) }
         let used = Set(codes.map { fk($0, o.fold) })
         var out: [String] = []
         var seen = Set<Key>()
@@ -352,12 +352,12 @@ public enum CodeMap {
                 switch o.unmatched {
                 case 0: continue
                 case 1: out.append([e.old, e.new])
-                default: throw BizError.invalid(at: "a:\(e.i)", "")
+                default: throw BizError.invalid(at: "a:\(e.i)", "", errorCode: CodemapErrorCodes.unmatchedMiddle)
                 }
                 continue
             }
             if uniq(news) > 1 {
-                if o.dup == 0 { throw BizError.invalid(at: "a:\(e.i)", "") }
+                if o.dup == 0 { throw BizError.invalid(at: "a:\(e.i)", "", errorCode: CodemapErrorCodes.conflictingMapping) }
                 out.append([e.old, o.dup == 1 ? news[0] : news[news.count - 1]])
             } else {
                 out.append([e.old, news[0]])

@@ -181,9 +181,9 @@ Namespace MileageTechno.HikariKit.Validate
 
         Friend Shared Function NormRuleParams(kind As String, parameters As IList(Of String)) As Object()
             Dim rd As RuleDef = Find(kind)
-            If rd Is Nothing Then Throw Fail.Invalid()
+            If rd Is Nothing Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.UnknownRule)
             If rd.IsList Then
-                If parameters.Count = 0 Then Throw Fail.Invalid()
+                If parameters.Count = 0 Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
                 Dim l As Object() = New Object(parameters.Count - 1) {}
                 For k As Integer = 0 To l.Length - 1
                     l(k) = parameters(k)
@@ -191,7 +191,7 @@ Namespace MileageTechno.HikariKit.Validate
                 Return l
             End If
             Dim spec As RP() = rd.Params
-            If parameters.Count > spec.Length Then Throw Fail.Invalid()
+            If parameters.Count > spec.Length Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
             Dim output As Object() = New Object(spec.Length - 1) {}
             For idx As Integer = 0 To spec.Length - 1
                 Dim sp As RP = spec(idx)
@@ -200,30 +200,30 @@ Namespace MileageTechno.HikariKit.Validate
                         output(idx) = CInt(sp.[Default])
                         Continue For
                     End If
-                    Throw Fail.Invalid()
+                    Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
                 End If
                 Dim p As String = parameters(idx)
                 If sp.Type = 2 Then
                     output(idx) = MigrateCore.ReadNumber(p, 0)
                 ElseIf sp.Type = 3 Then
                     Dim y, m, dd As Integer
-                    If Not ValueCheck.DateParts(p, "-", y, m, dd) Then Throw Fail.Invalid()
+                    If Not ValueCheck.DateParts(p, "-", y, m, dd) Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
                     output(idx) = p
                 ElseIf sp.Type = 4 Then
                     ValueCheck.MaskParse(p)
-                    If p.Length = 0 Then Throw Fail.Invalid()
+                    If p.Length = 0 Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadMask)
                     output(idx) = p
                 ElseIf sp.Type = 0 Then
-                    If Not MigrateCore.IsDig(p) OrElse p.Length > 9 Then Throw Fail.Invalid()
+                    If Not MigrateCore.IsDig(p) OrElse p.Length > 9 Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
                     Dim v As Long = Long.Parse(p, CultureInfo.InvariantCulture)
-                    If v < sp.Lo OrElse v > sp.Hi Then Throw Fail.Invalid()
+                    If v < sp.Lo OrElse v > sp.Hi Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
                     output(idx) = CInt(v)
                 Else
-                    If p.Length = 0 Then Throw Fail.Invalid()
+                    If p.Length = 0 Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
                     output(idx) = p
                 End If
             Next
-            If kind = "decimal" AndAlso CInt(output(1)) > CInt(output(0)) Then Throw Fail.Invalid()
+            If kind = "decimal" AndAlso CInt(output(1)) > CInt(output(0)) Then Throw Fail.Invalid(Nothing, "不正な値です", ValidateErrorCodes.BadRuleParam)
             Return output
         End Function
 
@@ -248,14 +248,14 @@ Namespace MileageTechno.HikariKit.Validate
         End Class
 
         Friend Shared Function PrepRules(rules As IList(Of String())) As SortedDictionary(Of Integer, List(Of ColRule))
-            If rules.Count > 10000 Then Throw Fail.Range()
+            If rules.Count > 10000 Then Throw Fail.Range("範囲の外です", ValidateErrorCodes.TooManyRules)
             Dim cols As New SortedDictionary(Of Integer, List(Of ColRule))()
             For i As Integer = 1 To rules.Count
                 Dim r As String() = rules(i - 1)
                 Dim w As String = "rules:" & i.ToString(CultureInfo.InvariantCulture)
                 If r.Length < 2 OrElse Not MigrateCore.IsDig(r(0)) OrElse r(0).Length > 4 OrElse r(0)(0) = "0"c _
                     OrElse Integer.Parse(r(0), CultureInfo.InvariantCulture) > MigrateCore.MaxCols Then
-                    Throw Fail.Invalid(w)
+                    Throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow)
                 End If
                 Dim p As Object()
                 Try
@@ -265,7 +265,8 @@ Namespace MileageTechno.HikariKit.Validate
                     Next
                     p = NormRuleParams(r(1), rest)
                 Catch e As Exception When MigrateCore.IsCaught(e)
-                    Throw Fail.Invalid(w)
+                    ' !INVALID の誤りは番号を引き継ぐ。!RANGE・!PARSE は種類が変わるので、この行の番号にする
+                    Throw Fail.Invalid(w, errorCode:=If(MigrateCore.KindIsInvalid(e), MigrateCore.ErrorCodeOf(e), ValidateErrorCodes.BadRuleRow))
                 End Try
                 Dim col As Integer = Integer.Parse(r(0), CultureInfo.InvariantCulture)
                 Dim l As List(Of ColRule) = Nothing

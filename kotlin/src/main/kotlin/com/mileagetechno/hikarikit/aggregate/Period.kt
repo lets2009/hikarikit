@@ -1,13 +1,16 @@
 package com.mileagetechno.hikarikit.aggregate
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.aggregate.AggUtil.colDec
 import com.mileagetechno.hikarikit.aggregate.AggUtil.pdate
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.fmtAns
 import com.mileagetechno.hikarikit.bizcore.Scaled.needRows
 import com.mileagetechno.hikarikit.bizcore.Spec
 import com.mileagetechno.hikarikit.datescalc.DateCalc
 import com.mileagetechno.hikarikit.datescalc.DateCore
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes
 import com.mileagetechno.hikarikit.datesterms.Terms
 import java.math.BigInteger
 import java.util.TreeSet
@@ -24,19 +27,19 @@ object Period {
     private fun periodArgs(spec: String, unit: Int): IntArray {
         val sp = Spec.parse(spec, KNOWN, emptyList<String>(), "spec")
         if ((unit == 3 || unit == 4 || unit == 5) && !sp.containsKey("start")) {
-            throw HikariKitError.invalid("start", "start が必要です")
+            throw HikariKitError.invalid("start", "start が必要です", BizcoreErrorCodes.SPEC_MISSING_NAME)
         }
-        if (unit == 7 && !sp.containsKey("closing")) throw HikariKitError.invalid("closing", "closing が必要です")
+        if (unit == 7 && !sp.containsKey("closing")) throw HikariKitError.invalid("closing", "closing が必要です", BizcoreErrorCodes.SPEC_MISSING_NAME)
         val start = Spec.specInt(sp, "start", 1L, 12L, 4L).toInt()
         val closing = Spec.specInt(sp, "closing", 0L, 31L, 31L).toInt()
         val naming = Spec.specInt(sp, "naming", 0L, 1L, 0L).toInt()
-        if (unit == 7 && naming == 1 && closing > 28) throw HikariKitError.invalid("naming", "naming=1 の締め日は 0〜28 です")
+        if (unit == 7 && naming == 1 && closing > 28) throw HikariKitError.invalid("naming", "naming=1 の締め日は 0〜28 です", AggregateErrorCodes.BAD_NAMING_CLOSING)
         val fill = Spec.specInt(sp, "fill", 0L, 1L, 0L).toInt()
         return intArrayOf(start, closing, naming, fill)
     }
 
     private fun needUnit(unit: Int): Int {
-        if (unit < 0 || unit > 7) throw HikariKitError.invalidMsg("単位は 0〜7 です")
+        if (unit < 0 || unit > 7) throw HikariKitError.invalidMsg("単位は 0〜7 です", ComErrorCodes.BAD_ENUM)
         return unit
     }
 
@@ -57,7 +60,7 @@ object Period {
 
     @JvmStatic
     internal fun allLabels(n1: Int, n2: Int, unit: Int, start: Int, closing: Int, naming: Int): List<String> {
-        if (n2 - n1 > SPAN_MAX) throw HikariKitError.range("期間が長すぎます")
+        if (n2 - n1 > SPAN_MAX) throw HikariKitError.range("期間が長すぎます", AggregateErrorCodes.PERIOD_TOO_LONG)
         val seen = TreeSet<String>()
         for (n in n1..n2) seen.add(label(n, unit, start, closing, naming))
         return ArrayList(seen)
@@ -79,7 +82,7 @@ object Period {
         val b = pdate(toDate)
         val u = needUnit(unit)
         val p = periodArgs(spec, u)
-        if (a > b) throw HikariKitError.invalidMsg("開始が終了より後です")
+        if (a > b) throw HikariKitError.invalidMsg("開始が終了より後です", DatesCalcErrorCodes.PERIOD_REVERSED)
         return allLabels(a, b, u, p[0], p[1], p[2])
     }
 
@@ -91,7 +94,7 @@ object Period {
         val p = periodArgs(spec, u)
         val dates = ArrayList<Int>()
         for (r in rows) {
-            if (r.size < 2) throw HikariKitError.invalidMsg("行の列が足りません")
+            if (r.size < 2) throw HikariKitError.invalidMsg("行の列が足りません", AggregateErrorCodes.ROW_TOO_SHORT)
             dates.add(pdate(r[0]))
         }
         val l = colDec(rows, 1)

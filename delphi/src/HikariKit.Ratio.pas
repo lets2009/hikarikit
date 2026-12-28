@@ -29,6 +29,9 @@ type
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Ratio.ErrorCodes;
+
 { (mn/10^sn) ÷ (md/10^sd) × factor を、小数点以下 d 桁の整数（単位 10^-d）に端数処理する。md != 0 }
 function DecRatio(const Mn: TBig; Sn: Integer; const Md: TBig; Sd: Integer; Factor: Int64; D: Integer;
   Mode: Integer): Int64;
@@ -61,7 +64,7 @@ begin
   for I := 0 to High(Rows) do
   begin
     if Length(Rows[I]) <= C then
-      RaiseInvalid('行の列が足りません');
+      RaiseInvalid('行の列が足りません', RATIO_E_ROW_TOO_SHORT);
     Ps[I] := ParseDec(Rows[I][C]);
   end;
   if Length(Ps) = 0 then
@@ -77,7 +80,7 @@ end;
 procedure NeedFlag(V: Int64);
 begin
   if (V < 0) or (V > 1) then
-    RaiseInvalid('0 か 1 です');
+    RaiseInvalid('0 か 1 です', COM_E_BAD_ENUM);
 end;
 
 function SumOf(const Xs: TI64Array): TBig;
@@ -103,7 +106,7 @@ begin
   begin
     Y := StrToInt64(string(S));
     if Y < 1 then
-      RaiseRange('0000 年は扱えません');
+      RaiseRange('0000 年は扱えません', RATIO_E_YEAR_ZERO);
     Kind := 0;
     Idx := Y;
     Exit;
@@ -113,14 +116,14 @@ begin
     Y := StrToInt64(string(Copy(S, 1, 4)));
     Mo := StrToInt64(string(Copy(S, 6, 2)));
     if (Mo < 1) or (Mo > 12) then
-      RaiseInvalid('月が不正です');
+      RaiseInvalid('月が不正です', RATIO_E_BAD_PERIOD_MONTH);
     if Y < 1 then
-      RaiseRange('0000 年は扱えません');
+      RaiseRange('0000 年は扱えません', RATIO_E_YEAR_ZERO);
     Kind := 1;
     Idx := Y * 12 + Mo - 1;
     Exit;
   end;
-  RaiseInvalid('期の書き方が不正です');
+  RaiseInvalid('期の書き方が不正です', RATIO_E_BAD_PERIOD_TEXT);
 end;
 
 class function TRate.Percent(const Numer, Denom: UnicodeString; Unit_, Digits, Mode: Int64): UnicodeString;
@@ -133,7 +136,7 @@ begin
   N := ParseDec(Numer);
   Dn := ParseDec(Denom);
   if (Unit_ < 0) or (Unit_ > 2) then
-    RaiseInvalid('単位は 0〜2 です');
+    RaiseInvalid('単位は 0〜2 です', COM_E_BAD_ENUM);
   D := PDigits(Digits);
   M := PMode(Mode);
   if Dn.M = 0 then
@@ -180,7 +183,7 @@ begin
   D := PDigits(Digits);
   for I := 0 to High(Xs) do
     if Xs[I] < 0 then
-      RaiseInvalid('値が負です');
+      RaiseInvalid('値が負です', RATIO_E_NEGATIVE_VALUE);
   Result := nil;
   if Length(Xs) = 0 then
     Exit;
@@ -255,12 +258,12 @@ begin
   begin
     C := ParseDec(Cap);
     if C.M < 0 then
-      RaiseInvalid('上限が負です');
+      RaiseInvalid('上限が負です', RATIO_E_NEGATIVE_VALUE);
     CapV := DivRoundNock(BigOf(C.M), BigOf(1), D - C.Sc, M);
     HasCap := True;
   end;
   if (A.M < 0) or (T.M < 0) then
-    RaiseInvalid('実績・目標が負です');
+    RaiseInvalid('実績・目標が負です', RATIO_E_NEGATIVE_VALUE);
   if T.M = 0 then
   begin
     Result := NULL_STR;
@@ -286,7 +289,7 @@ begin
   D := PDigits(Digits);
   M := PMode(Mode);
   if Length(Cs) <> Length(Ps) then
-    RaiseInvalid('件数が違います');
+    RaiseInvalid('件数が違います', RATIO_E_COUNT_MISMATCH);
   Result := nil;
   if Length(Cs) = 0 then
     Exit;
@@ -324,12 +327,12 @@ var
 begin
   NeedRows(Length(Table));
   if (Lag < 1) or (Lag > 1200) then
-    RaiseInvalid('期数は 1〜1200 です');
+    RaiseInvalid('期数は 1〜1200 です', RATIO_E_BAD_LAG);
   D := PDigits(Digits);
   M := PMode(Mode);
   for I := 0 to High(Table) do
     if Length(Table[I]) < 2 then
-      RaiseInvalid('行の列が足りません');
+      RaiseInvalid('行の列が足りません', RATIO_E_ROW_TOO_SHORT);
   SetLength(Kinds, Length(Table));
   SetLength(Idxs, Length(Table));
   for I := 0 to High(Table) do
@@ -340,11 +343,11 @@ begin
     Exit;
   for I := 1 to High(Kinds) do
     if Kinds[I] <> Kinds[0] then
-      RaiseInvalid('期の書き方がそろっていません');
+      RaiseInvalid('期の書き方がそろっていません', RATIO_E_PERIOD_STYLE_MIXED);
   Ord_ := SortedIdx(Idxs, False);
   for I := 1 to High(Ord_) do
     if Idxs[Ord_[I]] = Idxs[Ord_[I - 1]] then
-      RaiseInvalid('同じ期が 2 回あります');
+      RaiseInvalid('同じ期が 2 回あります', RATIO_E_DUPLICATE_PERIOD);
   SetLength(Result, Length(Table));
   for I := 0 to High(Table) do
   begin
@@ -390,7 +393,7 @@ var
 begin
   ParseDList(Values, Xs, S);
   if (Window < 1) or (Window > SC_N_MAX) then
-    RaiseInvalid('窓は 1〜100000 です');
+    RaiseInvalid('窓は 1〜100000 です', RATIO_E_BAD_WINDOW);
   NeedFlag(Partial);
   D := PDigits(Digits);
   M := PMode(Mode);
@@ -465,11 +468,11 @@ var
 begin
   ParseDList(Values, Xs, S);
   if BasePos < 1 then
-    RaiseInvalid('基準の位置は 1 以上です');
+    RaiseInvalid('基準の位置は 1 以上です', RATIO_E_BAD_BASE_POSITION);
   D := PDigits(Digits);
   M := PMode(Mode);
   if BasePos > Length(Xs) then
-    RaiseInvalid('基準の位置が件数を超えています');
+    RaiseInvalid('基準の位置が件数を超えています', RATIO_E_BAD_BASE_POSITION);
   Base := Xs[BasePos - 1];
   if Base = 0 then
   begin

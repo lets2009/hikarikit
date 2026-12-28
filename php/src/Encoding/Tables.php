@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Encoding;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
 
 /**
  * EBCDIC の表（EbcdicData）と利用者の変換表の読み取り。表は最初に使うときに読む。
@@ -111,7 +113,7 @@ final class Tables
     public static function ebcdicCodec(int $ccsid): Codec
     {
         if (!in_array($ccsid, self::CCSIDS, true)) {
-            throw Err::invalid(null, 'CCSID が不正です');
+            throw Err::invalid(null, 'CCSID が不正です', ComErrorCodes::BAD_ENUM);
         }
         if (!isset(self::$codecs[$ccsid])) {
             if (self::$eb === null) {
@@ -176,7 +178,7 @@ final class Tables
     {
         $items = $table !== '' ? explode(';', $table) : [];
         if (count($items) > Codec::MAX_TABLE) {
-            throw Err::range('変換表の項目が多すぎます');
+            throw Err::range('変換表の項目が多すぎます', EncodingErrorCodes::TABLE_TOO_LARGE);
         }
         $so = null;
         $si = null;
@@ -190,23 +192,23 @@ final class Tables
             if (Str::startsWith($item, 'so=') || Str::startsWith($item, 'si=')) {
                 $v = self::hex(Str::sub($item, 3), 2);
                 if ($v === null) {
-                    throw Err::invalid($where);
+                    throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                 }
                 if (Str::sub($item, 0, 2) === 'so') {
                     if ($so !== null) {
-                        throw Err::invalid($where);
+                        throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                     }
                     $so = $v;
                 } else {
                     if ($si !== null) {
-                        throw Err::invalid($where);
+                        throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                     }
                     $si = $v;
                 }
                 continue;
             }
             if (strlen($item) < 3 || $item[1] !== ':' || ($item[0] !== 's' && $item[0] !== 'd') || strpos($item, '=') === false) {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
             }
             $kind = $item[0];
             $body = Str::sub($item, 2);
@@ -219,34 +221,34 @@ final class Tables
                 $fl = Str::sub($right, $bar + 1);
                 $right = substr($right, 0, $bar);
                 if ($fl !== '0' && $fl !== '1' && $fl !== '3') {
-                    throw Err::invalid($where);
+                    throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                 }
                 $flag = (int) $fl;
             }
             $code = self::hex($left, $kind === 's' ? 2 : 4);
             if ($code === null || !Str::startsWith($right, 'U+')) {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
             }
             $cps = [];
             foreach (explode('+', Str::sub($right, 2)) as $h) {
                 $v = (strlen($h) >= 4 && strlen($h) <= 6) ? self::hex($h, strlen($h)) : null;
                 if ($v === null || $v > 0x10FFFF || ($v >= 0xD800 && $v <= 0xDFFF)) {
-                    throw Err::invalid($where);
+                    throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                 }
                 $cps[] = $v;
             }
             if (count($cps) > 2) {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
             }
             if ($flag === 0 || $flag === 3) {
                 if ($kind === 's') {
                     if (isset($seenS[$code])) {
-                        throw Err::invalid($where);
+                        throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                     }
                     $seenS[$code] = true;
                 } else {
                     if (isset($seenD[$code])) {
-                        throw Err::invalid($where);
+                        throw Err::invalid($where, '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                     }
                     $seenD[$code] = true;
                 }
@@ -258,19 +260,19 @@ final class Tables
             }
         }
         if (($so === null) !== ($si === null) || ($so !== null && $so === $si)) {
-            throw Err::invalid('table:so');
+            throw Err::invalid('table:so', '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
         }
         $sbytes = [];
         foreach ($sent as $e) {
             $sbytes[$e[0]] = true;
         }
         if ($so !== null && (isset($sbytes[$so]) || isset($sbytes[$si]))) {
-            throw Err::invalid('table:so');
+            throw Err::invalid('table:so', '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
         }
         if ($so === null) {
             foreach ($dent as $e) {
                 if (isset($sbytes[$e[0] >> 8])) {
-                    throw Err::invalid('table:lead');
+                    throw Err::invalid('table:lead', '不正な値です', EncodingErrorCodes::BAD_CONVERSION_TABLE);
                 }
             }
         }

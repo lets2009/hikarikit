@@ -17,7 +17,7 @@ public enum Match {
         var best = false
     }
 
-    private static func bad(_ msg: String) -> HikariKitTsugoError { HikariKitTsugoError(msg) }
+    private static func bad(_ msg: String, errorCode: String) -> HikariKitTsugoError { HikariKitTsugoError(msg, errorCode: errorCode) }
 
     /// Unicode スカラーで比べる（Swift の String の == は正規化の違いを同一視するため）
     private static func eq(_ a: String, _ b: String) -> Bool { a.unicodeScalars.elementsEqual(b.unicodeScalars) }
@@ -63,41 +63,41 @@ public enum Match {
         var seen: [[UInt32]: String] = [:]
         for part in split(spec, ";") {
             let u = Array(part.unicodeScalars)
-            guard let i = u.firstIndex(of: "=") else { throw bad("spec は 名前=値 を ; でつなぐ") }
+            guard let i = u.firstIndex(of: "=") else { throw bad("spec は 名前=値 を ; でつなぐ", errorCode: TsugoErrorCodes.specSyntax) }
             let name = String(String.UnicodeScalarView(u[..<i]))
             let value = String(String.UnicodeScalarView(u[(i + 1)...]))
             let nameKey = name.unicodeScalars.map { $0.value }
             let ok = ["key", "cmp", "norm", "match"].contains { eq($0, name) }
-            if !ok || seen[nameKey] != nil { throw bad("spec の名前が不正です: \(name)") }
+            if !ok || seen[nameKey] != nil { throw bad("spec の名前が不正です: \(name)", errorCode: TsugoErrorCodes.badSpecName) }
             seen[nameKey] = value
         }
         func get(_ n: String) -> String? { seen[n.unicodeScalars.map { $0.value }] }
-        guard let keyText = get("key") else { throw bad("spec に key がありません") }
+        guard let keyText = get("key") else { throw bad("spec に key がありません", errorCode: TsugoErrorCodes.missingKey) }
         var s = Spec()
         for x in split(keyText, ",") {
             let f = split(x, ":")
-            guard f.count == 2, let p = colsPair(f[0], f[1]) else { throw bad("key の列の組が不正です") }
+            guard f.count == 2, let p = colsPair(f[0], f[1]) else { throw bad("key の列の組が不正です", errorCode: TsugoErrorCodes.badKey) }
             s.keys.append(p)
         }
         if let cmpText = get("cmp") {
             for x in split(cmpText, ",") {
                 let f = split(x, ":")
                 guard f.count == 4, kinds.contains(where: { eq($0, f[2]) }),
-                      let tol = nonNegative(f[3], 17) else { throw bad("cmp の項目が不正です") }
-                guard let p = colsPair(f[0], f[1]) else { throw bad("cmp の列の組が不正です") }
-                if (eq(f[2], "text") || eq(f[2], "number")) && tol != 0 { throw bad("text・number の許容は 0") }
+                      let tol = nonNegative(f[3], 17) else { throw bad("cmp の項目が不正です", errorCode: TsugoErrorCodes.badCmp) }
+                guard let p = colsPair(f[0], f[1]) else { throw bad("cmp の列の組が不正です", errorCode: TsugoErrorCodes.badCmp) }
+                if (eq(f[2], "text") || eq(f[2], "number")) && tol != 0 { throw bad("text・number の許容は 0", errorCode: TsugoErrorCodes.badCmp) }
                 s.cmps.append(Cmp(left: p.0, right: p.1, kind: f[2], tol: tol))
             }
         }
         if let v = get("norm") {
-            guard let n = nonNegative(v, 2), n <= 255 else { throw bad("norm は 0〜255") }
+            guard let n = nonNegative(v, 2), n <= 255 else { throw bad("norm は 0〜255", errorCode: TsugoErrorCodes.badNorm) }
             s.norm = n
         }
         let m = get("match") ?? "order"
         if eq(m, "best") {
             s.best = true
         } else if !eq(m, "order") {
-            throw bad("match は order か best")
+            throw bad("match は order か best", errorCode: TsugoErrorCodes.badMatchMode)
         }
         return s
     }
@@ -202,8 +202,8 @@ public enum Match {
             let tbl = side == 0 ? left : right
             if tbl.isEmpty { continue }
             let width = tbl.map { $0.count }.max() ?? 0
-            for k in sp.keys where (side == 0 ? k.0 : k.1) > width { throw bad("列の番号が表の幅を超えています") }
-            for c in sp.cmps where (side == 0 ? c.left : c.right) > width { throw bad("列の番号が表の幅を超えています") }
+            for k in sp.keys where (side == 0 ? k.0 : k.1) > width { throw bad("列の番号が表の幅を超えています", errorCode: TsugoErrorCodes.columnBeyondWidth) }
+            for c in sp.cmps where (side == 0 ? c.left : c.right) > width { throw bad("列の番号が表の幅を超えています", errorCode: TsugoErrorCodes.columnBeyondWidth) }
         }
         var lkeys: [[[UInt32]]?] = []
         var rkeys: [[[UInt32]]?] = []
@@ -277,7 +277,7 @@ public enum Match {
         var counts = [Int](repeating: 0, count: statuses.count)
         for r in result {
             guard let i = statuses.firstIndex(where: { eq($0, r.status) }) else {
-                throw bad("状態が不正です: \(r.status)")
+                throw bad("状態が不正です: \(r.status)", errorCode: TsugoErrorCodes.badStatus)
             }
             counts[i] += 1
         }

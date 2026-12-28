@@ -53,9 +53,9 @@ public enum Recur {
         }
         let spec = try Bz.parseSpec(text, allowed: names.sorted())
         let typ = spec.get("type") ?? ""
-        guard let keys = recKeys(typ), spec.has("type") else { throw BizError.invalid(at: "type") }
+        guard let keys = recKeys(typ), spec.has("type") else { throw BizError.invalid(at: "type", errorCode: DatesTermsErrorCodes.badRule) }
         for k in spec.names where !recCommon.contains(k) && !keys.contains(k) {
-            throw BizError.invalid(at: k)
+            throw BizError.invalid(at: k, errorCode: DatesTermsErrorCodes.specKeyNotAllowed)
         }
         var r = Rule()
         r.typ = typ
@@ -64,15 +64,15 @@ public enum Recur {
         r.adjust = try Bz.specInt(spec, "adjust", lo: 0, hi: 4, default: 0)
         if keys.contains("short") {
             let sh = spec.get("short") ?? "clip"
-            if !same(sh, "clip") && !same(sh, "skip") { throw BizError.invalid(at: "short") }
+            if !same(sh, "clip") && !same(sh, "skip") { throw BizError.invalid(at: "short", errorCode: DatesTermsErrorCodes.badRule) }
             r.short = sh
         }
         switch typ {
         case "weekly":
-            guard let w = spec.get("weekday") else { throw BizError.invalid(at: "weekday") }
+            guard let w = spec.get("weekday") else { throw BizError.invalid(at: "weekday", errorCode: DatesTermsErrorCodes.badRule) }
             var seen = Set<Int>()
             for t in w.utf8.split(separator: 0x2C, omittingEmptySubsequences: false) {
-                guard let i = wdIndex(String(decoding: t, as: UTF8.self)) else { throw BizError.invalid(at: "weekday") }
+                guard let i = wdIndex(String(decoding: t, as: UTF8.self)) else { throw BizError.invalid(at: "weekday", errorCode: DatesTermsErrorCodes.badRule) }
                 seen.insert(i + 1)
             }
             r.weekdays = seen.sorted()
@@ -80,18 +80,18 @@ public enum Recur {
             r.day = try Bz.specInt(spec, "day", lo: 1, hi: 31)
         case "monthly_nth":
             let nth = try Bz.specInt(spec, "nth", lo: -5, hi: 5)
-            if nth == 0 { throw BizError.invalid(at: "nth") }
+            if nth == 0 { throw BizError.invalid(at: "nth", errorCode: DatesTermsErrorCodes.badRule) }
             r.nth = nth
-            guard let w = spec.get("weekday"), let i = wdIndex(w) else { throw BizError.invalid(at: "weekday") }
+            guard let w = spec.get("weekday"), let i = wdIndex(w) else { throw BizError.invalid(at: "weekday", errorCode: DatesTermsErrorCodes.badRule) }
             r.weekday = i + 1
         case "monthly_bd":
             let nth = try Bz.specInt(spec, "nth", lo: -23, hi: 23)
-            if nth == 0 { throw BizError.invalid(at: "nth") }
+            if nth == 0 { throw BizError.invalid(at: "nth", errorCode: DatesTermsErrorCodes.badRule) }
             r.nth = nth
         case "yearly":
             r.month = try Bz.specInt(spec, "month", lo: 1, hi: 12)
             r.day = try Bz.specInt(spec, "day", lo: 1, hi: 31)
-            if r.day > DatesCore.dim(2000, r.month) { throw BizError.invalid(at: "day") }
+            if r.day > DatesCore.dim(2000, r.month) { throw BizError.invalid(at: "day", errorCode: DatesTermsErrorCodes.badRule) }
         default: break
         }
         return r
@@ -104,7 +104,7 @@ public enum Recur {
 
         func bd(_ d: Int) throws -> Bool {
             n += 1
-            if n > Recur.recBdBudget { throw BizError.range("カレンダーを調べる回数が多すぎます") }
+            if n > Recur.recBdBudget { throw BizError.range("カレンダーを調べる回数が多すぎます", errorCode: DatesTermsErrorCodes.searchTooWide) }
             return try CompanyCalendar.isBd(cal, d)
         }
 
@@ -112,10 +112,10 @@ public enum Recur {
             var c = d
             for _ in 0..<DatesCore.listLimit {
                 c += dir
-                if c < DatesCore.minOrd || c > DatesCore.maxOrd { throw BizError.range("範囲の外です") }
+                if c < DatesCore.minOrd || c > DatesCore.maxOrd { throw BizError.range("範囲の外です", errorCode: DatesErrorCodes.dateOutOfRange) }
                 if try bd(c) { return c }
             }
-            throw BizError.range("範囲の外です")
+            throw BizError.range("範囲の外です", errorCode: DatesCalendarErrorCodes.noBusinessDayInLimit)
         }
 
         func adjust(_ d: Int, _ mode: Int) throws -> Int {
@@ -194,7 +194,7 @@ public enum Recur {
                 let y = ay + k * itv
                 if y > 9999 { return }
                 scans += 1
-                if scans > recScanLimit { throw BizError.range("探す範囲が広すぎます") }
+                if scans > recScanLimit { throw BizError.range("探す範囲が広すぎます", errorCode: DatesTermsErrorCodes.searchTooWide) }
                 let mo = r.month
                 let d = r.day
                 var c = -1
@@ -217,7 +217,7 @@ public enum Recur {
             let m = Bz.floorMod(idx0 + k * itv, 12) + 1
             if y > 9999 { break }
             scans += 1
-            if scans > recScanLimit { throw BizError.range("探す範囲が広すぎます") }
+            if scans > recScanLimit { throw BizError.range("探す範囲が広すぎます", errorCode: DatesTermsErrorCodes.searchTooWide) }
             let dm = DatesCore.dim(y, m)
             var c = -1
             switch typ {
@@ -254,8 +254,8 @@ public enum Recur {
     public static func recurNext(_ ruleText: String, _ anchor: CalendarDate, _ from: CalendarDate, _ n: Int,
                                  _ calendar: String) throws -> [CalendarDate] {
         let rl = try parseRule(ruleText)
-        if n < 1 { throw BizError.invalid("個数は 1 以上です") }
-        if n > TermsCore.listLimit { throw BizError.range("個数は 3700 までです") }
+        if n < 1 { throw BizError.invalid("個数は 1 以上です", errorCode: DatesTermsErrorCodes.badCount) }
+        if n > TermsCore.listLimit { throw BizError.range("個数は 3700 までです", errorCode: BizcoreErrorCodes.tooManyItems) }
         let b = Budget(try TermsCore.parseCalendar(calendar))
         let a = try DatesCore.ordOf(anchor)
         let fr = try DatesCore.ordOf(from)
@@ -280,6 +280,6 @@ public enum Recur {
             return true
         }
         if done { return out }
-        throw BizError.range("予定が 9999-12-31 までに足りません")
+        throw BizError.range("予定が 9999-12-31 までに足りません", errorCode: DatesErrorCodes.dateOutOfRange)
     }
 }

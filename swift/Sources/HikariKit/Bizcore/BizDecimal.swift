@@ -23,7 +23,7 @@ extension Bz {
 
     /// 小数の文字列 → (符号つきの整数, 小数点以下の桁数)。-1.50 → (-150, 2)。形の誤りは !INVALID@location
     public static func parseDecimalParts(_ s: String, location: String? = nil) throws -> (Big, Int) {
-        guard let (neg, ip, fp) = splitDecimal(s) else { throw BizError.invalid(at: location, "小数ではありません") }
+        guard let (neg, ip, fp) = splitDecimal(s) else { throw BizError.invalid(at: location, "小数ではありません", errorCode: BizcoreErrorCodes.notDecimal) }
         let v = Big.parseDigits(ip + fp) ?? .zero
         return (neg ? v.negated : v, fp.count)
     }
@@ -33,13 +33,13 @@ extension Bz {
     public static func parseDecimalBig(_ s: String, scale: Int, allowNeg: Bool = false, location: String? = nil,
                                        maxIntDigits: Int = 0, satDigits: Int = 0) throws -> Big {
         guard let (neg, ip, fp) = splitDecimal(s), !(neg && !allowNeg) else {
-            throw BizError.invalid(at: location, "小数ではありません")
+            throw BizError.invalid(at: location, "小数ではありません", errorCode: BizcoreErrorCodes.notDecimal)
         }
-        if fp.count > scale { throw BizError.invalid(at: location, "小数点以下の桁が多すぎます") }
+        if fp.count > scale { throw BizError.invalid(at: location, "小数点以下の桁が多すぎます", errorCode: BizcoreErrorCodes.tooManyDecimals) }
         if maxIntDigits > 0 {
             var k = 0
             while k < ip.count && ip[k] == 0x30 { k += 1 }
-            if ip.count - k > maxIntDigits { throw BizError.invalid(at: location, "桁が多すぎます") }
+            if ip.count - k > maxIntDigits { throw BizError.invalid(at: location, "桁が多すぎます", errorCode: BizcoreErrorCodes.tooManyIntDigits) }
         }
         let digits = ip + fp + [UInt8](repeating: 0x30, count: scale - fp.count)
         if satDigits > 0 {
@@ -61,7 +61,7 @@ extension Bz {
                                     maxIntDigits: Int = 0) throws -> Int {
         // Int（64 ビット）に入らない値は有効桁が 19 を超えるものだけ。asInt の !INVALID と同じ答えを、計算せずに返す
         let v = try parseDecimalBig(s, scale: scale, allowNeg: allowNeg, location: location, maxIntDigits: maxIntDigits, satDigits: 20)
-        guard let i = v.asInt else { throw BizError.invalid(at: location, "桁が多すぎます") }
+        guard let i = v.asInt else { throw BizError.invalid(at: location, "桁が多すぎます", errorCode: BizcoreErrorCodes.tooManyIntDigits) }
         return i
     }
 

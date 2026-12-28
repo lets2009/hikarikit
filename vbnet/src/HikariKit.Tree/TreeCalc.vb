@@ -60,7 +60,7 @@ Namespace MileageTechno.HikariKit.Tree
                         nn = (p.Num & ".") & (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
                         used += nn.Length
                         If used > OutlineChars Then
-                            Throw Fail.Range("番号が長すぎます")
+                            Throw Fail.Range("番号が長すぎます", TreeErrorCodes.OutlineTooLong)
                         End If
                     End If
                     stack_.Push(New TreeCalc.Pre() With {.K = ch(i), .Dep = p.Dep + 1, .Num = nn})
@@ -71,7 +71,7 @@ Namespace MileageTechno.HikariKit.Tree
 
         Private Shared Sub Need(t As Loaded, k As String)
             If Not t.Row.ContainsKey(k) Then
-                Throw Fail.Invalid(Nothing, "表に無い id です")
+                Throw Fail.Invalid(Nothing, "表に無い id です", TreeErrorCodes.UnknownId)
             End If
         End Sub
 
@@ -111,7 +111,7 @@ Namespace MileageTechno.HikariKit.Tree
 
         Private Shared Function Need01(v As Long) As Integer
             If (v < 0) OrElse (v > 1) Then
-                Throw Fail.Invalid(Nothing, "0 か 1 です")
+                Throw Fail.Invalid(Nothing, "0 か 1 です", ComErrorCodes.BadEnum)
             End If
             Return CInt(v)
         End Function
@@ -291,7 +291,7 @@ Namespace MileageTechno.HikariKit.Tree
         Public Shared Function Rollup(table As IList(Of String()), agg As Long) As IList(Of String())
             Scaled.NeedRows(table.Count)
             If (agg < 0) OrElse (agg > 3) Then
-                Throw Fail.Invalid(Nothing, "集計は 0〜3 です")
+                Throw Fail.Invalid(Nothing, "集計は 0〜3 です", ComErrorCodes.BadEnum)
             End If
             Dim t As Loaded = TreeLoad.Load(table)
             Dim vals As Dictionary(Of String, BigInteger) = New Dictionary(Of String, BigInteger)()

@@ -46,7 +46,7 @@ Namespace MileageTechno.HikariKit.Doitsu
             Dim n As Integer = rows.Count
             If sp.Block.Count = 0 Then
                 Dim total As Long = CLng(n) * (n - 1) \ 2
-                If total > sp.MaxPairs Then Throw Score.Bad("比べる組の数が max_pairs を超えています")
+                If total > sp.MaxPairs Then Throw Score.Bad("比べる組の数が max_pairs を超えています", DoitsuErrorCodes.TooManyPairs)
                 Dim all(CInt(total) - 1) As Long
                 Dim k As Integer = 0
                 For i As Integer = 0 To n - 1
@@ -74,7 +74,7 @@ Namespace MileageTechno.HikariKit.Doitsu
                     For x As Integer = 0 To idx.Count - 1
                         For y As Integer = x + 1 To idx.Count - 1
                             pairs.Add((CLng(idx(x)) << 32) Or CLng(idx(y)))
-                            If pairs.Count > sp.MaxPairs Then Throw Score.Bad("比べる組の数が max_pairs を超えています")
+                            If pairs.Count > sp.MaxPairs Then Throw Score.Bad("比べる組の数が max_pairs を超えています", DoitsuErrorCodes.TooManyPairs)
                         Next
                     Next
                 Next
@@ -95,10 +95,10 @@ Namespace MileageTechno.HikariKit.Doitsu
                     w = Math.Max(w, r.Count)
                 Next
                 For Each f As Score.Fld In p.Spec.Fields
-                    If f.Col > w Then Throw Score.Bad("列の番号が表の幅を超えています")
+                    If f.Col > w Then Throw Score.Bad("列の番号が表の幅を超えています", DoitsuErrorCodes.ColumnBeyondWidth)
                 Next
                 For Each f As Score.Fld In p.Spec.Block
-                    If f.Col > w Then Throw Score.Bad("列の番号が表の幅を超えています")
+                    If f.Col > w Then Throw Score.Bad("列の番号が表の幅を超えています", DoitsuErrorCodes.ColumnBeyondWidth)
                 Next
             End If
             For Each r As IReadOnlyList(Of String) In rows

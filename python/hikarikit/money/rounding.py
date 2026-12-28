@@ -3,6 +3,7 @@
 from enum import Enum
 
 from .errors import HikariKitMoneyError
+from .. import com_error_codes as com
 
 
 class Rounding(Enum):
@@ -28,4 +29,4 @@ class Rounding(Enum):
         for m in Rounding:
             if m.value == code and not isinstance(code, bool):
                 return m
-        raise HikariKitMoneyError("端数処理の番号が不正です: %s" % (code,))
+        raise HikariKitMoneyError("端数処理の番号が不正です: %s" % (code,), com.BAD_ENUM)

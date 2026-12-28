@@ -8,6 +8,7 @@
 //   - 数は ASCII の数字だけ（`-?[0-9]+`・18 桁まで。小数は `-?[0-9]+(\.[0-9]+)?`）。
 import { invalid } from './errors.js';
 import { parseAsciiInt } from './num.js';
+import * as ec from './error_codes.js';
 
 /** spec の読み取り結果（名前 → 値の文字列。名前の並びは書いた順） */
 export type Spec = Map<string, string>;
@@ -20,15 +21,15 @@ export function parseSpec(text: string, allowed: Iterable<string>, required: Ite
     for (const part of text.split(';')) {
       if (part === '') continue;
       const i = part.indexOf('=');
-      if (i < 0 || i === 0) throw invalid(where, 'spec の書き方が不正です');
+      if (i < 0 || i === 0) throw invalid(where, 'spec の書き方が不正です', ec.SPEC_SYNTAX);
       const name = part.slice(0, i);
       const value = part.slice(i + 1);
-      if (!ok.has(name) || out.has(name)) throw invalid(name, 'spec の名前が不正です');
+      if (!ok.has(name) || out.has(name)) throw invalid(name, 'spec の名前が不正です', ec.SPEC_UNKNOWN_NAME);
       out.set(name, value);
     }
   }
   for (const name of required) {
-    if (!out.has(name)) throw invalid(name, 'spec に必要な名前がありません');
+    if (!out.has(name)) throw invalid(name, 'spec に必要な名前がありません', ec.SPEC_MISSING_NAME);
   }
   return out;
 }
@@ -46,7 +47,7 @@ export interface SpecIntOptions<D> {
 export function specInt<D = never>(spec: Spec, name: string, opts: SpecIntOptions<D> = {}): bigint | D {
   const s = spec.get(name);
   if (s === undefined) {
-    if (!('default' in opts)) throw invalid(name, 'spec に必要な名前がありません');
+    if (!('default' in opts)) throw invalid(name, 'spec に必要な名前がありません', ec.SPEC_MISSING_NAME);
     return opts.default as D;
   }
   return parseAsciiInt(s, opts.lo ?? null, opts.hi ?? null, name, opts.rangeIsError ?? false);

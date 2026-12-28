@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.report
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
 import com.mileagetechno.hikarikit.bizcore.Spec
@@ -11,7 +12,7 @@ object Format {
 
     private fun cpWidth(o: Int): Int {
         if (o < 0x20 || o == 0x7F) {
-            throw HikariKitError.invalidMsg("制御文字は幅を決められません")
+            throw HikariKitError.invalidMsg("制御文字は幅を決められません", ReportErrorCodes.CONTROL_CHAR)
         }
         if (o <= 0x7E || (o in 0xFF61..0xFF9F)) { // 0x20 未満と 0x7F は上で除いてある
             return 1
@@ -30,9 +31,11 @@ object Format {
         return w
     }
 
-    private fun needRange(v: Int, lo: Int, hi: Int): Int {
+    private fun needRange(v: Int, lo: Int, hi: Int): Int = needRange(v, lo, hi, ComErrorCodes.BAD_ENUM)
+
+    private fun needRange(v: Int, lo: Int, hi: Int, code: String): Int {
         if (v < lo || v > hi) {
-            throw HikariKitError.invalidMsg("範囲の外です")
+            throw HikariKitError.invalidMsg("範囲の外です", code)
         }
         return v
     }
@@ -56,7 +59,7 @@ object Format {
         val w = Util.rect(rows)
         for (c in cols) {
             if (c > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています")
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE)
             }
         }
         val starts = HashSet<Int>(st)
@@ -92,13 +95,13 @@ object Format {
     @JvmStatic
     fun fit(text0: String, width: Int, align: Int, overflow: Int): String {
         var text = text0
-        val w = needRange(width, 0, 1000)
+        val w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH)
         val al = needRange(align, 0, 2)
         val ov = needRange(overflow, 0, 1)
         var tw = width(text)
         if (tw > w) {
             if (ov == 0) {
-                throw HikariKitError.range("幅に入りません")
+                throw HikariKitError.range("幅に入りません", ReportErrorCodes.TEXT_TOO_WIDE)
             }
             val cut = StringBuilder()
             var acc = 0
@@ -134,7 +137,7 @@ object Format {
     @JvmStatic
     fun amount(value: String, width: Int, negStyle: Int, comma: Boolean, fullwidth: Boolean): String {
         val d = Scaled.parseDec(value)
-        val w = needRange(width, 0, 1000)
+        val w = needRange(width, 0, 1000, ReportErrorCodes.BAD_WIDTH)
         val ns = needRange(negStyle, 0, 4)
         val neg = d.m.signum() < 0
         val body = Scaled.fmtDec(d.m.abs(), d.sc)
@@ -183,7 +186,7 @@ object Format {
         }
         val tw = width(s)
         if (tw > w && w > 0) {
-            throw HikariKitError.range("幅に入りません")
+            throw HikariKitError.range("幅に入りません", ReportErrorCodes.TEXT_TOO_WIDE)
         }
         val pad = if (fullwidth) "　" else " "
         if (w > 0) {

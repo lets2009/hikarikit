@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.time
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 
@@ -24,8 +26,8 @@ object Duration {
         if (colon >= 0) {
             val h = s.substring(0, colon)
             val mm = s.substring(colon + 1)
-            if (!(h.length in 1..5 && TimeText.digits(h) && mm.length == 2 && TimeText.digits(mm))) throw HikariKitError.parse()
-            if (mm.toInt() > 59) throw HikariKitError.invalidMsg("分は 00〜59 です")
+            if (!(h.length in 1..5 && TimeText.digits(h) && mm.length == 2 && TimeText.digits(mm))) throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
+            if (mm.toInt() > 59) throw HikariKitError.invalidMsg("分は 00〜59 です", TimeErrorCodes.MINUTE_OVER_59)
             return h.toLong() * 60 + mm.toInt()
         }
         val jk = s.indexOf("時間")
@@ -36,30 +38,30 @@ object Duration {
             if (dot >= 0) {
                 val ip = hp.substring(0, dot)
                 val fp = hp.substring(dot + 1)
-                if (rest.isNotEmpty() || !TimeText.digits(ip) || ip.length > 5 || !TimeText.digits(fp)) throw HikariKitError.parse()
-                if (fp.length > 4) throw HikariKitError.invalidMsg("小数点以下は 4 桁までです")
+                if (rest.isNotEmpty() || !TimeText.digits(ip) || ip.length > 5 || !TimeText.digits(fp)) throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
+                if (fp.length > 4) throw HikariKitError.invalidMsg("小数点以下は 4 桁までです", BizcoreErrorCodes.TOO_MANY_DECIMALS)
                 val d = pow10(fp.length)
                 val num = (ip.toLong() * d + fp.toLong()) * 60
-                if (num % d != 0L) throw HikariKitError.invalidMsg("分で割り切れません（丸めるなら from_decimal）")
+                if (num % d != 0L) throw HikariKitError.invalidMsg("分で割り切れません（丸めるなら from_decimal）", TimeErrorCodes.NOT_WHOLE_MINUTE)
                 return num / d
             }
-            if (!(TimeText.digits(hp) && hp.length <= 5)) throw HikariKitError.parse()
+            if (!(TimeText.digits(hp) && hp.length <= 5)) throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
             val h = hp.toLong()
             if (rest.isEmpty()) return h * 60
             if (rest == "半") return h * 60 + 30
             if (rest.endsWith("分") && rest.length - 1 in 1..2 && TimeText.digits(rest.substring(0, rest.length - 1))) {
                 val m = rest.substring(0, rest.length - 1).toInt()
-                if (m > 59) throw HikariKitError.invalidMsg("分は 0〜59 です")
+                if (m > 59) throw HikariKitError.invalidMsg("分は 0〜59 です", TimeErrorCodes.MINUTE_OVER_59)
                 return h * 60 + m
             }
-            throw HikariKitError.parse()
+            throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
         }
         if (s.endsWith("分") && s.length - 1 in 1..7 && TimeText.digits(s.substring(0, s.length - 1))) {
             val v = s.substring(0, s.length - 1).toLong()
-            if (v > DUR_MAX) throw HikariKitError.range("時間が大きすぎます")
+            if (v > DUR_MAX) throw HikariKitError.range("時間が大きすぎます", TimeErrorCodes.DURATION_OUT_OF_RANGE)
             return v
         }
-        throw HikariKitError.parse()
+        throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
     }
 
     /**
@@ -75,8 +77,8 @@ object Duration {
     /** 分を時間の書き方にする。style: 0 H:MM・1 HH:MM・2 H時間M分・3 0 の位を省く。0〜5,999,999 分。 */
     @JvmStatic
     fun format(minutes: Long, style: Int): String {
-        if (style < 0 || style > 3) throw HikariKitError.invalidMsg("書き方の番号が不正です")
-        if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です")
+        if (style < 0 || style > 3) throw HikariKitError.invalidMsg("書き方の番号が不正です", ComErrorCodes.BAD_ENUM)
+        if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)
         val h = minutes / 60
         val m = minutes % 60
         return when (style) {
@@ -91,8 +93,8 @@ object Duration {
     @JvmStatic
     fun toDecimal(minutes: Long, digits: Int, mode: Int): String {
         Num.checkRoundMode(mode)
-        if (digits < 0 || digits > 4) throw HikariKitError.invalidMsg("桁数は 0〜4 です")
-        if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です")
+        if (digits < 0 || digits > 4) throw HikariKitError.invalidMsg("桁数は 0〜4 です", TimeErrorCodes.BAD_DECIMAL_DIGITS)
+        if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)
         val d = pow10(digits)
         val v = Num.roundDiv(minutes * d, 60L, mode)
         if (digits == 0) return v.toString()
@@ -109,9 +111,9 @@ object Duration {
         val ip = if (dotAt >= 0) s.substring(0, dotAt) else s
         val fp = if (dotAt >= 0) s.substring(dotAt + 1) else ""
         val dot = dotAt >= 0
-        if (!TimeText.digits(ip) || (dot && !TimeText.digits(fp))) throw HikariKitError.parse()
-        if (fp.length > 4) throw HikariKitError.invalidMsg("小数点以下は 4 桁までです")
-        if (ip.length > 5) throw HikariKitError.range("時間が大きすぎます")
+        if (!TimeText.digits(ip) || (dot && !TimeText.digits(fp))) throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
+        if (fp.length > 4) throw HikariKitError.invalidMsg("小数点以下は 4 桁までです", BizcoreErrorCodes.TOO_MANY_DECIMALS)
+        if (ip.length > 5) throw HikariKitError.range("時間が大きすぎます", TimeErrorCodes.DURATION_OUT_OF_RANGE)
         val d = pow10(fp.length)
         val v = Num.roundDiv((ip.toLong() * d + (if (dot) fp.toLong() else 0L)) * 60, d, mode)
         return v.toInt()
@@ -123,23 +125,23 @@ object Duration {
         val s = TimeText.readText(text)
         val c1 = s.indexOf(':')
         val c2 = if (c1 >= 0) s.indexOf(':', c1 + 1) else -1
-        if (c1 < 0 || c2 < 0 || s.indexOf(':', c2 + 1) >= 0) throw HikariKitError.parse()
+        if (c1 < 0 || c2 < 0 || s.indexOf(':', c2 + 1) >= 0) throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
         val h = s.substring(0, c1)
         val m = s.substring(c1 + 1, c2)
         val sec = s.substring(c2 + 1)
         if (!(h.length in 1..5 && TimeText.digits(h) && m.length == 2 && TimeText.digits(m) && sec.length == 2 && TimeText.digits(sec))) {
-            throw HikariKitError.parse()
+            throw HikariKitError.parse("読み取れません", null, TimeErrorCodes.UNREADABLE)
         }
         val mi = m.toInt()
         val se = sec.toInt()
-        if (mi > 59 || se > 59) throw HikariKitError.invalidMsg("分・秒は 00〜59 です")
+        if (mi > 59 || se > 59) throw HikariKitError.invalidMsg("分・秒は 00〜59 です", TimeErrorCodes.MINUTE_OVER_59)
         return (h.toLong() * 3600 + mi * 60L + se).toInt()
     }
 
     /** 秒を `H:MM:SS` にする。0〜359,999,999 秒の外は RANGE。 */
     @JvmStatic
     fun secondsToHms(seconds: Long): String {
-        if (seconds < 0 || seconds > SEC_MAX) throw HikariKitError.range("秒は 0〜359999999 です")
+        if (seconds < 0 || seconds > SEC_MAX) throw HikariKitError.range("秒は 0〜359999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)
         return (seconds / 3600).toString() + ":" + TimeText.pad2(seconds / 60 % 60) + ":" + TimeText.pad2(seconds % 60)
     }
 
@@ -147,8 +149,8 @@ object Duration {
     @JvmStatic
     fun roundMinutes(minutes: Long, unit: Int, mode: Int): Long {
         Num.checkRoundMode(mode)
-        if (unit < 1 || unit > 1440) throw HikariKitError.invalidMsg("単位は 1〜1440 分です")
-        if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です")
+        if (unit < 1 || unit > 1440) throw HikariKitError.invalidMsg("単位は 1〜1440 分です", TimeErrorCodes.BAD_ROUND_UNIT)
+        if (minutes < 0 || minutes > DUR_MAX) throw HikariKitError.range("分は 0〜5999999 です", TimeErrorCodes.DURATION_OUT_OF_RANGE)
         return Num.roundDiv(minutes, unit.toLong(), mode) * unit
     }
 }

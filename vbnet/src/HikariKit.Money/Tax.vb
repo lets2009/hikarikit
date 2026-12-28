@@ -22,7 +22,7 @@ Namespace MileageTechno.HikariKit.Money
         ''' <summary>端数処理の番号（0〜3）から <see cref="Rounding"/> を得る。範囲外は例外</summary>
         Public Shared Function RoundingOfCode(code As Integer) As Rounding
             If code < 0 OrElse code > 3 Then
-                Throw New HikariKitMoneyException("端数処理の番号が不正です: " & code.ToString(CultureInfo.InvariantCulture))
+                Throw New HikariKitMoneyException("端数処理の番号が不正です: " & code.ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum)
             End If
             Return CType(code, Rounding)
         End Function
@@ -30,10 +30,10 @@ Namespace MileageTechno.HikariKit.Money
         ''' <summary>numerator / denominator を端数処理して整数にする（denominator は正）</summary>
         Public Shared Function Round(numerator As Long, denominator As Long, mode As Rounding) As Long
             If denominator <= 0 Then
-                Throw New HikariKitMoneyException("割る数は正にしてください: " & denominator.ToString(CultureInfo.InvariantCulture))
+                Throw New HikariKitMoneyException("割る数は正にしてください: " & denominator.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.DenominatorNotPositive)
             End If
             If numerator = Long.MinValue Then
-                Throw New HikariKitMoneyException("範囲外です")
+                Throw New HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min)
             End If
             Dim a As Long = If(numerator < 0, -numerator, numerator)
             Dim q As Long = a \ denominator
@@ -49,7 +49,7 @@ Namespace MileageTechno.HikariKit.Money
                 Case Rounding.HalfEven
                     up = r > denominator - r OrElse (r = denominator - r AndAlso q Mod 2 = 1)
                 Case Else
-                    Throw New HikariKitMoneyException("端数処理の指定が不正です: " & CInt(mode).ToString(CultureInfo.InvariantCulture))
+                    Throw New HikariKitMoneyException("端数処理の指定が不正です: " & CInt(mode).ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum)
             End Select
             Dim v As Long = If(up, q + 1, q)
             Return If(numerator < 0, -v, v)
@@ -186,13 +186,13 @@ Namespace MileageTechno.HikariKit.Money
 
         Friend Shared Sub CheckAmount(a As Long)
             If a <= -Limit OrElse a >= Limit Then
-                Throw New HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: " & a.ToString(CultureInfo.InvariantCulture))
+                Throw New HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: " & a.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.AmountOutOfRange)
             End If
         End Sub
 
         Friend Shared Sub CheckRate(rate As Integer)
             If rate < 0 OrElse rate > 100 Then
-                Throw New HikariKitMoneyException("税率が範囲外です（0〜100）: " & rate.ToString(CultureInfo.InvariantCulture))
+                Throw New HikariKitMoneyException("税率が範囲外です（0〜100）: " & rate.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.RateOutOfRange)
             End If
         End Sub
     End Class

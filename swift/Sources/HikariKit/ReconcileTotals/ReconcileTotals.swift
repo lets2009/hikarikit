@@ -112,7 +112,7 @@ public enum ReconcileTotals {
         for r in rows {
             let c = M.cell(r.row, col)
             if M.strip(c).isEmpty {
-                if blankMode == 1 { throw BizError.invalid(at: String(r.n), "") }
+                if blankMode == 1 { throw BizError.invalid(at: String(r.n), "", errorCode: ReconcileTotalsErrorCodes.blankNumber) }
                 continue
             }
             do { vals.append(try M.readNumber(c, 0)) } catch { throw M.at(error, String(r.n)) }
@@ -127,7 +127,7 @@ public enum ReconcileTotals {
         var items: [(Int, String)] = []
         if let v = o.get("cols") {
             let parts = cps(v).splitBy(cps(","))
-            if parts.count > M.maxCols { throw BizError.invalid(at: "cols", "") }
+            if parts.count > M.maxCols { throw BizError.invalid(at: "cols", "", errorCode: ReconcileTotalsErrorCodes.badControlSpec) }
             for p in parts {
                 let c: Cps
                 let k: Cps
@@ -140,12 +140,12 @@ public enum ReconcileTotals {
                 }
                 let ks = str(k)
                 let ok = c.isAsciiDigits && c.count <= 4 && c[0] != "0" && c.atoi <= M.maxCols && ctKinds.contains(where: { same($0, ks) })
-                if !ok { throw BizError.invalid(at: "cols", "") }
+                if !ok { throw BizError.invalid(at: "cols", "", errorCode: ReconcileTotalsErrorCodes.badControlSpec) }
                 items.append((c.atoi, ks))
             }
         }
         let tk = o.get("table")
-        if let t = tk, !same(t, "hash") && !same(t, "ordhash") { throw BizError.invalid(at: "table", "") }
+        if let t = tk, !same(t, "hash") && !same(t, "ordhash") { throw BizError.invalid(at: "table", "", errorCode: ReconcileTotalsErrorCodes.badControlSpec) }
         return (items, tk)
     }
 
@@ -169,7 +169,7 @@ public enum ReconcileTotals {
         let o = try M.parseOpts(options, ["trim", "num"])
         let t = try M.optInt(o, "trim", 0, 1, 0) == 1
         let num = try M.optCols(o, "num", M.maxCols) ?? []
-        if cells.count > M.maxCols { throw BizError.range() }
+        if cells.count > M.maxCols { throw BizError.range(errorCode: ReconcileTotalsErrorCodes.rowTooWide) }
         let d = rowDigest(try rowCells(cells, nil, cells.count, t, num, 1))
         return String(Sha256.hex(d).prefix(32))
     }
@@ -217,7 +217,7 @@ public enum ReconcileTotals {
             groups[key(k)] = g
         }
         let sc = allv.map { $0.s }.max() ?? 0
-        if sc > M.maxScaleSum { throw BizError.range() }
+        if sc > M.maxScaleSum { throw BizError.range(errorCode: MigrateErrorCodes.scaleTooLarge) }
         var out: [[String]] = []
         for k in groups.keys.sorted(by: keyLess) {
             let (n, vs) = groups[k]!
@@ -282,7 +282,7 @@ public enum ReconcileTotals {
 
     public static func compareTotals(_ a: [[String]], _ b: [[String]]) throws -> [[String]] {
         for row in a + b where row.count != 3 { throw BizError.shape() }
-        for row in a + b where !M.isDig(row[0]) { throw BizError.invalid("不正な値です") }
+        for row in a + b where !M.isDig(row[0]) { throw BizError.invalid("不正な値です", errorCode: ReconcileTotalsErrorCodes.badTotalColumn) }
         var da: [TotKey: String] = [:]
         var db: [TotKey: String] = [:]
         for row in a { da[TotKey(n: key(normNum(row[0])), kind: key(row[1]))] = row[2] }
@@ -358,8 +358,8 @@ public enum ReconcileTotals {
     }
 
     public static func blockHashes(_ table: [[String]], _ size: Int, _ options: String) throws -> [[String]] {
-        if size < 1 { throw BizError.invalid("不正な値です") }
-        if size > M.maxLen * 10 { throw BizError.range() }
+        if size < 1 { throw BizError.invalid("不正な値です", errorCode: ReconcileTotalsErrorCodes.badBlockSize) }
+        if size > M.maxLen * 10 { throw BizError.range(errorCode: ReconcileTotalsErrorCodes.blockSizeTooLarge) }
         let ro = try rowOpts(options, rowAllowed)
         let rows = try dataRows(table, ro.header)
         let w = M.width(table)

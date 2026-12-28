@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'bizcore/error_codes'
+require_relative 'com_error_codes'
 require_relative 'bizcore/error'
 require_relative 'bizcore/num'
 require_relative 'bizcore/decimal'

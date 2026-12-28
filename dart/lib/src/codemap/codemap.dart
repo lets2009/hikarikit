@@ -2,6 +2,8 @@
 // ひっくり返す・つなぐ（仕様は docs/migrate.md）。
 import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
+import 'error_codes.dart';
+import '../com_error_codes.dart';
 
 const Map<int, String> _reasonsMap = {
   1: '旧コードが空です',
@@ -28,7 +30,7 @@ _O _mapOptsOf(String options, List<String> allowed) {
     ..blank = optInt(o, 'blank', 0, 1, 0)
     ..unmatched = optInt(o, 'unmatched', 0, 2, 0)
     ..dflt = o['default'];
-  if (r.missing == 3 && r.dflt == null) throw invalid('default');
+  if (r.missing == 3 && r.dflt == null) throw invalid('default', '不正な値です', CodemapErrorCodes.missingDefault);
   return r;
 }
 
@@ -38,7 +40,7 @@ List<(int, String, String)> _loadMap(List<List<String>> table, int header, [Stri
   for (var i = 1; i <= table.length; i++) {
     final r = table[i - 1];
     if (header != 0 && i == 1) continue;
-    if (r.length < 2) throw invalid('$label:$i');
+    if (r.length < 2) throw invalid('$label:$i', '不正な値です', CodemapErrorCodes.shortMapRow);
     out.add((i, r[0], r[1]));
   }
   return out;
@@ -58,13 +60,13 @@ String _lookup(String code, Map<String, List<String>> idx, _O o) {
   final news = idx[key];
   if (news == null) {
     final m = o.missing;
-    if (m == 0) throw invalid();
+    if (m == 0) throw invalid(null, '不正な値です', CodemapErrorCodes.codeNotFound);
     if (m == 1) return code;
     if (m == 2) return '';
     return o.dflt!;
   }
   if (news.toSet().length > 1) {
-    if (o.dup == 0) throw invalid();
+    if (o.dup == 0) throw invalid(null, '不正な値です', CodemapErrorCodes.conflictingMapping);
     return o.dup == 1 ? news.first : news.last;
   }
   return news.first;
@@ -145,7 +147,7 @@ List<String> _sortedStrs(Iterable<String> xs) => xs.toList()..sort(cmpStr);
 abstract final class CodemapMap {
   /// 変換表のキーのゆれをそろえる
   static String normalizeKey(String code, int fold) {
-    if (fold < 0 || fold > 7) throw invalid();
+    if (fold < 0 || fold > 7) throw invalid(null, '不正な値です', ComErrorCodes.badEnum);
     return foldKey(code, fold);
   }
 
@@ -160,7 +162,7 @@ abstract final class CodemapMap {
   /// コードの一覧をまとめて変える
   static List<String> applyAll(List<String> codes, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, _applyOpts);
-    if (codes.length > maxList) throw rangeError();
+    if (codes.length > maxList) throw rangeError('範囲の外です', CodemapErrorCodes.listTooLong);
     final idx = _index(_loadMap(mp, o.header), o.fold);
     final out = <String>[];
     for (var i = 1; i <= codes.length; i++) {
@@ -305,14 +307,14 @@ abstract final class CodemapMap {
     final order = <String>[];
     final olds = <String, List<String>>{};
     for (final (i, old, nw) in _loadMap(mp, o.header)) {
-      if (strip(old) == '' || strip(nw) == '') throw invalid('map:$i');
+      if (strip(old) == '' || strip(nw) == '') throw invalid('map:$i', '不正な値です', CodemapErrorCodes.blankCodeInMap);
       if (!olds.containsKey(nw)) {
         olds[nw] = [];
         order.add(nw);
       }
       if (!olds[nw]!.contains(old)) {
         olds[nw]!.add(old);
-        if (olds[nw]!.length > 1 && o.dup == 0) throw invalid('map:$i');
+        if (olds[nw]!.length > 1 && o.dup == 0) throw invalid('map:$i', '不正な値です', CodemapErrorCodes.conflictingMapping);
       }
     }
     return [
@@ -323,7 +325,7 @@ abstract final class CodemapMap {
   /// 変換表に無いコード（抜け）を探す
   static List<String> unmapped(List<String> codes, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
-    if (codes.length > maxList) throw rangeError();
+    if (codes.length > maxList) throw rangeError('範囲の外です', CodemapErrorCodes.listTooLong);
     final keys = {for (final (_, old, _) in _loadMap(mp, o.header)) foldKey(old, o.fold)};
     final out = <String>[];
     final seen = <String>{};
@@ -340,7 +342,7 @@ abstract final class CodemapMap {
   /// 使われていない旧コードを探す
   static List<String> unused(List<String> codes, List<List<String>> mp, String options) {
     final o = _mapOptsOf(options, const ['fold', 'header']);
-    if (codes.length > maxList) throw rangeError();
+    if (codes.length > maxList) throw rangeError('範囲の外です', CodemapErrorCodes.listTooLong);
     final used = {for (final c in codes) foldKey(c, o.fold)};
     final out = <String>[];
     final seen = <String>{};
@@ -367,10 +369,10 @@ abstract final class CodemapMap {
           out.add([old, mid]);
           continue;
         }
-        throw invalid('a:$i');
+        throw invalid('a:$i', '不正な値です', CodemapErrorCodes.unmatchedMiddle);
       }
       if (news.toSet().length > 1) {
-        if (o.dup == 0) throw invalid('a:$i');
+        if (o.dup == 0) throw invalid('a:$i', '不正な値です', CodemapErrorCodes.conflictingMapping);
         out.add([old, o.dup == 1 ? news.first : news.last]);
       } else {
         out.add([old, news.first]);

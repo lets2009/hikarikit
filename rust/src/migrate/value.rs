@@ -1,11 +1,13 @@
 //! 値の変換（`migrate.value.*`）。
 
 use super::*;
+use crate::com_error_codes as com;
+use crate::migrate::error_codes as ec;
 use crate::bizcore::range_msg;
 
 fn need_mode4(m: i64) -> Res<i32> {
     if !(0..=3).contains(&m) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     Ok(m as i32)
 }
@@ -23,7 +25,7 @@ pub fn parse_bool_value(t: &str) -> Res<Option<bool>> {
 /// 数のゆれ（1,234・△5・(5)・¥1,234円・全角）を数にする。mode 0 そのまま・1 整数だけ・2 小数点以下の末尾の 0 を落とす
 pub fn parse_number(t: &str, mode: i64) -> Res<String> {
     if !(0..=2).contains(&mode) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     let d = read_number(t, mode)?;
     Ok(fmt_dec(&d.v, d.s))
@@ -36,13 +38,13 @@ pub fn set_scale(t: &str, scale: i64, mode: i64) -> Res<String> {
 
 pub(super) fn set_scale_inner(t: &str, scale: i64, mode: i64) -> Res<String> {
     if !(0..=18).contains(&scale) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     let mode = need_mode4(mode)?;
     let d = read_number(t, 0)?;
     let r = rescale(&d.v, d.s, scale as usize, mode)?;
     if n_digits(&r) > MAX_DIGITS {
-        return Err(range());
+        return Err(range().with_code(ec::NUMBER_TOO_LONG));
     }
     Ok(fmt_dec(&r, scale as usize))
 }
@@ -50,7 +52,7 @@ pub(super) fn set_scale_inner(t: &str, scale: i64, mode: i64) -> Res<String> {
 /// DECIMAL(全体の桁数, 小数点以下)に収める（整数部が溢れたら誤り）
 pub fn fit_decimal(t: &str, prec: i64, scale: i64, mode: i64) -> Res<String> {
     if prec < 1 || prec > MAX_DIGITS as i64 || scale < 0 || scale > prec {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     let mode = need_mode4(mode)?;
     let d = read_number(t, 0)?;
@@ -58,7 +60,7 @@ pub fn fit_decimal(t: &str, prec: i64, scale: i64, mode: i64) -> Res<String> {
     let (ip, _) = r.abs().quo_rem(&Big::pow10(scale as usize));
     let n = if ip.is_zero() { 0 } else { ip.to_string().len() as i64 };
     if n > prec - scale {
-        return Err(range());
+        return Err(range().with_code(ec::DECIMAL_OVERFLOW));
     }
     Ok(fmt_dec(&r, scale as usize))
 }
@@ -66,7 +68,7 @@ pub fn fit_decimal(t: &str, prec: i64, scale: i64, mode: i64) -> Res<String> {
 /// 整数の型（8・16・32・64 ビット）に収まるか確かめる
 pub fn fit_int(t: &str, bits: i64, signed: bool) -> Res<String> {
     if bits != 8 && bits != 16 && bits != 32 && bits != 64 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     let d = read_number(t, 1)?;
     let one = Big::from_i64(1);
@@ -76,7 +78,7 @@ pub fn fit_int(t: &str, bits: i64, signed: bool) -> Res<String> {
         (Big::zero(), one.shl(bits as usize).sub(&one))
     };
     if d.v < lo || d.v > hi {
-        return Err(range());
+        return Err(range().with_code(ec::INT_OVERFLOW));
     }
     Ok(d.v.to_string())
 }
@@ -84,7 +86,7 @@ pub fn fit_int(t: &str, bits: i64, signed: bool) -> Res<String> {
 /// 文字列の長さを数える（unit 0 文字数・1 CP932 のバイト数・2 UTF-8 のバイト数）
 pub fn length(t: &str, unit: i64) -> Res<i64> {
     if !(0..=2).contains(&unit) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     surrogate_free(t)?;
     Ok(text_length(t, unit)? as i64)
@@ -93,13 +95,13 @@ pub fn length(t: &str, unit: i64) -> Res<i64> {
 /// 文字列を上限の長さに切る／誤りにする。mode 0 切る・1 誤り
 pub fn fit_text(t: &str, mx: i64, unit: i64, mode: i64) -> Res<String> {
     if mx < 1 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     if mx > MAX_LEN {
-        return Err(range());
+        return Err(range().with_code(ec::VALUE_TOO_LARGE));
     }
     if !(0..=2).contains(&unit) || (mode != 0 && mode != 1) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(com::BAD_ENUM));
     }
     surrogate_free(t)?;
     let rs: Vec<char> = t.chars().collect();
@@ -111,7 +113,7 @@ pub fn fit_text(t: &str, mx: i64, unit: i64, mode: i64) -> Res<String> {
         k += 1;
     }
     if k < rs.len() && mode == 1 {
-        return Err(range_msg("範囲の外です"));
+        return Err(range_msg("範囲の外です").with_code(ec::TEXT_TOO_LONG));
     }
     Ok(rs[..k].iter().collect())
 }
@@ -123,13 +125,13 @@ pub fn pad(t: &str, w: i64, fill: &str, side: i64) -> Res<String> {
 
 pub(super) fn pad_inner(t: &str, w: i64, fill: &str, side: i64) -> Res<String> {
     if w < 0 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     if w > MAX_LEN {
-        return Err(range());
+        return Err(range().with_code(ec::VALUE_TOO_LARGE));
     }
     if rune_len(fill) != 1 || (side != 0 && side != 1) {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     let n = rune_len(t) as i64;
     if n >= w {
@@ -146,10 +148,10 @@ pub fn substr(t: &str, start: i64, ln: i64) -> Res<String> {
 
 pub(super) fn substr_inner(t: &str, start: i64, ln: i64) -> Res<String> {
     if start < 1 || ln < 0 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     if start > MAX_LEN || ln > MAX_LEN {
-        return Err(range());
+        return Err(range().with_code(ec::VALUE_TOO_LARGE));
     }
     let rs: Vec<char> = t.chars().collect();
     let a = ((start - 1) as usize).min(rs.len());
@@ -164,10 +166,10 @@ pub fn split_part(t: &str, delim: &str, idx: i64) -> Res<String> {
 
 pub(super) fn split_part_inner(t: &str, delim: &str, idx: i64) -> Res<String> {
     if delim.is_empty() || idx < 1 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_ARGUMENT));
     }
     if idx > MAX_LEN {
-        return Err(range());
+        return Err(range().with_code(ec::VALUE_TOO_LARGE));
     }
     let parts: Vec<&str> = t.split(delim).collect();
     Ok(parts.get(idx as usize - 1).map_or(String::new(), |s| s.to_string()))

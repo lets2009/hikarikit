@@ -1,5 +1,7 @@
 //! 1 バイト・2 バイト＋シフトの表で変換する共通の部品（EBCDIC と利用者の変換表で共通）。内部。
 
+use crate::com_error_codes as com;
+use crate::encoding::error_codes as ec;
 use super::*;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -115,7 +117,7 @@ impl Codec {
                 Some(t) => t,
                 None => {
                     if on_error == 0 {
-                        return Err(bad_at(i));
+                        return Err(bad_at(ec::CHAR_NOT_CONVERTIBLE, i));
                     }
                     if on_error == 1 {
                         if shifted {
@@ -159,7 +161,7 @@ impl Codec {
         // 読めないバイト: 使うバイト数を返す
         let bad = |out: &mut String, pos: usize, length: usize| -> Res<usize> {
             if on_error == 0 {
-                return Err(bad_at(pos));
+                return Err(bad_at(ec::BAD_BYTES, pos));
             }
             if on_error == 1 {
                 out.push('\u{FFFD}');
@@ -204,7 +206,7 @@ impl Codec {
             }
         }
         if shifted && on_error == 0 {
-            return Err(bad_at(n));
+            return Err(bad_at(ec::BAD_BYTES, n));
         }
         Ok(out)
     }
@@ -350,7 +352,7 @@ const CCSIDS: [i64; 6] = [37, 290, 930, 939, 1390, 1399];
 /// CCSID の表（37・290・930・939・1390・1399 以外は !INVALID）。最初に使うときに表を読む
 pub fn ebcdic_codec(ccsid: i64) -> Res<Arc<Codec>> {
     if !CCSIDS.contains(&ccsid) {
-        return Err(invalid("CCSID が不正です"));
+        return Err(invalid("CCSID が不正です").with_code(com::BAD_ENUM));
     }
     let map = CODECS.get_or_init(|| Mutex::new(HashMap::new()));
     let mut guard = map.lock().unwrap_or_else(|e| e.into_inner());
@@ -418,14 +420,14 @@ pub fn parse_custom(table: &str) -> Res<Arc<Codec>> {
 fn parse_custom_uncached(table: &str) -> Res<Codec> {
     let items: Vec<&str> = if table.is_empty() { Vec::new() } else { table.split(';').collect() };
     if items.len() > MAX_TABLE {
-        return Err(crate::bizcore::range_msg("変換表の項目が多すぎます"));
+        return Err(crate::bizcore::range_msg("変換表の項目が多すぎます").with_code(ec::TABLE_TOO_LARGE));
     }
     let (mut so, mut si) = (-1i64, -1i64);
     let (mut sent, mut dent): (Vec<Entry>, Vec<Entry>) = (Vec::new(), Vec::new());
     let (mut seen_s, mut seen_d): (HashSet<i64>, HashSet<i64>) = (HashSet::new(), HashSet::new());
     for (n, item) in items.iter().enumerate() {
         let where_ = format!("table:{}", n + 1);
-        let bad = || invalid_w(&where_, "");
+        let bad = || invalid_w(&where_, "").with_code(ec::BAD_CONVERSION_TABLE);
         if item.starts_with("so=") || item.starts_with("si=") {
             let v = hex_tok(&item[3..], 2).ok_or_else(bad)?;
             if item.starts_with("so") {
@@ -490,14 +492,14 @@ fn parse_custom_uncached(table: &str) -> Res<Codec> {
         }
     }
     if (so < 0) != (si < 0) || (so >= 0 && so == si) {
-        return Err(invalid_w("table:so", ""));
+        return Err(invalid_w("table:so", "").with_code(ec::BAD_CONVERSION_TABLE));
     }
     let sbytes: HashSet<i64> = sent.iter().map(|e| e.code).collect();
     if so >= 0 && (sbytes.contains(&so) || sbytes.contains(&si)) {
-        return Err(invalid_w("table:so", ""));
+        return Err(invalid_w("table:so", "").with_code(ec::BAD_CONVERSION_TABLE));
     }
     if so < 0 && dent.iter().any(|e| sbytes.contains(&(e.code >> 8))) {
-        return Err(invalid_w("table:lead", ""));
+        return Err(invalid_w("table:lead", "").with_code(ec::BAD_CONVERSION_TABLE));
     }
     Ok(Codec::new(&sent, &dent, so, si))
 }

@@ -23,7 +23,7 @@ public enum Split {
             }
             let last = pos[pos.count - 1]
             shares[last] += total - sum
-            if shares[last] < 0 { throw BizError.range("調整した値が負になります") }
+            if shares[last] < 0 { throw BizError.range("調整した値が負になります", errorCode: AllocateErrorCodes.adjustedNegative) }
             return shares
         }
         var rems = [Big](repeating: .zero, count: n)
@@ -51,9 +51,9 @@ public enum Split {
 
     private static func byRatioInner(_ total: Int, _ weights: [Int], _ mode: Int) throws -> [Int] {
         let sumW = C.sumBig(weights)
-        if weights.isEmpty || weights.contains(where: { $0 < 0 }) || sumW.isZero { throw BizError.invalid("重みが不正です") }
+        if weights.isEmpty || weights.contains(where: { $0 < 0 }) || sumW.isZero { throw BizError.invalid("重みが不正です", errorCode: AllocateErrorCodes.weightsInvalid) }
         _ = try C.amountOk(C.bi(total))
-        if sumW >= C.amountLimit { throw BizError.range("重みの合計が範囲の外です") }
+        if sumW >= C.amountLimit { throw BizError.range("重みの合計が範囲の外です", errorCode: AllocateErrorCodes.sumOutOfRange) }
         var sh = try splitAbs(total < 0 ? -total : total, weights, mode)
         if total < 0 { sh = sh.map { -$0 } }
         return sh
@@ -70,9 +70,9 @@ public enum Split {
     public static func equal(_ total: Int, _ n: Int, _ remainder: Int) throws -> [Int] {
         let mode = try C.checkEnum(remainder, 4)
         try C.checkLongs([total])
-        if n < 1 { throw BizError.invalid("人数が 1 未満です") }
+        if n < 1 { throw BizError.invalid("人数が 1 未満です", errorCode: AllocateErrorCodes.peopleLessThan1) }
         _ = try C.amountOk(C.bi(total))
-        if n > 1000 { throw BizError.range("人数が多すぎます") }
+        if n > 1000 { throw BizError.range("人数が多すぎます", errorCode: AllocateErrorCodes.peopleTooMany) }
         let a = total < 0 ? -total : total
         let q = a / n
         let rm = a % n
@@ -93,7 +93,7 @@ public enum Split {
         try C.checkLongs(amounts)
         try C.checkLongs([discount])
         if amounts.isEmpty || amounts.contains(where: { $0 < 0 }) || discount < 0 || C.bi(discount) > C.sumBig(amounts) {
-            throw BizError.invalid("明細・値引きが不正です")
+            throw BizError.invalid("明細・値引きが不正です", errorCode: AllocateErrorCodes.linesDiscountInvalid)
         }
         return try discountSharesInner(amounts, discount, mode)
     }
@@ -105,11 +105,11 @@ public enum Split {
         try C.needItems(amounts.count)
         let total = C.sumBig(amounts)
         if amounts.isEmpty || amounts.contains(where: { $0 < 0 }) || discount < 0 || C.bi(discount) > total {
-            throw BizError.invalid("明細・値引きが不正です")
+            throw BizError.invalid("明細・値引きが不正です", errorCode: AllocateErrorCodes.linesDiscountInvalid)
         }
         if discount == 0 { return amounts }
         _ = try C.amountOk(C.bi(discount))
-        if total >= C.amountLimit { throw BizError.range("明細の合計が範囲の外です") }
+        if total >= C.amountLimit { throw BizError.range("明細の合計が範囲の外です", errorCode: AllocateErrorCodes.sumOutOfRange) }
         let sh = try discountSharesInner(amounts, discount, mode)
         return zip(amounts, sh).map { $0 - $1 }
     }
@@ -120,13 +120,13 @@ public enum Split {
         try C.checkLongs(nets)
         try C.needItems(nets.count)
         if nets.isEmpty || nets.contains(where: { $0 < 0 }) || rate < 0 || rate > 100 {
-            throw BizError.invalid("明細・税率が不正です")
+            throw BizError.invalid("明細・税率が不正です", errorCode: AllocateErrorCodes.linesTaxInvalid)
         }
         let total = C.sumBig(nets)
         let totalI = try C.amountOk(total)
-        guard let mode = Rounding(rawValue: rounding) else { throw BizError.invalid("端数処理の番号が不正です") }
+        guard let mode = Rounding(rawValue: rounding) else { throw BizError.invalid("端数処理の番号が不正です", errorCode: ComErrorCodes.badEnum) }
         let tx: Int
-        do { tx = try ConsumptionTax.taxOfNet(totalI, rate, mode) } catch { throw BizError.invalid("税の計算ができません") }
+        do { tx = try ConsumptionTax.taxOfNet(totalI, rate, mode) } catch { throw BizError.invalid("税の計算ができません", errorCode: (error as? HikariKitMoneyError)?.errorCode) }
         let sh = total.sign > 0 ? try byRatioInner(tx, nets, remMode) : [Int](repeating: 0, count: nets.count)
         return zip(nets, sh).map { [String($0), String($1), String($0 + $1)] }
     }

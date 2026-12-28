@@ -135,7 +135,7 @@ namespace HikariKitRunner
             {
                 for (int i = 0; i < fn.Types.Length; i++)
                     if (fn.Types[i].TrimEnd('?') == "long" && args[i] is long && (long)args[i] == long.MinValue)
-                        return "ERR\t!INVALID\t64 ビットの最小値は受けません";
+                        return "ERR\t!INVALID\t[HK-COM-0005] 64 ビットの最小値は受けません";
             }
             try
             {

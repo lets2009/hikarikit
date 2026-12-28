@@ -26,7 +26,7 @@ public final class Series {
     public static List<String> movingAverage(List<String> values, int window, int partial, int digits, int mode) {
         DList l = parseDlist(values);
         if (window < 1 || window > N_MAX) {
-            throw HikariKitError.invalidMsg("窓は 1〜100000 です");
+            throw HikariKitError.invalidMsg("窓は 1〜100000 です", RatioErrorCodes.BAD_WINDOW);
         }
         int pt = needFlag(partial);
         int d = pDigits(digits);
@@ -87,12 +87,12 @@ public final class Series {
     public static List<String> index(List<String> values, int basePos, int digits, int mode) {
         DList l = parseDlist(values);
         if (basePos < 1) {
-            throw HikariKitError.invalidMsg("基準の位置は 1 以上です");
+            throw HikariKitError.invalidMsg("基準の位置は 1 以上です", RatioErrorCodes.BAD_BASE_POSITION);
         }
         int d = pDigits(digits);
         int m = pMode(mode);
         if (basePos > l.xs.size()) {
-            throw HikariKitError.invalidMsg("基準の位置が件数を超えています");
+            throw HikariKitError.invalidMsg("基準の位置が件数を超えています", RatioErrorCodes.BAD_BASE_POSITION);
         }
         BigInteger base = l.xs.get(basePos - 1);
         if (base.signum() == 0) {

@@ -3,6 +3,8 @@
 import hashlib
 
 from ..bizcore import invalid, range_error, shape_error
+from ..migrate import error_codes as mec
+from . import error_codes as ec
 from ..migrate._core import (CATCH, MAX_COLS, MAX_LEN, MAX_SCALE_SUM, _data_rows, _isdig, _surrogate_free, at, cell,
     dec_cmp, fmt_dec, need_col, opt_cols, opt_int, parse_opts, read_number, strip, sum_scaled, width)
 
@@ -98,7 +100,7 @@ def _read_col_nums(rows, col, blank_mode):
         c = cell(r, col)
         if strip(c) == "":
             if blank_mode == 1:
-                raise invalid("%d" % i)
+                raise invalid("%d" % i, code=ec.BLANK_NUMBER)
             continue
         try:
             vals.append(read_number(c, 0))
@@ -116,15 +118,15 @@ def _parse_ct_spec(spec):
     if "cols" in o:
         parts = o["cols"].split(",")
         if len(parts) > MAX_COLS:
-            raise invalid("cols")
+            raise invalid("cols", code=ec.BAD_CONTROL_SPEC)
         for p in parts:
             c, _, k = p.partition(":")
             if not _isdig(c) or len(c) > 4 or c[0] == "0" or int(c) > MAX_COLS or k not in CT_KINDS:
-                raise invalid("cols")
+                raise invalid("cols", code=ec.BAD_CONTROL_SPEC)
             items.append((int(c), k))
     tk = o.get("table")
     if tk is not None and tk not in ("hash", "ordhash"):
-        raise invalid("table")
+        raise invalid("table", code=ec.BAD_CONTROL_SPEC)
     return items, tk
 
 
@@ -164,7 +166,7 @@ class Totals:
         t = opt_int(o, "trim", 0, 1, 0)
         num = opt_cols(o, "num", maxn=MAX_COLS) or []
         if len(cells) > MAX_COLS:
-            raise range_error()
+            raise range_error(code=ec.ROW_TOO_WIDE)
         return row_digest(_row_cells(cells, None, len(cells), t, num, 1)).hex()[:32]
 
     @staticmethod
@@ -214,7 +216,7 @@ class Totals:
                 allv.append(v)
         sc = max((s for _, s in allv), default=0)
         if sc > MAX_SCALE_SUM:
-            raise range_error()
+            raise range_error(code=mec.SCALE_TOO_LARGE)
         out = []
         for k in sorted(groups):
             n, vs = groups[k]
@@ -259,7 +261,7 @@ class Totals:
                 raise shape_error()          # 表の列の数が決まった形（列|種類|値）と違う（boundary-rules §2.1）
         for r in a + b:
             if not _isdig(r[0]):
-                raise invalid()
+                raise invalid(code=ec.BAD_TOTAL_COLUMN)
         da = {_tot_key(r): r[2] for r in a}
         db = {_tot_key(r): r[2] for r in b}
         out = []
@@ -316,9 +318,9 @@ class Totals:
     def block_hashes(table, size, options):
         """行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）"""
         if size < 1:
-            raise invalid()
+            raise invalid(code=ec.BAD_BLOCK_SIZE)
         if size > MAX_LEN * 10:
-            raise range_error()
+            raise range_error(code=ec.BLOCK_SIZE_TOO_LARGE)
         h, t, num, cols = _row_opts(options)
         rows = _data_rows(table, h)
         w = width(table)

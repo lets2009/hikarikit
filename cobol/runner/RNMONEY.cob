@@ -7,6 +7,7 @@
        PROGRAM-ID. RNMONEY.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFMNTAB.
        01  WS-IDS-V.
            05  FILLER  PIC X(64) VALUE "money.tax.round".
@@ -52,13 +53,14 @@
        01  WS-CLEN6            PIC 9(6).
        01  WS-SPEC18           PIC X(3) VALUE "S18".
        01  WS-SPEC15           PIC X(3) VALUE "S15".
-       01  WS-SPEC03           PIC X(3) VALUE "U03".
+       01  WS-SPEC03           PIC X(3) VALUE "C03".
        01  WS-SPEC03V          PIC X(4) VALUE "V03L".
        01  WS-SPEC15L          PIC X(4) VALUE "S15L".
-       01  WS-SPEC01           PIC X(3) VALUE "U01".
+       01  WS-SPEC01           PIC X(3) VALUE "C01".
        01  WS-SPEC10           PIC X(3) VALUE "S10".
        01  WS-MODE-I           PIC X VALUE "I".
        01  WS-K                PIC X.
+       01  WS-W-CELL           PIC X(16) VALUE "HK-MONEY-0006".
        01  WS-L1               PIC S9(9) VALUE 1.
        01  WS-BAR              PIC X VALUE "|".
        01  WS-SEMI             PIC X VALUE ";".
@@ -169,6 +171,7 @@
       *    端数処理の番号（0~3）が先。そのあと行ごとに 列の数 → 欄
            IF RN-RES = 0 AND (WS-V < 0 OR WS-V > 3)
                MOVE "I" TO WS-K
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
                CALL 'RNFAIL' USING RN-CTX WS-K
            END-IF
            MOVE WS-V TO WS-MODE
@@ -221,10 +224,12 @@
                    MOVE WS-CLEN (1) TO WS-CLEN6
                    CALL 'RNPINT' USING RN-CTX WS-CTXT (1) WS-CLEN6
                                        WS-V WS-SPEC03V WS-MODE-I
+                   CALL 'RNWHY' USING RN-CTX WS-W-CELL
                    MOVE WS-V TO UF-INV-RATE (WS-CNT)
                    MOVE WS-CLEN (2) TO WS-CLEN6
                    CALL 'RNPINT' USING RN-CTX WS-CTXT (2) WS-CLEN6
                                        WS-V WS-SPEC15L WS-MODE-I
+                   CALL 'RNWHY' USING RN-CTX WS-W-CELL
                    MOVE WS-V TO UF-INV-AMOUNT (WS-CNT)
                END-IF
            END-IF.

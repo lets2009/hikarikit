@@ -129,7 +129,8 @@ public final class Zengin {
 
     private static HikariKitTextException invalid(int index, int c) {
         return new HikariKitTextException(index,
-                "全銀フォーマットで使えない文字です: 位置 " + index + " 「" + new String(Character.toChars(c)) + "」");
+                "全銀フォーマットで使えない文字です: 位置 " + index + " 「" + new String(Character.toChars(c)) + "」",
+                TextErrorCodes.CHAR_NOT_ZENGIN);
     }
 
     // ---- 口座名義の略語 --------------------------------------------------
@@ -271,7 +272,8 @@ public final class Zengin {
                 continue;
             }
             if (!used.add(hit.category())) {
-                throw new HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " + i + " 「" + hit.name() + "」");
+                throw new HikariKitTextException(i, "同じ種類の略語が 2 回あります: 位置 " + i + " 「" + hit.name() + "」",
+                        TextErrorCodes.DUPLICATE_ABBREVIATION);
             }
             appendText(out, cps, bufStart, i, afterAbbrev, true, ext);
             int len = hit.name().codePointCount(0, hit.name().length());

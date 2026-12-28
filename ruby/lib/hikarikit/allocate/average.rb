@@ -10,40 +10,40 @@ module HikariKit
 
       def qty(cell)
         q, s = Util.parse_dec(cell)
-        raise B.invalid(nil, '数量は小数点以下 3 桁までです') if s > QTY_SCALE
+        raise B.invalid(nil, '数量は小数点以下 3 桁までです', error_code: ErrorCodes::QTY_TOO_MANY_DECIMALS) if s > QTY_SCALE
 
         q *= 10**(QTY_SCALE - s)
-        raise B.invalid(nil, '数量が負です') if q.negative?
+        raise B.invalid(nil, '数量が負です', error_code: ErrorCodes::NEGATIVE_VALUE) if q.negative?
 
         q
       end
 
       def amt(cell)
         a, s = Util.parse_dec(cell)
-        raise B.invalid(nil, '金額は 0 以上の整数です') if s != 0 || a.negative?
+        raise B.invalid(nil, '金額は 0 以上の整数です', error_code: ErrorCodes::AMOUNT_NOT_NONNEG_INTEGER) if s != 0 || a.negative?
 
         a
       end
 
       # 表の行 → [[種類, 数量×1000, 金額]]。形の誤りは !INVALID
       def rows_of(rows, only_in)
-        raise B.invalid(nil, '表が空です') if rows.empty?
+        raise B.invalid(nil, '表が空です', error_code: ErrorCodes::TABLE_EMPTY) if rows.empty?
 
         out = []
         rows.each do |r|
           if r.length == 3 && r[0] == 'I'
             q = qty(r[1])
             a = amt(r[2])
-            raise B.invalid(nil, '数量が 0 以下です') if q <= 0
+            raise B.invalid(nil, '数量が 0 以下です', error_code: ErrorCodes::QTY_NOT_POSITIVE) if q <= 0
 
             out << ['I', q, a]
           elsif r.length == 2 && r[0] == 'O' && !only_in
             q = qty(r[1])
-            raise B.invalid(nil, '数量が 0 以下です') if q <= 0
+            raise B.invalid(nil, '数量が 0 以下です', error_code: ErrorCodes::QTY_NOT_POSITIVE) if q <= 0
 
             out << ['O', q, 0]
           else
-            raise B.invalid(nil, '受払の行の形が不正です')
+            raise B.invalid(nil, '受払の行の形が不正です', error_code: ErrorCodes::BAD_LEDGER_ROW)
           end
         end
         out
@@ -64,14 +64,14 @@ module HikariKit
         Util.check_enum(rounding, 4)
         pr = Util.parse_dec_list(prices, 12, 6)
         qs = Util.parse_dec_list(quantities, 12, 6)
-        raise B.invalid(nil, '件数・桁数が不正です') if pr.empty? || pr.length != qs.length || scale.negative? || scale > 6
-        raise B.invalid(nil, '負の単価・数量です') if pr.any? { |p, _| p.negative? } || qs.any? { |q, _| q.negative? }
+        raise B.invalid(nil, '件数・桁数が不正です', error_code: ErrorCodes::WEIGHTED_ARGS_INVALID) if pr.empty? || pr.length != qs.length || scale.negative? || scale > 6
+        raise B.invalid(nil, '負の単価・数量です', error_code: ErrorCodes::NEGATIVE_VALUE) if pr.any? { |p, _| p.negative? } || qs.any? { |q, _| q.negative? }
 
         sp = pr.map { |_, s| s }.max
         sq = qs.map { |_, s| s }.max
         ps = pr.map { |p, s| p * (10**(sp - s)) }
         qq = qs.map { |q, s| q * (10**(sq - s)) }
-        raise B.invalid(nil, '数量の合計が 0 です') if qq.sum.zero?
+        raise B.invalid(nil, '数量の合計が 0 です', error_code: ErrorCodes::QTY_TOTAL_ZERO) if qq.sum.zero?
 
         num = ps.zip(qq).sum { |p, q| p * q }
         Util.fmt_dec_checked(B.round_div(num * (10**scale), qq.sum * (10**sp), rounding), scale)
@@ -82,7 +82,7 @@ module HikariKit
         Util.check_enum(rounding, 4)
         Util.need_items(rows)
         ps = price_scale
-        raise B.invalid(nil, '平均単価の桁数が不正です') if ps.negative? || ps > 6
+        raise B.invalid(nil, '平均単価の桁数が不正です', error_code: ErrorCodes::PRICE_SCALE_OUT_OF_RANGE) if ps.negative? || ps > 6
 
         rs = rows_of(rows, false)
         qq = 0
@@ -96,14 +96,14 @@ module HikariKit
             aa += a
             price = price_of(aa, qq, ps, rounding)
           else
-            raise B.invalid(nil, '在庫より多い払出です') if q > qq
+            raise B.invalid(nil, '在庫より多い払出です', error_code: ErrorCodes::ISSUE_MORE_THAN_STOCK) if q > qq
 
             pay = pay_of(q, qq, aa, price, ps, rounding)
             qq -= q
             aa -= pay
             price = 0 if qq.zero?
           end
-          raise B.range_error('在庫が範囲の外です') if qq >= AMOUNT_LIMIT || aa >= AMOUNT_LIMIT || price >= FIXED_LIMIT
+          raise B.range_error('在庫が範囲の外です', error_code: ErrorCodes::STOCK_OUT_OF_RANGE) if qq >= AMOUNT_LIMIT || aa >= AMOUNT_LIMIT || price >= FIXED_LIMIT
 
           out << [B.format_decimal(qq, QTY_SCALE), aa.to_s, B.format_decimal(price, ps), pay.to_s]
         end
@@ -116,16 +116,16 @@ module HikariKit
         Util.need_items(rows)
         iq, isc = Util.parse_dec(issue_qty)
         ps = price_scale
-        raise B.invalid(nil, '平均単価の桁数が不正です') if ps.negative? || ps > 6
+        raise B.invalid(nil, '平均単価の桁数が不正です', error_code: ErrorCodes::PRICE_SCALE_OUT_OF_RANGE) if ps.negative? || ps > 6
 
         rs = rows_of(rows, true)
-        raise B.invalid(nil, '払出数量が不正です') if isc > QTY_SCALE || iq.negative?
+        raise B.invalid(nil, '払出数量が不正です', error_code: ErrorCodes::ISSUE_QTY_INVALID) if isc > QTY_SCALE || iq.negative?
 
         iq *= 10**(QTY_SCALE - isc)
         qq = rs.sum { |_, q, _| q }
         aa = rs.sum { |_, _, a| a }
-        raise B.invalid(nil, '払出数量が在庫より多いです') if iq > qq
-        raise B.range_error('在庫が範囲の外です') if qq >= AMOUNT_LIMIT || aa >= AMOUNT_LIMIT
+        raise B.invalid(nil, '払出数量が在庫より多いです', error_code: ErrorCodes::ISSUE_MORE_THAN_STOCK) if iq > qq
+        raise B.range_error('在庫が範囲の外です', error_code: ErrorCodes::STOCK_OUT_OF_RANGE) if qq >= AMOUNT_LIMIT || aa >= AMOUNT_LIMIT
 
         price = price_of(aa, qq, ps, rounding)
         pay = iq.positive? ? pay_of(iq, qq, aa, price, ps, rounding) : 0

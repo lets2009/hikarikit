@@ -18,7 +18,7 @@ private func decRatio(_ mn: Int, _ sn: Int, _ md: Int, _ sd: Int, _ factor: Int,
 }
 
 private func needFlag(_ v: Int) throws -> Int {
-    if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です") }
+    if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です", errorCode: ComErrorCodes.badEnum) }
     return v
 }
 
@@ -37,24 +37,24 @@ private func seriesKey(_ str: String) throws -> (Int, Int) {
     let s = cps(str)[...]
     if s.count == 4 && isDigits(s) {
         let y = intOf(s)
-        if y < 1 { throw BizError.range("0000 年は扱えません") }
+        if y < 1 { throw BizError.range("0000 年は扱えません", errorCode: RatioErrorCodes.yearZero) }
         return (0, y)
     }
     if s.count == 7 && s[s.startIndex + 4] == "-" && isDigits(s[s.startIndex..<s.startIndex + 4]) && isDigits(s[(s.startIndex + 5)...]) {
         let y = intOf(s[s.startIndex..<s.startIndex + 4])
         let mo = intOf(s[(s.startIndex + 5)...])
-        if mo < 1 || mo > 12 { throw BizError.invalid("月が不正です") }
-        if y < 1 { throw BizError.range("0000 年は扱えません") }
+        if mo < 1 || mo > 12 { throw BizError.invalid("月が不正です", errorCode: RatioErrorCodes.badPeriodMonth) }
+        if y < 1 { throw BizError.range("0000 年は扱えません", errorCode: RatioErrorCodes.yearZero) }
         return (1, y * 12 + mo - 1)
     }
-    throw BizError.invalid("期の書き方が不正です")
+    throw BizError.invalid("期の書き方が不正です", errorCode: RatioErrorCodes.badPeriodText)
 }
 
 public enum Rate {
     public static func percent(_ numer: String, _ denom: String, _ unit: Int, _ digits: Int, _ mode: Int) throws -> String? {
         let (nm, ns) = try Bz.parseDec(numer)
         let (dm, ds) = try Bz.parseDec(denom)
-        if unit < 0 || unit > 2 { throw BizError.invalid("単位は 0〜2 です") }
+        if unit < 0 || unit > 2 { throw BizError.invalid("単位は 0〜2 です", errorCode: ComErrorCodes.badEnum) }
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
         if dm == 0 { return nil }
@@ -74,7 +74,7 @@ public enum Rate {
     public static func shareFit(_ values: [String], _ digits: Int) throws -> [String]? {
         let (xs, S) = try Bz.parseDlist(values)
         let d = try Bz.pDigits(digits)
-        if xs.contains(where: { $0 < 0 }) { throw BizError.invalid("値が負です") }
+        if xs.contains(where: { $0 < 0 }) { throw BizError.invalid("値が負です", errorCode: RatioErrorCodes.negativeValue) }
         if xs.isEmpty { return [] }
         let total = Stats.bsum(xs)
         if total.isZero { return nil }
@@ -116,10 +116,10 @@ public enum Rate {
         var capv: Big? = nil
         if !cap.isEmpty {
             let (cm, cs) = try Bz.parseDec(cap)
-            if cm < 0 { throw BizError.invalid("上限が負です") }
+            if cm < 0 { throw BizError.invalid("上限が負です", errorCode: RatioErrorCodes.negativeValue) }
             capv = try Bz.divRoundNock(Big(cm), Big(1), d - cs, m)
         }
-        if am < 0 || tm < 0 { throw BizError.invalid("実績・目標が負です") }
+        if am < 0 || tm < 0 { throw BizError.invalid("実績・目標が負です", errorCode: RatioErrorCodes.negativeValue) }
         if tm == 0 { return nil }
         var v = Big(try decRatio(am, as_, tm, ts, 100, d, m))
         if let c = capv, v > c { v = c }
@@ -132,7 +132,7 @@ public enum Rate {
         let k = try needFlag(kind)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
-        if cs_.count != ps_.count { throw BizError.invalid("件数が違います") }
+        if cs_.count != ps_.count { throw BizError.invalid("件数が違います", errorCode: RatioErrorCodes.countMismatch) }
         if cs_.isEmpty { return [] }
         let s = Swift.max(sc, sp)
         let cs2 = try Bz.realign(cs_, sc, s)
@@ -150,17 +150,17 @@ public enum Rate {
 
     public static func seriesChange(_ table: [[String]], _ lag: Int, _ digits: Int, _ mode: Int) throws -> [[String]] {
         let rows = try Bz.needRows(table)
-        if lag < 1 || lag > 1200 { throw BizError.invalid("期数は 1〜1200 です") }
+        if lag < 1 || lag > 1200 { throw BizError.invalid("期数は 1〜1200 です", errorCode: RatioErrorCodes.badLag) }
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
-        for r in rows where r.count < 2 { throw BizError.invalid("行の列が足りません") }
+        for r in rows where r.count < 2 { throw BizError.invalid("行の列が足りません", errorCode: RatioErrorCodes.rowTooShort) }
         let keys = try rows.map { try seriesKey($0[0]) }
-        let (xs, S) = try Bz.colDec(rows, 1)
+        let (xs, S) = try Bz.colDec(rows, 1, rowTooShort: RatioErrorCodes.rowTooShort)
         if rows.isEmpty { return [] }
-        if Set(keys.map { $0.0 }).count > 1 { throw BizError.invalid("期の書き方がそろっていません") }
+        if Set(keys.map { $0.0 }).count > 1 { throw BizError.invalid("期の書き方がそろっていません", errorCode: RatioErrorCodes.periodStyleMixed) }
         var pos: [Int: Int] = [:]
         for (k, x) in zip(keys, xs) {
-            if pos[k.1] != nil { throw BizError.invalid("同じ期が 2 回あります") }
+            if pos[k.1] != nil { throw BizError.invalid("同じ期が 2 回あります", errorCode: RatioErrorCodes.duplicatePeriod) }
             pos[k.1] = x
         }
         var out: [[String]] = []
@@ -185,7 +185,7 @@ public enum Rate {
 public enum Series {
     public static func movingAverage(_ values: [String], _ window: Int, _ partial: Int, _ digits: Int, _ mode: Int) throws -> [String] {
         let (xs, S) = try Bz.parseDlist(values)
-        if window < 1 || window > Bz.nMax { throw BizError.invalid("窓は 1〜100000 です") }
+        if window < 1 || window > Bz.nMax { throw BizError.invalid("窓は 1〜100000 です", errorCode: RatioErrorCodes.badWindow) }
         let pt = try needFlag(partial)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
@@ -233,10 +233,10 @@ public enum Series {
 
     public static func index(_ values: [String], _ basePos: Int, _ digits: Int, _ mode: Int) throws -> [String]? {
         let (xs, S) = try Bz.parseDlist(values)
-        if basePos < 1 { throw BizError.invalid("基準の位置は 1 以上です") }
+        if basePos < 1 { throw BizError.invalid("基準の位置は 1 以上です", errorCode: RatioErrorCodes.badBasePosition) }
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
-        if basePos > xs.count { throw BizError.invalid("基準の位置が件数を超えています") }
+        if basePos > xs.count { throw BizError.invalid("基準の位置が件数を超えています", errorCode: RatioErrorCodes.badBasePosition) }
         let base = xs[basePos - 1]
         if base == 0 { return nil }
         return try xs.map { Bz.fmtDec(try decRatio($0, S, base, S, 100, d, m), d) }

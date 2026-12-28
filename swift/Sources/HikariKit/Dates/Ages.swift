@@ -4,7 +4,7 @@ public enum Ages {
     /// 基準日が生年月日より前なら INVALID。
     public static func age(birth: CalendarDate, on: CalendarDate) throws -> Int {
         if on < birth {
-            throw HikariKitDateError(.invalid, "基準日が生年月日より前です")
+            throw HikariKitDateError(.invalid, "基準日が生年月日より前です", errorCode: DatesErrorCodes.baseBeforeBirth)
         }
         var age = on.year - birth.year
         if on.month * 100 + on.day < birth.month * 100 + birth.day {

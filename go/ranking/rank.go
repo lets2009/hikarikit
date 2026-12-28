@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // colDec は表の c 列目（0 始まり）を小数として読み、共通の桁数にそろえる。行の列が足りなければ !INVALID。
@@ -14,7 +15,7 @@ func colDec(rows [][]string, c int) ([]int64, int) {
 	scs := make([]int, len(rows))
 	for i, r := range rows {
 		if len(r) <= c {
-			panic(bz.Invalid("行の列が足りません"))
+			panic(bz.Invalid("行の列が足りません", CodeRowTooShort))
 		}
 		ms[i], scs[i] = bz.ParseDec(r[c])
 	}
@@ -36,14 +37,14 @@ func colDec(rows [][]string, c int) ([]int64, int) {
 
 func need01(v int) int {
 	if v < 0 || v > 1 {
-		panic(bz.Invalid("0 か 1 です"))
+		panic(bz.Invalid("0 か 1 です", comcodes.CodeBadEnum))
 	}
 	return v
 }
 
 func needTies(v int) int {
 	if v < 0 || v > 3 {
-		panic(bz.Invalid("同順位の付け方は 0〜3 です"))
+		panic(bz.Invalid("同順位の付け方は 0〜3 です", comcodes.CodeBadEnum))
 	}
 	return v
 }
@@ -144,10 +145,10 @@ func TopN(table [][]string, n int, order int, withTies bool) (res [][]string, er
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
 	if n < 0 {
-		panic(bz.Invalid("件数が負です"))
+		panic(bz.Invalid("件数が負です", CodeTopNNegative))
 	}
 	if n > bz.NMax {
-		panic(bz.RangeErr("件数が多すぎます"))
+		panic(bz.RangeErr("件数が多すぎます", CodeTopNTooLarge))
 	}
 	o := need01(order)
 	xs, _ := colDec(rows, 1)
@@ -236,7 +237,7 @@ func DeviationScore(values []string, digits, mode int) (res []string, err error)
 func pct2(sp bz.Spec, name string) int64 {
 	mm, sc := bz.SDec(sp, name)
 	if sc > 2 {
-		panic(bz.InvalidAt(name, "小数点以下は 2 桁までです"))
+		panic(bz.InvalidAt(name, "小数点以下は 2 桁までです", CodePercentTooManyDecimals))
 	}
 	return mm * bz.Pow10(2-sc)
 }
@@ -244,7 +245,7 @@ func pct2(sp bz.Spec, name string) int64 {
 func pct2Arg(s string) int64 {
 	mm, sc := bz.ParseDec(s)
 	if sc > 2 {
-		panic(bz.Invalid("小数点以下は 2 桁までです"))
+		panic(bz.Invalid("小数点以下は 2 桁までです", CodePercentTooManyDecimals))
 	}
 	return mm * bz.Pow10(2-sc)
 }
@@ -261,7 +262,7 @@ func AbcClassify(table [][]string, spec string) (res [][]string, err error) {
 	a100 := pct2(sp, "a") // 境目は会社・業界ごとに違うので既定値を持たない
 	b100 := pct2(sp, "b")
 	if !(0 < a100 && a100 < b100 && b100 <= 10000) {
-		panic(bz.InvalidAt("b", "境目は 0 < a < b <= 100 です"))
+		panic(bz.InvalidAt("b", "境目は 0 < a < b <= 100 です", CodeBadAbcBoundary))
 	}
 	edge := bz.SpecInt(sp, "edge", 0, 1, 0)
 	d := int(bz.SpecInt(sp, "digits", 0, int64(bz.DigFrac), 2))
@@ -269,7 +270,7 @@ func AbcClassify(table [][]string, spec string) (res [][]string, err error) {
 	xs, S := colDec(rows, 1)
 	for _, x := range xs {
 		if x < 0 {
-			panic(bz.Invalid("金額が負です"))
+			panic(bz.Invalid("金額が負です", CodeNegativeAmount))
 		}
 	}
 	if len(rows) == 0 {
@@ -280,7 +281,7 @@ func AbcClassify(table [][]string, spec string) (res [][]string, err error) {
 		total.Add(total, big.NewInt(x))
 	}
 	if total.Sign() == 0 {
-		panic(bz.Invalid("合計が 0 です"))
+		panic(bz.Invalid("合計が 0 です", CodeTotalZero))
 	}
 	idx := make([]int, len(xs))
 	for i := range idx {
@@ -336,7 +337,7 @@ func AbcSummary(result [][]string, digits, mode int) (res [][]string, ok bool, e
 	xs, S := colDec(rows, 2)
 	for _, r := range rows {
 		if len(r) < 6 || (r[5] != "A" && r[5] != "B" && r[5] != "C") {
-			panic(bz.Invalid("classify の結果の形ではありません"))
+			panic(bz.Invalid("classify の結果の形ではありません", CodeBadClassifyResult))
 		}
 	}
 	cnt := map[string]int{}
@@ -364,11 +365,11 @@ func AbcParetoCount(values []string, pct string) (res int, ok bool, err error) {
 	xs, _ := bz.ParseDList(values, bz.NMax)
 	p := pct2Arg(pct)
 	if !(0 < p && p <= 10000) {
-		panic(bz.Invalid("累積構成比は 0 より大きく 100 以下です"))
+		panic(bz.Invalid("累積構成比は 0 より大きく 100 以下です", CodeBadParetoPercent))
 	}
 	for _, x := range xs {
 		if x < 0 {
-			panic(bz.Invalid("金額が負です"))
+			panic(bz.Invalid("金額が負です", CodeNegativeAmount))
 		}
 	}
 	total := new(big.Int)

@@ -74,7 +74,7 @@ object CheckDigits {
         requireDigits(body, -1, "GTIN")
         val len = body.length
         if (len != 7 && len != 11 && len != 12 && len != 13) {
-            throw HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: $len")
+            throw HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: $len", NumberErrorCodes.BAD_GTIN_LENGTH)
         }
         var sum = 0
         for (n in 1..len) {
@@ -167,7 +167,7 @@ object CheckDigits {
 
     private fun requireDigits(s: String, len: Int, what: String) {
         if (!isDigits(s, len)) {
-            throw HikariKitNumberException(what + "は半角数字" + (if (len >= 0) "$len 桁" else "") + "で指定してください: " + s)
+            throw HikariKitNumberException(what + "は半角数字" + (if (len >= 0) "$len 桁" else "") + "で指定してください: " + s, NumberErrorCodes.BAD_DIGITS)
         }
     }
 }

@@ -37,7 +37,7 @@ fn style(v: &Val) -> Result<Style, E> {
         1 => Ok(Style::KanjiNum),
         2 => Ok(Style::Alpha),
         3 => Ok(Style::AlphaPad),
-        n => Err(E::invalid(format!("書式の番号が不正です: {}", n))),
+        n => Err(E::invalid_code(hikarikit::com_error_codes::BAD_ENUM, format!("書式の番号が不正です: {}", n))),
     }
 }
 
@@ -77,7 +77,8 @@ pub fn entries() -> Vec<Entry> {
         }),
         e("dates.business_calendar.nth_business_day_of_month", "int int int int list:date", |a| {
             let c = cal(&a[3], &a[4])?;
-            Ok(fmt_date(c.nth_business_day_of_month(a[0].i32()?, a[1].u32()?, a[2].i32()?)?))
+            // 月が u32 に入らない値は、製品が「月が不正」と判定できるよう 0 にして渡す（手本は月の誤りを年の誤りより先に出す）
+            Ok(fmt_date(c.nth_business_day_of_month(a[0].i32()?, a[1].u32().unwrap_or(0), a[2].i32()?)?))
         }),
         e("dates.ages.age", "date date", |a| Ok(dates::age(date(&a[0])?, date(&a[1])?)?.to_string())),
         e("dates.ages.school_entry_year", "date", |a| {

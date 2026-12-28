@@ -26,7 +26,7 @@ namespace MileageTechno.HikariKit.Dates
             if (date.Year < MinYear || date.Year > MaxYear)
             {
                 throw new HikariKitDateException(HikariKitDateErrorKind.Range,
-                    "祝日は " + MinYear + "〜" + MaxYear + " 年だけ扱えます: " + Wareki.Iso(date));
+                    "祝日は " + MinYear + "〜" + MaxYear + " 年だけ扱えます: " + Wareki.Iso(date), DatesErrorCodes.HolidayYearOutOfRange);
             }
             string name = National(date);
             if (name != null)

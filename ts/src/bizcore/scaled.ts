@@ -6,6 +6,7 @@
 import { HikariKitError, invalid, rangeError } from './errors.js';
 import { absB, checkI64, checkRoundMode, isqrt, roundDiv } from './num.js';
 import type { Spec } from './spec.js';
+import * as ec from './error_codes.js';
 
 export const I64 = (1n << 63n) - 1n;
 /** 一覧の長さ・表の行数の上限 */
@@ -27,10 +28,10 @@ export function ck(x: bigint): bigint {
 /** 小数の文字列 → [整数, 小数点以下の桁数]。形の誤りは !INVALID、数字が 15 個・小数が 9 桁を超えれば !RANGE */
 export function parseDec(s: string): [bigint, number] {
   const m = typeof s === 'string' ? DEC.exec(s) : null;
-  if (m === null) throw invalid(null, '小数ではありません');
+  if (m === null) throw invalid(null, '小数ではありません', ec.NOT_DECIMAL);
   const ip = m[2]!;
   const fp = m[3] ?? '';
-  if (ip.length + fp.length > DIG_TOTAL || fp.length > DIG_FRAC) throw rangeError('小数の桁が多すぎます');
+  if (ip.length + fp.length > DIG_TOTAL || fp.length > DIG_FRAC) throw rangeError('小数の桁が多すぎます', ec.DECIMAL_TOO_LONG);
   const v = BigInt(ip + fp);
   return [m[1] !== '' ? -v : v, fp.length];
 }
@@ -41,7 +42,7 @@ export function sDec(spec: Spec, name: string): [bigint, number] {
     return parseDec(spec.get(name) as string);
   } catch (e) {
     /* node:coverage ignore next 4 */
-    if (e instanceof HikariKitError) throw invalid(name, '小数の指定が不正です');
+    if (e instanceof HikariKitError) throw invalid(name, '小数の指定が不正です', ec.BAD_DECIMAL_SPEC);
     throw e; // 想定外の例外（この版の関数が投げない型）はそのまま投げる
   }
 }
@@ -49,7 +50,7 @@ export function sDec(spec: Spec, name: string): [bigint, number] {
 /** 桁数 sc の整数 m を桁数 S（S >= sc）にそろえる。絶対値が 10^15 以上なら !RANGE */
 export function rescale(m: bigint, sc: number, S: number): bigint {
   const x = m * 10n ** BigInt(S - sc);
-  if (absB(x) >= SCALED_MAX) throw rangeError('値が大きすぎます');
+  if (absB(x) >= SCALED_MAX) throw rangeError('値が大きすぎます', ec.VALUE_TOO_LARGE);
   return x;
 }
 
@@ -57,7 +58,7 @@ export function rescale(m: bigint, sc: number, S: number): bigint {
 export function parseDlist(items: readonly string[], nmax: number = N_MAX): [bigint[], number] {
   if (items.length === 0) return [[], 0];
   const ps = items.map((p) => parseDec(p));
-  if (ps.length > nmax) throw rangeError('件数が多すぎます');
+  if (ps.length > nmax) throw rangeError('件数が多すぎます', ec.TOO_MANY_ITEMS);
   let S = 0;
   for (const [, sc] of ps) if (sc > S) S = sc;
   return [ps.map(([m, sc]) => rescale(m, sc, S)), S];
@@ -70,13 +71,13 @@ export function realign(xs: readonly bigint[], S: number, S2: number): bigint[] 
 
 /** 文字列の一覧の件数を確かめる（nmax を超えたら !RANGE） */
 export function needList<T>(items: readonly T[], nmax: number = N_MAX): readonly T[] {
-  if (items.length > nmax) throw rangeError('件数が多すぎます');
+  if (items.length > nmax) throw rangeError('件数が多すぎます', ec.TOO_MANY_ITEMS);
   return items;
 }
 
 /** 表の行数を確かめる（nmax を超えたら !RANGE） */
 export function needRows<T>(rows: readonly T[], nmax: number = N_MAX): readonly T[] {
-  if (rows.length > nmax) throw rangeError('行が多すぎます');
+  if (rows.length > nmax) throw rangeError('行が多すぎます', ec.TOO_MANY_ROWS);
   return rows;
 }
 
@@ -105,7 +106,7 @@ export function pMode(mode: number | bigint): number {
 /** 小数点以下の桁数 0〜9（外は !INVALID） */
 export function pDigits(d: number | bigint): number {
   const v = typeof d === 'bigint' ? Number(d) : d;
-  if (!Number.isInteger(v) || v < 0 || v > DIG_FRAC) throw invalid(null, '桁数が 0〜9 ではありません');
+  if (!Number.isInteger(v) || v < 0 || v > DIG_FRAC) throw invalid(null, '桁数が 0〜9 ではありません', ec.BAD_DIGITS);
   return v;
 }
 

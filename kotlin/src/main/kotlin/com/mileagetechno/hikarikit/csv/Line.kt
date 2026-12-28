@@ -26,7 +26,7 @@ object Line {
     fun parseRecord(text: String, delim: Int): List<List<String>> {
         val d = Fmt.delim(delim)
         val recs = Fmt.parseRecords(text, d)
-        if (recs.size != 1) throw HikariKitError.parse("1 件ではありません")
+        if (recs.size != 1) throw HikariKitError.parse("1 件ではありません", null, CsvErrorCodes.NOT_ONE_RECORD)
         return recs
     }
 
@@ -34,7 +34,7 @@ object Line {
     @JvmStatic
     fun formatRecord(table: List<List<String>>, delim: Int, mode: Int): String {
         val d = Fmt.delim(delim)
-        if (table.size != 1) throw HikariKitError.invalidMsg("1 行ではありません")
+        if (table.size != 1) throw HikariKitError.invalidMsg("1 行ではありません", CsvErrorCodes.NOT_ONE_ROW)
         return joinRow(table[0], d, mode)
     }
 

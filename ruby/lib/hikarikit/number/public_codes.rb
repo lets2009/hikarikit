@@ -33,7 +33,7 @@ module HikariKit
 
       # 全国地方公共団体コードの検査数字（総務省「全国地方公共団体コード仕様」第 11 項）。body は第 1〜5 桁。
       def local_government_code_check_digit(body)
-        raise NumberError, "地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: #{body}" unless digits?(body, 5)
+        raise NumberError.new("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: #{body}", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY) unless digits?(body, 5)
 
         w = [6, 5, 4, 3, 2]
         sum = 0
@@ -55,7 +55,7 @@ module HikariKit
       # body は先頭 12 桁（例 "B14821234567"）。
       def school_code_check_digit(body)
         if !body.is_a?(String) || body.length != 12 || body[0] < 'A' || body[0] > 'H' || !digits?(body[1..], 11)
-          raise NumberError, "学校コードの先頭 12 桁が不正です: #{body}"
+          raise NumberError.new("学校コードの先頭 12 桁が不正です: #{body}", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY)
         end
 
         school_cd(body, true)
@@ -104,7 +104,7 @@ module HikariKit
       # body は検証番号を除いた 7 桁（国民健康保険は 5 桁）。
       def insurer_number_check_digit(body)
         unless digits?(body, 7) || digits?(body, 5)
-          raise NumberError, "保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: #{body}"
+          raise NumberError.new("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: #{body}", error_code: ErrorCodes::BAD_PUBLIC_CODE_BODY)
         end
 
         sum = 0

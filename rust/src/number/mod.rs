@@ -3,6 +3,7 @@
 //!
 //! 失敗は [`NumberError`]。
 
+pub mod error_codes;
 pub mod check_digits;
 mod error;
 pub mod phone;

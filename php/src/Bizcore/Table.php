@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Bizcore;
 
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+
 /** 表（行 × 文字列の列）・一覧の引数の確かめと、文字の小さな部品。 */
 final class Table
 {
@@ -38,9 +40,23 @@ final class Table
     public static function needCount(array $items, int $limit): array
     {
         if (count($items) > $limit) {
-            throw Err::range('件数が多すぎます（' . $limit . ' 件まで）');
+            throw Err::range('件数が多すぎます（' . $limit . ' 件まで）', BizcoreErrorCodes::TOO_MANY_ITEMS);
         }
         return $items;
+    }
+
+    /**
+     * 表の行数を確かめる（limit を超えたら !RANGE）。needCount は一覧の件数（TOO_MANY_ITEMS）、こちらは表の行数（TOO_MANY_ROWS）。
+     *
+     * @param array<int, mixed> $rows
+     * @return array<int, mixed>
+     */
+    public static function needRows(array $rows, int $limit): array
+    {
+        if (count($rows) > $limit) {
+            throw Err::range('行が多すぎます', BizcoreErrorCodes::TOO_MANY_ROWS);
+        }
+        return $rows;
     }
 
     /** 全角の英数字・記号（U+FF01〜U+FF5E）と全角の空白（U+3000）だけを半角にする（Unicode の正規化 NFKC は使わない） */

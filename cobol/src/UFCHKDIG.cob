@@ -10,11 +10,15 @@
       *   rc  0 正常 / -1 種類か桁数の範囲が不正（桁数が 0~4096 でない）
       *       -2 本体が不正（桁数違い・数字以外。Java 版の !INVALID）
       *   不正のとき検査用数字は 0。規則は Java 版 CheckDigits と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-NUM-0001 HK-NUM-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFCHKDIG.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-N                PIC S9(9).
        01  WS-P                PIC S9(9).
        01  WS-X                PIC S9(9).
@@ -88,29 +92,38 @@
 
       *    桁数と、半角数字だけかを見る（だめなら rc -2）
        CHECK-SHAPE.
-           EVALUATE LK-KIND
-           WHEN 1
-               IF LK-LEN NOT = 11
+           IF LK-LEN < 1
+               MOVE -2 TO LK-RC
+           END-IF
+           PERFORM VARYING WS-N FROM 1 BY 1 UNTIL WS-N > LK-LEN
+               IF LK-BODY (WS-N:1) NOT NUMERIC
                    MOVE -2 TO LK-RC
                END-IF
-           WHEN 2
-               IF LK-LEN NOT = 12
-                   MOVE -2 TO LK-RC
-               END-IF
-           WHEN 3
-               IF LK-LEN NOT = 7 AND LK-LEN NOT = 11
-                  AND LK-LEN NOT = 12 AND LK-LEN NOT = 13
-                   MOVE -2 TO LK-RC
-               END-IF
-           WHEN 4
-               IF LK-LEN < 1
-                   MOVE -2 TO LK-RC
-               END-IF
-           END-EVALUATE
-           IF LK-RC = 0
-               PERFORM VARYING WS-N FROM 1 BY 1 UNTIL WS-N > LK-LEN
-                   IF LK-BODY (WS-N:1) NOT NUMERIC
+           END-PERFORM
+           IF LK-RC NOT = 0
+               MOVE "HK-NUM-0001" TO UF-LAST-ERROR-CODE
+           ELSE
+               EVALUATE LK-KIND
+               WHEN 1
+                   IF LK-LEN NOT = 11
+                       MOVE "HK-NUM-0001" TO UF-LAST-ERROR-CODE
                        MOVE -2 TO LK-RC
                    END-IF
-               END-PERFORM
+               WHEN 2
+                   IF LK-LEN NOT = 12
+                       MOVE "HK-NUM-0001" TO UF-LAST-ERROR-CODE
+                       MOVE -2 TO LK-RC
+                   END-IF
+               WHEN 3
+                   IF LK-LEN NOT = 7 AND LK-LEN NOT = 11
+                      AND LK-LEN NOT = 12 AND LK-LEN NOT = 13
+                       MOVE "HK-NUM-0002" TO UF-LAST-ERROR-CODE
+                       MOVE -2 TO LK-RC
+                   END-IF
+               WHEN 4
+                   IF LK-LEN < 1
+                       MOVE "HK-NUM-0001" TO UF-LAST-ERROR-CODE
+                       MOVE -2 TO LK-RC
+                   END-IF
+               END-EVALUATE
            END-IF.

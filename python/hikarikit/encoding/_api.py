@@ -4,7 +4,9 @@
 エラーは ``hikarikit.bizcore.HikariKitError``（``kind`` と ``where``）。変換できない所の位置は ``where``（``!INVALID@位置``）。
 """
 
+from .. import com_error_codes as com
 from ..bizcore import invalid, range_error, HikariKitError
+from . import error_codes as ec
 from . import _cp932 as _cp
 from ._codec import FFFD, ebcdic_codec, parse_custom
 
@@ -32,24 +34,24 @@ def _parse_map(m):
         return out
     items = m.split(";")
     if len(items) > MAX_MAP:
-        raise range_error("置き換え表の項目が多すぎます")
+        raise range_error("置き換え表の項目が多すぎます", ec.TABLE_TOO_LARGE)
     for n, item in enumerate(items, 1):
         where = "map:%d" % n
         if "=" not in item:
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_REPLACE_TABLE)
         left, right = item.split("=", 1)
         src = _parse_u(left)
         if src is None:
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_REPLACE_TABLE)
         dst = []
         if right != "":
             for tok in right.split(","):
                 v = _parse_u(tok)
                 if v is None:
-                    raise invalid(where)
+                    raise invalid(where, code=ec.BAD_REPLACE_TABLE)
                 dst.append(v)
         if len(dst) > 8 or chr(src) in out:
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_REPLACE_TABLE)
         out[chr(src)] = "".join(chr(v) for v in dst)
     return out
 
@@ -94,14 +96,14 @@ def _utf8_decode(d):
         elif b == 0xF4:
             need, lo, hi = 3, 0x80, 0x8F
         else:
-            raise invalid(str(i))
+            raise invalid(str(i), code=ec.BAD_UTF8)
         if i + need >= n:
-            raise invalid(str(i))
+            raise invalid(str(i), code=ec.BAD_UTF8)
         if not (lo <= d[i + 1] <= hi):
-            raise invalid(str(i))
+            raise invalid(str(i), code=ec.BAD_UTF8)
         for k in range(2, need + 1):
             if not (0x80 <= d[i + k] <= 0xBF):
-                raise invalid(str(i))
+                raise invalid(str(i), code=ec.BAD_UTF8)
         if need == 1:
             o = (b & 0x1F) << 6 | (d[i + 1] & 0x3F)
         elif need == 2:
@@ -155,7 +157,7 @@ class Utf16:
     def encode(s, endian, bom):
         """文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける。"""
         if endian not in (0, 1):
-            raise invalid(message="バイト順が不正です")
+            raise invalid(message="バイト順が不正です", code=com.BAD_ENUM)
         units = [0xFEFF] if bom else []
         for c in s:
             o = ord(c)
@@ -173,7 +175,7 @@ class Utf16:
     def decode(data, endian):
         """UTF-16 のバイト列 → 文字列。対のないサロゲート・奇数の長さは !INVALID@バイト位置。endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）。"""
         if endian not in (0, 1, 2):
-            raise invalid(message="バイト順が不正です")
+            raise invalid(message="バイト順が不正です", code=com.BAD_ENUM)
         d = _bytes(data)
         start = 0
         if endian == 2:
@@ -182,24 +184,24 @@ class Utf16:
             elif d[:2] == b"\xff\xfe":
                 endian = 1
             else:
-                raise invalid("0")
+                raise invalid("0", code=ec.NO_BOM)
             start = 2
         out = []
         i, n = start, len(d)
         while i < n:
             if i + 1 >= n:
-                raise invalid(str(i))
+                raise invalid(str(i), code=ec.BAD_UTF16)
             u = (d[i] << 8 | d[i + 1]) if endian == 0 else (d[i + 1] << 8 | d[i])
             if 0xD800 <= u <= 0xDBFF:
                 if i + 3 >= n:
-                    raise invalid(str(i))
+                    raise invalid(str(i), code=ec.BAD_UTF16)
                 v = (d[i + 2] << 8 | d[i + 3]) if endian == 0 else (d[i + 3] << 8 | d[i + 2])
                 if not (0xDC00 <= v <= 0xDFFF):
-                    raise invalid(str(i))
+                    raise invalid(str(i), code=ec.BAD_UTF16)
                 out.append(chr(0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00)))
                 i += 4
             elif 0xDC00 <= u <= 0xDFFF:
-                raise invalid(str(i))
+                raise invalid(str(i), code=ec.BAD_UTF16)
             else:
                 out.append(chr(u))
                 i += 2
@@ -255,14 +257,14 @@ class Cp932:
     def encode(s, on_error, replace_map=""):
         """文字列 → CP932 のバイト列。置き換え表を先に適用する。on_error（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす。"""
         if on_error not in (0, 1, 2, 3):
-            raise invalid(message="変換できない文字の扱いが不正です")
+            raise invalid(message="変換できない文字の扱いが不正です", code=com.BAD_ENUM)
         mp = _parse_map(replace_map)
         out = bytearray()
         for i, c in _cp932_pieces(s, mp):
             b = _cp.encode_char(c)
             if b is None:
                 if on_error == 0:
-                    raise invalid(str(i))
+                    raise invalid(str(i), code=ec.CHAR_NOT_CONVERTIBLE)
                 if on_error == 1:
                     b = b"?"
                 elif on_error == 2:
@@ -285,7 +287,7 @@ class Cp932:
     def decode(data, on_error):
         """CP932 のバイト列 → 文字列。on_error（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。"""
         if on_error not in (0, 1, 2):
-            raise invalid(message="読めないバイトの扱いが不正です")
+            raise invalid(message="読めないバイトの扱いが不正です", code=com.BAD_ENUM)
         d = _bytes(data)
         out = []
         i = 0
@@ -293,7 +295,7 @@ class Cp932:
             c, n = _cp.decode_at(d, i)
             if c is None:
                 if on_error == 0:
-                    raise invalid(str(i))
+                    raise invalid(str(i), code=ec.BAD_BYTES)
                 if on_error == 1:
                     out.append(FFFD)
             else:
@@ -327,7 +329,7 @@ class Ebcdic:
         """文字列 → EBCDIC のバイト列。on_error 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす。"""
         c = ebcdic_codec(ccsid)
         if on_error not in (0, 1, 2):
-            raise invalid(message="変換できない文字の扱いが不正です")
+            raise invalid(message="変換できない文字の扱いが不正です", code=com.BAD_ENUM)
         return c.encode(s, on_error)
 
     @staticmethod
@@ -335,7 +337,7 @@ class Ebcdic:
         """EBCDIC のバイト列 → 文字列。on_error 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。"""
         c = ebcdic_codec(ccsid)
         if on_error not in (0, 1, 2):
-            raise invalid(message="読めないバイトの扱いが不正です")
+            raise invalid(message="読めないバイトの扱いが不正です", code=com.BAD_ENUM)
         return c.decode(_bytes(data), on_error)
 
     @staticmethod
@@ -377,7 +379,7 @@ class Custom:
         """文字列 → バイト列。on_error 0 エラー・1 代わりの文字（3F）・2 読み飛ばす。"""
         c = parse_custom(table)
         if on_error not in (0, 1, 2):
-            raise invalid(message="変換できない文字の扱いが不正です")
+            raise invalid(message="変換できない文字の扱いが不正です", code=com.BAD_ENUM)
         return c.encode(s, on_error)
 
     @staticmethod
@@ -385,5 +387,5 @@ class Custom:
         """バイト列 → 文字列。on_error 0 エラー・1 U+FFFD・2 読み飛ばす。"""
         c = parse_custom(table)
         if on_error not in (0, 1, 2):
-            raise invalid(message="読めないバイトの扱いが不正です")
+            raise invalid(message="読めないバイトの扱いが不正です", code=com.BAD_ENUM)
         return c.decode(_bytes(data), on_error)

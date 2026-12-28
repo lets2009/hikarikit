@@ -10,7 +10,7 @@ namespace MileageTechno.HikariKit.Csv
         /// <summary>列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外は !INVALID・XFD を超えると !RANGE</summary>
         public static int ColumnToNumber(string letters)
         {
-            if (!Core.IsLetters(letters)) throw Fail.Invalid(null, "列名ではありません");
+            if (!Core.IsLetters(letters)) throw Fail.Invalid(null, "列名ではありません", CsvErrorCodes.BadColumnName);
             return Core.ColNum(letters);
         }
 
@@ -31,10 +31,10 @@ namespace MileageTechno.HikariKit.Csv
         /// <summary>列番号・行番号 → セル番地。absolute 0 <c>B2</c>・1 <c>$B$2</c>・2 <c>$B2</c>・3 <c>B$2</c></summary>
         public static string FormatRef(long col, long row, int absolute)
         {
-            if (absolute < 0 || absolute > 3) throw Fail.Invalid(null, "絶対参照の番号が不正です");
+            if (absolute < 0 || absolute > 3) throw Fail.Invalid(null, "絶対参照の番号が不正です", ComErrorCodes.BadEnum);
             string name = Core.ColName(col);
-            if (row < 1) throw Fail.Invalid(null, "行番号は 1 以上です");
-            if (row > Core.MaxRow) throw Fail.Range("行が 1048576 を超えています");
+            if (row < 1) throw Fail.Invalid(null, "行番号は 1 以上です", CsvErrorCodes.BadRowNumber);
+            if (row > Core.MaxRow) throw Fail.Range("行が 1048576 を超えています", CsvErrorCodes.RowBeyondLimit);
             string ca = absolute == 1 || absolute == 2 ? "$" : "";
             string ra = absolute == 1 || absolute == 3 ? "$" : "";
             return ca + name + ra + Num.Str(row);
@@ -45,7 +45,7 @@ namespace MileageTechno.HikariKit.Csv
         {
             int colons = 0;
             foreach (char ch in reference) if (ch == ':') colons++;
-            if (colons > 1) throw Fail.Invalid(null, "範囲の書き方が不正です");
+            if (colons > 1) throw Fail.Invalid(null, "範囲の書き方が不正です", CsvErrorCodes.BadRange);
             string a = reference, b = reference;
             int p = reference.IndexOf(':');
             if (p >= 0)

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Text;
 
+use MileageTechno\HikariKit\Text\ErrorCodes as TextErrorCodes;
+
 /**
  * 全銀フォーマット（総合振込・給与振込など）の口座名義・依頼人名に使う半角カナへの変換。
  *
@@ -107,7 +109,7 @@ final class Zengin
             }
             if ($c === 0x5C || $c === 0xA5 || $c === 0xFFE5) {
                 if (!$ext) {
-                    throw self::invalid($offset + $idx, $c);
+                    throw self::invalid($offset + $idx, $c, TextErrorCodes::CHAR_NOT_ZENGIN);
                 }
                 $out[] = 0x5C;
                 continue;
@@ -136,7 +138,7 @@ final class Zengin
                     $x = $largeHalf[$k];
                 }
                 if (!self::allowed($x, $ext)) {
-                    throw self::invalid($offset + $idx, $c);
+                    throw self::invalid($offset + $idx, $c, TextErrorCodes::CHAR_NOT_ZENGIN);
                 }
                 $out[] = $x;
             }
@@ -158,11 +160,12 @@ final class Zengin
         return $ext && ($x === 0x5C || $x === 0x2F || $x === 0xFF62 || $x === 0xFF63);
     }
 
-    private static function invalid(int $index, int $c): HikariKitTextException
+    private static function invalid(int $index, int $c, string $errorCode): HikariKitTextException
     {
         return new HikariKitTextException(
             $index,
-            '全銀フォーマットで使えない文字です: 位置 ' . $index . ' 「' . Utf8::encode($c) . '」'
+            '全銀フォーマットで使えない文字です: 位置 ' . $index . ' 「' . Utf8::encode($c) . '」',
+            $errorCode
         );
     }
 
@@ -354,7 +357,7 @@ final class Zengin
                 throw new HikariKitTextException(
                     $i,
                     '同じ種類の略語が 2 回あります: 位置 ' . $i . ' 「' . $hit->getName() . '」'
-                );
+                , TextErrorCodes::DUPLICATE_ABBREVIATION);
             }
             $used[$hit->getCategory()] = true;
             $out .= self::textPart($cps, $bufStart, $i, $afterAbbrev, true, $ext);

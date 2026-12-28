@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Ratio;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
+use MileageTechno\HikariKit\Ratio\ErrorCodes as RatioErrorCodes;
 
 /**
  * 時系列（ratio.series.*。移動平均・累計・累計構成比・指数）。手本は Python 版 hikarikit/ratio/rate.py の Series。仕様は docs/analytics.md。
@@ -27,7 +28,7 @@ final class Series
     {
         [$xs, $S] = Scaled::parseDlist($values);
         if ($window < 1 || $window > Scaled::N_MAX) {
-            throw Err::invalid(null, '窓は 1〜100000 です');
+            throw Err::invalid(null, '窓は 1〜100000 です', RatioErrorCodes::BAD_WINDOW);
         }
         $pt = Util::needFlag($partial);
         $d = Scaled::pDigits($digits);
@@ -105,12 +106,12 @@ final class Series
     {
         [$xs, $S] = Scaled::parseDlist($values);
         if ($basePos < 1) {
-            throw Err::invalid(null, '基準の位置は 1 以上です');
+            throw Err::invalid(null, '基準の位置は 1 以上です', RatioErrorCodes::BAD_BASE_POSITION);
         }
         $d = Scaled::pDigits($digits);
         $m = Scaled::pMode($mode);
         if ($basePos > count($xs)) {
-            throw Err::invalid(null, '基準の位置が件数を超えています');
+            throw Err::invalid(null, '基準の位置が件数を超えています', RatioErrorCodes::BAD_BASE_POSITION);
         }
         $base = $xs[$basePos - 1];
         if ($base === 0) {

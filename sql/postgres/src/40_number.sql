@@ -15,7 +15,7 @@ create or replace function hikarikit._require_digits(s text, len int, what text)
 language plpgsql immutable as $$
 begin
     if not hikarikit._is_digits(s, len) then
-        raise exception 'INVALID: %は半角数字%で指定してください: %', what,
+        raise exception 'INVALID: [HK-NUM-0001] %は半角数字%で指定してください: %', what,
             case when len >= 0 then len || ' 桁' else '' end, coalesce(s, '(null)') using errcode = 'UF002';
     end if;
 end
@@ -90,7 +90,7 @@ begin
     perform hikarikit._require_digits(body, -1, 'GTIN');
     len := char_length(body);
     if len not in (7, 11, 12, 13) then
-        raise exception 'INVALID: GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %', len using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0002] GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %', len using errcode = 'UF002';
     end if;
     for n in 1 .. len loop
         sum_ := sum_ + (ascii(substr(body, len - n + 1, 1)) - 48) * case when n % 2 = 1 then 3 else 1 end;
@@ -265,7 +265,7 @@ declare
     r text := hikarikit._phone_format_or_null(input);
 begin
     if r is null then
-        raise exception 'INVALID: 整形できない番号です: %', coalesce(input, '(null)') using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0004] 整形できない番号です: %', coalesce(input, '(null)') using errcode = 'UF002';
     end if;
     return r;
 end
@@ -284,7 +284,7 @@ declare
     t text;
 begin
     if input is null then
-        raise exception 'INVALID: 整形できない番号です: (null)' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0005] 整形できない番号です: (null)' using errcode = 'UF002';
     end if;
     t := btrim(input, ' ' || chr(12288));
     if left(t, 1) = chr(12306) then      -- 〒
@@ -292,7 +292,7 @@ begin
     end if;
     t := hikarikit.number_check_digits_normalize(t);
     if char_length(t) <> 7 or t !~ '^[0-9]{7}$' then
-        raise exception 'INVALID: 整形できない番号です: %', input using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0005] 整形できない番号です: %', input using errcode = 'UF002';
     end if;
     return left(t, 3) || '-' || substr(t, 4);
 end
@@ -329,7 +329,7 @@ declare
     sum_ int := 0;
 begin
     if not hikarikit._is_digits(body, 5) then
-        raise exception 'INVALID: 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: %', coalesce(body, '(null)')
+        raise exception 'INVALID: [HK-NUM-0003] 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: %', coalesce(body, '(null)')
             using errcode = 'UF002';
     end if;
     for i in 1 .. 5 loop
@@ -373,7 +373,7 @@ language plpgsql immutable as $$
 begin
     if body is null or char_length(body) <> 12 or ascii(left(body, 1)) not between 65 and 72
        or not hikarikit._is_digits(substr(body, 2), 11) then
-        raise exception 'INVALID: 学校コードの先頭 12 桁が不正です: %', coalesce(body, '(null)') using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NUM-0003] 学校コードの先頭 12 桁が不正です: %', coalesce(body, '(null)') using errcode = 'UF002';
     end if;
     return hikarikit._school_cd(body, true);
 end
@@ -432,7 +432,7 @@ declare
     len int;
 begin
     if not hikarikit._is_digits(body, 7) and not hikarikit._is_digits(body, 5) then
-        raise exception 'INVALID: 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: %', coalesce(body, '(null)')
+        raise exception 'INVALID: [HK-NUM-0003] 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: %', coalesce(body, '(null)')
             using errcode = 'UF002';
     end if;
     len := char_length(body);

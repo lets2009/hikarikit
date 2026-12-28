@@ -30,9 +30,13 @@ Namespace MileageTechno.HikariKit.Dates
             End Get
         End Property
 
-        ''' <summary>例外を作る</summary>
-        Public Sub New(kind As HikariKitDateErrorKind, message As String)
-            MyBase.New(message)
+        ''' <summary>エラー番号（<c>HK-LAW-0012</c> など。一覧は docs/error-codes.md）。無ければ Nothing。文面の先頭にも付く</summary>
+        Public ReadOnly Property ErrorCode As String
+
+        ''' <summary>例外を作る（errorCode は省略できる）</summary>
+        Public Sub New(kind As HikariKitDateErrorKind, message As String, Optional errorCode As String = Nothing)
+            MyBase.New(If(errorCode IsNot Nothing, "[" & errorCode & "] " & message, message))
+            Me.ErrorCode = errorCode
             _kind = kind
         End Sub
     End Class

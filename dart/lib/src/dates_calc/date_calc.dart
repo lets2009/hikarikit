@@ -1,4 +1,7 @@
 import 'core.dart';
+import '../com_error_codes.dart';
+import '../dates/error_codes.dart';
+import 'error_codes.dart';
 
 /// 日付の計算：曜日・足し引き・差・月と年・週・年度と四半期・期間・暦の周辺（元号・干支・学年）。
 ///
@@ -50,7 +53,7 @@ abstract final class DateCalc {
   // ---------------------------------------------------------------- 内部（通日で計算する部分。ほかのモジュールも使う）
   /// 通日 [n] に [k] か月を足す。[mode] は 0 丸める・1 あふれる・2 月末を保つ。
   static int addMonthsOrd(int n, int k, int mode) {
-    if (mode != 0 && mode != 1 && mode != 2) throw DatesCore.invalid('月末の扱いは 0・1・2 です');
+    if (mode != 0 && mode != 1 && mode != 2) throw DatesCore.invalid('月末の扱いは 0・1・2 です', ComErrorCodes.badEnum);
     final (y, m, d) = DatesCore.fromOrd(n);
     final (y2, m2) = DatesCore.ymAdd(y, m, k);
     final dm = DatesCore.dim(y2, m2);
@@ -75,11 +78,11 @@ abstract final class DateCalc {
   static int _weekOffset(int n, int start) {
     if (start == 0) return DatesCore.isoWd(n) - 1;
     if (start == 1) return DatesCore.isoWd(n) % 7;
-    throw DatesCore.invalid('週の始まりは 0（月曜）か 1（日曜）です');
+    throw DatesCore.invalid('週の始まりは 0（月曜）か 1（日曜）です', ComErrorCodes.badEnum);
   }
 
   static void _needStart(int sm) {
-    if (sm < 1 || sm > 12) throw DatesCore.invalid('年度の始まりの月は 1〜12 です');
+    if (sm < 1 || sm > 12) throw DatesCore.invalid('年度の始まりの月は 1〜12 です', DatesCalcErrorCodes.badFiscalStartMonth);
   }
 
   /// (年, 月, 年度の最初の月から何か月目か（0〜11）)
@@ -110,7 +113,7 @@ abstract final class DateCalc {
     final w = DatesCore.isoWd(DatesCore.ordOf(date));
     if (style == 0) return w;
     if (style == 1) return w % 7;
-    throw DatesCore.invalid('style は 0 か 1 です');
+    throw DatesCore.invalid('style は 0 か 1 です', ComErrorCodes.badEnum);
   }
 
   /// 曜日の名前。[style] 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。
@@ -127,7 +130,7 @@ abstract final class DateCalc {
       case 3:
         return DatesCore.wdEn[w];
     }
-    throw DatesCore.invalid('style は 0〜3 です');
+    throw DatesCore.invalid('style は 0〜3 です', ComErrorCodes.badEnum);
   }
 
   /// 土曜か日曜か
@@ -136,7 +139,7 @@ abstract final class DateCalc {
   /// その日より後の最初の ○曜日（[weekday] は ISO の 1〜7）。[include] なら当日も含める。
   static Ymd nextWeekday(Ymd date, int weekday, [bool include = false]) {
     final n = DatesCore.ordOf(date);
-    if (weekday < 1 || weekday > 7) throw DatesCore.invalid('曜日は 1〜7 です');
+    if (weekday < 1 || weekday > 7) throw DatesCore.invalid('曜日は 1〜7 です', ComErrorCodes.badEnum);
     var delta = DatesCore.fmod(weekday - DatesCore.isoWd(n), 7);
     if (delta == 0 && !include) delta = 7;
     return DatesCore.dateOf(n + delta);
@@ -145,7 +148,7 @@ abstract final class DateCalc {
   /// その日より前の最初の ○曜日
   static Ymd prevWeekday(Ymd date, int weekday, [bool include = false]) {
     final n = DatesCore.ordOf(date);
-    if (weekday < 1 || weekday > 7) throw DatesCore.invalid('曜日は 1〜7 です');
+    if (weekday < 1 || weekday > 7) throw DatesCore.invalid('曜日は 1〜7 です', ComErrorCodes.badEnum);
     var delta = DatesCore.fmod(DatesCore.isoWd(n) - weekday, 7);
     if (delta == 0 && !include) delta = 7;
     return DatesCore.dateOf(n - delta);
@@ -155,7 +158,7 @@ abstract final class DateCalc {
   static Ymd nthWeekday(int year, int month, int n, int weekday) {
     DatesCore.needMonth(month);
     if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) {
-      throw DatesCore.invalid('n か曜日が範囲外です');
+      throw DatesCore.invalid('n か曜日が範囲外です', DatesCalcErrorCodes.badNthOrWeekday);
     }
     DatesCore.needYear(year);
     final first = DatesCore.toOrd(year, month, 1);
@@ -166,7 +169,7 @@ abstract final class DateCalc {
     } else {
       day = dm - DatesCore.fmod(DatesCore.isoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1);
     }
-    if (day < 1 || day > dm) throw DatesCore.invalid('その月に該当の日がありません');
+    if (day < 1 || day > dm) throw DatesCore.invalid('その月に該当の日がありません', DatesCalcErrorCodes.noSuchWeekdayInMonth);
     return DatesCore.dateOf(first + day - 1);
   }
 
@@ -184,7 +187,7 @@ abstract final class DateCalc {
 
   /// 年を足す。2/29 だけ [leapMode]（0: 2/28、1: 3/1）で扱う。
   static Ymd addYears(Ymd date, int n, [int leapMode = 0]) {
-    if (leapMode != 0 && leapMode != 1) throw DatesCore.invalid('leapMode は 0 か 1 です');
+    if (leapMode != 0 && leapMode != 1) throw DatesCore.invalid('leapMode は 0 か 1 です', ComErrorCodes.badEnum);
     final (y, m, d) = DatesCore.fromOrd(DatesCore.ordOf(date));
     final y2 = DatesCore.add(y, n);
     DatesCore.needYear(y2);
@@ -218,7 +221,7 @@ abstract final class DateCalc {
   /// `[年, 月, 日]`。[to] が [from] より前なら INVALID。
   static List<int> diffYmd(Ymd from, Ymd to) {
     final a = DatesCore.ordOf(from), b = DatesCore.ordOf(to);
-    if (b < a) throw DatesCore.invalid('終了日が開始日より前です');
+    if (b < a) throw DatesCore.invalid('終了日が開始日より前です', DatesCalcErrorCodes.endBeforeStart);
     final m = _diffMonthsOrd(a, b);
     final base = addMonthsOrd(a, m, 0);
     return [m ~/ 12, m % 12, b - base];
@@ -277,7 +280,7 @@ abstract final class DateCalc {
     final (ty, tm) = DatesCore.parseYm(toYm);
     final cnt = (ty * 12 + tm) - (fy * 12 + fm) + 1;
     if (cnt <= 0) return [];
-    if (cnt > DatesCore.listLimit) throw DatesCore.rangeError('一覧が 3,700 個を超えます');
+    if (cnt > DatesCore.listLimit) throw DatesCore.rangeError('一覧が 3,700 個を超えます', DatesCalcErrorCodes.listTooLong);
     final out = <String>[];
     for (var i = 0; i < cnt; i++) {
       final (y, m) = DatesCore.ymAdd(fy, fm, i);
@@ -378,7 +381,7 @@ abstract final class DateCalc {
   static bool overlaps(Ymd aFrom, Ymd aTo, Ymd bFrom, Ymd bTo) {
     final af = DatesCore.ordOf(aFrom), at = DatesCore.ordOf(aTo);
     final bf = DatesCore.ordOf(bFrom), bt = DatesCore.ordOf(bTo);
-    if (af > at || bf > bt) throw DatesCore.invalid('期間の始めが終わりより後です');
+    if (af > at || bf > bt) throw DatesCore.invalid('期間の始めが終わりより後です', DatesCalcErrorCodes.periodReversed);
     return (af > bf ? af : bf) <= (at < bt ? at : bt);
   }
 
@@ -386,7 +389,7 @@ abstract final class DateCalc {
   static int overlapDays(Ymd aFrom, Ymd aTo, Ymd bFrom, Ymd bTo) {
     final af = DatesCore.ordOf(aFrom), at = DatesCore.ordOf(aTo);
     final bf = DatesCore.ordOf(bFrom), bt = DatesCore.ordOf(bTo);
-    if (af > at || bf > bt) throw DatesCore.invalid('期間の始めが終わりより後です');
+    if (af > at || bf > bt) throw DatesCore.invalid('期間の始めが終わりより後です', DatesCalcErrorCodes.periodReversed);
     final v = (at < bt ? at : bt) - (af > bf ? af : bf) + 1;
     return v > 0 ? v : 0;
   }
@@ -394,12 +397,12 @@ abstract final class DateCalc {
   /// 期間の日付の一覧（[weekdays] は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。3,700 個を超えると RANGE。
   static List<Ymd> listDays(Ymd from, Ymd to, [int weekdays = 127]) {
     final f = DatesCore.ordOf(from), t = DatesCore.ordOf(to);
-    if (weekdays < 1 || weekdays > 127) throw DatesCore.invalid('weekdays は 1〜127 です');
+    if (weekdays < 1 || weekdays > 127) throw DatesCore.invalid('weekdays は 1〜127 です', DatesCalcErrorCodes.badWeekdayMask);
     final out = <Ymd>[];
     for (var n = f; n <= t; n++) {
       if (weekdays & (1 << (DatesCore.isoWd(n) - 1)) != 0) {
         out.add(DatesCore.dateOf(n));
-        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError('一覧が 3,700 個を超えます');
+        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError('一覧が 3,700 個を超えます', DatesCalcErrorCodes.listTooLong);
       }
     }
     return out;
@@ -431,11 +434,11 @@ abstract final class DateCalc {
   /// 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。
   static int toSeireki(String era, int year) {
     final e = _eraByName(era);
-    if (e == null || year < 1) throw DatesCore.invalid('元号か年が不正です');
+    if (e == null || year < 1) throw DatesCore.invalid('元号か年が不正です', DatesCalcErrorCodes.badEraNameOrYear);
     final gy = DatesCore.add(DatesCore.fromOrd(e.start).$1, year - 1);
-    if (e.end != null && gy > DatesCore.fromOrd(e.end!).$1) throw DatesCore.invalid('その元号にない年です');
+    if (e.end != null && gy > DatesCore.fromOrd(e.end!).$1) throw DatesCore.invalid('その元号にない年です', DatesCalcErrorCodes.noSuchEraYear);
     if (gy < DatesCore.warekiMinYear || gy > DatesCore.warekiMaxYear) {
-      throw DatesCore.rangeError('和暦は 1873〜2099 年だけです');
+      throw DatesCore.rangeError('和暦は 1873〜2099 年だけです', DatesErrorCodes.warekiOutOfRange);
     }
     return gy;
   }
@@ -450,15 +453,15 @@ abstract final class DateCalc {
   /// 半角数字 [width] けたを確かめ、(元号の番号, 年) を返す。
   static (int, int) _splitCode(String text, int width) {
     if (text.length != width || !text.codeUnits.every((c) => c >= 48 && c <= 57)) {
-      throw DatesCore.parseError('半角数字 $width けたで書いてください');
+      throw DatesCore.parseError('半角数字 $width けたで書いてください', DatesCalcErrorCodes.codeDigits);
     }
     final g = int.parse(text.substring(0, 1)), yy = int.parse(text.substring(1, 3));
-    if (g < 1 || g > 5 || yy < 1) throw DatesCore.invalid('元号の番号（1〜5）か年が不正です');
+    if (g < 1 || g > 5 || yy < 1) throw DatesCore.invalid('元号の番号（1〜5）か年が不正です', DatesCalcErrorCodes.badEraNumberOrYear);
     return (g, yy);
   }
 
   static int _needRule(int rule) {
-    if (rule != 0 && rule != 1) throw DatesCore.invalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+    if (rule != 0 && rule != 1) throw DatesCore.invalid('rule は 0（法律どおり）か 1（年度で切り替え）です', ComErrorCodes.badEnum);
     return rule;
   }
 
@@ -478,9 +481,9 @@ abstract final class DateCalc {
   static int _codeYear(int g, int yy, int rule) {
     final (first, last) = _eraYears(g, rule);
     final gy = DatesCore.fromOrd(DatesCore.eras[g - 1].start).$1 + yy - 1;
-    if (gy < first || (last != null && gy > last)) throw DatesCore.invalid('その元号にない年です');
+    if (gy < first || (last != null && gy > last)) throw DatesCore.invalid('その元号にない年です', DatesCalcErrorCodes.noSuchEraYear);
     if (gy < DatesCore.warekiMinYear || gy > DatesCore.warekiMaxYear) {
-      throw DatesCore.rangeError('和暦は 1873〜2099 年だけです');
+      throw DatesCore.rangeError('和暦は 1873〜2099 年だけです', DatesErrorCodes.warekiOutOfRange);
     }
     return gy;
   }
@@ -525,9 +528,9 @@ abstract final class DateCalc {
     final r = _needRule(rule);
     final gy = _codeYear(g, yy, r);
     final m = int.parse(text.substring(3, 5)), d = int.parse(text.substring(5, 7));
-    if (m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m)) throw DatesCore.invalid('存在しない日です');
+    if (m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m)) throw DatesCore.invalid('存在しない日です', ComErrorCodes.noSuchDate);
     final n = DatesCore.toOrd(gy, m, d);
-    if (_eraIndex(n, r) != g) throw DatesCore.invalid('その元号の期間にない日です');
+    if (_eraIndex(n, r) != g) throw DatesCore.invalid('その元号の期間にない日です', DatesErrorCodes.outsideEra);
     return DatesCore.dateOf(n);
   }
 
@@ -553,10 +556,10 @@ abstract final class DateCalc {
   /// 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
   static String ymdToCode(String text, [int rule = 0]) {
     if (text.length != 8 || !text.codeUnits.every((c) => c >= 48 && c <= 57)) {
-      throw DatesCore.parseError('半角数字 8 けたで書いてください');
+      throw DatesCore.parseError('半角数字 8 けたで書いてください', DatesCalcErrorCodes.codeDigits);
     }
     final y = int.parse(text.substring(0, 4)), m = int.parse(text.substring(4, 6)), d = int.parse(text.substring(6, 8));
-    if (y < 1 || m < 1 || m > 12 || d < 1 || d > DatesCore.dim(y, m)) throw DatesCore.invalid('存在しない日です');
+    if (y < 1 || m < 1 || m > 12 || d < 1 || d > DatesCore.dim(y, m)) throw DatesCore.invalid('存在しない日です', ComErrorCodes.noSuchDate);
     return toCode(DatesCore.dateOf(DatesCore.toOrd(y, m, d)), rule);
   }
 
@@ -566,7 +569,7 @@ abstract final class DateCalc {
   static String formatWithRule(Ymd date, int style, int rule) {
     final n = DatesCore.ordOf(date);
     DatesCore.eraOfOrd(n); // 1873〜2099 年の外は RANGE（style・rule より先）
-    if (style < 0 || style > 3) throw DatesCore.invalid('style は 0〜3 です');
+    if (style < 0 || style > 3) throw DatesCore.invalid('style は 0〜3 です', ComErrorCodes.badEnum);
     final r = _needRule(rule);
     final (g, ey) = _eraIndexYear(n, r);
     final (_, m, d) = DatesCore.fromOrd(n);
@@ -600,7 +603,7 @@ abstract final class DateCalc {
   /// 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。
   static int schoolGrade(Ymd birth, Ymd on) {
     final b = DatesCore.ordOf(birth), o = DatesCore.ordOf(on);
-    if (o < b) throw DatesCore.invalid('基準日が生年月日より前です');
+    if (o < b) throw DatesCore.invalid('基準日が生年月日より前です', DatesErrorCodes.baseBeforeBirth);
     final (by, bm, bd) = DatesCore.fromOrd(b);
     final (oy, om, _) = DatesCore.fromOrd(o);
     final schoolYear = om >= 4 ? oy : oy - 1;

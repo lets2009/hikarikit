@@ -3,6 +3,9 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
+#include "uf_stats_errors.h"
 
 static int cmp_ll(const void *a, const void *b)
 {
@@ -53,7 +56,7 @@ static uf_big *ss_big(uf_ctx *c, const long long *xs, size_t n, uf_big **tt)
 
 static void need_flag(uf_ctx *c, long long v)
 {
-    if (v < 0 || v > 1) uf_invalid(c, NULL);
+    if (v < 0 || v > 1) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
 }
 
 static long long var_den(size_t n, long long kind)
@@ -264,7 +267,7 @@ static rat quantile_rat(uf_ctx *c, const long long *ys, size_t nn, long long a, 
 
 static void need_method(uf_ctx *c, long long m)
 {
-    if (m < 1 || m > 9) uf_invalid(c, NULL);
+    if (m < 1 || m > 9) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
 }
 
 int uf_stats_quantile(uf_err *err, char *const *items, size_t n, const char *p, long long method, long long digits,
@@ -277,9 +280,9 @@ int uf_stats_quantile(uf_err *err, char *const *items, size_t n, const char *p, 
     uf_ctx *c = &cx;
     xs = uf_sc_parse_dlist(c, items, n, 0, &S);
     pm = uf_sc_parse_dec(c, p, &ps);
-    if (ps > 4 || pm < 0) uf_invalid(c, NULL);
+    if (ps > 4 || pm < 0) uf_invalid_code(c, UF_STATS_E_BAD_QUANTILE_POSITION, NULL);
     for (i = 0; i < ps; i++) den *= 10;
-    if (pm > den) uf_invalid(c, NULL);
+    if (pm > den) uf_invalid_code(c, UF_STATS_E_BAD_QUANTILE_POSITION, NULL);
     need_method(c, method);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
@@ -367,7 +370,7 @@ int uf_stats_covariance(uf_err *err, char *const *xs_, size_t nx, char *const *y
     need_flag(c, kind);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
-    if (nx != ny) uf_invalid(c, NULL);
+    if (nx != ny) uf_invalid_code(c, UF_STATS_E_COUNT_MISMATCH, NULL);
     *out = NULL;
     if (!(nx == 0 || (kind == 1 && nx < 2))) {
         uf_big *tx = uf_big_from_ll(c, 0), *ty = uf_big_from_ll(c, 0), *q = uf_big_from_ll(c, 0), *num;
@@ -397,8 +400,8 @@ int uf_stats_weighted_mean(uf_err *err, char *const *values, size_t nv, char *co
     ws = uf_sc_parse_dlist(c, weights, nw, 0, &sw);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
-    if (nv != nw) uf_invalid(c, NULL);
-    for (i = 0; i < nw; i++) if (ws[i] < 0) uf_invalid(c, NULL);
+    if (nv != nw) uf_invalid_code(c, UF_STATS_E_COUNT_MISMATCH, NULL);
+    for (i = 0; i < nw; i++) if (ws[i] < 0) uf_invalid_code(c, UF_STATS_E_NEGATIVE_WEIGHT, NULL);
     *out = NULL;
     if (nv > 0) {
         uf_big *num = uf_big_from_ll(c, 0), *tw = sum_big(c, ws, nw);
@@ -420,7 +423,7 @@ int uf_stats_sqrt(uf_err *err, const char *value, long long digits, long long mo
     mm = uf_sc_parse_dec(c, value, &s);
     d = uf_sc_p_digits(c, digits);
     m = uf_sc_p_mode(c, mode);
-    if (mm < 0) uf_invalid(c, NULL);
+    if (mm < 0) uf_invalid_code(c, UF_BIZCORE_E_NEGATIVE_SQRT, NULL);
     v = uf_sc_sqrt_ratio_round(c, uf_big_from_ll(c, mm), uf_big_pow10(c, (unsigned)s), d, m);
     *out = uf_xstrdup(c, uf_sc_fmt_dec(c, v, d));
     return UF_END(cx, err);

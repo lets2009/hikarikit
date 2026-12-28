@@ -31,7 +31,7 @@ func SplitDecimal(s string) (neg bool, ip, fp string, ok bool) {
 func ParseDecimalParts(s string, where *string) (*big.Int, int, error) {
 	neg, ip, fp, ok := SplitDecimal(s)
 	if !ok {
-		return nil, 0, InvalidAt(where, "小数ではありません")
+		return nil, 0, InvalidAt(where, "小数ではありません", CodeNotDecimal)
 	}
 	v, _ := new(big.Int).SetString(ip+fp, 10)
 	if neg {
@@ -46,20 +46,20 @@ func ParseDecimalParts(s string, where *string) (*big.Int, int, error) {
 func ParseDecimal(s string, scale int, allowNeg bool, where *string, maxIntDigits int) (int64, error) {
 	neg, ip, fp, ok := SplitDecimal(s)
 	if !ok || (neg && !allowNeg) {
-		return 0, InvalidAt(where, "小数ではありません")
+		return 0, InvalidAt(where, "小数ではありません", CodeNotDecimal)
 	}
 	if len(fp) > scale {
-		return 0, InvalidAt(where, "小数点以下の桁が多すぎます")
+		return 0, InvalidAt(where, "小数点以下の桁が多すぎます", CodeTooManyDecimals)
 	}
 	if maxIntDigits > 0 && len(strings.TrimLeft(ip, "0")) > maxIntDigits {
-		return 0, InvalidAt(where, "桁が多すぎます")
+		return 0, InvalidAt(where, "桁が多すぎます", CodeTooManyIntDigits)
 	}
 	v, _ := new(big.Int).SetString(ip+fp+strings.Repeat("0", scale-len(fp)), 10)
 	if neg {
 		v.Neg(v)
 	}
 	if !v.IsInt64() {
-		return 0, InvalidAt(where, "桁が多すぎます")
+		return 0, InvalidAt(where, "桁が多すぎます", CodeTooManyIntDigits)
 	}
 	return v.Int64(), nil
 }

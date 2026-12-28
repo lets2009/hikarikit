@@ -21,11 +21,11 @@ module HikariKit
           seen = {}
           spec.split(';', -1).each do |part|
             i = part.index('=')
-            raise TsugoError, 'spec は 名前=値 を ; でつなぐ' if i.nil?
+            raise TsugoError.new('spec は 名前=値 を ; でつなぐ', error_code: ErrorCodes::SPEC_SYNTAX) if i.nil?
 
             name = part[0, i]
             value = part[(i + 1)..]
-            raise TsugoError, "spec が不正です: #{part}" if !PATTERNS.key?(name) || seen.key?(name) || !PATTERNS[name].match?(value)
+            raise TsugoError.new("spec が不正です: #{part}", error_code: ErrorCodes::BAD_FIND_SPEC) if !PATTERNS.key?(name) || seen.key?(name) || !PATTERNS[name].match?(value)
 
             seen[name] = true
             case name
@@ -34,10 +34,10 @@ module HikariKit
             else limit = value.to_i
             end
           end
-          raise TsugoError, 'max は 1〜100' if mx > 100
+          raise TsugoError.new('max は 1〜100', error_code: ErrorCodes::MAX_TOO_LARGE) if mx > 100
         end
         if !target.between?(0, AMOUNT_MAX) || amounts.any? { |a| !a.between?(0, AMOUNT_MAX) }
-          raise TsugoError, '金額は 0〜10^15'
+          raise TsugoError.new('金額は 0〜10^15', error_code: ErrorCodes::AMOUNT_OUT_OF_RANGE)
         end
 
         search(amounts, target, mx, tol, limit)

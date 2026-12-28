@@ -16,12 +16,12 @@ namespace MileageTechno.HikariKit.DecimalFormat
 
         public static void CheckDigits(int digits)
         {
-            if (digits < 1 || digits > MaxDigits) throw Fail.Invalid(null, "桁数が 1〜18 の外です");
+            if (digits < 1 || digits > MaxDigits) throw Fail.Invalid(null, "桁数が 1〜18 の外です", DecimalFormatErrorCodes.BadDigitCount);
         }
 
         public static void CheckEnum(int v, int n)
         {
-            if (v < 0 || v >= n) throw Fail.Invalid(null, "番号が不正です");
+            if (v < 0 || v >= n) throw Fail.Invalid(null, "番号が不正です", ComErrorCodes.BadEnum);
         }
 
         public static long Pow10L(int n)
@@ -39,7 +39,7 @@ namespace MileageTechno.HikariKit.DecimalFormat
             long a = neg ? -value : value;
             if (overflow == 0)
             {
-                if (a >= lim || (neg && !signed)) throw Fail.Range("桁があふれます");
+                if (a >= lim || (neg && !signed)) throw Fail.Range("桁があふれます", DecimalFormatErrorCodes.DigitsOverflow);
                 return a;
             }
             a %= lim;
@@ -63,7 +63,7 @@ namespace MileageTechno.HikariKit.DecimalFormat
         public static long Finish(string digits, bool neg)
         {
             BigInteger v = BigInteger.Parse(digits, System.Globalization.CultureInfo.InvariantCulture);
-            if (v >= Limit18) throw Fail.Range("18 桁を超えます");
+            if (v >= Limit18) throw Fail.Range("18 桁を超えます", DecimalFormatErrorCodes.ValueTooManyDigits);
             return (long)(neg ? BigInteger.Negate(v) : v);
         }
     }
@@ -88,14 +88,14 @@ namespace MileageTechno.HikariKit.DecimalFormat
 
         private static string Read(string h, int style, bool signed, out bool neg)
         {
-            if (h.Length == 0) throw Fail.Parse("空です");
+            if (h.Length == 0) throw Fail.Parse("空です", null, DecimalFormatErrorCodes.EmptyData);
             int n = h.Length;
             for (int i = 0; i < n - 1; i++)
             {
-                if (DfCore.HexVal(h[i]) > 9) throw Fail.Parse("桁に 0〜9 以外があります");
+                if (DfCore.HexVal(h[i]) > 9) throw Fail.Parse("桁に 0〜9 以外があります", null, DecimalFormatErrorCodes.BadDigitByte);
             }
             int sg = Sign(DfCore.HexVal(h[n - 1]), style, signed);
-            if (sg < 0) throw Fail.Parse("符号の半バイトが不正です");
+            if (sg < 0) throw Fail.Parse("符号の半バイトが不正です", null, DecimalFormatErrorCodes.BadSign);
             neg = sg == 1;
             return h.Substring(0, n - 1);
         }
@@ -128,7 +128,7 @@ namespace MileageTechno.HikariKit.DecimalFormat
             string h = DfCore.Hex(data);
             bool neg;
             string digits = Read(h, style, signed, out neg);
-            if (h.Length / 2 > DfCore.MaxPackedBytes) throw Fail.Range("バイト数が多すぎます");
+            if (h.Length / 2 > DfCore.MaxPackedBytes) throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes);
             return DfCore.Finish(digits, neg);
         }
 
@@ -157,7 +157,7 @@ namespace MileageTechno.HikariKit.DecimalFormat
 
         private static string Read(byte[] bs, int style, bool signed, out bool neg)
         {
-            if (bs.Length == 0) throw Fail.Parse("空です");
+            if (bs.Length == 0) throw Fail.Parse("空です", null, DecimalFormatErrorCodes.EmptyData);
             neg = false;
             var sb = new StringBuilder();
             for (int i = 0; i < bs.Length; i++)
@@ -169,10 +169,10 @@ namespace MileageTechno.HikariKit.DecimalFormat
                 {
                     int z = b >> 4;
                     d = b & 15;
-                    if (d > 9) throw Fail.Parse("桁に 0〜9 以外があります");
+                    if (d > 9) throw Fail.Parse("桁に 0〜9 以外があります", null, DecimalFormatErrorCodes.BadDigitByte);
                     if (!last || !signed)
                     {
-                        if (z != 0xF) throw Fail.Parse("ゾーンが F ではありません");
+                        if (z != 0xF) throw Fail.Parse("ゾーンが F ではありません", null, DecimalFormatErrorCodes.BadDigitByte);
                     }
                     else
                     {
@@ -180,7 +180,7 @@ namespace MileageTechno.HikariKit.DecimalFormat
                         if (z == 0xC || z == 0xF) sg = 0;
                         else if (z == 0xD) sg = 1;
                         else if (style == 1 && z >= 0xA && z <= 0xE) sg = (z == 0xB) ? 1 : 0;
-                        else throw Fail.Parse("符号のゾーンが不正です");
+                        else throw Fail.Parse("符号のゾーンが不正です", null, DecimalFormatErrorCodes.BadSign);
                         neg = sg == 1;
                     }
                 }
@@ -192,7 +192,7 @@ namespace MileageTechno.HikariKit.DecimalFormat
                         d = b - 0x70;
                         neg = true;
                     }
-                    else throw Fail.Parse("桁が不正です");
+                    else throw Fail.Parse("桁が不正です", null, DecimalFormatErrorCodes.BadDigitByte);
                 }
                 else
                 {
@@ -207,10 +207,10 @@ namespace MileageTechno.HikariKit.DecimalFormat
                             d = q;
                             neg = true;
                         }
-                        else throw Fail.Parse("符号の文字が不正です");
+                        else throw Fail.Parse("符号の文字が不正です", null, DecimalFormatErrorCodes.BadSign);
                     }
                     else if (b >= 0x30 && b <= 0x39) d = b - 0x30;
-                    else throw Fail.Parse("桁が不正です");
+                    else throw Fail.Parse("桁が不正です", null, DecimalFormatErrorCodes.BadDigitByte);
                 }
                 sb.Append((char)('0' + d));
             }
@@ -253,7 +253,7 @@ namespace MileageTechno.HikariKit.DecimalFormat
             DfCore.CheckEnum(style, 4);
             bool neg;
             string digits = Read(data, style, signed, out neg);
-            if (data.Length > DfCore.MaxZonedBytes) throw Fail.Range("バイト数が多すぎます");
+            if (data.Length > DfCore.MaxZonedBytes) throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes);
             return DfCore.Finish(digits, neg);
         }
 
@@ -326,12 +326,12 @@ namespace MileageTechno.HikariKit.DecimalFormat
             DfCore.CheckEnum(table, 2);
             DfCore.CheckDigits(digits);
             int size = BinSize(digits, table);
-            if (data.Length != size) throw Fail.Parse("バイト数が合いません");
+            if (data.Length != size) throw Fail.Parse("バイト数が合いません", null, DecimalFormatErrorCodes.ByteLengthMismatch);
             BigInteger v = BigInteger.Zero;
             for (int i = 0; i < size; i++) v = (v << 8) + data[endian == 0 ? i : size - 1 - i];
             if (signed && v >= (BigInteger.One << (size * 8 - 1))) v -= BigInteger.One << (size * 8);
-            if (BigInteger.Abs(v) > long.MaxValue) throw Fail.Range("64 ビットに入りません");
-            if (check && BigInteger.Abs(v) >= Num.Pow10(digits)) throw Fail.Range("PICTURE の桁数に収まりません");
+            if (BigInteger.Abs(v) > long.MaxValue) throw Fail.Range("64 ビットに入りません", BizcoreErrorCodes.Int64Overflow);
+            if (check && BigInteger.Abs(v) >= Num.Pow10(digits)) throw Fail.Range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PictureOverflow);
             return (long)v;
         }
     }

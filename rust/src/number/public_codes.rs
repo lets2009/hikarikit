@@ -3,6 +3,7 @@
 //! `is_valid_*` は形式の検査だけ（実在するかは分からない）。不正な入力は false。
 //! `*_check_digit` は不正な入力に [`NumberError`]。
 
+use crate::number::error_codes as ec;
 use super::{is_digits, NumberError};
 
 const PREFECTURES: [&str; 47] = [
@@ -42,7 +43,7 @@ pub fn local_government_code_check_digit(body: &str) -> Result<u32, NumberError>
         return Err(NumberError::new(format!(
             "地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: {}",
             body
-        )));
+        )).with_code(ec::BAD_PUBLIC_CODE_BODY));
     }
     let w = [6, 5, 4, 3, 2];
     let sum: u32 = body.bytes().zip(w).map(|(b, w)| digit(b) * w).sum();
@@ -68,7 +69,7 @@ pub fn school_code_check_digit(body: &str) -> Result<u32, NumberError> {
         return Err(NumberError::new(format!(
             "学校コードの先頭 12 桁が不正です: {}",
             body
-        )));
+        )).with_code(ec::BAD_PUBLIC_CODE_BODY));
     }
     Ok(school_cd(b, true))
 }
@@ -135,7 +136,7 @@ pub fn insurer_number_check_digit(body: &str) -> Result<u32, NumberError> {
         return Err(NumberError::new(format!(
             "保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: {}",
             body
-        )));
+        )).with_code(ec::BAD_PUBLIC_CODE_BODY));
     }
     let b = body.as_bytes();
     let mut sum = 0;

@@ -10,6 +10,10 @@ use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesTerms\Terms;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\Aggregate\ErrorCodes as AggregateErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
 
 /**
  * 期間の名前（aggregate.period.*。日付の期間名・期間の一覧・期間ごとの集計）。
@@ -38,16 +42,16 @@ final class Period
     {
         $sp = Spec::parse($spec, self::KNOWN);
         if (($unit === 3 || $unit === 4 || $unit === 5) && !array_key_exists('start', $sp)) {
-            throw Err::invalid('start', 'start が必要です');
+            throw Err::invalid('start', 'start が必要です', BizcoreErrorCodes::SPEC_MISSING_NAME);
         }
         if ($unit === 7 && !array_key_exists('closing', $sp)) {
-            throw Err::invalid('closing', 'closing が必要です');
+            throw Err::invalid('closing', 'closing が必要です', BizcoreErrorCodes::SPEC_MISSING_NAME);
         }
         $start = Spec::int($sp, 'start', 1, 12, 4);
         $closing = Spec::int($sp, 'closing', 0, 31, 31);
         $naming = Spec::int($sp, 'naming', 0, 1, 0);
         if ($unit === 7 && $naming === 1 && $closing > 28) {
-            throw Err::invalid('naming', 'naming=1 の締め日は 0〜28 です');
+            throw Err::invalid('naming', 'naming=1 の締め日は 0〜28 です', AggregateErrorCodes::BAD_NAMING_CLOSING);
         }
         $fill = Spec::int($sp, 'fill', 0, 1, 0);
         return [$start, $closing, $naming, $fill];
@@ -56,7 +60,7 @@ final class Period
     private static function needUnit(int $unit): int
     {
         if ($unit < 0 || $unit > 7) {
-            throw Err::invalid(null, '単位は 0〜7 です');
+            throw Err::invalid(null, '単位は 0〜7 です', ComErrorCodes::BAD_ENUM);
         }
         return $unit;
     }
@@ -102,7 +106,7 @@ final class Period
     private static function allLabels(int $n1, int $n2, int $unit, int $start, int $closing, int $naming): array
     {
         if ($n2 - $n1 > self::SPAN_MAX) {
-            throw Err::range('期間が長すぎます');
+            throw Err::range('期間が長すぎます', AggregateErrorCodes::PERIOD_TOO_LONG);
         }
         $seen = [];
         for ($n = $n1; $n <= $n2; $n++) {
@@ -137,7 +141,7 @@ final class Period
         $u = self::needUnit($unit);
         [$start, $closing, $naming] = self::periodArgs($spec, $u);
         if ($a > $b) {
-            throw Err::invalid(null, '開始が終了より後です');
+            throw Err::invalid(null, '開始が終了より後です', DatesCalcErrorCodes::PERIOD_REVERSED);
         }
         return self::allLabels($a, $b, $u, $start, $closing, $naming);
     }
@@ -156,7 +160,7 @@ final class Period
         $dates = [];
         foreach ($rows as $r) {
             if (count($r) < 2) {
-                throw Err::invalid(null, '行の列が足りません');
+                throw Err::invalid(null, '行の列が足りません', AggregateErrorCodes::ROW_TOO_SHORT);
             }
             $dates[] = Util::pdate($r[0]);
         }

@@ -12,6 +12,8 @@ use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalc\DateCalc;
 use MileageTechno\HikariKit\DatesCalendar\CompanyCalendar;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
+use MileageTechno\HikariKit\Dates\DateErrorCodes;
 
 /**
  * 締めと支払いの書き方・締めの期間と月度・支払日・手形のサイト（関数 id dates.terms.parse ほか）。
@@ -72,7 +74,7 @@ final class Terms
         if (array_key_exists('days', $spec)) {
             foreach (['after', 'pay'] as $k) {
                 if (array_key_exists($k, $spec)) {
-                    throw Err::invalid($k);
+                    throw Err::invalid($k, '不正な値です', DatesTermsErrorCodes::SPEC_KEY_NOT_ALLOWED);
                 }
             }
             return self::mk(self::day31($close), null, null, Spec::int($spec, 'days', 1, Util::SITE_DAYS_MAX));
@@ -98,7 +100,7 @@ final class Terms
             list($n, $j) = Util::digitsAt($s, $i, 3);
             if (Util::startsWith($s, '日', $j)) {
                 if ($n < 1 || $n > 31) {
-                    throw Err::invalid(null, '日は 1〜31 です');
+                    throw Err::invalid(null, '日は 1〜31 です', DatesTermsErrorCodes::BAD_CLOSING_DAY);
                 }
                 return [self::day31($n), $j + 3];
             }
@@ -110,11 +112,11 @@ final class Terms
     {
         $got = self::dayAt($s, $i);
         if ($got === null) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         list($pay, $j) = $got;
         if (!in_array(Str::sub($s, $j), self::PAY_SUFFIX, true)) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         return self::mk($close, $after, $pay);
     }
@@ -127,7 +129,7 @@ final class Terms
         }
         $got = self::dayAt($s, 0);
         if ($got === null) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         list($close, $i) = $got;
         if (Util::startsWith($s, '締め', $i)) {
@@ -135,7 +137,7 @@ final class Terms
         } elseif (Util::startsWith($s, '締', $i)) {
             $i += 3;
         } else {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         $len = strlen($s);
         // N日後払い・N日サイト
@@ -143,17 +145,17 @@ final class Terms
             list($n, $j) = Util::digitsAt($s, $i, 4);
             if (Util::startsWith($s, '日', $j) && (Util::startsWith($s, '後', $j + 3) || Util::startsWith($s, 'サイト', $j + 3))) {
                 if ($n < 1 || $n > Util::SITE_DAYS_MAX) {
-                    throw Err::invalid(null, '日数は 1〜3650 です');
+                    throw Err::invalid(null, '日数は 1〜3650 です', DatesTermsErrorCodes::BAD_TERM_LENGTH);
                 }
                 $j = Util::startsWith($s, '後', $j + 3) ? $j + 6 : $j + 12;
                 if (!in_array(Str::sub($s, $j), self::PAY_SUFFIX, true)) {
-                    throw Err::parse();
+                    throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
                 }
                 return self::mk($close, null, null, $n);
             }
             if ($j < $len && in_array(Str::sub($s, $j, 3), self::KA, true) && Util::startsWith($s, '月後', $j + 3)) {
                 if ($n < 1 || $n > 120) {
-                    throw Err::invalid(null, '月数は 1〜120 です');
+                    throw Err::invalid(null, '月数は 1〜120 です', DatesTermsErrorCodes::BAD_TERM_LENGTH);
                 }
                 $after = $n;
                 $i = $j + 9;
@@ -168,7 +170,7 @@ final class Terms
                 return self::phrasePay($s, $i + strlen($wa[0]), $close, $wa[1]);
             }
         }
-        throw Err::parse();
+        throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
     }
 
     /** 締めと支払いの書き方（日本語か `close=…;after=…;pay=…` の spec）を読む。 */
@@ -180,7 +182,7 @@ final class Terms
     private static function needClose(int $c): void
     {
         if ($c < 0 || $c > 31) {
-            throw Err::invalid(null, '締め日は 0〜31 です（0 と 31 は月末）');
+            throw Err::invalid(null, '締め日は 0〜31 です（0 と 31 は月末）', DatesTermsErrorCodes::BAD_CLOSING_DAY);
         }
     }
 
@@ -191,7 +193,7 @@ final class Terms
             if ($c === 0 || $c >= 31) {
                 return 1;
             }
-            throw Err::range('0001-01 より前の締め日は扱えません');
+            throw Err::range('0001-01 より前の締め日は扱えません', DateErrorCodes::DATE_OUT_OF_RANGE);
         }
         list($py, $pm) = Core::ymAdd($y, $m, -1);
         return Util::closeOf($py, $pm, $c) + 1;
@@ -217,7 +219,7 @@ final class Terms
     private static function needNaming(int $c, int $naming): void
     {
         if ($naming === 1 && $c > 28) {
-            throw Err::invalid(null, '期間の始まりの月で名づけるのは締め日 0〜28 だけです');
+            throw Err::invalid(null, '期間の始まりの月で名づけるのは締め日 0〜28 だけです', DatesTermsErrorCodes::NAMING_CLOSING_DAY);
         }
     }
 
@@ -265,7 +267,7 @@ final class Terms
         self::needClose($closingDay);
         $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
         if ($cnt > Util::MONTH_LIMIT) {
-            throw Err::range('月の一覧は 1200 か月までです');
+            throw Err::range('月の一覧は 1200 か月までです', DatesTermsErrorCodes::TOO_MANY_MONTHS);
         }
         $out = [];
         for ($k = 0; $k < max($cnt, 0); $k++) {
@@ -329,7 +331,7 @@ final class Terms
         $cal = CompanyCalendar::parse($calendar);
         $cnt = ($yb * 12 + $mb) - ($ya * 12 + $ma) + 1;
         if ($cnt > Util::MONTH_LIMIT) {
-            throw Err::range('月の一覧は 1200 か月までです');
+            throw Err::range('月の一覧は 1200 か月までです', DatesTermsErrorCodes::TOO_MANY_MONTHS);
         }
         $out = [];
         for ($k = 0; $k < max($cnt, 0); $k++) {
@@ -345,7 +347,7 @@ final class Terms
         Util::needEnum($adjust, [0, 1, 2, 3, 4]);
         $s = Util::squash($site);
         if ($s === '') {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         list($v, $j) = Util::digitsAt($s, 0, 6);
         $rest = Str::sub($s, $j);
@@ -354,21 +356,21 @@ final class Terms
         } elseif (in_array($rest, ['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'], true)) {
             $kind = 'm';
         } else {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         if ($v < 1) {
-            throw Err::invalid(null, 'サイトは 1 以上です');
+            throw Err::invalid(null, 'サイトは 1 以上です', DatesTermsErrorCodes::BAD_TERM_LENGTH);
         }
         $cal = CompanyCalendar::parse($calendar);
         $base = Core::ordOf($date);
         if ($kind === 'd') {
             if ($v > Util::SITE_DAYS_MAX) {
-                throw Err::range('日数は 3650 までです');
+                throw Err::range('日数は 3650 までです', DatesTermsErrorCodes::TERM_TOO_LONG);
             }
             $d = Core::chk($base + $v);
         } else {
             if ($v > Util::SITE_MONTHS_MAX) {
-                throw Err::range('月数は 120 までです');
+                throw Err::range('月数は 120 までです', DatesTermsErrorCodes::TERM_TOO_LONG);
             }
             $d = DateCalc::addMonthsOrd($base, $v, 0);
         }

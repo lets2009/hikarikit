@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:hikarikit/src/com_error_codes.dart' show ComErrorCodes;
 import 'package:hikarikit/src/dates/runner_dates.dart' show datesFunctions; // module:dates
 import 'package:hikarikit/src/dates_calc/runner_dates_calc.dart' show datesCalcFunctions; // module:dates_calc
 import 'package:hikarikit/src/dates_calendar/runner_dates_calendar.dart' show datesCalendarFunctions; // module:dates_calendar
@@ -233,7 +234,7 @@ Object parseValue(String t, String s) {
     case 'date':
       if (!_dateRe.hasMatch(s)) throw ProtocolError('日付（YYYY-MM-DD）ではありません: $s');
       // 形は合うが存在しない日（2100-02-29・0000-01-01）は、その言語の「不正な日付」のエラー（!INVALID）
-      if (!_validDate(s)) throw ('!INVALID', '存在しない日付です: $s');
+      if (!_validDate(s)) throw ('!INVALID', '[${ComErrorCodes.noSuchDate}] 存在しない日付です: $s');
       return s;
     case 'bytes':
       if (!_isHex(s)) throw ProtocolError('16 進ではありません');

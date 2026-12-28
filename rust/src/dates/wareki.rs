@@ -1,3 +1,5 @@
+use crate::com_error_codes as com;
+use crate::dates::error_codes as ec;
 use super::date::{days_in_month, Date};
 use super::era::Era;
 use super::error::DateError;
@@ -26,7 +28,7 @@ pub fn era_of(date: Date) -> Result<Era, DateError> {
         return Err(DateError::range(format!(
             "1873-01-01 より前は扱えません: {}",
             date
-        )));
+        )).with_code(ec::WAREKI_OUT_OF_RANGE));
     }
     for e in Era::ALL.iter().rev() {
         if date >= e.start() {
@@ -45,7 +47,7 @@ pub fn era_year(date: Date) -> Result<i32, DateError> {
 /// その元号の期間に無い日付（平成31年5月1日 など）は INVALID。
 pub fn to_date(era: Era, era_year: i32, month: u32, day: u32) -> Result<Date, DateError> {
     if era_year < 1 || era_year > 9999 - era.start().year() + 1 {
-        return Err(DateError::invalid(format!("和暦の年が不正です: {}", era_year)));
+        return Err(DateError::invalid(format!("和暦の年が不正です: {}", era_year)).with_code(ec::BAD_ERA_YEAR));
     }
     let y = era.start().year() + era_year - 1;
     if !(1..=12).contains(&month) || day < 1 || day > days_in_month(y, month) {
@@ -55,14 +57,14 @@ pub fn to_date(era: Era, era_year: i32, month: u32, day: u32) -> Result<Date, Da
             era_year,
             month,
             day
-        )));
+        )).with_code(com::NO_SUCH_DATE));
     }
     let d = Date::new(y, month, day)?;
     if d < MIN_DATE {
         return Err(DateError::range(format!(
             "1873-01-01 より前は扱えません: {}",
             d
-        )));
+        )).with_code(ec::WAREKI_OUT_OF_RANGE));
     }
     if era_of(d)? != era {
         return Err(DateError::invalid(format!(
@@ -72,7 +74,7 @@ pub fn to_date(era: Era, era_year: i32, month: u32, day: u32) -> Result<Date, Da
             era_year,
             month,
             day
-        )));
+        )).with_code(ec::OUTSIDE_ERA));
     }
     Ok(d)
 }
@@ -230,5 +232,5 @@ fn read_separator(s: &[char], pos: &mut usize, kanji: char) -> u8 {
 }
 
 fn parse_error(text: &str) -> DateError {
-    DateError::parse(format!("和暦として読めません: {}", text))
+    DateError::parse(format!("和暦として読めません: {}", text)).with_code(ec::WAREKI_UNREADABLE)
 }

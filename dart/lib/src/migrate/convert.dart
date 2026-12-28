@@ -12,6 +12,7 @@ import '../text/cp932.dart';
 import '../text/kana.dart';
 import 'migrate_core.dart';
 import 'value.dart';
+import 'error_codes.dart';
 
 typedef _KFn = String Function(String t, List<Object> p);
 
@@ -97,38 +98,38 @@ List<String> kindNames() => _kinds.keys.toList()..sort();
 /// 引数の並びを検査して、既定値を補った型つきの並びにする。誤りは !INVALID。
 List<Object> normParams(String kind, List<String> params) {
   final k = _kinds[kind];
-  if (k == null) throw invalid();
+  if (k == null) throw invalid(null, '不正な値です', MigrateErrorCodes.badParam);
   final spec = k.spec;
-  if (params.length > spec.length) throw invalid();
+  if (params.length > spec.length) throw invalid(null, '不正な値です', MigrateErrorCodes.badParam);
   final out = <Object>[];
   for (var i = 0; i < spec.length; i++) {
     final sp = spec[i];
     if (i < params.length) {
       final p = params[i];
       if (sp.type == 'int') {
-        if (!isDig(p) || p.length > 9 || !(sp.lo <= int.parse(p) && int.parse(p) <= sp.hi)) throw invalid();
+        if (!isDig(p) || p.length > 9 || !(sp.lo <= int.parse(p) && int.parse(p) <= sp.hi)) throw invalid(null, '不正な値です', MigrateErrorCodes.badParam);
         out.add(int.parse(p));
       } else if (sp.type == 'enum') {
-        if (!sp.cands.contains(p)) throw invalid();
+        if (!sp.cands.contains(p)) throw invalid(null, '不正な値です', MigrateErrorCodes.badParam);
         out.add(p);
       } else {
-        if (p == '' && !sp.allowEmpty) throw invalid();
+        if (p == '' && !sp.allowEmpty) throw invalid(null, '不正な値です', MigrateErrorCodes.badParam);
         out.add(p);
       }
     } else {
       final d = sp.def;
-      if (d == null) throw invalid();
+      if (d == null) throw invalid(null, '不正な値です', MigrateErrorCodes.badParam);
       out.add(d);
     }
   }
-  if (kind == 'decimal' && (out[1] as int) > (out[0] as int)) throw invalid();
+  if (kind == 'decimal' && (out[1] as int) > (out[0] as int)) throw invalid(null, '不正な値です', MigrateErrorCodes.badParam);
   return out;
 }
 
 String convertValue(String text, String kind, List<String> params) {
   final p = normParams(kind, params);
   final fn = _kinds[kind]!.fn;
-  if (fn == null) throw invalid();
+  if (fn == null) throw invalid(null, '不正な値です', MigrateErrorCodes.concatNeedsTable);
   if (_kinds[kind]!.readsNumber && isBlank(text)) return '';
   surrogateFree(text);
   return fn(text, p);
@@ -144,34 +145,34 @@ class _Rule {
 
 // ---- 定義の表 `新しい列の名前|元の列|種類|引数…`
 List<_Rule> _prepDefs(List<List<String>> defs, int ncols) {
-  if (defs.length > maxCols) throw rangeError();
-  if (defs.isEmpty) throw invalid('defs:0');
+  if (defs.length > maxCols) throw rangeError('範囲の外です', MigrateErrorCodes.tooManyRules);
+  if (defs.isEmpty) throw invalid('defs:0', '不正な値です', MigrateErrorCodes.emptyDefs);
   final rules = <_Rule>[];
   for (var i = 1; i <= defs.length; i++) {
     final r = defs[i - 1];
     final w = 'defs:$i';
-    if (r.length < 3) throw invalid(w);
+    if (r.length < 3) throw invalid(w, '不正な値です', MigrateErrorCodes.badDefRow);
     final name = r[0], src = r[1], kind = r[2];
-    if (!_kinds.containsKey(kind)) throw invalid(w);
+    if (!_kinds.containsKey(kind)) throw invalid(w, '不正な値です', MigrateErrorCodes.badDefRow);
     final srcs = <int>[];
     if (src == '0') {
-      if (kind != 'const') throw invalid(w);
+      if (kind != 'const') throw invalid(w, '不正な値です', MigrateErrorCodes.badDefRow);
     } else {
       final parts = src.split('+');
-      if (parts.length > 1 && kind != 'concat') throw invalid(w);
+      if (parts.length > 1 && kind != 'concat') throw invalid(w, '不正な値です', MigrateErrorCodes.badDefRow);
       for (final p in parts) {
-        if (!isDig(p) || p.length > 4 || p[0] == '0' || int.parse(p) > maxCols) throw invalid(w);
-        if (ncols != 0 && int.parse(p) > ncols) throw invalid(w);
+        if (!isDig(p) || p.length > 4 || p[0] == '0' || int.parse(p) > maxCols) throw invalid(w, '不正な値です', MigrateErrorCodes.badDefSource);
+        if (ncols != 0 && int.parse(p) > ncols) throw invalid(w, '不正な値です', MigrateErrorCodes.badDefSource);
         srcs.add(int.parse(p));
       }
-      if (parts.length > maxLen) throw invalid(w);
+      if (parts.length > maxLen) throw invalid(w, '不正な値です', MigrateErrorCodes.badDefSource);
     }
-    if (kind == 'const' && src != '0' && srcs.length != 1) throw invalid(w);
+    if (kind == 'const' && src != '0' && srcs.length != 1) throw invalid(w, '不正な値です', MigrateErrorCodes.badDefRow);
     List<Object> params;
     try {
       params = normParams(kind, r.sublist(3));
     } catch (e) {
-      if (isCatch(e)) throw invalid(w);
+      if (isCatch(e)) throw invalid(w, '不正な値です', errorCodeOf(e)); // 引数の誤りの番号を引き継ぐ
       rethrow;
     }
     rules.add(_Rule(name, srcs, kind, params));
@@ -234,20 +235,20 @@ List<List<String>> _convertTable(
 const Map<String, int> _limitKinds = {'chars': 1, 'cp932': 1, 'utf8': 1, 'decimal': 2, 'int': 2};
 
 List<(int, String, List<int>)> _prepLimits(List<List<String>> limits) {
-  if (limits.length > maxCols) throw rangeError();
+  if (limits.length > maxCols) throw rangeError('範囲の外です', MigrateErrorCodes.tooManyRules);
   final out = <(int, String, List<int>)>[];
   for (var i = 1; i <= limits.length; i++) {
     final r = limits[i - 1];
     final w = 'limits:$i';
-    if (r.length < 3 || !isDig(r[0]) || r[0].length > 4 || r[0][0] == '0' || int.parse(r[0]) > maxCols) throw invalid(w);
+    if (r.length < 3 || !isDig(r[0]) || r[0].length > 4 || r[0][0] == '0' || int.parse(r[0]) > maxCols) throw invalid(w, '不正な値です', MigrateErrorCodes.badLimitRow);
     final k = r[1];
     if (!_limitKinds.containsKey(k) || r.length != 2 + _limitKinds[k]! || !r.skip(2).every((x) => isDig(x) && x.length <= 9)) {
-      throw invalid(w);
+      throw invalid(w, '不正な値です', MigrateErrorCodes.badLimitRow);
     }
     final a = [for (final x in r.skip(2)) int.parse(x)];
-    if ((k == 'chars' || k == 'cp932' || k == 'utf8') && !(a[0] >= 1 && a[0] <= maxLen)) throw invalid(w);
-    if (k == 'decimal' && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])) throw invalid(w);
-    if (k == 'int' && !((a[0] == 8 || a[0] == 16 || a[0] == 32 || a[0] == 64) && (a[1] == 0 || a[1] == 1))) throw invalid(w);
+    if ((k == 'chars' || k == 'cp932' || k == 'utf8') && !(a[0] >= 1 && a[0] <= maxLen)) throw invalid(w, '不正な値です', MigrateErrorCodes.badLimitRow);
+    if (k == 'decimal' && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])) throw invalid(w, '不正な値です', MigrateErrorCodes.badLimitRow);
+    if (k == 'int' && !((a[0] == 8 || a[0] == 16 || a[0] == 32 || a[0] == 64) && (a[1] == 0 || a[1] == 1))) throw invalid(w, '不正な値です', MigrateErrorCodes.badLimitRow);
     out.add((int.parse(r[0]), k, a));
   }
   return out;
@@ -270,7 +271,7 @@ abstract final class MigrateConvert {
 
   /// 変換の定義の誤りを調べる
   static int checkDefs(List<List<String>> defs, int ncols) {
-    if (ncols < 0) throw invalid();
+    if (ncols < 0) throw invalid(null, '不正な値です', MigrateErrorCodes.badArgument);
     return _prepDefs(defs, ncols).length;
   }
 
@@ -289,7 +290,7 @@ abstract final class MigrateConvert {
     final (header, onError) = _convOpts(options);
     needCol(col);
     normParams(kind, params);
-    if (_kinds[kind]!.fn == null) throw invalid();
+    if (_kinds[kind]!.fn == null) throw invalid(null, '不正な値です', MigrateErrorCodes.concatNeedsTable);
     checkTable(table);
     final out = <List<String>>[];
     for (var ri = 1; ri <= table.length; ri++) {

@@ -43,13 +43,13 @@ class BusinessCalendar private constructor(
         for (i in 0 until MAX_CONSECUTIVE_OFF) {
             d = d.plusDays(step.toLong())
             if (d.year < 1 || d.year > 9999) {
-                throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "日付が範囲外になりました")
+                throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "日付が範囲外になりました", DateErrorCodes.DATE_OUT_OF_RANGE)
             }
             if (isBusinessDay(d)) {
                 return d
             }
         }
-        throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "営業日が見つかりません（休みが続きすぎます）")
+        throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "営業日が見つかりません（休みが続きすぎます）", DateErrorCodes.NO_BUSINESS_DAY)
     }
 
     /** n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ） */
@@ -120,7 +120,7 @@ class BusinessCalendar private constructor(
      */
     fun paymentDate(date: LocalDate, closingDay: Int, monthsAfter: Int, payDay: Int, mode: Adjust): LocalDate {
         if (closingDay < 0 || payDay < 0 || monthsAfter < 0 || monthsAfter > 120) {
-            throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "締め日・支払日の指定が不正です")
+            throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "締め日・支払日の指定が不正です", DateErrorCodes.BAD_PAYMENT_TERMS)
         }
         var ym = YearMonth.from(date)
         val close = if (closingDay == 0 || closingDay > ym.lengthOfMonth()) ym.lengthOfMonth() else closingDay
@@ -129,7 +129,7 @@ class BusinessCalendar private constructor(
         }
         ym = ym.plusMonths(monthsAfter.toLong())
         if (ym.year > 9999) {
-            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "日付が範囲外になりました")
+            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "日付が範囲外になりました", DateErrorCodes.DATE_OUT_OF_RANGE)
         }
         val pd = if (payDay == 0 || payDay > ym.lengthOfMonth()) ym.lengthOfMonth() else payDay
         return adjust(ym.atDay(pd), mode)
@@ -141,10 +141,10 @@ class BusinessCalendar private constructor(
      */
     fun nthBusinessDayOfMonth(year: Int, month: Int, n: Int): LocalDate {
         if (n == 0 || month < 1 || month > 12) {
-            throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "n または月が不正です")
+            throw HikariKitDateException(HikariKitDateException.Kind.INVALID, "n または月が不正です", DateErrorCodes.BAD_NTH_OR_MONTH)
         }
         if (year < 1 || year > 9999) {
-            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "年が範囲外です（1〜9999）")
+            throw HikariKitDateException(HikariKitDateException.Kind.RANGE, "年が範囲外です（1〜9999）", DateErrorCodes.YEAR_OUT_OF_RANGE)
         }
         val ym = YearMonth.of(year, month)
         var count = 0
@@ -161,6 +161,7 @@ class BusinessCalendar private constructor(
         throw HikariKitDateException(
             HikariKitDateException.Kind.INVALID,
             "${year}年${month}月の営業日は $count 日しかありません",
+            DateErrorCodes.NOT_ENOUGH_BUSINESS_DAYS,
         )
     }
 

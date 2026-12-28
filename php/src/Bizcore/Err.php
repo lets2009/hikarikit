@@ -11,23 +11,24 @@ final class Err
     {
     }
 
-    public static function range(string $message = '範囲の外です'): HikariKitError
+    public static function range(string $message = '範囲の外です', ?string $errorCode = null): HikariKitError
     {
-        return new HikariKitError(HikariKitError::RANGE, $message);
+        return new HikariKitError(HikariKitError::RANGE, $message, null, $errorCode);
     }
 
-    public static function invalid(?string $where = null, string $message = '不正な値です'): HikariKitError
+    public static function invalid(?string $where = null, string $message = '不正な値です', ?string $errorCode = null): HikariKitError
     {
         return new HikariKitError(
             HikariKitError::INVALID,
             $message . ($where !== null && $where !== '' ? '（' . $where . '）' : ''),
-            $where
+            $where,
+            $errorCode
         );
     }
 
-    public static function parse(string $message = '読み取れません', ?string $where = null): HikariKitError
+    public static function parse(string $message = '読み取れません', ?string $where = null, ?string $errorCode = null): HikariKitError
     {
-        return new HikariKitError(HikariKitError::PARSE, $message, $where);
+        return new HikariKitError(HikariKitError::PARSE, $message, $where, $errorCode);
     }
 
     /** 表の列の数が違う（実行役では !PROTOCOL） */

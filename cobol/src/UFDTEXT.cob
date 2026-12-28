@@ -16,11 +16,18 @@
       *   和暦 1873~2099 年）は -1（RANGE）。読み取りは全角の英数・記号
       *   だけを半角にして読む。英字の判定は ASCII だけ。数字は半角と
       *   漢数字（〇一二…九十百千）だけ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -4 : HK-DTEXT-0001
+      *   rc -2 : HK-DTEXT-0002 HK-DTEXT-0003 HK-COM-0001 HK-CALC-0007
+      *       HK-CALC-0003 HK-DATE-0005 HK-DATE-0004 HK-CALC-0002 HK-COM-0002
+      *   rc -1 : HK-DATE-0011 HK-DATE-0003 HK-DATE-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFDTEXT.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFDCKJ.
        01  WS-U-T.
            05  WS-U            PIC 9(5) OCCURS 1100 TIMES.
@@ -234,6 +241,7 @@
            PERFORM P-TRIM
            PERFORM P-STRIPWD
            IF WS-N = 0
+               MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                MOVE -4 TO DCP-RC
                GOBACK
            END-IF
@@ -244,6 +252,7 @@
            IF WS-WD > 0
                COMPUTE WS-WDV = FUNCTION MOD (WS-ORD - 1, 7) + 1
                IF WS-WDV NOT = WS-WD
+                   MOVE "HK-DTEXT-0002" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
@@ -276,6 +285,7 @@
                        END-IF
                    END-PERFORM
                    IF WS-FOUND = 0
+                       MOVE "HK-DTEXT-0003" TO UF-LAST-ERROR-CODE
                        MOVE -2 TO DCP-RC
                        GOBACK
                    END-IF
@@ -312,7 +322,13 @@
            IF DCP-RC NOT = 0
                GOBACK
            END-IF
-           IF DCP-I (1) < 0 OR DCP-I (1) > 3 OR WS-N1 > WS-N2
+           IF DCP-I (1) < 0 OR DCP-I (1) > 3
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           IF WS-N1 > WS-N2
+               MOVE "HK-CALC-0007" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -375,23 +391,27 @@
                END-IF
            END-IF
            IF WS-N = 0
+               MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                MOVE -4 TO DCP-RC
                GOBACK
            END-IF
            MOVE 0 TO WS-WITHDAY
            PERFORM P-SCAN THRU P-SCAN-X
            IF WS-MV < 1 OR WS-MV > 12
+               MOVE "HK-CALC-0003" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
            IF WS-ERA = 0
                IF WS-YV < 1 OR WS-YV > 9999
+                   MOVE "HK-DATE-0011" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF
                MOVE WS-YV TO WS-GY
            ELSE
                IF WS-YV < 1
+                   MOVE "HK-DATE-0005" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
@@ -406,16 +426,19 @@
                PERFORM P-TOORD
                MOVE WS-ORD TO WS-LAST
                IF WS-LAST < 683735
+                   MOVE "HK-DATE-0003" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF
                IF WS-LAST < WS-ERA-S (WS-ERA)
                   OR (WS-ERA-L (WS-ERA) > 0
                       AND WS-FIRST > WS-ERA-L (WS-ERA))
+                   MOVE "HK-DATE-0004" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                IF WS-FIRST > 766644
+                   MOVE "HK-DATE-0003" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF
@@ -444,16 +467,19 @@
                END-IF
            END-IF
            IF WS-OK = 0
+               MOVE "HK-CALC-0002" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
            MOVE DCP-S1 (1:4) TO WS-PY
            MOVE DCP-S1 (6:2) TO WS-PM
            IF WS-PM < 1 OR WS-PM > 12
+               MOVE "HK-CALC-0003" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
            IF WS-PY < 1
+               MOVE "HK-DATE-0002" TO UF-LAST-ERROR-CODE
                MOVE -1 TO DCP-RC
                GOBACK
            END-IF
@@ -472,6 +498,7 @@
                GOBACK
            END-IF
            IF DCP-I (1) < 1 OR DCP-I (1) > 3
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -699,6 +726,8 @@
                            MOVE WS-U (WS-J) TO WS-C
                            PERFORM P-ISDK
                            IF WS-ALLD = 1 AND WS-OK = 1
+                               MOVE "HK-DTEXT-0001"
+                                   TO UF-LAST-ERROR-CODE
                                MOVE -4 TO DCP-RC
                                GOBACK
                            END-IF
@@ -818,6 +847,7 @@
                END-IF
            END-IF
            IF WS-POS NOT = WS-KE + 1
+               MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                MOVE -4 TO DCP-RC
                GOBACK
            END-IF
@@ -963,10 +993,12 @@
                    MOVE WS-I TO WS-POS
                    PERFORM P-READNUM THRU P-READNUM-X
                    IF WS-NK = 0
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
                    IF WS-NK = 1 AND WS-ND > 3
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
@@ -978,6 +1010,7 @@
                MOVE WS-I TO WS-POS
                PERFORM P-READNUM THRU P-READNUM-X
                IF WS-NK = 0
+                   MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                    MOVE -4 TO DCP-RC
                    GOBACK
                END-IF
@@ -998,6 +1031,7 @@
                    END-IF
                END-IF
                IF WS-OK = 0
+                   MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                    MOVE -4 TO DCP-RC
                    GOBACK
                END-IF
@@ -1006,6 +1040,7 @@
                MOVE WS-NX TO WS-I
            END-IF
            IF WS-I > WS-N
+               MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                MOVE -4 TO DCP-RC
                GOBACK
            END-IF
@@ -1017,6 +1052,7 @@
                   AND WS-GAN = 0 AND WS-YK = 1
                    MOVE 0 TO WS-MARKER
                ELSE
+                   MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                    MOVE -4 TO DCP-RC
                    GOBACK
                END-IF
@@ -1026,6 +1062,7 @@
            PERFORM P-READNUM THRU P-READNUM-X
            IF WS-NK = 0 OR (WS-NK = 1 AND WS-ND > 2)
               OR (WS-MARKER = 0 AND WS-NK NOT = 1)
+               MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                MOVE -4 TO DCP-RC
                GOBACK
            END-IF
@@ -1033,10 +1070,12 @@
            MOVE WS-NX TO WS-I
            IF WS-MARKER = 1
                IF WS-I > WS-N
+                   MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                    MOVE -4 TO DCP-RC
                    GOBACK
                END-IF
                IF WS-U (WS-I) NOT = KJ-GATSU
+                   MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                    MOVE -4 TO DCP-RC
                    GOBACK
                END-IF
@@ -1045,16 +1084,19 @@
                    MOVE WS-I TO WS-POS
                    PERFORM P-READNUM THRU P-READNUM-X
                    IF WS-NK = 0 OR (WS-NK = 1 AND WS-ND > 2)
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
                    MOVE WS-NV TO WS-DV
                    MOVE WS-NX TO WS-I
                    IF WS-I > WS-N
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
                    IF WS-U (WS-I) NOT = KJ-NICHI
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
@@ -1063,16 +1105,19 @@
            ELSE
                IF WS-WITHDAY = 1
                    IF WS-I > WS-N
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
                    IF WS-U (WS-I) NOT = WS-SEP
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
                    COMPUTE WS-POS = WS-I + 1
                    PERFORM P-READNUM THRU P-READNUM-X
                    IF WS-NK NOT = 1 OR WS-ND > 2
+                       MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                        MOVE -4 TO DCP-RC
                        GOBACK
                    END-IF
@@ -1081,6 +1126,7 @@
                END-IF
            END-IF
            IF WS-I NOT = WS-N + 1
+               MOVE "HK-DTEXT-0001" TO UF-LAST-ERROR-CODE
                MOVE -4 TO DCP-RC
                GOBACK
            END-IF.
@@ -1124,6 +1170,7 @@
        P-RESOLVE.
            IF WS-ERA = 0
                IF WS-MV < 1 OR WS-MV > 12 OR WS-DV < 1
+                   MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
@@ -1131,10 +1178,12 @@
                MOVE WS-MV TO WS-M
                PERFORM P-DIMY
                IF WS-DV > WS-DM
+                   MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                IF WS-YV < 1 OR WS-YV > 9999
+                   MOVE "HK-DATE-0011" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF
@@ -1142,11 +1191,13 @@
                PERFORM P-TOORD
            ELSE
                IF WS-YV < 1
+                   MOVE "HK-DATE-0005" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                COMPUTE WS-GY = WS-ERA-SYR (WS-ERA) + WS-YV - 1
                IF WS-MV < 1 OR WS-MV > 12 OR WS-DV < 1
+                   MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
@@ -1154,22 +1205,26 @@
                MOVE WS-MV TO WS-M
                PERFORM P-DIMY
                IF WS-DV > WS-DM
+                   MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                MOVE WS-DV TO WS-D
                PERFORM P-TOORD
                IF WS-ORD < 683735
+                   MOVE "HK-DATE-0003" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF
                IF WS-ORD < WS-ERA-S (WS-ERA)
                   OR (WS-ERA-L (WS-ERA) > 0
                       AND WS-ORD > WS-ERA-L (WS-ERA))
+                   MOVE "HK-DATE-0004" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                IF WS-ORD > 766644
+                   MOVE "HK-DATE-0003" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF
@@ -1189,6 +1244,7 @@
       *    WS-ORD の元号 → WS-ERA-IDX・WS-EY（1873~2099 の外は -1）
        P-ERAOF.
            IF WS-ORD < 683735 OR WS-ORD > 766644
+               MOVE "HK-DATE-0003" TO UF-LAST-ERROR-CODE
                MOVE -1 TO DCP-RC
                GOBACK
            END-IF

@@ -39,25 +39,25 @@ Namespace MileageTechno.HikariKit.CharEncoding
             Dim o As New Dictionary(Of Integer, Integer())()
             If m.Length = 0 Then Return o
             Dim items As String() = m.Split(";"c)
-            If items.Length > MaxMap Then Throw Fail.Range("置き換え表の項目が多すぎます")
+            If items.Length > MaxMap Then Throw Fail.Range("置き換え表の項目が多すぎます", EncodingErrorCodes.TableTooLarge)
             For n As Integer = 1 To items.Length
                 Dim item As String = items(n - 1)
                 Dim wh As String = "map:" & Num.Str(n)
                 Dim eq As Integer = item.IndexOf("="c)
-                If eq < 0 Then Throw Fail.Invalid(wh)
+                If eq < 0 Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadReplaceTable)
                 Dim left As String = item.Substring(0, eq)
                 Dim right As String = item.Substring(eq + 1)
                 Dim src As Long = ParseU(left)
-                If src < 0 Then Throw Fail.Invalid(wh)
+                If src < 0 Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadReplaceTable)
                 Dim dst As New List(Of Integer)()
                 If right.Length <> 0 Then
                     For Each tok As String In right.Split(","c)
                         Dim v As Long = ParseU(tok)
-                        If v < 0 Then Throw Fail.Invalid(wh)
+                        If v < 0 Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadReplaceTable)
                         dst.Add(CInt(v))
                     Next
                 End If
-                If dst.Count > 8 OrElse o.ContainsKey(CInt(src)) Then Throw Fail.Invalid(wh)
+                If dst.Count > 8 OrElse o.ContainsKey(CInt(src)) Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadReplaceTable)
                 o(CInt(src)) = dst.ToArray()
             Next
             Return o

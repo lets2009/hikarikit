@@ -69,7 +69,7 @@ public enum CheckDigits {
         let d = digitValues(body)
         let len = d.count
         if len != 7 && len != 11 && len != 12 && len != 13 {
-            throw HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: \(len)")
+            throw HikariKitNumberError("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: \(len)", errorCode: NumberErrorCodes.badGtinLength)
         }
         var sum = 0
         for n in 1...len {
@@ -138,7 +138,7 @@ public enum CheckDigits {
 
     private static func requireDigits(_ s: String, _ len: Int, _ what: String) throws {
         if !isAsciiDigits(s, len) {
-            throw HikariKitNumberError("\(what)は半角数字\(len >= 0 ? "\(len) 桁" : "")で指定してください: \(s)")
+            throw HikariKitNumberError("\(what)は半角数字\(len >= 0 ? "\(len) 桁" : "")で指定してください: \(s)", errorCode: NumberErrorCodes.badDigits)
         }
     }
 }

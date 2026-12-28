@@ -62,7 +62,8 @@ build/dates_text.sjis.tsv build/dates_calendar.sjis.tsv build/koyomi.sjis.tsv: b
 TESTSPEC = UFTEST:uftest:vec UFTXTST:uftxtst:dir UFNUMTST:ufnumtst:dir UFMNYTST:ufmnytst:dir \
            UFZFTST:ufzftst:dir+vec UFTAXTST:uftaxtst:vec UFLAWTST:uflawtst:vec \
            UFMEDTST:ufmedtst:vec UFFINTST:uffintst:vec UFNYTST:ufnytst:dir \
-           UFDCTST:ufdctst:dir UFDTTST:ufdttst:dir UFDKTST:ufdktst:dir UFKYTST:ufkytst:dir
+           UFDCTST:ufdctst:dir UFDTTST:ufdttst:dir UFDKTST:ufdktst:dir UFKYTST:ufkytst:dir \
+           UFERRTST:uferrtst:dir
 PRESENT = $(foreach t,$(TESTSPEC),$(if $(wildcard tests/$(word 1,$(subst :, ,$(t))).cob),$(t)))
 TESTBINS = $(foreach t,$(PRESENT),build/$(word 2,$(subst :, ,$(t))))
 

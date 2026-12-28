@@ -38,7 +38,7 @@ public enum DateCalc {
 
     // ---------------------------------------------------------------- 内部
     static func addMonthsOrd(_ n: Int, _ k: Int, _ mode: Int) throws -> Int {
-        if mode != 0 && mode != 1 && mode != 2 { throw DatesCore.invalid("月末の扱いは 0・1・2 です") }
+        if mode != 0 && mode != 1 && mode != 2 { throw DatesCore.invalid("月末の扱いは 0・1・2 です", errorCode: ComErrorCodes.badEnum) }
         let (y, m, d) = DatesCore.fromOrd(n)
         let (y2, m2) = try DatesCore.ymAdd(y, m, k)
         let dm = DatesCore.dim(y2, m2)
@@ -63,11 +63,11 @@ public enum DateCalc {
     private static func weekOffset(_ n: Int, _ start: Int) throws -> Int {
         if start == 0 { return DatesCore.isoWd(n) - 1 }
         if start == 1 { return DatesCore.isoWd(n) % 7 }
-        throw DatesCore.invalid("週の始まりは 0（月曜）か 1（日曜）です")
+        throw DatesCore.invalid("週の始まりは 0（月曜）か 1（日曜）です", errorCode: ComErrorCodes.badEnum)
     }
 
     private static func needStart(_ sm: Int) throws {
-        if sm < 1 || sm > 12 { throw DatesCore.invalid("年度の始まりの月は 1〜12 です") }
+        if sm < 1 || sm > 12 { throw DatesCore.invalid("年度の始まりの月は 1〜12 です", errorCode: DatesCalcErrorCodes.badFiscalStartMonth) }
     }
 
     /// (年, 月, 年度の最初の月から何か月目か（0〜11）)
@@ -98,7 +98,7 @@ public enum DateCalc {
         let w = DatesCore.isoWd(try DatesCore.ordOf(date))
         if style == 0 { return w }
         if style == 1 { return w % 7 }
-        throw DatesCore.invalid("style は 0 か 1 です")
+        throw DatesCore.invalid("style は 0 か 1 です", errorCode: ComErrorCodes.badEnum)
     }
 
     /// 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。
@@ -110,7 +110,7 @@ public enum DateCalc {
         case 1: return k + "曜日"
         case 2: return DatesCore.wdEn3[w]
         case 3: return DatesCore.wdEn[w]
-        default: throw DatesCore.invalid("style は 0〜3 です")
+        default: throw DatesCore.invalid("style は 0〜3 です", errorCode: ComErrorCodes.badEnum)
         }
     }
 
@@ -122,7 +122,7 @@ public enum DateCalc {
     /// その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。
     public static func nextWeekday(_ date: CalendarDate, _ weekday: Int, include: Bool = false) throws -> CalendarDate {
         let n = try DatesCore.ordOf(date)
-        if weekday < 1 || weekday > 7 { throw DatesCore.invalid("曜日は 1〜7 です") }
+        if weekday < 1 || weekday > 7 { throw DatesCore.invalid("曜日は 1〜7 です", errorCode: ComErrorCodes.badEnum) }
         var delta = DatesCore.fmod(weekday - DatesCore.isoWd(n), 7)
         if delta == 0 && !include { delta = 7 }
         return try DatesCore.dateOf(n + delta)
@@ -131,7 +131,7 @@ public enum DateCalc {
     /// その日より前の最初の ○曜日
     public static func prevWeekday(_ date: CalendarDate, _ weekday: Int, include: Bool = false) throws -> CalendarDate {
         let n = try DatesCore.ordOf(date)
-        if weekday < 1 || weekday > 7 { throw DatesCore.invalid("曜日は 1〜7 です") }
+        if weekday < 1 || weekday > 7 { throw DatesCore.invalid("曜日は 1〜7 です", errorCode: ComErrorCodes.badEnum) }
         var delta = DatesCore.fmod(DatesCore.isoWd(n) - weekday, 7)
         if delta == 0 && !include { delta = 7 }
         return try DatesCore.dateOf(n - delta)
@@ -141,7 +141,7 @@ public enum DateCalc {
     public static func nthWeekday(year: Int, month: Int, n: Int, weekday: Int) throws -> CalendarDate {
         try DatesCore.needMonth(month)
         if weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5 {
-            throw DatesCore.invalid("n か曜日が範囲外です")
+            throw DatesCore.invalid("n か曜日が範囲外です", errorCode: DatesCalcErrorCodes.badNthOrWeekday)
         }
         try DatesCore.needYear(year)
         let first = DatesCore.toOrd(year, month, 1)
@@ -152,7 +152,7 @@ public enum DateCalc {
         } else {
             day = dm - DatesCore.fmod(DatesCore.isoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1)
         }
-        if day < 1 || day > dm { throw DatesCore.invalid("その月に該当の日がありません") }
+        if day < 1 || day > dm { throw DatesCore.invalid("その月に該当の日がありません", errorCode: DatesCalcErrorCodes.noSuchWeekdayInMonth) }
         return try DatesCore.dateOf(first + day - 1)
     }
 
@@ -174,7 +174,7 @@ public enum DateCalc {
 
     /// 年を足す。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う。
     public static func addYears(_ date: CalendarDate, _ n: Int, leapMode: Int = 0) throws -> CalendarDate {
-        if leapMode != 0 && leapMode != 1 { throw DatesCore.invalid("leapMode は 0 か 1 です") }
+        if leapMode != 0 && leapMode != 1 { throw DatesCore.invalid("leapMode は 0 か 1 です", errorCode: ComErrorCodes.badEnum) }
         let (y, m, d) = DatesCore.fromOrd(try DatesCore.ordOf(date))
         let y2 = try DatesCore.add(y, n)
         try DatesCore.needYear(y2)
@@ -215,7 +215,7 @@ public enum DateCalc {
     /// `[年, 月, 日]`。to が from より前なら INVALID。
     public static func diffYmd(_ from: CalendarDate, _ to: CalendarDate) throws -> [Int] {
         let a = try DatesCore.ordOf(from), b = try DatesCore.ordOf(to)
-        if b < a { throw DatesCore.invalid("終了日が開始日より前です") }
+        if b < a { throw DatesCore.invalid("終了日が開始日より前です", errorCode: DatesCalcErrorCodes.endBeforeStart) }
         let m = try diffMonthsOrd(a, b)
         let base = try addMonthsOrd(a, m, 0)
         return [m / 12, m % 12, b - base]
@@ -274,7 +274,7 @@ public enum DateCalc {
         let (ty, tm) = try DatesCore.parseYm(toYm)
         let cnt = (ty * 12 + tm) - (fy * 12 + fm) + 1
         if cnt <= 0 { return [] }
-        if cnt > DatesCore.listLimit { throw DatesCore.rangeError("一覧が 3,700 個を超えます") }
+        if cnt > DatesCore.listLimit { throw DatesCore.rangeError("一覧が 3,700 個を超えます", errorCode: DatesCalcErrorCodes.listTooLong) }
         var out: [String] = []
         for i in 0..<cnt {
             let (y, m) = try DatesCore.ymAdd(fy, fm, i)
@@ -375,7 +375,7 @@ public enum DateCalc {
     public static func overlaps(_ aFrom: CalendarDate, _ aTo: CalendarDate, _ bFrom: CalendarDate, _ bTo: CalendarDate) throws -> Bool {
         let af = try DatesCore.ordOf(aFrom), at = try DatesCore.ordOf(aTo)
         let bf = try DatesCore.ordOf(bFrom), bt = try DatesCore.ordOf(bTo)
-        if af > at || bf > bt { throw DatesCore.invalid("期間の始めが終わりより後です") }
+        if af > at || bf > bt { throw DatesCore.invalid("期間の始めが終わりより後です", errorCode: DatesCalcErrorCodes.periodReversed) }
         return max(af, bf) <= min(at, bt)
     }
 
@@ -383,20 +383,20 @@ public enum DateCalc {
     public static func overlapDays(_ aFrom: CalendarDate, _ aTo: CalendarDate, _ bFrom: CalendarDate, _ bTo: CalendarDate) throws -> Int {
         let af = try DatesCore.ordOf(aFrom), at = try DatesCore.ordOf(aTo)
         let bf = try DatesCore.ordOf(bFrom), bt = try DatesCore.ordOf(bTo)
-        if af > at || bf > bt { throw DatesCore.invalid("期間の始めが終わりより後です") }
+        if af > at || bf > bt { throw DatesCore.invalid("期間の始めが終わりより後です", errorCode: DatesCalcErrorCodes.periodReversed) }
         return max(0, min(at, bt) - max(af, bf) + 1)
     }
 
     /// 期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。3,700 個を超えると RANGE。
     public static func listDays(_ from: CalendarDate, _ to: CalendarDate, weekdays: Int = 127) throws -> [CalendarDate] {
         let f = try DatesCore.ordOf(from), t = try DatesCore.ordOf(to)
-        if weekdays < 1 || weekdays > 127 { throw DatesCore.invalid("weekdays は 1〜127 です") }
+        if weekdays < 1 || weekdays > 127 { throw DatesCore.invalid("weekdays は 1〜127 です", errorCode: DatesCalcErrorCodes.badWeekdayMask) }
         var out: [CalendarDate] = []
         var n = f
         while n <= t {
             if weekdays & (1 << (DatesCore.isoWd(n) - 1)) != 0 {
                 out.append(try DatesCore.dateOf(n))
-                if out.count > DatesCore.listLimit { throw DatesCore.rangeError("一覧が 3,700 個を超えます") }
+                if out.count > DatesCore.listLimit { throw DatesCore.rangeError("一覧が 3,700 個を超えます", errorCode: DatesCalcErrorCodes.listTooLong) }
             }
             n += 1
         }
@@ -426,11 +426,11 @@ public enum DateCalc {
 
     /// 元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。
     public static func toSeireki(_ era: String, _ year: Int) throws -> Int {
-        guard let e = eraByName(era), year >= 1 else { throw DatesCore.invalid("元号か年が不正です") }
+        guard let e = eraByName(era), year >= 1 else { throw DatesCore.invalid("元号か年が不正です", errorCode: DatesCalcErrorCodes.badEraNameOrYear) }
         let gy = try DatesCore.add(DatesCore.fromOrd(e.start).0, year - 1)
-        if let end = e.end, gy > DatesCore.fromOrd(end).0 { throw DatesCore.invalid("その元号にない年です") }
+        if let end = e.end, gy > DatesCore.fromOrd(end).0 { throw DatesCore.invalid("その元号にない年です", errorCode: DatesCalcErrorCodes.noSuchEraYear) }
         if gy < DatesCore.warekiMinYear || gy > DatesCore.warekiMaxYear {
-            throw DatesCore.rangeError("和暦は 1873〜2099 年だけです")
+            throw DatesCore.rangeError("和暦は 1873〜2099 年だけです", errorCode: DatesErrorCodes.warekiOutOfRange)
         }
         return gy
     }
@@ -445,16 +445,16 @@ public enum DateCalc {
     private static func splitCode(_ text: String, _ width: Int) throws -> (Int, Int) {
         let u = Array(text.unicodeScalars)
         if u.count != width || !u.allSatisfy({ $0.value >= 48 && $0.value <= 57 }) {
-            throw DatesCore.parseError("半角数字 \(width) けたで書いてください")
+            throw DatesCore.parseError("半角数字 \(width) けたで書いてください", errorCode: DatesCalcErrorCodes.codeDigits)
         }
         let g = Int(u[0].value) - 48
         let yy = (Int(u[1].value) - 48) * 10 + Int(u[2].value) - 48
-        if g < 1 || g > 5 || yy < 1 { throw DatesCore.invalid("元号の番号（1〜5）か年が不正です") }
+        if g < 1 || g > 5 || yy < 1 { throw DatesCore.invalid("元号の番号（1〜5）か年が不正です", errorCode: DatesCalcErrorCodes.badEraNumberOrYear) }
         return (g, yy)
     }
 
     private static func needRule(_ rule: Int) throws -> Int {
-        if rule != 0 && rule != 1 { throw DatesCore.invalid("rule は 0（法律どおり）か 1（年度で切り替え）です") }
+        if rule != 0 && rule != 1 { throw DatesCore.invalid("rule は 0（法律どおり）か 1（年度で切り替え）です", errorCode: ComErrorCodes.badEnum) }
         return rule
     }
 
@@ -474,9 +474,9 @@ public enum DateCalc {
     private static func codeYear(_ g: Int, _ yy: Int, _ rule: Int) throws -> Int {
         let (first, last) = eraYears(g, rule)
         let gy = DatesCore.fromOrd(DatesCore.eras[g - 1].start).0 + yy - 1
-        if gy < first || (last != nil && gy > last!) { throw DatesCore.invalid("その元号にない年です") }
+        if gy < first || (last != nil && gy > last!) { throw DatesCore.invalid("その元号にない年です", errorCode: DatesCalcErrorCodes.noSuchEraYear) }
         if gy < DatesCore.warekiMinYear || gy > DatesCore.warekiMaxYear {
-            throw DatesCore.rangeError("和暦は 1873〜2099 年だけです")
+            throw DatesCore.rangeError("和暦は 1873〜2099 年だけです", errorCode: DatesErrorCodes.warekiOutOfRange)
         }
         return gy
     }
@@ -521,9 +521,9 @@ public enum DateCalc {
         let gy = try codeYear(g, yy, r)
         let u = Array(text.unicodeScalars).map { Int($0.value) - 48 }
         let m = u[3] * 10 + u[4], d = u[5] * 10 + u[6]
-        if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m) { throw DatesCore.invalid("存在しない日です") }
+        if m < 1 || m > 12 || d < 1 || d > DatesCore.dim(gy, m) { throw DatesCore.invalid("存在しない日です", errorCode: ComErrorCodes.noSuchDate) }
         let n = DatesCore.toOrd(gy, m, d)
-        if try eraIndex(n, r) != g { throw DatesCore.invalid("その元号の期間にない日です") }
+        if try eraIndex(n, r) != g { throw DatesCore.invalid("その元号の期間にない日です", errorCode: DatesErrorCodes.outsideEra) }
         return try DatesCore.dateOf(n)
     }
 
@@ -549,10 +549,10 @@ public enum DateCalc {
     /// 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
     public static func ymdToCode(_ text: String, rule: Int = 0) throws -> String {
         let u = Array(text.unicodeScalars).map { Int($0.value) - 48 }
-        if u.count != 8 || !u.allSatisfy({ $0 >= 0 && $0 <= 9 }) { throw DatesCore.parseError("半角数字 8 けたで書いてください") }
+        if u.count != 8 || !u.allSatisfy({ $0 >= 0 && $0 <= 9 }) { throw DatesCore.parseError("半角数字 8 けたで書いてください", errorCode: DatesCalcErrorCodes.codeDigits) }
         let y = u[0] * 1000 + u[1] * 100 + u[2] * 10 + u[3]
         let m = u[4] * 10 + u[5], d = u[6] * 10 + u[7]
-        if y < 1 || m < 1 || m > 12 || d < 1 || d > DatesCore.dim(y, m) { throw DatesCore.invalid("存在しない日です") }
+        if y < 1 || m < 1 || m > 12 || d < 1 || d > DatesCore.dim(y, m) { throw DatesCore.invalid("存在しない日です", errorCode: ComErrorCodes.noSuchDate) }
         return try toCode(try DatesCore.dateOf(DatesCore.toOrd(y, m, d)), rule: rule)
     }
 
@@ -562,7 +562,7 @@ public enum DateCalc {
     public static func formatWithRule(_ date: CalendarDate, style: Int, rule: Int) throws -> String {
         let n = try DatesCore.ordOf(date)
         _ = try DatesCore.eraOfOrd(n)                              // 1873〜2099 年の外は RANGE（style・rule より先）
-        if style < 0 || style > 3 { throw DatesCore.invalid("style は 0〜3 です") }
+        if style < 0 || style > 3 { throw DatesCore.invalid("style は 0〜3 です", errorCode: ComErrorCodes.badEnum) }
         let r = try needRule(rule)
         let (g, ey) = try eraIndexYear(n, r)
         let (_, m, d) = DatesCore.fromOrd(n)
@@ -592,7 +592,7 @@ public enum DateCalc {
     /// 基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。
     public static func schoolGrade(birth: CalendarDate, on: CalendarDate) throws -> Int {
         let b = try DatesCore.ordOf(birth), o = try DatesCore.ordOf(on)
-        if o < b { throw DatesCore.invalid("基準日が生年月日より前です") }
+        if o < b { throw DatesCore.invalid("基準日が生年月日より前です", errorCode: DatesErrorCodes.baseBeforeBirth) }
         let (by, bm, bd) = DatesCore.fromOrd(b)
         let (oy, om, _) = DatesCore.fromOrd(o)
         let schoolYear = om >= 4 ? oy : oy - 1

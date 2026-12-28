@@ -1,5 +1,7 @@
 //! 数字のゆれを読む（`numtext.parse.*`）。
 
+use crate::bizcore::error_codes as bec;
+use crate::numtext::error_codes as ec;
 use super::core::*;
 use crate::bizcore::{big_round_div, parse_err, range_msg, Big, Res};
 
@@ -36,7 +38,7 @@ fn drop_first(s: &str) -> &str {
 /// 符号・かっこ・通貨記号・円 を取り除いて (本体, 負か) を返す。読めなければ !PARSE
 fn strip_wrappers(text: &str) -> Res<(String, bool)> {
     if text.chars().count() > TEXT_MAX {
-        return Err(parse_err("文字列が長すぎます"));
+        return Err(parse_err("文字列が長すぎます").with_code(ec::TEXT_TOO_LONG));
     }
     let half = to_half(text);
     let mut t = trim_sp(&half);
@@ -64,12 +66,12 @@ fn strip_wrappers(text: &str) -> Res<(String, bool)> {
     }
     if let Some(r) = t.strip_suffix('円') {
         if cur {
-            return Err(parse_err("¥ と 円 が両方あります"));
+            return Err(parse_err("¥ と 円 が両方あります").with_code(ec::CURRENCY_MARK_CONFLICT));
         }
         t = rtrim_sp(r);
     }
     if signs.len() > 1 {
-        return Err(parse_err("符号が 2 つあります"));
+        return Err(parse_err("符号が 2 つあります").with_code(ec::TOO_MANY_SIGNS));
     }
     let neg = signs.first().is_some_and(|&c| c == '(' || NEG_MARKS.contains(c));
     Ok((t.to_string(), neg))
@@ -152,7 +154,7 @@ fn bpow(k: i64) -> Big {
 
 fn signed(v: Big, neg: bool, limit: i64) -> Res<i64> {
     if v >= Big::from_i64(limit) {
-        return Err(range_msg("範囲の外です"));
+        return Err(range_msg("範囲の外です").with_code(ec::VALUE_OUT_OF_RANGE));
     }
     Ok(v.to_i64().map_or(0, |x| if neg { -x } else { x }))
 }
@@ -162,19 +164,19 @@ fn signed(v: Big, neg: bool, limit: i64) -> Res<i64> {
 pub fn fixed(text: &str, scale: i64, rounding: i64) -> Res<i64> {
     let mode = round_mode(rounding)?;
     if !(0..=9).contains(&scale) {
-        return Err(crate::bizcore::invalid("小数点以下の桁数が 0〜9 の外です"));
+        return Err(crate::bizcore::invalid("小数点以下の桁数が 0〜9 の外です").with_code(bec::BAD_DIGITS));
     }
     let (body, neg) = strip_wrappers(text)?;
     let br: Vec<char> = body.chars().collect();
     let (end, ip, fp) = match match_num(&br, 0) {
         Some(t) if t.0 == br.len() => t,
-        _ => return Err(parse_err("数字として読めません")),
+        _ => return Err(parse_err("数字として読めません").with_code(ec::NOT_A_NUMBER)),
     };
     let mut over = false;
     let (u, f) = num_value(&ip, &fp, RUN_FRAC_FIXED, &mut over);
     let _ = end;
     if over {
-        return Err(range_msg("桁数が多すぎます"));
+        return Err(range_msg("桁数が多すぎます").with_code(ec::TOO_MANY_DIGITS));
     }
     let v = big_round_div(&(&u * &bpow(scale)), &bpow(f as i64), mode)?;
     signed(v, neg, FIXED_LIMIT)
@@ -186,7 +188,7 @@ pub fn amount(text: &str, rounding: i64) -> Res<i64> {
     let mode = round_mode(rounding)?;
     let (body, neg) = strip_wrappers(text)?;
     if body.is_empty() {
-        return Err(parse_err("数字がありません"));
+        return Err(parse_err("数字がありません").with_code(ec::NOT_A_NUMBER));
     }
     let b: Vec<char> = body.chars().collect();
     let mut over = false;
@@ -215,7 +217,7 @@ pub fn amount(text: &str, rounding: i64) -> Res<i64> {
             if pos < n {
                 if let Some(o) = small_unit(b[pos]) {
                     if o >= last_small {
-                        return Err(parse_err("単位の順序が不正です"));
+                        return Err(parse_err("単位の順序が不正です").with_code(ec::BAD_UNIT_ORDER));
                     }
                     let m = num.unwrap_or_else(|| k_scale.clone());
                     sec = &sec + &(&m * &bpow(o));
@@ -232,12 +234,12 @@ pub fn amount(text: &str, rounding: i64) -> Res<i64> {
             break;
         }
         if !any_term {
-            return Err(parse_err("数字がありません"));
+            return Err(parse_err("数字がありません").with_code(ec::NOT_A_NUMBER));
         }
         if pos < n {
             if let Some(o) = big_unit(b[pos]) {
                 if o >= last_big {
-                    return Err(parse_err("単位の順序が不正です"));
+                    return Err(parse_err("単位の順序が不正です").with_code(ec::BAD_UNIT_ORDER));
                 }
                 total = &total + &(&sec * &bpow(4 * o));
                 last_big = o;
@@ -250,12 +252,12 @@ pub fn amount(text: &str, rounding: i64) -> Res<i64> {
         }
         total = &total + &sec;
         if pos != n {
-            return Err(parse_err("読めない文字があります"));
+            return Err(parse_err("読めない文字があります").with_code(ec::NOT_A_NUMBER));
         }
         break;
     }
     if over {
-        return Err(range_msg("桁数が多すぎます"));
+        return Err(range_msg("桁数が多すぎます").with_code(ec::TOO_MANY_DIGITS));
     }
     let v = big_round_div(&total, &k_scale, mode)?;
     signed(v, neg, AMOUNT_LIMIT)

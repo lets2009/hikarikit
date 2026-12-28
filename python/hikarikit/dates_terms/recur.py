@@ -4,6 +4,10 @@ from ..bizcore import invalid, parse_spec, range_error, spec_int
 from ..dates_calc._core import DateErrorKind, HikariKitDateError, MAX_ORD, date_of, dim, from_ord, iso_wd, ord_of, to_ord
 from ..dates_calc._core import LIST_LIMIT as _STEP_LIMIT, MIN_ORD
 from ..dates_calendar.company_calendar import _is_bd, _month_days
+from ..bizcore import error_codes as bec
+from ..dates import error_codes as dec
+from ..dates_calendar import error_codes as calc
+from . import error_codes as ec
 from ._util import LIST_LIMIT, parse_calendar
 
 _REC_COMMON = ("type", "include", "adjust")
@@ -30,10 +34,10 @@ def _parse_rule(rule):
     spec = parse_spec(rule, tuple(sorted(allowed)))
     typ = spec.get("type")
     if typ not in _REC_KEYS:
-        raise invalid("type")
+        raise invalid("type", code=ec.BAD_RULE)
     for k in spec:
         if k not in _REC_COMMON and k not in _REC_KEYS[typ]:
-            raise invalid(k)
+            raise invalid(k, code=ec.SPEC_KEY_NOT_ALLOWED)
     r = {"type": typ}
     r["interval"] = spec_int(spec, "interval", 1, _REC_INTERVAL_MAX[typ], default=1)
     r["include"] = spec_int(spec, "include", 0, 1, default=0)
@@ -41,36 +45,36 @@ def _parse_rule(rule):
     if "short" in _REC_KEYS[typ]:
         sh = spec.get("short", "clip")
         if sh not in ("clip", "skip"):
-            raise invalid("short")
+            raise invalid("short", code=ec.BAD_RULE)
         r["short"] = sh
     if typ == "weekly":
         if "weekday" not in spec:
-            raise invalid("weekday")
+            raise invalid("weekday", code=ec.BAD_RULE)
         items = spec["weekday"].split(",")
         if any(t not in _WD for t in items):
-            raise invalid("weekday")
+            raise invalid("weekday", code=ec.BAD_RULE)
         r["weekday"] = sorted(set(_WD.index(t) + 1 for t in items))
     if typ == "monthly_day":
         r["day"] = spec_int(spec, "day", 1, 31)
     if typ == "monthly_nth":
         nth = spec_int(spec, "nth", -5, 5)
         if nth == 0:
-            raise invalid("nth")
+            raise invalid("nth", code=ec.BAD_RULE)
         r["nth"] = nth
         wd = spec.get("weekday")
         if wd not in _WD:
-            raise invalid("weekday")
+            raise invalid("weekday", code=ec.BAD_RULE)
         r["weekday"] = _WD.index(wd) + 1
     if typ == "monthly_bd":
         nth = spec_int(spec, "nth", -23, 23)
         if nth == 0:
-            raise invalid("nth")
+            raise invalid("nth", code=ec.BAD_RULE)
         r["nth"] = nth
     if typ == "yearly":
         r["month"] = spec_int(spec, "month", 1, 12)
         r["day"] = spec_int(spec, "day", 1, 31)
         if r["day"] > dim(2000, r["month"]):
-            raise invalid("day")
+            raise invalid("day", code=ec.BAD_RULE)
     return r
 
 
@@ -110,7 +114,7 @@ def _candidates(r, anchor, lo, cal):
                 return
             scans += 1
             if scans > _REC_SCAN_LIMIT:
-                raise range_error("探す範囲が広すぎます")
+                raise range_error("探す範囲が広すぎます", ec.SEARCH_TOO_WIDE)
             mo, d = r["month"], r["day"]
             if d <= dim(y, mo):
                 c = to_ord(y, mo, d)
@@ -131,7 +135,7 @@ def _candidates(r, anchor, lo, cal):
             return
         scans += 1
         if scans > _REC_SCAN_LIMIT:
-            raise range_error("探す範囲が広すぎます")
+            raise range_error("探す範囲が広すぎます", ec.SEARCH_TOO_WIDE)
         dm = dim(y, m)
         c = None
         if typ == "monthly_day":
@@ -176,7 +180,7 @@ class _Budget:
     def bd(self, d):
         self.n += 1
         if self.n > REC_BD_BUDGET:
-            raise range_error("カレンダーを調べる回数が多すぎます")
+            raise range_error("カレンダーを調べる回数が多すぎます", ec.SEARCH_TOO_WIDE)
         return _is_bd(self.cal, d)
 
     def step(self, d, direction):
@@ -184,10 +188,10 @@ class _Budget:
         for _ in range(_STEP_LIMIT):
             c += direction
             if c < MIN_ORD or c > MAX_ORD:
-                raise range_error()
+                raise range_error("日付が範囲外です", dec.DATE_OUT_OF_RANGE)
             if self.bd(c):
                 return c
-        raise range_error()
+        raise range_error("3,700 日探しても営業日がありません", calc.NO_BUSINESS_DAY_IN_LIMIT)
 
     def adjust(self, d, mode):
         if mode == 0 or self.bd(d):
@@ -213,7 +217,7 @@ class _Budget:
                 c += 1
                 if c == abs(k):
                     return d
-        raise HikariKitDateError(DateErrorKind.INVALID, "その月に無い営業日です")
+        raise HikariKitDateError(DateErrorKind.INVALID, "その月に無い営業日です", dec.NOT_ENOUGH_BUSINESS_DAYS)
 
 
 class Recur:
@@ -225,9 +229,9 @@ class Recur:
         n 件（1〜3700）返す。休みの日の寄せ方は規則の ``adjust``。9999-12-31 までに n 件なければ !RANGE。"""
         r = _parse_rule(rule)
         if n < 1:
-            raise invalid(message="個数は 1 以上です")
+            raise invalid(message="個数は 1 以上です", code=ec.BAD_COUNT)
         if n > LIST_LIMIT:
-            raise range_error("個数は 3700 までです")
+            raise range_error("個数は 3700 までです", bec.TOO_MANY_ITEMS)
         cal = _Budget(parse_calendar(calendar))
         a, f = ord_of(anchor), ord_of(from_date)
         lo = max(a, f + (0 if r["include"] else 1))
@@ -242,4 +246,4 @@ class Recur:
                 out.append(date_of(adj))
                 if len(out) == n:
                     return out
-        raise range_error("予定が 9999-12-31 までに足りません")
+        raise range_error("予定が 9999-12-31 までに足りません", dec.DATE_OUT_OF_RANGE)

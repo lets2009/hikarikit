@@ -14,6 +14,8 @@
        PROGRAM-ID. UFNUMVAL.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
+       01  WS-SAVE-ERR         PIC X(16).
        01  WS-CK               PIC 9.
        01  WS-OFF              PIC S9(9).
        01  WS-BLEN             PIC S9(9).
@@ -87,8 +89,10 @@
            ELSE
                MOVE 1 TO WS-LASTP
            END-IF
+           MOVE UF-LAST-ERROR-CODE TO WS-SAVE-ERR
            CALL 'UFCHKDIG' USING WS-CK LK-IN (WS-LASTP:WS-BLEN)
                                  WS-BLEN WS-DIGIT WS-RC2
+           MOVE WS-SAVE-ERR TO UF-LAST-ERROR-CODE
            IF WS-RC2 = 0
               AND WS-DIGIT = FUNCTION NUMVAL (LK-IN (WS-CHKP:1))
                MOVE 1 TO LK-RES

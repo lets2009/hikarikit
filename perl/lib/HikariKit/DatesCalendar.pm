@@ -3,6 +3,10 @@ package HikariKit::DatesCalendar;
 # 日付の計算モジュール（HikariKit::DatesCalc）に依存する。仕様は docs/dates-ext.md。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Dates::ErrorCodes;
+use HikariKit::DatesCalc::ErrorCodes;
+use HikariKit::DatesCalendar::ErrorCodes;
 use utf8;
 use POSIX ();
 
@@ -54,12 +58,13 @@ my %NTH_HEADS = map { $_ => 1 } qw(1 2 3 4 5 -1 -2 -3 -4 -5);
 
 # カレンダーの定義の誤り（場所つきの INVALID）。where が undef なら場所なし。
 sub _invalid_at {
-    my ($where, $message) = @_;
+    my ($where, $message, $code) = @_;
     $message = 'カレンダーの定義が不正です' unless defined $message;
     HikariKit::Error->throw(
         kind    => 'INVALID',
         message => $message . (defined $where && length $where ? "（$where）" : ''),
         where   => $where,
+        error_code => $code,
     );
 }
 
@@ -74,16 +79,16 @@ sub _items { return $_[0] eq '' ? () : _spl($_[0], ',') }
 
 sub _parse_md {
     my ($t, $name, $idx) = @_;
-    _invalid_at("$name:$idx") unless $t =~ /\A([0-9]{2})-([0-9]{2})\z/;
+    _invalid_at("$name:$idx", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_YEARLY_ITEM) unless $t =~ /\A([0-9]{2})-([0-9]{2})\z/;
     my ($m, $d) = ($1 + 0, $2 + 0);
-    _invalid_at("$name:$idx") if $m < 1 || $m > 12 || $d < 1 || $d > dim(2000, $m);    # 2/29 は書いてよい（うるう年だけ休み）
+    _invalid_at("$name:$idx", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_YEARLY_ITEM) if $m < 1 || $m > 12 || $d < 1 || $d > dim(2000, $m);    # 2/29 は書いてよい（うるう年だけ休み）
     return [$m, $d];
 }
 
 sub _parse_date_item {
     my ($t, $name, $idx) = @_;
     my @parts = _spl($t, '..');
-    _invalid_at("$name:$idx") if @parts > 2;
+    _invalid_at("$name:$idx", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_DATE_ITEM) if @parts > 2;
     my ($x, $y);
     my $ok = eval {
         $x = parse_iso($parts[0]);
@@ -92,9 +97,9 @@ sub _parse_date_item {
     };
     if (!$ok) {
         die $@ unless ref $@ && $@->isa('HikariKit::Error');
-        _invalid_at("$name:$idx");
+        _invalid_at("$name:$idx", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_DATE_ITEM);
     }
-    _invalid_at("$name:$idx") if $x > $y;
+    _invalid_at("$name:$idx", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_DATE_ITEM) if $x > $y;
     return [$x, $y];
 }
 
@@ -111,15 +116,15 @@ sub _parse_calendar_uncached {
         next if $seg eq '';
         my $eq = index($seg, '=');
         my ($name, $value) = $eq < 0 ? ($seg, '') : (substr($seg, 0, $eq), substr($seg, $eq + 1));
-        _invalid_at($name) unless $CAL_NAMES{$name};
-        _invalid_at($name) if $seen{$name};
+        _invalid_at($name, undef, HikariKit::DatesCalendar::ErrorCodes::UNKNOWN_OR_DUPLICATE_NAME) unless $CAL_NAMES{$name};
+        _invalid_at($name, undef, HikariKit::DatesCalendar::ErrorCodes::UNKNOWN_OR_DUPLICATE_NAME) if $seen{$name};
         $seen{$name} = 1;
-        _invalid_at($name) if $eq < 0;
+        _invalid_at($name, undef, HikariKit::DatesCalendar::ErrorCodes::MISSING_EQUALS) if $eq < 0;
         if ($name eq 'base') {
-            _invalid_at($name) unless $CAL_BASES{$value};
+            _invalid_at($name, undef, HikariKit::DatesCalendar::ErrorCodes::BAD_BASE_OR_HOLIDAY) unless $CAL_BASES{$value};
             $cal->{base} = $value;
         } elsif ($name eq 'holiday') {
-            _invalid_at($name) unless $value eq 'jp' || $value eq 'none';
+            _invalid_at($name, undef, HikariKit::DatesCalendar::ErrorCodes::BAD_BASE_OR_HOLIDAY) unless $value eq 'jp' || $value eq 'none';
             $cal->{holiday} = $value;
         } elsif ($name eq 'weekly') {
             my %got;
@@ -127,7 +132,7 @@ sub _parse_calendar_uncached {
             for my $t (_items($value)) {
                 $i++;
                 my ($idx) = grep { $CAL_WD[$_] eq $t } 0 .. $#CAL_WD;
-                _invalid_at("weekly:$i") unless defined $idx;
+                _invalid_at("weekly:$i", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_WEEKLY_OR_NTH) unless defined $idx;
                 $got{$idx + 1} = 1;
             }
             $cal->{weekly} = [ sort { $a <=> $b } keys %got ];
@@ -139,7 +144,7 @@ sub _parse_calendar_uncached {
                 my $w = length($t) >= 3 ? substr($t, -3) : $t;
                 my $head = length($t) >= 3 ? substr($t, 0, length($t) - 3) : '';
                 my ($idx) = grep { $CAL_WD[$_] eq $w } 0 .. $#CAL_WD;
-                _invalid_at("nth:$i") unless defined $idx && $NTH_HEADS{$head};
+                _invalid_at("nth:$i", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_WEEKLY_OR_NTH) unless defined $idx && $NTH_HEADS{$head};
                 $got{"$head,@{[$idx + 1]}"} = [ $head + 0, $idx + 1 ];
             }
             $cal->{nth} = [ sort { $a->[1] <=> $b->[1] || $a->[0] <=> $b->[0] } values %got ];
@@ -149,7 +154,7 @@ sub _parse_calendar_uncached {
             for my $t (_items($value)) {
                 $i++;
                 my @parts = _spl($t, '..');
-                _invalid_at("yearly:$i") if @parts > 2;
+                _invalid_at("yearly:$i", undef, HikariKit::DatesCalendar::ErrorCodes::BAD_YEARLY_ITEM) if @parts > 2;
                 my $x = _parse_md($parts[0], 'yearly', $i);
                 my $y = @parts == 1 ? $x : _parse_md($parts[1], 'yearly', $i);
                 $got{join ',', @$x, @$y} = [$x, $y];
@@ -216,7 +221,7 @@ sub _closed_reason {
     my ($cal, $n) = @_;
     return undef if _in_ranges($n, $cal->{work});    # 決め: work に当たれば祝日の範囲も見ずに営業日
     my ($y, $m, $d) = from_ord($n);
-    range_error() if $cal->{uses_holiday} && ($y < HOL_MIN || $y > HOL_MAX);
+    range_error(undef, HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if $cal->{uses_holiday} && ($y < HOL_MIN || $y > HOL_MAX);
     my $w = iso_wd($n);
     if ($cal->{base} ne 'none') {
         return '土曜' if $w == 6;
@@ -259,10 +264,10 @@ sub _step {
     my $c = $n;
     for (1 .. LIST_LIMIT) {
         $c += $direction;
-        range_error() if $c < MIN_ORD || $c > MAX_ORD;
+        range_error(undef, HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if $c < MIN_ORD || $c > MAX_ORD;
         return $c if _is_bd($cal, $c);
     }
-    range_error();
+    range_error(undef, HikariKit::DatesCalendar::ErrorCodes::NO_BUSINESS_DAY_IN_LIMIT);
 }
 
 sub _ym { my ($y, $m) = from_ord($_[0]); return "$y-$m" }
@@ -310,7 +315,7 @@ sub add_business_days {
 sub adjust {
     my ($date, $mode, $calendar) = @_;
     my $n = ord_of($date);
-    _invalid_at(undef) unless $mode == 0 || $mode == 1 || $mode == 2 || $mode == 3 || $mode == 4;    # 列挙の番号の誤りは、定義の誤りより先
+    _invalid_at(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1 || $mode == 2 || $mode == 3 || $mode == 4;    # 列挙の番号の誤りは、定義の誤りより先
     my $cal = _parse_calendar($calendar);
     return date_of($n) if $mode == 0 || _is_bd($cal, $n);
     return date_of(_step($cal, $n, 1)) if $mode == 1;
@@ -354,7 +359,7 @@ sub list_business_days {
     for (my $n = $x; $n <= $y; $n++) {
         next unless _is_bd($cal, $n);
         push @out, date_of($n);
-        range_error() if @out > LIST_LIMIT;
+        range_error(undef, HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if @out > LIST_LIMIT;
     }
     return \@out;
 }
@@ -369,7 +374,7 @@ sub list_closed_days {
         my $r = _closed_reason($cal, $n);
         next unless defined $r;
         push @out, [ fmt_date($n), $r ];
-        range_error() if @out > LIST_LIMIT;
+        range_error(undef, HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if @out > LIST_LIMIT;
     }
     return \@out;
 }
@@ -394,7 +399,7 @@ sub business_days_in_month {
 
 sub _nth_bd {
     my ($cal, $y, $m, $k) = @_;
-    _invalid_at(undef) if $k == 0;
+    _invalid_at(undef, undef, HikariKit::Dates::ErrorCodes::BAD_NTH_OR_MONTH) if $k == 0;
     my ($first, $last) = _month_range($y, $m);
     my $c = 0;
     my $step = $k < 0 ? -1 : 1;
@@ -403,7 +408,7 @@ sub _nth_bd {
         $c++;
         return $n if $c == abs($k);
     }
-    _invalid_at(undef);
+    _invalid_at(undef, undef, HikariKit::Dates::ErrorCodes::NOT_ENOUGH_BUSINESS_DAYS);
 }
 
 # 月の n 番目の営業日（1 は月初、-1 は月末）。無ければ INVALID。
@@ -426,7 +431,7 @@ sub _hol_rows {
         my $h = holiday_name($n);
         next unless defined $h;
         push @rows, [ fmt_date($n), $h ];
-        range_error() if @rows > LIST_LIMIT;
+        range_error(undef, HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if @rows > LIST_LIMIT;
     }
     return \@rows;
 }
@@ -434,7 +439,7 @@ sub _hol_rows {
 # その年の祝日の表 [[YYYY-MM-DD, 名前], ...]（振替休日・国民の休日を含む）。1955〜2099 年だけ（外は RANGE）。
 sub holiday_list_year {
     my ($y) = @_;
-    range_error() if $y < HOL_MIN || $y > HOL_MAX;
+    range_error(undef, HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if $y < HOL_MIN || $y > HOL_MAX;
     return _hol_rows(to_ord($y, 1, 1), to_ord($y, 12, 31));
 }
 
@@ -442,7 +447,7 @@ sub holiday_list_range {
     my ($x, $y) = (ord_of($_[0]), ord_of($_[1]));
     for my $n ($x, $y) {
         my ($yy) = from_ord($n);
-        range_error() if $yy < HOL_MIN || $yy > HOL_MAX;
+        range_error(undef, HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if $yy < HOL_MIN || $yy > HOL_MAX;
     }
     return _hol_rows($x, $y);
 }
@@ -451,13 +456,13 @@ sub holiday_list_range {
 sub next_holiday {
     my $n = ord_of($_[0]);
     my ($y) = from_ord($n);
-    range_error() if $y < HOL_MIN || $y > HOL_MAX;
+    range_error(undef, HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if $y < HOL_MIN || $y > HOL_MAX;
     my $last = to_ord(HOL_MAX, 12, 31);
     for (my $c = $n + 1; $c <= $last; $c++) {
         my $h = holiday_name($c);
         return [ fmt_date($c), $h ] if defined $h;
     }
-    range_error();
+    range_error(undef, HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
 }
 
 # ---------------------------------------------------------------- 営業時間
@@ -466,31 +471,32 @@ sub next_holiday {
 # 決め: 空白は許さない（空白があれば INVALID）。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
 sub _parse_hours {
     my ($text) = @_;
-    _invalid_at(undef) if !defined $text || ref $text || $text eq '';
+    _invalid_at(undef, undef, HikariKit::DatesCalendar::ErrorCodes::BAD_HOURS) if !defined $text || ref $text || $text eq '';
     my @out;
     for my $part (_spl($text, ',')) {
-        _invalid_at(undef) unless length($part) == 11 && substr($part, 5, 1) eq '-';
-        my ($x, $y) = (_hm(substr($part, 0, 5), 0), _hm(substr($part, 6, 5), 1));
-        _invalid_at(undef) if $x >= $y || (@out && $x < $out[-1][1]);
+        _invalid_at(undef, undef, HikariKit::DatesCalendar::ErrorCodes::BAD_HOURS) unless length($part) == 11 && substr($part, 5, 1) eq '-';
+        my ($x, $y) = (_hm(substr($part, 0, 5), 0, HikariKit::DatesCalendar::ErrorCodes::BAD_HOURS), _hm(substr($part, 6, 5), 1, HikariKit::DatesCalendar::ErrorCodes::BAD_HOURS));
+        _invalid_at(undef, undef, HikariKit::DatesCalendar::ErrorCodes::BAD_HOURS) if $x >= $y || (@out && $x < $out[-1][1]);
         push @out, [ $x, $y ];
     }
     return \@out;
 }
 
+# 第 3 引数 $code は、時刻の形が誤っているときの番号
 sub _hm {
-    my ($t, $allow24) = @_;
-    _invalid_at(undef) unless $t =~ /\A([0-9]{2}):([0-9]{2})\z/;
+    my ($t, $allow24, $code) = @_;
+    _invalid_at(undef, undef, $code) unless $t =~ /\A([0-9]{2}):([0-9]{2})\z/;
     my ($h, $mi) = ($1 + 0, $2 + 0);
-    _invalid_at(undef) if $mi > 59 || $h > 24 || ($h == 24 && ($mi != 0 || !$allow24));
+    _invalid_at(undef, undef, $code) if $mi > 59 || $h > 24 || ($h == 24 && ($mi != 0 || !$allow24));
     return $h * 60 + $mi;
 }
 
 # `YYYY-MM-DD HH:MM` → (通日, 0 時からの分)。形の誤りは INVALID
 sub _parse_dt {
     my ($s) = @_;
-    _invalid_at(undef) unless defined $s && !ref $s && length($s) == 16 && substr($s, 10, 1) eq ' ';
+    _invalid_at(undef, undef, HikariKit::DatesCalendar::ErrorCodes::BAD_DATETIME) unless defined $s && !ref $s && length($s) == 16 && substr($s, 10, 1) eq ' ';
     my $n = parse_iso(substr($s, 0, 10));
-    my $hm = _hm(substr($s, 11, 5), 0);
+    my $hm = _hm(substr($s, 11, 5), 0, HikariKit::DatesCalendar::ErrorCodes::BAD_DATETIME);
     return ($n, $hm);
 }
 
@@ -508,7 +514,7 @@ sub _fmt_dt {
 sub add_business_minutes {
     my ($dt, $minutes, $hours, $calendar) = @_;
     my ($n, $t) = _parse_dt($dt);
-    _invalid_at(undef) if $minutes < 0;
+    _invalid_at(undef, undef, HikariKit::DatesCalendar::ErrorCodes::NEGATIVE_MINUTES) if $minutes < 0;
     my $periods = _parse_hours($hours);
     my $cal = _parse_calendar($calendar);
     my $day = $n;

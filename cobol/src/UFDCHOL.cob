@@ -6,11 +6,15 @@
       *   既存の日付モジュールの UFHOLNAM（名前は UTF-8）を、日ごとに
       *   一度だけ呼んで覚える（同じ年の続きの日付を何度も引いても
       *   重い計算を繰り返さない。最後に引いた 1 年分だけ覚える）。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-DATE-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFDCHOL.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFDCKJ.
        01  WS-DATE             PIC 9(8).
        01  WS-JAN1             PIC 9(8).
@@ -47,6 +51,7 @@
            END-IF
            DIVIDE WS-DATE BY 10000 GIVING WS-YEAR REMAINDER WS-MD
            IF WS-YEAR < 1955 OR WS-YEAR > 2099
+               MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF

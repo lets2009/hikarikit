@@ -3,12 +3,14 @@
 library;
 
 import '../bizcore/bizcore.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 /// 表の c 列目（0 始まり）を小数として読み、共通の桁数にそろえる。行の列が足りなければ !INVALID。
 (List<int>, int) _colDec(List<List<String>> rows, int c) {
   final ps = <(int, int)>[];
   for (final r in rows) {
-    if (r.length <= c) throw invalid(null, '行の列が足りません');
+    if (r.length <= c) throw invalid(null, '行の列が足りません', RankingErrorCodes.rowTooShort);
     ps.add(parseDec(r[c]));
   }
   if (ps.isEmpty) return (<int>[], 0);
@@ -20,12 +22,12 @@ import '../bizcore/bizcore.dart';
 }
 
 int _need01(int v) {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', ComErrorCodes.badEnum);
   return v;
 }
 
 int _needTies(int v) {
-  if (v < 0 || v > 3) throw invalid(null, '同順位の付け方は 0〜3 です');
+  if (v < 0 || v > 3) throw invalid(null, '同順位の付け方は 0〜3 です', ComErrorCodes.badEnum);
   return v;
 }
 
@@ -105,8 +107,8 @@ abstract final class Rank {
   /// 上位 n 件（withTies なら n 位と同じ値も含める）
   static List<List<String>> topN(List<List<String>> table, int n, int order, bool withTies) {
     final rows = needRows(table);
-    if (n < 0) throw invalid(null, '件数が負です');
-    if (n > nMax) throw rangeError('件数が多すぎます');
+    if (n < 0) throw invalid(null, '件数が負です', RankingErrorCodes.topNNegative);
+    if (n > nMax) throw rangeError('件数が多すぎます', RankingErrorCodes.topNTooLarge);
     final o = _need01(order);
     final (xs, _) = _colDec(rows, 1);
     final (rk, idx) = _ranks(xs, o, 0);
@@ -159,13 +161,13 @@ abstract final class Rank {
 /// spec の百分率（小数点以下 2 桁まで）→ 1/100 % 単位の整数。誤りは !INVALID@名前。
 int _pct2(Map<String, String> sp, String name) {
   final (mm, sc) = sDec(sp, name);
-  if (sc > 2) throw invalid(name, '小数点以下は 2 桁までです');
+  if (sc > 2) throw invalid(name, '小数点以下は 2 桁までです', RankingErrorCodes.percentTooManyDecimals);
   return mm * tenPow(2 - sc);
 }
 
 int _pct2Arg(String s) {
   final (mm, sc) = parseDec(s);
-  if (sc > 2) throw invalid(null, '小数点以下は 2 桁までです');
+  if (sc > 2) throw invalid(null, '小数点以下は 2 桁までです', RankingErrorCodes.percentTooManyDecimals);
   return mm * tenPow(2 - sc);
 }
 
@@ -179,15 +181,15 @@ abstract final class Abc {
     final sp = parseSpec(spec, _abcKnown, ['a', 'b']);
     final a100 = _pct2(sp, 'a'); // 境目は会社・業界ごとに違うので既定値を持たない
     final b100 = _pct2(sp, 'b');
-    if (!(0 < a100 && a100 < b100 && b100 <= 10000)) throw invalid('b', '境目は 0 < a < b <= 100 です');
+    if (!(0 < a100 && a100 < b100 && b100 <= 10000)) throw invalid('b', '境目は 0 < a < b <= 100 です', RankingErrorCodes.badAbcBoundary);
     final edge = specInt(sp, 'edge', lo: 0, hi: 1, defaultValue: 0);
     final d = specInt(sp, 'digits', lo: 0, hi: digFrac, defaultValue: 2);
     final m = specInt(sp, 'mode', lo: 0, hi: 3, defaultValue: 1);
     final (xs, S) = _colDec(rows, 1);
-    if (xs.any((x) => x < 0)) throw invalid(null, '金額が負です');
+    if (xs.any((x) => x < 0)) throw invalid(null, '金額が負です', RankingErrorCodes.negativeAmount);
     if (rows.isEmpty) return [];
     final total = sumB(xs);
-    if (total == BigInt.zero) throw invalid(null, '合計が 0 です');
+    if (total == BigInt.zero) throw invalid(null, '合計が 0 です', RankingErrorCodes.totalZero);
     final idx = List<int>.generate(xs.length, (i) => i)
       ..sort((a, b) => xs[a] != xs[b] ? xs[b].compareTo(xs[a]) : a.compareTo(b));
     final out = <List<String>>[];
@@ -220,7 +222,7 @@ abstract final class Abc {
     final (xs, S) = _colDec(rows, 2);
     for (final r in rows) {
       if (r.length < 6 || (r[5] != 'A' && r[5] != 'B' && r[5] != 'C')) {
-        throw invalid(null, 'classify の結果の形ではありません');
+        throw invalid(null, 'classify の結果の形ではありません', RankingErrorCodes.badClassifyResult);
       }
     }
     final cnt = {'A': 0, 'B': 0, 'C': 0};
@@ -243,8 +245,8 @@ abstract final class Abc {
   static int? paretoCount(List<String> values, String pct) {
     final (xs, _) = parseDlist(values);
     final p = _pct2Arg(pct);
-    if (!(0 < p && p <= 10000)) throw invalid(null, '累積構成比は 0 より大きく 100 以下です');
-    if (xs.any((x) => x < 0)) throw invalid(null, '金額が負です');
+    if (!(0 < p && p <= 10000)) throw invalid(null, '累積構成比は 0 より大きく 100 以下です', RankingErrorCodes.badParetoPercent);
+    if (xs.any((x) => x < 0)) throw invalid(null, '金額が負です', RankingErrorCodes.negativeAmount);
     final total = sumB(xs);
     if (total == BigInt.zero) return null;
     var cum = BigInt.zero;

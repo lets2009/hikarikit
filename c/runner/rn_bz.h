@@ -2,6 +2,9 @@
 #ifndef RN_BZ_H
 #define RN_BZ_H
 
+#include <stdio.h>
+#include <string.h>
+
 #include "rn.h"
 #include "uf_bizcore.h"
 #include "uf_lists.h"
@@ -9,11 +12,19 @@
 /* 製品が返した uf_err を実行役のエラーにして 1 を返す（rc が 0 なら 0）。err は解放する */
 static inline int rn_bz_rc(rn_err *e, int rc, uf_err *err)
 {
-    char *code;
+    char *code, *at;
+    const char *kind;
+    char head[4300], msg[256];
     if (rc == 0) return 0;
     if (rc == UF_ERR_NOMEM) { uf_err_free(err); return rn_fail(e, "!RANGE", "メモリが足りません"); }
-    code = uf_err_code(err);
-    rn_fail(e, code ? code : "!INVALID", err->msg);
+    code = uf_err_code(err);   /* "!種類" か "!種類@場所" */
+    at = code ? strchr(code, '@') : NULL;
+    kind = rn_kind_of(err->kind, err->code);   /* C だけ種類が違う番号は、正本の c_return の表で読み替える */
+    if (kind) snprintf(head, sizeof head, "%s%s", kind, at ? at : "");
+    else snprintf(head, sizeof head, "%s", code ? code : "!INVALID");
+    if (err->code) snprintf(msg, sizeof msg, "[%s] %s", err->code, err->msg);
+    else snprintf(msg, sizeof msg, "%s", err->msg);
+    rn_fail(e, head, msg);
     uf_free(code);
     uf_err_free(err);
     return 1;

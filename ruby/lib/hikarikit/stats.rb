@@ -4,6 +4,8 @@
 #
 # 小数は文字列（``12.345`` の形）で受け渡し、浮動小数点を使わない。仕様は ``docs/analytics.md``・``docs/analytics-design.md``。
 
+require_relative 'stats/error_codes'
+require_relative 'com_error_codes'
 require_relative 'stats/basic'
 
 module HikariKit

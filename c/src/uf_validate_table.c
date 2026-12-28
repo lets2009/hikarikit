@@ -9,6 +9,7 @@
 #include "uf_dates_text.h"
 #include "uf_number.h"
 #include "uf_validate.h"
+#include "uf_validate_errors.h"
 
 /* ======================================================================
  * 理由の番号
@@ -154,48 +155,48 @@ static vrule *norm_rule(uf_ctx *c, const char *kind, char *const *params, size_t
     const rdef *rd = find_rule(kind);
     vrule *r;
     int i;
-    if (!rd) uf_invalid(c, NULL);
+    if (!rd) uf_invalid_code(c, UF_VALIDATE_E_UNKNOWN_RULE, NULL);
     r = (vrule *)uf_alloc(c, sizeof *r);
     r->def = rd;
     if (rd->nspec == 1 && rd->spec[0].t == 'L') {
-        if (np == 0) uf_invalid(c, NULL);
+        if (np == 0) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
         r->list = params;
         r->nlist = np;
         return r;
     }
-    if (np > (size_t)rd->nspec) uf_invalid(c, NULL);
+    if (np > (size_t)rd->nspec) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
     for (i = 0; i < rd->nspec; i++) {
         const rspec *sp = &rd->spec[i];
         const char *p;
         if ((size_t)i >= np) {
             if (sp->t == 'i' && sp->has_def) { r->i[i] = sp->def; continue; }
-            uf_invalid(c, NULL);
+            uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
         }
         p = params[i];
         if (sp->t == 'd') {
             r->d = uf_mg_read_number(c, p, 0);
         } else if (sp->t == 'D') {
-            if (!uf_vd_date_parts(p, '-')) uf_invalid(c, NULL);
+            if (!uf_vd_date_parts(p, '-')) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
             r->s = p;
         } else if (sp->t == 'm') {
             r->mask = uf_vd_mask_parse(c, p);
-            if (p[0] == '\0') uf_invalid(c, NULL);
+            if (p[0] == '\0') uf_invalid_code(c, UF_VALIDATE_E_BAD_MASK, NULL);
         } else if (sp->t == 'i') {
             size_t n = strlen(p), j;
             long long v = 0;
-            if (n == 0 || n > 9) uf_invalid(c, NULL);
+            if (n == 0 || n > 9) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
             for (j = 0; j < n; j++) {
-                if (p[j] < '0' || p[j] > '9') uf_invalid(c, NULL);
+                if (p[j] < '0' || p[j] > '9') uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
                 v = v * 10 + (p[j] - '0');
             }
-            if (v < sp->lo || v > sp->hi) uf_invalid(c, NULL);
+            if (v < sp->lo || v > sp->hi) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
             r->i[i] = v;
         } else {
-            if (p[0] == '\0') uf_invalid(c, NULL);
+            if (p[0] == '\0') uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
             r->s = p;
         }
     }
-    if (rd->id == R_DECIMAL && r->i[1] > r->i[0]) uf_invalid(c, NULL);
+    if (rd->id == R_DECIMAL && r->i[1] > r->i[0]) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_PARAM, NULL);
     return r;
 }
 
@@ -323,7 +324,7 @@ static crule *prep_rules(uf_ctx *c, const uf_rows *rules, size_t *n)
 {
     crule *out;
     size_t i;
-    if (rules->n > 10000) uf_range(c);
+    if (rules->n > 10000) uf_range_code(c, UF_VALIDATE_E_TOO_MANY_RULES);
     out = (crule *)uf_alloc(c, (rules->n + 1) * sizeof *out);
     for (i = 0; i < rules->n; i++) {
         const uf_row *r = &rules->rows[i];
@@ -331,19 +332,23 @@ static crule *prep_rules(uf_ctx *c, const uf_rows *rules, size_t *n)
         size_t len, j;
         int x = 0;
         norm_arg a;
-        if (r->n < 2) uf_invalid(c, w);
+        if (r->n < 2) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
         len = strlen(r->cells[0]);
-        if (len == 0 || len > 4 || r->cells[0][0] == '0') uf_invalid(c, w);
+        if (len == 0 || len > 4 || r->cells[0][0] == '0') uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
         for (j = 0; j < len; j++) {
-            if (r->cells[0][j] < '0' || r->cells[0][j] > '9') uf_invalid(c, w);
+            if (r->cells[0][j] < '0' || r->cells[0][j] > '9') uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
             x = x * 10 + (r->cells[0][j] - '0');
         }
-        if (x > UF_MG_MAX_COLS) uf_invalid(c, w);
+        if (x > UF_MG_MAX_COLS) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
         a.kind = r->cells[1];
         a.params = r->cells + 2;
         a.np = r->n - 2;
         a.out = NULL;
-        if (uf_mg_try(c, norm_fn, &a, NULL) != 0) uf_invalid(c, w);
+        {
+            uf_mg_caught cg;
+            if (uf_mg_try(c, norm_fn, &a, &cg) != 0)
+                uf_invalid_code(c, cg.kind == UF_ERR_INVALID && cg.num ? cg.num : UF_VALIDATE_E_BAD_RULE_ROW, w);
+        }
         out[i].col = x;
         out[i].r = a.out;
     }
@@ -491,7 +496,7 @@ int uf_validate_table_summary(uf_err *err, const uf_rows *errors, uf_rows *out)
     for (i = 0; i < errors->n; i++)
         if (errors->rows[i].n != 5) uf_shape(&c, "誤りの一覧は 5 列です");
     for (i = 0; i < errors->n; i++)
-        if (!uf_is_ascii_digits(errors->rows[i].cells[2])) uf_invalid(&c, NULL);
+        if (!uf_is_ascii_digits(errors->rows[i].cells[2])) uf_invalid_code(&c, UF_VALIDATE_E_BAD_ERROR_LIST, NULL);
     rows = (sumrow *)uf_alloc(&c, (errors->n + 1) * sizeof *rows);
     m = uf_map_new(&c);
     for (i = 0; i < errors->n; i++) {
@@ -519,20 +524,20 @@ static int *key_cols(uf_ctx *c, char *const *cols, size_t n)
 {
     int *out;
     size_t i, j, k;
-    if (n == 0 || n > 20) uf_invalid(c, NULL);
+    if (n == 0 || n > 20) uf_invalid_code(c, UF_VALIDATE_E_BAD_KEY_COLUMNS, NULL);
     out = (int *)uf_alloc(c, n * sizeof(int));
     for (i = 0; i < n; i++) {
         const char *p = cols[i];
         size_t len = strlen(p);
         int x = 0;
-        if (len == 0 || len > 4 || p[0] == '0') uf_invalid(c, NULL);
+        if (len == 0 || len > 4 || p[0] == '0') uf_invalid_code(c, UF_VALIDATE_E_BAD_KEY_COLUMNS, NULL);
         for (k = 0; k < len; k++) {
-            if (p[k] < '0' || p[k] > '9') uf_invalid(c, NULL);
+            if (p[k] < '0' || p[k] > '9') uf_invalid_code(c, UF_VALIDATE_E_BAD_KEY_COLUMNS, NULL);
             x = x * 10 + (p[k] - '0');
         }
-        if (x > UF_MG_MAX_COLS) uf_invalid(c, NULL);
+        if (x > UF_MG_MAX_COLS) uf_invalid_code(c, UF_VALIDATE_E_BAD_KEY_COLUMNS, NULL);
         for (j = 0; j < i; j++)
-            if (out[j] == x) uf_invalid(c, NULL);
+            if (out[j] == x) uf_invalid_code(c, UF_VALIDATE_E_BAD_KEY_COLUMNS, NULL);
         out[i] = x;
     }
     return out;
@@ -637,7 +642,7 @@ int uf_validate_table_check_ref(uf_err *err, const uf_rows *table, char *const *
     skip = (int)uf_mg_opt_int(&c, sp, "skip_blank", 0, 1, 1);
     kc = key_cols(&c, cols, ncols);
     rc = key_cols(&c, refcols, nrefcols);
-    if (ncols != nrefcols) uf_invalid(&c, NULL);
+    if (ncols != nrefcols) uf_invalid_code(&c, UF_VALIDATE_E_KEY_COLUMN_COUNT_MISMATCH, NULL);
     rrows = uf_mg_data_rows(&c, ref, rheader, &rcnt);
     keys = uf_map_new(&c);
     for (i = 0; i < rcnt; i++) {
@@ -678,12 +683,12 @@ static int col_of(uf_ctx *c, const char *x, const char *w)
 {
     size_t len = strlen(x), j;
     int v = 0;
-    if (len == 0 || len > 4 || x[0] == '0') uf_invalid(c, w);
+    if (len == 0 || len > 4 || x[0] == '0') uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
     for (j = 0; j < len; j++) {
-        if (x[j] < '0' || x[j] > '9') uf_invalid(c, w);
+        if (x[j] < '0' || x[j] > '9') uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
         v = v * 10 + (x[j] - '0');
     }
-    if (v > UF_MG_MAX_COLS) uf_invalid(c, w);
+    if (v > UF_MG_MAX_COLS) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
     return v;
 }
 
@@ -692,40 +697,40 @@ static rowrule *prep_row_rules(uf_ctx *c, const uf_rows *rr, size_t *n)
     static const char *const KN[] = {"le", "lt", "eq", "ne", "sumeq", "prodeq", "reqif", "reqany", NULL};
     rowrule *out;
     size_t i, j;
-    if (rr->n > 10000) uf_range(c);
+    if (rr->n > 10000) uf_range_code(c, UF_VALIDATE_E_TOO_MANY_RULES);
     out = (rowrule *)uf_alloc(c, (rr->n + 1) * sizeof *out);
     for (i = 0; i < rr->n; i++) {
         const uf_row *r = &rr->rows[i];
         const char *w = uf_sprintf(c, "rules:%lu", (unsigned long)(i + 1));
         int k = -1, q;
         rowrule *o = &out[i];
-        if (r->n == 0) uf_invalid(c, w);
+        if (r->n == 0) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
         for (q = 0; KN[q]; q++)
             if (strcmp(KN[q], r->cells[0]) == 0) k = q;
-        if (k < 0) uf_invalid(c, w);
+        if (k < 0) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
         o->kind = k;
         o->type = 'n';
         o->extra = NULL;
         if (k <= RK_NE) {
-            if (r->n != 3 && r->n != 4) uf_invalid(c, w);
-            if (r->n == 4 && strcmp(r->cells[3], "n") != 0 && strcmp(r->cells[3], "d") != 0 && strcmp(r->cells[3], "s") != 0) uf_invalid(c, w);
+            if (r->n != 3 && r->n != 4) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
+            if (r->n == 4 && strcmp(r->cells[3], "n") != 0 && strcmp(r->cells[3], "d") != 0 && strcmp(r->cells[3], "s") != 0) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
             o->cols = (int *)uf_alloc(c, 2 * sizeof(int));
             o->cols[0] = col_of(c, r->cells[1], w);
             o->cols[1] = col_of(c, r->cells[2], w);
             o->ncols = 2;
             if (r->n == 4) o->type = r->cells[3][0];
         } else if (k == RK_SUMEQ || k == RK_REQANY) {
-            if (r->n < 3) uf_invalid(c, w);
+            if (r->n < 3) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
             o->cols = (int *)uf_alloc(c, r->n * sizeof(int));
             for (j = 1; j < r->n; j++) o->cols[j - 1] = col_of(c, r->cells[j], w);
             o->ncols = r->n - 1;
         } else if (k == RK_PRODEQ) {
-            if (r->n != 4) uf_invalid(c, w);
+            if (r->n != 4) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
             o->cols = (int *)uf_alloc(c, 3 * sizeof(int));
             for (j = 1; j < 4; j++) o->cols[j - 1] = col_of(c, r->cells[j], w);
             o->ncols = 3;
         } else {
-            if (r->n != 4) uf_invalid(c, w);
+            if (r->n != 4) uf_invalid_code(c, UF_VALIDATE_E_BAD_RULE_ROW, w);
             o->cols = (int *)uf_alloc(c, 2 * sizeof(int));
             o->cols[0] = col_of(c, r->cells[1], w);
             o->cols[1] = col_of(c, r->cells[3], w);
@@ -883,12 +888,12 @@ int uf_validate_table_check_sum(uf_err *err, const uf_rows *detail, const uf_row
         const char *v = uf_spec_get(sp, names[i]);
         size_t len = strlen(v), j;
         int x = 0;
-        if (len == 0 || len > 4 || v[0] == '0') uf_invalid(&c, names[i]);
+        if (len == 0 || len > 4 || v[0] == '0') uf_invalid_code(&c, UF_VALIDATE_E_BAD_SUM_COLUMN, names[i]);
         for (j = 0; j < len; j++) {
-            if (v[j] < '0' || v[j] > '9') uf_invalid(&c, names[i]);
+            if (v[j] < '0' || v[j] > '9') uf_invalid_code(&c, UF_VALIDATE_E_BAD_SUM_COLUMN, names[i]);
             x = x * 10 + (v[j] - '0');
         }
-        if (x > UF_MG_MAX_COLS) uf_invalid(&c, names[i]);
+        if (x > UF_MG_MAX_COLS) uf_invalid_code(&c, UF_VALIDATE_E_BAD_SUM_COLUMN, names[i]);
         cs[i] = x;
     }
     h = (int)uf_mg_opt_int(&c, sp, "header", 0, 1, 0);

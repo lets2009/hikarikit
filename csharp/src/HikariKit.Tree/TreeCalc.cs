@@ -53,7 +53,7 @@ namespace MileageTechno.HikariKit.Tree
                     {
                         nn = p.Num + "." + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
                         used += nn.Length;
-                        if (used > OutlineChars) throw Fail.Range("番号が長すぎます");
+                        if (used > OutlineChars) throw Fail.Range("番号が長すぎます", TreeErrorCodes.OutlineTooLong);
                     }
                     stack.Push(new Pre { K = ch[i], Dep = p.Dep + 1, Num = nn });
                 }
@@ -63,7 +63,7 @@ namespace MileageTechno.HikariKit.Tree
 
         private static void Need(Loaded t, string k)
         {
-            if (!t.Row.ContainsKey(k)) throw Fail.Invalid(null, "表に無い id です");
+            if (!t.Row.ContainsKey(k)) throw Fail.Invalid(null, "表に無い id です", TreeErrorCodes.UnknownId);
         }
 
         private static Loaded LoadTree(IList<string[]> table)
@@ -103,7 +103,7 @@ namespace MileageTechno.HikariKit.Tree
 
         private static int Need01(long v)
         {
-            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です");
+            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です", ComErrorCodes.BadEnum);
             return (int)v;
         }
 
@@ -275,7 +275,7 @@ namespace MileageTechno.HikariKit.Tree
         public static IList<string[]> Rollup(IList<string[]> table, long agg)
         {
             Scaled.NeedRows(table.Count);
-            if (agg < 0 || agg > 3) throw Fail.Invalid(null, "集計は 0〜3 です");
+            if (agg < 0 || agg > 3) throw Fail.Invalid(null, "集計は 0〜3 です", ComErrorCodes.BadEnum);
             Loaded t = TreeLoad.Load(table);
             var vals = new Dictionary<string, BigInteger>();
             var ps = new List<KeyValuePair<string, Dec>>();

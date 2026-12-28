@@ -29,7 +29,7 @@ type
 implementation
 
 uses
-  HikariKit.Migrate;
+  HikariKit.Migrate, HikariKit.Migrate.ErrorCodes, HikariKit.ReconcileTotals.ErrorCodes;
 
 { ======================================================================== SHA-256 }
 
@@ -467,7 +467,7 @@ begin
   T := MigOptInt(O, 'trim', 0, 1, 0) = 1;
   Num := MigOptCols(O, 'num', MIG_MAX_COLS, HasNum);
   if Length(Cells) > MIG_MAX_COLS then
-    RaiseRange;
+    RaiseRange('範囲の外です', RECONCILE_TOTALS_E_ROW_TOO_WIDE);
   D := RowDigest(RowCells(Cells, nil, False, Length(Cells), T, Num, 1));
   Result := HexOf(D, 16);
 end;
@@ -506,7 +506,7 @@ begin
     if MigStrip(C) = '' then
     begin
       if BlankMode = 1 then
-        RaiseInvalidAt(IntStr(Rows[I] + 1));
+        RaiseInvalidAt(IntStr(Rows[I] + 1), '不正な値です', RECONCILE_TOTALS_E_BLANK_NUMBER);
       Continue;
     end;
     try
@@ -621,7 +621,7 @@ begin
     end;
     Sc := AllMax;
     if Sc > MIG_MAX_SCALE_SUM then
-      RaiseRange;
+      RaiseRange('範囲の外です', MIGRATE_E_SCALE_TOO_LARGE);
     Order := IdentityList(Groups.Count);
     StableSort(Order, Groups, CmpGroupKey);
     Result := nil;
@@ -677,7 +677,7 @@ begin
   begin
     Parts := SplitChar(SpecGet(O, 'cols'), ',');
     if Length(Parts) > MIG_MAX_COLS then
-      RaiseInvalidAt('cols');
+      RaiseInvalidAt('cols', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
     SetLength(Items, Length(Parts));
     for I := 0 to High(Parts) do
     begin
@@ -697,7 +697,7 @@ begin
         if KINDS[J] = K then
           Ok := True;
       if (not IsAsciiDigits(C)) or (Length(C) > 4) or (C[1] = '0') or (DigitsToInt(C) > MIG_MAX_COLS) or not Ok then
-        RaiseInvalidAt('cols');
+        RaiseInvalidAt('cols', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
       Items[I].Col := Integer(DigitsToInt(C));
       Items[I].Kind := K;
     end;
@@ -705,7 +705,7 @@ begin
   HasTK := SpecHas(O, 'table');
   TK := SpecGet(O, 'table');
   if HasTK and (TK <> 'hash') and (TK <> 'ordhash') then
-    RaiseInvalidAt('table');
+    RaiseInvalidAt('table', '不正な値です', RECONCILE_TOTALS_E_BAD_CONTROL_SPEC);
   RowOpts(Options, ['header', 'trim', 'num'], H, T, Num, Cols, HasCols);
   Rows := MigDataRows(Table, H);
   Out_ := nil;
@@ -846,10 +846,10 @@ begin
   NeedColumns(B, 3);
   for I := 0 to High(A) do
     if not IsAsciiDigits(A[I][0]) then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_TOTAL_COLUMN);
   for I := 0 to High(B) do
     if not IsAsciiDigits(B[I][0]) then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_TOTAL_COLUMN);
   Idx := TStrIndex.Create;
   try
     Ents := nil;
@@ -1078,9 +1078,9 @@ var
   Ds: TDigests;
 begin
   if Size < 1 then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', RECONCILE_TOTALS_E_BAD_BLOCK_SIZE);
   if Size > Int64(MIG_MAX_LEN) * 10 then
-    RaiseRange;
+    RaiseRange('範囲の外です', RECONCILE_TOTALS_E_BLOCK_SIZE_TOO_LARGE);
   RowOpts(Options, ['header', 'trim', 'num', 'cols'], H, T, Num, Cols, HasCols);
   Rows := MigDataRows(Table, H);
   W := MigWidth(Table);

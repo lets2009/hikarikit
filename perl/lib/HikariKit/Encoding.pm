@@ -6,6 +6,8 @@ package HikariKit::Encoding;
 # 言語・OS の変換機能（Encode・iconv）は使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Encoding::ErrorCodes;
 no warnings "once";
 use utf8;
 use Scalar::Util ();
@@ -50,25 +52,25 @@ sub _parse_map {
     my %out;
     return \%out if $m eq '';
     my @items = split /;/, $m, -1;
-    range_error('置き換え表の項目が多すぎます') if @items > MAX_MAP;
+    range_error('置き換え表の項目が多すぎます', HikariKit::Encoding::ErrorCodes::TABLE_TOO_LARGE) if @items > MAX_MAP;
     my $n = 0;
     for my $item (@items) {
         $n++;
         my $where = "map:$n";
         my $eq = index($item, '=');
-        invalid($where) if $eq < 0;
+        invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_REPLACE_TABLE) if $eq < 0;
         my ($left, $right) = (substr($item, 0, $eq), substr($item, $eq + 1));
         my $src = _parse_u($left);
-        invalid($where) unless defined $src;
+        invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_REPLACE_TABLE) unless defined $src;
         my @dst;
         if ($right ne '') {
             for my $tok (split /,/, $right, -1) {
                 my $v = _parse_u($tok);
-                invalid($where) unless defined $v;
+                invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_REPLACE_TABLE) unless defined $v;
                 push @dst, $v;
             }
         }
-        invalid($where) if @dst > 8 || exists $out{ chr $src };
+        invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_REPLACE_TABLE) if @dst > 8 || exists $out{ chr $src };
         $out{ chr $src } = join '', map { chr } @dst;
     }
     return \%out;
@@ -97,11 +99,11 @@ sub _utf8_decode {
         elsif ($b == 0xF0) { ($need, $lo, $hi) = (3, 0x90, 0xBF) }
         elsif ($b >= 0xF1 && $b <= 0xF3) { ($need, $lo, $hi) = (3, 0x80, 0xBF) }
         elsif ($b == 0xF4) { ($need, $lo, $hi) = (3, 0x80, 0x8F) }
-        else { invalid("$i") }
-        invalid("$i") if $i + $need >= $n;
-        invalid("$i") unless $d->[$i + 1] >= $lo && $d->[$i + 1] <= $hi;
+        else { invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF8) }
+        invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF8) if $i + $need >= $n;
+        invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF8) unless $d->[$i + 1] >= $lo && $d->[$i + 1] <= $hi;
         for my $k (2 .. $need) {
-            invalid("$i") unless $d->[$i + $k] >= 0x80 && $d->[$i + $k] <= 0xBF;
+            invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF8) unless $d->[$i + $k] >= 0x80 && $d->[$i + $k] <= 0xBF;
         }
         my $o;
         if ($need == 1) { $o = ($b & 0x1F) << 6 | ($d->[$i + 1] & 0x3F) }
@@ -134,7 +136,7 @@ sub utf8_is_valid { my ($d) = @_; return _fails(sub { _utf8_decode(_bytes($d)) }
 
 sub utf16_encode {
     my ($s, $endian, $bom) = @_;
-    invalid(undef, 'バイト順が不正です') unless $endian == 0 || $endian == 1;
+    invalid(undef, 'バイト順が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $endian == 0 || $endian == 1;
     my @units = $bom ? (0xFEFF) : ();
     for my $c (split //, $s) {
         my $o = ord $c;
@@ -152,29 +154,29 @@ sub utf16_encode {
 
 sub utf16_decode {
     my ($data, $endian) = @_;
-    invalid(undef, 'バイト順が不正です') unless $endian == 0 || $endian == 1 || $endian == 2;
+    invalid(undef, 'バイト順が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $endian == 0 || $endian == 1 || $endian == 2;
     my $d = _bytes($data);
     my $start = 0;
     if ($endian == 2) {
         if (@$d >= 2 && $d->[0] == 0xFE && $d->[1] == 0xFF) { $endian = 0 }
         elsif (@$d >= 2 && $d->[0] == 0xFF && $d->[1] == 0xFE) { $endian = 1 }
-        else { invalid('0') }
+        else { invalid('0', undef, HikariKit::Encoding::ErrorCodes::NO_BOM) }
         $start = 2;
     }
     my @out;
     my ($i, $n) = ($start, scalar @$d);
     my $unit = sub { return $endian == 0 ? ($d->[$_[0]] << 8 | $d->[$_[0] + 1]) : ($d->[$_[0] + 1] << 8 | $d->[$_[0]]) };
     while ($i < $n) {
-        invalid("$i") if $i + 1 >= $n;
+        invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF16) if $i + 1 >= $n;
         my $u = $unit->($i);
         if ($u >= 0xD800 && $u <= 0xDBFF) {
-            invalid("$i") if $i + 3 >= $n;
+            invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF16) if $i + 3 >= $n;
             my $v = $unit->($i + 2);
-            invalid("$i") unless $v >= 0xDC00 && $v <= 0xDFFF;
+            invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF16) unless $v >= 0xDC00 && $v <= 0xDFFF;
             push @out, 0x10000 + (($u - 0xD800) << 10) + ($v - 0xDC00);
             $i += 4;
         } elsif ($u >= 0xDC00 && $u <= 0xDFFF) {
-            invalid("$i");
+            invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_UTF16);
         } else {
             push @out, $u;
             $i += 2;
@@ -290,14 +292,14 @@ sub _cp932_pieces {
 sub cp932_encode {
     my ($s, $on_error, $replace_map) = @_;
     $replace_map = '' unless defined $replace_map;
-    invalid(undef, '変換できない文字の扱いが不正です') unless $on_error == 0 || $on_error == 1 || $on_error == 2 || $on_error == 3;
+    invalid(undef, '変換できない文字の扱いが不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $on_error == 0 || $on_error == 1 || $on_error == 2 || $on_error == 3;
     my $mp = _parse_map($replace_map);
     my $out = '';
     for my $p (@{ _cp932_pieces($s, $mp) }) {
         my ($i, $c) = @$p;
         my $b = cp932_encode_char($c);
         if (!defined $b) {
-            invalid("$i") if $on_error == 0;
+            invalid("$i", undef, HikariKit::Encoding::ErrorCodes::CHAR_NOT_CONVERTIBLE) if $on_error == 0;
             if ($on_error == 1) { $b = '?' }
             elsif ($on_error == 2) { $b = cp932_encode_char("\x{3013}") }
             else { next }
@@ -319,14 +321,14 @@ sub cp932_find_unconvertible {
 
 sub cp932_decode {
     my ($data, $on_error) = @_;
-    invalid(undef, '読めないバイトの扱いが不正です') unless $on_error == 0 || $on_error == 1 || $on_error == 2;
+    invalid(undef, '読めないバイトの扱いが不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $on_error == 0 || $on_error == 1 || $on_error == 2;
     my $out = '';
     my $i = 0;
     my $n = length $data;
     while ($i < $n) {
         my ($c, $len) = cp932_decode_at($data, $i);
         if (!defined $c) {
-            invalid("$i") if $on_error == 0;
+            invalid("$i", undef, HikariKit::Encoding::ErrorCodes::BAD_BYTES) if $on_error == 0;
             $out .= $FFFD if $on_error == 1;
         } else {
             $out .= $c;
@@ -396,7 +398,7 @@ sub _codec_encode {
     while ($i < @$cps) {
         my @r = _find($c, $cps, $i);
         if (!@r) {
-            invalid("$i") if $on_error == 0;
+            invalid("$i", undef, HikariKit::Encoding::ErrorCodes::CHAR_NOT_CONVERTIBLE) if $on_error == 0;
             if ($on_error == 1) {
                 if ($shifted) { push @out, $c->{si}; $shifted = 0 }
                 push @out, SUBCHAR;
@@ -426,7 +428,7 @@ sub _codec_decode {
     my ($i, $n) = (0, scalar @$d);
     my $bad = sub {
         my ($pos, $len) = @_;
-        invalid("$pos") if $on_error == 0;
+        invalid("$pos", undef, HikariKit::Encoding::ErrorCodes::BAD_BYTES) if $on_error == 0;
         $out .= $FFFD if $on_error == 1;
         return $len;
     };
@@ -447,7 +449,7 @@ sub _codec_decode {
         if (!defined $cps) { $i += $bad->($i, 1) }
         else { $out .= join '', map { chr } @$cps; $i++ }
     }
-    invalid("$n") if $shifted && $on_error == 0;
+    invalid("$n", undef, HikariKit::Encoding::ErrorCodes::BAD_BYTES) if $shifted && $on_error == 0;
     return $out;
 }
 
@@ -510,7 +512,7 @@ my %CCSIDS = map { $_ => 1 } (37, 290, 930, 939, 1390, 1399);
 
 sub ebcdic_codec {
     my ($ccsid) = @_;
-    invalid(undef, 'CCSID が不正です') unless $CCSIDS{$ccsid};
+    invalid(undef, 'CCSID が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $CCSIDS{$ccsid};
     my $c = $CODECS{$ccsid};
     if (!defined $c) {
         @EB = _build_ebcdic() unless @EB;
@@ -532,14 +534,14 @@ sub ebcdic_codec {
 sub ebcdic_encode {
     my ($s, $ccsid, $on_error) = @_;
     my $c = ebcdic_codec($ccsid);
-    invalid(undef, '変換できない文字の扱いが不正です') unless $on_error == 0 || $on_error == 1 || $on_error == 2;
+    invalid(undef, '変換できない文字の扱いが不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $on_error == 0 || $on_error == 1 || $on_error == 2;
     return _codec_encode($c, $s, $on_error);
 }
 
 sub ebcdic_decode {
     my ($data, $ccsid, $on_error) = @_;
     my $c = ebcdic_codec($ccsid);
-    invalid(undef, '読めないバイトの扱いが不正です') unless $on_error == 0 || $on_error == 1 || $on_error == 2;
+    invalid(undef, '読めないバイトの扱いが不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $on_error == 0 || $on_error == 1 || $on_error == 2;
     return _codec_decode($c, $data, $on_error);
 }
 
@@ -582,7 +584,7 @@ sub _parse_custom_cached {
 sub _parse_custom {
     my ($table) = @_;
     my @items = $table ne '' ? split(/;/, $table, -1) : ();
-    range_error('変換表の項目が多すぎます') if @items > MAX_TABLE;
+    range_error('変換表の項目が多すぎます', HikariKit::Encoding::ErrorCodes::TABLE_TOO_LARGE) if @items > MAX_TABLE;
     my ($so, $si);
     my (@sent, @dent, %seen_s, %seen_d);
     my $n = 0;
@@ -592,12 +594,12 @@ sub _parse_custom {
         my $pre = substr($item, 0, 3);
         if ($pre eq 'so=' || $pre eq 'si=') {
             my $v = _hexn(substr($item, 3), 2);
-            invalid($where) unless defined $v;
-            if (substr($item, 0, 2) eq 'so') { invalid($where) if defined $so; $so = $v }
-            else { invalid($where) if defined $si; $si = $v }
+            invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) unless defined $v;
+            if (substr($item, 0, 2) eq 'so') { invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if defined $so; $so = $v }
+            else { invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if defined $si; $si = $v }
             next;
         }
-        invalid($where) if length($item) < 3 || substr($item, 1, 1) ne ':' || index('sd', substr($item, 0, 1)) < 0 || index($item, '=') < 0;
+        invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if length($item) < 3 || substr($item, 1, 1) ne ':' || index('sd', substr($item, 0, 1)) < 0 || index($item, '=') < 0;
         my $kind = substr($item, 0, 1);
         my $rest = substr($item, 2);
         my $eq = index($rest, '=');
@@ -607,31 +609,31 @@ sub _parse_custom {
         if ($bar >= 0) {
             my $fl = substr($right, $bar + 1);
             $right = substr($right, 0, $bar);
-            invalid($where) unless $fl eq '0' || $fl eq '1' || $fl eq '3';
+            invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) unless $fl eq '0' || $fl eq '1' || $fl eq '3';
             $flag = 0 + $fl;
         }
         my $code = _hexn($left, $kind eq 's' ? 2 : 4);
-        invalid($where) if !defined $code || substr($right, 0, 2) ne 'U+';
+        invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if !defined $code || substr($right, 0, 2) ne 'U+';
         my @cps;
         my $hexes = substr($right, 2);
         for my $h ($hexes eq '' ? ('') : split(/\+/, $hexes, -1)) {
             my $v = (length($h) >= 4 && length($h) <= 6) ? _hexn($h, length $h) : undef;
-            invalid($where) if !defined $v || $v > 0x10FFFF || ($v >= 0xD800 && $v <= 0xDFFF);
+            invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if !defined $v || $v > 0x10FFFF || ($v >= 0xD800 && $v <= 0xDFFF);
             push @cps, $v;
         }
-        invalid($where) if @cps > 2;
+        invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if @cps > 2;
         my $seen = $kind eq 's' ? \%seen_s : \%seen_d;
         if ($flag == 0 || $flag == 3) {
-            invalid($where) if $seen->{$code};
+            invalid($where, undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if $seen->{$code};
             $seen->{$code} = 1;
         }
         push @{ $kind eq 's' ? \@sent : \@dent }, [ $code, \@cps, $flag ];
     }
-    invalid('table:so') if (defined $so) != (defined $si) || (defined $so && $so == $si);
+    invalid('table:so', undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if (defined $so) != (defined $si) || (defined $so && $so == $si);
     my %sbytes = map { $_->[0] => 1 } @sent;
-    invalid('table:so') if defined $so && ($sbytes{$so} || $sbytes{$si});
+    invalid('table:so', undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if defined $so && ($sbytes{$so} || $sbytes{$si});
     if (!defined $so) {
-        for my $e (@dent) { invalid('table:lead') if $sbytes{ $e->[0] >> 8 } }
+        for my $e (@dent) { invalid('table:lead', undef, HikariKit::Encoding::ErrorCodes::BAD_CONVERSION_TABLE) if $sbytes{ $e->[0] >> 8 } }
     }
     return _codec(\@sent, \@dent, $so, $si);
 }
@@ -650,14 +652,14 @@ sub custom_check_table {
 sub custom_encode {
     my ($s, $table, $on_error) = @_;
     my $c = _parse_custom_cached($table);
-    invalid(undef, '変換できない文字の扱いが不正です') unless $on_error == 0 || $on_error == 1 || $on_error == 2;
+    invalid(undef, '変換できない文字の扱いが不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $on_error == 0 || $on_error == 1 || $on_error == 2;
     return _codec_encode($c, $s, $on_error);
 }
 
 sub custom_decode {
     my ($data, $table, $on_error) = @_;
     my $c = _parse_custom_cached($table);
-    invalid(undef, '読めないバイトの扱いが不正です') unless $on_error == 0 || $on_error == 1 || $on_error == 2;
+    invalid(undef, '読めないバイトの扱いが不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $on_error == 0 || $on_error == 1 || $on_error == 2;
     return _codec_decode($c, $data, $on_error);
 }
 

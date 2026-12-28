@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.decimalformat;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 
 /** decimal_format の内部の部品（引数の確かめ・値の書き込み）。公開しない。 */
@@ -16,13 +17,13 @@ final class Core {
 
     static void checkDigits(int digits) {
         if (digits < 1 || digits > MAX_DIGITS) {
-            throw HikariKitError.invalidMsg("桁数が 1〜18 の外です");
+            throw HikariKitError.invalidMsg("桁数が 1〜18 の外です", DecimalFormatErrorCodes.BAD_DIGIT_COUNT);
         }
     }
 
     static void checkEnum(int v, int n) {
         if (v < 0 || v >= n) {
-            throw HikariKitError.invalidMsg("番号が不正です");
+            throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 
@@ -41,7 +42,7 @@ final class Core {
         long a = Math.abs(value);
         if (overflow == 0) {
             if (a >= lim || (neg && !signed)) {
-                throw HikariKitError.range("桁があふれます");
+                throw HikariKitError.range("桁があふれます", DecimalFormatErrorCodes.DIGITS_OVERFLOW);
             }
             return new long[] {a, neg ? 1 : 0};
         }

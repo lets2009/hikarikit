@@ -7,7 +7,7 @@ import "time"
 func Age(birth, on time.Time) (int, error) {
 	birth, on = day(birth), day(on)
 	if on.Before(birth) {
-		return 0, newErr(KindInvalid, "基準日が生年月日より前です")
+		return 0, newErr(KindInvalid, "基準日が生年月日より前です", CodeBaseBeforeBirth)
 	}
 	age := on.Year() - birth.Year()
 	if md(on) < md(birth) {

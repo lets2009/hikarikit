@@ -74,7 +74,7 @@ public final class CheckDigits {
         requireDigits(body, -1, "GTIN");
         int len = body.length();
         if (len != 7 && len != 11 && len != 12 && len != 13) {
-            throw new HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " + len);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_GTIN_LENGTH, "GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " + len);
         }
         int sum = 0;
         for (int n = 1; n <= len; n++) {
@@ -173,7 +173,7 @@ public final class CheckDigits {
 
     private static void requireDigits(String s, int len, String what) {
         if (!isDigits(s, len)) {
-            throw new HikariKitNumberException(what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください: " + s);
+            throw new HikariKitNumberException(NumberErrorCodes.BAD_DIGITS, what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください: " + s);
         }
     }
 }

@@ -15,7 +15,7 @@ enum NumtextCore {
     }
 
     static func checkEnum(_ v: Int, _ n: Int) throws {
-        if v < 0 || v >= n { throw BizError.invalid("番号が不正です") }
+        if v < 0 || v >= n { throw BizError.invalid("番号が不正です", errorCode: ComErrorCodes.badEnum) }
     }
 
     /// 全角の英数字を半角にし、U+2212（−）を - に、U+FFE5（￥）を U+00A5（¥）にする

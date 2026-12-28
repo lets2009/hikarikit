@@ -1,5 +1,6 @@
 //! 差分（`delta.diff.*`）。
 
+use crate::delta::error_codes as ec;
 use crate::bizcore::{invalid_w, Res};
 use crate::migrate::{cell, check_table, dec_cmp, opt_cols, opt_int, parse_cols, parse_opts, read_number, strip, width, MAX_COLS};
 use std::collections::BTreeMap;
@@ -19,7 +20,7 @@ fn delta_spec(text: &str) -> Res<Spec> {
     let cols = opt_cols(&o, "cols", MAX_COLS as usize)?;
     if let Some(cs) = &cols {
         if cs.iter().any(|c| key.contains(c)) {
-            return Err(invalid_w("cols", ""));
+            return Err(invalid_w("cols", "").with_code(ec::COLS_OVERLAP_KEY));
         }
     }
     let num = opt_cols(&o, "num", MAX_COLS as usize)?.unwrap_or_default();
@@ -77,7 +78,7 @@ fn load_keyed<'a>(table: &'a [Vec<String>], s: &Spec, label: &str) -> Res<Vec<Ke
     }
     if !dups.is_empty() && s.dupkey == 0 {
         let mn = dups.iter().min().copied().unwrap_or(0);
-        return Err(invalid_w(&format!("{}:{}", label, mn), "")); // 2 回目以降の行のうち、いちばん若い行
+        return Err(invalid_w(&format!("{}:{}", label, mn), "").with_code(ec::DUPLICATE_KEY)); // 2 回目以降の行のうち、いちばん若い行
     }
     Ok(out)
 }

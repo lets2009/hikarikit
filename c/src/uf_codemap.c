@@ -9,6 +9,8 @@
 #include <string.h>
 
 #include "uf_lists.h"
+#include "uf_codemap_errors.h"
+#include "uf_com_errors.h"
 
 /* ---------------------------------------------------------------- オプション */
 
@@ -28,7 +30,7 @@ static mopts map_opts(uf_ctx *c, const char *options, const char *const *allowed
     o.blank = (int)uf_mg_opt_int(c, sp, "blank", 0, 1, 0);
     o.unmatched = (int)uf_mg_opt_int(c, sp, "unmatched", 0, 2, 0);
     o.def = uf_spec_get(sp, "default");
-    if (o.missing == 3 && !o.def) uf_invalid(c, "default");
+    if (o.missing == 3 && !o.def) uf_invalid_code(c, UF_CODEMAP_E_MISSING_DEFAULT, "default");
     return o;
 }
 
@@ -50,7 +52,7 @@ static entry *load_map(uf_ctx *c, const uf_rows *t, int header, const char *labe
     for (i = 1; i <= t->n; i++) {
         const uf_row *r = &t->rows[i - 1];
         if (header && i == 1) continue;
-        if (r->n < 2) uf_invalid(c, uf_sprintf(c, "%s:%lu", label, (unsigned long)i));
+        if (r->n < 2) uf_invalid_code(c, UF_CODEMAP_E_SHORT_MAP_ROW, uf_sprintf(c, "%s:%lu", label, (unsigned long)i));
         out[k].i = i;
         out[k].old = r->cells[0];
         out[k].nw = r->cells[1];
@@ -139,14 +141,14 @@ static int lookup(uf_ctx *c, const char *code, const mm *idx, const mopts *o, co
     key = uf_mg_fold_key(c, code, o->fold);
     l = mm_get(idx, key);
     if (!l) {
-        if (o->missing == 0) return 0;
+        if (o->missing == 0) { uf_fail(UF_ERR_INVALID, UF_CODEMAP_E_CODE_NOT_FOUND); return 0; }
         if (o->missing == 1) *out = code;
         else if (o->missing == 2) *out = "";
         else *out = o->def;
         return 1;
     }
     if (distinct(l)) {
-        if (o->dup == 0) return 0;
+        if (o->dup == 0) { uf_fail(UF_ERR_INVALID, UF_CODEMAP_E_CONFLICTING_MAPPING); return 0; }   /* 失敗の番号は呼ぶ側が uf_last_error_code() で取る */
         *out = o->dup == 1 ? l->v[0] : l->v[l->n - 1];
         return 1;
     }
@@ -179,7 +181,7 @@ int uf_codemap_map_normalize_key(uf_err *err, const char *code, int fold, char *
 {
     UF_BEGIN(c, err);
     *out = NULL;
-    if (fold < 0 || fold > 7) uf_invalid(&c, NULL);
+    if (fold < 0 || fold > 7) uf_invalid_code(&c, UF_COM_E_BAD_ENUM, NULL);
     *out = uf_xstrdup(&c, uf_mg_fold_key(&c, code, fold));
     return UF_END(c, err);
 }
@@ -196,7 +198,7 @@ int uf_codemap_map_apply(uf_err *err, const char *code, const uf_rows *mp, const
     o = map_opts(&c, options, A_APPLY);
     ent = load_map(&c, mp, o.header, "map", &n);
     idx = build_index(&c, ent, n, o.fold);
-    if (!lookup(&c, code, idx, &o, &r)) uf_invalid(&c, NULL);
+    if (!lookup(&c, code, idx, &o, &r)) uf_invalid_code(&c, uf_last_error_code(), NULL);
     *out = uf_xstrdup(&c, r);
     return UF_END(c, err);
 }
@@ -212,14 +214,14 @@ int uf_codemap_map_apply_all(uf_err *err, char *const *codes, size_t n, const uf
     out->cells = NULL;
     out->n = 0;
     o = map_opts(&c, options, A_APPLY);
-    if (n > UF_MG_MAX_LIST) uf_range(&c);
+    if (n > UF_MG_MAX_LIST) uf_range_code(&c, UF_CODEMAP_E_LIST_TOO_LONG);
     ent = load_map(&c, mp, o.header, "map", &ne);
     idx = build_index(&c, ent, ne, o.fold);
     res = (const char **)uf_alloc(&c, (n + 1) * sizeof(char *));
     for (i = 0; i < n; i++) {
         uf_mark m = uf_ctx_mark(&c);     /* 答え（r）は入力・変換表・default の文字列を指すので、一時メモリを戻してよい */
         const char *r = NULL;
-        if (!lookup(&c, codes[i], idx, &o, &r)) uf_invalid(&c, u2s(&c, i + 1));
+        if (!lookup(&c, codes[i], idx, &o, &r)) uf_invalid_code(&c, uf_last_error_code(), u2s(&c, i + 1));
         res[i] = r;
         uf_ctx_release(&c, m);
     }
@@ -252,7 +254,7 @@ int uf_codemap_map_apply_column(uf_err *err, const uf_rows *table, int col, cons
         if (!(o.header && ri == 1)) {
             const char *r = NULL;
             if (!lookup(&c, uf_mg_cell(src, (size_t)col), idx, &o, &r))
-                uf_invalid(&c, uf_sprintf(&c, "%lu:%d", (unsigned long)ri, col));
+                uf_invalid_code(&c, uf_last_error_code(), uf_sprintf(&c, "%lu:%d", (unsigned long)ri, col));
             cells[col - 1] = (char *)r;
         }
         uf_tb_add(&c, &tb, cells, w);
@@ -564,13 +566,13 @@ int uf_codemap_map_invert(uf_err *err, const uf_rows *mp, const char *options, u
         vlist *l;
         size_t before;
         const char *w;
-        if (uf_mg_is_ws(ent[i].old) || uf_mg_is_ws(ent[i].nw)) uf_invalid(&c, uf_sprintf(&c, "map:%lu", (unsigned long)ent[i].i));
+        if (uf_mg_is_ws(ent[i].old) || uf_mg_is_ws(ent[i].nw)) uf_invalid_code(&c, UF_CODEMAP_E_BLANK_CODE_IN_MAP, uf_sprintf(&c, "map:%lu", (unsigned long)ent[i].i));
         l = mm_make(&c, olds, ent[i].nw);
         before = l->n;
         vl_push(&c, l, ent[i].old, 1);
         w = NULL;
         if (l->n > before && l->n > 1 && o.dup == 0) w = uf_sprintf(&c, "map:%lu", (unsigned long)ent[i].i);
-        if (w) uf_invalid(&c, w);
+        if (w) uf_invalid_code(&c, UF_CODEMAP_E_CONFLICTING_MAPPING, w);
     }
     uf_tb_init(&tb);
     for (i = 0; i < olds->n; i++) {
@@ -594,7 +596,7 @@ int uf_codemap_map_unmapped(uf_err *err, char *const *codes, size_t n, const uf_
     out->cells = NULL;
     out->n = 0;
     o = map_opts(&c, options, A_FOLD_HEADER);
-    if (n > UF_MG_MAX_LIST) uf_range(&c);
+    if (n > UF_MG_MAX_LIST) uf_range_code(&c, UF_CODEMAP_E_LIST_TOO_LONG);
     ent = load_map(&c, mp, o.header, "map", &ne);
     keys = uf_map_new(&c);
     seen = uf_map_new(&c);
@@ -625,7 +627,7 @@ int uf_codemap_map_unused(uf_err *err, char *const *codes, size_t n, const uf_ro
     out->cells = NULL;
     out->n = 0;
     o = map_opts(&c, options, A_FOLD_HEADER);
-    if (n > UF_MG_MAX_LIST) uf_range(&c);
+    if (n > UF_MG_MAX_LIST) uf_range_code(&c, UF_CODEMAP_E_LIST_TOO_LONG);
     used = uf_map_new(&c);
     seen = uf_map_new(&c);
     for (i = 0; i < n; i++) {
@@ -665,10 +667,10 @@ int uf_codemap_map_compose(uf_err *err, const uf_rows *a, const uf_rows *b, cons
         if (!l) {
             if (o.unmatched == 0) continue;
             if (o.unmatched == 1) { add2(&c, &tb, ea[i].old, ea[i].nw); continue; }
-            uf_invalid(&c, uf_sprintf(&c, "a:%lu", (unsigned long)ea[i].i));
+            uf_invalid_code(&c, UF_CODEMAP_E_UNMATCHED_MIDDLE, uf_sprintf(&c, "a:%lu", (unsigned long)ea[i].i));
         }
         if (distinct(l)) {
-            if (o.dup == 0) uf_invalid(&c, uf_sprintf(&c, "a:%lu", (unsigned long)ea[i].i));
+            if (o.dup == 0) uf_invalid_code(&c, UF_CODEMAP_E_CONFLICTING_MAPPING, uf_sprintf(&c, "a:%lu", (unsigned long)ea[i].i));
             add2(&c, &tb, ea[i].old, o.dup == 1 ? l->v[0] : l->v[l->n - 1]);
         } else {
             add2(&c, &tb, ea[i].old, l->v[0]);

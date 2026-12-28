@@ -6,6 +6,8 @@
 
 #include "uf_tree.h"
 #include "uf_tree_load.h"
+#include "uf_com_errors.h"
+#include "uf_hiercode_errors.h"
 
 #define LEVEL_MAX 8
 #define WIDTH_MAX 6
@@ -34,21 +36,21 @@ static cfg_t *cfg_of(uf_ctx *c, const char *spec)
         if (*p == '\0') break;
         p++;
     }
-    if (!ok || n > LEVEL_MAX) uf_invalid(c, "widths");
+    if (!ok || n > LEVEL_MAX) uf_invalid_code(c, UF_HIERCODE_E_BAD_WIDTHS, "widths");
     g->K = n;
     for (i = 0; i < n; i++) {
         if (g->w[i] < mn) mn = g->w[i];
         if (g->w[i] > mx) mx = g->w[i];
         tot += g->w[i];
     }
-    if (mn < 1 || mx > WIDTH_MAX || tot > TOTAL_MAX) uf_invalid(c, "widths");
+    if (mn < 1 || mx > WIDTH_MAX || tot > TOTAL_MAX) uf_invalid_code(c, UF_HIERCODE_E_BAD_WIDTHS, "widths");
     sep = uf_spec_has(sp, "sep") ? uf_spec_get(sp, "sep") : "";
     for (i = 0; seps[i]; i++) if (strcmp(seps[i], sep) == 0) found = 1;
-    if (!found) uf_invalid(c, "sep");
+    if (!found) uf_invalid_code(c, UF_HIERCODE_E_BAD_SEP, "sep");
     g->sep = sep;
     g->pad = (int)uf_spec_int(c, sp, "pad", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 0});
     ch = uf_spec_has(sp, "chars") ? uf_spec_get(sp, "chars") : "digit";
-    if (strcmp(ch, "digit") != 0 && strcmp(ch, "alnum") != 0) uf_invalid(c, "chars");
+    if (strcmp(ch, "digit") != 0 && strcmp(ch, "alnum") != 0) uf_invalid_code(c, UF_HIERCODE_E_BAD_CHARS, "chars");
     g->alnum = strcmp(ch, "alnum") == 0;
     return g;
 }
@@ -76,7 +78,7 @@ static segs_t parse_code(uf_ctx *c, const char *code, const cfg_t *g)
 {
     segs_t parts, segs;
     size_t i;
-    if (code[0] == '\0') uf_invalid(c, NULL);
+    if (code[0] == '\0') uf_invalid_code(c, UF_HIERCODE_E_CODE_EMPTY, NULL);
     parts.s = (char **)uf_alloc(c, (strlen(code) + 2) * sizeof(char *));
     parts.n = 0;
     if (g->sep[0] != '\0') {
@@ -88,29 +90,31 @@ static segs_t parse_code(uf_ctx *c, const char *code, const cfg_t *g)
             p = q + 1;
         }
     } else {
-        size_t n = strlen(code), tot = 0, pos = 0;
+        size_t n = uf_utf8_len(code), tot = 0;   /* 長さ・切り出しはコードポイントで数える（手本と同じ） */
+        const char *cur = code;
         int cuts[LEVEL_MAX], L = 0, k;
         for (k = 0; k < g->K; k++) { tot += (size_t)g->w[k]; cuts[k] = (int)tot; }
         if (g->pad == 1) {
-            if (n != tot) uf_invalid(c, NULL);
+            if (n != tot) uf_invalid_code(c, UF_HIERCODE_E_BAD_CODE_LENGTH, NULL);
             L = g->K;
         } else {
             int found = 0;
             for (k = 0; k < g->K; k++) if ((size_t)cuts[k] == n) { L = k + 1; found = 1; break; }
-            if (!found) uf_invalid(c, NULL);
+            if (!found) uf_invalid_code(c, UF_HIERCODE_E_BAD_CODE_LENGTH, NULL);
         }
         for (k = 0; k < L; k++) {
-            parts.s[parts.n++] = uf_strndup(c, code + pos, (size_t)g->w[k]);
-            pos += (size_t)g->w[k];
+            const char *nx = uf_utf8_skip(cur, (size_t)g->w[k]);
+            parts.s[parts.n++] = uf_strndup(c, cur, (size_t)(nx - cur));
+            cur = nx;
         }
     }
-    if (g->pad == 1) { if (parts.n != (size_t)g->K) uf_invalid(c, NULL); }
-    else if (parts.n > (size_t)g->K) uf_invalid(c, NULL);
-    for (i = 0; i < parts.n; i++) if (!okseg(parts.s[i], g->w[i], g)) uf_invalid(c, NULL);
+    if (g->pad == 1) { if (parts.n != (size_t)g->K) uf_invalid_code(c, UF_HIERCODE_E_BAD_LEVEL_COUNT, NULL); }
+    else if (parts.n > (size_t)g->K) uf_invalid_code(c, UF_HIERCODE_E_BAD_LEVEL_COUNT, NULL);
+    for (i = 0; i < parts.n; i++) if (!okseg(parts.s[i], g->w[i], g)) uf_invalid_code(c, UF_HIERCODE_E_BAD_SEGMENT, NULL);
     segs = parts;
     if (g->pad == 1) while (segs.n > 0 && is_zero_seg(segs.s[segs.n - 1], g->w[segs.n - 1])) segs.n--;
-    if (segs.n == 0) uf_invalid(c, NULL);
-    for (i = 0; i < segs.n; i++) if (is_zero_seg(segs.s[i], g->w[i])) uf_invalid(c, NULL);
+    if (segs.n == 0) uf_invalid_code(c, UF_HIERCODE_E_ZERO_SEGMENT, NULL);
+    for (i = 0; i < segs.n; i++) if (is_zero_seg(segs.s[i], g->w[i])) uf_invalid_code(c, UF_HIERCODE_E_ZERO_SEGMENT, NULL);
     return segs;
 }
 
@@ -147,13 +151,13 @@ static char *segstr(uf_ctx *c, long long v, int w, const cfg_t *g)
     char tmp[40], *out;
     size_t n = 0, i;
     long long x = v;
-    if (v < 1) uf_invalid(c, NULL);
+    if (v < 1) uf_invalid_code(c, UF_HIERCODE_E_BAD_SEGMENT, NULL);
     if (g->alnum) {
         while (x) { tmp[n++] = ALNUM[x % 36]; x /= 36; }
     } else {
         while (x) { tmp[n++] = (char)('0' + x % 10); x /= 10; }
     }
-    if (n > (size_t)w) uf_range(c);
+    if (n > (size_t)w) uf_range_code(c, UF_HIERCODE_E_SEGMENT_OVERFLOW);
     out = (char *)uf_alloc(c, (size_t)w + 1);
     for (i = 0; i < (size_t)w; i++) out[i] = i < (size_t)w - n ? '0' : tmp[n - 1 - (i - ((size_t)w - n))];
     return out;
@@ -187,7 +191,7 @@ int uf_hiercode_validate(uf_err *err, const char *code, const char *spec, int *o
             return UF_END(cx, err);
         }
         if (e2.where) (void)uf_adopt(c, e2.where);   /* 場所の文字列は文脈に預ける（投げたあとで解放される） */
-        uf_throw(c, rc, e2.where, e2.msg);
+        uf_throw_code(c, e2.code, rc, e2.where, e2.msg);
     }
     (void)parse_code(&probe, code, g);
     uf_ctx_done(&probe, NULL);
@@ -225,9 +229,9 @@ int uf_hiercode_join(uf_err *err, char *const *segments, size_t n, const char *s
     size_t i;
     *out = NULL;
     uf_sc_need_list(c, n, 0);
-    if (n == 0 || n > (size_t)g->K) uf_invalid(c, NULL);
+    if (n == 0 || n > (size_t)g->K) uf_invalid_code(c, UF_HIERCODE_E_BAD_LEVEL_COUNT, NULL);
     for (i = 0; i < n; i++)
-        if (!okseg(segments[i], g->w[i], g) || is_zero_seg(segments[i], g->w[i])) uf_invalid(c, NULL);
+        if (!okseg(segments[i], g->w[i], g) || is_zero_seg(segments[i], g->w[i])) uf_invalid_code(c, UF_HIERCODE_E_BAD_SEGMENT, NULL);
     *out = uf_xstrdup(c, fmt_code(c, segments, n, g));
     return UF_END(cx, err);
 }
@@ -354,7 +358,7 @@ int uf_hiercode_from_table(uf_err *err, const uf_rows *table, const char *spec, 
         frame f = st[--sp];
         size_t L = f.psegs.n + 1, b, e;
         segs_t segs;
-        if (L > (size_t)g->K) uf_range(c);
+        if (L > (size_t)g->K) uf_range_code(c, UF_HIERCODE_E_TOO_MANY_LEVELS);
         segs.s = (char **)uf_alloc(c, L * sizeof(char *));
         if (f.psegs.n) memcpy(segs.s, f.psegs.s, f.psegs.n * sizeof(char *));
         segs.s[L - 1] = segstr(c, (long long)f.no, g->w[L - 1], g);
@@ -389,7 +393,7 @@ int uf_hiercode_next_sibling(uf_err *err, char *const *codes, size_t n, const ch
     size_t i, L, nu = 0, j;
     long long *used, v;
     *out = NULL;
-    if (fill < 0 || fill > 1) uf_invalid(c, NULL);
+    if (fill < 0 || fill > 1) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     uf_sc_need_list(c, n, 0);
     cs = (segs_t *)uf_alloc(c, (n ? n : 1) * sizeof *cs);
     for (i = 0; i < n; i++) cs[i] = parse_code(c, codes[i], g);
@@ -397,7 +401,7 @@ int uf_hiercode_next_sibling(uf_err *err, char *const *codes, size_t n, const ch
     ps.n = 0;
     if (parent[0] != '\0') ps = parse_code(c, parent, g);
     L = ps.n + 1;
-    if (L > (size_t)g->K) uf_range(c);
+    if (L > (size_t)g->K) uf_range_code(c, UF_HIERCODE_E_TOO_MANY_LEVELS);
     used = (long long *)uf_alloc(c, (n ? n : 1) * sizeof *used);
     for (i = 0; i < n; i++) {
         int same = cs[i].n == L;

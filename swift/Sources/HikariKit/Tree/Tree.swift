@@ -32,7 +32,7 @@ public enum Tree {
                 if nums {
                     nn = num! + "." + String(j + 1)
                     used += nn!.utf8.count
-                    if used > outlineChars { throw BizError.range("番号が長すぎます") }
+                    if used > outlineChars { throw BizError.range("番号が長すぎます", errorCode: TreeErrorCodes.outlineTooLong) }
                 }
                 stack.append((ch[j], dep + 1, nn))
                 j -= 1
@@ -42,7 +42,7 @@ public enum Tree {
     }
 
     private static func need(_ t: LoadedTree, _ k: String) throws -> Int {
-        guard let i = t.index[cps(k)] else { throw BizError.invalid("表に無い id です") }
+        guard let i = t.index[cps(k)] else { throw BizError.invalid("表に無い id です", errorCode: TreeErrorCodes.unknownId) }
         return i
     }
 
@@ -72,7 +72,7 @@ public enum Tree {
     }
 
     private static func need01(_ v: Int) throws -> Int {
-        if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です") }
+        if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です", errorCode: ComErrorCodes.badEnum) }
         return v
     }
 
@@ -191,7 +191,7 @@ public enum Tree {
 
     public static func rollup(_ table: [[String]], _ agg: Int) throws -> [[String]] {
         let rows = try Bz.needRows(table)
-        if agg < 0 || agg > 3 { throw BizError.invalid("集計は 0〜3 です") }
+        if agg < 0 || agg > 3 { throw BizError.invalid("集計は 0〜3 です", errorCode: ComErrorCodes.badEnum) }
         let t = try LoadedTree(rows)
         var ps: [(Int, Int, Int)] = []
         for k in 0..<t.ids.count {

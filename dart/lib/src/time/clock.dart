@@ -3,6 +3,8 @@ import '../bizcore/errors.dart';
 import '../bizcore/num.dart';
 import '../bizcore/table.dart';
 import 'time_text.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 /// 時刻の上限（47:59 を 0:00 からの分で）
 const int clockMax = 2879;
@@ -14,11 +16,11 @@ const int _addLimit = 10000000;
 int clockMinutes(String text) {
   final t = cps(text);
   if (t.length != 5 || t[2] != 0x3A || !isAsciiDigitsR(t, 0, 2) || !isAsciiDigitsR(t, 3, 5)) {
-    throw invalid(null, 'HH:MM の形ではありません');
+    throw invalid(null, 'HH:MM の形ではありません', TimeErrorCodes.clockFormat);
   }
   final h = digitsValue(t, 0, 2), m = digitsValue(t, 3, 5);
-  if (m > 59) throw invalid(null, '分は 00〜59 です');
-  if (h > 47) throw rangeError('時は 00〜47 です');
+  if (m > 59) throw invalid(null, '分は 00〜59 です', TimeErrorCodes.minuteOver59);
+  if (h > 47) throw rangeError('時は 00〜47 です', TimeErrorCodes.clockHourOutOfRange);
   return h * 60 + m;
 }
 
@@ -44,13 +46,13 @@ abstract final class TimeClock {
     if (colon >= 0) {
       final h = s.substring(0, colon), mm = s.substring(colon + 1);
       if (!(h.isNotEmpty && h.length <= 2 && isAsciiDigits(h) && mm.length == 2 && isAsciiDigits(mm))) {
-        throw parseError();
+        throw parseError('読み取れません', null, TimeErrorCodes.unreadable);
       }
       hh = int.parse(h);
       m = int.parse(mm);
     } else if (ji >= 0) {
       final h = s.substring(0, ji), rest = s.substring(ji + 1);
-      if (!(h.isNotEmpty && h.length <= 2 && isAsciiDigits(h))) throw parseError();
+      if (!(h.isNotEmpty && h.length <= 2 && isAsciiDigits(h))) throw parseError('読み取れません', null, TimeErrorCodes.unreadable);
       hh = int.parse(h);
       if (rest.isEmpty) {
         m = 0;
@@ -62,27 +64,27 @@ abstract final class TimeClock {
           isAsciiDigits(rest.substring(0, rest.length - 1))) {
         m = int.parse(rest.substring(0, rest.length - 1));
       } else {
-        throw parseError();
+        throw parseError('読み取れません', null, TimeErrorCodes.unreadable);
       }
     } else if (s.length == 4 && isAsciiDigits(s) && ampm == null) {
       hh = int.parse(s.substring(0, 2));
       m = int.parse(s.substring(2));
     } else {
-      throw parseError();
+      throw parseError('読み取れません', null, TimeErrorCodes.unreadable);
     }
-    if (m > 59) throw invalid(null, '分は 00〜59 です');
+    if (m > 59) throw invalid(null, '分は 00〜59 です', TimeErrorCodes.minuteOver59);
     if (ampm != null) {
-      if (hh > 11) throw invalid(null, '午前・午後は 0〜11 時です');
+      if (hh > 11) throw invalid(null, '午前・午後は 0〜11 時です', TimeErrorCodes.badAmpmHour);
       hh += 12 * ampm;
     } else if (hh > 47) {
-      throw rangeError('時は 00〜47 です');
+      throw rangeError('時は 00〜47 です', TimeErrorCodes.clockHourOutOfRange);
     }
     return formatClock(hh * 60 + m);
   }
 
   /// 時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）。
   static String format(String time, int style) {
-    if (style < 0 || style > 4) throw invalid(null, '書き方の番号が不正です');
+    if (style < 0 || style > 4) throw invalid(null, '書き方の番号が不正です', ComErrorCodes.badEnum);
     final t = clockMinutes(time);
     final h = t ~/ 60, m = t % 60;
     switch (style) {
@@ -97,7 +99,7 @@ abstract final class TimeClock {
         if (m == 30) return '$h時半';
         return '$h時$m分';
     }
-    if (h >= 24) throw rangeError('午前・午後は 24 時未満だけです');
+    if (h >= 24) throw rangeError('午前・午後は 24 時未満だけです', TimeErrorCodes.ampmNotAllowed);
     return '${h < 12 ? '午前' : '午後'}${h % 12}時$m分';
   }
 
@@ -106,7 +108,7 @@ abstract final class TimeClock {
 
   /// 0:00 からの分（0〜2879）を時刻にする。外は !RANGE。
   static String fromMinutes(int minutes) {
-    if (minutes < 0 || minutes > clockMax) throw rangeError('分は 0〜2879 です');
+    if (minutes < 0 || minutes > clockMax) throw rangeError('分は 0〜2879 です', TimeErrorCodes.clockResultOutOfRange);
     return formatClock(minutes);
   }
 
@@ -114,7 +116,7 @@ abstract final class TimeClock {
   static int diffMinutes(String fromTime, String toTime, bool overnight) {
     final x = clockMinutes(fromTime), y = clockMinutes(toTime);
     if (y < x) {
-      if (!overnight) throw invalid(null, '終了が開始より前です');
+      if (!overnight) throw invalid(null, '終了が開始より前です', TimeErrorCodes.timePeriodReversed);
       return y + 1440 - x;
     }
     return y - x;
@@ -123,16 +125,16 @@ abstract final class TimeClock {
   /// 時刻に分（負も可）を足す。結果が 00:00〜47:59 の外、または分の絶対値が 10,000,000 を超えたら !RANGE。
   static String addMinutes(String time, int minutes) {
     final t = clockMinutes(time);
-    if (minutes > _addLimit || minutes < -_addLimit) throw rangeError('分が大きすぎます');
+    if (minutes > _addLimit || minutes < -_addLimit) throw rangeError('分が大きすぎます', TimeErrorCodes.addMinutesTooLarge);
     final r = t + minutes;
-    if (r < 0 || r > clockMax) throw rangeError('結果が 00:00〜47:59 の外です');
+    if (r < 0 || r > clockMax) throw rangeError('結果が 00:00〜47:59 の外です', TimeErrorCodes.clockResultOutOfRange);
     return formatClock(r);
   }
 
   /// 2 つの時間帯の重なる分。開始が終了より後なら !INVALID。
   static int overlapMinutes(String aFrom, String aTo, String bFrom, String bTo) {
     final x1 = clockMinutes(aFrom), x2 = clockMinutes(aTo), y1 = clockMinutes(bFrom), y2 = clockMinutes(bTo);
-    if (x1 > x2 || y1 > y2) throw invalid(null, '開始が終了より後です');
+    if (x1 > x2 || y1 > y2) throw invalid(null, '開始が終了より後です', TimeErrorCodes.timePeriodReversed);
     final v = (x2 < y2 ? x2 : y2) - (x1 > y1 ? x1 : y1);
     return v < 0 ? 0 : v;
   }

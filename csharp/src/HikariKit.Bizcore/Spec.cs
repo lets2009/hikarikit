@@ -30,9 +30,9 @@ namespace MileageTechno.HikariKit.Bizcore
                 {
                     if (part.Length == 0) continue;
                     int eq = part.IndexOf('=');
-                    if (eq <= 0) throw Fail.Invalid(where, "spec の書き方が不正です");
+                    if (eq <= 0) throw Fail.Invalid(where, "spec の書き方が不正です", BizcoreErrorCodes.SpecSyntax);
                     string name = part.Substring(0, eq);
-                    if (!ok.Contains(name) || sp._values.ContainsKey(name)) throw Fail.Invalid(name, "spec の名前が不正です");
+                    if (!ok.Contains(name) || sp._values.ContainsKey(name)) throw Fail.Invalid(name, "spec の名前が不正です", BizcoreErrorCodes.SpecUnknownName);
                     sp._values[name] = part.Substring(eq + 1);
                     sp._names.Add(name);
                 }
@@ -41,7 +41,7 @@ namespace MileageTechno.HikariKit.Bizcore
             {
                 foreach (string name in required)
                 {
-                    if (!sp._values.ContainsKey(name)) throw Fail.Invalid(name, "spec に必要な名前がありません");
+                    if (!sp._values.ContainsKey(name)) throw Fail.Invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SpecMissingName);
                 }
             }
             return sp;
@@ -70,7 +70,7 @@ namespace MileageTechno.HikariKit.Bizcore
         public string Str(string name)
         {
             string v;
-            if (!_values.TryGetValue(name, out v)) throw Fail.Invalid(name, "spec に必要な名前がありません");
+            if (!_values.TryGetValue(name, out v)) throw Fail.Invalid(name, "spec に必要な名前がありません", BizcoreErrorCodes.SpecMissingName);
             return v;
         }
 

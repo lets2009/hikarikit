@@ -57,6 +57,9 @@ type
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Tree.ErrorCodes;
+
 const
   OUTLINE_CHARS = 10000000;   // dfs_order の番号の長さの合計の上限
 
@@ -71,7 +74,7 @@ var
 begin
   for I := 0 to High(Rows) do
     if (Length(Rows[I]) < 2) or (Rows[I][0] = '') then
-      RaiseInvalid('行の形が不正です（子|親|…）');
+      RaiseInvalid('行の形が不正です（子|親|…）', TREE_E_BAD_ROW);
   Result.Rows := Rows;
   Keys := nil;
   SetLength(Keys, Length(Rows));
@@ -162,7 +165,7 @@ begin
       State[Path[V]] := 2;
   end;
   if (not Tolerant) and (Result.HasDups or Result.HasCyc) then
-    RaiseInvalid('id の重複か循環があります');
+    RaiseInvalid('id の重複か循環があります', TREE_E_DUP_OR_CYCLE);
   // 子と根（表の順）
   Deg := nil;
   SetLength(Deg, N);
@@ -217,7 +220,7 @@ procedure Need(const T: TTreeData; const Id: UnicodeString; out K: Integer);
 begin
   K := TreeFind(T, Id);
   if K < 0 then
-    RaiseInvalid('表に無い id です');
+    RaiseInvalid('表に無い id です', TREE_E_UNKNOWN_ID);
 end;
 
 function KeyList(const T: TTreeData; const L: TIntArray; N: Integer): TUniStringArray;
@@ -378,7 +381,7 @@ begin
         Nn := Num + '.' + IntStr(I + 1);
         Inc(Used, Length(Nn));
         if Used > OUTLINE_CHARS then
-          RaiseRange('番号が長すぎます');
+          RaiseRange('番号が長すぎます', TREE_E_OUTLINE_TOO_LONG);
       end;
       StN[Sp] := Kids[U][I];
       StD[Sp] := Dep + 1;
@@ -392,7 +395,7 @@ end;
 procedure Need01(V: Int64);
 begin
   if (V < 0) or (V > 1) then
-    RaiseInvalid('0 か 1 です');
+    RaiseInvalid('0 か 1 です', COM_E_BAD_ENUM);
 end;
 
 class function TTree.Check(const Table: TBizTable): TBizTable;
@@ -702,7 +705,7 @@ begin
   Rows := Table;
   NeedRows(Length(Rows));
   if (Agg < 0) or (Agg > 3) then
-    RaiseInvalid('集計は 0〜3 です');
+    RaiseInvalid('集計は 0〜3 です', COM_E_BAD_ENUM);
   T := LoadTree(Rows, False);
   SetLength(HasVal, T.N);
   SetLength(Ms, T.N);

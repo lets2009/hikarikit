@@ -3,11 +3,15 @@
       *   CALL 'UFDCORD' USING 日付 9(8) 通日 S9(9) 戻り S9(4)
       *   存在しない日（0000 年・13 月・2/30 など）は -2（INVALID）
       *   0001-01-01~9999-12-31 は 1~3652059。dates_calc の部品
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-COM-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFDCORD.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-Y                PIC 9(4).
        01  WS-MD               PIC 9(4).
        01  WS-M                PIC 9(2).
@@ -35,11 +39,13 @@
            DIVIDE LK-DATE BY 10000 GIVING WS-Y REMAINDER WS-MD
            DIVIDE WS-MD BY 100 GIVING WS-M REMAINDER WS-D
            IF WS-Y < 1 OR WS-M < 1 OR WS-M > 12 OR WS-D < 1
+               MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
            CALL 'UFDIM' USING WS-Y WS-M WS-DIM WS-RC
            IF WS-D > WS-DIM
+               MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

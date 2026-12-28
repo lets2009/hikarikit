@@ -21,11 +21,11 @@ module HikariKit
       module_function
 
       def check_mode(mode)
-        raise B.invalid(nil, '端数処理の番号が不正です') if !mode.is_a?(Integer) || mode.negative? || mode > 3
+        raise B.invalid(nil, '端数処理の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) if !mode.is_a?(Integer) || mode.negative? || mode > 3
       end
 
       def check_enum(v, n)
-        raise B.invalid(nil, '番号が不正です') if !v.is_a?(Integer) || v.negative? || v >= n
+        raise B.invalid(nil, '番号が不正です', error_code: ComErrorCodes::BAD_ENUM) if !v.is_a?(Integer) || v.negative? || v >= n
       end
 
       def strip_s(t)
@@ -47,7 +47,7 @@ module HikariKit
 
       # 符号・かっこ・通貨記号・円 を取り除いて [本体, 負か] を返す。読めなければ !PARSE
       def strip_wrappers(text)
-        raise B.parse_error('文字列が長すぎます') if text.length > TEXT_MAX
+        raise B.parse_error('文字列が長すぎます', error_code: ErrorCodes::TEXT_TOO_LONG) if text.length > TEXT_MAX
 
         t = strip_s(to_half(text))
         signs = []
@@ -69,11 +69,11 @@ module HikariKit
           t = lstrip_s(t[1..])
         end
         if t.end_with?('円')
-          raise B.parse_error('¥ と 円 が両方あります') if cur
+          raise B.parse_error('¥ と 円 が両方あります', error_code: ErrorCodes::CURRENCY_MARK_CONFLICT) if cur
 
           t = rstrip_s(t[0...-1])
         end
-        raise B.parse_error('符号が 2 つあります') if signs.length > 1
+        raise B.parse_error('符号が 2 つあります', error_code: ErrorCodes::TOO_MANY_SIGNS) if signs.length > 1
 
         [t, !signs.empty? && (['('] + NEG_MARKS).include?(signs[0])]
       end

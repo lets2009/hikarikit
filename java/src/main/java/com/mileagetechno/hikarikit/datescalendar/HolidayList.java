@@ -10,6 +10,8 @@ import static com.mileagetechno.hikarikit.datescalc.DateCore.ordOf;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.rangeError;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.toOrd;
 
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes;
+import com.mileagetechno.hikarikit.date.DateErrorCodes;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,7 +29,7 @@ public final class HolidayList {
             if (h != null) {
                 rows.add(Arrays.asList(fmtDate(n), h));
                 if (rows.size() > LIST_LIMIT) {
-                    throw rangeError();
+                    throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG);
                 }
             }
         }
@@ -37,7 +39,7 @@ public final class HolidayList {
     /** その年の祝日の表 {@code [[YYYY-MM-DD, 名前], ...]}（振替休日・国民の休日を含む）。 */
     public static List<List<String>> listYear(int year) {
         if (year < HOL_MIN || year > HOL_MAX) {
-            throw rangeError();
+            throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         return rows(toOrd(year, 1, 1), toOrd(year, 12, 31));
     }
@@ -49,7 +51,7 @@ public final class HolidayList {
         for (int n : new int[] {a, b}) {
             int y = fromOrd(n)[0];
             if (y < HOL_MIN || y > HOL_MAX) {
-                throw rangeError();
+                throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE);
             }
         }
         return rows(a, b);
@@ -60,7 +62,7 @@ public final class HolidayList {
         int n = ordOf(date);
         int y = fromOrd(n)[0];
         if (y < HOL_MIN || y > HOL_MAX) {
-            throw rangeError();
+            throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         int last = toOrd(HOL_MAX, 12, 31);
         for (int c = n + 1; c <= last; c++) {
@@ -69,6 +71,6 @@ public final class HolidayList {
                 return Arrays.asList(fmtDate(c), h);
             }
         }
-        throw rangeError();
+        throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE);
     }
 }

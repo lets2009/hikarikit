@@ -74,7 +74,7 @@ namespace MileageTechno.HikariKit.Number
             int len = body.Length;
             if (len != 7 && len != 11 && len != 12 && len != 13)
             {
-                throw new HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " + len);
+                throw new HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " + len, NumberErrorCodes.BadGtinLength);
             }
             int sum = 0;
             for (int n = 1; n <= len; n++)
@@ -193,7 +193,7 @@ namespace MileageTechno.HikariKit.Number
         {
             if (!IsDigits(s, len))
             {
-                throw new HikariKitNumberException(what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください: " + s);
+                throw new HikariKitNumberException(what + "は半角数字" + (len >= 0 ? len + " 桁" : "") + "で指定してください: " + s, NumberErrorCodes.BadDigits);
             }
         }
     }

@@ -7,6 +7,10 @@ import {
 import { dateOf, dim, fromOrd, toOrd } from '../dates_calc/core.js';
 import { fiscalHalf, fiscalQuarter, fiscalYear, isoWeek, isoWeekYear } from '../dates_calc/calc.js';
 import { Terms } from '../dates_terms/index.js';
+import * as ec from './error_codes.js';
+import * as bec from '../bizcore/error_codes.js';
+import * as com from '../com_error_codes.js';
+import * as cec from '../dates_calc/error_codes.js';
 
 type Rows = readonly (readonly string[])[];
 
@@ -36,18 +40,18 @@ function sortedCp(items: Iterable<string>): string[] {
 /** YYYY-MM-DD（ゼロ埋め・半角）→ 通日。形の誤り・存在しない日・0000 年は !INVALID。 */
 function pdate(s: string): number {
   const m = typeof s === 'string' ? ISO.exec(s) : null;
-  if (m === null) throw invalid(null, '日付の形が不正です');
+  if (m === null) throw invalid(null, '日付の形が不正です', cec.DATE_FORMAT);
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const d = Number(m[3]);
-  if (y < 1 || mo < 1 || mo > 12 || d < 1 || d > dim(y, mo)) throw invalid(null, '存在しない日付です');
+  if (y < 1 || mo < 1 || mo > 12 || d < 1 || d > dim(y, mo)) throw invalid(null, '存在しない日付です', com.NO_SUCH_DATE);
   return toOrd(y, mo, d);
 }
 
 function colDec(rows: Rows, c: number): [bigint[], number] {
   const ps: [bigint, number][] = [];
   for (const r of rows) {
-    if (r.length <= c) throw invalid(null, '行の列が足りません');
+    if (r.length <= c) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
     ps.push(parseDec(r[c]!));
   }
   if (ps.length === 0) return [[], 0];
@@ -71,18 +75,18 @@ const PERIOD_KNOWN = ['start', 'closing', 'naming', 'fill'];
 /** 指定を読む。start は単位 3〜5、closing は単位 7 で必須。 */
 function periodArgs(spec: string, unit: number): [number, number, number, number] {
   const sp = parseSpec(spec, PERIOD_KNOWN);
-  if ((unit === 3 || unit === 4 || unit === 5) && !sp.has('start')) throw invalid('start', 'start が必要です');
-  if (unit === 7 && !sp.has('closing')) throw invalid('closing', 'closing が必要です');
+  if ((unit === 3 || unit === 4 || unit === 5) && !sp.has('start')) throw invalid('start', 'start が必要です', bec.SPEC_MISSING_NAME);
+  if (unit === 7 && !sp.has('closing')) throw invalid('closing', 'closing が必要です', bec.SPEC_MISSING_NAME);
   const start = Number(specInt(sp, 'start', { lo: 1, hi: 12, default: 4 }));
   const closing = Number(specInt(sp, 'closing', { lo: 0, hi: 31, default: 31 }));
   const naming = Number(specInt(sp, 'naming', { lo: 0, hi: 1, default: 0 }));
-  if (unit === 7 && naming === 1 && closing > 28) throw invalid('naming', 'naming=1 の締め日は 0〜28 です');
+  if (unit === 7 && naming === 1 && closing > 28) throw invalid('naming', 'naming=1 の締め日は 0〜28 です', ec.BAD_NAMING_CLOSING);
   const fill = Number(specInt(sp, 'fill', { lo: 0, hi: 1, default: 0 }));
   return [start, closing, naming, fill];
 }
 
 function needUnit(unit: number): number {
-  if (unit < 0 || unit > 7) throw invalid(null, '単位は 0〜7 です');
+  if (unit < 0 || unit > 7) throw invalid(null, '単位は 0〜7 です', com.BAD_ENUM);
   return unit;
 }
 
@@ -100,7 +104,7 @@ function periodLabel(n: number, unit: number, start: number, closing: number, na
 }
 
 function allLabels(n1: number, n2: number, unit: number, start: number, closing: number, naming: number): string[] {
-  if (n2 - n1 > SPAN_MAX) throw rangeError('期間が長すぎます');
+  if (n2 - n1 > SPAN_MAX) throw rangeError('期間が長すぎます', ec.PERIOD_TOO_LONG);
   const seen = new Set<string>();
   for (let n = n1; n <= n2; n++) seen.add(periodLabel(n, unit, start, closing, naming));
   return sortedCp(seen);
@@ -120,7 +124,7 @@ export class Period {
     const b = pdate(toDate);
     const u = needUnit(unit);
     const [start, closing, naming] = periodArgs(spec, u);
-    if (a > b) throw invalid(null, '開始が終了より後です');
+    if (a > b) throw invalid(null, '開始が終了より後です', cec.PERIOD_REVERSED);
     return allLabels(a, b, u, start, closing, naming);
   }
 
@@ -130,7 +134,7 @@ export class Period {
     const [start, closing, naming, fill] = periodArgs(spec, u);
     const dates: number[] = [];
     for (const r of rows) {
-      if (r.length < 2) throw invalid(null, '行の列が足りません');
+      if (r.length < 2) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
       dates.push(pdate(r[0]!));
     }
     const [xs, S] = colDec(rows, 1);
@@ -167,16 +171,16 @@ function ageOf(birth: number, on: number): number {
 }
 
 function needBand(width: number, openFrom: number): void {
-  if (width < 1 || width > 100) throw invalid(null, '幅は 1〜100 です');
-  if (openFrom < 0 || openFrom > AGE_MAX) throw invalid(null, 'まとめる年齢は 0〜200 です');
-  if (openFrom > 0 && openFrom % width !== 0) throw invalid(null, 'まとめる年齢は幅の倍数です');
+  if (width < 1 || width > 100) throw invalid(null, '幅は 1〜100 です', ec.BAD_BAND_WIDTH);
+  if (openFrom < 0 || openFrom > AGE_MAX) throw invalid(null, 'まとめる年齢は 0〜200 です', ec.BAD_OPEN_FROM);
+  if (openFrom > 0 && openFrom % width !== 0) throw invalid(null, 'まとめる年齢は幅の倍数です', ec.BAD_OPEN_FROM);
 }
 
 /** 年齢階級（aggregate.age.*） */
 export class Age {
   static ageBand(age: number, width: number, openFrom: number): string {
-    if (age < 0) throw invalid(null, '年齢が負です');
-    if (age > AGE_MAX) throw rangeError('年齢は 200 までです');
+    if (age < 0) throw invalid(null, '年齢が負です', ec.AGE_NEGATIVE);
+    if (age > AGE_MAX) throw rangeError('年齢は 200 までです', ec.AGE_TOO_LARGE);
     needBand(width, openFrom);
     if (openFrom > 0 && age >= openFrom) return `${openFrom}+`;
     const lo = Math.floor(age / width) * width;
@@ -188,10 +192,10 @@ export class Age {
     const on = pdate(asof);
     needBand(width, openFrom);
     const ds = bs.map((b) => pdate(b));
-    if (ds.some((d) => d > on)) throw invalid(null, '基準日より後の生年月日があります');
+    if (ds.some((d) => d > on)) throw invalid(null, '基準日より後の生年月日があります', ec.BIRTH_AFTER_BASE_DATE);
     if (ds.length === 0) return [];
     const ages = ds.map((d) => ageOf(d, on));
-    if (Math.max(...ages) > AGE_MAX) throw rangeError('年齢は 200 までです');
+    if (Math.max(...ages) > AGE_MAX) throw rangeError('年齢は 200 までです', ec.AGE_TOO_LARGE);
     const key = ages.map((a) => (openFrom > 0 && a >= openFrom ? openFrom : Math.floor(a / width) * width));
     const lo = Math.min(...key);
     const hi = Math.max(...key);
@@ -228,7 +232,7 @@ export class Histogram {
     const [wm, ws] = sDec(sp, 'width');
     const [sm, ss] = sp.has('start') ? sDec(sp, 'start') : ([0n, 0] as [bigint, number]);
     const right = Number(specInt(sp, 'right', { lo: 0, hi: 1, default: 0 }));
-    if (wm <= 0n) throw invalid('width', '階級の幅は正です');
+    if (wm <= 0n) throw invalid('width', '階級の幅は正です', ec.BAD_CLASS_WIDTH);
     if (xs.length === 0) return [];
     const sh = maxN(S, ws, ss);
     const xs2 = realign(xs, S, sh);
@@ -241,7 +245,7 @@ export class Histogram {
       if (k < k0) k0 = k;
       if (k > k1) k1 = k;
     }
-    if (k1 - k0 + 1n > BigInt(HIST_MAX)) throw rangeError('階級が多すぎます');
+    if (k1 - k0 + 1n > BigInt(HIST_MAX)) throw rangeError('階級が多すぎます', ec.TOO_MANY_CLASSES);
     const cnt = new Map<bigint, number>();
     for (const k of ks) cnt.set(k, (cnt.get(k) ?? 0) + 1);
     const out: string[][] = [];
@@ -256,8 +260,8 @@ export class Histogram {
     const [vm, vs] = parseDec(value);
     const [wm, ws] = parseDec(width);
     const [sm, ss] = parseDec(start);
-    if (right < 0 || right > 1) throw invalid(null, 'right は 0 か 1 です');
-    if (wm <= 0n) throw invalid(null, '階級の幅は正です');
+    if (right < 0 || right > 1) throw invalid(null, 'right は 0 か 1 です', com.BAD_ENUM);
+    if (wm <= 0n) throw invalid(null, '階級の幅は正です', ec.BAD_CLASS_WIDTH);
     const sh = maxN(vs, ws, ss);
     const x = rescale(vm, vs, sh);
     const w = rescale(wm, ws, sh);
@@ -284,10 +288,10 @@ export class Cross {
     const order = sp.get('order') ?? 'first';
     const total = Number(specInt(sp, 'total', { lo: 0, hi: 1, default: 0 }));
     const label = sp.get('label') ?? '合計';
-    if (agg !== 'sum' && agg !== 'count') throw invalid('agg', 'agg は sum か count です');
-    if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です');
+    if (agg !== 'sum' && agg !== 'count') throw invalid('agg', 'agg は sum か count です', ec.BAD_AGG);
+    if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です', ec.BAD_ORDER);
     for (const r of rows) {
-      if (r.length < (agg === 'sum' ? 3 : 2)) throw invalid(null, '行の列が足りません');
+      if (r.length < (agg === 'sum' ? 3 : 2)) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
     }
     let xs: bigint[];
     let S: number;
@@ -341,7 +345,7 @@ export class Group {
     const order = sp.get('order') ?? 'first';
     const d = Number(specInt(sp, 'digits', { lo: 0, hi: DIG_FRAC, default: 2 }));
     const m = Number(specInt(sp, 'mode', { lo: 0, hi: 3, default: 1 }));
-    if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です');
+    if (order !== 'first' && order !== 'asc') throw invalid('order', 'order は first か asc です', ec.BAD_ORDER);
     const [xs, S] = colDec(rows, 1);
     if (rows.length === 0) return [];
     const g = new Map<string, bigint[]>();

@@ -2,6 +2,7 @@
 
 import datetime
 
+from . import error_codes as ec
 from .errors import DateErrorKind, HikariKitDateError
 
 
@@ -31,4 +32,4 @@ def plus_days(d, n):
     try:
         return d + datetime.timedelta(days=n)
     except OverflowError:
-        raise HikariKitDateError(DateErrorKind.RANGE, "日付が範囲外になりました")
+        raise HikariKitDateError(DateErrorKind.RANGE, "日付が範囲外になりました", ec.DATE_OUT_OF_RANGE)

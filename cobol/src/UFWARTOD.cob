@@ -4,11 +4,16 @@
       *                         日 S9(4) 結果 9(8) 戻り S9(4)
       *   その元号の期間に無い日付（平成31年5月1日 など）は -2。
       *   1873-01-01 より前は -1。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-DATE-0005 HK-COM-0002 HK-DATE-0004
+      *   rc -1 : HK-DATE-0003
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFWARTOD.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFERA.
        01  WS-SY               PIC 9(4).
        01  WS-R                PIC 9(4).
@@ -28,6 +33,7 @@
        MAIN-PARA.
            MOVE 0 TO LK-OUT
            IF LK-ERA < 1 OR LK-ERA > 5 OR LK-EYEAR < 1
+               MOVE "HK-DATE-0005" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
@@ -35,10 +41,12 @@
                GIVING WS-SY REMAINDER WS-R
            COMPUTE WS-Y = WS-SY + LK-EYEAR - 1
            IF WS-Y > 9999
+               MOVE "HK-DATE-0005" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
            IF LK-M < 1 OR LK-M > 12 OR LK-D < 1 OR LK-D > 31
+               MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
@@ -49,6 +57,7 @@
                GOBACK
            END-IF
            IF WS-DATE < 18730101
+               MOVE "HK-DATE-0003" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF
@@ -56,6 +65,7 @@
            CALL 'UFWARFRO' USING WS-DATE WS-E2 WS-EY2 WS-RC2
            IF WS-RC2 NOT = 0 OR WS-E2 NOT = LK-ERA
               OR WS-EY2 NOT = LK-EYEAR
+               MOVE "HK-DATE-0004" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

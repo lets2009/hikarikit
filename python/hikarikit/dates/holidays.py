@@ -9,6 +9,7 @@
 import datetime
 
 from ._util import to_date
+from . import error_codes as ec
 from .errors import DateErrorKind, HikariKitDateError
 
 _FURIKAE_START = datetime.date(1973, 4, 12)
@@ -71,7 +72,8 @@ def _check_range(date):
     if date.year < Holidays.MIN_YEAR or date.year > Holidays.MAX_YEAR:
         raise HikariKitDateError(
             DateErrorKind.RANGE,
-            "祝日は %d〜%d 年だけ扱えます: %s" % (Holidays.MIN_YEAR, Holidays.MAX_YEAR, date.isoformat()))
+            "祝日は %d〜%d 年だけ扱えます: %s" % (Holidays.MIN_YEAR, Holidays.MAX_YEAR, date.isoformat()),
+            ec.HOLIDAY_YEAR_OUT_OF_RANGE)
 
 
 def _vernal_equinox(y):

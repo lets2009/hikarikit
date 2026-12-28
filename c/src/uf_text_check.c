@@ -7,6 +7,8 @@
 #include <string.h>
 
 #include "uf_encoding.h"
+#include "uf_com_errors.h"
+#include "uf_text_check_errors.h"
 
 #define SPACE_FULL 0x3000u
 #define SPACE_HALF 0x20u
@@ -20,7 +22,7 @@ static int is_hira(unsigned o) { return (o >= 0x3041 && o <= 0x3096) || o == 0x3
 
 static void flags_ok(uf_ctx *c, int flags, int mx)
 {
-    if (flags < 0 || flags > mx) uf_invalid_msg(c, NULL, "flags が不正です");
+    if (flags < 0 || flags > mx) uf_invalid_msg_code(c, UF_TEXT_CHECK_E_BAD_FLAGS, NULL, "flags が不正です");
 }
 
 static int alnum_ch(unsigned o, int width, int letters)
@@ -80,7 +82,7 @@ static int ws_has(unsigned o, int scope)
 
 static void check_scope(uf_ctx *c, int scope)
 {
-    if (scope != 0 && scope != 1) uf_invalid_msg(c, NULL, "空白の範囲の番号が不正です");
+    if (scope != 0 && scope != 1) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "空白の範囲の番号が不正です");
 }
 
 static char *out_cps(uf_ctx *c, const unsigned *cps, size_t n)
@@ -161,7 +163,7 @@ static void alnum_common(uf_ctx *c, const char *s, int width, int letters, int *
     size_t n, i;
     int ok;
     *out = 0;
-    if (width < 0 || width > 2) uf_invalid_msg(c, NULL, "幅の番号が不正です");
+    if (width < 0 || width > 2) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "幅の番号が不正です");
     n = uf_utf8_decode(c, s, &cps);
     ok = n > 0;
     for (i = 0; ok && i < n; i++) ok = alnum_ch(cps[i], width, letters);
@@ -203,7 +205,7 @@ int uf_text_check_kind_jis_level(uf_err *err, const char *ch, int *out)
     size_t n;
     *out = 0;
     n = uf_utf8_decode(&c, ch, &cps);
-    if (n != 1) uf_invalid_msg(&c, NULL, "1 文字ではありません");
+    if (n != 1) uf_invalid_msg_code(&c, UF_TEXT_CHECK_E_NOT_ONE_CHAR, NULL, "1 文字ではありません");
     *out = level_of(cps[0]);
     return UF_END(c, err);
 }
@@ -215,7 +217,7 @@ int uf_text_check_kind_is_jis_x0208(uf_err *err, const char *s, int max_level, i
     size_t n, i;
     int ok = 1;
     *out = 0;
-    if (max_level != 1 && max_level != 2) uf_invalid_msg(&c, NULL, "水準が不正です");
+    if (max_level != 1 && max_level != 2) uf_invalid_msg_code(&c, UF_TEXT_CHECK_E_BAD_LEVEL, NULL, "水準が不正です");
     n = uf_utf8_decode(&c, s, &cps);
     if (n == 0) ok = 0;
     for (i = 0; ok && i < n; i++) {
@@ -275,7 +277,7 @@ static char *postal_digits(uf_ctx *c, const char *s, int style)
     size_t n, i;
     char *d;
     size_t k = 0;
-    if (style < 0 || style > 2) uf_invalid_msg(c, NULL, "形の番号が不正です");
+    if (style < 0 || style > 2) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "形の番号が不正です");
     n = uf_utf8_decode(c, s, &cps);
     if (n == 8 && cps[3] == '-' && (style == 0 || style == 2)) { /* 123-4567 */ }
     else if (n == 7 && (style == 1 || style == 2)) { /* 1234567 */ }
@@ -304,7 +306,7 @@ int uf_text_check_kind_format_postal_code(uf_err *err, const char *s, int hyphen
     char *d;
     *out = NULL;
     d = postal_digits(&c, s, 2);
-    if (!d) uf_invalid_msg(&c, NULL, "郵便番号の形ではありません");
+    if (!d) uf_invalid_msg_code(&c, UF_TEXT_CHECK_E_BAD_POSTAL_FORMAT, NULL, "郵便番号の形ではありません");
     if (hyphen) *out = uf_xstrdup(&c, uf_sprintf(&c, "%.3s-%s", d, d + 3));
     else *out = uf_xstrdup(&c, d);
     return UF_END(c, err);
@@ -389,7 +391,7 @@ int uf_text_check_kind_is_kana_name(uf_err *err, const char *s, int kind, int se
     unsigned *cps;
     size_t n, i, nsp = 0, at = 0;
     *out = 0;
-    if (kind < 0 || kind > 2 || sep < 0 || sep > 2) uf_invalid_msg(&c, NULL, "種類・区切りの番号が不正です");
+    if (kind < 0 || kind > 2 || sep < 0 || sep > 2) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "種類・区切りの番号が不正です");
     n = uf_utf8_decode(&c, s, &cps);
     for (i = 0; i < n; i++)
         if (cps[i] == SPACE_HALF || cps[i] == SPACE_FULL) { if (nsp == 0) at = i; nsp++; }
@@ -408,7 +410,7 @@ int uf_text_check_clean_trim(uf_err *err, const char *s, int scope, int mode, ch
     size_t n, a = 0, b;
     *out = NULL;
     check_scope(&c, scope);
-    if (mode < 0 || mode > 2) uf_invalid_msg(&c, NULL, "取り除く側の番号が不正です");
+    if (mode < 0 || mode > 2) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "取り除く側の番号が不正です");
     n = uf_utf8_decode(&c, s, &cps);
     b = n;
     if (mode == 0 || mode == 1)
@@ -426,7 +428,7 @@ int uf_text_check_clean_squeeze_spaces(uf_err *err, const char *s, int scope, in
     size_t n, i = 0, k = 0;
     *out = NULL;
     check_scope(&c, scope);
-    if (keep != 0 && keep != 1) uf_invalid_msg(&c, NULL, "残し方の番号が不正です");
+    if (keep != 0 && keep != 1) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "残し方の番号が不正です");
     n = uf_utf8_decode(&c, s, &cps);
     res = (unsigned *)uf_alloc(&c, (n + 1) * sizeof(unsigned));
     while (i < n) {
@@ -451,7 +453,7 @@ int uf_text_check_clean_normalize_newline(uf_err *err, const char *s, int style,
     const char *nl;
     uf_sb sb;
     *out = NULL;
-    if (style < 0 || style > 2) uf_invalid_msg(&c, NULL, "改行の番号が不正です");
+    if (style < 0 || style > 2) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "改行の番号が不正です");
     nl = style == 0 ? "\r\n" : style == 1 ? "\n" : "\r";
     n = uf_utf8_decode(&c, s, &cps);
     uf_sb_init(&c, &sb);

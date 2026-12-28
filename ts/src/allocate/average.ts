@@ -4,6 +4,7 @@
 // 数量は小数点以下 3 桁まで（内部は 1000 倍の整数）。
 import { formatDecimal, invalid, rangeError, roundDiv } from '../bizcore/index.js';
 import { AMOUNT_LIMIT, FIXED_LIMIT, checkEnum, fmtDecChecked, needItems, p10, parseDec, parseDecList } from './dec.js';
+import * as ec from './error_codes.js';
 
 /** 在庫の数量は小数点以下 3 桁まで */
 const QTY_SCALE = 3;
@@ -12,15 +13,15 @@ const sum = (xs: readonly bigint[]): bigint => xs.reduce((a, b) => a + b, 0n);
 
 function qtyOf(cell: string): bigint {
   const [q0, s] = parseDec(cell);
-  if (s > QTY_SCALE) throw invalid(null, '数量は小数点以下 3 桁までです');
+  if (s > QTY_SCALE) throw invalid(null, '数量は小数点以下 3 桁までです', ec.QTY_TOO_MANY_DECIMALS);
   const q = q0 * p10(QTY_SCALE - s);
-  if (q < 0n) throw invalid(null, '数量が負です');
+  if (q < 0n) throw invalid(null, '数量が負です', ec.NEGATIVE_VALUE);
   return q;
 }
 
 function amtOf(cell: string): bigint {
   const [a, s] = parseDec(cell);
-  if (s !== 0 || a < 0n) throw invalid(null, '金額は 0 以上の整数です');
+  if (s !== 0 || a < 0n) throw invalid(null, '金額は 0 以上の整数です', ec.AMOUNT_NOT_NONNEG_INTEGER);
   return a;
 }
 
@@ -28,20 +29,20 @@ type Row = ['I' | 'O', bigint, bigint];
 
 /** 表の行 → [[種類, 数量×1000, 金額]]。形の誤りは !INVALID */
 function rowsOf(rows: readonly (readonly string[])[], onlyIn: boolean): Row[] {
-  if (rows.length === 0) throw invalid(null, '表が空です');
+  if (rows.length === 0) throw invalid(null, '表が空です', ec.TABLE_EMPTY);
   const out: Row[] = [];
   for (const r of rows) {
     if (r.length === 3 && r[0] === 'I') {
       const q = qtyOf(r[1]!);
       const a = amtOf(r[2]!);
-      if (q <= 0n) throw invalid(null, '数量が 0 以下です');
+      if (q <= 0n) throw invalid(null, '数量が 0 以下です', ec.QTY_NOT_POSITIVE);
       out.push(['I', q, a]);
     } else if (r.length === 2 && r[0] === 'O' && !onlyIn) {
       const q = qtyOf(r[1]!);
-      if (q <= 0n) throw invalid(null, '数量が 0 以下です');
+      if (q <= 0n) throw invalid(null, '数量が 0 以下です', ec.QTY_NOT_POSITIVE);
       out.push(['O', q, 0n]);
     } else {
-      throw invalid(null, '受払の行の形が不正です');
+      throw invalid(null, '受払の行の形が不正です', ec.BAD_LEDGER_ROW);
     }
   }
   return out;
@@ -68,14 +69,14 @@ export class Average {
     checkEnum(rounding, 4);
     const pr = parseDecList(prices, 12, 6);
     const qs = parseDecList(quantities, 12, 6);
-    if (pr.length === 0 || pr.length !== qs.length || scale < 0 || scale > 6) throw invalid(null, '件数・桁数が不正です');
-    if (pr.some(([p]) => p < 0n) || qs.some(([q]) => q < 0n)) throw invalid(null, '負の単価・数量です');
+    if (pr.length === 0 || pr.length !== qs.length || scale < 0 || scale > 6) throw invalid(null, '件数・桁数が不正です', ec.WEIGHTED_ARGS_INVALID);
+    if (pr.some(([p]) => p < 0n) || qs.some(([q]) => q < 0n)) throw invalid(null, '負の単価・数量です', ec.NEGATIVE_VALUE);
     const sp = Math.max(...pr.map(([, s]) => s));
     const sq = Math.max(...qs.map(([, s]) => s));
     const P = pr.map(([p, s]) => p * p10(sp - s));
     const Q = qs.map(([q, s]) => q * p10(sq - s));
     const sumQ = sum(Q);
-    if (sumQ === 0n) throw invalid(null, '数量の合計が 0 です');
+    if (sumQ === 0n) throw invalid(null, '数量の合計が 0 です', ec.QTY_TOTAL_ZERO);
     const num = P.reduce((t, p, i) => t + p * Q[i]!, 0n);
     return fmtDecChecked(roundDiv(num * p10(scale), sumQ * p10(sp), rounding), scale);
   }
@@ -88,7 +89,7 @@ export class Average {
     checkEnum(rounding, 4);
     needItems(rows);
     const ps = priceScale;
-    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です');
+    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', ec.PRICE_SCALE_OUT_OF_RANGE);
     const rs = rowsOf(rows, false);
     let Q = 0n;
     let A = 0n;
@@ -101,13 +102,13 @@ export class Average {
         A += a;
         price = priceOf(A, Q, ps, rounding);
       } else {
-        if (q > Q) throw invalid(null, '在庫より多い払出です');
+        if (q > Q) throw invalid(null, '在庫より多い払出です', ec.ISSUE_MORE_THAN_STOCK);
         pay = payOf(q, Q, A, price, ps, rounding);
         Q -= q;
         A -= pay;
         if (Q === 0n) price = 0n;
       }
-      if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT || price >= FIXED_LIMIT) throw rangeError('在庫が範囲の外です');
+      if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT || price >= FIXED_LIMIT) throw rangeError('在庫が範囲の外です', ec.STOCK_OUT_OF_RANGE);
       out.push([formatDecimal(Q, QTY_SCALE), A.toString(), formatDecimal(price, ps), pay.toString()]);
     }
     return out;
@@ -119,14 +120,14 @@ export class Average {
     needItems(rows);
     const [iq0, isc] = parseDec(issueQty);
     const ps = priceScale;
-    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です');
+    if (ps < 0 || ps > 6) throw invalid(null, '平均単価の桁数が不正です', ec.PRICE_SCALE_OUT_OF_RANGE);
     const rs = rowsOf(rows, true);
-    if (isc > QTY_SCALE || iq0 < 0n) throw invalid(null, '払出数量が不正です');
+    if (isc > QTY_SCALE || iq0 < 0n) throw invalid(null, '払出数量が不正です', ec.ISSUE_QTY_INVALID);
     const iq = iq0 * p10(QTY_SCALE - isc);
     const Q = rs.reduce((t, [, q]) => t + q, 0n);
     const A = rs.reduce((t, [, , a]) => t + a, 0n);
-    if (iq > Q) throw invalid(null, '払出数量が在庫より多いです');
-    if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT) throw rangeError('在庫が範囲の外です');
+    if (iq > Q) throw invalid(null, '払出数量が在庫より多いです', ec.ISSUE_MORE_THAN_STOCK);
+    if (Q >= AMOUNT_LIMIT || A >= AMOUNT_LIMIT) throw rangeError('在庫が範囲の外です', ec.STOCK_OUT_OF_RANGE);
     const price = priceOf(A, Q, ps, rounding);
     const pay = iq > 0n ? payOf(iq, Q, A, price, ps, rounding) : 0n;
     return [fmtDecChecked(price, ps), pay.toString(), formatDecimal(Q - iq, QTY_SCALE), (A - pay).toString()];

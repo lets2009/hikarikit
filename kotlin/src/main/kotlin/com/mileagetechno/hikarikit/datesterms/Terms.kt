@@ -2,6 +2,7 @@ package com.mileagetechno.hikarikit.datesterms
 
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Spec
+import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.datescalc.DateCore
 import java.time.LocalDate
 
@@ -36,8 +37,8 @@ object Terms {
         val spec = Spec.parse(text, "close", "after", "pay", "days")
         val close = Spec.specInt(spec, "close", 0L, 31L)
         if (spec.containsKey("days")) {
-            if (spec.containsKey("after")) throw HikariKitError.invalid("after")
-            if (spec.containsKey("pay")) throw HikariKitError.invalid("pay")
+            if (spec.containsKey("after")) throw HikariKitError.invalid("after", "不正な値です", DatesTermsErrorCodes.SPEC_KEY_NOT_ALLOWED)
+            if (spec.containsKey("pay")) throw HikariKitError.invalid("pay", "不正な値です", DatesTermsErrorCodes.SPEC_KEY_NOT_ALLOWED)
             return TermsRule(day31(close), 0, 0, Spec.specInt(spec, "days", 1L, TermsUtil.SITE_DAYS_MAX).toInt())
         }
         val after = Spec.specInt(spec, "after", 0L, 120L)
@@ -60,7 +61,7 @@ object Terms {
             val j = nj.second
             if (j < s.length && s[j] == '日') {
                 val n = nj.first
-                if (n < 1 || n > 31) throw HikariKitError.invalidMsg("日は 1〜31 です")
+                if (n < 1 || n > 31) throw HikariKitError.invalidMsg("日は 1〜31 です", DatesTermsErrorCodes.BAD_CLOSING_DAY)
                 return intArrayOf(day31(n), j + 1)
             }
         }
@@ -68,15 +69,15 @@ object Terms {
     }
 
     private fun phrasePay(s: String, i: Int, close: Int, after: Int): TermsRule {
-        val got = dayAt(s, i) ?: throw HikariKitError.parse()
-        if (!isPaySuffix(s.substring(got[1]))) throw HikariKitError.parse()
+        val got = dayAt(s, i) ?: throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
+        if (!isPaySuffix(s.substring(got[1]))) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         return TermsRule(close, after, got[0], 0)
     }
 
     private fun phraseTerms(text: String): TermsRule {
         var s = TermsUtil.squash(text).replace("〆", "締め")
         if (s.startsWith("毎月")) s = s.substring(2)
-        val got = dayAt(s, 0) ?: throw HikariKitError.parse()
+        val got = dayAt(s, 0) ?: throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         val close = got[0]
         var i = got[1]
         if (s.startsWith("締め", i)) {
@@ -84,7 +85,7 @@ object Terms {
         } else if (s.startsWith("締", i)) {
             i += 1
         } else {
-            throw HikariKitError.parse()
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         }
         // N日後払い・N日サイト
         if (TermsUtil.isDigitAt(s, i)) {
@@ -92,13 +93,13 @@ object Terms {
             val n = nj.first
             var j = nj.second
             if (j < s.length && s[j] == '日' && (s.startsWith("後", j + 1) || s.startsWith("サイト", j + 1))) {
-                if (n < 1 || n > TermsUtil.SITE_DAYS_MAX) throw HikariKitError.invalidMsg("日数は 1〜3650 です")
+                if (n < 1 || n > TermsUtil.SITE_DAYS_MAX) throw HikariKitError.invalidMsg("日数は 1〜3650 です", DatesTermsErrorCodes.BAD_TERM_LENGTH)
                 j = if (s.startsWith("後", j + 1)) j + 2 else j + 4
-                if (!isPaySuffix(s.substring(j))) throw HikariKitError.parse()
+                if (!isPaySuffix(s.substring(j))) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
                 return TermsRule(close, 0, 0, n.toInt())
             }
             if (j < s.length && KA.indexOf(s[j]) >= 0 && s.startsWith("月後", j + 1)) {
-                if (n < 1 || n > 120) throw HikariKitError.invalidMsg("月数は 1〜120 です")
+                if (n < 1 || n > 120) throw HikariKitError.invalidMsg("月数は 1〜120 です", DatesTermsErrorCodes.BAD_TERM_LENGTH)
                 val after = n.toInt()
                 i = j + 3
                 if (s.startsWith("の", i)) i += 1
@@ -110,21 +111,21 @@ object Terms {
         for (k in ws.indices) {
             if (s.startsWith(ws[k], i)) return phrasePay(s, i + ws[k].length, close, aft[k])
         }
-        throw HikariKitError.parse()
+        throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
     }
 
     /** 締めと支払いの書き方（日本語か `close=…;after=…;pay=…` の spec）を読む。 */
     internal fun readTerms(text: String): TermsRule = if (text.indexOf('=') >= 0) specTerms(text) else phraseTerms(text)
 
     private fun needClose(c: Long) {
-        if (c < 0 || c > 31) throw HikariKitError.invalidMsg("締め日は 0〜31 です（0 と 31 は月末）")
+        if (c < 0 || c > 31) throw HikariKitError.invalidMsg("締め日は 0〜31 です（0 と 31 は月末）", DatesTermsErrorCodes.BAD_CLOSING_DAY)
     }
 
     /** y 年 m 月の締めの期間の初日（前の月の締め日の翌日） */
     private fun prevCloseNextDay(y: Int, m: Int, c: Int): Int {
         if (y == 1 && m == 1) {
             if (c == 0 || c >= 31) return 1
-            throw HikariKitError.range("0001-01 より前の締め日は扱えません")
+            throw HikariKitError.range("0001-01 より前の締め日は扱えません", DateErrorCodes.DATE_OUT_OF_RANGE)
         }
         val p = DateCore.ymAdd(y, m, -1)
         return TermsUtil.closeOf(p[0], p[1], c) + 1
@@ -140,7 +141,7 @@ object Terms {
 
     private fun needNaming(c: Int, naming: Int) {
         // 期間の始まりの月で名づけるのは締め日 0〜28 だけ
-        if (naming == 1 && c > 28) throw HikariKitError.invalidMsg("期間の始まりの月で名づけるのは締め日 0〜28 だけです")
+        if (naming == 1 && c > 28) throw HikariKitError.invalidMsg("期間の始まりの月で名づけるのは締め日 0〜28 だけです", DatesTermsErrorCodes.NAMING_CLOSING_DAY)
     }
 
     /** 締めと支払いの書き方を spec（`close=20;after=1;pay=10`）にする。 */
@@ -177,7 +178,7 @@ object Terms {
         val b = DateCore.parseYm(toYm)
         needClose(closingDay.toLong())
         val cnt = (b[0].toLong() * 12 + b[1]) - (a[0].toLong() * 12 + a[1]) + 1
-        if (cnt > TermsUtil.MONTH_LIMIT) throw HikariKitError.range("月の一覧は 1200 か月までです")
+        if (cnt > TermsUtil.MONTH_LIMIT) throw HikariKitError.range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TOO_MANY_MONTHS)
         val out = ArrayList<LocalDate>()
         var k = 0L
         while (k < maxOf(cnt, 0L)) {
@@ -245,7 +246,7 @@ object Terms {
         val t = readTerms(terms)
         val cal = TermsUtil.parseCalendar(calendar)
         val cnt = (b[0].toLong() * 12 + b[1]) - (a[0].toLong() * 12 + a[1]) + 1
-        if (cnt > TermsUtil.MONTH_LIMIT) throw HikariKitError.range("月の一覧は 1200 か月までです")
+        if (cnt > TermsUtil.MONTH_LIMIT) throw HikariKitError.range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TOO_MANY_MONTHS)
         val out = ArrayList<LocalDate>()
         var k = 0L
         while (k < maxOf(cnt, 0L)) {
@@ -261,7 +262,7 @@ object Terms {
     fun billDueDate(date: LocalDate, site: String, calendar: String, adjust: Int): LocalDate {
         TermsUtil.needEnum(adjust.toLong(), 0, 4)
         val s = TermsUtil.squash(site)
-        if (s.isEmpty()) throw HikariKitError.parse()
+        if (s.isEmpty()) throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         val vj = TermsUtil.digitsAt(s, 0, 6)
         val v = vj.first
         val rest = s.substring(vj.second)
@@ -270,17 +271,17 @@ object Terms {
         } else if (MONTH_UNITS.contains(rest)) {
             false
         } else {
-            throw HikariKitError.parse()
+            throw HikariKitError.parse("読み取れません", null, DatesTermsErrorCodes.UNREADABLE)
         }
-        if (v < 1) throw HikariKitError.invalidMsg("サイトは 1 以上です")
+        if (v < 1) throw HikariKitError.invalidMsg("サイトは 1 以上です", DatesTermsErrorCodes.BAD_TERM_LENGTH)
         val cal = TermsUtil.parseCalendar(calendar)
         val base = DateCore.ordOf(date)
         val d: Int
         if (days) {
-            if (v > TermsUtil.SITE_DAYS_MAX) throw HikariKitError.range("日数は 3650 までです")
+            if (v > TermsUtil.SITE_DAYS_MAX) throw HikariKitError.range("日数は 3650 までです", DatesTermsErrorCodes.TERM_TOO_LONG)
             d = DateCore.chk(base + v)
         } else {
-            if (v > TermsUtil.SITE_MONTHS_MAX) throw HikariKitError.range("月数は 120 までです")
+            if (v > TermsUtil.SITE_MONTHS_MAX) throw HikariKitError.range("月数は 120 までです", DatesTermsErrorCodes.TERM_TOO_LONG)
             d = TermsUtil.addMonthsOrd(base, v, 0)
         }
         return DateCore.dateOf(TermsUtil.adjustDay(cal, d, adjust).toLong())

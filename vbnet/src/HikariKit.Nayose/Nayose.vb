@@ -218,7 +218,7 @@ Namespace MileageTechno.HikariKit.Nayose
 
         Private Shared Sub CheckFlags(flags As Integer)
             If flags < 0 OrElse flags > 255 Then
-                Throw New HikariKitNayoseException("flags は 0〜255")
+                Throw New HikariKitNayoseException("flags は 0〜255", NayoseErrorCodes.BadFlags)
             End If
         End Sub
 
@@ -440,7 +440,7 @@ Namespace MileageTechno.HikariKit.Nayose
         Public Shared Function NormalizeCompany(s As String, flags As Integer, corpMode As Integer) As String
             CheckFlags(flags)
             If corpMode < 0 OrElse corpMode > 2 Then
-                Throw New HikariKitNayoseException("corp_mode は 0〜2")
+                Throw New HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BadEnum)
             End If
             If corpMode = CorpKeep Then Return NormalizeText(s, flags)
             Dim p As PartsResult = CompanyParts(s)

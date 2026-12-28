@@ -6,11 +6,16 @@
       *   締め日・支払日の 0 は月末。月の日数より大きければ月末。
       *   何か月後：0=当月 1=翌月 2=翌々月（最大 120）。
       *   寄せ方は UFBDADJ と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-DATE-0009
+      *   rc -1 : HK-DATE-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFPAYDT.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-Y                PIC 9(4).
        01  WS-M                PIC 9(2).
        01  WS-D                PIC 9(2).
@@ -46,6 +51,7 @@
            END-IF
            IF LK-CLOSING < 0 OR LK-PAYDAY < 0 OR LK-MONTHS < 0
               OR LK-MONTHS > 120
+               MOVE "HK-DATE-0009" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
@@ -72,6 +78,7 @@
            DIVIDE WS-IDX BY 12 GIVING WS-PY REMAINDER WS-PM
            ADD 1 TO WS-PM
            IF WS-PY > 9999
+               MOVE "HK-DATE-0002" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF

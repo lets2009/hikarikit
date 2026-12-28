@@ -65,10 +65,10 @@ namespace MileageTechno.HikariKit.DatesTerms
             Spec spec = Spec.Parse(rule, allowed);
             string typ = spec.Get("type");
             string[] keys = typ == null ? null : KeysOf(typ);
-            if (keys == null) throw Fail.Invalid("type");
+            if (keys == null) throw Fail.Invalid("type", "type", DatesTermsErrorCodes.BadRule);
             foreach (string k in spec.Names)
             {
-                if (Array.IndexOf(RecCommon, k) < 0 && Array.IndexOf(keys, k) < 0) throw Fail.Invalid(k);
+                if (Array.IndexOf(RecCommon, k) < 0 && Array.IndexOf(keys, k) < 0) throw Fail.Invalid(k, "不正な値です", DatesTermsErrorCodes.SpecKeyNotAllowed);
             }
             var r = new Rule();
             r.Type = typ;
@@ -78,18 +78,18 @@ namespace MileageTechno.HikariKit.DatesTerms
             if (Array.IndexOf(keys, "short") >= 0)
             {
                 string sh = spec.Has("short") ? spec.Get("short") : "clip";
-                if (sh != "clip" && sh != "skip") throw Fail.Invalid("short");
+                if (sh != "clip" && sh != "skip") throw Fail.Invalid("short", "short", DatesTermsErrorCodes.BadRule);
                 r.Short = sh;
             }
             if (typ == "weekly")
             {
-                if (!spec.Has("weekday")) throw Fail.Invalid("weekday");
+                if (!spec.Has("weekday")) throw Fail.Invalid("weekday", "weekday", DatesTermsErrorCodes.BadRule);
                 string[] items = spec.Get("weekday").Split(',');
                 var set = new SortedSet<int>();
                 foreach (string t in items)
                 {
                     int ix = Array.IndexOf(Wd, t);
-                    if (ix < 0) throw Fail.Invalid("weekday");
+                    if (ix < 0) throw Fail.Invalid("weekday", "weekday", DatesTermsErrorCodes.BadRule);
                     set.Add(ix + 1);
                 }
                 r.Weekdays = new List<int>(set);
@@ -98,24 +98,24 @@ namespace MileageTechno.HikariKit.DatesTerms
             if (typ == "monthly_nth")
             {
                 long nth = spec.Int("nth", -5, 5);
-                if (nth == 0) throw Fail.Invalid("nth");
+                if (nth == 0) throw Fail.Invalid("nth", "nth", DatesTermsErrorCodes.BadRule);
                 r.Nth = nth;
                 string wd = spec.Get("weekday");
                 int ix = wd == null ? -1 : Array.IndexOf(Wd, wd);
-                if (ix < 0) throw Fail.Invalid("weekday");
+                if (ix < 0) throw Fail.Invalid("weekday", "weekday", DatesTermsErrorCodes.BadRule);
                 r.Weekday = ix + 1;
             }
             if (typ == "monthly_bd")
             {
                 long nth = spec.Int("nth", -23, 23);
-                if (nth == 0) throw Fail.Invalid("nth");
+                if (nth == 0) throw Fail.Invalid("nth", "nth", DatesTermsErrorCodes.BadRule);
                 r.Nth = nth;
             }
             if (typ == "yearly")
             {
                 r.Month = spec.Int("month", 1, 12);
                 r.Day = spec.Int("day", 1, 31);
-                if (r.Day > DateCore.Dim(2000, (int)r.Month)) throw Fail.Invalid("day");
+                if (r.Day > DateCore.Dim(2000, (int)r.Month)) throw Fail.Invalid("day", "day", DatesTermsErrorCodes.BadRule);
             }
             return r;
         }
@@ -168,7 +168,7 @@ namespace MileageTechno.HikariKit.DatesTerms
                     long y = ay + k * itv;
                     if (y > 9999) yield break;
                     scans++;
-                    if (scans > RecScanLimit) throw Fail.Range("探す範囲が広すぎます");
+                    if (scans > RecScanLimit) throw Fail.Range("探す範囲が広すぎます", DatesTermsErrorCodes.SearchTooWide);
                     int mo = (int)r.Month;
                     long d = r.Day;
                     long c = -1;
@@ -188,7 +188,7 @@ namespace MileageTechno.HikariKit.DatesTerms
                 int m = (int)DateCore.FloorMod(t, 12) + 1;
                 if (y > 9999) yield break;
                 scans++;
-                if (scans > RecScanLimit) throw Fail.Range("探す範囲が広すぎます");
+                if (scans > RecScanLimit) throw Fail.Range("探す範囲が広すぎます", DatesTermsErrorCodes.SearchTooWide);
                 int dm = DateCore.Dim(y, m);
                 long c = -1;
                 if (typ == "monthly_day")
@@ -251,7 +251,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             private bool Bd(long d)
             {
                 _n++;
-                if (_n > RecBdBudget) throw Fail.Range("カレンダーを調べる回数が多すぎます");
+                if (_n > RecBdBudget) throw Fail.Range("カレンダーを調べる回数が多すぎます", DatesTermsErrorCodes.SearchTooWide);
                 return CompanyCalendar.IsBd(_cal, d);
             }
 
@@ -261,10 +261,10 @@ namespace MileageTechno.HikariKit.DatesTerms
                 for (int i = 0; i < DateCore.ListLimit; i++)
                 {
                     c += direction;
-                    if (c < DateCore.MinOrd || c > DateCore.MaxOrd) throw Fail.Range();
+                    if (c < DateCore.MinOrd || c > DateCore.MaxOrd) throw Fail.Range("日付が範囲外です", DatesErrorCodes.DateOutOfRange);
                     if (Bd(c)) return c;
                 }
-                throw Fail.Range();
+                throw Fail.Range("3,700 日探しても営業日がありません", DatesCalendarErrorCodes.NoBusinessDayInLimit);
             }
 
             private static bool SameMonth(long a, long b)
@@ -289,7 +289,7 @@ namespace MileageTechno.HikariKit.DatesTerms
 
             public long NthBd(int y, int m, int k)
             {
-                if (k == 0) throw DateCore.InvalidError("n が 0 です");
+                if (k == 0) throw DateCore.InvalidError("n が 0 です", DatesErrorCodes.NotEnoughBusinessDays);
                 List<long> days = CompanyCalendar.MonthDays(y, m);
                 if (k < 0) days.Reverse();
                 long target = Math.Abs((long)k);
@@ -302,7 +302,7 @@ namespace MileageTechno.HikariKit.DatesTerms
                         if (c == target) return d;
                     }
                 }
-                throw DateCore.InvalidError("その月に無い営業日です");
+                throw DateCore.InvalidError("その月に無い営業日です", DatesErrorCodes.NotEnoughBusinessDays);
             }
         }
 
@@ -313,8 +313,8 @@ namespace MileageTechno.HikariKit.DatesTerms
         public static List<DateTime> RecurNext(string rule, DateTime anchor, DateTime fromDate, int n, string calendar)
         {
             Rule r = ParseRule(rule);
-            if (n < 1) throw Fail.Invalid(null, "個数は 1 以上です");
-            if (n > TermsUtil.ListLimit) throw Fail.Range("個数は 3700 までです");
+            if (n < 1) throw Fail.Invalid(null, "個数は 1 以上です", DatesTermsErrorCodes.BadCount);
+            if (n > TermsUtil.ListLimit) throw Fail.Range("個数は 3700 までです", BizcoreErrorCodes.TooManyItems);
             var cal = new Budget(CompanyCalendar.ParseCalendar(calendar));
             long a = DateCore.OrdOf(anchor), f = DateCore.OrdOf(fromDate);
             long lo = Math.Max(a, f + (r.Include != 0 ? 0 : 1));
@@ -332,7 +332,7 @@ namespace MileageTechno.HikariKit.DatesTerms
                     if (outl.Count == n) return outl;
                 }
             }
-            throw Fail.Range("予定が 9999-12-31 までに足りません");
+            throw Fail.Range("予定が 9999-12-31 までに足りません", DatesErrorCodes.DateOutOfRange);
         }
     }
 }

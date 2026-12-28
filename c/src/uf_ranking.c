@@ -3,6 +3,8 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "uf_com_errors.h"
+#include "uf_ranking_errors.h"
 
 typedef struct { long long x; size_t i; } kv;
 
@@ -59,12 +61,12 @@ static char **ranks(uf_ctx *c, const long long *xs, size_t n, long long order, l
 
 static void need01(uf_ctx *c, long long v)
 {
-    if (v < 0 || v > 1) uf_invalid(c, NULL);
+    if (v < 0 || v > 1) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
 }
 
 static void need_ties(uf_ctx *c, long long v)
 {
-    if (v < 0 || v > 3) uf_invalid(c, NULL);
+    if (v < 0 || v > 3) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
 }
 
 /* 表の c 列目（0 始まり）を小数として読み、共通の桁数にそろえる */
@@ -75,7 +77,7 @@ static long long *col_dec(uf_ctx *c, const uf_rows *t, size_t col, int *S)
     int *scs = (int *)uf_alloc(c, (n ? n : 1) * sizeof *scs);
     int mx = 0;
     for (i = 0; i < n; i++) {
-        if (t->rows[i].n <= col) uf_invalid(c, NULL);
+        if (t->rows[i].n <= col) uf_invalid_code(c, UF_RANKING_E_ROW_TOO_SHORT, NULL);
         ms[i] = uf_sc_parse_dec(c, t->rows[i].cells[col], &scs[i]);
         if (scs[i] > mx) mx = scs[i];
     }
@@ -160,8 +162,8 @@ int uf_ranking_top_n(uf_err *err, const uf_rows *table, long long n, long long o
     out->rows = NULL;
     out->n = 0;
     uf_sc_need_rows(c, table->n, 0);
-    if (n < 0) uf_invalid(c, NULL);
-    if (n > UF_SC_N_MAX) uf_range(c);
+    if (n < 0) uf_invalid_code(c, UF_RANKING_E_TOP_N_NEGATIVE, NULL);
+    if (n > UF_SC_N_MAX) uf_range_code(c, UF_RANKING_E_TOP_N_TOO_LARGE);
     need01(c, order);
     nrows = table->n;
     xs = col_dec(c, table, 1, &S);
@@ -250,7 +252,7 @@ static long long pct2_spec(uf_ctx *c, const uf_spec *sp, const char *name)
 {
     int sc, k;
     long long mm = uf_sc_s_dec(c, sp, name, &sc);
-    if (sc > 2) uf_invalid(c, name);
+    if (sc > 2) uf_invalid_code(c, UF_RANKING_E_PERCENT_TOO_MANY_DECIMALS, name);
     for (k = sc; k < 2; k++) mm *= 10;
     return mm;
 }
@@ -259,7 +261,7 @@ static long long pct2_arg(uf_ctx *c, const char *s)
 {
     int sc, k;
     long long mm = uf_sc_parse_dec(c, s, &sc);
-    if (sc > 2) uf_invalid(c, NULL);
+    if (sc > 2) uf_invalid_code(c, UF_RANKING_E_PERCENT_TOO_MANY_DECIMALS, NULL);
     for (k = sc; k < 2; k++) mm *= 10;
     return mm;
 }
@@ -282,18 +284,18 @@ int uf_ranking_abc_classify(uf_err *err, const uf_rows *table, const char *spec,
     sp = uf_spec_parse(c, spec, known, req, NULL);
     a100 = pct2_spec(c, sp, "a");
     b100 = pct2_spec(c, sp, "b");
-    if (!(0 < a100 && a100 < b100 && b100 <= 10000)) uf_invalid(c, "b");
+    if (!(0 < a100 && a100 < b100 && b100 <= 10000)) uf_invalid_code(c, UF_RANKING_E_BAD_ABC_BOUNDARY, "b");
     edge = uf_spec_int(c, sp, "edge", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 1, .has_def = 1, .def = 0});
     d = uf_spec_int(c, sp, "digits", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = UF_SC_DIG_FRAC, .has_def = 1, .def = 2});
     m = uf_spec_int(c, sp, "mode", &(uf_int_opt){.has_lo = 1, .lo = 0, .has_hi = 1, .hi = 3, .has_def = 1, .def = 1});
     n = table->n;
     xs = col_dec(c, table, 1, &S);
-    for (i = 0; i < n; i++) if (xs[i] < 0) uf_invalid(c, NULL);
+    for (i = 0; i < n; i++) if (xs[i] < 0) uf_invalid_code(c, UF_RANKING_E_NEGATIVE_AMOUNT, NULL);
     uf_tb_init(&tb);
     if (n > 0) {
         uf_big *total = sum_big(c, xs, n), *cum = uf_big_from_ll(c, 0);
         uf_big *a_t, *b_t;
-        if (uf_big_sign(total) == 0) uf_invalid(c, NULL);
+        if (uf_big_sign(total) == 0) uf_invalid_code(c, UF_RANKING_E_TOTAL_ZERO, NULL);
         idx = order_idx(c, xs, n, 0);
         a_t = uf_big_mul_ll(c, total, a100);
         b_t = uf_big_mul_ll(c, total, b100);
@@ -337,7 +339,7 @@ int uf_ranking_abc_summary(uf_err *err, const uf_rows *result, long long digits,
     for (i = 0; i < n; i++) {
         const uf_row *r = &result->rows[i];
         if (r->n < 6 || !(strcmp(r->cells[5], "A") == 0 || strcmp(r->cells[5], "B") == 0 || strcmp(r->cells[5], "C") == 0))
-            uf_invalid(c, NULL);
+            uf_invalid_code(c, UF_RANKING_E_BAD_CLASSIFY_RESULT, NULL);
     }
     for (k = 0; k < 3; k++) amt[k] = uf_big_from_ll(c, 0);
     total = uf_big_from_ll(c, 0);
@@ -368,8 +370,8 @@ int uf_ranking_abc_pareto_count(uf_err *err, char *const *items, size_t n, const
     uf_ctx *c = &cx;
     xs = uf_sc_parse_dlist(c, items, n, 0, &S);
     p = pct2_arg(c, pct);
-    if (!(0 < p && p <= 10000)) uf_invalid(c, NULL);
-    for (i = 0; i < n; i++) if (xs[i] < 0) uf_invalid(c, NULL);
+    if (!(0 < p && p <= 10000)) uf_invalid_code(c, UF_RANKING_E_BAD_PARETO_PERCENT, NULL);
+    for (i = 0; i < n; i++) if (xs[i] < 0) uf_invalid_code(c, UF_RANKING_E_NEGATIVE_AMOUNT, NULL);
     *found = 0;
     *out = 0;
     {

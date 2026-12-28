@@ -2,6 +2,7 @@
 //! 設計書 docs/validate-design.md・説明書 docs/validate.md。依存は bizcore・dates_calc・dates_text・migrate・number。
 //! 関数 id `validate.value.is_integer` → [`value::is_integer`]・`validate.rule.check_value` → [`rule::check_value`]・`validate.table.check` → [`table::check`]。
 
+pub mod error_codes;
 pub mod rule;
 pub mod table;
 pub mod value;

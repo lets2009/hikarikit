@@ -9,6 +9,10 @@
 #include <string.h>
 
 #include "uf_date.h"
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_date_errors.h"
+#include "uf_dates_calc_errors.h"
 
 typedef long long ll;
 
@@ -73,8 +77,9 @@ char *uf_calc_dup(const char *s)
 int uf_calc_put(char *buf, size_t size, const char *s)
 {
     size_t n = strlen(s);
-    if (!buf || size == 0) return UF_ERR_INVALID;
-    if (n + 1 > size) { buf[0] = '\0'; return UF_ERR_BUFFER; }
+    if (!buf) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (size == 0) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);   /* 置き場の大きさ 0（INVALID のまま。BUFFER ではない） */
+    if (n + 1 > size) { buf[0] = '\0'; return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL); }
     memcpy(buf, s, n + 1);
     return UF_OK;
 }
@@ -124,7 +129,7 @@ int uf_calc_iso_wd(long n) { return (int)((calc_clamp((ll)n, CALC_N_LIM) - 1) % 
 
 int uf_calc_ord_of(uf_ymd d, long *ord)
 {
-    if (d.y < 1 || d.y > 9999 || d.m < 1 || d.m > 12 || d.d < 1 || d.d > uf_calc_dim(d.y, d.m)) return UF_ERR_INVALID;
+    if (d.y < 1 || d.y > 9999 || d.m < 1 || d.m > 12 || d.d < 1 || d.d > uf_calc_dim(d.y, d.m)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     *ord = uf_calc_to_ord(d.y, d.m, d.d);
     return UF_OK;
 }
@@ -133,7 +138,7 @@ int uf_calc_date_of(ll ord, uf_ymd *out)
 {
     ll y;
     int m, d;
-    if (ord < UF_CALC_MIN_ORD || ord > MAXO) return UF_ERR_RANGE;
+    if (ord < UF_CALC_MIN_ORD || ord > MAXO) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     uf_calc_from_ord((long)ord, &y, &m, &d);
     out->y = (int)y;
     out->m = m;
@@ -162,11 +167,11 @@ int uf_calc_parse_iso(const char *s, long *ord)
 {
     ll y, m, d;
     if (strlen(s) != 10 || s[4] != '-' || s[7] != '-' || !all_dig(s, 0, 4) || !all_dig(s, 5, 7) || !all_dig(s, 8, 10))
-        return UF_ERR_INVALID;
+        return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_DATE_FORMAT);
     y = num_of(s, 0, 4);
     m = num_of(s, 5, 7);
     d = num_of(s, 8, 10);
-    if (y < 1 || m < 1 || m > 12 || d < 1 || d > uf_calc_dim(y, (int)m)) return UF_ERR_INVALID;
+    if (y < 1 || m < 1 || m > 12 || d < 1 || d > uf_calc_dim(y, (int)m)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     *ord = uf_calc_to_ord(y, (int)m, (int)d);
     return UF_OK;
 }
@@ -174,11 +179,11 @@ int uf_calc_parse_iso(const char *s, long *ord)
 int uf_calc_parse_ym(const char *s, ll *y, int *m)
 {
     ll yy, mm;
-    if (strlen(s) != 7 || s[4] != '-' || !all_dig(s, 0, 4) || !all_dig(s, 5, 7)) return UF_ERR_INVALID;
+    if (strlen(s) != 7 || s[4] != '-' || !all_dig(s, 0, 4) || !all_dig(s, 5, 7)) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_YEAR_MONTH_FORMAT);
     yy = num_of(s, 0, 4);
     mm = num_of(s, 5, 7);
-    if (mm < 1 || mm > 12) return UF_ERR_INVALID;
-    if (yy < 1) return UF_ERR_RANGE;
+    if (mm < 1 || mm > 12) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_MONTH);
+    if (yy < 1) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     *y = yy;
     *m = (int)mm;
     return UF_OK;
@@ -198,11 +203,11 @@ void uf_calc_fmt_ym(ll y, int m, char *buf) { sprintf(buf, "%04d-%02d", (int)y, 
 int uf_calc_ym_add(ll y, int m, ll k, ll *y2, int *m2)
 {
     ll t;
-    if (k > 200000 || k < -200000) return UF_ERR_RANGE;
+    if (k > 200000 || k < -200000) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     t = calc_clamp(y, CALC_Y_LIM) * 12 + (m - 1) + k;
     *y2 = t >= 0 ? t / 12 : -((-t + 11) / 12);
     *m2 = (int)(t - *y2 * 12) + 1;
-    if (*y2 < 1 || *y2 > 9999) return UF_ERR_RANGE;
+    if (*y2 < 1 || *y2 > 9999) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     return UF_OK;
 }
 
@@ -211,7 +216,7 @@ int uf_calc_era_row_of(long ord, const uf_calc_era_row **row, ll *era_year)
     int i;
     ll y, ey;
     int m, d;
-    if (ord < WAREKI_MIN_ORD || ord > WAREKI_MAX_ORD) return UF_ERR_RANGE;
+    if (ord < WAREKI_MIN_ORD || ord > WAREKI_MAX_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     for (i = 4; i >= 0; i--) {
         if (ord >= ERAS[i].first) {
             ll fy;
@@ -224,7 +229,7 @@ int uf_calc_era_row_of(long ord, const uf_calc_era_row **row, ll *era_year)
             return UF_OK;
         }
     }
-    return UF_ERR_RANGE; /* 元号の表の更新に備えた守り */
+    return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE); /* 元号の表の更新に備えた守り */
 }
 
 int uf_calc_holiday_name(long ord, const char **name)
@@ -233,7 +238,7 @@ int uf_calc_holiday_name(long ord, const char **name)
     int m, d;
     uf_calc_from_ord(ord, &y, &m, &d);
     *name = NULL;
-    if (y < HOL_MIN || y > HOL_MAX) return UF_ERR_RANGE;
+    if (y < HOL_MIN || y > HOL_MAX) return uf_fail(UF_ERR_RANGE, UF_DATE_E_HOLIDAY_YEAR_OUT_OF_RANGE);
     *name = uf_holiday_name((int)y, m, d);
     return UF_OK;
 }
@@ -243,8 +248,8 @@ static ll fmod_pos(ll a, ll b) { ll r = a % b; return r < 0 ? r + b : r; }
 #define CHK_DATE(dv) do { long t_; int rc_ = uf_calc_ord_of((dv), &t_); if (rc_) return rc_; } while (0)
 #define ORD_OF(dv, var) long var; do { int rc_ = uf_calc_ord_of((dv), &(var)); if (rc_) return rc_; } while (0)
 
-static int need_month(ll m) { return (m < 1 || m > 12) ? UF_ERR_INVALID : UF_OK; }
-static int need_year(ll y) { return (y < 1 || y > 9999) ? UF_ERR_RANGE : UF_OK; }
+static int need_month(ll m) { return (m < 1 || m > 12) ? uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_MONTH) : UF_OK; }
+static int need_year(ll y) { return (y < 1 || y > 9999) ? uf_fail(UF_ERR_RANGE, UF_DATE_E_YEAR_OUT_OF_RANGE) : UF_OK; }
 
 /* ====================================================================== */
 /* 曜日                                                                   */
@@ -257,7 +262,7 @@ int uf_calc_weekday(uf_ymd d, int style, int *out)
     w = uf_calc_iso_wd(n);
     if (style == 0) { *out = w; return UF_OK; }
     if (style == 1) { *out = w % 7; return UF_OK; }
-    return UF_ERR_INVALID;
+    return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
 }
 
 int uf_calc_weekday_name(uf_ymd d, int style, char *buf, size_t size)
@@ -271,7 +276,7 @@ int uf_calc_weekday_name(uf_ymd d, int style, char *buf, size_t size)
     case 1: sprintf(t, "%s曜日", uf_calc_wd_kanji[w]); return uf_calc_put(buf, size, t);
     case 2: return uf_calc_put(buf, size, uf_calc_wd_en3[w]);
     case 3: return uf_calc_put(buf, size, uf_calc_wd_en[w]);
-    default: return UF_ERR_INVALID;
+    default: return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     }
 }
 
@@ -286,7 +291,7 @@ int uf_calc_next_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
 {
     ll delta;
     ORD_OF(d, n);
-    if (weekday < 1 || weekday > 7) return UF_ERR_INVALID;
+    if (weekday < 1 || weekday > 7) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     delta = fmod_pos(weekday - uf_calc_iso_wd(n), 7);
     if (delta == 0 && !include) delta = 7;
     return uf_calc_date_of(n + delta, out);
@@ -296,7 +301,7 @@ int uf_calc_prev_weekday(uf_ymd d, int weekday, int include, uf_ymd *out)
 {
     ll delta;
     ORD_OF(d, n);
-    if (weekday < 1 || weekday > 7) return UF_ERR_INVALID;
+    if (weekday < 1 || weekday > 7) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     delta = fmod_pos(uf_calc_iso_wd(n) - weekday, 7);
     if (delta == 0 && !include) delta = 7;
     return uf_calc_date_of(n - delta, out);
@@ -308,13 +313,13 @@ int uf_calc_nth_weekday(ll year, ll month, ll n, ll weekday, uf_ymd *out)
     int dm, rc;
     ll day;
     if ((rc = need_month(month)) != 0) return rc;
-    if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) return UF_ERR_INVALID;
+    if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_NTH_OR_WEEKDAY);
     if ((rc = need_year(year)) != 0) return rc;
     first = uf_calc_to_ord(year, (int)month, 1);
     dm = uf_calc_dim(year, (int)month);
     if (n > 0) day = 1 + fmod_pos(weekday - uf_calc_iso_wd(first), 7) + 7 * (n - 1);
     else day = dm - fmod_pos(uf_calc_iso_wd(first + dm - 1) - weekday, 7) - 7 * (-n - 1);
-    if (day < 1 || day > dm) return UF_ERR_INVALID;
+    if (day < 1 || day > dm) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_NO_SUCH_WEEKDAY_IN_MONTH);
     return uf_calc_date_of(first + day - 1, out);
 }
 
@@ -325,14 +330,14 @@ int uf_calc_nth_weekday(ll year, ll month, ll n, ll weekday, uf_ymd *out)
 int uf_calc_add_days(uf_ymd d, ll n, uf_ymd *out)
 {
     ORD_OF(d, o);
-    if (n > MAXO || n < -MAXO) return UF_ERR_RANGE;
+    if (n > MAXO || n < -MAXO) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     return uf_calc_date_of(o + n, out);
 }
 
 int uf_calc_add_weeks(uf_ymd d, ll n, uf_ymd *out)
 {
     ORD_OF(d, o);
-    if (n > MAXO || n < -MAXO) return UF_ERR_RANGE;
+    if (n > MAXO || n < -MAXO) return uf_fail(UF_ERR_RANGE, UF_DATE_E_DATE_OUT_OF_RANGE);
     return uf_calc_date_of(o + 7 * n, out);
 }
 
@@ -341,7 +346,7 @@ static int add_months_ord(long n, ll k, int mode, ll *res)
 {
     ll y, y2;
     int m, d, m2, dm, rc;
-    if (mode != 0 && mode != 1 && mode != 2) return UF_ERR_INVALID;
+    if (mode != 0 && mode != 1 && mode != 2) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     uf_calc_from_ord(n, &y, &m, &d);
     if ((rc = uf_calc_ym_add(y, m, k, &y2, &m2)) != 0) return rc;
     dm = uf_calc_dim(y2, m2);
@@ -366,8 +371,8 @@ int uf_calc_add_years(uf_ymd d, ll n, int leap_mode, uf_ymd *out)
     int rc;
     ORD_OF(d, o);
     (void)o;
-    if (leap_mode != 0 && leap_mode != 1) return UF_ERR_INVALID;
-    if (n > 20000 || n < -20000) return UF_ERR_RANGE;
+    if (leap_mode != 0 && leap_mode != 1) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
+    if (n > 20000 || n < -20000) return uf_fail(UF_ERR_RANGE, UF_DATE_E_YEAR_OUT_OF_RANGE);
     y2 = d.y + n;
     if ((rc = need_year(y2)) != 0) return rc;
     if (d.m == 2 && d.d == 29 && !uf_calc_is_leap(y2))
@@ -445,7 +450,7 @@ int uf_calc_diff_ymd(uf_ymd from, uf_ymd to, ll out[3])
     ll m, base;
     ORD_OF(from, a);
     ORD_OF(to, b);
-    if (b < a) return UF_ERR_INVALID;
+    if (b < a) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_END_BEFORE_START);
     m = diff_months_ord(a, b);
     add_months_ord(a, m, 0, &base);
     out[0] = m / 12;
@@ -528,9 +533,9 @@ int uf_calc_list_year_months(const char *from_ym, const char *to_ym, char **out,
     if ((rc = uf_calc_parse_ym(to_ym, &ty, &tm)) != 0) return rc;
     cnt = (ty * 12 + tm) - (fy * 12 + fm) + 1;
     if (cnt <= 0) return UF_OK;
-    if (cnt > UF_LIST_LIMIT) return UF_ERR_RANGE;
+    if (cnt > UF_LIST_LIMIT) return uf_fail(UF_ERR_RANGE, UF_DATES_CALC_E_LIST_TOO_LONG);
     p = (char *)malloc((size_t)cnt * 8);
-    if (!p) return UF_ERR_INVALID;
+    if (!p) return uf_fail(UF_ERR_INVALID, NULL);
     for (i = 0; i < cnt; i++) {
         uf_calc_ym_add(fy, fm, i, &y2, &m2);
         uf_calc_fmt_ym(y2, m2, p + i * 8);
@@ -548,7 +553,7 @@ static int week_offset(long n, int start, ll *off)
 {
     if (start == 0) { *off = uf_calc_iso_wd(n) - 1; return UF_OK; }
     if (start == 1) { *off = uf_calc_iso_wd(n) % 7; return UF_OK; }
-    return UF_ERR_INVALID;
+    return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
 }
 
 int uf_calc_week_start(uf_ymd d, int start, uf_ymd *out)
@@ -606,7 +611,7 @@ int uf_calc_week_of_month(uf_ymd d, int start, ll *out)
 /* 年度・四半期                                                           */
 /* ====================================================================== */
 
-static int need_start(ll sm) { return (sm < 1 || sm > 12) ? UF_ERR_INVALID : UF_OK; }
+static int need_start(ll sm) { return (sm < 1 || sm > 12) ? uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_FISCAL_START_MONTH) : UF_OK; }
 
 int uf_calc_fiscal_year(uf_ymd d, ll sm, ll *out)
 {
@@ -687,7 +692,7 @@ static int four_dates(uf_ymd af, uf_ymd at, uf_ymd bf, uf_ymd bt, long v[4])
     if ((rc = uf_calc_ord_of(at, &v[1])) != 0) return rc;
     if ((rc = uf_calc_ord_of(bf, &v[2])) != 0) return rc;
     if ((rc = uf_calc_ord_of(bt, &v[3])) != 0) return rc;
-    if (v[0] > v[1] || v[2] > v[3]) return UF_ERR_INVALID;
+    if (v[0] > v[1] || v[2] > v[3]) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_PERIOD_REVERSED);
     return UF_OK;
 }
 
@@ -723,12 +728,12 @@ int uf_calc_list_days(uf_ymd from, uf_ymd to, ll weekdays, uf_ymd **out, size_t 
         if ((rc = uf_calc_ord_of(from, &f)) != 0) return rc;
         if ((rc = uf_calc_ord_of(to, &t)) != 0) return rc;
     }
-    if (weekdays < 1 || weekdays > 127) return UF_ERR_INVALID;
+    if (weekdays < 1 || weekdays > 127) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_WEEKDAY_MASK);
     if (t < f) return UF_OK;
     cap = (size_t)(t - f + 1);
     if (cap > UF_LIST_LIMIT + 1) cap = UF_LIST_LIMIT + 1;
     v = (uf_ymd *)malloc(cap * sizeof *v);
-    if (!v) return UF_ERR_INVALID;
+    if (!v) return uf_fail(UF_ERR_INVALID, NULL);
     for (o = f; o <= t; o++) {
         if (weekdays & (1LL << (uf_calc_iso_wd(o) - 1))) {
             ll y;
@@ -738,7 +743,7 @@ int uf_calc_list_days(uf_ymd from, uf_ymd to, ll weekdays, uf_ymd **out, size_t 
             v[cnt].m = m;
             v[cnt].d = d;
             cnt++;
-            if (cnt > UF_LIST_LIMIT) { free(v); return UF_ERR_RANGE; }
+            if (cnt > UF_LIST_LIMIT) { free(v); return uf_fail(UF_ERR_RANGE, UF_DATES_CALC_E_LIST_TOO_LONG); }
         }
     }
     if (cnt == 0) { free(v); return UF_OK; }
@@ -781,7 +786,7 @@ int uf_calc_eras(uf_table *out)
     out->nrows = 5;
     out->ncols = 4;
     out->cells = (char **)calloc(20, sizeof(char *));
-    if (!out->cells) { out->nrows = out->ncols = 0; return UF_ERR_INVALID; }
+    if (!out->cells) { out->nrows = out->ncols = 0; return uf_fail(UF_ERR_INVALID, NULL); }
     for (i = 0; i < 5; i++) {
         char a[16], b[16];
         uf_calc_fmt_date(ERAS[i].first, a);
@@ -792,7 +797,7 @@ int uf_calc_eras(uf_table *out)
         out->cells[i * 4 + 3] = uf_calc_dup(b);
     }
     for (i = 0; i < 20; i++) {
-        if (!out->cells[i]) { uf_table_free(out); return UF_ERR_INVALID; }
+        if (!out->cells[i]) { uf_table_free(out); return uf_fail(UF_ERR_INVALID, NULL); }
     }
     return UF_OK;
 }
@@ -816,15 +821,15 @@ int uf_calc_to_seireki(const char *era, ll year, ll *out)
     const uf_calc_era_row *e = era_by_name(era);
     ll gy, fy, ly;
     int m, d;
-    if (e == NULL || year < 1) return UF_ERR_INVALID;
+    if (e == NULL || year < 1) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_ERA_NAME_OR_YEAR);
     if (year > 100000) year = 100000;
     uf_calc_from_ord(e->first, &fy, &m, &d);
     gy = fy + year - 1;
     if (e->last) {
         uf_calc_from_ord(e->last, &ly, &m, &d);
-        if (gy > ly) return UF_ERR_INVALID;
+        if (gy > ly) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_NO_SUCH_ERA_YEAR);
     }
-    if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) return UF_ERR_RANGE;
+    if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     *out = gy;
     return UF_OK;
 }
@@ -835,17 +840,17 @@ int uf_calc_to_seireki(const char *era, ll year, ll *out)
 static int split_code(const char *text, size_t width, int *g, int *yy)
 {
     size_t i;
-    if (strlen(text) != width) return UF_ERR_PARSE;
+    if (strlen(text) != width) return uf_fail(UF_ERR_PARSE, UF_DATES_CALC_E_CODE_DIGITS);
     for (i = 0; i < width; i++) {
-        if (text[i] < '0' || text[i] > '9') return UF_ERR_PARSE;
+        if (text[i] < '0' || text[i] > '9') return uf_fail(UF_ERR_PARSE, UF_DATES_CALC_E_CODE_DIGITS);
     }
     *g = text[0] - '0';
     *yy = (text[1] - '0') * 10 + (text[2] - '0');
-    if (*g < 1 || *g > 5 || *yy < 1) return UF_ERR_INVALID;
+    if (*g < 1 || *g > 5 || *yy < 1) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_ERA_NUMBER_OR_YEAR);
     return UF_OK;
 }
 
-static int need_rule(int rule) { return (rule == 0 || rule == 1) ? UF_OK : UF_ERR_INVALID; }
+static int need_rule(int rule) { return (rule == 0 || rule == 1) ? UF_OK : uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM); }
 
 /* 改元の日 start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年） */
 static ll fiscal_first_year(long start)
@@ -880,8 +885,8 @@ static int code_year(int g, int yy, int rule, ll *out)
     era_years(g, rule, &first, &last, &has_last);
     uf_calc_from_ord(ERAS[g - 1].first, &fy, &m, &d);
     gy = fy + yy - 1;
-    if (gy < first || (has_last && gy > last)) return UF_ERR_INVALID;
-    if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) return UF_ERR_RANGE;
+    if (gy < first || (has_last && gy > last)) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_NO_SUCH_ERA_YEAR);
+    if (gy < WAREKI_MIN_YEAR || gy > WAREKI_MAX_YEAR) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     *out = gy;
     return UF_OK;
 }
@@ -892,7 +897,7 @@ static int era_index_year(long n, int rule, int *g, ll *ey)
     ll y, fy;
     int m, d, k;
     long key = n;
-    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return UF_ERR_RANGE;
+    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     uf_calc_from_ord(n, &y, &m, &d);
     if (rule == 1) key = uf_calc_to_ord(m >= 4 ? y : y - 1, 4, 1);   /* 年度の初日 */
     *g = 1;
@@ -922,10 +927,10 @@ int uf_calc_from_code(const char *text, int rule, uf_ymd *out)
     if ((rc = code_year(g, yy, rule, &gy)) != 0) return rc;
     m = (text[3] - '0') * 10 + (text[4] - '0');
     d = (text[5] - '0') * 10 + (text[6] - '0');
-    if (m < 1 || m > 12 || d < 1 || d > uf_calc_dim(gy, m)) return UF_ERR_INVALID;
+    if (m < 1 || m > 12 || d < 1 || d > uf_calc_dim(gy, m)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     n = uf_calc_to_ord(gy, m, d);
     if ((rc = era_index_year(n, rule, &got, &ey)) != 0) return rc;
-    if (got != g) return UF_ERR_INVALID;
+    if (got != g) return uf_fail(UF_ERR_INVALID, UF_DATE_E_OUTSIDE_ERA);
     return uf_calc_date_of(n, out);
 }
 
@@ -935,7 +940,7 @@ int uf_calc_to_code(uf_ymd d, int rule, char *buf, size_t size)
     int rc, g, m, dd;
     ll y, ey;
     ORD_OF(d, n);
-    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return UF_ERR_RANGE;   /* rule より先 */
+    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);   /* rule より先 */
     if ((rc = need_rule(rule)) != 0) return rc;
     if ((rc = era_index_year(n, rule, &g, &ey)) != 0) return rc;
     uf_calc_from_ord(n, &y, &m, &dd);
@@ -964,14 +969,14 @@ int uf_calc_ymd_to_code(const char *text, int rule, char *buf, size_t size)
     int rc, m, dd;
     ll y;
     uf_ymd d;
-    if (strlen(text) != 8) return UF_ERR_PARSE;
+    if (strlen(text) != 8) return uf_fail(UF_ERR_PARSE, UF_DATES_CALC_E_CODE_DIGITS);
     for (i = 0; i < 8; i++) {
-        if (text[i] < '0' || text[i] > '9') return UF_ERR_PARSE;
+        if (text[i] < '0' || text[i] > '9') return uf_fail(UF_ERR_PARSE, UF_DATES_CALC_E_CODE_DIGITS);
     }
     y = (text[0] - '0') * 1000 + (text[1] - '0') * 100 + (text[2] - '0') * 10 + (text[3] - '0');
     m = (text[4] - '0') * 10 + (text[5] - '0');
     dd = (text[6] - '0') * 10 + (text[7] - '0');
-    if (y < 1 || m < 1 || m > 12 || dd < 1 || dd > uf_calc_dim(y, m)) return UF_ERR_INVALID;
+    if (y < 1 || m < 1 || m > 12 || dd < 1 || dd > uf_calc_dim(y, m)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     if ((rc = uf_calc_date_of(uf_calc_to_ord(y, m, dd), &d)) != 0) return rc;
     return uf_calc_to_code(d, rule, buf, size);
 }
@@ -983,8 +988,8 @@ int uf_calc_format_with_rule(uf_ymd d, int style, int rule, char *buf, size_t si
     ll y, ey;
     const char *kanji, *letter;
     ORD_OF(d, n);
-    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return UF_ERR_RANGE;   /* style・rule より先 */
-    if (style < 0 || style > 3) return UF_ERR_INVALID;
+    if (n < WAREKI_MIN_ORD || n > WAREKI_MAX_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);   /* style・rule より先 */
+    if (style < 0 || style > 3) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     if ((rc = need_rule(rule)) != 0) return rc;
     if ((rc = era_index_year(n, rule, &g, &ey)) != 0) return rc;
     uf_calc_from_ord(n, &y, &m, &dd);
@@ -1031,7 +1036,7 @@ int uf_calc_school_grade(uf_ymd birth, uf_ymd on, ll *out)
     ll school_year, entry, g;
     ORD_OF(birth, b);
     ORD_OF(on, o);
-    if (o < b) return UF_ERR_INVALID;
+    if (o < b) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BASE_BEFORE_BIRTH);
     school_year = on.m >= 4 ? on.y : on.y - 1;
     entry = (birth.m < 4 || (birth.m == 4 && birth.d <= 1)) ? birth.y + 6 : birth.y + 7;
     g = school_year - entry + 1;

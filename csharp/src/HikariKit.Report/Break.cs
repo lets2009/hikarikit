@@ -28,13 +28,13 @@ namespace MileageTechno.HikariKit.Report
             if (sp.Has("labelcol"))
             {
                 List<int> lcs = ReportCommon.Cols(sp.Get("labelcol"), "labelcol");
-                if (lcs.Count != 1) throw Fail.Invalid("labelcol", "labelcol は列 1 つです");
+                if (lcs.Count != 1) throw Fail.Invalid("labelcol", "labelcol は列 1 つです", ReportErrorCodes.BadLabelColumn);
                 labelcol = lcs[0];
             }
-            if (keys.Count > ReportCommon.KeyMax) throw Fail.Invalid("keys", "キーは 8 つまでです");
-            if (keys.Intersect(sums).Any()) throw Fail.Invalid("sum", "キーの列は合計できません");
+            if (keys.Count > ReportCommon.KeyMax) throw Fail.Invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TooManyKeys);
+            if (keys.Intersect(sums).Any()) throw Fail.Invalid("sum", "キーの列は合計できません", ReportErrorCodes.SumKeyOverlap);
             if (labelcol != 0 && (keys.Contains(labelcol) || sums.Contains(labelcol)))
-                throw Fail.Invalid("labelcol", "見出しの列がキー・合計の列と重なっています");
+                throw Fail.Invalid("labelcol", "見出しの列がキー・合計の列と重なっています", ReportErrorCodes.BadLabelColumn);
             int nKeys = keys.Count;
             var labels = new Dictionary<int, string>();
             for (int j = 1; j <= nKeys; j++) labels[j] = ReportCommon.GetOr(sp, "s" + j, "小計");
@@ -42,12 +42,12 @@ namespace MileageTechno.HikariKit.Report
             foreach (string name in sp.Names)
                 if (name.StartsWith("s", StringComparison.Ordinal) && ReportCommon.Digits(name.Substring(1))
                     && BigInteger.Parse(name.Substring(1), System.Globalization.CultureInfo.InvariantCulture) > nKeys)
-                    throw Fail.Invalid(name, "キーの数より大きい段の見出しです");
+                    throw Fail.Invalid(name, "キーの数より大きい段の見出しです", ReportErrorCodes.BadLevelLabel);
             int w = ReportCommon.Rect(rows);
             var all = new List<int>(keys);
             all.AddRange(sums);
             if (labelcol != 0) all.Add(labelcol);
-            foreach (int c in all) if (c > w) throw Fail.Invalid(null, "列番号が列数を超えています");
+            foreach (int c in all) if (c > w) throw Fail.Invalid(null, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable);
             var res = new List<string[]>();
             if (rows.Count == 0) return res;
             var sc = new Dictionary<int, int>();
@@ -118,9 +118,9 @@ namespace MileageTechno.HikariKit.Report
         {
             Scaled.NeedRows(table.Count);
             List<int> ks = ReportCommon.Cols(keys, "keys");
-            if (ks.Count > ReportCommon.KeyMax) throw Fail.Invalid("keys", "キーは 8 つまでです");
+            if (ks.Count > ReportCommon.KeyMax) throw Fail.Invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TooManyKeys);
             int w = ReportCommon.Rect(table);
-            if (ks.Any(k => k > w)) throw Fail.Invalid(null, "列番号が列数を超えています");
+            if (ks.Any(k => k > w)) throw Fail.Invalid(null, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable);
             return ReportCommon.Levels(table, ks).Select(x => (long)x).ToList();
         }
 
@@ -131,10 +131,10 @@ namespace MileageTechno.HikariKit.Report
             Spec sp = Spec.Parse(spec, RunKnown);
             List<int> keys = ReportCommon.Cols(ReportCommon.GetOr(sp, "keys", ""), "keys");
             List<int> sc = ReportCommon.Cols(ReportCommon.GetOr(sp, "sum", ""), "sum");
-            if (sc.Count != 1) throw Fail.Invalid("sum", "sum は列 1 つです");
-            if (keys.Count > ReportCommon.KeyMax) throw Fail.Invalid("keys", "キーは 8 つまでです");
+            if (sc.Count != 1) throw Fail.Invalid("sum", "sum は列 1 つです", ReportErrorCodes.BadSumCount);
+            if (keys.Count > ReportCommon.KeyMax) throw Fail.Invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TooManyKeys);
             int w = ReportCommon.Rect(table);
-            if (keys.Concat(sc).Any(k => k > w)) throw Fail.Invalid(null, "列番号が列数を超えています");
+            if (keys.Concat(sc).Any(k => k > w)) throw Fail.Invalid(null, "列番号が列数を超えています", ReportErrorCodes.ColumnOutOfTable);
             var res = new List<string>();   // 空の表は列番号の検査（w = 0）で弾かれるので、ここでは表は 1 行以上
             int S;
             List<BigInteger> xs = ReportCommon.ColValues(table, sc[0], out S);

@@ -14,7 +14,7 @@ module HikariKit
       def w(c, other, pos)
         w = CP.char_width(c)
         if w.nil?
-          raise B.invalid(pos.to_s) if other.zero?
+          raise B.invalid(pos.to_s, error_code: ErrorCodes::CHAR_NOT_IN_CP932) if other.zero?
 
           return other
         end
@@ -22,12 +22,12 @@ module HikariKit
       end
 
       def other_ok(other)
-        raise B.invalid(nil, 'CP932 に無い文字の扱いが不正です') unless [0, 1, 2].include?(other)
+        raise B.invalid(nil, 'CP932 に無い文字の扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(other)
       end
 
       def width_arg(width)
-        raise B.invalid(nil, '幅が負です') if width.negative?
-        raise B.range_error('幅が大きすぎます') if width > MAX_WIDTH
+        raise B.invalid(nil, '幅が負です', error_code: ErrorCodes::BAD_WIDTH) if width.negative?
+        raise B.range_error('幅が大きすぎます', error_code: ErrorCodes::WIDTH_TOO_LARGE) if width > MAX_WIDTH
       end
 
       def byte_length_of(s, other)

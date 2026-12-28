@@ -5,6 +5,7 @@
 //! 失敗は [`TextError`]。変換できなかった文字の位置（コードポイント単位・0 始まり）は
 //! [`TextError::index`] で分かる。
 
+pub mod error_codes;
 pub mod cp932;
 mod cp932_table;
 mod error;

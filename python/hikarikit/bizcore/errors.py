@@ -23,10 +23,13 @@ class HikariKitError(ValueError):
     （where が空文字でも ``@`` は付ける。None と空を区別する）。
     """
 
-    def __init__(self, kind, message="", where=None):
-        ValueError.__init__(self, message or kind.value)
+    def __init__(self, kind, message="", where=None, error_code=None):
+        text = message or kind.value
+        ValueError.__init__(self, "[%s] %s" % (error_code, text) if error_code else text)
         self.kind = kind
         self.where = where
+        #: エラー番号（``HK-CSV-0001`` など。一覧は docs/error-codes.md）
+        self.error_code = error_code
 
     @property
     def code(self):
@@ -34,17 +37,17 @@ class HikariKitError(ValueError):
         return "!" + self.kind.value + ("@" + self.where if self.where is not None else "")
 
 
-def range_error(message="範囲の外です"):
+def range_error(message="範囲の外です", code=None):
     """範囲の外。**場所は付けない**（場所 @ は !INVALID だけ。docs/boundary-rules.md §1.2）。"""
-    return HikariKitError(ErrorKind.RANGE, message)
+    return HikariKitError(ErrorKind.RANGE, message, None, code)
 
 
-def invalid(where=None, message="不正な値です"):
-    return HikariKitError(ErrorKind.INVALID, message + ("（%s）" % where if where else ""), where)
+def invalid(where=None, message="不正な値です", code=None):
+    return HikariKitError(ErrorKind.INVALID, message + ("（%s）" % where if where else ""), where, code)
 
 
-def parse_error(message="読み取れません", where=None):
-    return HikariKitError(ErrorKind.PARSE, message, where)
+def parse_error(message="読み取れません", where=None, code=None):
+    return HikariKitError(ErrorKind.PARSE, message, where, code)
 
 
 def shape_error(message="表の列の数が違います"):

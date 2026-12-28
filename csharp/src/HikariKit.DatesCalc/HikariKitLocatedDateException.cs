@@ -14,13 +14,13 @@ namespace MileageTechno.HikariKit.DatesCalc
         public string Where { get; }
 
         /// <summary>例外を作る</summary>
-        public HikariKitLocatedDateException(HikariKitDateErrorKind kind, string message, string where) : base(kind, message)
+        public HikariKitLocatedDateException(HikariKitDateErrorKind kind, string message, string where, string errorCode = null) : base(kind, message, errorCode)
         {
             Where = where;
         }
 
         /// <summary>種類が Invalid の例外を作る</summary>
-        public HikariKitLocatedDateException(string message, string where) : this(HikariKitDateErrorKind.Invalid, message, where)
+        public HikariKitLocatedDateException(string message, string where, string errorCode = null) : this(HikariKitDateErrorKind.Invalid, message, where, errorCode)
         {
         }
     }

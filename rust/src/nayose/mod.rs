@@ -4,11 +4,14 @@
 //! 文字は `char`（Unicode の符号位置）で扱うので、𠮷 のような 4 バイトの文字も 1 文字。
 //! 失敗は [`NayoseError`]（flags が 0〜255 の外、corp_mode が 0〜2 の外）。
 
+pub mod error_codes;
 mod error;
 mod tables;
 
 pub use error::NayoseError;
 
+use crate::com_error_codes as com;
+use crate::nayose::error_codes as ec;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -213,7 +216,7 @@ fn check_flags(flags: i32) -> Result<(), NayoseError> {
     if (0..=255).contains(&flags) {
         Ok(())
     } else {
-        Err(NayoseError::new("flags は 0〜255"))
+        Err(NayoseError::new("flags は 0〜255").with_code(ec::BAD_FLAGS))
     }
 }
 
@@ -449,7 +452,7 @@ pub fn company_parts(s: &str) -> CompanyParts {
 pub fn normalize_company(s: &str, flags: i32, corp_mode: i32) -> Result<String, NayoseError> {
     check_flags(flags)?;
     if !(0..=2).contains(&corp_mode) {
-        return Err(NayoseError::new("corp_mode は 0〜2"));
+        return Err(NayoseError::new("corp_mode は 0〜2").with_code(com::BAD_ENUM));
     }
     if corp_mode == CORP_KEEP {
         return normalize_text(s, flags);

@@ -17,7 +17,7 @@ module HikariKit
         ps = []
         for r in Bz::Py.iter(rows)
           if r.length <= c
-            raise Bz.invalid(nil, '行の列が足りません')
+            raise Bz.invalid(nil, '行の列が足りません', error_code: ErrorCodes::ROW_TOO_SHORT)
           end
           ps << Sc.parse_dec(r[c])
         end
@@ -30,14 +30,14 @@ module HikariKit
 
       def self._need01(v)
         if v < 0 || v > 1
-          raise Bz.invalid(nil, '0 か 1 です')
+          raise Bz.invalid(nil, '0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
         end
         return v
       end
 
       def self._need_ties(v)
         if v < 0 || v > 3
-          raise Bz.invalid(nil, '同順位の付け方は 0〜3 です')
+          raise Bz.invalid(nil, '同順位の付け方は 0〜3 です', error_code: ComErrorCodes::BAD_ENUM)
         end
         return v
       end
@@ -112,10 +112,10 @@ module HikariKit
         def self.top_n(table, n, order, with_ties)
           rows = Sc.need_rows(table)
           if n < 0
-            raise Bz.invalid(nil, '件数が負です')
+            raise Bz.invalid(nil, '件数が負です', error_code: ErrorCodes::TOP_N_NEGATIVE)
           end
           if n > Sc::N_MAX
-            raise Bz.range_error('件数が多すぎます')
+            raise Bz.range_error('件数が多すぎます', error_code: ErrorCodes::TOP_N_TOO_LARGE)
           end
           o = RankLib._need01(order)
           xs, _ = RankLib._col_dec(rows, 1)
@@ -174,7 +174,7 @@ module HikariKit
       def self._pct2(sp, name)
         mm, sc = Sc.s_dec(sp, name)
         if sc > 2
-          raise Bz.invalid(name, '小数点以下は 2 桁までです')
+          raise Bz.invalid(name, '小数点以下は 2 桁までです', error_code: ErrorCodes::PERCENT_TOO_MANY_DECIMALS)
         end
         return mm * 10 ** (2 - sc)
       end
@@ -182,7 +182,7 @@ module HikariKit
       def self._pct2_arg(s)
         mm, sc = Sc.parse_dec(s)
         if sc > 2
-          raise Bz.invalid(nil, '小数点以下は 2 桁までです')
+          raise Bz.invalid(nil, '小数点以下は 2 桁までです', error_code: ErrorCodes::PERCENT_TOO_MANY_DECIMALS)
         end
         return mm * 10 ** (2 - sc)
       end
@@ -196,21 +196,21 @@ module HikariKit
           a100 = RankLib._pct2(sp, 'a')  # 境目は会社・業界ごとに違うので既定値を持たない
           b100 = RankLib._pct2(sp, 'b')
           if !(0 < a100 && a100 < b100 && b100 <= 10000)
-            raise Bz.invalid('b', '境目は 0 < a < b <= 100 です')
+            raise Bz.invalid('b', '境目は 0 < a < b <= 100 です', error_code: ErrorCodes::BAD_ABC_BOUNDARY)
           end
           edge = Bz.spec_int(sp, 'edge', 0, 1, 0)
           d = Bz.spec_int(sp, 'digits', 0, Sc::DIG_FRAC, 2)
           m = Bz.spec_int(sp, 'mode', 0, 3, 1)
           xs, s_u = RankLib._col_dec(rows, 1)
           if xs.any? { |x| x < 0 }
-            raise Bz.invalid(nil, '金額が負です')
+            raise Bz.invalid(nil, '金額が負です', error_code: ErrorCodes::NEGATIVE_AMOUNT)
           end
           if rows.empty?
             return []
           end
           total = xs.sum
           if total == 0
-            raise Bz.invalid(nil, '合計が 0 です')
+            raise Bz.invalid(nil, '合計が 0 です', error_code: ErrorCodes::TOTAL_ZERO)
           end
           idx = Bz::Py.sorted((0...xs.length), ->(i) { [-xs[i], i] }, false)
           out = []
@@ -239,7 +239,7 @@ module HikariKit
           xs, s_u = RankLib._col_dec(rows, 2)
           for r in rows
             if r.length < 6 || !['A', 'B', 'C'].include?(r[5])
-              raise Bz.invalid(nil, 'classify の結果の形ではありません')
+              raise Bz.invalid(nil, 'classify の結果の形ではありません', error_code: ErrorCodes::BAD_CLASSIFY_RESULT)
             end
           end
           cnt = { 'A' => 0, 'B' => 0, 'C' => 0 }
@@ -260,10 +260,10 @@ module HikariKit
           xs, _ = Sc.parse_dlist(values)
           p_ = RankLib._pct2_arg(pct)
           if !(0 < p_ && p_ <= 10000)
-            raise Bz.invalid(nil, '累積構成比は 0 より大きく 100 以下です')
+            raise Bz.invalid(nil, '累積構成比は 0 より大きく 100 以下です', error_code: ErrorCodes::BAD_PARETO_PERCENT)
           end
           if xs.any? { |x| x < 0 }
-            raise Bz.invalid(nil, '金額が負です')
+            raise Bz.invalid(nil, '金額が負です', error_code: ErrorCodes::NEGATIVE_AMOUNT)
           end
           total = xs.sum
           if total == 0

@@ -179,7 +179,7 @@ create or replace package body uf_dates as
         y    number := year_of(d);
     begin
         if y < 1955 or y > 2099 then
-            uf_err.err_range('祝日は 1955〜2099 年だけ扱えます: ' || to_char(d, 'YYYY-MM-DD'));
+            uf_err.err_range('HK-DATE-0001', '祝日は 1955〜2099 年だけ扱えます: ' || to_char(d, 'YYYY-MM-DD'));
         end if;
         prev := d - 1;
         name := holiday_national(d);
@@ -239,14 +239,14 @@ create or replace package body uf_dates as
     begin
         for i in 1 .. 366 loop
             if (p_step > 0 and x >= date '9999-12-31') or (p_step < 0 and x <= date '0001-01-01') then
-                uf_err.err_range('日付が範囲外になりました');
+                uf_err.err_range('HK-DATE-0002', '日付が範囲外になりました');
             end if;
             x := x + p_step;
             if is_business_day(x, p_flags, p_closed) then
                 return x;
             end if;
         end loop;
-        uf_err.err_invalid('営業日が見つかりません（休みが続きすぎます）');
+        uf_err.err_invalid('HK-DATE-0008', '営業日が見つかりません（休みが続きすぎます）');
         return null;
     end;
 
@@ -256,7 +256,7 @@ create or replace package body uf_dates as
         d date := trunc(p_d);
     begin
         if p_mode is null or p_mode < 0 or p_mode > 4 or p_mode <> trunc(p_mode) then
-            uf_err.err_invalid('寄せ方の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
+            uf_err.err_invalid('HK-COM-0001', '寄せ方の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
         end if;
         if p_mode = 0 or is_business_day(d, p_flags, p_closed) then
             return d;
@@ -286,7 +286,7 @@ create or replace function dates_wareki_era_code(d in date) return number is
 begin
     if d is null then return null; end if;
     if d < date '1873-01-01' then
-        uf_err.err_range('1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
+        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
     end if;
     return case when d >= date '2019-05-01' then 5
                 when d >= date '1989-01-08' then 4
@@ -301,7 +301,7 @@ create or replace function dates_wareki_era_kanji(era in number) return varchar2
 begin
     if era is null then return null; end if;
     if era < 1 or era > 5 or era <> trunc(era) then
-        uf_err.err_invalid('元号の番号が不正です: ' || era);
+        uf_err.err_invalid('HK-COM-0001', '元号の番号が不正です: ' || era);
     end if;
     return uf_dates.era_name(era);
 end;
@@ -318,25 +318,25 @@ return date is
 begin
     if era is null or era_year is null or p_month is null or p_day is null then return null; end if;
     if era < 1 or era > 5 or era <> trunc(era) then
-        uf_err.err_invalid('元号の番号が不正です: ' || era);
+        uf_err.err_invalid('HK-COM-0001', '元号の番号が不正です: ' || era);
     end if;
     nm := uf_dates.era_name(era);
     sy := uf_dates.year_of(uf_dates.era_start(era));
     if era_year < 1 or era_year > 9999 - sy + 1 or era_year <> trunc(era_year) then
-        uf_err.err_invalid('和暦の年が不正です: ' || era_year);
+        uf_err.err_invalid('HK-DATE-0005', '和暦の年が不正です: ' || era_year);
     end if;
     y := sy + era_year - 1;
     txt := nm || era_year || '年' || p_month || '月' || p_day || '日';
     if p_month < 1 or p_month > 12 or p_day < 1 or p_month <> trunc(p_month) or p_day <> trunc(p_day)
        or p_day > uf_dates.days_in_month(y, p_month) then
-        uf_err.err_invalid('存在しない日付です: ' || txt);
+        uf_err.err_invalid('HK-COM-0002', '存在しない日付です: ' || txt);
     end if;
     d := uf_dates.make_date(y, p_month, p_day);
     if d < date '1873-01-01' then
-        uf_err.err_range('1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
+        uf_err.err_range('HK-DATE-0003', '1873-01-01 より前は扱えません: ' || to_char(d, 'YYYY-MM-DD'));
     end if;
     if dates_wareki_era_code(d) <> era then
-        uf_err.err_invalid(nm || 'の期間外です: ' || txt);
+        uf_err.err_invalid('HK-DATE-0004', nm || 'の期間外です: ' || txt);
     end if;
     return d;
 end;
@@ -367,7 +367,7 @@ begin
     elsif style = 3 then
         return lt || case when ey < 10 then '0' || ey else to_char(ey) end || '.' || to_char(m, 'FM00') || '.' || to_char(dd, 'FM00');
     end if;
-    uf_err.err_invalid('書式の番号が不正です: ' || style);
+    uf_err.err_invalid('HK-COM-0001', '書式の番号が不正です: ' || style);
     return null;
 end;
 /
@@ -390,7 +390,7 @@ create or replace function dates_wareki_parse(input in varchar2) return date is
     slen   pls_integer;
     procedure bad is
     begin
-        uf_err.err_parse('和暦として読めません: ' || nvl(input, '(null)'));
+        uf_err.err_parse('HK-DATE-0006', '和暦として読めません: ' || nvl(input, '(null)'));
     end;
 begin
     if input is null then
@@ -589,8 +589,12 @@ return date is
     pd    number;
 begin
     if d is null then return null; end if;
+    -- 寄せ方の番号は、手本と同じく締め日・支払日の検査より先（番号が分かれる。止まる入力は変わらない: 最後の adjust が同じ検査をする）
+    if p_mode is null or p_mode < 0 or p_mode > 4 or p_mode <> trunc(p_mode) then
+        uf_err.err_invalid('HK-COM-0001', '寄せ方の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
+    end if;
     if closing_day < 0 or pay_day < 0 or months_after < 0 or months_after > 120 then
-        uf_err.err_invalid('締め日・支払日の指定が不正です');
+        uf_err.err_invalid('HK-DATE-0009', '締め日・支払日の指定が不正です');
     end if;
     y := uf_dates.year_of(d);
     m := uf_dates.month_of(d);
@@ -603,7 +607,7 @@ begin
     y := y + trunc((m - 1) / 12);
     m := mod(m - 1, 12) + 1;
     if y > 9999 then
-        uf_err.err_range('日付が範囲外になりました');
+        uf_err.err_range('HK-DATE-0002', '日付が範囲外になりました');
     end if;
     dim := uf_dates.days_in_month(y, m);
     pd := case when pay_day = 0 or pay_day > dim then dim else pay_day end;
@@ -623,10 +627,10 @@ return date is
     x      date;
 begin
     if n is null or n = 0 or p_month is null or p_month < 1 or p_month > 12 or p_year is null then
-        uf_err.err_invalid('年・月・n が不正です');
+        uf_err.err_invalid('HK-DATE-0010', '年・月・n が不正です');
     end if;
     if p_year < 1 or p_year > 9999 then
-        uf_err.err_range('年が範囲外です: ' || p_year);
+        uf_err.err_range('HK-DATE-0011', '年が範囲外です: ' || p_year);
     end if;
     dim := uf_dates.days_in_month(p_year, p_month);
     target := abs(n);
@@ -639,7 +643,7 @@ begin
             end if;
         end if;
     end loop;
-    uf_err.err_invalid(p_year || '年' || p_month || '月の営業日は ' || cnt || ' 日しかありません');
+    uf_err.err_invalid('HK-DATE-0012', p_year || '年' || p_month || '月の営業日は ' || cnt || ' 日しかありません');
     return null;
 end;
 /
@@ -672,7 +676,7 @@ create or replace function dates_ages_age(birth in date, on_date in date) return
 begin
     if birth is null or on_date is null then return null; end if;
     if on_date < birth then
-        uf_err.err_invalid('基準日が生年月日より前です');
+        uf_err.err_invalid('HK-DATE-0007', '基準日が生年月日より前です');
     end if;
     a := uf_dates.year_of(on_date) - uf_dates.year_of(birth);
     if uf_dates.month_of(on_date) * 100 + uf_dates.day_of(on_date)

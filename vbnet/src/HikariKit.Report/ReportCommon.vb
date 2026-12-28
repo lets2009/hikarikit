@@ -36,11 +36,11 @@ Namespace MileageTechno.HikariKit.Report
             End If
             For Each p As String In s.Split(","c)
                 If (Not Digits(p)) OrElse (p.Length > 4) OrElse (Integer.Parse(p, System.Globalization.CultureInfo.InvariantCulture) < 1) Then
-                    Throw Fail.Invalid(what, "列番号が不正です")
+                    Throw Fail.Invalid(what, "列番号が不正です", ReportErrorCodes.BadColumnList)
                 End If
                 Dim v As Integer = Integer.Parse(p, System.Globalization.CultureInfo.InvariantCulture)
                 If res.Contains(v) Then
-                    Throw Fail.Invalid(what, "列番号が重複しています")
+                    Throw Fail.Invalid(what, "列番号が重複しています", ReportErrorCodes.BadColumnList)
                 End If
                 res.Add(v)
             Next
@@ -55,11 +55,11 @@ Namespace MileageTechno.HikariKit.Report
             Dim w As Integer = rows(0).Length
             For Each r As String() In rows
                 If r.Length <> w Then
-                    Throw Fail.Invalid(Nothing, "行の列数がそろっていません")
+                    Throw Fail.Invalid(Nothing, "行の列数がそろっていません", ReportErrorCodes.RaggedRows)
                 End If
             Next
             If w < minw Then
-                Throw Fail.Invalid(Nothing, "列がありません")
+                Throw Fail.Invalid(Nothing, "列がありません", ReportErrorCodes.NoColumns)
             End If
             Return w
         End Function

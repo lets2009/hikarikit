@@ -49,6 +49,31 @@
        END PROGRAM RNFAIL.
 
       *---------------------------------------------------------------
+      * RNWHY  実行役が自分で見つけた失敗（引数が桁に入らない、表の欄が
+      *   整数でない、など）の理由の番号を入れる。直前の部品が
+      *   !PROTOCOL・!UNSUPPORTED 以外で失敗していて、まだ番号が空のときだけ
+      *   （ライブラリが入れた番号は変えない）。番号は呼ぶ側が理由を知っている
+      *   ときだけ渡す（種類から推測して埋めない）
+      *---------------------------------------------------------------
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RNWHY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY UFERRCD.
+       LINKAGE SECTION.
+       COPY RNCTX.
+       01  LK-CODE             PIC X(16).
+       PROCEDURE DIVISION USING RN-CTX LK-CODE.
+       MAIN-PARA.
+           IF RN-RES = 1 AND UF-LAST-ERROR-CODE = SPACES
+              AND RN-ECODE (1:9) NOT = "!PROTOCOL"
+              AND RN-ECODE (1:12) NOT = "!UNSUPPORTED"
+               MOVE LK-CODE TO UF-LAST-ERROR-CODE
+           END-IF
+           GOBACK.
+       END PROGRAM RNWHY.
+
+      *---------------------------------------------------------------
       * RNARGC  引数の数を確かめる。LK-SPEC は 必須の数と省略できる数
       *   （例 "30" は 3 個必須、"31" は 3 個必須と 1 個省略可）
       *---------------------------------------------------------------
@@ -106,6 +131,8 @@
       *   LK-SPEC  1 字目 S=符号つき（桁に入らなければ !UNSUPPORTED）
       *                   U=符号なし（負・桁に入らない値は !INVALID）
       *                   V=符号なし（負・桁に入らない値は !UNSUPPORTED）
+      *                   C=符号なし（負・桁に入らない値は、桁の最大値に
+      *                   して返す。ライブラリに断らせたいとき）
       *            2~3 字目 = COBOL の桁数（01~18）
       *            4 字目 I=32 ビット（int・enum）L=64 ビット（long）の
       *                   範囲を外れる値は LK-BAD の種類のエラー
@@ -220,6 +247,15 @@
                    MOVE 1 TO WS-BIG
                END-IF
            END-IF
+      *    C: 負・桁に入らない値は、桁の最大値（9 を並べた値）にして渡す
+      *       （ライブラリが、その値と同じ理由で断る関数だけに使う。
+      *       断る理由と順番をライブラリが決めるので、番号もライブラリのもの）
+           IF LK-SPEC (1:1) = "C"
+               IF (WS-NEG = 1 AND WS-V NOT = 0) OR WS-BIG = 1
+                   COMPUTE LK-VAL = 10 ** WS-DIG - 1
+                   GOBACK
+               END-IF
+           END-IF
            IF WS-NEG = 1 AND WS-V NOT = 0 AND LK-SPEC (1:1) NOT = "S"
                IF LK-SPEC (1:1) = "U"
                    MOVE "I" TO WS-K
@@ -309,6 +345,7 @@
        01  WS-R                PIC 9(4).
        01  WS-OK               PIC 9.
        01  WS-FORM             PIC 9.
+       COPY UFERRCD.
        LINKAGE SECTION.
        COPY RNCTX.
        01  LK-TXT              PIC X(10).
@@ -372,6 +409,7 @@
            IF WS-OK = 0
                IF WS-FORM = 1
                    MOVE "I" TO WS-K
+                   MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                ELSE
                    MOVE "P" TO WS-K
                END-IF

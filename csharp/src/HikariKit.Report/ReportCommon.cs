@@ -30,9 +30,9 @@ namespace MileageTechno.HikariKit.Report
             foreach (string p in s.Split(','))
             {
                 if (!Digits(p) || p.Length > 4 || int.Parse(p, System.Globalization.CultureInfo.InvariantCulture) < 1)
-                    throw Fail.Invalid(what, "列番号が不正です");
+                    throw Fail.Invalid(what, "列番号が不正です", ReportErrorCodes.BadColumnList);
                 int v = int.Parse(p, System.Globalization.CultureInfo.InvariantCulture);
-                if (res.Contains(v)) throw Fail.Invalid(what, "列番号が重複しています");
+                if (res.Contains(v)) throw Fail.Invalid(what, "列番号が重複しています", ReportErrorCodes.BadColumnList);
                 res.Add(v);
             }
             return res;
@@ -44,8 +44,8 @@ namespace MileageTechno.HikariKit.Report
             if (rows.Count == 0) return 0;
             int w = rows[0].Length;
             foreach (string[] r in rows)
-                if (r.Length != w) throw Fail.Invalid(null, "行の列数がそろっていません");
-            if (w < minw) throw Fail.Invalid(null, "列がありません");
+                if (r.Length != w) throw Fail.Invalid(null, "行の列数がそろっていません", ReportErrorCodes.RaggedRows);
+            if (w < minw) throw Fail.Invalid(null, "列がありません", ReportErrorCodes.NoColumns);
             return w;
         }
 

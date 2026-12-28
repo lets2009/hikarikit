@@ -38,7 +38,7 @@ public final class PhoneNumbers {
     public static String formatPhone(String s) {
         String d = phoneDigits(s);
         if (d == null || !d.startsWith("0")) {
-            throw invalid(s);
+            throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_PHONE);
         }
         int n = d.length();
         if (n == 11 && d.startsWith("0800")) {
@@ -65,7 +65,7 @@ public final class PhoneNumbers {
                 }
             }
         }
-        throw invalid(s);
+        throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_PHONE);
     }
 
     /** 電話番号として整形できれば true */
@@ -110,7 +110,7 @@ public final class PhoneNumbers {
      */
     public static String formatPostalCode(String s) {
         if (s == null) {
-            throw invalid(null);
+            throw invalid(null, NumberErrorCodes.CANNOT_FORMAT_POSTAL);
         }
         String t = s;
         int a = 0;
@@ -127,17 +127,17 @@ public final class PhoneNumbers {
         }
         t = CheckDigits.normalize(t);
         if (t.length() != 7) {
-            throw invalid(s);
+            throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_POSTAL);
         }
         for (int i = 0; i < 7; i++) {
             if (t.charAt(i) < '0' || t.charAt(i) > '9') {
-                throw invalid(s);
+                throw invalid(s, NumberErrorCodes.CANNOT_FORMAT_POSTAL);
             }
         }
         return t.substring(0, 3) + "-" + t.substring(3);
     }
 
-    private static HikariKitNumberException invalid(String s) {
-        return new HikariKitNumberException("整形できない番号です: " + s);
+    private static HikariKitNumberException invalid(String s, String code) {
+        return new HikariKitNumberException(code, "整形できない番号です: " + s);
     }
 }

@@ -3,6 +3,8 @@ package HikariKit::Dates;
 # 和暦・祝日・年齢・営業日の寄せ方。営業日のカレンダーは HikariKit::Dates::BusinessCalendar。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Dates::ErrorCodes;
 use utf8;
 
 use HikariKit::Error;
@@ -55,10 +57,11 @@ use constant {
 
 # ---- 例外の補助 ------------------------------------------------------------
 
-sub _throw { HikariKit::Error->throw(kind => $_[0], message => $_[1]) }
-sub _range   { _throw('RANGE',   $_[0]) }
-sub _invalid { _throw('INVALID', $_[0]) }
-sub _parse_error { _throw('PARSE', '和暦として読めません: ' . (defined $_[0] ? $_[0] : 'undef')) }
+# 最後の引数はエラー番号（HikariKit::Dates::ErrorCodes などの定数）
+sub _throw { HikariKit::Error->throw(kind => $_[0], message => $_[1], error_code => $_[2]) }
+sub _range   { _throw('RANGE',   $_[0], $_[1]) }
+sub _invalid { _throw('INVALID', $_[0], $_[1]) }
+sub _parse_error { _throw('PARSE', '和暦として読めません: ' . (defined $_[0] ? $_[0] : 'undef'), $_[1]) }
 
 # ---- 暦の計算（整数だけ） --------------------------------------------------
 
@@ -125,8 +128,8 @@ sub _checked_days {
     for my $v ($y, $m, $d) {
         _invalid('日付に整数以外が指定されました') unless defined $v && $v =~ /\A-?[0-9]+\z/;
     }
-    _range("年は 1〜9999 だけ扱えます: $y") if $y < 1 || $y > 9999;
-    _invalid("存在しない日付です: $y-$m-$d") if $m < 1 || $m > 12 || $d < 1 || $d > days_in_month($y, $m);
+    _range("年は 1〜9999 だけ扱えます: $y", HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if $y < 1 || $y > 9999;
+    _invalid("存在しない日付です: $y-$m-$d", HikariKit::ComErrorCodes::NO_SUCH_DATE) if $m < 1 || $m > 12 || $d < 1 || $d > days_in_month($y, $m);
     return _days_from_civil($y, $m, $d);
 }
 
@@ -159,7 +162,7 @@ sub _to_days {
 sub _from_days {
     my ($n) = @_;
     my ($y, $m, $d) = _civil_from_days($n);
-    _range('日付が範囲外になりました') if $y < 1 || $y > 9999;
+    _range('日付が範囲外になりました', HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if $y < 1 || $y > 9999;
     return sprintf('%04d-%02d-%02d', $y, $m, $d);
 }
 
@@ -230,7 +233,7 @@ sub era_start  { _era($_[0])->{start_str} }
 # 日数 → 元号番号（1873-01-01 より前は RANGE）
 sub _era_of_days {
     my ($n, $text) = @_;
-    _range('1873-01-01 より前は扱えません: ' . $text) if $n < $MIN_DATE;
+    _range('1873-01-01 より前は扱えません: ' . $text, HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $n < $MIN_DATE;
     for (my $i = $#ERAS; $i >= 0; $i--) {
         return $i + 1 if $n >= $ERAS[$i]{start};
     }
@@ -274,13 +277,13 @@ sub wareki_to_date {
     for my $v ($ey, $m, $d) {
         _invalid('和暦の引数に整数以外が指定されました') unless defined $v && $v =~ /\A-?[0-9]+\z/;
     }
-    _invalid("和暦の年が不正です: $ey") if $ey < 1 || $ey > 9999 - $e->{year} + 1;
+    _invalid("和暦の年が不正です: $ey", HikariKit::Dates::ErrorCodes::BAD_ERA_YEAR) if $ey < 1 || $ey > 9999 - $e->{year} + 1;
     my $y = $e->{year} + $ey - 1;
-    _invalid("存在しない日付です: $e->{kanji}${ey}年${m}月${d}日")
+    _invalid("存在しない日付です: $e->{kanji}${ey}年${m}月${d}日", HikariKit::ComErrorCodes::NO_SUCH_DATE)
         if $m < 1 || $m > 12 || $d < 1 || $d > days_in_month($y, $m);
     my $n = _days_from_civil($y, $m, $d);
-    _range('1873-01-01 より前は扱えません: ' . _fmt_iso($n)) if $n < $MIN_DATE;
-    _invalid("$e->{kanji}の期間外です: $e->{kanji}${ey}年${m}月${d}日") if _era_of_days($n, '') != $era;
+    _range('1873-01-01 より前は扱えません: ' . _fmt_iso($n), HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $n < $MIN_DATE;
+    _invalid("$e->{kanji}の期間外です: $e->{kanji}${ey}年${m}月${d}日", HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if _era_of_days($n, '') != $era;
     return _fmt_iso($n);
 }
 
@@ -331,12 +334,12 @@ sub _read_number {
     my $v = 0;
     my $n = 0;
     while ($p < length $s && substr($s, $p, 1) =~ /\A[0-9]\z/) {
-        _parse_error($original) if $n >= 4;
+        _parse_error($original, HikariKit::Dates::ErrorCodes::WAREKI_UNREADABLE) if $n >= 4;
         $v = $v * 10 + substr($s, $p, 1);
         $p++;
         $n++;
     }
-    _parse_error($original) if $n == 0;
+    _parse_error($original, HikariKit::Dates::ErrorCodes::WAREKI_UNREADABLE) if $n == 0;
     $$pos = $p;
     return $v;
 }
@@ -364,7 +367,7 @@ sub _read_separator {
 
 sub wareki_parse {
     my ($text) = @_;
-    _parse_error($text) unless defined $text;
+    _parse_error($text, HikariKit::Dates::ErrorCodes::WAREKI_UNREADABLE) unless defined $text;
     my $s = _wareki_normalize($text);
     # 元号の番号つきの 7 けた（GYYMMDD。5080401 = 令和 8 年 4 月 1 日）は、英字の書き方（R08.04.01）に読み替える
     $s = "$ERAS[$1 - 1]{letter}$2.$3.$4" if $s =~ /\A([1-5])([0-9]{2})([0-9]{2})([0-9]{2})\z/;
@@ -389,7 +392,7 @@ sub wareki_parse {
             }
         }
     }
-    _parse_error($text) unless $era;
+    _parse_error($text, HikariKit::Dates::ErrorCodes::WAREKI_UNREADABLE) unless $era;
 
     my $ey;
     if (index($s, '元', $pos) == $pos) {
@@ -399,15 +402,15 @@ sub wareki_parse {
         $ey = _read_number($s, \$pos, $text);
     }
     my $sep1 = _read_separator($s, \$pos, '年');
-    _parse_error($text) if $sep1 == 0;
+    _parse_error($text, HikariKit::Dates::ErrorCodes::WAREKI_UNREADABLE) if $sep1 == 0;
     my $m = _read_number($s, \$pos, $text);
     my $sep2 = _read_separator($s, \$pos, '月');
-    _parse_error($text) if $sep2 == 0 || $sep1 != $sep2;
+    _parse_error($text, HikariKit::Dates::ErrorCodes::WAREKI_UNREADABLE) if $sep2 == 0 || $sep1 != $sep2;
     my $d = _read_number($s, \$pos, $text);
     if ($sep1 == 1 && index($s, '日', $pos) == $pos) {
         $pos++;
     }
-    _parse_error($text) if $pos != length $s;
+    _parse_error($text, HikariKit::Dates::ErrorCodes::WAREKI_UNREADABLE) if $pos != length $s;
     return wareki_to_date($era, $ey, $m, $d);
 }
 
@@ -533,7 +536,7 @@ sub holiday_name_of_days {
 sub holiday_name {
     my $n = _to_days($_[0]);
     my ($y) = _civil_from_days($n);
-    _range('祝日は ' . MIN_YEAR_HOLIDAYS . '〜' . MAX_YEAR_HOLIDAYS . ' 年だけ扱えます: ' . _fmt_iso($n))
+    _range('祝日は ' . MIN_YEAR_HOLIDAYS . '〜' . MAX_YEAR_HOLIDAYS . ' 年だけ扱えます: ' . _fmt_iso($n), HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
         if $y < MIN_YEAR_HOLIDAYS || $y > MAX_YEAR_HOLIDAYS;
     return holiday_name_of_days($n);
 }
@@ -553,7 +556,7 @@ sub age {
     my ($birth, $on) = @_;
     my $b = _to_days($birth);
     my $o = _to_days($on);
-    _invalid('基準日が生年月日より前です') if $o < $b;
+    _invalid('基準日が生年月日より前です', HikariKit::Dates::ErrorCodes::BASE_BEFORE_BIRTH) if $o < $b;
     my ($by, $bm, $bd) = _civil_from_days($b);
     my ($oy, $om, $od) = _civil_from_days($o);
     my $age = $oy - $by;
@@ -580,7 +583,7 @@ sub school_entry_year {
 
 sub adjust_of_code {
     my ($c) = @_;
-    _invalid("寄せ方の番号が不正です: " . ($c // 'undef')) unless defined $c && $c =~ /\A[0-4]\z/;
+    _invalid("寄せ方の番号が不正です: " . ($c // 'undef'), HikariKit::ComErrorCodes::BAD_ENUM) unless defined $c && $c =~ /\A[0-4]\z/;
     return $c + 0;
 }
 

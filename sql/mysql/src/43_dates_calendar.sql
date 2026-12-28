@@ -23,7 +23,7 @@ CREATE FUNCTION _cal_holiday_name(p_d DATE) RETURNS VARCHAR(40) CHARSET utf8mb4 
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF YEAR(p_d) < 1955 OR YEAR(p_d) > 2099 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 祝日は 1955〜2099 年だけです';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけです';
   END IF;
   RETURN (SELECT h.hname FROM hikarikit.calendar_holiday h WHERE h.hday = p_d);
 END$$
@@ -62,12 +62,12 @@ BEGIN
   DECLARE v_m INT;
   DECLARE v_d INT;
   IF CHAR_LENGTH(p_t) <> 5 OR p_t NOT REGEXP '^[0-9]{2}-[0-9]{2}$' THEN
-    DO _dx_invalid_at(CONCAT(p_nm, ':', p_idx), NULL);
+    DO _dx_invalid_at('HK-CAL-0005', CONCAT(p_nm, ':', p_idx), NULL);
   END IF;
   SET v_m = CAST(SUBSTRING(p_t, 1, 2) AS UNSIGNED);
   SET v_d = CAST(SUBSTRING(p_t, 4, 2) AS UNSIGNED);
   IF v_m < 1 OR v_m > 12 OR v_d < 1 OR v_d > _dx_dim(2000, v_m) THEN
-    DO _dx_invalid_at(CONCAT(p_nm, ':', p_idx), NULL);
+    DO _dx_invalid_at('HK-CAL-0005', CONCAT(p_nm, ':', p_idx), NULL);
   END IF;
   RETURN CONCAT(SUBSTRING(p_t, 1, 2), SUBSTRING(p_t, 4, 2));
 END$$
@@ -133,15 +133,15 @@ BEGIN
     IF v_seg = '' THEN ITERATE seg_loop; END IF;
     SET v_eq = LOCATE('=', v_seg);
     IF v_eq = 0 THEN SET v_nm = v_seg; SET v_val = ''; ELSE SET v_nm = SUBSTRING(v_seg, 1, v_eq - 1); SET v_val = SUBSTRING(v_seg, v_eq + 1); END IF;
-    IF v_nm NOT IN ('base', 'weekly', 'nth', 'yearly', 'holiday', 'dates', 'work') THEN DO _dx_invalid_at(v_nm, NULL); END IF;
-    IF LOCATE(CONCAT(',', v_nm, ','), v_seen) > 0 THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+    IF v_nm NOT IN ('base', 'weekly', 'nth', 'yearly', 'holiday', 'dates', 'work') THEN DO _dx_invalid_at('HK-CAL-0001', v_nm, NULL); END IF;
+    IF LOCATE(CONCAT(',', v_nm, ','), v_seen) > 0 THEN DO _dx_invalid_at('HK-CAL-0001', v_nm, NULL); END IF;
     SET v_seen = CONCAT(v_seen, v_nm, ',');
-    IF v_eq = 0 THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+    IF v_eq = 0 THEN DO _dx_invalid_at('HK-CAL-0002', v_nm, NULL); END IF;
     IF v_nm = 'base' THEN
-      IF v_val NOT IN ('none', 'std', 'bank', 'gov') THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+      IF v_val NOT IN ('none', 'std', 'bank', 'gov') THEN DO _dx_invalid_at('HK-CAL-0003', v_nm, NULL); END IF;
       SET v_base = v_val;
     ELSEIF v_nm = 'holiday' THEN
-      IF v_val NOT IN ('jp', 'none') THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+      IF v_val NOT IN ('jp', 'none') THEN DO _dx_invalid_at('HK-CAL-0003', v_nm, NULL); END IF;
       SET v_hol = v_val;
     ELSE
       SET v_nit = IF(v_val = '', 0, CHAR_LENGTH(v_val) - CHAR_LENGTH(REPLACE(v_val, ',', '')) + 1);
@@ -150,7 +150,7 @@ BEGIN
         WHILE v_i < v_nit DO
           SET v_i = v_i + 1;
           SET v_w = FIND_IN_SET(_cal_part(v_val, ',', v_i), 'mon,tue,wed,thu,fri,sat,sun');
-          IF v_w = 0 THEN DO _dx_invalid_at(CONCAT('weekly:', v_i), NULL); END IF;
+          IF v_w = 0 THEN DO _dx_invalid_at('HK-CAL-0004', CONCAT('weekly:', v_i), NULL); END IF;
           SET v_weekly = _cal_keys_add(v_weekly, CAST(v_w AS CHAR));
         END WHILE;
       ELSEIF v_nm = 'nth' THEN
@@ -160,7 +160,7 @@ BEGIN
           SET v_w = FIND_IN_SET(RIGHT(v_t, 3), 'mon,tue,wed,thu,fri,sat,sun');
           SET v_head = IF(CHAR_LENGTH(v_t) >= 3, LEFT(v_t, CHAR_LENGTH(v_t) - 3), '');
           IF CHAR_LENGTH(v_t) < 3 OR v_w = 0 OR v_head NOT IN ('1', '2', '3', '4', '5', '-1', '-2', '-3', '-4', '-5') THEN
-            DO _dx_invalid_at(CONCAT('nth:', v_i), NULL);
+            DO _dx_invalid_at('HK-CAL-0004', CONCAT('nth:', v_i), NULL);
           END IF;
           SET v_nth = _cal_keys_add(v_nth, CONCAT(v_w, LPAD(CAST(v_head AS SIGNED) + 10, 2, '0')));
         END WHILE;
@@ -169,14 +169,14 @@ BEGIN
           SET v_i = v_i + 1;
           SET v_t = _cal_part(v_val, ',', v_i);
           SET v_p = LOCATE('..', v_t);
-          IF v_t = '' THEN DO _dx_invalid_at(CONCAT('yearly:', v_i), NULL); END IF;
+          IF v_t = '' THEN DO _dx_invalid_at('HK-CAL-0005', CONCAT('yearly:', v_i), NULL); END IF;
           IF v_p = 0 THEN
             SET v_ka = _cal_md(v_t, 'yearly', v_i);
             SET v_kb = v_ka;
           ELSE
             SET v_pa = LEFT(v_t, v_p - 1);
             SET v_pb = SUBSTRING(v_t, v_p + 2);
-            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at(CONCAT('yearly:', v_i), NULL); END IF;
+            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at('HK-CAL-0005', CONCAT('yearly:', v_i), NULL); END IF;
             SET v_ka = _cal_md(v_pa, 'yearly', v_i);
             SET v_kb = _cal_md(v_pb, 'yearly', v_i);
           END IF;
@@ -187,18 +187,18 @@ BEGIN
           SET v_i = v_i + 1;
           SET v_t = _cal_part(v_val, ',', v_i);
           SET v_p = LOCATE('..', v_t);
-          IF v_t = '' THEN DO _dx_invalid_at(CONCAT(v_nm, ':', v_i), NULL); END IF;
+          IF v_t = '' THEN DO _dx_invalid_at('HK-CAL-0006', CONCAT(v_nm, ':', v_i), NULL); END IF;
           IF v_p = 0 THEN
             SET v_ka = _cal_iso(v_t);
             SET v_kb = v_ka;
           ELSE
             SET v_pa = LEFT(v_t, v_p - 1);
             SET v_pb = SUBSTRING(v_t, v_p + 2);
-            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at(CONCAT(v_nm, ':', v_i), NULL); END IF;
+            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at('HK-CAL-0006', CONCAT(v_nm, ':', v_i), NULL); END IF;
             SET v_ka = _cal_iso(v_pa);
             SET v_kb = _cal_iso(v_pb);
           END IF;
-          IF v_ka IS NULL OR v_kb IS NULL OR v_ka > v_kb THEN DO _dx_invalid_at(CONCAT(v_nm, ':', v_i), NULL); END IF;
+          IF v_ka IS NULL OR v_kb IS NULL OR v_ka > v_kb THEN DO _dx_invalid_at('HK-CAL-0006', CONCAT(v_nm, ':', v_i), NULL); END IF;
           IF v_nm = 'dates' THEN SET v_dates = _cal_keys_add(v_dates, CONCAT(v_ka, v_kb));
           ELSE SET v_work = _cal_keys_add(v_work, CONCAT(v_ka, v_kb));
           END IF;
@@ -335,7 +335,7 @@ BEGIN
   IF _cal_in_ranges(v_ds, _cal_sec(p_nc, 'work')) THEN RETURN NULL; END IF;
   SET v_uses = v_base <> 'none' OR IFNULL(_cal_sec(p_nc, 'holiday'), 'none') = 'jp';
   IF v_uses AND (v_y < 1955 OR v_y > 2099) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0001] 日付が範囲外です';
   END IF;
   SET v_w = (_dx_ord(p_d) - 1) % 7 + 1;
   IF v_base <> 'none' THEN
@@ -401,11 +401,11 @@ BEGIN
     SET v_i = v_i + 1;
     SET v_c = v_c + p_direction;
     IF v_c < 1 OR v_c > 3652059 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外です';
     END IF;
     IF _cal_reason(FROM_DAYS(v_c + 365), p_nc) IS NULL THEN RETURN v_c; END IF;
   END WHILE;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-CAL-0010] 日付が範囲外です';
   RETURN NULL;
 END$$
 
@@ -426,7 +426,7 @@ BEGIN
   DECLARE v_i INT DEFAULT 0;
   DECLARE v_c INT DEFAULT 0;
   DECLARE v_d DATE;
-  IF p_k = 0 THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_k = 0 THEN DO _dx_invalid_at('HK-DATE-0010', NULL, NULL); END IF;
   DO _dx_need_month(p_m);
   DO _dx_need_year(p_y);
   SET v_first = _dx_to_ord(p_y, p_m, 1);
@@ -439,20 +439,20 @@ BEGIN
     END IF;
     SET v_i = v_i + 1;
   END WHILE;
-  DO _dx_invalid_at(NULL, NULL);
+  DO _dx_invalid_at('HK-DATE-0012', NULL, NULL);
   RETURN NULL;
 END$$
 
 DROP FUNCTION IF EXISTS _cal_hm$$
-CREATE FUNCTION _cal_hm(p_t TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_allow24 INT) RETURNS INT
+CREATE FUNCTION _cal_hm(p_t TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_allow24 INT, p_code VARCHAR(12) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_h INT;
   DECLARE v_mi INT;
-  IF CHAR_LENGTH(p_t) <> 5 OR p_t NOT REGEXP '^[0-9]{2}:[0-9]{2}$' THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF CHAR_LENGTH(p_t) <> 5 OR p_t NOT REGEXP '^[0-9]{2}:[0-9]{2}$' THEN DO _dx_invalid_at(p_code, NULL, NULL); END IF;
   SET v_h = CAST(SUBSTRING(p_t, 1, 2) AS UNSIGNED);
   SET v_mi = CAST(SUBSTRING(p_t, 4, 2) AS UNSIGNED);
-  IF v_mi > 59 OR v_h > 24 OR (v_h = 24 AND (v_mi <> 0 OR NOT p_allow24)) THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF v_mi > 59 OR v_h > 24 OR (v_h = 24 AND (v_mi <> 0 OR NOT p_allow24)) THEN DO _dx_invalid_at(p_code, NULL, NULL); END IF;
   RETURN v_h * 60 + v_mi;
 END$$
 
@@ -468,15 +468,15 @@ BEGIN
   DECLARE v_out TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT '';
   DECLARE v_n INT;
   DECLARE v_i INT DEFAULT 0;
-  IF p_text = '' THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_text = '' THEN DO _dx_invalid_at('HK-CAL-0007', NULL, NULL); END IF;
   SET v_n = CHAR_LENGTH(p_text) - CHAR_LENGTH(REPLACE(p_text, ',', '')) + 1;
   WHILE v_i < v_n DO
     SET v_i = v_i + 1;
     SET v_part = _cal_part(p_text, ',', v_i);
-    IF CHAR_LENGTH(v_part) <> 11 OR SUBSTRING(v_part, 6, 1) <> '-' THEN DO _dx_invalid_at(NULL, NULL); END IF;
-    SET v_a = _cal_hm(SUBSTRING(v_part, 1, 5), 0);
-    SET v_b = _cal_hm(SUBSTRING(v_part, 7, 5), 1);
-    IF v_a >= v_b OR (v_last >= 0 AND v_a < v_last) THEN DO _dx_invalid_at(NULL, NULL); END IF;
+    IF CHAR_LENGTH(v_part) <> 11 OR SUBSTRING(v_part, 6, 1) <> '-' THEN DO _dx_invalid_at('HK-CAL-0007', NULL, NULL); END IF;
+    SET v_a = _cal_hm(SUBSTRING(v_part, 1, 5), 0, 'HK-CAL-0007');
+    SET v_b = _cal_hm(SUBSTRING(v_part, 7, 5), 1, 'HK-CAL-0007');
+    IF v_a >= v_b OR (v_last >= 0 AND v_a < v_last) THEN DO _dx_invalid_at('HK-CAL-0007', NULL, NULL); END IF;
     SET v_last = v_b;
     SET v_out = CONCAT(v_out, IF(v_out = '', '', ','), v_a, '-', v_b);
   END WHILE;
@@ -489,11 +489,15 @@ CREATE FUNCTION _cal_dt(p_s TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETUR
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_iso VARCHAR(8) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
-  IF CHAR_LENGTH(p_s) <> 16 OR SUBSTRING(p_s, 11, 1) <> ' ' THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF CHAR_LENGTH(p_s) <> 16 OR SUBSTRING(p_s, 11, 1) <> ' ' THEN DO _dx_invalid_at('HK-CAL-0008', NULL, NULL); END IF;
   SET v_iso = _cal_iso(SUBSTRING(p_s, 1, 10));
-  IF v_iso IS NULL THEN DO _dx_invalid(NULL); END IF;
+  IF v_iso IS NULL THEN
+    -- 形の誤りと、存在しない日付で番号が分かれる（手本の parse_iso と同じ）
+    IF SUBSTRING(p_s, 1, 10) NOT REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN DO _dx_invalid('HK-CALC-0001', NULL); END IF;
+    DO _dx_invalid('HK-COM-0002', NULL);
+  END IF;
   RETURN _dx_to_ord(CAST(SUBSTRING(v_iso, 1, 4) AS UNSIGNED), CAST(SUBSTRING(v_iso, 5, 2) AS UNSIGNED), CAST(SUBSTRING(v_iso, 7, 2) AS UNSIGNED)) * 10000
-         + _cal_hm(SUBSTRING(p_s, 12, 5), 0);
+         + _cal_hm(SUBSTRING(p_s, 12, 5), 0, 'HK-CAL-0008');
 END$$
 
 -- ---- 公開 ----
@@ -582,7 +586,7 @@ BEGIN
   DECLARE v_x INT;
   IF p_date IS NULL OR p_mode IS NULL OR p_calendar IS NULL THEN RETURN NULL; END IF;
   SET v_x = _dx_ord(p_date);
-  IF p_mode NOT IN (0, 1, 2, 3, 4) THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_mode NOT IN (0, 1, 2, 3, 4) THEN DO _dx_invalid_at('HK-COM-0001', NULL, NULL); END IF;
   SET v_nc = _cal_normalize(p_calendar);
   IF p_mode = 0 OR _cal_reason(p_date, v_nc) IS NULL THEN RETURN p_date; END IF;
   IF p_mode = 1 THEN RETURN _cal_step(p_date, 1, v_nc); END IF;
@@ -645,7 +649,7 @@ BEGIN
     IF (p_closed = 0 AND v_r IS NULL) OR (p_closed = 1 AND v_r IS NOT NULL) THEN
       SET v_k = v_k + 1;
       IF v_k > 3700 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-CALC-0009] 日付が範囲外です';
       END IF;
       IF p_closed = 0 THEN
         SET v_item = IF(p_json = 1, CONCAT('"', v_d, '"'), v_d);
@@ -756,7 +760,7 @@ BEGIN
   DECLARE v_mm INT;
   IF p_datetime IS NULL OR p_minutes IS NULL OR p_hours IS NULL OR p_calendar IS NULL THEN RETURN NULL; END IF;
   SET v_dt = _cal_dt(p_datetime);
-  IF p_minutes < 0 THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_minutes < 0 THEN DO _dx_invalid_at('HK-CAL-0009', NULL, NULL); END IF;
   SET v_ph = _cal_hours(p_hours);
   SET v_nc = _cal_normalize(p_calendar);
   SET v_np = CHAR_LENGTH(v_ph) - CHAR_LENGTH(REPLACE(v_ph, ',', '')) + 1;
@@ -782,7 +786,7 @@ BEGIN
             SET v_day = v_day + 1;
             SET v_mm = v_mm - 1440;
             IF v_day > 3652059 THEN
-              SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+              SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外です';
             END IF;
           END IF;
           RETURN CONCAT(CAST(FROM_DAYS(v_day + 365) AS CHAR), ' ', LPAD(v_mm DIV 60, 2, '0'), ':', LPAD(v_mm % 60, 2, '0'));
@@ -869,7 +873,7 @@ CREATE FUNCTION dates_holidays_list_year(p_year INT) RETURNS JSON
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_year IS NULL THEN RETURN NULL; END IF;
-  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range(NULL); END IF;
+  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   RETURN CAST(_cal_hol_rows(_dx_mk(p_year, 1, 1), _dx_mk(p_year, 12, 31), 1) AS JSON);
 END$$
 
@@ -878,7 +882,7 @@ CREATE FUNCTION dates_holidays_list_year_text(p_year INT) RETURNS LONGTEXT CHARS
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_year IS NULL THEN RETURN NULL; END IF;
-  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range(NULL); END IF;
+  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   RETURN _cal_hol_rows(_dx_mk(p_year, 1, 1), _dx_mk(p_year, 12, 31), 0);
 END$$
 
@@ -891,10 +895,10 @@ BEGIN
   SET v_x = _dx_ord(p_from);
   SET v_x = _dx_ord(p_to);
   IF YEAR(p_from) < 1955 OR YEAR(p_from) > 2099 OR YEAR(p_to) < 1955 OR YEAR(p_to) > 2099 THEN
-    DO _dx_range(NULL);
+    DO _dx_range('HK-DATE-0001', NULL);
   END IF;
   IF (SELECT COUNT(*) FROM hikarikit.calendar_holiday h WHERE h.hday BETWEEN p_from AND p_to) > 3700 THEN
-    DO _dx_range(NULL);
+    DO _dx_range('HK-CALC-0009', NULL);
   END IF;
   RETURN 0;
 END$$
@@ -928,9 +932,9 @@ BEGIN
   DECLARE v_h DATE;
   DECLARE v_nm VARCHAR(40) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
   SET v_x = _dx_ord(p_d);
-  IF YEAR(p_d) < 1955 OR YEAR(p_d) > 2099 THEN DO _dx_range(NULL); END IF;
+  IF YEAR(p_d) < 1955 OR YEAR(p_d) > 2099 THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   SET v_h = (SELECT MIN(h.hday) FROM hikarikit.calendar_holiday h WHERE h.hday > p_d);
-  IF v_h IS NULL THEN DO _dx_range(NULL); END IF;
+  IF v_h IS NULL THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   SET v_nm = (SELECT h.hname FROM hikarikit.calendar_holiday h WHERE h.hday = v_h);
   IF p_json = 1 THEN
     RETURN CONCAT('[{"day":"', CAST(v_h AS CHAR), '","name":"', v_nm, '"}]');

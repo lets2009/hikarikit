@@ -274,7 +274,7 @@ begin
         end if;
         if c = 92 or c = 165 or c = 65509 then   -- \ ¥ ￥
             if not ext then
-                raise exception 'INVALID@%: 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
+                raise exception 'INVALID@%: [HK-TEXT-0001] 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
                     using errcode = 'UF002';
             end if;
             out_ := out_ || '\';
@@ -305,7 +305,7 @@ begin
             end if;
             xc := ascii(x);
             if not hikarikit._zengin_allowed(xc, ext) then
-                raise exception 'INVALID@%: 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
+                raise exception 'INVALID@%: [HK-TEXT-0001] 全銀フォーマットで使えない文字です: 位置 % 「%」', offset_ + idx, offset_ + idx, chr(c)
                     using errcode = 'UF002';
             end if;
             out_ := out_ || x;
@@ -411,7 +411,7 @@ begin
             continue;
         end if;
         if strpos(used, hit.category) > 0 then
-            raise exception 'INVALID@%: 同じ種類の略語が 2 回あります: 位置 % 「%」', i, i, hit.name using errcode = 'UF002';
+            raise exception 'INVALID@%: [HK-TEXT-0002] 同じ種類の略語が 2 回あります: 位置 % 「%」', i, i, hit.name using errcode = 'UF002';
         end if;
         used := used || hit.category;
         out_ := out_ || hikarikit._zengin_append(input, buf, i, after_, true, e);

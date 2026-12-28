@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'kana.dart';
 import 'hikarikit_text_exception.dart';
+import 'error_codes.dart';
 
 /// 口座名義の略語の種類
 enum ZenginCategory {
@@ -84,7 +85,7 @@ abstract final class Zengin {
         continue;
       }
       if (c == 0x5C || c == 0xA5 || c == 0xFFE5) {
-        if (!ext) throw _invalid(at, c);
+        if (!ext) throw _invalid(at, c, TextErrorCodes.charNotZengin);
         sb.write('\\');
         continue;
       }
@@ -109,7 +110,7 @@ abstract final class Zengin {
         var x = xu;
         final k = _smallHalf.codeUnits.indexOf(x);
         if (k >= 0) x = _largeHalf.codeUnitAt(k);
-        if (!_allowed(x, ext)) throw _invalid(at, c);
+        if (!_allowed(x, ext)) throw _invalid(at, c, TextErrorCodes.charNotZengin);
         sb.writeCharCode(x);
       }
     }
@@ -127,9 +128,10 @@ abstract final class Zengin {
     return ext && (x == 0x5C || x == 0x2F || x == 0xFF62 || x == 0xFF63);
   }
 
-  static HikariKitTextException _invalid(int index, int c) => HikariKitTextException(
+  static HikariKitTextException _invalid(int index, int c, [String? errorCode]) => HikariKitTextException(
       index,
-      '全銀フォーマットで使えない文字です: 位置 $index 「${String.fromCharCode(c)}」');
+      '全銀フォーマットで使えない文字です: 位置 $index 「${String.fromCharCode(c)}」',
+      errorCode);
 
   // ---- 口座名義の略語 --------------------------------------------------
 
@@ -244,7 +246,7 @@ abstract final class Zengin {
         continue;
       }
       if (!used.add(hit.category)) {
-        throw HikariKitTextException(i, '同じ種類の略語が 2 回あります: 位置 $i 「${hit.name}」');
+        throw HikariKitTextException(i, '同じ種類の略語が 2 回あります: 位置 $i 「${hit.name}」', TextErrorCodes.duplicateAbbreviation);
       }
       _appendText(out, cps, bufStart, i, afterAbbrev, true, ext);
       final len = hit.name.runes.length;

@@ -20,6 +20,7 @@ CREATE TABLE uf_test.cases (
     suite    nvarchar(60) NOT NULL,
     expected nvarchar(max) NOT NULL,
     expr     nvarchar(max) NOT NULL,
+    mode     nvarchar(100) NULL,
     done     bit NOT NULL DEFAULT 0
 );
 CREATE TABLE uf_test.res (
@@ -29,18 +30,21 @@ CREATE TABLE uf_test.res (
     ok       bit NOT NULL,
     expr     nvarchar(max) NULL,
     expected nvarchar(max) NULL,
-    got      nvarchar(max) NULL
+    got      nvarchar(max) NULL,
+    mode     nvarchar(100) NULL
 );
 GO
--- 溜まっているケースを 1 件ずつ実行する。expr は nvarchar に直せる式。UF のエラー（変換エラー 245）は '!RANGE' '!INVALID' '!PARSE'（位置つきは '!INVALID@3'）にする
+-- 溜まっているケースを 1 件ずつ実行する。expr は nvarchar に直せる式。UF のエラー（変換エラー 245）は '!RANGE' '!INVALID' '!PARSE'（位置つきは '!INVALID@3'）にする。
+-- mode が '番号まで' の件は、メッセージの頭の番号（hikarikit.error_code）を '!INVALID@3[HK-TEXT-0001]' のように足して比べる（種類＋番号）。
+-- それ以外の mode（種類だけで比べる理由の名前）と NULL（エラーを期待しない件）は、番号を付けずに比べる。
 CREATE PROCEDURE uf_test.run_pending
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @id int, @suite nvarchar(60), @exp nvarchar(max), @expr nvarchar(max), @got nvarchar(max), @sql nvarchar(max), @msg nvarchar(max), @kind nvarchar(40), @ok bit;
-    DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT id, suite, expected, expr FROM uf_test.cases WHERE done = 0 ORDER BY id;
+    DECLARE @id int, @suite nvarchar(60), @exp nvarchar(max), @expr nvarchar(max), @got nvarchar(max), @sql nvarchar(max), @msg nvarchar(max), @kind nvarchar(40), @ok bit, @mode nvarchar(100), @code nvarchar(40);
+    DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT id, suite, expected, expr, mode FROM uf_test.cases WHERE done = 0 ORDER BY id;
     OPEN c;
-    FETCH NEXT FROM c INTO @id, @suite, @exp, @expr;
+    FETCH NEXT FROM c INTO @id, @suite, @exp, @expr, @mode;
     WHILE @@FETCH_STATUS = 0
     BEGIN
         SET @got = NULL;
@@ -51,8 +55,9 @@ BEGIN
         BEGIN CATCH
             SET @msg = ERROR_MESSAGE();
             SET @kind = hikarikit.error_kind(@msg);
-            SET @got = CASE WHEN @kind IS NOT NULL THEN N'!' + @kind
-                            WHEN ERROR_NUMBER() IN (241, 242) THEN N'!INVALID'   -- 存在しない日付・0000 年の日付リテラルは、日付型の入口で INVALID と同じ扱い
+            SET @code = CASE WHEN @mode = N'番号まで' AND @kind IS NOT NULL THEN COALESCE(hikarikit.error_code(@msg), N'番号なし') END;
+            SET @got = CASE WHEN @kind IS NOT NULL THEN N'!' + @kind + CASE WHEN @code IS NOT NULL THEN N'[' + @code + N']' ELSE N'' END
+                            WHEN ERROR_NUMBER() IN (241, 242) THEN N'!INVALID'   -- 存在しない日付・0000 年の日付リテラルは、日付型の入口で INVALID と同じ扱い（番号は付かない。mode は種類だけ）
                             ELSE N'!ERROR[' + CAST(ERROR_NUMBER() AS nvarchar(20)) + N'] ' + @msg END;
         END CATCH;
         -- 比べるのはバイナリ照合・長さも一致（= は末尾の空白を無視するため）
@@ -60,9 +65,9 @@ BEGIN
                        WHEN @got IS NULL OR @exp IS NULL THEN 0
                        WHEN DATALENGTH(@got) = DATALENGTH(@exp) AND @got COLLATE Latin1_General_100_BIN2 = @exp COLLATE Latin1_General_100_BIN2 THEN 1
                        ELSE 0 END;
-        INSERT INTO uf_test.res (suite, ok, expr, expected, got) VALUES (@suite, @ok, @expr, @exp, @got);
+        INSERT INTO uf_test.res (suite, ok, expr, expected, got, mode) VALUES (@suite, @ok, @expr, @exp, @got, @mode);
         UPDATE uf_test.cases SET done = 1 WHERE id = @id;
-        FETCH NEXT FROM c INTO @id, @suite, @exp, @expr;
+        FETCH NEXT FROM c INTO @id, @suite, @exp, @expr, @mode;
     END;
     CLOSE c;
     DEALLOCATE c;

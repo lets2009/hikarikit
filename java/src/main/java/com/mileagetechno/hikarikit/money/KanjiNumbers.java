@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.money;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+
 /**
  * 数を漢数字・大字で書く。0 以上 1 京（10^16）未満。
  *
@@ -30,7 +32,7 @@ public final class KanjiNumbers {
     /** 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上） */
     public static String receiptAmount(long n) {
         if (n <= 0 || n >= MAX) {
-            throw new HikariKitMoneyException("金額が範囲外です（1 以上 1 京未満）: " + n);
+            throw new HikariKitMoneyException(MoneyErrorCodes.RECEIPT_AMOUNT_OUT_OF_RANGE, "金額が範囲外です（1 以上 1 京未満）: " + n);
         }
         return "金" + toDaiji(n) + "円也";
     }
@@ -38,7 +40,7 @@ public final class KanjiNumbers {
     /** 3 桁区切り（-1234567 → -1,234,567） */
     public static String withCommas(long n) {
         if (n == Long.MIN_VALUE) {
-            throw new HikariKitMoneyException("範囲外です");
+            throw new HikariKitMoneyException(ComErrorCodes.INT64_MIN, "範囲外です");
         }
         String s = Long.toString(Math.abs(n));
         StringBuilder sb = new StringBuilder();
@@ -52,7 +54,7 @@ public final class KanjiNumbers {
 
     private static String build(long n, boolean daiji) {
         if (n < 0 || n >= MAX) {
-            throw new HikariKitMoneyException("範囲外です（0 以上 1 京未満）: " + n);
+            throw new HikariKitMoneyException(MoneyErrorCodes.KANJI_OUT_OF_RANGE, "範囲外です（0 以上 1 京未満）: " + n);
         }
         if (n == 0) {
             return "零";

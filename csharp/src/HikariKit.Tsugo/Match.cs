@@ -28,9 +28,9 @@ namespace MileageTechno.HikariKit.Tsugo
             public bool Best;
         }
 
-        private static HikariKitTsugoException Bad(string msg)
+        private static HikariKitTsugoException Bad(string msg, string errorCode = null)
         {
-            return new HikariKitTsugoException(msg);
+            return new HikariKitTsugoException(msg, errorCode);
         }
 
         /// <summary>数字だけ（ASCII）で、先頭に 0 を付けない（allowZero なら「0」だけは可）。maxDigits 桁まで。</summary>
@@ -70,18 +70,18 @@ namespace MileageTechno.HikariKit.Tsugo
             foreach (string part in spec.Split(';'))
             {
                 int i = part.IndexOf('=');
-                if (i < 0) throw Bad("spec は 名前=値 を ; でつなぐ");
+                if (i < 0) throw Bad("spec は 名前=値 を ; でつなぐ", TsugoErrorCodes.SpecSyntax);
                 string name = part.Substring(0, i);
                 if (!(name == "key" || name == "cmp" || name == "norm" || name == "match") || seen.ContainsKey(name))
-                    throw Bad("spec の名前が不正です: " + name);
+                    throw Bad("spec の名前が不正です: " + name, TsugoErrorCodes.BadSpecName);
                 seen[name] = part.Substring(i + 1);
             }
-            if (!seen.ContainsKey("key")) throw Bad("spec に key がありません");
+            if (!seen.ContainsKey("key")) throw Bad("spec に key がありません", TsugoErrorCodes.MissingKey);
             var s = new Spec();
             foreach (string x in seen["key"].Split(','))
             {
                 int l, r;
-                if (!ReadCols(x, out l, out r)) throw Bad("key の列の組が不正です");
+                if (!ReadCols(x, out l, out r)) throw Bad("key の列の組が不正です", TsugoErrorCodes.BadKey);
                 s.Keys.Add(new[] { l, r });
             }
             if (seen.ContainsKey("cmp"))
@@ -90,7 +90,7 @@ namespace MileageTechno.HikariKit.Tsugo
                 {
                     string[] f = x.Split(':');
                     long tol;
-                    if (f.Length != 4 || !ReadNumber(f[3], 18, true, out tol)) throw Bad("cmp の項目が不正です");
+                    if (f.Length != 4 || !ReadNumber(f[3], 18, true, out tol)) throw Bad("cmp の項目が不正です", TsugoErrorCodes.BadCmp);
                     Kind kind;
                     switch (f[2])
                     {
@@ -98,22 +98,22 @@ namespace MileageTechno.HikariKit.Tsugo
                         case "amount": kind = Kind.Amount; break;
                         case "date": kind = Kind.Date; break;
                         case "number": kind = Kind.Number; break;
-                        default: throw Bad("cmp の種類が不正です");
+                        default: throw Bad("cmp の種類が不正です", TsugoErrorCodes.BadCmp);
                     }
                     int l, r;
-                    if (!ReadCols(f[0] + ":" + f[1], out l, out r)) throw Bad("cmp の列の組が不正です");
-                    if ((kind == Kind.Text || kind == Kind.Number) && tol != 0) throw Bad("text・number の許容は 0");
+                    if (!ReadCols(f[0] + ":" + f[1], out l, out r)) throw Bad("cmp の列の組が不正です", TsugoErrorCodes.BadCmp);
+                    if ((kind == Kind.Text || kind == Kind.Number) && tol != 0) throw Bad("text・number の許容は 0", TsugoErrorCodes.BadCmp);
                     s.Cmps.Add(new Cmp { Left = l, Right = r, Kind = kind, Tol = tol });
                 }
             }
             if (seen.ContainsKey("norm"))
             {
                 long nv;
-                if (!ReadNumber(seen["norm"], 3, true, out nv) || nv > 255) throw Bad("norm は 0〜255");
+                if (!ReadNumber(seen["norm"], 3, true, out nv) || nv > 255) throw Bad("norm は 0〜255", TsugoErrorCodes.BadNorm);
                 s.Norm = (int)nv;
             }
             string match = seen.ContainsKey("match") ? seen["match"] : "order";
-            if (match != "order" && match != "best") throw Bad("match は order か best");
+            if (match != "order" && match != "best") throw Bad("match は order か best", TsugoErrorCodes.BadMatchMode);
             s.Best = match == "best";
             return s;
         }
@@ -293,9 +293,9 @@ namespace MileageTechno.HikariKit.Tsugo
                 int width = 0;
                 foreach (var r in tbl) width = Math.Max(width, r.Count);
                 foreach (int[] k in sp.Keys)
-                    if (k[side] > width) throw Bad("列の番号が表の幅を超えています");
+                    if (k[side] > width) throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth);
                 foreach (Cmp c in sp.Cmps)
-                    if ((side == 0 ? c.Left : c.Right) > width) throw Bad("列の番号が表の幅を超えています");
+                    if ((side == 0 ? c.Left : c.Right) > width) throw Bad("列の番号が表の幅を超えています", TsugoErrorCodes.ColumnBeyondWidth);
             }
             var lkeys = new List<string>();
             var rkeys = new List<string>();
@@ -368,7 +368,7 @@ namespace MileageTechno.HikariKit.Tsugo
             foreach (MatchRow r in result)
             {
                 int i = Array.IndexOf(Statuses, r.Status);
-                if (i < 0) throw Bad("状態が不正です: " + r.Status);
+                if (i < 0) throw Bad("状態が不正です: " + r.Status, TsugoErrorCodes.BadStatus);
                 counts[i]++;
             }
             var sb = new StringBuilder();

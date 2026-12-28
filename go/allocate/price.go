@@ -21,7 +21,7 @@ func PriceApplyRate(amount int64, rate string, rounding int) (r int64, err error
 	bz.CheckLongArg(amount)
 	rv, s := parseDec(rate, 18, 9)
 	if rv.Sign() < 0 {
-		panic(bz.Invalid("掛け率が負です"))
+		panic(bz.Invalid("掛け率が負です", CodeNegativeValue))
 	}
 	amountOK(bi(amount))
 	return amountOK(roundDiv(mul(bi(amount), rv), mul(bi(100), p10(s)), rounding)), nil
@@ -36,18 +36,18 @@ func PriceDiscount(amount int64, kind int, value string, rounding int) (r int64,
 	bz.CheckLongArg(amount)
 	v, s := parseDec(value, 18, 9)
 	if amount < 0 || v.Sign() < 0 {
-		panic(bz.Invalid("金額・値が負です"))
+		panic(bz.Invalid("金額・値が負です", CodeNegativeValue))
 	}
 	var d interface{ Int64() int64 }
 	var dv = bi(0)
 	if kind == 0 {
 		if v.Cmp(mul(bi(100), p10(s))) > 0 {
-			panic(bz.Invalid("率が 100 を超えています"))
+			panic(bz.Invalid("率が 100 を超えています", CodeDiscountRateOver100))
 		}
 		d = nil
 	} else {
 		if s != 0 || v.Cmp(bi(amount)) > 0 {
-			panic(bz.Invalid("値引きの額が不正です"))
+			panic(bz.Invalid("値引きの額が不正です", CodeDiscountAmountInvalid))
 		}
 		dv = v
 		d = dv
@@ -67,7 +67,7 @@ func PriceMarginToMarkup(margin string, scale, rounding int) (r string, err erro
 	m, s := parseDec(margin, 18, 9)
 	hundred := mul(bi(100), p10(s))
 	if scale < 0 || scale > 9 || m.Cmp(hundred) >= 0 {
-		panic(bz.Invalid("桁数・利益率が不正です"))
+		panic(bz.Invalid("桁数・利益率が不正です", CodeMarginInvalid))
 	}
 	num := mul(mul(bi(100), m), p10(scale))
 	return fmtDecChecked(roundDiv(num, sub(hundred, m), rounding), scale), nil
@@ -81,7 +81,7 @@ func PriceMarkupToMargin(markup string, scale, rounding int) (r string, err erro
 	hundred := mul(bi(100), p10(s))
 	den := add(hundred, u)
 	if scale < 0 || scale > 9 || den.Sign() <= 0 {
-		panic(bz.Invalid("桁数・値入率が不正です"))
+		panic(bz.Invalid("桁数・値入率が不正です", CodeMarkupInvalid))
 	}
 	num := mul(mul(bi(100), u), p10(scale))
 	return fmtDecChecked(roundDiv(num, den, rounding), scale), nil
@@ -97,13 +97,13 @@ func PricePriceFromCost(cost int64, kind int, percent string, rounding int) (r i
 	p, s := parseDec(percent, 18, 9)
 	one := mul(bi(100), p10(s))
 	if cost < 0 {
-		panic(bz.Invalid("原価が負です"))
+		panic(bz.Invalid("原価が負です", CodeNegativeValue))
 	}
 	if kind == 0 && p.Cmp(one) >= 0 {
-		panic(bz.Invalid("利益率が 100 以上です"))
+		panic(bz.Invalid("利益率が 100 以上です", CodeMarginInvalid))
 	}
 	if kind == 1 && add(one, p).Sign() <= 0 {
-		panic(bz.Invalid("値入率が −100 以下です"))
+		panic(bz.Invalid("値入率が −100 以下です", CodeMarkupInvalid))
 	}
 	amountOK(bi(cost))
 	var v = bi(0)

@@ -8,6 +8,9 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use MileageTechno\HikariKit\Dates\Holidays;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Dates\DateErrorCodes;
 
 /**
  * 日付の拡充（dates_calc・dates_text・dates_calendar・koyomi）の共通の部品。内部用。
@@ -49,19 +52,19 @@ final class Core
     }
 
     // ---- エラー
-    public static function rangeError(string $message = '日付が範囲外です'): HikariKitCalcException
+    public static function rangeError(string $message = '日付が範囲外です', ?string $errorCode = null): HikariKitCalcException
     {
-        return new HikariKitCalcException(HikariKitCalcException::RANGE, $message);
+        return new HikariKitCalcException(HikariKitCalcException::RANGE, $message, $errorCode ?? DateErrorCodes::DATE_OUT_OF_RANGE);
     }
 
-    public static function invalid(string $message = '不正な値です'): HikariKitCalcException
+    public static function invalid(string $message = '不正な値です', ?string $errorCode = null): HikariKitCalcException
     {
-        return new HikariKitCalcException(HikariKitCalcException::INVALID, $message);
+        return new HikariKitCalcException(HikariKitCalcException::INVALID, $message, $errorCode);
     }
 
-    public static function parseError(string $message = '読み取れません'): HikariKitCalcException
+    public static function parseError(string $message = '読み取れません', ?string $errorCode = null): HikariKitCalcException
     {
-        return new HikariKitCalcException(HikariKitCalcException::PARSE, $message);
+        return new HikariKitCalcException(HikariKitCalcException::PARSE, $message, $errorCode);
     }
 
     // ---- 整数の計算
@@ -182,17 +185,28 @@ final class Core
     }
 
     /** `YYYY-MM-DD`（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID。 */
+    /**
+     * 文字数（コードポイント）を、バイト数に揃える: ASCII でない 1 文字を 1 バイト（DEL）にする。
+     * 形の検査（長さ・区切りの位置）を、手本（Python 版）の文字数のとおりに行うための部品。
+     * 元の文字は数字でも区切りでもないので、検査の結果は変わらない（UTF-8 として読めない入力はそのまま返す）。
+     */
+    public static function cpFold(string $s): string
+    {
+        $r = preg_replace('/[^\x00-\x7F]/u', "\x7F", $s);
+        return $r === null ? $s : $r;
+    }
+
     public static function parseIso(string $s): int
     {
         if (strlen($s) !== 10 || $s[4] !== '-' || $s[7] !== '-' || !self::isDig(substr($s, 0, 4))
             || !self::isDig(substr($s, 5, 2)) || !self::isDig(substr($s, 8))) {
-            throw self::invalid('YYYY-MM-DD の形ではありません');
+            throw self::invalid('YYYY-MM-DD の形ではありません', DatesCalcErrorCodes::DATE_FORMAT);
         }
         $y = (int) substr($s, 0, 4);
         $m = (int) substr($s, 5, 2);
         $d = (int) substr($s, 8);
         if ($y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > self::dim($y, $m)) {
-            throw self::invalid('存在しない日付です');
+            throw self::invalid('存在しない日付です', ComErrorCodes::NO_SUCH_DATE);
         }
         return self::toOrd($y, $m, $d);
     }
@@ -201,12 +215,12 @@ final class Core
     public static function parseYm(string $s): array
     {
         if (strlen($s) !== 7 || $s[4] !== '-' || !self::isDig(substr($s, 0, 4)) || !self::isDig(substr($s, 5))) {
-            throw self::invalid('YYYY-MM の形ではありません');
+            throw self::invalid('YYYY-MM の形ではありません', DatesCalcErrorCodes::YEAR_MONTH_FORMAT);
         }
         $y = (int) substr($s, 0, 4);
         $m = (int) substr($s, 5);
         if ($m < 1 || $m > 12) {
-            throw self::invalid('月は 1〜12 です');
+            throw self::invalid('月は 1〜12 です', DatesCalcErrorCodes::BAD_MONTH);
         }
         if ($y < 1) {
             throw self::rangeError();
@@ -235,14 +249,14 @@ final class Core
     public static function needYear(int $y): void
     {
         if ($y < 1 || $y > 9999) {
-            throw self::rangeError('年は 1〜9999 です');
+            throw self::rangeError('年は 1〜9999 です', DateErrorCodes::YEAR_OUT_OF_RANGE);
         }
     }
 
     public static function needMonth(int $m): void
     {
         if ($m < 1 || $m > 12) {
-            throw self::invalid('月は 1〜12 です');
+            throw self::invalid('月は 1〜12 です', DatesCalcErrorCodes::BAD_MONTH);
         }
     }
 
@@ -275,7 +289,7 @@ final class Core
     public static function eraOfOrd(int $n): array
     {
         if ($n < self::warekiMinOrd() || $n > self::warekiMaxOrd()) {
-            throw self::rangeError('和暦は 1873-01-01〜2099-12-31 だけです');
+            throw self::rangeError('和暦は 1873-01-01〜2099-12-31 だけです', DateErrorCodes::WAREKI_OUT_OF_RANGE);
         }
         $eras = self::eras();
         for ($i = count($eras) - 1; $i >= 0; $i--) {
@@ -302,7 +316,7 @@ final class Core
         }
         list($y, $m, $d) = self::fromOrd($n);
         if ($y < self::HOL_MIN || $y > self::HOL_MAX) {
-            throw self::rangeError('祝日は 1955〜2099 年だけです');
+            throw self::rangeError('祝日は 1955〜2099 年だけです', DateErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         if (count(self::$holCache) > 20000) {
             self::$holCache = [];

@@ -176,9 +176,10 @@ type
 
 // ---- 内部用（日付の拡充のユニットが使う） ------------------------------------
 
-procedure DxRaiseRange(const Msg: UnicodeString = '日付が範囲外です');
-procedure DxRaiseInvalid(const Msg: UnicodeString = '不正な値です');
-procedure DxRaiseParse(const Msg: UnicodeString = '読み取れません');
+{ Code はエラー番号（省略すると番号なし。文面の先頭に '[番号] ' が付く） }
+procedure DxRaiseRange(const Msg: UnicodeString = '日付が範囲外です'; const Code: UnicodeString = '');
+procedure DxRaiseInvalid(const Msg: UnicodeString = '不正な値です'; const Code: UnicodeString = '');
+procedure DxRaiseParse(const Msg: UnicodeString = '読み取れません'; const Code: UnicodeString = '');
 
 { 切り下げの割り算・余り（B は正） }
 function DxFloorDiv(A, B: Int64): Int64;
@@ -238,6 +239,9 @@ function DxAddMonthsOrd(N, K: Int64; Mode: Int64): Int64;
 
 implementation
 
+uses
+  HikariKit.ComErrorCodes, HikariKit.Dates.ErrorCodes, HikariKit.DatesCalc.ErrorCodes;
+
 const
   CUM: array[0..11] of Integer = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334);
   BIG = Int64(100000000000000000);  // 10^17。これより大きい足し算は必ず範囲外
@@ -249,19 +253,19 @@ var
   GHolState: array of Byte;          // 0 未計算・1 祝日でない・2 祝日
   GHolName: array of UnicodeString;
 
-procedure DxRaiseRange(const Msg: UnicodeString);
+procedure DxRaiseRange(const Msg: UnicodeString; const Code: UnicodeString);
 begin
-  raise EHikariKitDateError.CreateKind(ukRange, Msg);
+  raise EHikariKitDateError.CreateCoded(ukRange, Code, Msg);
 end;
 
-procedure DxRaiseInvalid(const Msg: UnicodeString);
+procedure DxRaiseInvalid(const Msg: UnicodeString; const Code: UnicodeString);
 begin
-  raise EHikariKitDateError.CreateKind(ukInvalid, Msg);
+  raise EHikariKitDateError.CreateCoded(ukInvalid, Code, Msg);
 end;
 
-procedure DxRaiseParse(const Msg: UnicodeString);
+procedure DxRaiseParse(const Msg: UnicodeString; const Code: UnicodeString);
 begin
-  raise EHikariKitDateError.CreateKind(ukParse, Msg);
+  raise EHikariKitDateError.CreateCoded(ukParse, Code, Msg);
 end;
 
 function DxFloorDiv(A, B: Int64): Int64;
@@ -356,16 +360,16 @@ end;
 function DxChk(N: Int64): Int64;
 begin
   if (N < DX_MIN_ORD) or (N > DX_MAX_ORD) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
   Result := N;
 end;
 
 function DxOrdOf(const D: TUniDate): Int64;
 begin
   if (D.Year < 1) or (D.Year > 9999) then
-    DxRaiseRange('日付が範囲外です');
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
   if (D.Month < 1) or (D.Month > 12) or (D.Day < 1) or (D.Day > DxDim(D.Year, D.Month)) then
-    DxRaiseInvalid('存在しない日付です');
+    DxRaiseInvalid('存在しない日付です', COM_E_NO_SUCH_DATE);
   Result := DxToOrd(D.Year, D.Month, D.Day);
 end;
 
@@ -420,25 +424,25 @@ var
 begin
   if (Length(S) <> 10) or (S[5] <> '-') or (S[8] <> '-') or not DxIsDig(Copy(S, 1, 4))
     or not DxIsDig(Copy(S, 6, 2)) or not DxIsDig(Copy(S, 9, 2)) then
-    DxRaiseInvalid('YYYY-MM-DD の形ではありません');
+    DxRaiseInvalid('YYYY-MM-DD の形ではありません', DATES_CALC_E_DATE_FORMAT);
   Y := DxDigitsToInt(Copy(S, 1, 4));
   M := Integer(DxDigitsToInt(Copy(S, 6, 2)));
   D := Integer(DxDigitsToInt(Copy(S, 9, 2)));
   if (Y < 1) or (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
-    DxRaiseInvalid('存在しない日付です');
+    DxRaiseInvalid('存在しない日付です', COM_E_NO_SUCH_DATE);
   Result := DxToOrd(Y, M, D);
 end;
 
 procedure DxParseYm(const S: UnicodeString; out Y: Int64; out M: Integer);
 begin
   if (Length(S) <> 7) or (S[5] <> '-') or not DxIsDig(Copy(S, 1, 4)) or not DxIsDig(Copy(S, 6, 2)) then
-    DxRaiseInvalid('YYYY-MM の形ではありません');
+    DxRaiseInvalid('YYYY-MM の形ではありません', DATES_CALC_E_YEAR_MONTH_FORMAT);
   Y := DxDigitsToInt(Copy(S, 1, 4));
   M := Integer(DxDigitsToInt(Copy(S, 6, 2)));
   if (M < 1) or (M > 12) then
-    DxRaiseInvalid('月は 1〜12 です');
+    DxRaiseInvalid('月は 1〜12 です', DATES_CALC_E_BAD_MONTH);
   if Y < 1 then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
 end;
 
 function DxFmtYm(Y: Int64; M: Integer): UnicodeString;
@@ -451,24 +455,24 @@ var
   T: Int64;
 begin
   if (K > BIG) or (K < -BIG) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
   T := Y * 12 + (M - 1) + K;
   Y2 := DxFloorDiv(T, 12);
   M2 := Integer(DxFloorMod(T, 12)) + 1;
   if (Y2 < 1) or (Y2 > 9999) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
 end;
 
 procedure DxNeedYear(Y: Int64);
 begin
   if (Y < 1) or (Y > 9999) then
-    DxRaiseRange('年は 1〜9999 です');
+    DxRaiseRange('年は 1〜9999 です', DATES_E_YEAR_OUT_OF_RANGE);
 end;
 
 procedure DxNeedMonth(M: Int64);
 begin
   if (M < 1) or (M > 12) then
-    DxRaiseInvalid('月は 1〜12 です');
+    DxRaiseInvalid('月は 1〜12 です', DATES_CALC_E_BAD_MONTH);
 end;
 
 function DxWdEn3(I: Integer): UnicodeString;
@@ -538,7 +542,7 @@ var
   I: Integer;
 begin
   if (N < DxWarekiMinOrd) or (N > DxWarekiMaxOrd) then
-    DxRaiseRange('和暦は 1873-01-01〜2099-12-31 だけです');
+    DxRaiseRange('和暦は 1873-01-01〜2099-12-31 だけです', DATES_E_WAREKI_OUT_OF_RANGE);
   for I := DX_ERA_COUNT - 1 downto 0 do
     if N >= DxEra(I).First then
     begin
@@ -563,7 +567,7 @@ var
 begin
   DxFromOrd(N, Y, M, D);
   if (Y < DX_HOL_MIN) or (Y > DX_HOL_MAX) then
-    DxRaiseRange('祝日は 1955〜2099 年だけです');
+    DxRaiseRange('祝日は 1955〜2099 年だけです', DATES_E_HOLIDAY_YEAR_OUT_OF_RANGE);
   Base := DxToOrd(DX_HOL_MIN, 1, 1);
   Idx := Integer(N - Base);
   GHolLock.Enter;
@@ -600,7 +604,7 @@ var
   M, D, M2, Dm: Integer;
 begin
   if (Mode < 0) or (Mode > 2) then
-    DxRaiseInvalid('月末の扱いは 0・1・2 です');
+    DxRaiseInvalid('月末の扱いは 0・1・2 です', COM_E_BAD_ENUM);
   DxFromOrd(N, Y, M, D);
   DxYmAdd(Y, M, K, Y2, M2);
   Dm := DxDim(Y2, M2);
@@ -626,7 +630,7 @@ end;
 function AddOrd(N, K: Int64): Int64;
 begin
   if (K > BIG) or (K < -BIG) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
   Result := N + K;
 end;
 
@@ -660,14 +664,14 @@ begin
   else
   begin
     Result := 0;
-    DxRaiseInvalid('週の始まりは 0（月曜）か 1（日曜）です');
+    DxRaiseInvalid('週の始まりは 0（月曜）か 1（日曜）です', COM_E_BAD_ENUM);
   end;
 end;
 
 procedure NeedStart(Sm: Int64);
 begin
   if (Sm < 1) or (Sm > 12) then
-    DxRaiseInvalid('年度の始まりの月は 1〜12 です');
+    DxRaiseInvalid('年度の始まりの月は 1〜12 です', DATES_CALC_E_BAD_FISCAL_START_MONTH);
 end;
 
 { 年度の最初の月から何か月目か（0〜11） }
@@ -722,7 +726,7 @@ begin
   else
   begin
     Result := 0;
-    DxRaiseInvalid('style は 0 か 1 です');
+    DxRaiseInvalid('style は 0 か 1 です', COM_E_BAD_ENUM);
   end;
 end;
 
@@ -738,7 +742,7 @@ begin
     3: Result := DxWdEn(W);
   else
     Result := '';
-    DxRaiseInvalid('style は 0〜3 です');
+    DxRaiseInvalid('style は 0〜3 です', COM_E_BAD_ENUM);
   end;
 end;
 
@@ -753,7 +757,7 @@ var
 begin
   N := DxOrdOf(ADate);
   if (AWeekday < 1) or (AWeekday > 7) then
-    DxRaiseInvalid('曜日は 1〜7 です');
+    DxRaiseInvalid('曜日は 1〜7 です', COM_E_BAD_ENUM);
   Delta := DxFloorMod(AWeekday - DxIsoWd(N), 7);
   if (Delta = 0) and not AInclude then
     Delta := 7;
@@ -766,7 +770,7 @@ var
 begin
   N := DxOrdOf(ADate);
   if (AWeekday < 1) or (AWeekday > 7) then
-    DxRaiseInvalid('曜日は 1〜7 です');
+    DxRaiseInvalid('曜日は 1〜7 です', COM_E_BAD_ENUM);
   Delta := DxFloorMod(DxIsoWd(N) - AWeekday, 7);
   if (Delta = 0) and not AInclude then
     Delta := 7;
@@ -780,7 +784,7 @@ var
 begin
   DxNeedMonth(Month);
   if (AWeekday < 1) or (AWeekday > 7) or (N = 0) or (N > 5) or (N < -5) then
-    DxRaiseInvalid('n か曜日が範囲外です');
+    DxRaiseInvalid('n か曜日が範囲外です', DATES_CALC_E_BAD_NTH_OR_WEEKDAY);
   DxNeedYear(Year);
   First := DxToOrd(Year, Integer(Month), 1);
   Dm := DxDim(Year, Integer(Month));
@@ -789,7 +793,7 @@ begin
   else
     Day := Dm - DxFloorMod(DxIsoWd(First + Dm - 1) - AWeekday, 7) - 7 * (-N - 1);
   if (Day < 1) or (Day > Dm) then
-    DxRaiseInvalid('その月に該当の日がありません');
+    DxRaiseInvalid('その月に該当の日がありません', DATES_CALC_E_NO_SUCH_WEEKDAY_IN_MONTH);
   Result := DxDateOf(First + Day - 1);
 end;
 
@@ -804,7 +808,7 @@ var
 begin
   O := DxOrdOf(ADate);
   if (N > BIG div 7) or (N < -(BIG div 7)) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
   Result := DxDateOf(O + 7 * N);
 end;
 
@@ -819,10 +823,10 @@ var
   M, D: Integer;
 begin
   if (LeapMode < 0) or (LeapMode > 1) then
-    DxRaiseInvalid('leap_mode は 0 か 1 です');
+    DxRaiseInvalid('leap_mode は 0 か 1 です', COM_E_BAD_ENUM);
   DxFromOrd(DxOrdOf(ADate), Y, M, D);
   if (N > BIG) or (N < -BIG) then
-    DxRaiseRange('年は 1〜9999 です');
+    DxRaiseRange('年は 1〜9999 です', DATES_E_YEAR_OUT_OF_RANGE);
   Y2 := Y + N;
   DxNeedYear(Y2);
   if (M = 2) and (D = 29) and not DxIsLeap(Y2) then
@@ -842,7 +846,7 @@ var
 begin
   O := DxOrdOf(ADate);
   if (Years > BIG div 100) or (Years < -(BIG div 100)) or (Months > BIG div 2) or (Months < -(BIG div 2)) then
-    DxRaiseRange;
+    DxRaiseRange('日付が範囲外です', DATES_E_DATE_OUT_OF_RANGE);
   R := DxAddMonthsOrd(O, Years * 12 + Months, EndMode);
   Result := DxDateOf(AddOrd(R, Days));
 end;
@@ -890,7 +894,7 @@ begin
   A := DxOrdOf(AFrom);
   B := DxOrdOf(ATo);
   if B < A then
-    DxRaiseInvalid('終了日が開始日より前です');
+    DxRaiseInvalid('終了日が開始日より前です', DATES_CALC_E_END_BEFORE_START);
   M := DiffMonthsOrd(A, B);
   Base := DxAddMonthsOrd(A, M, 0);
   Result := nil;
@@ -972,7 +976,7 @@ begin
   if Cnt <= 0 then
     Exit;
   if Cnt > DX_LIST_LIMIT then
-    DxRaiseRange('一覧が 3,700 個を超えます');
+    DxRaiseRange('一覧が 3,700 個を超えます', DATES_CALC_E_LIST_TOO_LONG);
   SetLength(Result, Integer(Cnt));
   for I := 0 to Cnt - 1 do
   begin
@@ -1113,7 +1117,7 @@ begin
   Bf := DxOrdOf(BFrom);
   Bt := DxOrdOf(BTo);
   if (Af > At) or (Bf > Bt) then
-    DxRaiseInvalid('期間の始めが終わりより後です');
+    DxRaiseInvalid('期間の始めが終わりより後です', DATES_CALC_E_PERIOD_REVERSED);
   if Af > Bf then
     Lo := Af
   else
@@ -1134,7 +1138,7 @@ begin
   Bf := DxOrdOf(BFrom);
   Bt := DxOrdOf(BTo);
   if (Af > At) or (Bf > Bt) then
-    DxRaiseInvalid('期間の始めが終わりより後です');
+    DxRaiseInvalid('期間の始めが終わりより後です', DATES_CALC_E_PERIOD_REVERSED);
   if Af > Bf then
     Lo := Af
   else
@@ -1156,7 +1160,7 @@ begin
   F := DxOrdOf(AFrom);
   T := DxOrdOf(ATo);
   if (Weekdays < 1) or (Weekdays > 127) then
-    DxRaiseInvalid('weekdays は 1〜127 です');
+    DxRaiseInvalid('weekdays は 1〜127 です', DATES_CALC_E_BAD_WEEKDAY_MASK);
   Result := nil;
   Cnt := 0;
   N := F;
@@ -1169,7 +1173,7 @@ begin
       Result[Cnt] := DxDateOf(N);
       Inc(Cnt);
       if Cnt > DX_LIST_LIMIT then
-        DxRaiseRange('一覧が 3,700 個を超えます');
+        DxRaiseRange('一覧が 3,700 個を超えます', DATES_CALC_E_LIST_TOO_LONG);
     end;
     Inc(N);
   end;
@@ -1191,17 +1195,17 @@ end;
 procedure SplitCode(const Text: UnicodeString; Width: Integer; out G: Integer; out YY: Integer);
 begin
   if (Length(Text) <> Width) or not DxIsDig(Text) then
-    DxRaiseParse('半角数字 ' + IntStr(Width) + ' けたで書いてください');
+    DxRaiseParse('半角数字 ' + IntStr(Width) + ' けたで書いてください', DATES_CALC_E_CODE_DIGITS);
   G := Ord(Text[1]) - Ord('0');
   YY := (Ord(Text[2]) - Ord('0')) * 10 + (Ord(Text[3]) - Ord('0'));
   if (G < 1) or (G > 5) or (YY < 1) then
-    DxRaiseInvalid('元号の番号（1〜5）か年が不正です');
+    DxRaiseInvalid('元号の番号（1〜5）か年が不正です', DATES_CALC_E_BAD_ERA_NUMBER_OR_YEAR);
 end;
 
 procedure NeedRule(Rule: Int64);
 begin
   if (Rule <> 0) and (Rule <> 1) then
-    DxRaiseInvalid('rule は 0（法律どおり）か 1（年度で切り替え）です');
+    DxRaiseInvalid('rule は 0（法律どおり）か 1（年度で切り替え）です', COM_E_BAD_ENUM);
 end;
 
 { 改元の日 Start（通日）以後に始まる最初の年度の年（4 月 1 日ちょうどならその年） }
@@ -1245,9 +1249,9 @@ begin
   end;
   Result := DxYearOf(E.First) + YY - 1;
   if (Result < First) or (HasLast and (Result > Last)) then
-    DxRaiseInvalid('その元号にない年です');
+    DxRaiseInvalid('その元号にない年です', DATES_CALC_E_NO_SUCH_ERA_YEAR);
   if (Result < DX_WAREKI_MIN_YEAR) or (Result > DX_WAREKI_MAX_YEAR) then
-    DxRaiseRange('和暦は 1873〜2099 年だけです');
+    DxRaiseRange('和暦は 1873〜2099 年だけです', DATES_E_WAREKI_OUT_OF_RANGE);
 end;
 
 { 通日 N の元号の番号（0〜4）。1873-01-01〜2099-12-31 の外は RANGE。ルール 1 は年度の初日の元号 }
@@ -1302,10 +1306,10 @@ begin
   M := (Ord(Text[4]) - Ord('0')) * 10 + (Ord(Text[5]) - Ord('0'));
   D := (Ord(Text[6]) - Ord('0')) * 10 + (Ord(Text[7]) - Ord('0'));
   if (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
-    DxRaiseInvalid('存在しない日です');
+    DxRaiseInvalid('存在しない日です', COM_E_NO_SUCH_DATE);
   N := DxToOrd(Y, M, D);
   if CodeEraIndex(N, Rule) <> G - 1 then
-    DxRaiseInvalid('その元号の期間にない日です');
+    DxRaiseInvalid('その元号の期間にない日です', DATES_E_OUTSIDE_ERA);
   Result := DxDateOf(N);
 end;
 
@@ -1336,14 +1340,14 @@ var
   Y, M, D, I: Integer;
 begin
   if (Length(Text) <> 8) or not DxIsDig(Text) then
-    DxRaiseParse('半角数字 8 けたで書いてください');
+    DxRaiseParse('半角数字 8 けたで書いてください', DATES_CALC_E_CODE_DIGITS);
   Y := 0;
   for I := 1 to 4 do
     Y := Y * 10 + (Ord(Text[I]) - Ord('0'));
   M := (Ord(Text[5]) - Ord('0')) * 10 + (Ord(Text[6]) - Ord('0'));
   D := (Ord(Text[7]) - Ord('0')) * 10 + (Ord(Text[8]) - Ord('0'));
   if (Y < 1) or (M < 1) or (M > 12) or (D < 1) or (D > DxDim(Y, M)) then
-    DxRaiseInvalid('存在しない日です');
+    DxRaiseInvalid('存在しない日です', COM_E_NO_SUCH_DATE);
   Result := ToCode(DxDateOf(DxToOrd(Y, M, D)), Rule);
 end;
 
@@ -1356,7 +1360,7 @@ begin
   N := DxOrdOf(ADate);
   DxEraIndexOfOrd(N);                              // 1873〜2099 年の外は RANGE（Style・Rule より先）
   if (Style < 0) or (Style > 3) then
-    DxRaiseInvalid('style は 0〜3 です');
+    DxRaiseInvalid('style は 0〜3 です', COM_E_BAD_ENUM);
   NeedRule(Rule);
   G := CodeEraIndex(N, Rule);
   E := DxEra(G);
@@ -1403,15 +1407,15 @@ var
 begin
   Idx := EraByName(Era);
   if (Idx < 0) or (Year < 1) then
-    DxRaiseInvalid('元号か年が不正です');
+    DxRaiseInvalid('元号か年が不正です', DATES_CALC_E_BAD_ERA_NAME_OR_YEAR);
   E := DxEra(Idx);
   if Year > BIG then
-    DxRaiseRange('和暦は 1873〜2099 年だけです');
+    DxRaiseRange('和暦は 1873〜2099 年だけです', DATES_E_WAREKI_OUT_OF_RANGE);
   Result := DxYearOf(E.First) + Year - 1;
   if E.HasLast and (Result > DxYearOf(E.Last)) then
-    DxRaiseInvalid('その元号にない年です');
+    DxRaiseInvalid('その元号にない年です', DATES_CALC_E_NO_SUCH_ERA_YEAR);
   if (Result < DX_WAREKI_MIN_YEAR) or (Result > DX_WAREKI_MAX_YEAR) then
-    DxRaiseRange('和暦は 1873〜2099 年だけです');
+    DxRaiseRange('和暦は 1873〜2099 年だけです', DATES_E_WAREKI_OUT_OF_RANGE);
 end;
 
 class function TDateCalc.EtoOfYear(Year: Int64): UnicodeString;
@@ -1440,7 +1444,7 @@ begin
   B := DxOrdOf(Birth);
   O := DxOrdOf(OnDate);
   if O < B then
-    DxRaiseInvalid('基準日が生年月日より前です');
+    DxRaiseInvalid('基準日が生年月日より前です', DATES_E_BASE_BEFORE_BIRTH);
   DxFromOrd(B, By, Bm, Bd);
   DxFromOrd(O, Oy, Om, Od);
   if Om >= 4 then

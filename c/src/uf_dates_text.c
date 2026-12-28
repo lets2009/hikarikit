@@ -3,6 +3,11 @@
  * 仕様は uf_dates_text.h と docs/dates-ext.md を参照。手本は Python 版 python/hikarikit/dates_text/。
  */
 #include "uf_dates_text.h"
+#include "uf_error.h"
+#include "uf_com_errors.h"
+#include "uf_date_errors.h"
+#include "uf_dates_calc_errors.h"
+#include "uf_dates_text_errors.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,7 +30,7 @@ static int u_decode(const char *s, ustr *u)
 {
     size_t len = strlen(s), i = 0, n = 0;
     cp *v = (cp *)malloc((len + 1) * sizeof(cp));
-    if (!v) return UF_ERR_INVALID;
+    if (!v) return uf_fail(UF_ERR_INVALID, NULL);
     while (i < len) {
         unsigned char c = (unsigned char)s[i];
         cp x;
@@ -34,19 +39,19 @@ static int u_decode(const char *s, ustr *u)
         else if (c >= 0xC2 && c <= 0xDF) { x = c & 0x1Fu; k = 2; }
         else if (c >= 0xE0 && c <= 0xEF) { x = c & 0x0Fu; k = 3; }
         else if (c >= 0xF0 && c <= 0xF4) { x = c & 0x07u; k = 4; }
-        else { free(v); return UF_ERR_PARSE; }
-        if (i + k > len) { free(v); return UF_ERR_PARSE; }
+        else { free(v); return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8); }
+        if (i + k > len) { free(v); return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8); }
         {
             size_t j;
             for (j = 1; j < k; j++) {
                 unsigned char t = (unsigned char)s[i + j];
-                if ((t & 0xC0) != 0x80) { free(v); return UF_ERR_PARSE; }
+                if ((t & 0xC0) != 0x80) { free(v); return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8); }
                 x = (x << 6) | (t & 0x3Fu);
             }
         }
         if ((k == 3 && x < 0x800) || (k == 4 && x < 0x10000) || x > 0x10FFFF || (x >= 0xD800 && x <= 0xDFFF)) {
             free(v);
-            return UF_ERR_PARSE;
+            return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8);
         }
         v[n++] = x;
         i += k;
@@ -138,7 +143,7 @@ static void sb_f(sb *b, const char *fmt, ll v)
 static int sb_finish(sb *b, char *buf, size_t size)
 {
     int rc;
-    if (b->oom) { free(b->p); return UF_ERR_INVALID; }
+    if (b->oom) { free(b->p); return uf_fail(UF_ERR_INVALID, NULL); }
     rc = uf_calc_put(buf, size, b->p ? b->p : "");
     free(b->p);
     return rc;
@@ -229,7 +234,7 @@ static int squeeze_ws(ustr *s)
                 while (j < s->n && is_ws(s->v[j])) j++;
                 if (j < s->n) {
                     b = s->v[j];
-                    if (is_digit_or_kanji(a) && is_digit_or_kanji(b)) return UF_ERR_PARSE;
+                    if (is_digit_or_kanji(a) && is_digit_or_kanji(b)) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
                 }
             }
             continue;
@@ -305,7 +310,7 @@ static int read_num(const ustr *s, size_t i, num_t *t)
         j = i;
         while (j < s->n && idx_in(s->v[j], KALL) >= 0) j++;
         k = kanji_value(s->v + i, j - i);
-        if (!k.ok) return UF_ERR_PARSE;
+        if (!k.ok) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
         t->kind = 'k'; t->v = k.v; t->place = k.place; t->f2 = k.f2; t->next = j;
         return UF_OK;
     }
@@ -369,51 +374,51 @@ static int scan(const ustr *s, int with_day, scanned *out)
             i += 1;
         } else {
             if ((rc = read_num(s, i, &t)) != 0) return rc;
-            if (t.kind == 0) return UF_ERR_PARSE;
-            if (t.kind == 'a' && t.adigits > 3) return UF_ERR_PARSE;
+            if (t.kind == 0) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
+            if (t.kind == 'a' && t.adigits > 3) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
             ykind = t.kind; yv = t.v; i = t.next;
         }
     } else {
         if ((rc = read_num(s, i, &t)) != 0) return rc;
-        if (t.kind == 0) return UF_ERR_PARSE;
+        if (t.kind == 0) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
         {   /* 西暦の年の書き方: 半角は 4 桁、漢数字は 〇 の並べ書き 4 文字か千の位がある位取り */
             int ok;
             if (t.kind == 'a') ok = t.adigits == 4;
             else if (!t.place) ok = t.f2 == 4;
             else ok = t.f2 != 0;
-            if (!ok) return UF_ERR_PARSE;
+            if (!ok) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
         }
         ykind = t.kind; yv = t.v; i = t.next;
     }
-    if (i >= s->n) return UF_ERR_PARSE;
+    if (i >= s->n) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
     sep = s->v[i];
     if (sep == L("年")) marker = 1;
     else if ((sep == '.' || sep == '/' || sep == '-') && !gan && ykind == 'a') marker = 0;
-    else return UF_ERR_PARSE;
+    else return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
     i++;
     if ((rc = read_num(s, i, &t)) != 0) return rc;
-    if (t.kind == 0 || (t.kind == 'a' && t.adigits > 2) || (!marker && t.kind != 'a')) return UF_ERR_PARSE;
+    if (t.kind == 0 || (t.kind == 'a' && t.adigits > 2) || (!marker && t.kind != 'a')) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
     mv = t.v;
     i = t.next;
     if (marker) {
-        if (!starts(s, i, "月")) return UF_ERR_PARSE;
+        if (!starts(s, i, "月")) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
         i++;
         if (with_day) {
             if ((rc = read_num(s, i, &t)) != 0) return rc;
-            if (t.kind == 0 || (t.kind == 'a' && t.adigits > 2)) return UF_ERR_PARSE;
+            if (t.kind == 0 || (t.kind == 'a' && t.adigits > 2)) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
             dv = t.v;
             i = t.next;
-            if (!starts(s, i, "日")) return UF_ERR_PARSE;
+            if (!starts(s, i, "日")) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
             i++;
         }
     } else if (with_day) {
-        if (i >= s->n || s->v[i] != sep) return UF_ERR_PARSE;
+        if (i >= s->n || s->v[i] != sep) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
         if ((rc = read_num(s, i + 1, &t)) != 0) return rc;
-        if (t.kind != 'a' || t.adigits > 2) return UF_ERR_PARSE;
+        if (t.kind != 'a' || t.adigits > 2) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
         dv = t.v;
         i = t.next;
     }
-    if (i != s->n) return UF_ERR_PARSE;
+    if (i != s->n) return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE);
     out->era = era;
     out->yv = yv;
     out->mv = mv;
@@ -428,19 +433,19 @@ static int resolve_date(const scanned *sc, long *ord)
     int fm, fd;
     long n;
     if (era == NULL) {
-        if (m < 1 || m > 12 || d < 1 || d > uf_calc_dim(yv, (int)m)) return UF_ERR_INVALID;
-        if (yv < 1 || yv > 9999) return UF_ERR_RANGE;
+        if (m < 1 || m > 12 || d < 1 || d > uf_calc_dim(yv, (int)m)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
+        if (yv < 1 || yv > 9999) return uf_fail(UF_ERR_RANGE, UF_DATE_E_YEAR_OUT_OF_RANGE);
         *ord = uf_calc_to_ord(yv, (int)m, (int)d);
         return UF_OK;
     }
-    if (yv < 1) return UF_ERR_INVALID;
+    if (yv < 1) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_ERA_YEAR);
     uf_calc_from_ord(era->first, &fy, &fm, &fd);
     gy = fy + yv - 1;
-    if (m < 1 || m > 12 || d < 1 || d > uf_calc_dim(gy, (int)m)) return UF_ERR_INVALID;
+    if (m < 1 || m > 12 || d < 1 || d > uf_calc_dim(gy, (int)m)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NO_SUCH_DATE);
     n = uf_calc_to_ord(gy, (int)m, (int)d);
-    if (n < WAREKI_MIN_ORD) return UF_ERR_RANGE;
-    if (n < era->first || (era->last && n > era->last)) return UF_ERR_INVALID;
-    if (n > WAREKI_MAX_ORD) return UF_ERR_RANGE;
+    if (n < WAREKI_MIN_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
+    if (n < era->first || (era->last && n > era->last)) return uf_fail(UF_ERR_INVALID, UF_DATE_E_OUTSIDE_ERA);
+    if (n > WAREKI_MAX_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
     *ord = n;
     return UF_OK;
 }
@@ -451,18 +456,18 @@ int uf_text_parse_date(const char *text, uf_ymd *out)
     int rc, wd;
     scanned sc;
     long n;
-    if (!text || !out) return UF_ERR_INVALID;
+    if (!text || !out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if ((rc = u_decode(text, &s)) != 0) return rc;
     norm(&s);
     trim(&s);
     wd = strip_weekday(&s);
-    if (s.n == 0) { free(s.v); return UF_ERR_PARSE; }
+    if (s.n == 0) { free(s.v); return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE); }
     if ((rc = squeeze_ws(&s)) != 0) { free(s.v); return rc; }
     rc = scan(&s, 1, &sc);
     free(s.v);
     if (rc) return rc;
     if ((rc = resolve_date(&sc, &n)) != 0) return rc;
-    if (wd && uf_calc_iso_wd(n) != wd) return UF_ERR_INVALID;
+    if (wd && uf_calc_iso_wd(n) != wd) return uf_fail(UF_ERR_INVALID, UF_DATES_TEXT_E_WEEKDAY_MISMATCH);
     return uf_calc_date_of(n, out);
 }
 
@@ -485,7 +490,7 @@ int uf_text_format_date(uf_ymd d, const char *pattern, char *buf, size_t size)
     size_t i;
     long n;
     int rc, wd;
-    if (!pattern) return UF_ERR_INVALID;
+    if (!pattern) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if ((rc = uf_calc_ord_of(d, &n)) != 0) return rc;
     if ((rc = u_decode(pattern, &p)) != 0) return rc;
     wd = uf_calc_iso_wd(n) - 1;
@@ -499,7 +504,7 @@ int uf_text_format_date(uf_ymd d, const char *pattern, char *buf, size_t size)
             size_t j;
             int closed = 0;
             for (j = i + 1; j < p.n; j++) if (p.v[j] == '"') { closed = 1; break; }
-            if (!closed) { free(p.v); free(b.p); return UF_ERR_INVALID; }
+            if (!closed) { free(p.v); free(b.p); return uf_fail(UF_ERR_INVALID, UF_DATES_TEXT_E_UNCLOSED_QUOTE); }
             for (t = i + 1; t < j; t++) sb_cp(&b, p.v[t]);
             i = j + 1;
             continue;
@@ -548,8 +553,8 @@ int uf_text_format_range(uf_ymd from, uf_ymd to, int style, char *buf, size_t si
     char left[128], right[128], t[300];
     if ((rc = uf_calc_ord_of(from, &a)) != 0) return rc;
     if ((rc = uf_calc_ord_of(to, &b)) != 0) return rc;
-    if (style < 0 || style > 3) return UF_ERR_INVALID;
-    if (a > b) return UF_ERR_INVALID;
+    if (style < 0 || style > 3) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
+    if (a > b) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_END_BEFORE_START);
     if (style == 0 || style == 1) {
         sprintf(left, "%d年%d月%d日", from.y, from.m, from.d);
         if (style == 1 && a == b) return uf_calc_put(buf, size, left);
@@ -585,21 +590,21 @@ int uf_text_parse_year_month(const char *text, char *buf, size_t size)
     int rc;
     char t[16];
     ll yv, m;
-    if (!text) return UF_ERR_INVALID;
+    if (!text) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if ((rc = u_decode(text, &s)) != 0) return rc;
     norm(&s);
     trim(&s);
     if ((rc = squeeze_ws(&s)) != 0) { free(s.v); return rc; }
     if (s.n > 1 && (s.v[s.n - 1] == L("分") || s.v[s.n - 1] == L("度"))) s.n--;
-    if (s.n == 0) { free(s.v); return UF_ERR_PARSE; }
+    if (s.n == 0) { free(s.v); return uf_fail(UF_ERR_PARSE, UF_DATES_TEXT_E_UNREADABLE); }
     rc = scan(&s, 0, &sc);
     free(s.v);
     if (rc) return rc;
     yv = sc.yv;
     m = sc.mv;
-    if (m < 1 || m > 12) return UF_ERR_INVALID;
+    if (m < 1 || m > 12) return uf_fail(UF_ERR_INVALID, UF_DATES_CALC_E_BAD_MONTH);
     if (sc.era == NULL) {
-        if (yv < 1 || yv > 9999) return UF_ERR_RANGE;
+        if (yv < 1 || yv > 9999) return uf_fail(UF_ERR_RANGE, UF_DATE_E_YEAR_OUT_OF_RANGE);
         uf_calc_fmt_ym(yv, (int)m, t);
         return uf_calc_put(buf, size, t);
     }
@@ -607,14 +612,14 @@ int uf_text_parse_year_month(const char *text, char *buf, size_t size)
         ll fy, gy;
         int fm, fd;
         long first, last;
-        if (yv < 1) return UF_ERR_INVALID;
+        if (yv < 1) return uf_fail(UF_ERR_INVALID, UF_DATE_E_BAD_ERA_YEAR);
         uf_calc_from_ord(sc.era->first, &fy, &fm, &fd);
         gy = fy + yv - 1;
         first = uf_calc_to_ord(gy, (int)m, 1);
         last = uf_calc_to_ord(gy, (int)m, uf_calc_dim(gy, (int)m));
-        if (last < WAREKI_MIN_ORD) return UF_ERR_RANGE;
-        if (last < sc.era->first || (sc.era->last && first > sc.era->last)) return UF_ERR_INVALID;
-        if (first > WAREKI_MAX_ORD) return UF_ERR_RANGE;
+        if (last < WAREKI_MIN_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
+        if (last < sc.era->first || (sc.era->last && first > sc.era->last)) return uf_fail(UF_ERR_INVALID, UF_DATE_E_OUTSIDE_ERA);
+        if (first > WAREKI_MAX_ORD) return uf_fail(UF_ERR_RANGE, UF_DATE_E_WAREKI_OUT_OF_RANGE);
         uf_calc_fmt_ym(gy, (int)m, t);
         return uf_calc_put(buf, size, t);
     }
@@ -627,13 +632,13 @@ int uf_text_format_year_month(const char *ym, int style, char *buf, size_t size)
     long last;
     const uf_calc_era_row *e;
     char t[96], ys[16];
-    if (!ym) return UF_ERR_INVALID;
+    if (!ym) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if ((rc = uf_calc_parse_ym(ym, &y, &m)) != 0) return rc;
     if (style == 0) {
         sprintf(t, "%d年%d月", (int)y, m);
         return uf_calc_put(buf, size, t);
     }
-    if (style < 1 || style > 3) return UF_ERR_INVALID;
+    if (style < 1 || style > 3) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     last = uf_calc_to_ord(y, m, uf_calc_dim(y, m));
     if ((rc = uf_calc_era_row_of(last, &e, &ey)) != 0) return rc;
     if (style == 1) {

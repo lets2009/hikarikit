@@ -2,6 +2,8 @@
 
 from hikarikit.bizcore import invalid, parse_spec, range_error, spec_int
 from ..bizcore.scaled import fmt_ans, fmt_dec, need_list, need_rows, parse_dec, rescale
+from .. import com_error_codes as com
+from . import error_codes as ec
 
 KEY_MAX = 8
 PER_PAGE_MAX = 1000
@@ -18,10 +20,10 @@ def _cols(s, what):
     out = []
     for p in s.split(","):
         if not _digits(p) or len(p) > 4 or int(p) < 1:
-            raise invalid(what, "列番号が不正です")
+            raise invalid(what, "列番号が不正です", ec.BAD_COLUMN_LIST)
         v = int(p)
         if v in out:
-            raise invalid(what, "列番号が重複しています")
+            raise invalid(what, "列番号が重複しています", ec.BAD_COLUMN_LIST)
         out.append(v)
     return out
 
@@ -33,9 +35,9 @@ def _rect(rows, minw=1):
     w = len(rows[0])
     for r in rows:
         if len(r) != w:
-            raise invalid(message="行の列数がそろっていません")
+            raise invalid(message="行の列数がそろっていません", code=ec.RAGGED_ROWS)
     if w < minw:
-        raise invalid(message="列がありません")
+        raise invalid(message="列がありません", code=ec.NO_COLUMNS)
     return w
 
 
@@ -76,14 +78,14 @@ class Break(object):
         if lc is not None:
             lcs = _cols(lc, "labelcol")
             if len(lcs) != 1:
-                raise invalid("labelcol", "labelcol は列 1 つです")
+                raise invalid("labelcol", "labelcol は列 1 つです", ec.BAD_LABEL_COLUMN)
             labelcol = lcs[0]
         if len(keys) > KEY_MAX:
-            raise invalid("keys", "キーは 8 つまでです")
+            raise invalid("keys", "キーは 8 つまでです", ec.TOO_MANY_KEYS)
         if set(keys) & set(sums):
-            raise invalid("sum", "キーの列は合計できません")
+            raise invalid("sum", "キーの列は合計できません", ec.SUM_KEY_OVERLAP)
         if labelcol is not None and (labelcol in keys or labelcol in sums):
-            raise invalid("labelcol", "見出しの列がキー・合計の列と重なっています")
+            raise invalid("labelcol", "見出しの列がキー・合計の列と重なっています", ec.BAD_LABEL_COLUMN)
         n_keys = len(keys)
         labels = {}
         for j in range(1, n_keys + 1):
@@ -91,11 +93,11 @@ class Break(object):
         glabel = sp.get("g", "合計")
         for name in sp:
             if name.startswith("s") and _digits(name[1:]) and int(name[1:]) > n_keys:
-                raise invalid(name, "キーの数より大きい段の見出しです")
+                raise invalid(name, "キーの数より大きい段の見出しです", ec.BAD_LEVEL_LABEL)
         w = _rect(rows)
         for c in keys + sums + ([labelcol] if labelcol else []):
             if c > w:
-                raise invalid(message="列番号が列数を超えています")
+                raise invalid(message="列番号が列数を超えています", code=ec.COLUMN_OUT_OF_TABLE)
         if not rows:
             return []
         # 合計する列ごとの桁数
@@ -151,10 +153,10 @@ class Break(object):
         rows = need_rows(table)
         ks = _cols(keys, "keys")
         if len(ks) > KEY_MAX:
-            raise invalid("keys", "キーは 8 つまでです")
+            raise invalid("keys", "キーは 8 つまでです", ec.TOO_MANY_KEYS)
         w = _rect(rows)
         if any(k > w for k in ks):
-            raise invalid(message="列番号が列数を超えています")
+            raise invalid(message="列番号が列数を超えています", code=ec.COLUMN_OUT_OF_TABLE)
         return _levels(rows, ks)
 
     @staticmethod
@@ -164,12 +166,12 @@ class Break(object):
         keys = _cols(sp.get("keys", ""), "keys")
         sc = _cols(sp.get("sum", ""), "sum")
         if len(sc) != 1:
-            raise invalid("sum", "sum は列 1 つです")
+            raise invalid("sum", "sum は列 1 つです", ec.BAD_SUM_COUNT)
         if len(keys) > KEY_MAX:
-            raise invalid("keys", "キーは 8 つまでです")
+            raise invalid("keys", "キーは 8 つまでです", ec.TOO_MANY_KEYS)
         w = _rect(rows)
         if any(k > w for k in keys + sc):
-            raise invalid(message="列番号が列数を超えています")
+            raise invalid(message="列番号が列数を超えています", code=ec.COLUMN_OUT_OF_TABLE)
         ps = [parse_dec(r[sc[0] - 1]) for r in rows]
         S = max(s for _, s in ps)
         xs = [rescale(m, s, S) for m, s in ps]
@@ -187,7 +189,7 @@ class Break(object):
 def _kinds(ks):
     for k in ks:
         if not (k == "D" or k == "G" or (len(k) == 2 and k[0] == "S" and "1" <= k[1] <= "8")):
-            raise invalid(message="行の種類が不正です")
+            raise invalid(message="行の種類が不正です", code=ec.BAD_ROW_KIND)
     return ks
 
 
@@ -197,7 +199,7 @@ def _page_starts(kinds, per_page, sp):
     newpage = spec_int(sp, "newpage", 0, KEY_MAX, default=0)
     cap = per_page - head
     if cap < 1:
-        raise invalid("head", "見出しの行数が 1 ページの行数以上です")
+        raise invalid("head", "見出しの行数が 1 ページの行数以上です", ec.HEAD_TOO_LARGE)
     n = len(kinds)
     starts = []
     if n == 0:
@@ -231,9 +233,9 @@ def _page_starts(kinds, per_page, sp):
 
 def _per_page(v):
     if v < 1:
-        raise invalid(message="1 ページの行数は 1 以上です")
+        raise invalid(message="1 ページの行数は 1 以上です", code=ec.PER_PAGE_TOO_SMALL)
     if v > PER_PAGE_MAX:
-        raise range_error("1 ページの行数は 1000 までです")
+        raise range_error("1 ページの行数は 1000 までです", ec.PER_PAGE_TOO_LARGE)
     return v
 
 
@@ -268,11 +270,11 @@ class Page(object):
         items = need_list(amounts)
         ps = need_list(pages)
         if len(items) != len(ps):
-            raise invalid(message="件数が違います")
+            raise invalid(message="件数が違います", code=ec.COUNT_MISMATCH)
         if not ps:
             return []
         if ps[0] != 1 or any(b - a not in (0, 1) for a, b in zip(ps, ps[1:])):
-            raise invalid(message="ページ番号は 1 から 0 か 1 ずつ増えます")
+            raise invalid(message="ページ番号は 1 から 0 か 1 ずつ増えます", code=ec.BAD_PAGE_NUMBERS)
         parsed = [parse_dec(a) if a != "" else None for a in items]
         S = max([s for pr in parsed if pr for s in [pr[1]]], default=0)
         xs = [rescale(pr[0], pr[1], S) if pr else 0 for pr in parsed]
@@ -292,7 +294,7 @@ class Page(object):
 def _cp_width(ch):
     o = ord(ch)
     if o < 0x20 or o == 0x7F:
-        raise invalid(message="制御文字は幅を決められません")
+        raise invalid(message="制御文字は幅を決められません", code=ec.CONTROL_CHAR)
     if 0x20 <= o <= 0x7E or 0xFF61 <= o <= 0xFF9F:
         return 1
     return 2
@@ -305,9 +307,9 @@ def _width(s):
 FW_DIGIT = "０１２３４５６７８９"
 
 
-def _need_range(v, lo, hi):
+def _need_range(v, lo, hi, code=com.BAD_ENUM):
     if v < lo or v > hi:
-        raise invalid(message="範囲の外です")
+        raise invalid(message="範囲の外です", code=code)
     return v
 
 
@@ -323,7 +325,7 @@ class Format(object):
         st = _cols(sp.get("starts", ""), "starts")
         w = _rect(rows)
         if any(c > w for c in cols):
-            raise invalid(message="列番号が列数を超えています")
+            raise invalid(message="列番号が列数を超えています", code=ec.COLUMN_OUT_OF_TABLE)
         starts = set(st)
         out = []
         for i, r in enumerate(rows):
@@ -348,13 +350,13 @@ class Format(object):
 
     @staticmethod
     def fit(text, width, align, overflow):
-        w = _need_range(width, 0, 1000)
+        w = _need_range(width, 0, 1000, ec.BAD_WIDTH)
         al = _need_range(align, 0, 2)
         ov = _need_range(overflow, 0, 1)
         tw = _width(text)
         if tw > w:
             if ov == 0:
-                raise range_error("幅に入りません")
+                raise range_error("幅に入りません", ec.TEXT_TOO_WIDE)
             n, acc = 0, 0
             while acc + _cp_width(text[n]) <= w:      # 全体の幅は w を超えているので、text の終わりまでは進まない
                 acc += _cp_width(text[n])
@@ -371,7 +373,7 @@ class Format(object):
     @staticmethod
     def amount(value, width, neg_style, comma, fullwidth):
         m, sc = parse_dec(value)
-        w = _need_range(width, 0, 1000)
+        w = _need_range(width, 0, 1000, ec.BAD_WIDTH)
         ns = _need_range(neg_style, 0, 4)
         neg = m < 0
         body = fmt_dec(abs(m), sc)
@@ -407,7 +409,7 @@ class Format(object):
                 s = s + ("－" if fullwidth else "-")
         tw = _width(s)
         if tw > w and w > 0:
-            raise range_error("幅に入りません")
+            raise range_error("幅に入りません", ec.TEXT_TOO_WIDE)
         pad = " " if not fullwidth else "　"
         if w > 0:
             k = (w - tw) // (2 if fullwidth else 1)

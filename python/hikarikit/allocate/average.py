@@ -6,6 +6,8 @@
 
 from hikarikit.bizcore import format_decimal, invalid, range_error, round_div
 
+from . import error_codes as ec
+
 from ._dec import (AMOUNT_LIMIT, FIXED_LIMIT, check_enum, fmt_dec_checked, need_items, parse_dec, parse_dec_list)
 
 QTY_SCALE = 3          # 在庫の数量は小数点以下 3 桁まで
@@ -14,38 +16,38 @@ QTY_SCALE = 3          # 在庫の数量は小数点以下 3 桁まで
 def _qty(cell):
     q, s = parse_dec(cell)
     if s > QTY_SCALE:
-        raise invalid(message="数量は小数点以下 3 桁までです")
+        raise invalid(message="数量は小数点以下 3 桁までです", code=ec.QTY_TOO_MANY_DECIMALS)
     q *= 10 ** (QTY_SCALE - s)
     if q < 0:
-        raise invalid(message="数量が負です")
+        raise invalid(message="数量が負です", code=ec.NEGATIVE_VALUE)
     return q
 
 
 def _amt(cell):
     a, s = parse_dec(cell)
     if s != 0 or a < 0:
-        raise invalid(message="金額は 0 以上の整数です")
+        raise invalid(message="金額は 0 以上の整数です", code=ec.AMOUNT_NOT_NONNEG_INTEGER)
     return a
 
 
 def _rows(rows, only_in):
     """表の行 → [(種類, 数量×1000, 金額)]。形の誤りは !INVALID。"""
     if not rows:
-        raise invalid(message="表が空です")
+        raise invalid(message="表が空です", code=ec.TABLE_EMPTY)
     out = []
     for r in rows:
         if len(r) == 3 and r[0] == "I":
             q, a = _qty(r[1]), _amt(r[2])
             if q <= 0:
-                raise invalid(message="数量が 0 以下です")
+                raise invalid(message="数量が 0 以下です", code=ec.QTY_NOT_POSITIVE)
             out.append(("I", q, a))
         elif len(r) == 2 and r[0] == "O" and not only_in:
             q = _qty(r[1])
             if q <= 0:
-                raise invalid(message="数量が 0 以下です")
+                raise invalid(message="数量が 0 以下です", code=ec.QTY_NOT_POSITIVE)
             out.append(("O", q, 0))
         else:
-            raise invalid(message="受払の行の形が不正です")
+            raise invalid(message="受払の行の形が不正です", code=ec.BAD_LEDGER_ROW)
     return out
 
 
@@ -71,15 +73,15 @@ class Average(object):
         pr = parse_dec_list(prices, 12, 6)
         qs = parse_dec_list(quantities, 12, 6)
         if not pr or len(pr) != len(qs) or scale < 0 or scale > 6:
-            raise invalid(message="件数・桁数が不正です")
+            raise invalid(message="件数・桁数が不正です", code=ec.WEIGHTED_ARGS_INVALID)
         if any(p < 0 for p, _ in pr) or any(q < 0 for q, _ in qs):
-            raise invalid(message="負の単価・数量です")
+            raise invalid(message="負の単価・数量です", code=ec.NEGATIVE_VALUE)
         sp = max(s for _, s in pr)
         sq = max(s for _, s in qs)
         P = [p * 10 ** (sp - s) for p, s in pr]
         Q = [q * 10 ** (sq - s) for q, s in qs]
         if sum(Q) == 0:
-            raise invalid(message="数量の合計が 0 です")
+            raise invalid(message="数量の合計が 0 です", code=ec.QTY_TOTAL_ZERO)
         num = sum(p * q for p, q in zip(P, Q))
         return fmt_dec_checked(round_div(num * 10 ** scale, sum(Q) * 10 ** sp, rounding), scale)
 
@@ -91,7 +93,7 @@ class Average(object):
         need_items(rows)
         ps = price_scale
         if ps < 0 or ps > 6:
-            raise invalid(message="平均単価の桁数が不正です")
+            raise invalid(message="平均単価の桁数が不正です", code=ec.PRICE_SCALE_OUT_OF_RANGE)
         rs = _rows(rows, False)
         Q = A = price = 0
         out = []
@@ -103,14 +105,14 @@ class Average(object):
                 price = _price(A, Q, ps, rounding)
             else:
                 if q > Q:
-                    raise invalid(message="在庫より多い払出です")
+                    raise invalid(message="在庫より多い払出です", code=ec.ISSUE_MORE_THAN_STOCK)
                 pay = _pay(q, Q, A, price, ps, rounding)
                 Q -= q
                 A -= pay
                 if Q == 0:
                     price = 0
             if Q >= AMOUNT_LIMIT or A >= AMOUNT_LIMIT or price >= FIXED_LIMIT:
-                raise range_error("在庫が範囲の外です")
+                raise range_error("在庫が範囲の外です", ec.STOCK_OUT_OF_RANGE)
             out.append([format_decimal(Q, QTY_SCALE), str(A), format_decimal(price, ps), str(pay)])
         return out
 
@@ -122,17 +124,17 @@ class Average(object):
         iq, isc = parse_dec(issue_qty)
         ps = price_scale
         if ps < 0 or ps > 6:
-            raise invalid(message="平均単価の桁数が不正です")
+            raise invalid(message="平均単価の桁数が不正です", code=ec.PRICE_SCALE_OUT_OF_RANGE)
         rs = _rows(rows, True)
         if isc > QTY_SCALE or iq < 0:
-            raise invalid(message="払出数量が不正です")
+            raise invalid(message="払出数量が不正です", code=ec.ISSUE_QTY_INVALID)
         iq *= 10 ** (QTY_SCALE - isc)
         Q = sum(q for _, q, _ in rs)
         A = sum(a for _, _, a in rs)
         if iq > Q:
-            raise invalid(message="払出数量が在庫より多いです")
+            raise invalid(message="払出数量が在庫より多いです", code=ec.ISSUE_MORE_THAN_STOCK)
         if Q >= AMOUNT_LIMIT or A >= AMOUNT_LIMIT:
-            raise range_error("在庫が範囲の外です")
+            raise range_error("在庫が範囲の外です", ec.STOCK_OUT_OF_RANGE)
         price = _price(A, Q, ps, rounding)
         pay = _pay(iq, Q, A, price, ps, rounding) if iq > 0 else 0
         return [fmt_dec_checked(price, ps), str(pay), format_decimal(Q - iq, QTY_SCALE), str(A - pay)]

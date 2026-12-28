@@ -47,7 +47,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             While j < s.Length AndAlso s(j) >= "0"c AndAlso s(j) <= "9"c
                 j += 1
             End While
-            If j = i OrElse j - i > maxlen Then Throw Fail.Parse()
+            If j = i OrElse j - i > maxlen Then Throw Fail.Parse("読み取れません", Nothing, DatesTermsErrorCodes.Unreadable)
             Dim v As Long = 0
             For k As Integer = i To j - 1
                 v = v * 10 + (AscW(s(k)) - 48)
@@ -81,7 +81,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             For Each a As Integer In allowed
                 If value = a Then Return
             Next
-            Throw Fail.Invalid(Nothing, "番号が不正です")
+            Throw Fail.Invalid(Nothing, "番号が不正です", ComErrorCodes.BadEnum)
         End Sub
 
         Private Shared Function SameMonth(a As Long, b As Long) As Boolean

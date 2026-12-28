@@ -52,25 +52,25 @@ module HikariKit
 
           s = squeeze_ws(strip_ws(norm(text)))
           s = s[0...-1] if s.length > 1 && '分度'.include?(s[-1]) # 決め: `分` `度` はどの書き方の後ろにもつけてよい
-          raise C.parse_error if s.empty?
+          raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if s.empty?
 
           era, yv, m, = scan(s, false)
-          raise C.invalid if m < 1 || m > 12
+          raise C.invalid(error_code: HikariKit::DatesCalc::ErrorCodes::BAD_MONTH) if m < 1 || m > 12
 
           if era.nil?
-            raise C.range_error if yv < 1 || yv > 9999
+            raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if yv < 1 || yv > 9999
 
             return C.fmt_ym(yv, m)
           end
-          raise C.invalid if yv < 1
+          raise C.invalid(error_code: HikariKit::Dates::ErrorCodes::BAD_ERA_YEAR) if yv < 1
 
           gy = C.from_ord(era[3])[0] + yv - 1
           first = C.to_ord(gy, m, 1)
           last = C.to_ord(gy, m, C.dim(gy, m))
-          raise C.range_error if last < C::WAREKI_MIN_ORD
+          raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if last < C::WAREKI_MIN_ORD
           # 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
-          raise C.invalid if last < era[3] || (!era[4].nil? && first > era[4])
-          raise C.range_error if first > C::WAREKI_MAX_ORD
+          raise C.invalid(error_code: HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if last < era[3] || (!era[4].nil? && first > era[4])
+          raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if first > C::WAREKI_MAX_ORD
 
           C.fmt_ym(gy, m)
         end
@@ -79,7 +79,7 @@ module HikariKit
         def format_year_month(ym, style = 0)
           y, m = C.parse_ym(ym)
           return "#{y}年#{m}月" if style == 0
-          raise C.invalid unless [1, 2, 3].include?(style)
+          raise C.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [1, 2, 3].include?(style)
 
           last = C.to_ord(y, m, C.dim(y, m)) # 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
           e, ey = C.era_parts(last)
@@ -134,7 +134,7 @@ module HikariKit
                 j = i + 1
                 j += 1 while j < s.length && ws?(s[j])
                 b = j < s.length ? s[j] : ''
-                raise C.parse_error if (a.between?('0', '9') || KALL.include?(a)) && (b.between?('0', '9') || KALL.include?(b))
+                raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if (a.between?('0', '9') || KALL.include?(a)) && (b.between?('0', '9') || KALL.include?(b))
               end
               next
             end
@@ -203,7 +203,7 @@ module HikariKit
             j = i
             j += 1 while j < s.length && KALL.include?(s[j])
             r = kanji_value(s[i...j])
-            raise C.parse_error if r.nil?
+            raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if r.nil?
 
             return [:k, r[0], r[1], j]
           end
@@ -247,8 +247,8 @@ module HikariKit
               i += 1
             else
               t = read_num(s, i)
-              raise C.parse_error if t.nil?
-              raise C.parse_error if t[0] == :a && t[2] > 3
+              raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if t.nil?
+              raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if t[0] == :a && t[2] > 3
 
               ykind = t[0]
               yv = t[1]
@@ -256,13 +256,13 @@ module HikariKit
             end
           else
             t = read_num(s, i)
-            raise C.parse_error if t.nil? || !greg_year_ok?(t)
+            raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if t.nil? || !greg_year_ok?(t)
 
             ykind = t[0]
             yv = t[1]
             i = t[3]
           end
-          raise C.parse_error if i >= s.length
+          raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if i >= s.length
 
           sep = s[i]
           if sep == '年'
@@ -270,59 +270,59 @@ module HikariKit
           elsif './-'.include?(sep) && !gan && ykind == :a
             marker = false # 記号の区切りは半角の数だけ
           else
-            raise C.parse_error
+            raise C.parse_error(error_code: ErrorCodes::UNREADABLE)
           end
           i += 1
           t = read_num(s, i)
-          raise C.parse_error if t.nil? || (t[0] == :a && t[2] > 2) || (!marker && t[0] != :a)
+          raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if t.nil? || (t[0] == :a && t[2] > 2) || (!marker && t[0] != :a)
 
           mv = t[1]
           i = t[3]
           dv = nil
           if marker
-            raise C.parse_error unless starts_at?(s, i, '月')
+            raise C.parse_error(error_code: ErrorCodes::UNREADABLE) unless starts_at?(s, i, '月')
 
             i += 1
             if with_day
               t = read_num(s, i)
-              raise C.parse_error if t.nil? || (t[0] == :a && t[2] > 2)
+              raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if t.nil? || (t[0] == :a && t[2] > 2)
 
               dv = t[1]
               i = t[3]
-              raise C.parse_error unless starts_at?(s, i, '日')
+              raise C.parse_error(error_code: ErrorCodes::UNREADABLE) unless starts_at?(s, i, '日')
 
               i += 1
             end
           elsif with_day
-            raise C.parse_error unless starts_at?(s, i, sep)
+            raise C.parse_error(error_code: ErrorCodes::UNREADABLE) unless starts_at?(s, i, sep)
 
             t = read_num(s, i + 1)
-            raise C.parse_error if t.nil? || t[0] != :a || t[2] > 2
+            raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if t.nil? || t[0] != :a || t[2] > 2
 
             dv = t[1]
             i = t[3]
           end
-          raise C.parse_error if i != s.length
+          raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if i != s.length
 
           [era, yv, mv, dv]
         end
 
         def resolve_date(era, yv, m, d)
           if era.nil?
-            raise C.invalid if m < 1 || m > 12 || d < 1 || d > C.dim(yv, m)
-            raise C.range_error if yv < 1 || yv > 9999
+            raise C.invalid(error_code: ComErrorCodes::NO_SUCH_DATE) if m < 1 || m > 12 || d < 1 || d > C.dim(yv, m)
+            raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::YEAR_OUT_OF_RANGE) if yv < 1 || yv > 9999
 
             return C.to_ord(yv, m, d)
           end
-          raise C.invalid if yv < 1
+          raise C.invalid(error_code: HikariKit::Dates::ErrorCodes::BAD_ERA_YEAR) if yv < 1
 
           gy = C.from_ord(era[3])[0] + yv - 1
-          raise C.invalid if m < 1 || m > 12 || d < 1 || d > C.dim(gy, m)
+          raise C.invalid(error_code: ComErrorCodes::NO_SUCH_DATE) if m < 1 || m > 12 || d < 1 || d > C.dim(gy, m)
 
           n = C.to_ord(gy, m, d)
-          raise C.range_error if n < C::WAREKI_MIN_ORD
-          raise C.invalid if n < era[3] || (!era[4].nil? && n > era[4])
-          raise C.range_error if n > C::WAREKI_MAX_ORD
+          raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if n < C::WAREKI_MIN_ORD
+          raise C.invalid(error_code: HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if n < era[3] || (!era[4].nil? && n > era[4])
+          raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if n > C::WAREKI_MAX_ORD
 
           n
         end
@@ -332,12 +332,12 @@ module HikariKit
 
           s = strip_ws(norm(text))
           s, wd = strip_weekday(s)
-          raise C.parse_error if s.empty?
+          raise C.parse_error(error_code: ErrorCodes::UNREADABLE) if s.empty?
 
           s = squeeze_ws(s)
           era, yv, m, d = scan(s, true)
           n = resolve_date(era, yv, m, d)
-          raise C.invalid if !wd.nil? && C.iso_wd(n) != wd # 曜日が日付と合わない
+          raise C.invalid(error_code: ErrorCodes::WEEKDAY_MISMATCH) if !wd.nil? && C.iso_wd(n) != wd # 曜日が日付と合わない
 
           n
         end
@@ -355,7 +355,7 @@ module HikariKit
             c = pattern[i]
             if c == '"'
               j = pattern.index('"', i + 1)
-              raise C.invalid if j.nil? # 決め: 閉じていない引用符は INVALID
+              raise C.invalid(error_code: ErrorCodes::UNCLOSED_QUOTE) if j.nil? # 決め: 閉じていない引用符は INVALID
 
               out << pattern[(i + 1)...j]
               i = j + 1
@@ -395,8 +395,8 @@ module HikariKit
         end
 
         def format_range_ord(a, b, style)
-          raise C.invalid unless [0, 1, 2, 3].include?(style)
-          raise C.invalid if a > b
+          raise C.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2, 3].include?(style)
+          raise C.invalid(error_code: HikariKit::DatesCalc::ErrorCodes::END_BEFORE_START) if a > b
 
           if style <= 1
             ay, am, ad = C.from_ord(a)

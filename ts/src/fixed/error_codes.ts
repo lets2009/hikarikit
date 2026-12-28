@@ -1,0 +1,58 @@
+// 固定長のエラー番号。tools/gen_error_codes.py で生成。手で編集しない（正本は catalog/error-codes/）。
+
+/** CP932 に無い文字があります */
+export const CHAR_NOT_IN_CP932 = 'HK-FIXED-0001';
+
+/** 幅が小さすぎます */
+export const BAD_WIDTH = 'HK-FIXED-0002';
+
+/** 幅が大きすぎます */
+export const WIDTH_TOO_LARGE = 'HK-FIXED-0003';
+
+/** 埋め文字が 1 文字ではありません */
+export const BAD_FILL_LENGTH = 'HK-FIXED-0004';
+
+/** 埋め文字が CP932 に無い文字です */
+export const FILL_NOT_IN_CP932 = 'HK-FIXED-0005';
+
+/** 値が幅・項目の長さを超えています */
+export const VALUE_TOO_LONG = 'HK-FIXED-0006';
+
+/** 数の桁があふれます */
+export const DIGITS_OVERFLOW = 'HK-FIXED-0007';
+
+/** 負の数は書けません */
+export const NEGATIVE_NOT_ALLOWED = 'HK-FIXED-0008';
+
+/** 項目の定義が空です */
+export const SPEC_EMPTY = 'HK-FIXED-0009';
+
+/** 項目が多すぎます */
+export const TOO_MANY_FIELDS = 'HK-FIXED-0010';
+
+/** 項目の定義が不正です */
+export const BAD_FIELD_DEFINITION = 'HK-FIXED-0011';
+
+/** レコードが長すぎます */
+export const RECORD_TOO_LONG = 'HK-FIXED-0012';
+
+/** CP932 として読めません */
+export const BAD_CP932_BYTES = 'HK-FIXED-0013';
+
+/** 項目の中身が種類と合いません */
+export const FIELD_KIND_MISMATCH = 'HK-FIXED-0014';
+
+/** 数字の項目が数字ではありません */
+export const NOT_A_NUMBER = 'HK-FIXED-0015';
+
+/** レコードの長さが定義と違います */
+export const RECORD_LENGTH_MISMATCH = 'HK-FIXED-0016';
+
+/** 値が項目の種類に合いません */
+export const VALUE_KIND_MISMATCH = 'HK-FIXED-0017';
+
+/** 数字の項目の値が数字ではありません */
+export const VALUE_NOT_A_NUMBER = 'HK-FIXED-0018';
+
+/** 項目の名前が定義と合いません */
+export const FIELD_NAME_MISMATCH = 'HK-FIXED-0019';

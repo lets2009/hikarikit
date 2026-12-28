@@ -72,19 +72,19 @@ namespace MileageTechno.HikariKit.Stats
         private static BigInteger[] ParseP(string p)
         {
             Dec d = Scaled.ParseDec(p);
-            if (d.Sc > 4 || d.M.Sign < 0 || d.M > Num.Pow10(d.Sc)) throw Fail.Invalid(null, "位置は 0〜1（小数点以下 4 桁まで）です");
+            if (d.Sc > 4 || d.M.Sign < 0 || d.M > Num.Pow10(d.Sc)) throw Fail.Invalid(null, "位置は 0〜1（小数点以下 4 桁まで）です", StatsErrorCodes.BadQuantilePosition);
             return new[] { d.M, Num.Pow10(d.Sc) };
         }
 
         private static int NeedMethod(long method)
         {
-            if (method < 1 || method > 9) throw Fail.Invalid(null, "方法は 1〜9 です");
+            if (method < 1 || method > 9) throw Fail.Invalid(null, "方法は 1〜9 です", ComErrorCodes.BadEnum);
             return (int)method;
         }
 
         private static int NeedFlag(long v)
         {
-            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です");
+            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です", ComErrorCodes.BadEnum);
             return (int)v;
         }
 
@@ -281,7 +281,7 @@ namespace MileageTechno.HikariKit.Stats
             var ys = Scaled.ParseDlist(ysIn, out sy);
             int k = NeedFlag(kind);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count != ys.Count) throw Fail.Invalid(null, "件数が違います");
+            if (xs.Count != ys.Count) throw Fail.Invalid(null, "件数が違います", StatsErrorCodes.CountMismatch);
             int n = xs.Count;
             if (n == 0 || (k == 1 && n < 2)) return null;
             BigInteger tx = BigInteger.Zero, ty = BigInteger.Zero, q = BigInteger.Zero;
@@ -302,8 +302,8 @@ namespace MileageTechno.HikariKit.Stats
             var xs = Scaled.ParseDlist(values, out sx);
             var ws = Scaled.ParseDlist(weights, out sw);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (xs.Count != ws.Count) throw Fail.Invalid(null, "件数が違います");
-            if (ws.Any(w => w.Sign < 0)) throw Fail.Invalid(null, "重みが負です");
+            if (xs.Count != ws.Count) throw Fail.Invalid(null, "件数が違います", StatsErrorCodes.CountMismatch);
+            if (ws.Any(w => w.Sign < 0)) throw Fail.Invalid(null, "重みが負です", StatsErrorCodes.NegativeWeight);
             if (xs.Count == 0) return null;
             BigInteger num = BigInteger.Zero;
             for (int i = 0; i < xs.Count; i++) num += xs[i] * ws[i];
@@ -317,7 +317,7 @@ namespace MileageTechno.HikariKit.Stats
         {
             Dec v = Scaled.ParseDec(value);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (v.M.Sign < 0) throw Fail.Invalid(null, "負の値の平方根です");
+            if (v.M.Sign < 0) throw Fail.Invalid(null, "負の値の平方根です", BizcoreErrorCodes.NegativeSqrt);
             return Scaled.FmtDec(Scaled.SqrtRatioRound(v.M, Scaled.Pow10(v.Sc), d, m), d);
         }
 

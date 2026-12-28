@@ -12,6 +12,7 @@ import com.mileagetechno.hikarikit.bizcore.UnreachableGenerated;
 import com.mileagetechno.hikarikit.migrate.MigrateCore;
 import com.mileagetechno.hikarikit.migrate.MigrateCore.Dec;
 import com.mileagetechno.hikarikit.migrate.MigrateCore.IRow;
+import com.mileagetechno.hikarikit.migrate.MigrateErrorCodes;
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
 import java.nio.charset.Charset;
@@ -193,7 +194,7 @@ public final class Totals {
             String c = cell(r.cells, col);
             if (strip(c).isEmpty()) {
                 if (blankMode == 1) {
-                    throw HikariKitError.invalid(String.valueOf(r.idx));
+                    throw HikariKitError.invalid(String.valueOf(r.idx), "不正な値です", ReconcileTotalsErrorCodes.BLANK_NUMBER);
                 }
                 continue;
             }
@@ -249,7 +250,7 @@ public final class Totals {
         List<Integer> n = MigrateCore.optCols(o, "num", MAX_COLS);
         List<Integer> num = n == null ? new ArrayList<Integer>() : n;
         if (cells.size() > MAX_COLS) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", ReconcileTotalsErrorCodes.ROW_TOO_WIDE);
         }
         return hex(rowDigest(rowCells(cells, null, cells.size(), t, num, 1)), 16);
     }
@@ -317,7 +318,7 @@ public final class Totals {
             }
         }
         if (sc > MigrateCore.MAX_SCALE_SUM) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.SCALE_TOO_LARGE);
         }
         List<List<String>> out = new ArrayList<List<String>>();
         for (Map.Entry<String, Group> e : groups.entrySet()) {
@@ -338,14 +339,14 @@ public final class Totals {
         if (so.containsKey("cols")) {
             List<String> parts = MigrateCore.splitStr(so.get("cols"), ",");
             if (parts.size() > MAX_COLS) {
-                throw HikariKitError.invalid("cols");
+                throw HikariKitError.invalid("cols", "不正な値です", ReconcileTotalsErrorCodes.BAD_CONTROL_SPEC);
             }
             for (String p : parts) {
                 int cp = p.indexOf(':');
                 String c = cp < 0 ? p : p.substring(0, cp);
                 String k = cp < 0 ? "" : p.substring(cp + 1);
                 if (!isDig(c) || c.length() > 4 || c.charAt(0) == '0' || Integer.parseInt(c) > MAX_COLS || !CT_KINDS.contains(k)) {
-                    throw HikariKitError.invalid("cols");
+                    throw HikariKitError.invalid("cols", "不正な値です", ReconcileTotalsErrorCodes.BAD_CONTROL_SPEC);
                 }
                 icol.add(Integer.valueOf(Integer.parseInt(c)));
                 ikind.add(k);
@@ -353,7 +354,7 @@ public final class Totals {
         }
         String tk = so.get("table");
         if (tk != null && !tk.equals("hash") && !tk.equals("ordhash")) {
-            throw HikariKitError.invalid("table");
+            throw HikariKitError.invalid("table", "不正な値です", ReconcileTotalsErrorCodes.BAD_CONTROL_SPEC);
         }
         RowOpts o = rowOpts(options, "header", "trim", "num");
         List<IRow> rows = MigrateCore.dataRows(table, o.header);
@@ -434,7 +435,7 @@ public final class Totals {
         }
         for (List<String> r : all) {
             if (!isDig(r.get(0))) {
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BAD_TOTAL_COLUMN);
             }
         }
         Map<TKey, String> da = new TreeMap<TKey, String>();
@@ -559,10 +560,10 @@ public final class Totals {
     /** 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る。先頭行|末尾行|ハッシュ）。 */
     public static List<List<String>> blockHashes(List<List<String>> table, int size, String options) {
         if (size < 1) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ReconcileTotalsErrorCodes.BAD_BLOCK_SIZE);
         }
         if (size > MAX_LEN * 10) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", ReconcileTotalsErrorCodes.BLOCK_SIZE_TOO_LARGE);
         }
         RowOpts o = rowOpts(options);
         List<IRow> rows = MigrateCore.dataRows(table, o.header);

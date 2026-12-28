@@ -4,6 +4,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -24,7 +26,7 @@ func ToDaiji(n int64) (string, error) { return build(n, true) }
 // ReceiptAmount は領収書の金額欄の書き方（1 以上 1 京未満）。金壱万弐千参百四拾五円也。
 func ReceiptAmount(n int64) (string, error) {
 	if n <= 0 || n >= kanjiMax {
-		return "", invalid("金額が範囲外です（1 以上 1 京未満）: " + strconv.FormatInt(n, 10))
+		return "", invalid("金額が範囲外です（1 以上 1 京未満）: "+strconv.FormatInt(n, 10), CodeReceiptAmountOutOfRange)
 	}
 	s, _ := build(n, true) // 上で 1 以上 1 京未満に確かめ済み
 	return "金" + s + "円也", nil
@@ -33,7 +35,7 @@ func ReceiptAmount(n int64) (string, error) {
 // WithCommas は 3 桁区切り（-1234567 → -1,234,567）。
 func WithCommas(n int64) (string, error) {
 	if n == math.MinInt64 {
-		return "", invalid("範囲外です")
+		return "", invalid("範囲外です", comcodes.CodeInt64Min)
 	}
 	a := n
 	if a < 0 {
@@ -58,7 +60,7 @@ func WithCommas(n int64) (string, error) {
 
 func build(n int64, daiji bool) (string, error) {
 	if n < 0 || n >= kanjiMax {
-		return "", invalid("範囲外です（0 以上 1 京未満）: " + strconv.FormatInt(n, 10))
+		return "", invalid("範囲外です（0 以上 1 京未満）: "+strconv.FormatInt(n, 10), CodeKanjiOutOfRange)
 	}
 	if n == 0 {
 		return "零", nil

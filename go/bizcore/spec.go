@@ -22,21 +22,21 @@ func ParseSpecAt(text string, allowed []string, required []string, where string)
 			}
 			i := strings.IndexByte(part, '=')
 			if i <= 0 {
-				return nil, InvalidW(where, "spec の書き方が不正です")
+				return nil, InvalidW(where, "spec の書き方が不正です", CodeSpecSyntax)
 			}
 			name, value := part[:i], part[i+1:]
 			if !contains(allowed, name) {
-				return nil, InvalidW(name, "spec の名前が不正です")
+				return nil, InvalidW(name, "spec の名前が不正です", CodeSpecUnknownName)
 			}
 			if _, dup := out[name]; dup {
-				return nil, InvalidW(name, "spec の名前が不正です")
+				return nil, InvalidW(name, "spec の名前が不正です", CodeSpecUnknownName)
 			}
 			out[name] = value
 		}
 	}
 	for _, name := range required {
 		if _, ok := out[name]; !ok {
-			return nil, InvalidW(name, "spec に必要な名前がありません")
+			return nil, InvalidW(name, "spec に必要な名前がありません", CodeSpecMissingName)
 		}
 	}
 	return out, nil
@@ -67,7 +67,7 @@ func SpecInt(s Spec, name string, o IntOpt) (int64, error) {
 	v, ok := s[name]
 	if !ok {
 		if o.Default == nil {
-			return 0, InvalidW(name, "spec に必要な名前がありません")
+			return 0, InvalidW(name, "spec に必要な名前がありません", CodeSpecMissingName)
 		}
 		return *o.Default, nil
 	}
@@ -80,7 +80,7 @@ func SpecDecimal(s Spec, name string, scale int, allowNeg bool, def *int64, maxI
 	v, ok := s[name]
 	if !ok {
 		if def == nil {
-			return 0, InvalidW(name, "spec に必要な名前がありません")
+			return 0, InvalidW(name, "spec に必要な名前がありません", CodeSpecMissingName)
 		}
 		return *def, nil
 	}

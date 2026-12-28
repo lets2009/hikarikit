@@ -127,7 +127,7 @@ final class TableCodec {
             Found r = find(s, i);
             if (r == null) {
                 if (onError == 0) {
-                    throw HikariKitError.invalid(Integer.toString(i));
+                    throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.CHAR_NOT_CONVERTIBLE);
                 }
                 if (onError == 1) {
                     if (shifted) {
@@ -210,14 +210,14 @@ final class TableCodec {
             }
         }
         if (shifted && onError == 0) {
-            throw HikariKitError.invalid(Integer.toString(n));
+            throw HikariKitError.invalid(Integer.toString(n), "不正な値です", EncodingErrorCodes.BAD_BYTES);
         }
         return out.toString();
     }
 
     private static int bad(StringBuilder out, int onError, int pos, int length) {
         if (onError == 0) {
-            throw HikariKitError.invalid(Integer.toString(pos));
+            throw HikariKitError.invalid(Integer.toString(pos), "不正な値です", EncodingErrorCodes.BAD_BYTES);
         }
         if (onError == 1) {
             out.append('�');

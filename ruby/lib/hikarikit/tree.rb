@@ -4,6 +4,8 @@
 #
 # 仕様は ``docs/hierarchy.md``・``docs/hierarchy-design.md``。再帰は使わない（深い階層でも落ちない）。依存: ``hikarikit.stats``（小数の部品）。
 
+require_relative 'tree/error_codes'
+require_relative 'com_error_codes'
 require_relative 'tree/tree'
 
 module HikariKit

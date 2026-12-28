@@ -3,6 +3,8 @@
 from ..bizcore import invalid, parse_error, parse_spec, range_error, spec_int
 from ..dates_calc._core import chk, date_of, fmt_ym, from_ord, ord_of, parse_ym, ym_add
 from ..dates_calc.calc import add_months_ord
+from ..dates import error_codes as dec
+from . import error_codes as ec
 from ._util import (MONTH_LIMIT, SITE_DAYS_MAX, SITE_MONTHS_MAX, adjust_day, close_of, closing_ord, digits_at, need_enum,
                     parse_calendar, squash)
 
@@ -37,7 +39,7 @@ def _spec_terms(text):
     if "days" in spec:
         for k in ("after", "pay"):
             if k in spec:
-                raise invalid(k)
+                raise invalid(k, code=ec.SPEC_KEY_NOT_ALLOWED)
         return _Terms(_day31(close), days=spec_int(spec, "days", 1, SITE_DAYS_MAX))
     after = spec_int(spec, "after", 0, 120)
     pay = spec_int(spec, "pay", 0, 31)
@@ -57,7 +59,7 @@ def _day_at(s, i):
         n, j = digits_at(s, i, 3)
         if j < len(s) and s[j] == "日":
             if n < 1 or n > 31:
-                raise invalid(message="日は 1〜31 です")
+                raise invalid(message="日は 1〜31 です", code=ec.BAD_CLOSING_DAY)
             return _day31(n), j + 1
     return None
 
@@ -65,10 +67,10 @@ def _day_at(s, i):
 def _phrase_pay(s, i, close, after):
     got = _day_at(s, i)
     if got is None:
-        raise parse_error()
+        raise parse_error(code=ec.UNREADABLE)
     pay, j = got
     if s[j:] not in ("",) + _PAY_SUFFIX:
-        raise parse_error()
+        raise parse_error(code=ec.UNREADABLE)
     return _Terms(close, after, pay)
 
 
@@ -78,27 +80,27 @@ def _phrase_terms(text):
         s = s[2:]
     got = _day_at(s, 0)
     if got is None:
-        raise parse_error()
+        raise parse_error(code=ec.UNREADABLE)
     close, i = got
     if s.startswith("締め", i):
         i += 2
     elif s.startswith("締", i):
         i += 1
     else:
-        raise parse_error()
+        raise parse_error(code=ec.UNREADABLE)
     # N日後払い・N日サイト
     if i < len(s) and "0" <= s[i] <= "9":
         n, j = digits_at(s, i, 4)
         if j < len(s) and s[j] == "日" and (s.startswith("後", j + 1) or s.startswith("サイト", j + 1)):
             if n < 1 or n > SITE_DAYS_MAX:
-                raise invalid(message="日数は 1〜3650 です")
+                raise invalid(message="日数は 1〜3650 です", code=ec.BAD_TERM_LENGTH)
             j = j + 2 if s.startswith("後", j + 1) else j + 4
             if s[j:] not in ("",) + _PAY_SUFFIX:
-                raise parse_error()
+                raise parse_error(code=ec.UNREADABLE)
             return _Terms(close, days=n)
         if j < len(s) and s[j] in _KA and s.startswith("月後", j + 1):
             if n < 1 or n > 120:
-                raise invalid(message="月数は 1〜120 です")
+                raise invalid(message="月数は 1〜120 です", code=ec.BAD_TERM_LENGTH)
             after, i = n, j + 3
             if s.startswith("の", i):
                 i += 1
@@ -106,7 +108,7 @@ def _phrase_terms(text):
     for w, a in (("翌々月", 2), ("翌翌月", 2), ("翌月", 1), ("当月", 0)):
         if s.startswith(w, i):
             return _phrase_pay(s, i + len(w), close, a)
-    raise parse_error()
+    raise parse_error(code=ec.UNREADABLE)
 
 
 def read_terms(text):
@@ -116,7 +118,7 @@ def read_terms(text):
 
 def _need_close(c):
     if c < 0 or c > 31:
-        raise invalid(message="締め日は 0〜31 です（0 と 31 は月末）")
+        raise invalid(message="締め日は 0〜31 です（0 と 31 は月末）", code=ec.BAD_CLOSING_DAY)
 
 
 def _prev_close_next_day(y, m, c):
@@ -124,7 +126,7 @@ def _prev_close_next_day(y, m, c):
     if y == 1 and m == 1:
         if c == 0 or c >= 31:
             return 1
-        raise range_error("0001-01 より前の締め日は扱えません")
+        raise range_error("0001-01 より前の締め日は扱えません", dec.DATE_OUT_OF_RANGE)
     py, pm = ym_add(y, m, -1)
     return close_of(py, pm, c) + 1
 
@@ -145,7 +147,7 @@ def _need_naming_enum(naming):
 def _need_naming(c, naming):
     """期間の始まりの月で名づけるのは締め日 0〜28 だけ"""
     if naming == 1 and c > 28:
-        raise invalid(message="期間の始まりの月で名づけるのは締め日 0〜28 だけです")
+        raise invalid(message="期間の始まりの月で名づけるのは締め日 0〜28 だけです", code=ec.NAMING_CLOSING_DAY)
 
 
 class Terms:
@@ -187,7 +189,7 @@ class Terms:
         _need_close(closing_day)
         cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1
         if cnt > MONTH_LIMIT:
-            raise range_error("月の一覧は 1200 か月までです")
+            raise range_error("月の一覧は 1200 か月までです", ec.TOO_MANY_MONTHS)
         out = []
         for k in range(max(cnt, 0)):
             y, m = ym_add(ya, ma, k)
@@ -235,7 +237,7 @@ class Terms:
         cal = parse_calendar(calendar)
         cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1
         if cnt > MONTH_LIMIT:
-            raise range_error("月の一覧は 1200 か月までです")
+            raise range_error("月の一覧は 1200 か月までです", ec.TOO_MANY_MONTHS)
         out = []
         for k in range(max(cnt, 0)):
             y, m = ym_add(ya, ma, k)
@@ -248,7 +250,7 @@ class Terms:
         need_enum(adjust, (0, 1, 2, 3, 4))
         s = squash(site)
         if s == "":
-            raise parse_error()
+            raise parse_error(code=ec.UNREADABLE)
         v, j = digits_at(s, 0, 6)
         rest = s[j:]
         if rest in ("日", "d", "日間"):
@@ -256,17 +258,17 @@ class Terms:
         elif rest in ("m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月"):
             kind = "m"
         else:
-            raise parse_error()
+            raise parse_error(code=ec.UNREADABLE)
         if v < 1:
-            raise invalid(message="サイトは 1 以上です")
+            raise invalid(message="サイトは 1 以上です", code=ec.BAD_TERM_LENGTH)
         cal = parse_calendar(calendar)
         base = ord_of(date)
         if kind == "d":
             if v > SITE_DAYS_MAX:
-                raise range_error("日数は 3650 までです")
+                raise range_error("日数は 3650 までです", ec.TERM_TOO_LONG)
             d = chk(base + v)
         else:
             if v > SITE_MONTHS_MAX:
-                raise range_error("月数は 120 までです")
+                raise range_error("月数は 120 までです", ec.TERM_TOO_LONG)
             d = add_months_ord(base, v, 0)
         return date_of(adjust_day(cal, d, adjust))

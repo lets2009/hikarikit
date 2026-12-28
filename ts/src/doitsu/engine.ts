@@ -1,6 +1,7 @@
 /** 同一判定の共通部分（spec の読み取り・項目の比べ方・比べる組の選び方）。仕様は docs/doitsu.md。浮動小数点は使わない。 */
 import * as Nayose from '../nayose/nayose.js';
 import { HikariKitDoitsuError } from './error.js';
+import * as ec from './error_codes.js';
 
 const KINDS = ['exact', 'company', 'person', 'kana', 'address', 'phone', 'postal', 'similar'];
 const COL = '[1-9][0-9]{0,8}';
@@ -32,46 +33,46 @@ export interface Spec {
   readonly maxPairs: number;
 }
 
-const bad = (msg: string): HikariKitDoitsuError => new HikariKitDoitsuError(msg);
+const bad = (msg: string, errorCode: string | null = null): HikariKitDoitsuError => new HikariKitDoitsuError(msg, errorCode);
 
 export function parseSpec(spec: string, allowed: string[]): Spec {
   const seen = new Map<string, string>();
   for (const part of spec.split(';')) {
     const i = part.indexOf('=');
-    if (i < 0) throw bad('spec は 名前=値 を ; でつなぐ');
+    if (i < 0) throw bad('spec は 名前=値 を ; でつなぐ', ec.SPEC_SYNTAX);
     const name = part.slice(0, i);
-    if (!allowed.includes(name) || seen.has(name)) throw bad('spec の名前が不正です: ' + name);
+    if (!allowed.includes(name) || seen.has(name)) throw bad('spec の名前が不正です: ' + name, ec.BAD_SPEC_NAME);
     seen.set(name, part.slice(i + 1));
   }
   const fv = seen.get('fields');
-  if (fv === undefined) throw bad('spec に fields がありません');
+  if (fv === undefined) throw bad('spec に fields がありません', ec.MISSING_FIELDS);
   const fields: Field[] = [];
   for (const x of fv.split(',')) {
     const m = FIELD.exec(x);
-    if (!m || !KINDS.includes(m[2]!) || Number(m[3]) > MAX_WEIGHT) throw bad('fields は 列:種類:重み を , でつなぐ');
+    if (!m || !KINDS.includes(m[2]!) || Number(m[3]) > MAX_WEIGHT) throw bad('fields は 列:種類:重み を , でつなぐ', ec.BAD_FIELDS);
     fields.push({ col: Number(m[1]), kind: m[2]!, weight: Number(m[3]) });
   }
-  if (fields.length > MAX_FIELDS) throw bad('fields が多すぎます');
+  if (fields.length > MAX_FIELDS) throw bad('fields が多すぎます', ec.TOO_MANY_FIELDS);
   let threshold = DEFAULT_THRESHOLD;
   const block: Field[] = [];
   let maxPairs = DEFAULT_MAX_PAIRS;
   const tv = seen.get('threshold');
   if (tv !== undefined) {
-    if (!THRESHOLD.test(tv) || Number(tv) > 100) throw bad('threshold は 1〜100');
+    if (!THRESHOLD.test(tv) || Number(tv) > 100) throw bad('threshold は 1〜100', ec.BAD_THRESHOLD);
     threshold = Number(tv);
   }
   const bv = seen.get('block');
   if (bv !== undefined) {
     for (const x of bv.split(',')) {
       const m = BLOCK.exec(x);
-      if (!m || !KINDS.includes(m[2]!) || Number(m[3]) > MAX_BLOCK_LEN) throw bad('block は 列:種類:長さ を , でつなぐ');
+      if (!m || !KINDS.includes(m[2]!) || Number(m[3]) > MAX_BLOCK_LEN) throw bad('block は 列:種類:長さ を , でつなぐ', ec.BAD_BLOCK);
       block.push({ col: Number(m[1]), kind: m[2]!, weight: Number(m[3]) });
     }
-    if (block.length > MAX_BLOCKS) throw bad('block が多すぎます');
+    if (block.length > MAX_BLOCKS) throw bad('block が多すぎます', ec.TOO_MANY_BLOCKS);
   }
   const mv = seen.get('max_pairs');
   if (mv !== undefined) {
-    if (!MAX_PAIRS.test(mv) || Number(mv) > MAX_PAIRS_LIMIT) throw bad('max_pairs は 1〜10000000');
+    if (!MAX_PAIRS.test(mv) || Number(mv) > MAX_PAIRS_LIMIT) throw bad('max_pairs は 1〜10000000', ec.BAD_MAX_PAIRS);
     maxPairs = Number(mv);
   }
   return { fields, threshold, block, maxPairs };
@@ -210,7 +211,7 @@ function blockKey(kind: string, v: string, n: number): string | null {
 function candidates(rows: readonly (readonly string[])[], sp: Spec): [number, number][] {
   const n = rows.length;
   if (sp.block.length === 0) {
-    if ((n * (n - 1)) / 2 > sp.maxPairs) throw bad('比べる組の数が max_pairs を超えています');
+    if ((n * (n - 1)) / 2 > sp.maxPairs) throw bad('比べる組の数が max_pairs を超えています', ec.TOO_MANY_PAIRS);
     const out: [number, number][] = [];
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) out.push([i, j]);
     return out;
@@ -229,7 +230,7 @@ function candidates(rows: readonly (readonly string[])[], sp: Spec): [number, nu
       for (let x = 0; x < idx.length; x++) {
         for (let y = x + 1; y < idx.length; y++) {
           seen.add(idx[x]! * n + idx[y]!);
-          if (seen.size > sp.maxPairs) throw bad('比べる組の数が max_pairs を超えています');
+          if (seen.size > sp.maxPairs) throw bad('比べる組の数が max_pairs を超えています', ec.TOO_MANY_PAIRS);
         }
       }
     }
@@ -248,7 +249,7 @@ export function prepare(rows: readonly (readonly string[])[], spec: string): { s
   const sp = parseSpec(spec, ['fields', 'threshold', 'block', 'max_pairs']);
   if (rows.length > 0) {
     const w = Math.max(...rows.map((r) => r.length));
-    if ([...sp.fields, ...sp.block].some((f) => f.col > w)) throw bad('列の番号が表の幅を超えています');
+    if ([...sp.fields, ...sp.block].some((f) => f.col > w)) throw bad('列の番号が表の幅を超えています', ec.COLUMN_BEYOND_WIDTH);
   }
   const norms = rows.map((r) => normRow(r, sp.fields));
   const edges: Edge[] = [];

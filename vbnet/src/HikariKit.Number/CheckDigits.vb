@@ -76,7 +76,7 @@ Namespace MileageTechno.HikariKit.Number
             RequireDigits(body, -1, "GTIN")
             Dim length As Integer = body.Length
             If length <> 7 AndAlso length <> 11 AndAlso length <> 12 AndAlso length <> 13 Then
-                Throw New HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " & length)
+                Throw New HikariKitNumberException("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: " & length, NumberErrorCodes.BadGtinLength)
             End If
             Dim sum As Integer = 0
             For n As Integer = 1 To length
@@ -165,7 +165,7 @@ Namespace MileageTechno.HikariKit.Number
 
         Private Shared Sub RequireDigits(s As String, len As Integer, what As String)
             If Not IsDigits(s, len) Then
-                Throw New HikariKitNumberException(what & "は半角数字" & If(len >= 0, len & " 桁", "") & "で指定してください: " & s)
+                Throw New HikariKitNumberException(what & "は半角数字" & If(len >= 0, len & " 桁", "") & "で指定してください: " & s, NumberErrorCodes.BadDigits)
             End If
         End Sub
 

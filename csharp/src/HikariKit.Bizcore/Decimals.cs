@@ -55,7 +55,7 @@ namespace MileageTechno.HikariKit.Bizcore
         public static BigInteger ParseParts(string s, out int scale, string where = null)
         {
             Parts p;
-            if (!Match(s, out p)) throw Fail.Invalid(where, "小数ではありません");
+            if (!Match(s, out p)) throw Fail.Invalid(where, "小数ではありません", BizcoreErrorCodes.NotDecimal);
             BigInteger v = BigInteger.Parse(p.Ip + p.Fp, System.Globalization.CultureInfo.InvariantCulture);
             scale = p.Fp.Length;
             return p.Neg ? BigInteger.Negate(v) : v;
@@ -68,9 +68,9 @@ namespace MileageTechno.HikariKit.Bizcore
         public static BigInteger Parse(string s, int scale, bool allowNeg = false, string where = null, int? maxIntDigits = null)
         {
             Parts p;
-            if (!Match(s, out p) || (p.Neg && !allowNeg)) throw Fail.Invalid(where, "小数ではありません");
-            if (p.Fp.Length > scale) throw Fail.Invalid(where, "小数点以下の桁が多すぎます");
-            if (maxIntDigits.HasValue && p.Ip.TrimStart('0').Length > maxIntDigits.Value) throw Fail.Invalid(where, "桁が多すぎます");
+            if (!Match(s, out p) || (p.Neg && !allowNeg)) throw Fail.Invalid(where, "小数ではありません", BizcoreErrorCodes.NotDecimal);
+            if (p.Fp.Length > scale) throw Fail.Invalid(where, "小数点以下の桁が多すぎます", BizcoreErrorCodes.TooManyDecimals);
+            if (maxIntDigits.HasValue && p.Ip.TrimStart('0').Length > maxIntDigits.Value) throw Fail.Invalid(where, "桁が多すぎます", BizcoreErrorCodes.TooManyIntDigits);
             string digits = p.Ip + p.Fp.PadRight(scale, '0');
             BigInteger v = BigInteger.Parse(digits, System.Globalization.CultureInfo.InvariantCulture);
             return p.Neg ? BigInteger.Negate(v) : v;

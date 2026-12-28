@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\DecimalFormat;
 
 use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
+use MileageTechno\HikariKit\DecimalFormat\ErrorCodes as DecimalFormatErrorCodes;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
 
 /** バイナリ（COMP）。桁数でバイト数が決まる（table 0 は 2-4-8・1 は 1-2-4-8）。 */
 final class Binary
@@ -64,7 +66,7 @@ final class Binary
         Util::checkDigits($digits);
         $size = self::binSize($digits, $table);
         if (strlen($data) !== $size) {
-            throw Err::parse('バイト数が合いません');
+            throw Err::parse('バイト数が合いません', null, DecimalFormatErrorCodes::BYTE_LENGTH_MISMATCH);
         }
         $raw = $endian === 0 ? $data : strrev($data);
         $v = 0;
@@ -75,14 +77,14 @@ final class Binary
             // 8 バイトは符号つきの 64 ビットとして読めている。上位ビットが立っているとき:
             if ($v < 0) {
                 if (!$signed || $v === PHP_INT_MIN) {
-                    throw Err::range('64 ビットに入りません');
+                    throw Err::range('64 ビットに入りません', BizcoreErrorCodes::INT64_OVERFLOW);
                 }
             }
         } elseif ($signed && $v >= (1 << ($size * 8 - 1))) {
             $v -= (1 << ($size * 8));
         }
         if ($check && ($v < 0 ? -$v : $v) >= Arith::POW10[$digits]) {
-            throw Err::range('PICTURE の桁数に収まりません');
+            throw Err::range('PICTURE の桁数に収まりません', DecimalFormatErrorCodes::PICTURE_OVERFLOW);
         }
         return $v;
     }

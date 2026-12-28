@@ -28,7 +28,7 @@ public enum Terms {
         let spec = try Bz.parseSpec(text, allowed: ["close", "after", "pay", "days"])
         let closeV = try Bz.specInt(spec, "close", lo: 0, hi: 31)
         if spec.has("days") {
-            for k in ["after", "pay"] where spec.has(k) { throw BizError.invalid(at: k) }
+            for k in ["after", "pay"] where spec.has(k) { throw BizError.invalid(at: k, errorCode: DatesTermsErrorCodes.specKeyNotAllowed) }
             return TermsSpec(close: day31(closeV), after: 0, pay: 0,
                              days: try Bz.specInt(spec, "days", lo: 1, hi: TermsCore.siteDaysMax))
         }
@@ -48,7 +48,7 @@ public enum Terms {
         if i < s.count && TermsCore.isDigit(s[i]) {
             let (n, j) = try TermsCore.digitsAt(s, i, 3)
             if j < s.count && s[j] == "日" {
-                if n < 1 || n > 31 { throw BizError.invalid("日は 1〜31 です") }
+                if n < 1 || n > 31 { throw BizError.invalid("日は 1〜31 です", errorCode: DatesTermsErrorCodes.badClosingDay) }
                 return (day31(n), j + 1)
             }
         }
@@ -56,8 +56,8 @@ public enum Terms {
     }
 
     private static func phrasePay(_ s: Cps, _ i: Int, _ close: Int, _ after: Int) throws -> TermsSpec {
-        guard let (pay, j) = try dayAt(s, i) else { throw BizError.parse("読み取れません") }
-        if !inSuffix(s[min(j, s.count)...]) { throw BizError.parse("読み取れません") }
+        guard let (pay, j) = try dayAt(s, i) else { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
+        if !inSuffix(s[min(j, s.count)...]) { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
         return TermsSpec(close: close, after: after, pay: pay, days: -1)
     }
 
@@ -70,26 +70,26 @@ public enum Terms {
         }
         s = t
         if TermsCore.hasAt(s, 0, "毎月") { s = Array(s[2...]) }
-        guard let (closeV, i0) = try dayAt(s, 0) else { throw BizError.parse("読み取れません") }
+        guard let (closeV, i0) = try dayAt(s, 0) else { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
         var i = i0
         if TermsCore.hasAt(s, i, "締め") {
             i += 2
         } else if TermsCore.hasAt(s, i, "締") {
             i += 1
         } else {
-            throw BizError.parse("読み取れません")
+            throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable)
         }
         if i < s.count && TermsCore.isDigit(s[i]) {
             let (n, j0) = try TermsCore.digitsAt(s, i, 4)
             var j = j0
             if j < s.count && s[j] == "日" && (TermsCore.hasAt(s, j + 1, "後") || TermsCore.hasAt(s, j + 1, "サイト")) {
-                if n < 1 || n > TermsCore.siteDaysMax { throw BizError.invalid("日数は 1〜3650 です") }
+                if n < 1 || n > TermsCore.siteDaysMax { throw BizError.invalid("日数は 1〜3650 です", errorCode: DatesTermsErrorCodes.badTermLength) }
                 if TermsCore.hasAt(s, j + 1, "後") { j += 2 } else { j += 4 }
-                if !inSuffix(s[min(j, s.count)...]) { throw BizError.parse("読み取れません") }
+                if !inSuffix(s[min(j, s.count)...]) { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
                 return TermsSpec(close: closeV, after: 0, pay: 0, days: n)
             }
             if j < s.count && TermsCore.kaChars.contains(s[j]) && TermsCore.hasAt(s, j + 1, "月後") {
-                if n < 1 || n > 120 { throw BizError.invalid("月数は 1〜120 です") }
+                if n < 1 || n > 120 { throw BizError.invalid("月数は 1〜120 です", errorCode: DatesTermsErrorCodes.badTermLength) }
                 i = j + 3
                 if TermsCore.hasAt(s, i, "の") { i += 1 }
                 return try phrasePay(s, i, closeV, n)
@@ -98,7 +98,7 @@ public enum Terms {
         for (w, a) in [("翌々月", 2), ("翌翌月", 2), ("翌月", 1), ("当月", 0)] where TermsCore.hasAt(s, i, w) {
             return try phrasePay(s, i + cps(w).count, closeV, a)
         }
-        throw BizError.parse("読み取れません")
+        throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable)
     }
 
     static func readTerms(_ text: String) throws -> TermsSpec {
@@ -107,13 +107,13 @@ public enum Terms {
     }
 
     private static func needClose(_ c: Int) throws {
-        if c < 0 || c > 31 { throw BizError.invalid("締め日は 0〜31 です（0 と 31 は月末）") }
+        if c < 0 || c > 31 { throw BizError.invalid("締め日は 0〜31 です（0 と 31 は月末）", errorCode: DatesTermsErrorCodes.badClosingDay) }
     }
 
     private static func prevCloseNextDay(_ y: Int, _ m: Int, _ c: Int) throws -> Int {
         if y == 1 && m == 1 {
             if c == 0 || c >= 31 { return 1 }
-            throw BizError.range("0001-01 より前の締め日は扱えません")
+            throw BizError.range("0001-01 より前の締め日は扱えません", errorCode: DatesErrorCodes.dateOutOfRange)
         }
         let (py, pm) = try DatesCore.ymAdd(y, m, -1)
         return TermsCore.closeOf(py, pm, c) + 1
@@ -129,7 +129,7 @@ public enum Terms {
     }
 
     private static func needNaming(_ c: Int, _ naming: Int) throws {
-        if naming == 1 && c > 28 { throw BizError.invalid("期間の始まりの月で名づけるのは締め日 0〜28 だけです") }
+        if naming == 1 && c > 28 { throw BizError.invalid("期間の始まりの月で名づけるのは締め日 0〜28 だけです", errorCode: DatesTermsErrorCodes.namingClosingDay) }
     }
 
     /// 支払条件の書き方（「末締め翌月末払い」や close=0;after=1;pay=0）を spec の書き方にそろえる
@@ -139,7 +139,7 @@ public enum Terms {
     public static func format(_ text: String) throws -> String { try readTerms(text).japanese() }
 
     private static func closingArg(_ v: Int) throws -> Int {
-        if v < 0 || v > 31 { throw BizError.invalid("締め日は 0〜31 です（0 と 31 は月末）") }
+        if v < 0 || v > 31 { throw BizError.invalid("締め日は 0〜31 です（0 と 31 は月末）", errorCode: DatesTermsErrorCodes.badClosingDay) }
         return v
     }
 
@@ -160,7 +160,7 @@ public enum Terms {
         let (yb, mb) = try DatesCore.parseYm(toYm)
         try needClose(closingDay)
         let cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1
-        if cnt > TermsCore.monthLimit { throw BizError.range("月の一覧は 1200 か月までです") }
+        if cnt > TermsCore.monthLimit { throw BizError.range("月の一覧は 1200 か月までです", errorCode: DatesTermsErrorCodes.tooManyMonths) }
         var out: [CalendarDate] = []
         var k = 0
         while k < cnt {
@@ -212,7 +212,7 @@ public enum Terms {
         let t = try readTerms(termsText)
         let cal = try TermsCore.parseCalendar(calendar)
         let cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1
-        if cnt > TermsCore.monthLimit { throw BizError.range("月の一覧は 1200 か月までです") }
+        if cnt > TermsCore.monthLimit { throw BizError.range("月の一覧は 1200 か月までです", errorCode: DatesTermsErrorCodes.tooManyMonths) }
         var out: [CalendarDate] = []
         var k = 0
         while k < cnt {
@@ -227,7 +227,7 @@ public enum Terms {
     public static func billDueDate(_ date: CalendarDate, _ site: String, _ calendar: String, _ adjust: Int) throws -> CalendarDate {
         try TermsCore.needEnum(adjust, [0, 1, 2, 3, 4])
         let s = TermsCore.squash(site)
-        if s.isEmpty { throw BizError.parse("読み取れません") }
+        if s.isEmpty { throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable) }
         let (v, j) = try TermsCore.digitsAt(s, 0, 6)
         let rest = Array(s[j...])
         let kind: Character
@@ -236,17 +236,17 @@ public enum Terms {
         } else if ["m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月"].map({ cps($0) }).contains(rest) {
             kind = "m"
         } else {
-            throw BizError.parse("読み取れません")
+            throw BizError.parse("読み取れません", errorCode: DatesTermsErrorCodes.unreadable)
         }
-        if v < 1 { throw BizError.invalid("サイトは 1 以上です") }
+        if v < 1 { throw BizError.invalid("サイトは 1 以上です", errorCode: DatesTermsErrorCodes.badTermLength) }
         let cal = try TermsCore.parseCalendar(calendar)
         let base = try DatesCore.ordOf(date)
         let d: Int
         if kind == "d" {
-            if v > TermsCore.siteDaysMax { throw BizError.range("日数は 3650 までです") }
+            if v > TermsCore.siteDaysMax { throw BizError.range("日数は 3650 までです", errorCode: DatesTermsErrorCodes.termTooLong) }
             d = try DatesCore.chk(base + v)
         } else {
-            if v > TermsCore.siteMonthsMax { throw BizError.range("月数は 120 までです") }
+            if v > TermsCore.siteMonthsMax { throw BizError.range("月数は 120 までです", errorCode: DatesTermsErrorCodes.termTooLong) }
             d = try DateCalc.addMonthsOrd(base, v, 0)
         }
         return try DatesCore.dateOf(try TermsCore.adjustDay(cal, d, adjust))

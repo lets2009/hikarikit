@@ -3,6 +3,9 @@
 import '../bizcore/decimal.dart';
 import '../bizcore/errors.dart';
 import '../bizcore/num.dart';
+import 'error_codes.dart';
+import '../bizcore/error_codes.dart';
+import '../com_error_codes.dart';
 
 final BigInt amountLimit = bigTenPow(15); // 金額（円）の絶対値はこの値未満
 final BigInt fixedLimit = bigTenPow(18); // 固定小数の絶対値はこの値未満
@@ -10,7 +13,7 @@ const int listMax = 1000; // 一覧・表の行数の上限
 
 /// 列挙の番号（0〜n−1）。外は !INVALID。
 int checkEnum(int v, int n) {
-  if (v < 0 || v >= n) throw invalid(null, '番号が不正です');
+  if (v < 0 || v >= n) throw invalid(null, '番号が不正です', ComErrorCodes.badEnum);
   return v;
 }
 
@@ -23,14 +26,14 @@ void checkLongs(Iterable<int> xs) {
 
 /// 一覧・表の件数の上限（1000）。超えたら !RANGE。
 void needItems(List<Object?> xs) {
-  if (xs.length > listMax) throw rangeError('件数が多すぎます（$listMax 件まで）');
+  if (xs.length > listMax) throw rangeError('件数が多すぎます（$listMax 件まで）', BizcoreErrorCodes.tooManyItems);
 }
 
 /// 小数の文字列 → (符号つきの整数, 小数点以下の桁数)。形の誤りは !INVALID、桁数（先頭の 0 も数える）の上限超過は !RANGE。
 (BigInt, int) parseDec(String s, [int maxDigits = 18, int maxFrac = 9]) {
   final (v, frac) = parseDecimalPartsBig(s);
   final digits = s.length - (s.startsWith('-') ? 1 : 0) - (s.contains('.') ? 1 : 0);
-  if (frac > maxFrac || digits > maxDigits) throw rangeError('桁数が多すぎます');
+  if (frac > maxFrac || digits > maxDigits) throw rangeError('桁数が多すぎます', BizcoreErrorCodes.decimalTooLong);
   return (v, frac);
 }
 
@@ -41,13 +44,13 @@ List<(BigInt, int)> parseDecList(List<String> items, [int maxDigits = 18, int ma
 
 /// 金額（円）の絶対値が 10^15 未満か。外は !RANGE。
 BigInt amountOk(BigInt a) {
-  if (a.abs() >= amountLimit) throw rangeError('金額が範囲の外です');
+  if (a.abs() >= amountLimit) throw rangeError('金額が範囲の外です', AllocateErrorCodes.amountOutOfRange);
   return a;
 }
 
 /// 整数 u を 10^scale で割った小数の文字列（|u| は 10^18 未満。外は !RANGE）。
 String fmtDecChecked(BigInt u, int scale) {
-  if (u.abs() >= fixedLimit) throw rangeError('結果が範囲の外です');
+  if (u.abs() >= fixedLimit) throw rangeError('結果が範囲の外です', AllocateErrorCodes.resultOutOfRange);
   return formatDecimalBig(u, scale);
 }
 

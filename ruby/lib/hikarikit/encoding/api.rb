@@ -32,27 +32,27 @@ module HikariKit
         return out if m.empty?
 
         items = m.split(';', -1)
-        raise B.range_error('置き換え表の項目が多すぎます') if items.length > MAX_MAP
+        raise B.range_error('置き換え表の項目が多すぎます', error_code: ErrorCodes::TABLE_TOO_LARGE) if items.length > MAX_MAP
 
         items.each_with_index do |item, idx|
           where = "map:#{idx + 1}"
-          raise B.invalid(where) unless item.include?('=')
+          raise B.invalid(where, error_code: ErrorCodes::BAD_REPLACE_TABLE) unless item.include?('=')
 
           left, right = item.split('=', 2)
           right ||= ''
           src = parse_u(left.to_s)
-          raise B.invalid(where) if src.nil?
+          raise B.invalid(where, error_code: ErrorCodes::BAD_REPLACE_TABLE) if src.nil?
 
           dst = []
           unless right.empty?
             right.split(',', -1).each do |tok|
               v = parse_u(tok)
-              raise B.invalid(where) if v.nil?
+              raise B.invalid(where, error_code: ErrorCodes::BAD_REPLACE_TABLE) if v.nil?
 
               dst << v
             end
           end
-          raise B.invalid(where) if dst.length > 8 || out.key?(src)
+          raise B.invalid(where, error_code: ErrorCodes::BAD_REPLACE_TABLE) if dst.length > 8 || out.key?(src)
 
           out[src] = dst
         end
@@ -121,13 +121,13 @@ module HikariKit
           lo = 0x80
           hi = 0x8F
         else
-          raise B.invalid(i.to_s)
+          raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF8)
         end
-        raise B.invalid(i.to_s) if i + need >= n
-        raise B.invalid(i.to_s) unless d[i + 1] >= lo && d[i + 1] <= hi
+        raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF8) if i + need >= n
+        raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF8) unless d[i + 1] >= lo && d[i + 1] <= hi
 
         (2..need).each do |k|
-          raise B.invalid(i.to_s) unless d[i + k] >= 0x80 && d[i + k] <= 0xBF
+          raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF8) unless d[i + k] >= 0x80 && d[i + k] <= 0xBF
         end
         o = case need
             when 1 then ((b & 0x1F) << 6) | (d[i + 1] & 0x3F)
@@ -167,7 +167,7 @@ module HikariKit
       module_function
 
       def encode(s, endian, bom)
-        raise B.invalid(nil, 'バイト順が不正です') unless [0, 1].include?(endian)
+        raise B.invalid(nil, 'バイト順が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1].include?(endian)
 
         units = bom ? [0xFEFF] : []
         s.each_codepoint do |o|
@@ -191,7 +191,7 @@ module HikariKit
 
       # 対のないサロゲート・奇数の長さは !INVALID@バイト位置。endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）
       def decode(data, endian)
-        raise B.invalid(nil, 'バイト順が不正です') unless [0, 1, 2].include?(endian)
+        raise B.invalid(nil, 'バイト順が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(endian)
 
         d = data.bytes
         start = 0
@@ -201,7 +201,7 @@ module HikariKit
           elsif d[0, 2] == [0xFF, 0xFE]
             endian = 1
           else
-            raise B.invalid('0')
+            raise B.invalid('0', error_code: ErrorCodes::NO_BOM)
           end
           start = 2
         end
@@ -209,19 +209,19 @@ module HikariKit
         i = start
         n = d.length
         while i < n
-          raise B.invalid(i.to_s) if i + 1 >= n
+          raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF16) if i + 1 >= n
 
           u = endian.zero? ? ((d[i] << 8) | d[i + 1]) : ((d[i + 1] << 8) | d[i])
           if u >= 0xD800 && u <= 0xDBFF
-            raise B.invalid(i.to_s) if i + 3 >= n
+            raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF16) if i + 3 >= n
 
             v = endian.zero? ? ((d[i + 2] << 8) | d[i + 3]) : ((d[i + 3] << 8) | d[i + 2])
-            raise B.invalid(i.to_s) unless v >= 0xDC00 && v <= 0xDFFF
+            raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF16) unless v >= 0xDC00 && v <= 0xDFFF
 
             out << (0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00))
             i += 4
           elsif u >= 0xDC00 && u <= 0xDFFF
-            raise B.invalid(i.to_s)
+            raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_UTF16)
           else
             out << u
             i += 2
@@ -277,14 +277,14 @@ module HikariKit
 
       # 文字列 → CP932 のバイト列。置き換え表を先に適用する。on_error 0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす
       def encode(s, on_error, replace_map = '')
-        raise B.invalid(nil, '変換できない文字の扱いが不正です') unless [0, 1, 2, 3].include?(on_error)
+        raise B.invalid(nil, '変換できない文字の扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2, 3].include?(on_error)
 
         mp = Util.parse_map(replace_map)
         out = []
         each_piece(s, mp) do |i, c|
           b = T.encode_cp(c)
           if b.nil?
-            raise B.invalid(i.to_s) if on_error.zero?
+            raise B.invalid(i.to_s, error_code: ErrorCodes::CHAR_NOT_CONVERTIBLE) if on_error.zero?
 
             if on_error == 1
               b = [0x3F]
@@ -310,7 +310,7 @@ module HikariKit
 
       # CP932 のバイト列 → 文字列。on_error 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす
       def decode(data, on_error)
-        raise B.invalid(nil, '読めないバイトの扱いが不正です') unless [0, 1, 2].include?(on_error)
+        raise B.invalid(nil, '読めないバイトの扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         d = data.bytes
         out = []
@@ -318,7 +318,7 @@ module HikariKit
         while i < d.length
           c, n = T.decode_at(d, i)
           if c.nil?
-            raise B.invalid(i.to_s) if on_error.zero?
+            raise B.invalid(i.to_s, error_code: ErrorCodes::BAD_BYTES) if on_error.zero?
 
             out << 0xFFFD if on_error == 1
           else
@@ -356,7 +356,7 @@ module HikariKit
       # on_error 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす
       def encode(s, ccsid, on_error)
         c = CT.ebcdic_codec(ccsid)
-        raise B.invalid(nil, '変換できない文字の扱いが不正です') unless [0, 1, 2].include?(on_error)
+        raise B.invalid(nil, '変換できない文字の扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.encode(s, on_error)
       end
@@ -364,7 +364,7 @@ module HikariKit
       # on_error 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす
       def decode(data, ccsid, on_error)
         c = CT.ebcdic_codec(ccsid)
-        raise B.invalid(nil, '読めないバイトの扱いが不正です') unless [0, 1, 2].include?(on_error)
+        raise B.invalid(nil, '読めないバイトの扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.decode(data.bytes, on_error)
       end
@@ -409,7 +409,7 @@ module HikariKit
       # on_error 0 エラー・1 代わりの文字（3F）・2 読み飛ばす
       def encode(s, table, on_error)
         c = CT.parse_custom(table)
-        raise B.invalid(nil, '変換できない文字の扱いが不正です') unless [0, 1, 2].include?(on_error)
+        raise B.invalid(nil, '変換できない文字の扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.encode(s, on_error)
       end
@@ -417,7 +417,7 @@ module HikariKit
       # on_error 0 エラー・1 U+FFFD・2 読み飛ばす
       def decode(data, table, on_error)
         c = CT.parse_custom(table)
-        raise B.invalid(nil, '読めないバイトの扱いが不正です') unless [0, 1, 2].include?(on_error)
+        raise B.invalid(nil, '読めないバイトの扱いが不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(on_error)
 
         c.decode(data.bytes, on_error)
       end

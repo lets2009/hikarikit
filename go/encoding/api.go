@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const maxMap = 10000 // 置き換え表の項目数の上限
@@ -39,31 +40,31 @@ func parseMap(m string) map[rune][]rune {
 	}
 	items := strings.Split(m, ";")
 	if len(items) > maxMap {
-		panic(bz.RangeErr("置き換え表の項目が多すぎます"))
+		panic(bz.RangeErr("置き換え表の項目が多すぎます", CodeTableTooLarge))
 	}
 	for n, item := range items {
 		where := "map:" + strconv.Itoa(n+1)
 		i := strings.Index(item, "=")
 		if i < 0 {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadReplaceTable))
 		}
 		left, right := item[:i], item[i+1:]
 		src, ok := parseU(left)
 		if !ok {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadReplaceTable))
 		}
 		dst := []rune{}
 		if right != "" {
 			for _, tok := range strings.Split(right, ",") {
 				v, ok := parseU(tok)
 				if !ok {
-					panic(bz.InvalidW(where, ""))
+					panic(bz.InvalidW(where, "", CodeBadReplaceTable))
 				}
 				dst = append(dst, v)
 			}
 		}
 		if _, dup := out[src]; len(dst) > 8 || dup {
-			panic(bz.InvalidW(where, ""))
+			panic(bz.InvalidW(where, "", CodeBadReplaceTable))
 		}
 		out[src] = dst
 	}
@@ -115,17 +116,17 @@ func utf8Decode(d []byte) string {
 		case b == 0xF4:
 			need, lo, hi = 3, 0x80, 0x8F
 		default:
-			panic(bz.InvalidW(strconv.Itoa(i), ""))
+			panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf8))
 		}
 		if i+need >= n {
-			panic(bz.InvalidW(strconv.Itoa(i), ""))
+			panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf8))
 		}
 		if !(lo <= int(d[i+1]) && int(d[i+1]) <= hi) {
-			panic(bz.InvalidW(strconv.Itoa(i), ""))
+			panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf8))
 		}
 		for k := 2; k <= need; k++ {
 			if !(0x80 <= d[i+k] && d[i+k] <= 0xBF) {
-				panic(bz.InvalidW(strconv.Itoa(i), ""))
+				panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf8))
 			}
 		}
 		var o int
@@ -185,7 +186,7 @@ func Utf8IsValid(data []byte) (r bool, err error) {
 func Utf16Encode(s string, endian int, bom bool) (r []byte, err error) {
 	defer bz.Catch(&err)
 	if endian != 0 && endian != 1 {
-		panic(bz.Invalid("バイト順が不正です"))
+		panic(bz.Invalid("バイト順が不正です", comcodes.CodeBadEnum))
 	}
 	var units []int
 	if bom {
@@ -216,7 +217,7 @@ func Utf16Encode(s string, endian int, bom bool) (r []byte, err error) {
 func Utf16Decode(d []byte, endian int) (r string, err error) {
 	defer bz.Catch(&err)
 	if endian < 0 || endian > 2 {
-		panic(bz.Invalid("バイト順が不正です"))
+		panic(bz.Invalid("バイト順が不正です", comcodes.CodeBadEnum))
 	}
 	start := 0
 	if endian == 2 {
@@ -226,7 +227,7 @@ func Utf16Decode(d []byte, endian int) (r string, err error) {
 		case len(d) >= 2 && d[0] == 0xFF && d[1] == 0xFE:
 			endian = 1
 		default:
-			panic(bz.InvalidW("0", ""))
+			panic(bz.InvalidW("0", "", CodeNoBom))
 		}
 		start = 2
 	}
@@ -240,22 +241,22 @@ func Utf16Decode(d []byte, endian int) (r string, err error) {
 	n := len(d)
 	for i := start; i < n; {
 		if i+1 >= n {
-			panic(bz.InvalidW(strconv.Itoa(i), ""))
+			panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf16))
 		}
 		u := unit(i)
 		switch {
 		case u >= 0xD800 && u <= 0xDBFF:
 			if i+3 >= n {
-				panic(bz.InvalidW(strconv.Itoa(i), ""))
+				panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf16))
 			}
 			v := unit(i + 2)
 			if !(v >= 0xDC00 && v <= 0xDFFF) {
-				panic(bz.InvalidW(strconv.Itoa(i), ""))
+				panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf16))
 			}
 			out = append(out, rune(0x10000+((u-0xD800)<<10)+(v-0xDC00)))
 			i += 4
 		case u >= 0xDC00 && u <= 0xDFFF:
-			panic(bz.InvalidW(strconv.Itoa(i), ""))
+			panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadUtf16))
 		default:
 			out = append(out, rune(u))
 			i += 2
@@ -334,7 +335,7 @@ func cp932Pieces(s string, mp map[rune][]rune) []piece {
 func Cp932Encode(s string, onError int, replaceMap string) (r []byte, err error) {
 	defer bz.Catch(&err)
 	if onError < 0 || onError > 3 {
-		panic(bz.Invalid("変換できない文字の扱いが不正です"))
+		panic(bz.Invalid("変換できない文字の扱いが不正です", comcodes.CodeBadEnum))
 	}
 	mp := parseMap(replaceMap)
 	out := []byte{}
@@ -343,7 +344,7 @@ func Cp932Encode(s string, onError int, replaceMap string) (r []byte, err error)
 		if !ok {
 			switch onError {
 			case 0:
-				panic(bz.InvalidW(strconv.Itoa(p.pos), ""))
+				panic(bz.InvalidW(strconv.Itoa(p.pos), "", CodeCharNotConvertible))
 			case 1:
 				b = []byte("?")
 			case 2:
@@ -373,14 +374,14 @@ func Cp932FindUnconvertible(s, replaceMap string) (r int64, err error) {
 func Cp932Decode(d []byte, onError int) (r string, err error) {
 	defer bz.Catch(&err)
 	if onError < 0 || onError > 2 {
-		panic(bz.Invalid("読めないバイトの扱いが不正です"))
+		panic(bz.Invalid("読めないバイトの扱いが不正です", comcodes.CodeBadEnum))
 	}
 	var out []rune
 	for i := 0; i < len(d); {
 		c, ok, n := Cp932DecodeAt(d, i)
 		if !ok {
 			if onError == 0 {
-				panic(bz.InvalidW(strconv.Itoa(i), ""))
+				panic(bz.InvalidW(strconv.Itoa(i), "", CodeBadBytes))
 			}
 			if onError == 1 {
 				out = append(out, fffd)
@@ -400,7 +401,7 @@ func EbcdicEncode(s string, ccsid, onError int) (r []byte, err error) {
 	defer bz.Catch(&err)
 	c := ebcdicCodec(ccsid)
 	if onError < 0 || onError > 2 {
-		panic(bz.Invalid("変換できない文字の扱いが不正です"))
+		panic(bz.Invalid("変換できない文字の扱いが不正です", comcodes.CodeBadEnum))
 	}
 	out := c.encode([]rune(s), onError)
 	if out == nil {
@@ -414,7 +415,7 @@ func EbcdicDecode(data []byte, ccsid, onError int) (r string, err error) {
 	defer bz.Catch(&err)
 	c := ebcdicCodec(ccsid)
 	if onError < 0 || onError > 2 {
-		panic(bz.Invalid("読めないバイトの扱いが不正です"))
+		panic(bz.Invalid("読めないバイトの扱いが不正です", comcodes.CodeBadEnum))
 	}
 	return c.decode(data, onError), nil
 }
@@ -464,7 +465,7 @@ func CustomEncode(s, table string, onError int) (r []byte, err error) {
 	defer bz.Catch(&err)
 	c := parseCustom(table)
 	if onError < 0 || onError > 2 {
-		panic(bz.Invalid("変換できない文字の扱いが不正です"))
+		panic(bz.Invalid("変換できない文字の扱いが不正です", comcodes.CodeBadEnum))
 	}
 	out := c.encode([]rune(s), onError)
 	if out == nil {
@@ -478,7 +479,7 @@ func CustomDecode(data []byte, table string, onError int) (r string, err error) 
 	defer bz.Catch(&err)
 	c := parseCustom(table)
 	if onError < 0 || onError > 2 {
-		panic(bz.Invalid("読めないバイトの扱いが不正です"))
+		panic(bz.Invalid("読めないバイトの扱いが不正です", comcodes.CodeBadEnum))
 	}
 	return c.decode(data, onError), nil
 }

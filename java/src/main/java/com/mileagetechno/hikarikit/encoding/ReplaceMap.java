@@ -45,18 +45,18 @@ final class ReplaceMap {
         }
         String[] items = m.split(";", -1);
         if (items.length > MAX_MAP) {
-            throw HikariKitError.range("置き換え表の項目が多すぎます");
+            throw HikariKitError.range("置き換え表の項目が多すぎます", EncodingErrorCodes.TABLE_TOO_LARGE);
         }
         for (int n = 1; n <= items.length; n++) {
             String item = items[n - 1];
             String where = "map:" + n;
             int eq = item.indexOf('=');
             if (eq < 0) {
-                throw HikariKitError.invalid(where);
+                throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE);
             }
             int src = parseU(item.substring(0, eq));
             if (src < 0) {
-                throw HikariKitError.invalid(where);
+                throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE);
             }
             String right = item.substring(eq + 1);
             int[] dst = new int[0];
@@ -66,13 +66,13 @@ final class ReplaceMap {
                 for (int k = 0; k < toks.length; k++) {
                     int v = parseU(toks[k]);
                     if (v < 0) {
-                        throw HikariKitError.invalid(where);
+                        throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE);
                     }
                     dst[k] = v;
                 }
             }
             if (dst.length > 8 || out.containsKey(Integer.valueOf(src))) {
-                throw HikariKitError.invalid(where);
+                throw HikariKitError.invalid(where, "不正な値です", EncodingErrorCodes.BAD_REPLACE_TABLE);
             }
             out.put(Integer.valueOf(src), dst);
         }

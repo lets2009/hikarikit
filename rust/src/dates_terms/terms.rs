@@ -1,5 +1,7 @@
 //! 締めと支払い（`dates.terms.parse` ほか）。
 
+use crate::dates::error_codes as dec;
+use crate::dates_terms::error_codes as ec;
 use super::*;
 use crate::bizcore::{invalid_w, parse_spec, spec_int, IntOpt, range_msg};
 
@@ -49,7 +51,7 @@ fn spec_terms(text: &str) -> Res<Terms> {
     if spec.has("days") {
         for k in ["after", "pay"] {
             if spec.has(k) {
-                return Err(invalid_w(k, "不正な値です"));
+                return Err(invalid_w(k, "不正な値です").with_code(ec::SPEC_KEY_NOT_ALLOWED));
             }
         }
         return Ok(Terms {
@@ -82,7 +84,7 @@ fn day_at(s: &[char], i: usize) -> Res<Option<(i64, usize)>> {
         let (n, j) = digits_at(s, i, 3)?;
         if j < s.len() && s[j] == '日' {
             if !(1..=31).contains(&n) {
-                return Err(invalid("日は 1〜31 です"));
+                return Err(invalid("日は 1〜31 です").with_code(ec::BAD_CLOSING_DAY));
             }
             return Ok(Some((day31(n), j + 1)));
         }
@@ -91,9 +93,9 @@ fn day_at(s: &[char], i: usize) -> Res<Option<(i64, usize)>> {
 }
 
 fn phrase_pay(s: &[char], i: usize, close: i64, after: i64) -> Res<Terms> {
-    let (pay, j) = day_at(s, i)?.ok_or_else(|| parse_err("読み取れません"))?;
+    let (pay, j) = day_at(s, i)?.ok_or_else(|| parse_err("読み取れません").with_code(ec::UNREADABLE))?;
     if !in_suffix(&s[j..]) {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
     Ok(Terms { close, after, pay, days: -1 })
 }
@@ -104,20 +106,20 @@ fn phrase_terms(text: &str) -> Res<Terms> {
     if has_at(&s, 0, "毎月") {
         s = s[2..].to_vec();
     }
-    let (close_v, mut i) = day_at(&s, 0)?.ok_or_else(|| parse_err("読み取れません"))?;
+    let (close_v, mut i) = day_at(&s, 0)?.ok_or_else(|| parse_err("読み取れません").with_code(ec::UNREADABLE))?;
     if has_at(&s, i, "締め") {
         i += 2;
     } else if has_at(&s, i, "締") {
         i += 1;
     } else {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
     // N日後払い・N日サイト
     if i < s.len() && s[i].is_ascii_digit() {
         let (n, mut j) = digits_at(&s, i, 4)?;
         if j < s.len() && s[j] == '日' && (has_at(&s, j + 1, "後") || has_at(&s, j + 1, "サイト")) {
             if !(1..=SITE_DAYS_MAX).contains(&n) {
-                return Err(invalid("日数は 1〜3650 です"));
+                return Err(invalid("日数は 1〜3650 です").with_code(ec::BAD_TERM_LENGTH));
             }
             if has_at(&s, j + 1, "後") {
                 j += 2;
@@ -125,13 +127,13 @@ fn phrase_terms(text: &str) -> Res<Terms> {
                 j += 4;
             }
             if !in_suffix(&s[j.min(s.len())..]) {
-                return Err(parse_err("読み取れません"));
+                return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
             }
             return Ok(Terms { close: close_v, after: 0, pay: 0, days: n });
         }
         if j < s.len() && KA_CHARS.contains(s[j]) && has_at(&s, j + 1, "月後") {
             if !(1..=120).contains(&n) {
-                return Err(invalid("月数は 1〜120 です"));
+                return Err(invalid("月数は 1〜120 です").with_code(ec::BAD_TERM_LENGTH));
             }
             i = j + 3;
             if has_at(&s, i, "の") {
@@ -145,7 +147,7 @@ fn phrase_terms(text: &str) -> Res<Terms> {
             return phrase_pay(&s, i + w.chars().count(), close_v, a);
         }
     }
-    Err(parse_err("読み取れません"))
+    Err(parse_err("読み取れません").with_code(ec::UNREADABLE))
 }
 
 /// 締めと支払いの書き方（日本語か close=…;after=…;pay=… の spec）を読む
@@ -158,7 +160,7 @@ pub(super) fn read_terms(text: &str) -> Res<Terms> {
 
 fn need_close(c: i64) -> Res<()> {
     if !(0..=31).contains(&c) {
-        return Err(invalid("締め日は 0〜31 です（0 と 31 は月末）"));
+        return Err(invalid("締め日は 0〜31 です（0 と 31 は月末）").with_code(ec::BAD_CLOSING_DAY));
     }
     Ok(())
 }
@@ -169,7 +171,7 @@ fn prev_close_next_day(y: i64, m: i64, c: i64) -> Res<i64> {
         if c == 0 || c >= 31 {
             return Ok(1);
         }
-        return Err(range_msg("0001-01 より前の締め日は扱えません"));
+        return Err(range_msg("0001-01 より前の締め日は扱えません").with_code(dec::DATE_OUT_OF_RANGE));
     }
     let (py, pm) = ym_add(y, m, -1)?;
     Ok(close_of(py, pm, c) + 1)
@@ -188,7 +190,7 @@ fn pay_ord(n: i64, t: &Terms) -> Res<i64> {
 /// 期間の始まりの月で名づけるのは締め日 0〜28 だけ
 fn need_naming(c: i64, naming: i64) -> Res<()> {
     if naming == 1 && c > 28 {
-        return Err(invalid("期間の始まりの月で名づけるのは締め日 0〜28 だけです"));
+        return Err(invalid("期間の始まりの月で名づけるのは締め日 0〜28 だけです").with_code(ec::NAMING_CLOSING_DAY));
     }
     Ok(())
 }
@@ -210,7 +212,7 @@ pub fn format(text: &str) -> Res<String> {
 /// 締め日の引数（long）を確かめる（範囲の外は !INVALID）
 fn closing_arg(v: i64) -> Res<i64> {
     if !(0..=31).contains(&v) {
-        return Err(invalid("締め日は 0〜31 です（0 と 31 は月末）"));
+        return Err(invalid("締め日は 0〜31 です（0 と 31 は月末）").with_code(ec::BAD_CLOSING_DAY));
     }
     Ok(v)
 }
@@ -236,7 +238,7 @@ pub fn closing_dates(from_ym: &str, to_ym: &str, closing_day: i64) -> Res<Vec<Da
     need_close(closing_day)?;
     let cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1;
     if cnt > MONTH_LIMIT {
-        return Err(range_msg("月の一覧は 1200 か月までです"));
+        return Err(range_msg("月の一覧は 1200 か月までです").with_code(ec::TOO_MANY_MONTHS));
     }
     let mut out = Vec::new();
     for k in 0..cnt {
@@ -290,7 +292,7 @@ pub fn payment_dates(from_ym: &str, to_ym: &str, terms_text: &str, calendar: &st
     let cal = parse_calendar(calendar)?;
     let cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1;
     if cnt > MONTH_LIMIT {
-        return Err(range_msg("月の一覧は 1200 か月までです"));
+        return Err(range_msg("月の一覧は 1200 か月までです").with_code(ec::TOO_MANY_MONTHS));
     }
     let mut out = Vec::new();
     for k in 0..cnt {
@@ -305,28 +307,28 @@ pub fn bill_due_date(date: Date, site: &str, calendar: &str, adjust: i64) -> Res
     need_enum(adjust, &[0, 1, 2, 3, 4])?;
     let s = squash(site);
     if s.is_empty() {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
     let (v, j) = digits_at(&s, 0, 6)?;
     let rest: String = s[j..].iter().collect();
     let kind = match rest.as_str() {
         "日" | "d" | "日間" => 'd',
         "m" | "か月" | "ヶ月" | "ケ月" | "カ月" | "ヵ月" | "箇月" | "月" => 'm',
-        _ => return Err(parse_err("読み取れません")),
+        _ => return Err(parse_err("読み取れません").with_code(ec::UNREADABLE)),
     };
     if v < 1 {
-        return Err(invalid("サイトは 1 以上です"));
+        return Err(invalid("サイトは 1 以上です").with_code(ec::BAD_TERM_LENGTH));
     }
     let cal = parse_calendar(calendar)?;
     let base = ord_of(date);
     let d = if kind == 'd' {
         if v > SITE_DAYS_MAX {
-            return Err(range_msg("日数は 3650 までです"));
+            return Err(range_msg("日数は 3650 までです").with_code(ec::TERM_TOO_LONG));
         }
         chk(base + v)?
     } else {
         if v > SITE_MONTHS_MAX {
-            return Err(range_msg("月数は 120 までです"));
+            return Err(range_msg("月数は 120 までです").with_code(ec::TERM_TOO_LONG));
         }
         crate::dates_calc::add_months_ord(base, v, 0).bz()?
     };

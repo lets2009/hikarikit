@@ -2,6 +2,8 @@
 //! 表の中の「同じ」の束ね（[`cluster_group`]）、しきい値以上の組の一覧（[`cluster_pairs`]）。
 //! 仕様は `docs/doitsu.md`。名寄せモジュール（`hikarikit::nayose`）に依存する。浮動小数点は使わない。
 
+pub mod error_codes;
+use crate::doitsu::error_codes as ec;
 use crate::nayose;
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
@@ -10,17 +12,41 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DoitsuError {
     message: String,
+    code: Option<&'static str>,
 }
 
 impl DoitsuError {
     /// エラーを作る
     pub fn new(message: impl Into<String>) -> Self {
-        DoitsuError { message: message.into() }
+        DoitsuError {
+            message: message.into(),
+            code: None,
+        }
     }
 
     /// 説明文
     pub fn message(&self) -> &str {
         &self.message
+    }
+
+    /// エラー番号（`HK-…`。番号の無い作り方では None）。文面の先頭にも `[番号] ` が付く
+    pub fn error_code(&self) -> Option<&'static str> {
+        self.code
+    }
+
+    /// 別のエラーの文面（番号つき）を引き継ぐときに、その番号を持たせる（文面は変えない）
+    pub(crate) fn inherit(mut self, code: Option<&'static str>) -> Self {
+        self.code = code;
+        self
+    }
+
+    /// エラー番号を付ける（文面の先頭に `[番号] ` を足す）
+    pub fn with_code(mut self, code: &'static str) -> Self {
+        if self.code.is_none() {
+            self.message = format!("[{}] {}", code, self.message);
+        }
+        self.code = Some(code);
+        self
     }
 }
 
@@ -32,8 +58,8 @@ impl fmt::Display for DoitsuError {
 
 impl std::error::Error for DoitsuError {}
 
-fn bad<T>(msg: &str) -> Result<T, DoitsuError> {
-    Err(DoitsuError::new(msg))
+fn bad<T>(code: &'static str, msg: &str) -> Result<T, DoitsuError> {
+    Err(DoitsuError::new(msg).with_code(code))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,17 +117,17 @@ fn parse_spec(spec: &str, allowed: &[&str]) -> Result<Spec, DoitsuError> {
     for part in spec.split(';') {
         let i = match part.find('=') {
             Some(i) => i,
-            None => return bad("spec は 名前=値 を ; でつなぐ"),
+            None => return bad(ec::SPEC_SYNTAX, "spec は 名前=値 を ; でつなぐ"),
         };
         let (name, value) = (&part[..i], &part[i + 1..]);
         if !allowed.contains(&name) || seen.contains_key(name) {
-            return bad("spec の名前が不正です");
+            return bad(ec::BAD_SPEC_NAME, "spec の名前が不正です");
         }
         seen.insert(name, value);
     }
     let fv = match seen.get("fields") {
         Some(v) => *v,
-        None => return bad("spec に fields がありません"),
+        None => return bad(ec::MISSING_FIELDS, "spec に fields がありません"),
     };
     let mut fields = Vec::new();
     for x in fv.split(',') {
@@ -112,17 +138,17 @@ fn parse_spec(spec: &str, allowed: &[&str]) -> Result<Spec, DoitsuError> {
         let w = if ok { num(p[2], 4) } else { None };
         match (col, kind, w) {
             (Some(c), Some(k), Some(w)) if w <= MAX_WEIGHT => fields.push((c as usize, k, w as i64)),
-            _ => return bad("fields は 列:種類:重み を , でつなぐ"),
+            _ => return bad(ec::BAD_FIELDS, "fields は 列:種類:重み を , でつなぐ"),
         }
     }
     if fields.len() > MAX_FIELDS {
-        return bad("fields が多すぎます");
+        return bad(ec::TOO_MANY_FIELDS, "fields が多すぎます");
     }
     let mut sp = Spec { fields, threshold: DEFAULT_THRESHOLD, block: Vec::new(), max_pairs: DEFAULT_MAX_PAIRS };
     if let Some(v) = seen.get("threshold") {
         match num(v, 3) {
             Some(t) if t <= 100 => sp.threshold = t as i64,
-            _ => return bad("threshold は 1〜100"),
+            _ => return bad(ec::BAD_THRESHOLD, "threshold は 1〜100"),
         }
     }
     if let Some(v) = seen.get("block") {
@@ -134,17 +160,17 @@ fn parse_spec(spec: &str, allowed: &[&str]) -> Result<Spec, DoitsuError> {
             let n = if ok { num(p[2], 2) } else { None };
             match (col, kind, n) {
                 (Some(c), Some(k), Some(n)) if n <= MAX_BLOCK_LEN => sp.block.push((c as usize, k, n as usize)),
-                _ => return bad("block は 列:種類:長さ を , でつなぐ"),
+                _ => return bad(ec::BAD_BLOCK, "block は 列:種類:長さ を , でつなぐ"),
             }
         }
         if sp.block.len() > MAX_BLOCKS {
-            return bad("block が多すぎます");
+            return bad(ec::TOO_MANY_BLOCKS, "block が多すぎます");
         }
     }
     if let Some(v) = seen.get("max_pairs") {
         match num(v, 8) {
             Some(m) if m <= MAX_PAIRS_LIMIT => sp.max_pairs = m,
-            _ => return bad("max_pairs は 1〜10000000"),
+            _ => return bad(ec::BAD_MAX_PAIRS, "max_pairs は 1〜10000000"),
         }
     }
     Ok(sp)
@@ -164,7 +190,7 @@ fn digits(s: &str) -> String {
 }
 
 fn nay<T>(r: Result<T, nayose::NayoseError>) -> Result<T, DoitsuError> {
-    r.map_err(|e| DoitsuError::new(e.to_string()))
+    r.map_err(|e| DoitsuError::new(e.to_string()).inherit(e.error_code()))
 }
 
 fn normalize(kind: Kind, v: &str) -> Result<String, DoitsuError> {
@@ -410,7 +436,7 @@ fn candidates(rows: &[Vec<String>], sp: &Spec) -> Result<Vec<(usize, usize)>, Do
     let msg = "比べる組の数が max_pairs を超えています";
     if sp.block.is_empty() {
         if n * n.saturating_sub(1) / 2 > sp.max_pairs {
-            return bad(msg);
+            return bad(ec::TOO_MANY_PAIRS, msg);
         }
         let mut v = Vec::new();
         for i in 0..rows.len() {
@@ -433,7 +459,7 @@ fn candidates(rows: &[Vec<String>], sp: &Spec) -> Result<Vec<(usize, usize)>, Do
                 for y in x + 1..idx.len() {
                     pairs.insert((idx[x], idx[y]));
                     if pairs.len() as u64 > sp.max_pairs {
-                        return bad(msg);
+                        return bad(ec::TOO_MANY_PAIRS, msg);
                     }
                 }
             }
@@ -452,7 +478,7 @@ fn prepare(rows: &[Vec<String>], spec: &str) -> Result<Prepared, DoitsuError> {
         let w = rows.iter().map(Vec::len).max().unwrap_or(0);
         let over = sp.fields.iter().map(|f| f.0).chain(sp.block.iter().map(|b| b.0)).any(|c| c > w);
         if over {
-            return bad("列の番号が表の幅を超えています");
+            return bad(ec::COLUMN_BEYOND_WIDTH, "列の番号が表の幅を超えています");
         }
     }
     let norms = rows.iter().map(|r| norm_row(r, &sp.fields)).collect::<Result<Vec<_>, _>>()?;

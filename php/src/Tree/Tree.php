@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Tree;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
+use MileageTechno\HikariKit\Tree\ErrorCodes as TreeErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 親子の表（診断・循環・根・子・子孫・祖先・パス・深さ・葉・最小共通祖先・深さ優先の番号づけ・下から積み上げ）。tree.tree.*。
@@ -58,7 +60,7 @@ final class Tree
                     $nn = $num . '.' . ($i + 1);
                     $used += strlen($nn);
                     if ($used > self::OUTLINE_CHARS) {
-                        throw Err::range('番号が長すぎます');
+                        throw Err::range('番号が長すぎます', TreeErrorCodes::OUTLINE_TOO_LONG);
                     }
                 }
                 $stack[] = [$ch[$i], $dep + 1, $nn];
@@ -70,7 +72,7 @@ final class Tree
     private static function need(Loaded $t, string $k): void
     {
         if (!isset($t->row[$k])) {
-            throw Err::invalid(null, '表に無い id です');
+            throw Err::invalid(null, '表に無い id です', TreeErrorCodes::UNKNOWN_ID);
         }
     }
 
@@ -118,7 +120,7 @@ final class Tree
     private static function need01(int $v): int
     {
         if ($v < 0 || $v > 1) {
-            throw Err::invalid(null, '0 か 1 です');
+            throw Err::invalid(null, '0 か 1 です', ComErrorCodes::BAD_ENUM);
         }
         return $v;
     }
@@ -345,7 +347,7 @@ final class Tree
     {
         $rows = Scaled::needRows($table);
         if ($agg < 0 || $agg > 3) {
-            throw Err::invalid(null, '集計は 0〜3 です');
+            throw Err::invalid(null, '集計は 0〜3 です', ComErrorCodes::BAD_ENUM);
         }
         $t = Loader::load($rows);
         $ps = [];

@@ -5,6 +5,7 @@ import static com.mileagetechno.hikarikit.migrate.MigrateCore.cell;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.foldKey;
 import static com.mileagetechno.hikarikit.migrate.MigrateCore.strip;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.migrate.MigrateCore;
 import java.util.ArrayList;
@@ -53,7 +54,7 @@ public final class CodeMap {
         r.unmatched = MigrateCore.optInt(o, "unmatched", 0, 2, 0);
         r.dflt = o.get("default");
         if (r.missing == 3 && r.dflt == null) {
-            throw HikariKitError.invalid("default");
+            throw HikariKitError.invalid("default", "不正な値です", CodemapErrorCodes.MISSING_DEFAULT);
         }
         return r;
     }
@@ -81,7 +82,7 @@ public final class CodeMap {
             }
             List<String> r = table.get(i - 1);
             if (r.size() < 2) {
-                throw HikariKitError.invalid(label + ":" + i);
+                throw HikariKitError.invalid(label + ":" + i, "不正な値です", CodemapErrorCodes.SHORT_MAP_ROW);
             }
             out.add(new Ent(i, r.get(0), r.get(1)));
         }
@@ -115,7 +116,7 @@ public final class CodeMap {
         if (news == null) {
             int m = o.missing;
             if (m == 0) {
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", CodemapErrorCodes.CODE_NOT_FOUND);
             }
             if (m == 1) {
                 return code;
@@ -127,7 +128,7 @@ public final class CodeMap {
         }
         if (distinct(news) > 1) {
             if (o.dup == 0) {
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", CodemapErrorCodes.CONFLICTING_MAPPING);
             }
             return o.dup == 1 ? news.get(0) : news.get(news.size() - 1);
         }
@@ -253,7 +254,7 @@ public final class CodeMap {
     /** 変換表のキーのゆれをそろえる。 */
     public static String normalizeKey(String code, int fold) {
         if (fold < 0 || fold > 7) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM);
         }
         return foldKey(code, fold);
     }
@@ -268,7 +269,7 @@ public final class CodeMap {
     public static List<String> applyAll(List<String> codes, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, APPLY_OPTS);
         if (codes.size() > MAX_LIST) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG);
         }
         Map<String, List<String>> idx = index(loadMap(mp, o.header, "map"), o.fold);
         List<String> out = new ArrayList<String>();
@@ -484,7 +485,7 @@ public final class CodeMap {
         Map<String, List<String>> olds = new HashMap<String, List<String>>();
         for (Ent e : loadMap(mp, o.header, "map")) {
             if (strip(e.oldc).isEmpty() || strip(e.newc).isEmpty()) {
-                throw HikariKitError.invalid("map:" + e.i);
+                throw HikariKitError.invalid("map:" + e.i, "不正な値です", CodemapErrorCodes.BLANK_CODE_IN_MAP);
             }
             List<String> l = olds.get(e.newc);
             if (l == null) {
@@ -495,7 +496,7 @@ public final class CodeMap {
             if (!l.contains(e.oldc)) {
                 l.add(e.oldc);
                 if (l.size() > 1 && o.dup == 0) {
-                    throw HikariKitError.invalid("map:" + e.i);
+                    throw HikariKitError.invalid("map:" + e.i, "不正な値です", CodemapErrorCodes.CONFLICTING_MAPPING);
                 }
             }
         }
@@ -511,7 +512,7 @@ public final class CodeMap {
     public static List<String> unmapped(List<String> codes, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         if (codes.size() > MAX_LIST) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG);
         }
         Set<String> keys = new HashSet<String>();
         for (Ent e : loadMap(mp, o.header, "map")) {
@@ -533,7 +534,7 @@ public final class CodeMap {
     public static List<String> unused(List<String> codes, List<List<String>> mp, String options) {
         Opts o = mapOpts(options, "fold", "header");
         if (codes.size() > MAX_LIST) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG);
         }
         Set<String> used = new HashSet<String>();
         for (String c : codes) {
@@ -566,11 +567,11 @@ public final class CodeMap {
                     out.add(row(e.oldc, e.newc));
                     continue;
                 }
-                throw HikariKitError.invalid("a:" + e.i);
+                throw HikariKitError.invalid("a:" + e.i, "不正な値です", CodemapErrorCodes.UNMATCHED_MIDDLE);
             }
             if (distinct(news) > 1) {
                 if (o.dup == 0) {
-                    throw HikariKitError.invalid("a:" + e.i);
+                    throw HikariKitError.invalid("a:" + e.i, "不正な値です", CodemapErrorCodes.CONFLICTING_MAPPING);
                 }
                 out.add(row(e.oldc, o.dup == 1 ? news.get(0) : news.get(news.size() - 1)));
             } else {

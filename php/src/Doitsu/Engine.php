@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Doitsu;
 
 use MileageTechno\HikariKit\Nayose\Nayose;
+use MileageTechno\HikariKit\Doitsu\ErrorCodes as DoitsuErrorCodes;
 
 /**
  * 同一判定の共通部分（spec の読み取り・項目の比べ方・比べる組の選び方）。仕様は docs/doitsu.md。
@@ -26,9 +27,9 @@ final class Engine
     {
     }
 
-    private static function bad(string $msg): HikariKitDoitsuException
+    private static function bad(string $msg, string $errorCode): HikariKitDoitsuException
     {
-        return new HikariKitDoitsuException($msg);
+        return new HikariKitDoitsuException($msg, $errorCode);
     }
 
     /**
@@ -41,27 +42,27 @@ final class Engine
         foreach (explode(';', $spec) as $part) {
             $i = strpos($part, '=');
             if ($i === false) {
-                throw self::bad('spec は 名前=値 を ; でつなぐ');
+                throw self::bad('spec は 名前=値 を ; でつなぐ', DoitsuErrorCodes::SPEC_SYNTAX);
             }
             $name = substr($part, 0, $i);
             if (!in_array($name, $allowed, true) || array_key_exists($name, $seen)) {
-                throw self::bad('spec の名前が不正です: ' . $name);
+                throw self::bad('spec の名前が不正です: ' . $name, DoitsuErrorCodes::BAD_SPEC_NAME);
             }
             $seen[$name] = substr($part, $i + 1);
         }
         if (!isset($seen['fields'])) {
-            throw self::bad('spec に fields がありません');
+            throw self::bad('spec に fields がありません', DoitsuErrorCodes::MISSING_FIELDS);
         }
         $fields = [];
         foreach (explode(',', $seen['fields']) as $x) {
             if (!preg_match('/\A(' . self::COL . '):([a-z]+):([1-9][0-9]{0,3})\z/', $x, $m)
                 || !in_array($m[2], self::KINDS, true) || (int) $m[3] > self::MAX_WEIGHT) {
-                throw self::bad('fields は 列:種類:重み を , でつなぐ');
+                throw self::bad('fields は 列:種類:重み を , でつなぐ', DoitsuErrorCodes::BAD_FIELDS);
             }
             $fields[] = [(int) $m[1], $m[2], (int) $m[3]];
         }
         if (count($fields) > self::MAX_FIELDS) {
-            throw self::bad('fields が多すぎます');
+            throw self::bad('fields が多すぎます', DoitsuErrorCodes::TOO_MANY_FIELDS);
         }
         $threshold = 80;
         $block = [];
@@ -69,7 +70,7 @@ final class Engine
         if (isset($seen['threshold'])) {
             $v = $seen['threshold'];
             if (!preg_match('/\A[1-9][0-9]{0,2}\z/', $v) || (int) $v > 100) {
-                throw self::bad('threshold は 1〜100');
+                throw self::bad('threshold は 1〜100', DoitsuErrorCodes::BAD_THRESHOLD);
             }
             $threshold = (int) $v;
         }
@@ -77,18 +78,18 @@ final class Engine
             foreach (explode(',', $seen['block']) as $x) {
                 if (!preg_match('/\A(' . self::COL . '):([a-z]+):([1-9][0-9]?)\z/', $x, $m)
                     || !in_array($m[2], self::KINDS, true) || (int) $m[3] > self::MAX_BLOCK_LEN) {
-                    throw self::bad('block は 列:種類:長さ を , でつなぐ');
+                    throw self::bad('block は 列:種類:長さ を , でつなぐ', DoitsuErrorCodes::BAD_BLOCK);
                 }
                 $block[] = [(int) $m[1], $m[2], (int) $m[3]];
             }
             if (count($block) > self::MAX_BLOCKS) {
-                throw self::bad('block が多すぎます');
+                throw self::bad('block が多すぎます', DoitsuErrorCodes::TOO_MANY_BLOCKS);
             }
         }
         if (isset($seen['max_pairs'])) {
             $v = $seen['max_pairs'];
             if (!preg_match('/\A[1-9][0-9]{0,7}\z/', $v) || (int) $v > self::MAX_PAIRS_LIMIT) {
-                throw self::bad('max_pairs は 1〜10000000');
+                throw self::bad('max_pairs は 1〜10000000', DoitsuErrorCodes::BAD_MAX_PAIRS);
             }
             $maxPairs = (int) $v;
         }
@@ -312,7 +313,7 @@ final class Engine
         $limit = $sp['max_pairs'];
         if (count($sp['block']) === 0) {
             if (intdiv($n * ($n - 1), 2) > $limit) {
-                throw self::bad('比べる組の数が max_pairs を超えています');
+                throw self::bad('比べる組の数が max_pairs を超えています', DoitsuErrorCodes::TOO_MANY_PAIRS);
             }
             $out = [];
             for ($i = 0; $i < $n; $i++) {
@@ -337,7 +338,7 @@ final class Engine
                     for ($y = $x + 1; $y < $c; $y++) {
                         $seen[$idx[$x] * $n + $idx[$y]] = true;
                         if (count($seen) > $limit) {
-                            throw self::bad('比べる組の数が max_pairs を超えています');
+                            throw self::bad('比べる組の数が max_pairs を超えています', DoitsuErrorCodes::TOO_MANY_PAIRS);
                         }
                     }
                 }
@@ -366,7 +367,7 @@ final class Engine
             }
             foreach (array_merge($sp['fields'], $sp['block']) as $f) {
                 if ($f[0] > $w) {
-                    throw self::bad('列の番号が表の幅を超えています');
+                    throw self::bad('列の番号が表の幅を超えています', DoitsuErrorCodes::COLUMN_BEYOND_WIDTH);
                 }
             }
         }

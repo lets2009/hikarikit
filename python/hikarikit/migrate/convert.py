@@ -6,6 +6,7 @@
 from ..dates_text import DateText
 from .value import MigrateValue
 from ..bizcore import invalid, range_error
+from . import error_codes as ec
 from ._core import (CATCH, E, I, MAX_COLS, MAX_LEN, REQ, S, SN, _isdig, _surrogate_free, ascii_lower, at, cell,
     check_table, code_of, fold_width, is_blank, lib, need_col, opt_int, parse_bool, parse_opts, strip, text_length,
     width)
@@ -161,25 +162,25 @@ KINDS = {
 def norm_params(kind, params):
     """引数の並びを検査して、既定値を補った型つきの並びにする。誤りは !INVALID。"""
     if kind not in KINDS:
-        raise invalid()
+        raise invalid(code=ec.BAD_PARAM)
     spec = KINDS[kind][0]
     if len(params) > len(spec):
-        raise invalid()
+        raise invalid(code=ec.BAD_PARAM)
     out = []
     for i, sp in enumerate(spec):
         if i < len(params):
             p = params[i]
             if sp[0] == "int":
                 if not _isdig(p) or len(p) > 9 or not sp[1] <= int(p) <= sp[2]:
-                    raise invalid()
+                    raise invalid(code=ec.BAD_PARAM)
                 out.append(int(p))
             elif sp[0] == "enum":
                 if p not in sp[1]:
-                    raise invalid()
+                    raise invalid(code=ec.BAD_PARAM)
                 out.append(p)
             else:
                 if p == "" and not sp[2]:
-                    raise invalid()
+                    raise invalid(code=ec.BAD_PARAM)
                 out.append(p)
         else:
             if sp[0] == "int":
@@ -189,10 +190,10 @@ def norm_params(kind, params):
             else:
                 d = sp[1]
             if d is None:
-                raise invalid()
+                raise invalid(code=ec.BAD_PARAM)
             out.append(d)
     if kind == "decimal" and out[1] > out[0]:
-        raise invalid()
+        raise invalid(code=ec.BAD_PARAM)
     return out
 
 
@@ -200,7 +201,7 @@ def convert_value(text, kind, params):
     p = norm_params(kind, params)
     spec_fn = KINDS[kind][2]
     if spec_fn is None:
-        raise invalid()
+        raise invalid(code=ec.CONCAT_NEEDS_TABLE)
     if KINDS[kind][1] and is_blank(text):
         return ""
     _surrogate_free(text)
@@ -210,37 +211,37 @@ def convert_value(text, kind, params):
 # ---- 定義の表 `新しい列の名前|元の列|種類|引数…`
 def prep_defs(defs, ncols):
     if len(defs) > MAX_COLS:
-        raise range_error()
+        raise range_error(code=ec.TOO_MANY_RULES)
     if not defs:
-        raise invalid("defs:0")
+        raise invalid("defs:0", code=ec.EMPTY_DEFS)
     rules = []
     for i, r in enumerate(defs, 1):
         w = "defs:%d" % i
         if len(r) < 3:
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_DEF_ROW)
         name, src, kind = r[0], r[1], r[2]
         if kind not in KINDS:
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_DEF_ROW)
         srcs = []
         if src == "0":
             if kind != "const":
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_DEF_ROW)
         else:
             parts = src.split("+")
             if len(parts) > 1 and kind != "concat":
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_DEF_ROW)
             for p in parts:
                 if not _isdig(p) or len(p) > 4 or p[0] == "0" or int(p) > MAX_COLS:
-                    raise invalid(w)
+                    raise invalid(w, code=ec.BAD_DEF_SOURCE)
                 if ncols and int(p) > ncols:
-                    raise invalid(w)
+                    raise invalid(w, code=ec.BAD_DEF_SOURCE)
                 srcs.append(int(p))
             if len(parts) > MAX_LEN:
-                raise invalid(w)
+                raise invalid(w, code=ec.BAD_DEF_SOURCE)
         try:
             params = norm_params(kind, r[3:])
-        except CATCH:
-            raise invalid(w)
+        except CATCH as e:
+            raise invalid(w, code=getattr(e, "error_code", None))       # 引数の誤りの番号を引き継ぐ
         rules.append((name, srcs, kind, params))
     return rules
 
@@ -296,22 +297,22 @@ LIMIT_KINDS = {"chars": 1, "cp932": 1, "utf8": 1, "decimal": 2, "int": 2}
 
 def _prep_limits(limits):
     if len(limits) > MAX_COLS:
-        raise range_error()
+        raise range_error(code=ec.TOO_MANY_RULES)
     out = []
     for i, r in enumerate(limits, 1):
         w = "limits:%d" % i
         if len(r) < 3 or not _isdig(r[0]) or len(r[0]) > 4 or r[0][0] == "0" or int(r[0]) > MAX_COLS:
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_LIMIT_ROW)
         k = r[1]
         if k not in LIMIT_KINDS or len(r) != 2 + LIMIT_KINDS[k] or not all(_isdig(x) and len(x) <= 9 for x in r[2:]):
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_LIMIT_ROW)
         a = [int(x) for x in r[2:]]
         if k in ("chars", "cp932", "utf8") and not 1 <= a[0] <= MAX_LEN:
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_LIMIT_ROW)
         if k == "decimal" and not (1 <= a[0] <= 38 and 0 <= a[1] <= a[0]):
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_LIMIT_ROW)
         if k == "int" and not (a[0] in (8, 16, 32, 64) and a[1] in (0, 1)):
-            raise invalid(w)
+            raise invalid(w, code=ec.BAD_LIMIT_ROW)
         out.append((int(r[0]), k, a))
     return out
 
@@ -340,7 +341,7 @@ class MigrateConvert:
     def check_defs(defs, ncols):
         """変換の定義の誤りを調べる"""
         if ncols < 0:
-            raise invalid()
+            raise invalid(code=ec.BAD_ARGUMENT)
         return len(prep_defs(defs, ncols))
 
     @staticmethod
@@ -359,7 +360,7 @@ class MigrateConvert:
         need_col(col)
         norm_params(kind, params)
         if KINDS[kind][2] is None:
-            raise invalid()
+            raise invalid(code=ec.CONCAT_NEEDS_TABLE)
         check_table(table)
         out = []
         for ri, row in enumerate(table, 1):

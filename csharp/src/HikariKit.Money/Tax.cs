@@ -17,7 +17,7 @@ namespace MileageTechno.HikariKit.Money
         {
             if (code < 0 || code > 3)
             {
-                throw new HikariKitMoneyException("端数処理の番号が不正です: " + code.ToString(CultureInfo.InvariantCulture));
+                throw new HikariKitMoneyException("端数処理の番号が不正です: " + code.ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum);
             }
             return (Rounding)code;
         }
@@ -27,11 +27,11 @@ namespace MileageTechno.HikariKit.Money
         {
             if (denominator <= 0)
             {
-                throw new HikariKitMoneyException("割る数は正にしてください: " + denominator.ToString(CultureInfo.InvariantCulture));
+                throw new HikariKitMoneyException("割る数は正にしてください: " + denominator.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.DenominatorNotPositive);
             }
             if (numerator == long.MinValue)
             {
-                throw new HikariKitMoneyException("範囲外です");
+                throw new HikariKitMoneyException("範囲外です", ComErrorCodes.Int64Min);
             }
             long a = numerator < 0 ? -numerator : numerator;
             long q = a / denominator;
@@ -52,7 +52,7 @@ namespace MileageTechno.HikariKit.Money
                     up = r > denominator - r || (r == denominator - r && q % 2 == 1);
                     break;
                 default:
-                    throw new HikariKitMoneyException("端数処理の指定が不正です: " + ((int)mode).ToString(CultureInfo.InvariantCulture));
+                    throw new HikariKitMoneyException("端数処理の指定が不正です: " + ((int)mode).ToString(CultureInfo.InvariantCulture), ComErrorCodes.BadEnum);
             }
             long v = up ? q + 1 : q;
             return numerator < 0 ? -v : v;
@@ -171,7 +171,7 @@ namespace MileageTechno.HikariKit.Money
         {
             if (a <= -Limit || a >= Limit)
             {
-                throw new HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: " + a.ToString(CultureInfo.InvariantCulture));
+                throw new HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: " + a.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.AmountOutOfRange);
             }
         }
 
@@ -179,7 +179,7 @@ namespace MileageTechno.HikariKit.Money
         {
             if (rate < 0 || rate > 100)
             {
-                throw new HikariKitMoneyException("税率が範囲外です（0〜100）: " + rate.ToString(CultureInfo.InvariantCulture));
+                throw new HikariKitMoneyException("税率が範囲外です（0〜100）: " + rate.ToString(CultureInfo.InvariantCulture), MoneyErrorCodes.RateOutOfRange);
             }
         }
     }

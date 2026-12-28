@@ -12,16 +12,21 @@ create table uf_test.res (
     ok       boolean not null,
     expr     text,
     expected text,
-    got      text
+    got      text,
+    mode     text
 );
 
--- 1 件の照合。expr を実行して文字列にし、期待値と比べる。UF001〜UF003 のエラーは '!RANGE' '!INVALID' '!PARSE'（位置つきは '!INVALID@3'）
-create function uf_test.chk(p_suite text, p_expected text, p_expr text) returns void
+-- 1 件の照合。expr を実行して文字列にし、期待値と比べる。UF001〜UF003 のエラーは '!RANGE' '!INVALID' '!PARSE'（位置つきは '!INVALID@3'）。
+-- p_mode が '番号まで' のときは、メッセージの頭の番号を '!INVALID@3[HK-TEXT-0001]' のように足して比べる（種類＋番号）。
+-- それ以外の p_mode（種類だけで比べる理由の名前）と null（エラーを期待しない件）は、番号を付けずに比べる。
+create function uf_test.chk(p_suite text, p_expected text, p_expr text, p_mode text default null) returns void
 language plpgsql as $$
 declare
     got text;
     st  text;
     msg text;
+    kind text;
+    code text;
 begin
     begin
         execute 'select ' || p_expr into got;
@@ -29,15 +34,20 @@ begin
         get stacked diagnostics msg = message_text;
         st := sqlstate;
         if st in ('UF001', 'UF002', 'UF003') then
-            got := '!' || split_part(msg, ': ', 1);
+            kind := split_part(msg, ': ', 1);
+            got := '!' || kind;
+            if p_mode = '番号まで' then
+                code := substring(substr(msg, length(kind) + 3) from '^\[(HK-[A-Z]+-[0-9]{4})\] ');
+                got := got || '[' || coalesce(code, '番号なし') || ']';
+            end if;
         elsif st in ('22008', '22007') then
-            got := '!INVALID';        -- 存在しない日付・0000 年の日付リテラルは、日付型の入口で INVALID と同じ扱い
+            got := '!INVALID';        -- 存在しない日付・0000 年の日付リテラルは、日付型の入口で INVALID と同じ扱い（番号は付かない。p_mode は種類だけ）
         else
             got := '!ERROR[' || st || '] ' || msg;
         end if;
     end;
-    insert into uf_test.res (suite, ok, expr, expected, got)
-    values (p_suite, got is not distinct from p_expected, p_expr, p_expected, got);
+    insert into uf_test.res (suite, ok, expr, expected, got, mode)
+    values (p_suite, got is not distinct from p_expected, p_expr, p_expected, got, p_mode);
 end
 $$;
 

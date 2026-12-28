@@ -20,9 +20,14 @@ type
   EHikariKitError = class(Exception)
   private
     FKind: THikariKitErrorKind;
+    FErrorCode: UnicodeString;
   public
     constructor CreateKind(AKind: THikariKitErrorKind; const AMessage: UnicodeString);
+    { エラー番号つき。文面の先頭に '[HK-CSV-0001] ' を付ける（ACode が空なら CreateKind と同じ） }
+    constructor CreateCoded(AKind: THikariKitErrorKind; const ACode, AMessage: UnicodeString);
     property Kind: THikariKitErrorKind read FKind;
+    { エラー番号（'HK-CSV-0001' など）。番号が無ければ空文字 }
+    property ErrorCode: UnicodeString read FErrorCode;
   end;
 
   TUniBytes = array of Byte;
@@ -73,6 +78,16 @@ constructor EHikariKitError.CreateKind(AKind: THikariKitErrorKind; const AMessag
 begin
   inherited Create(string(AMessage));
   FKind := AKind;
+end;
+
+constructor EHikariKitError.CreateCoded(AKind: THikariKitErrorKind; const ACode, AMessage: UnicodeString);
+begin
+  if ACode = '' then
+    inherited Create(string(AMessage))
+  else
+    inherited Create(string('[' + ACode + '] ' + AMessage));
+  FKind := AKind;
+  FErrorCode := ACode;
 end;
 
 function KindName(AKind: THikariKitErrorKind): UnicodeString;

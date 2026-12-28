@@ -16,7 +16,7 @@ module HikariKit
         if mode == 3
           shares = w.map { |x| B.round_div(total * x, s, 1) }
           shares[pos[-1]] += total - shares.sum
-          raise B.range_error('調整した値が負になります') if shares[pos[-1]].negative?
+          raise B.range_error('調整した値が負になります', error_code: ErrorCodes::ADJUSTED_NEGATIVE) if shares[pos[-1]].negative?
 
           return shares
         end
@@ -35,10 +35,10 @@ module HikariKit
 
       def by_ratio_core(total, weights, mode)
         Util.check_enum(mode, REMAINDER_MODES)
-        raise B.invalid(nil, '重みが不正です') if weights.empty? || weights.any?(&:negative?) || weights.sum.zero?
+        raise B.invalid(nil, '重みが不正です', error_code: ErrorCodes::WEIGHTS_INVALID) if weights.empty? || weights.any?(&:negative?) || weights.sum.zero?
 
         Util.amount_ok(total)
-        raise B.range_error('重みの合計が範囲の外です') if weights.sum >= AMOUNT_LIMIT
+        raise B.range_error('重みの合計が範囲の外です', error_code: ErrorCodes::SUM_OUT_OF_RANGE) if weights.sum >= AMOUNT_LIMIT
 
         sh = split_abs(total.abs, weights, mode)
         total.negative? ? sh.map(&:-@) : sh
@@ -57,10 +57,10 @@ module HikariKit
       def equal(total, n, remainder)
         Util.check_enum(remainder, 4)
         Util.check_longs([total])
-        raise B.invalid(nil, '人数が 1 未満です') if n < 1
+        raise B.invalid(nil, '人数が 1 未満です', error_code: ErrorCodes::PEOPLE_LESS_THAN_1) if n < 1
 
         Util.amount_ok(total)
-        raise B.range_error('人数が多すぎます') if n > 1000
+        raise B.range_error('人数が多すぎます', error_code: ErrorCodes::PEOPLE_TOO_MANY) if n > 1000
 
         q, r = total.abs.divmod(n)
         out = [q] * n
@@ -78,7 +78,7 @@ module HikariKit
         Util.check_enum(remainder, REMAINDER_MODES)
         Util.check_longs(amounts)
         Util.check_longs([discount])
-        raise B.invalid(nil, '明細・値引きが不正です') if amounts.empty? || amounts.any?(&:negative?) || discount.negative? || discount > amounts.sum
+        raise B.invalid(nil, '明細・値引きが不正です', error_code: ErrorCodes::LINES_DISCOUNT_INVALID) if amounts.empty? || amounts.any?(&:negative?) || discount.negative? || discount > amounts.sum
 
         discount_shares_core(amounts.dup, discount, remainder)
       end
@@ -89,11 +89,11 @@ module HikariKit
         Util.check_longs(amounts)
         Util.check_longs([discount])
         Util.need_items(amounts)
-        raise B.invalid(nil, '明細・値引きが不正です') if amounts.empty? || amounts.any?(&:negative?) || discount.negative? || discount > amounts.sum
+        raise B.invalid(nil, '明細・値引きが不正です', error_code: ErrorCodes::LINES_DISCOUNT_INVALID) if amounts.empty? || amounts.any?(&:negative?) || discount.negative? || discount > amounts.sum
         return amounts.dup if discount.zero?
 
         Util.amount_ok(discount)
-        raise B.range_error('明細の合計が範囲の外です') if amounts.sum >= AMOUNT_LIMIT
+        raise B.range_error('明細の合計が範囲の外です', error_code: ErrorCodes::SUM_OUT_OF_RANGE) if amounts.sum >= AMOUNT_LIMIT
 
         sh = discount_shares_core(amounts.dup, discount, remainder)
         amounts.zip(sh).map { |a, s| a - s }
@@ -105,7 +105,7 @@ module HikariKit
         Util.check_enum(remainder, REMAINDER_MODES)
         Util.check_longs(nets)
         Util.need_items(nets)
-        raise B.invalid(nil, '明細・税率が不正です') if nets.empty? || nets.any?(&:negative?) || rate.negative? || rate > 100
+        raise B.invalid(nil, '明細・税率が不正です', error_code: ErrorCodes::LINES_TAX_INVALID) if nets.empty? || nets.any?(&:negative?) || rate.negative? || rate > 100
 
         total = nets.sum
         Util.amount_ok(total)

@@ -33,13 +33,13 @@ public final class TableCheck {
 
     private static List<Integer> keyCols(List<String> cols) {
         if (cols.isEmpty() || cols.size() > 20) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_KEY_COLUMNS);
         }
         List<Integer> out = new ArrayList<Integer>();
         for (String c : cols) {
             if (!isDig(c) || c.length() > 4 || c.charAt(0) == '0' || Integer.parseInt(c) > MAX_COLS
                     || out.contains(Integer.valueOf(Integer.parseInt(c)))) {
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_KEY_COLUMNS);
             }
             out.add(Integer.valueOf(Integer.parseInt(c)));
         }
@@ -105,7 +105,7 @@ public final class TableCheck {
         Map<BigInteger, Integer> cnt = new TreeMap<BigInteger, Integer>();
         for (List<String> r : errors) {
             if (!isDig(r.get(2))) {
-                throw HikariKitError.invalid();
+                throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_ERROR_LIST);
             }
             BigInteger k = new BigInteger(r.get(2));
             Integer v = cnt.get(k);
@@ -196,7 +196,7 @@ public final class TableCheck {
         List<Integer> kc = keyCols(cols);
         List<Integer> rc = keyCols(refcols);
         if (kc.size() != rc.size()) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.KEY_COLUMN_COUNT_MISMATCH);
         }
         Set<List<String>> keys = new HashSet<List<String>>();
         for (IRow r : MigrateCore.dataRows(ref, rheader)) {
@@ -239,7 +239,7 @@ public final class TableCheck {
 
     private static int col(String x, String w) {
         if (!isDig(x) || x.length() > 4 || x.charAt(0) == '0' || Integer.parseInt(x) > MAX_COLS) {
-            throw HikariKitError.invalid(w);
+            throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
         }
         return Integer.parseInt(x);
     }
@@ -254,7 +254,7 @@ public final class TableCheck {
 
     private static List<RowRule> prepRowRules(List<List<String>> rr) {
         if (rr.size() > 10000) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", ValidateErrorCodes.TOO_MANY_RULES);
         }
         List<RowRule> out = new ArrayList<RowRule>();
         int i = 0;
@@ -262,13 +262,13 @@ public final class TableCheck {
             i++;
             String w = "rules:" + i;
             if (r.isEmpty() || !ROW_KINDS.contains(r.get(0))) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
             }
             String k = r.get(0);
             if (k.equals("le") || k.equals("lt") || k.equals("eq") || k.equals("ne")) {
                 if ((r.size() != 3 && r.size() != 4) || (r.size() == 4 && !r.get(3).equals("n") && !r.get(3).equals("d")
                         && !r.get(3).equals("s"))) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
                 }
                 List<Integer> c = new ArrayList<Integer>();
                 c.add(Integer.valueOf(col(r.get(1), w)));
@@ -276,17 +276,17 @@ public final class TableCheck {
                 out.add(new RowRule(k, c, r.size() == 4 ? r.get(3) : "n"));
             } else if (k.equals("sumeq")) {
                 if (r.size() < 3) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
                 }
                 out.add(new RowRule(k, cols(r, 1, w), null));
             } else if (k.equals("prodeq")) {
                 if (r.size() != 4) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
                 }
                 out.add(new RowRule(k, cols(r, 1, w), null));
             } else if (k.equals("reqif")) {
                 if (r.size() != 4) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
                 }
                 List<Integer> c = new ArrayList<Integer>();
                 c.add(Integer.valueOf(col(r.get(1), w)));
@@ -294,7 +294,7 @@ public final class TableCheck {
                 out.add(new RowRule(k, c, r.get(2)));
             } else {
                 if (r.size() < 3) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW);
                 }
                 out.add(new RowRule(k, cols(r, 1, w), null));
             }
@@ -425,7 +425,7 @@ public final class TableCheck {
     private static int specCol(Map<String, String> o, String name) {
         String v = o.get(name);
         if (!isDig(v) || v.length() > 4 || v.charAt(0) == '0' || Integer.parseInt(v) > MAX_COLS) {
-            throw HikariKitError.invalid(name);
+            throw HikariKitError.invalid(name, "不正な値です", ValidateErrorCodes.BAD_SUM_COLUMN);
         }
         return Integer.parseInt(v);
     }

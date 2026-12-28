@@ -3,6 +3,8 @@ import { invalid } from '../bizcore/index.js';
 import { dim } from '../dates_calc/core.js';
 import { DateText } from '../dates_text/index.js';
 import { decCmp, isCatch, isDig, readNumber } from '../migrate/core.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** [年, 月, 日]。形か日付が不正なら null */
 export function dateParts(t: string, sep: string): [number, number, number] | null {
@@ -53,7 +55,7 @@ export function maskParse(mask: string): Array<['lit' | 'cls', string]> {
   while (i < cs.length) {
     const c = cs[i]!;
     if (c === '\\') {
-      if (i + 1 >= cs.length) throw invalid();
+      if (i + 1 >= cs.length) throw invalid(null, 'マスクの指定が不正です', ec.BAD_MASK);
       out.push(['lit', cs[i + 1]!]);
       i += 2;
     } else {
@@ -102,7 +104,7 @@ export class ValueCheck {
 
   /** DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる */
   static isDecimal(t: string, prec: number, scale: number): boolean {
-    if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw invalid();
+    if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw invalid(null, 'DECIMAL の桁数の指定が不正です', ec.BAD_DECIMAL_SPEC);
     const body = signed(t);
     const i = body.indexOf('.');
     const ip0 = i < 0 ? body : body.slice(0, i);
@@ -115,7 +117,7 @@ export class ValueCheck {
 
   /** 日付の形か調べる */
   static isDate(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid();
+    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
     if (mode === 2) return dateOk(t);
     if (dateParts(t, '-')) return true;
     return mode === 1 && (dateParts(t, '/') !== null || dateParts(t, '') !== null);
@@ -123,7 +125,7 @@ export class ValueCheck {
 
   /** 時刻の形か調べる */
   static isTime(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid();
+    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
     const n = mode === 2 ? 8 : 5;
     if (t.length !== n || t[2] !== ':' || (mode === 2 && t[5] !== ':')) return false;
     const hh = t.slice(0, 2);
@@ -145,14 +147,14 @@ export class ValueCheck {
 
   /** 郵便番号の形か調べる（存在は調べない） */
   static isPostal(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1) throw invalid();
+    if (mode !== 0 && mode !== 1) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
     if (t.length === 8 && t[3] === '-') return isDig(t.slice(0, 3)) && isDig(t.slice(4));
     return mode === 1 && t.length === 7 && isDig(t);
   }
 
   /** メールアドレスの形か調べる */
   static isEmail(t: string, mode: number): boolean {
-    if (mode !== 0 && mode !== 1) throw invalid();
+    if (mode !== 0 && mode !== 1) throw invalid(null, '区分の番号が表にありません', com.BAD_ENUM);
     if (Array.from(t).length > 254 || t.split('@').length - 1 !== 1) return false;
     const [local, domain] = t.split('@') as [string, string];
     const ll = Array.from(local).length;
@@ -169,7 +171,7 @@ export class ValueCheck {
 
   /** 使える文字の種類だけでできているか調べる */
   static isCharset(t: string, classes: number): boolean {
-    if (classes < 1 || classes > 2047) throw invalid();
+    if (classes < 1 || classes > 2047) throw invalid(null, '文字の種類の指定が不正です', ec.BAD_CHARSET_CLASSES);
     const fs = CLASSES.filter(([bit]) => classes & bit).map(([, f]) => f);
     return Array.from(t).every((c) => fs.some((f) => f(c.codePointAt(0)!)));
   }
@@ -177,7 +179,7 @@ export class ValueCheck {
   /** 型（マスク）に合うか調べる（999-9999 など） */
   static matchesMask(t: string, mask: string): boolean {
     const m = maskParse(mask);
-    if (m.length === 0) throw invalid();
+    if (m.length === 0) throw invalid(null, 'マスクの指定が不正です', ec.BAD_MASK);
     const cs = Array.from(t);
     if (cs.length !== m.length) return false;
     return m.every(([k, ch], i) => maskOk(k, ch, cs[i]!));

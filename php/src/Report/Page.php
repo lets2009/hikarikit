@@ -8,6 +8,7 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
+use MileageTechno\HikariKit\Report\ErrorCodes as ReportErrorCodes;
 
 /**
  * 改ページ（report.page.*。改ページの行・ページ番号・ページごとの繰越）。
@@ -34,7 +35,7 @@ final class Page
             $ok = $k === 'D' || $k === 'G'
                 || (strlen($k) === 2 && $k[0] === 'S' && ord($k[1]) >= 0x31 && ord($k[1]) <= 0x38);
             if (!$ok) {
-                throw Err::invalid(null, '行の種類が不正です');
+                throw Err::invalid(null, '行の種類が不正です', ReportErrorCodes::BAD_ROW_KIND);
             }
         }
         return array_values($ks);
@@ -54,7 +55,7 @@ final class Page
         $newpage = Spec::int($sp, 'newpage', 0, Util::KEY_MAX, 0);
         $cap = $perPage - $head;
         if ($cap < 1) {
-            throw Err::invalid('head', '見出しの行数が 1 ページの行数以上です');
+            throw Err::invalid('head', '見出しの行数が 1 ページの行数以上です', ReportErrorCodes::HEAD_TOO_LARGE);
         }
         $n = count($kinds);
         $starts = [];
@@ -99,10 +100,10 @@ final class Page
     private static function perPage(int $v): int
     {
         if ($v < 1) {
-            throw Err::invalid(null, '1 ページの行数は 1 以上です');
+            throw Err::invalid(null, '1 ページの行数は 1 以上です', ReportErrorCodes::PER_PAGE_TOO_SMALL);
         }
         if ($v > Util::PER_PAGE_MAX) {
-            throw Err::range('1 ページの行数は 1000 までです');
+            throw Err::range('1 ページの行数は 1000 までです', ReportErrorCodes::PER_PAGE_TOO_LARGE);
         }
         return $v;
     }
@@ -163,7 +164,7 @@ final class Page
         $items = array_values(Scaled::needList($amounts));
         $ps = array_values(Scaled::needList($pages));
         if (count($items) !== count($ps)) {
-            throw Err::invalid(null, '件数が違います');
+            throw Err::invalid(null, '件数が違います', ReportErrorCodes::COUNT_MISMATCH);
         }
         if (count($ps) === 0) {
             return [];
@@ -176,7 +177,7 @@ final class Page
             }
         }
         if ($bad) {
-            throw Err::invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます');
+            throw Err::invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます', ReportErrorCodes::BAD_PAGE_NUMBERS);
         }
         $parsed = [];
         $S = 0;

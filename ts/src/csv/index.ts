@@ -2,6 +2,8 @@
 //
 // 表は「行 × 文字列の列」。区切り delim: 0 `,`・1 タブ・2 `;`・3 `|`。エラーは bizcore の HikariKitError。
 import { invalid, parseError, rangeError } from '../bizcore/index.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 const DELIMS = [',', '\t', ';', '|'];
 /** Excel の列の数（XFD） */
@@ -13,7 +15,7 @@ const NEWLINES = ['\r\n', '\n', '\r'];
 const BOM = '﻿';
 
 function delimOf(d: number): string {
-  if (d !== 0 && d !== 1 && d !== 2 && d !== 3) throw invalid(null, '区切りの番号が不正です');
+  if (d !== 0 && d !== 1 && d !== 2 && d !== 3) throw invalid(null, '区切りの番号が不正です', com.BAD_ENUM);
   return DELIMS[d]!;
 }
 
@@ -34,7 +36,7 @@ function isPlainNumber(s: string): boolean {
 }
 
 function quote(s: string, d: string, mode: number): string {
-  if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '引用の番号が不正です');
+  if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '引用の番号が不正です', com.BAD_ENUM);
   let need = s.includes(d) || s.includes('"') || s.includes('\r') || s.includes('\n');
   if (mode === 1) need = true;
   else if (mode === 2) need = need || !(s === '' || isPlainNumber(s));
@@ -53,7 +55,7 @@ function parseRecords(text: string, d: string): string[][] {
         i += 1;
         const buf: string[] = [];
         for (;;) {
-          if (i >= n) throw parseError('引用符が閉じていません');
+          if (i >= n) throw parseError('引用符が閉じていません', null, ec.UNCLOSED_QUOTE);
           const c = text[i]!;
           if (c === '"') {
             if (i + 1 < n && text[i + 1] === '"') {
@@ -68,7 +70,7 @@ function parseRecords(text: string, d: string): string[][] {
           i += 1;
         }
         row.push(buf.join(''));
-        if (i < n && text[i] !== d && text[i] !== '\r' && text[i] !== '\n') throw parseError('閉じ引用符のあとに余計な文字があります');
+        if (i < n && text[i] !== d && text[i] !== '\r' && text[i] !== '\n') throw parseError('閉じ引用符のあとに余計な文字があります', null, ec.TEXT_AFTER_QUOTE);
       } else {
         let j = i;
         while (j < n && text[j] !== d && text[j] !== '\r' && text[j] !== '\n') j++;
@@ -86,7 +88,7 @@ function parseRecords(text: string, d: string): string[][] {
       break;
     }
     recs.push(row);
-    if (recs.length > MAX_RECORDS) throw rangeError('行が多すぎます');
+    if (recs.length > MAX_RECORDS) throw rangeError('行が多すぎます', ec.TOO_MANY_RECORDS);
     if (i < n) {
       if (text[i] === '\r') i += text[i + 1] === '\n' ? 2 : 1;
       else i += 1;
@@ -121,14 +123,14 @@ export class Line {
   static parseRecord(text: string, delim: number): string[][] {
     const d = delimOf(delim);
     const recs = parseRecords(text, d);
-    if (recs.length !== 1) throw parseError('1 件ではありません');
+    if (recs.length !== 1) throw parseError('1 件ではありません', null, ec.NOT_ONE_RECORD);
     return recs;
   }
 
   /** 1 行だけの表 → 1 件の CSV 文字列（行が 1 つでなければ !INVALID） */
   static formatRecord(table: readonly (readonly string[])[], delim: number, mode: number): string {
     const d = delimOf(delim);
-    if (table.length !== 1) throw invalid(null, '1 行ではありません');
+    if (table.length !== 1) throw invalid(null, '1 行ではありません', ec.NOT_ONE_ROW);
     return table[0]!.map((c) => quote(c, d, mode)).join(d);
   }
 }
@@ -143,8 +145,8 @@ export class Sheet {
   /** 表 → CSV 全体。newline 0 CRLF・1 LF・2 CR。flags 1 先頭に BOM・2 最後の行にも改行（0〜3） */
   static format(table: readonly (readonly string[])[], delim: number, newline: number, mode: number, flags: number): string {
     const d = delimOf(delim);
-    if (newline !== 0 && newline !== 1 && newline !== 2) throw invalid(null, '改行の番号が不正です');
-    if (flags < 0 || flags > 3) throw invalid(null, 'flags が不正です');
+    if (newline !== 0 && newline !== 1 && newline !== 2) throw invalid(null, '改行の番号が不正です', com.BAD_ENUM);
+    if (flags < 0 || flags > 3) throw invalid(null, 'flags が不正です', ec.BAD_FLAGS);
     const nl = NEWLINES[newline]!;
     let body = table.map((row) => row.map((c) => quote(c, d, mode)).join(d)).join(nl);
     if ((flags & 2) && table.length > 0) body += nl;
@@ -197,7 +199,7 @@ export class Sheet {
 
   /** 項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID */
   static checkColumns(text: string, delim: number, expected: bigint): bigint {
-    if (expected < 0n) throw invalid(null, '項目の数が負です');
+    if (expected < 0n) throw invalid(null, '項目の数が負です', ec.NEGATIVE_COLUMN_COUNT);
     const counts = Sheet.columnCounts(text, delim);
     if (counts.length === 0) return 0n;
     const want = expected === 0n ? BigInt(counts[0]!) : expected;
@@ -207,7 +209,7 @@ export class Sheet {
 
   /** row 行目（1 始まり）・col 列目の項目。範囲の外は null。row・col が 1 未満は !INVALID */
   static getCell(text: string, delim: number, row: bigint, col: bigint): string | null {
-    if (row < 1n || col < 1n) throw invalid(null, '行・列は 1 以上です');
+    if (row < 1n || col < 1n) throw invalid(null, '行・列は 1 以上です', ec.ROW_COL_TOO_SMALL);
     const recs = sheetParse(text, delim, true);
     if (row > BigInt(recs.length) || col > BigInt(recs[Number(row) - 1]!.length)) return null;
     return recs[Number(row) - 1]![Number(col) - 1]!;
@@ -219,7 +221,7 @@ function colNum(letters: string): number {
   let v = 0;
   for (const c of letters) {
     v = v * 26 + (c.toUpperCase().charCodeAt(0) - 64);
-    if (v > MAX_COL) throw rangeError('列が XFD を超えています');
+    if (v > MAX_COL) throw rangeError('列が XFD を超えています', ec.COLUMN_BEYOND_XFD);
   }
   return v;
 }
@@ -233,8 +235,8 @@ function isLetters(s: string): boolean {
 }
 
 function colName(n0: bigint): string {
-  if (n0 < 1n) throw invalid(null, '列番号は 1 以上です');
-  if (n0 > BigInt(MAX_COL)) throw rangeError('列番号が 16384 を超えています');
+  if (n0 < 1n) throw invalid(null, '列番号は 1 以上です', ec.COLUMN_NUMBER_TOO_SMALL);
+  if (n0 > BigInt(MAX_COL)) throw rangeError('列番号が 16384 を超えています', ec.COLUMN_BEYOND_XFD);
   let n = Number(n0);
   const out: string[] = [];
   while (n > 0) {
@@ -251,12 +253,12 @@ function parseRefOf(s: string): [number, number] {
   let j = i;
   while (j < s.length && isLetter(s[j]!)) j++;
   const letters = s.slice(i, j);
-  if (letters === '') throw invalid(null, '列の英字がありません');
+  if (letters === '') throw invalid(null, '列の英字がありません', ec.BAD_COLUMN_NAME);
   if (s[j] === '$') j += 1;
   const digits = s.slice(j);
-  if (digits === '' || !digitsOnly(digits) || digits[0] === '0') throw invalid(null, '行番号が不正です');
+  if (digits === '' || !digitsOnly(digits) || digits[0] === '0') throw invalid(null, '行番号が不正です', ec.BAD_ROW_NUMBER);
   const col = colNum(letters);
-  if (digits.length > 7 || Number(digits) > MAX_ROW) throw rangeError('行が 1048576 を超えています');
+  if (digits.length > 7 || Number(digits) > MAX_ROW) throw rangeError('行が 1048576 を超えています', ec.ROW_BEYOND_LIMIT);
   return [col, Number(digits)];
 }
 
@@ -264,7 +266,7 @@ function parseRefOf(s: string): [number, number] {
 export class Cell {
   /** 列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外は !INVALID・XFD を超えると !RANGE */
   static columnToNumber(letters: string): number {
-    if (!isLetters(letters)) throw invalid(null, '列名ではありません');
+    if (!isLetters(letters)) throw invalid(null, '列名ではありません', ec.BAD_COLUMN_NAME);
     return colNum(letters);
   }
 
@@ -280,10 +282,10 @@ export class Cell {
 
   /** 列番号・行番号 → セル番地。absolute 0 `B2`・1 `$B$2`・2 `$B2`・3 `B$2` */
   static formatRef(col: bigint, row: bigint, absolute: number): string {
-    if (absolute !== 0 && absolute !== 1 && absolute !== 2 && absolute !== 3) throw invalid(null, '絶対参照の番号が不正です');
+    if (absolute !== 0 && absolute !== 1 && absolute !== 2 && absolute !== 3) throw invalid(null, '絶対参照の番号が不正です', com.BAD_ENUM);
     const name = colName(col);
-    if (row < 1n) throw invalid(null, '行番号は 1 以上です');
-    if (row > BigInt(MAX_ROW)) throw rangeError('行が 1048576 を超えています');
+    if (row < 1n) throw invalid(null, '行番号は 1 以上です', ec.BAD_ROW_NUMBER);
+    if (row > BigInt(MAX_ROW)) throw rangeError('行が 1048576 を超えています', ec.ROW_BEYOND_LIMIT);
     const ca = absolute === 1 || absolute === 2 ? '$' : '';
     const ra = absolute === 1 || absolute === 3 ? '$' : '';
     return ca + name + ra + row.toString();
@@ -291,7 +293,7 @@ export class Cell {
 
   /** 範囲（`A1:C3`・1 つのセルも可）→ [左の列, 上の行, 右の列, 下の行] */
   static parseRange(ref: string): number[] {
-    if (ref.split(':').length - 1 > 1) throw invalid(null, '範囲の書き方が不正です');
+    if (ref.split(':').length - 1 > 1) throw invalid(null, '範囲の書き方が不正です', ec.BAD_RANGE);
     let a: string;
     let b: string;
     if (ref.includes(':')) [a, b] = ref.split(':') as [string, string];

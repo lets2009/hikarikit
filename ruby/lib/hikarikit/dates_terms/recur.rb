@@ -34,48 +34,48 @@ module HikariKit
         REC_KEYS.each_value { |ks| allowed.concat(ks) }
         spec = B.parse_spec(rule, allowed.uniq)
         typ = spec['type']
-        raise B.invalid('type') unless REC_KEYS.key?(typ)
+        raise B.invalid('type', error_code: ErrorCodes::BAD_RULE) unless REC_KEYS.key?(typ)
 
-        spec.each_key { |k| raise B.invalid(k) if !REC_COMMON.include?(k) && !REC_KEYS[typ].include?(k) }
+        spec.each_key { |k| raise B.invalid(k, error_code: ErrorCodes::SPEC_KEY_NOT_ALLOWED) if !REC_COMMON.include?(k) && !REC_KEYS[typ].include?(k) }
         r = { 'type' => typ }
         r['interval'] = B.spec_int(spec, 'interval', 1, REC_INTERVAL_MAX[typ], 1)
         r['include'] = B.spec_int(spec, 'include', 0, 1, 0)
         r['adjust'] = B.spec_int(spec, 'adjust', 0, 4, 0)
         if REC_KEYS[typ].include?('short')
           sh = spec.fetch('short', 'clip')
-          raise B.invalid('short') unless %w[clip skip].include?(sh)
+          raise B.invalid('short', error_code: ErrorCodes::BAD_RULE) unless %w[clip skip].include?(sh)
 
           r['short'] = sh
         end
         if typ == 'weekly'
-          raise B.invalid('weekday') unless spec.key?('weekday')
+          raise B.invalid('weekday', error_code: ErrorCodes::BAD_RULE) unless spec.key?('weekday')
 
           items = B.split_all(spec['weekday'], ',')
-          raise B.invalid('weekday') if items.any? { |t| !WD.include?(t) }
+          raise B.invalid('weekday', error_code: ErrorCodes::BAD_RULE) if items.any? { |t| !WD.include?(t) }
 
           r['weekday'] = items.map { |t| WD.index(t) + 1 }.uniq.sort
         end
         r['day'] = B.spec_int(spec, 'day', 1, 31) if typ == 'monthly_day'
         if typ == 'monthly_nth'
           nth = B.spec_int(spec, 'nth', -5, 5)
-          raise B.invalid('nth') if nth.zero?
+          raise B.invalid('nth', error_code: ErrorCodes::BAD_RULE) if nth.zero?
 
           r['nth'] = nth
           wd = spec['weekday']
-          raise B.invalid('weekday') unless WD.include?(wd)
+          raise B.invalid('weekday', error_code: ErrorCodes::BAD_RULE) unless WD.include?(wd)
 
           r['weekday'] = WD.index(wd) + 1
         end
         if typ == 'monthly_bd'
           nth = B.spec_int(spec, 'nth', -23, 23)
-          raise B.invalid('nth') if nth.zero?
+          raise B.invalid('nth', error_code: ErrorCodes::BAD_RULE) if nth.zero?
 
           r['nth'] = nth
         end
         if typ == 'yearly'
           r['month'] = B.spec_int(spec, 'month', 1, 12)
           r['day'] = B.spec_int(spec, 'day', 1, 31)
-          raise B.invalid('day') if r['day'] > C.dim(2000, r['month'])
+          raise B.invalid('day', error_code: ErrorCodes::BAD_RULE) if r['day'] > C.dim(2000, r['month'])
         end
         r
       end
@@ -121,7 +121,7 @@ module HikariKit
             return if y > 9999
 
             scans += 1
-            raise B.range_error('探す範囲が広すぎます') if scans > REC_SCAN_LIMIT
+            raise B.range_error('探す範囲が広すぎます', error_code: ErrorCodes::SEARCH_TOO_WIDE) if scans > REC_SCAN_LIMIT
 
             mo = r['month']
             d = r['day']
@@ -145,7 +145,7 @@ module HikariKit
           return if y > 9999
 
           scans += 1
-          raise B.range_error('探す範囲が広すぎます') if scans > REC_SCAN_LIMIT
+          raise B.range_error('探す範囲が広すぎます', error_code: ErrorCodes::SEARCH_TOO_WIDE) if scans > REC_SCAN_LIMIT
 
           dm = C.dim(y, m)
           c = nil
@@ -193,7 +193,7 @@ module HikariKit
 
         def bd?(d)
           @n += 1
-          raise HikariKit::Bizcore.range_error('カレンダーを調べる回数が多すぎます') if @n > REC_BD_BUDGET
+          raise HikariKit::Bizcore.range_error('カレンダーを調べる回数が多すぎます', error_code: ErrorCodes::SEARCH_TOO_WIDE) if @n > REC_BD_BUDGET
 
           E.bd?(@cal, d)
         end
@@ -202,11 +202,11 @@ module HikariKit
           c = d
           C::LIST_LIMIT.times do
             c += direction
-            raise HikariKit::Bizcore.range_error if c < C::MIN_ORD || c > C::MAX_ORD
+            raise HikariKit::Bizcore.range_error(error_code: HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if c < C::MIN_ORD || c > C::MAX_ORD
 
             return c if bd?(c)
           end
-          raise HikariKit::Bizcore.range_error
+          raise HikariKit::Bizcore.range_error(error_code: HikariKit::DatesCalendar::ErrorCodes::NO_BUSINESS_DAY_IN_LIMIT)
         end
 
         def adjust(d, mode)
@@ -224,7 +224,7 @@ module HikariKit
         end
 
         def nth_bd(y, m, k)
-          raise C.invalid('n が 0 です') if k.zero?
+          raise C.invalid('n が 0 です', error_code: HikariKit::Dates::ErrorCodes::NOT_ENOUGH_BUSINESS_DAYS) if k.zero?
 
           days = E.month_days(y, m).to_a
           days.reverse! if k.negative?
@@ -235,7 +235,7 @@ module HikariKit
             c += 1
             return d if c == k.abs
           end
-          raise C.invalid('その月に無い営業日です')
+          raise C.invalid('その月に無い営業日です', error_code: HikariKit::Dates::ErrorCodes::NOT_ENOUGH_BUSINESS_DAYS)
         end
       end
 
@@ -243,8 +243,8 @@ module HikariKit
       # （include=1 ならその日も）の n 件（1〜3700）返す
       def recur_next(rule, anchor, from_date, n, calendar)
         r = parse_rule(rule)
-        raise B.invalid(nil, '個数は 1 以上です') if n < 1
-        raise B.range_error('個数は 3700 までです') if n > U::LIST_LIMIT
+        raise B.invalid(nil, '個数は 1 以上です', error_code: ErrorCodes::BAD_COUNT) if n < 1
+        raise B.range_error('個数は 3700 までです', error_code: B::ErrorCodes::TOO_MANY_ITEMS) if n > U::LIST_LIMIT
 
         cal = Budget.new(U.parse_calendar(calendar))
         a = C.ord_of(anchor)
@@ -263,7 +263,7 @@ module HikariKit
             return out if out.length == n
           end
         end
-        raise B.range_error('予定が 9999-12-31 までに足りません')
+        raise B.range_error('予定が 9999-12-31 までに足りません', error_code: HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE)
       end
     end
   end

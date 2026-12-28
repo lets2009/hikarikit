@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.io.ByteArrayOutputStream;
 
@@ -21,7 +22,7 @@ public final class Utf16 {
     /** 文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける。 */
     public static byte[] encode(String s, int endian, boolean bom) {
         if (endian != 0 && endian != 1) {
-            throw HikariKitError.invalidMsg("バイト順が不正です");
+            throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM);
         }
         ByteArrayOutputStream out = new ByteArrayOutputStream(s.length() * 2 + 4);
         if (bom) {
@@ -52,7 +53,7 @@ public final class Utf16 {
      */
     public static String decode(byte[] d, int endian) {
         if (endian < 0 || endian > 2) {
-            throw HikariKitError.invalidMsg("バイト順が不正です");
+            throw HikariKitError.invalidMsg("バイト順が不正です", ComErrorCodes.BAD_ENUM);
         }
         int start = 0;
         if (endian == 2) {
@@ -61,7 +62,7 @@ public final class Utf16 {
             } else if (d.length >= 2 && (d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xFE) {
                 endian = 1;
             } else {
-                throw HikariKitError.invalid("0");
+                throw HikariKitError.invalid("0", "不正な値です", EncodingErrorCodes.NO_BOM);
             }
             start = 2;
         }
@@ -70,21 +71,21 @@ public final class Utf16 {
         int n = d.length;
         while (i < n) {
             if (i + 1 >= n) {
-                throw HikariKitError.invalid(Integer.toString(i));
+                throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF16);
             }
             int u = at(d, i, endian);
             if (u >= 0xD800 && u <= 0xDBFF) {
                 if (i + 3 >= n) {
-                    throw HikariKitError.invalid(Integer.toString(i));
+                    throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF16);
                 }
                 int v = at(d, i + 2, endian);
                 if (v < 0xDC00 || v > 0xDFFF) {
-                    throw HikariKitError.invalid(Integer.toString(i));
+                    throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF16);
                 }
                 out.appendCodePoint(0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00));
                 i += 4;
             } else if (u >= 0xDC00 && u <= 0xDFFF) {
-                throw HikariKitError.invalid(Integer.toString(i));
+                throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_UTF16);
             } else {
                 out.append((char) u);
                 i += 2;

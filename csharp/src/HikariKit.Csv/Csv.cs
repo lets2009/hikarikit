@@ -19,7 +19,7 @@ namespace MileageTechno.HikariKit.Csv
 
         internal static char Delim(int d)
         {
-            if (d < 0 || d > 3) throw Fail.Invalid(null, "区切りの番号が不正です");
+            if (d < 0 || d > 3) throw Fail.Invalid(null, "区切りの番号が不正です", ComErrorCodes.BadEnum);
             return Delims[d];
         }
 
@@ -30,7 +30,7 @@ namespace MileageTechno.HikariKit.Csv
 
         internal static string Newline(int n)
         {
-            if (n < 0 || n > 2) throw Fail.Invalid(null, "改行の番号が不正です");
+            if (n < 0 || n > 2) throw Fail.Invalid(null, "改行の番号が不正です", ComErrorCodes.BadEnum);
             return Newlines[n];
         }
 
@@ -52,7 +52,7 @@ namespace MileageTechno.HikariKit.Csv
 
         internal static string Quote(string s, char d, int mode)
         {
-            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "引用の番号が不正です");
+            if (mode < 0 || mode > 2) throw Fail.Invalid(null, "引用の番号が不正です", ComErrorCodes.BadEnum);
             bool need = s.IndexOf(d) >= 0 || s.IndexOf('"') >= 0 || s.IndexOf('\r') >= 0 || s.IndexOf('\n') >= 0;
             if (mode == 1) need = true;
             else if (mode == 2) need = need || !(s.Length == 0 || IsPlainNumber(s));
@@ -75,7 +75,7 @@ namespace MileageTechno.HikariKit.Csv
                         var buf = new StringBuilder();
                         while (true)
                         {
-                            if (i >= n) throw Fail.Parse("引用符が閉じていません");
+                            if (i >= n) throw Fail.Parse("引用符が閉じていません", null, CsvErrorCodes.UnclosedQuote);
                             char c = text[i];
                             if (c == '"')
                             {
@@ -93,7 +93,7 @@ namespace MileageTechno.HikariKit.Csv
                         }
                         row.Add(buf.ToString());
                         if (i < n && text[i] != d && text[i] != '\r' && text[i] != '\n')
-                            throw Fail.Parse("閉じ引用符のあとに余計な文字があります");
+                            throw Fail.Parse("閉じ引用符のあとに余計な文字があります", null, CsvErrorCodes.TextAfterQuote);
                     }
                     else
                     {
@@ -115,7 +115,7 @@ namespace MileageTechno.HikariKit.Csv
                     break;
                 }
                 recs.Add(row.ToArray());
-                if (recs.Count > MaxRecords) throw Fail.Range("行が多すぎます");
+                if (recs.Count > MaxRecords) throw Fail.Range("行が多すぎます", CsvErrorCodes.TooManyRecords);
                 if (i < n)
                 {
                     if (text[i] == '\r') i += (i + 1 < n && text[i + 1] == '\n') ? 2 : 1;
@@ -139,7 +139,7 @@ namespace MileageTechno.HikariKit.Csv
             foreach (char c in letters)
             {
                 v = v * 26 + ((c >= 'a' && c <= 'z') ? c - 'a' + 1 : c - 'A' + 1);
-                if (v > MaxCol) throw Fail.Range("列が XFD を超えています");
+                if (v > MaxCol) throw Fail.Range("列が XFD を超えています", CsvErrorCodes.ColumnBeyondXfd);
             }
             return v;
         }
@@ -153,8 +153,8 @@ namespace MileageTechno.HikariKit.Csv
 
         internal static string ColName(long n)
         {
-            if (n < 1) throw Fail.Invalid(null, "列番号は 1 以上です");
-            if (n > MaxCol) throw Fail.Range("列番号が 16384 を超えています");
+            if (n < 1) throw Fail.Invalid(null, "列番号は 1 以上です", CsvErrorCodes.ColumnNumberTooSmall);
+            if (n > MaxCol) throw Fail.Range("列番号が 16384 を超えています", CsvErrorCodes.ColumnBeyondXfd);
             var o = new StringBuilder();
             while (n > 0)
             {
@@ -172,13 +172,13 @@ namespace MileageTechno.HikariKit.Csv
             int j = i;
             while (j < s.Length && ((s[j] >= 'A' && s[j] <= 'Z') || (s[j] >= 'a' && s[j] <= 'z'))) j++;
             string letters = s.Substring(i, j - i);
-            if (letters.Length == 0) throw Fail.Invalid(null, "列の英字がありません");
+            if (letters.Length == 0) throw Fail.Invalid(null, "列の英字がありません", CsvErrorCodes.BadColumnName);
             if (j < s.Length && s[j] == '$') j++;
             string digits = s.Substring(j);
-            if (digits.Length == 0 || !Digits(digits) || digits[0] == '0') throw Fail.Invalid(null, "行番号が不正です");
+            if (digits.Length == 0 || !Digits(digits) || digits[0] == '0') throw Fail.Invalid(null, "行番号が不正です", CsvErrorCodes.BadRowNumber);
             col = ColNum(letters);
             if (digits.Length > 7 || long.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) > MaxRow)
-                throw Fail.Range("行が 1048576 を超えています");
+                throw Fail.Range("行が 1048576 を超えています", CsvErrorCodes.RowBeyondLimit);
             row = int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture);
         }
     }

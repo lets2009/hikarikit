@@ -3,6 +3,8 @@ import '../bizcore/errors.dart';
 import '../bizcore/spec.dart';
 import '../dates_calc/date_calc.dart';
 import 'terms_util.dart';
+import '../dates/error_codes.dart';
+import 'error_codes.dart';
 
 /// close: 締め日（0 は月末）。after と pay: 締めの月から何か月後の何日（0 は月末）か。days: 締め日から何日後か（どちらか一方）
 class TermsSpec {
@@ -33,7 +35,7 @@ TermsSpec _specTerms(String text) {
   final close = specInt(spec, 'close', lo: 0, hi: 31);
   if (spec.containsKey('days')) {
     for (final k in const ['after', 'pay']) {
-      if (spec.containsKey(k)) throw invalid(k);
+      if (spec.containsKey(k)) throw invalid(k, '不正な値です', DatesTermsErrorCodes.specKeyNotAllowed);
     }
     return TermsSpec(_day31(close), days: specInt(spec, 'days', lo: 1, hi: siteDaysMax));
   }
@@ -53,7 +55,7 @@ const List<String> _paySuffix = ['', 'お支払い', 'お支払', '支払い', '
   if (isDigitAt(s, i)) {
     final (n, j) = digitsAt(s, i, 3);
     if (j < s.length && s[j] == 0x65E5) {
-      if (n < 1 || n > 31) throw invalid(null, '日は 1〜31 です');
+      if (n < 1 || n > 31) throw invalid(null, '日は 1〜31 です', DatesTermsErrorCodes.badClosingDay);
       return (_day31(n), j + 1);
     }
   }
@@ -62,9 +64,9 @@ const List<String> _paySuffix = ['', 'お支払い', 'お支払', '支払い', '
 
 TermsSpec _phrasePay(List<int> s, int i, int close, int after) {
   final got = _dayAt(s, i);
-  if (got == null) throw parseError();
+  if (got == null) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
   final (pay, j) = got;
-  if (!_paySuffix.contains(tailFrom(s, j))) throw parseError();
+  if (!_paySuffix.contains(tailFrom(s, j))) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
   return TermsSpec(close, after: after, pay: pay);
 }
 
@@ -84,7 +86,7 @@ TermsSpec _phraseTerms(String text) {
   s = t;
   if (startsAt(s, '毎月', 0)) s = s.sublist(2);
   final got = _dayAt(s, 0);
-  if (got == null) throw parseError();
+  if (got == null) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
   final close = got.$1;
   var i = got.$2;
   if (startsAt(s, '締め', i)) {
@@ -92,20 +94,20 @@ TermsSpec _phraseTerms(String text) {
   } else if (startsAt(s, '締', i)) {
     i += 1;
   } else {
-    throw parseError();
+    throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
   }
   // N日後払い・N日サイト
   if (isDigitAt(s, i)) {
     final (n, j0) = digitsAt(s, i, 4);
     var j = j0;
     if (j < s.length && s[j] == 0x65E5 && (startsAt(s, '後', j + 1) || startsAt(s, 'サイト', j + 1))) {
-      if (n < 1 || n > siteDaysMax) throw invalid(null, '日数は 1〜3650 です');
+      if (n < 1 || n > siteDaysMax) throw invalid(null, '日数は 1〜3650 です', DatesTermsErrorCodes.badTermLength);
       j = startsAt(s, '後', j + 1) ? j + 2 : j + 4;
-      if (!_paySuffix.contains(tailFrom(s, j))) throw parseError();
+      if (!_paySuffix.contains(tailFrom(s, j))) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
       return TermsSpec(close, days: n);
     }
     if (j < s.length && _inKa(s[j]) && startsAt(s, '月後', j + 1)) {
-      if (n < 1 || n > 120) throw invalid(null, '月数は 1〜120 です');
+      if (n < 1 || n > 120) throw invalid(null, '月数は 1〜120 です', DatesTermsErrorCodes.badTermLength);
       final after = n;
       i = j + 3;
       if (startsAt(s, 'の', i)) i += 1;
@@ -115,21 +117,21 @@ TermsSpec _phraseTerms(String text) {
   for (final (w, a) in const [('翌々月', 2), ('翌翌月', 2), ('翌月', 1), ('当月', 0)]) {
     if (startsAt(s, w, i)) return _phrasePay(s, i + w.runes.length, close, a);
   }
-  throw parseError();
+  throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
 }
 
 /// 締めと支払いの書き方（日本語か `close=…;after=…;pay=…` の spec）を読む。
 TermsSpec readTerms(String text) => text.contains('=') ? _specTerms(text) : _phraseTerms(text);
 
 void _needClose(int c) {
-  if (c < 0 || c > 31) throw invalid(null, '締め日は 0〜31 です（0 と 31 は月末）');
+  if (c < 0 || c > 31) throw invalid(null, '締め日は 0〜31 です（0 と 31 は月末）', DatesTermsErrorCodes.badClosingDay);
 }
 
 /// y 年 m 月の締めの期間の初日（前の月の締め日の翌日）
 int _prevCloseNextDay(int y, int m, int c) {
   if (y == 1 && m == 1) {
     if (c == 0 || c >= 31) return 1;
-    throw rangeError('0001-01 より前の締め日は扱えません');
+    throw rangeError('0001-01 より前の締め日は扱えません', DatesErrorCodes.dateOutOfRange);
   }
   final (py, pm) = DatesCore.ymAdd(y, m, -1);
   return closeOf(py, pm, c) + 1;
@@ -147,7 +149,7 @@ void _needNamingEnum(int naming) => needEnum(naming, const [0, 1]);
 
 /// 期間の始まりの月で名づけるのは締め日 0〜28 だけ
 void _needNaming(int c, int naming) {
-  if (naming == 1 && c > 28) throw invalid(null, '期間の始まりの月で名づけるのは締め日 0〜28 だけです');
+  if (naming == 1 && c > 28) throw invalid(null, '期間の始まりの月で名づけるのは締め日 0〜28 だけです', DatesTermsErrorCodes.namingClosingDay);
 }
 
 /// 締めと支払い（関数 id `dates.terms.*` のうち締め・支払日・サイト）。
@@ -182,7 +184,7 @@ abstract final class Terms {
     final (yb, mb) = DatesCore.parseYm(toYm);
     _needClose(closingDay);
     final cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1;
-    if (cnt > monthLimit) throw rangeError('月の一覧は 1200 か月までです');
+    if (cnt > monthLimit) throw rangeError('月の一覧は 1200 か月までです', DatesTermsErrorCodes.tooManyMonths);
     final out = <Ymd>[];
     for (var k = 0; k < (cnt > 0 ? cnt : 0); k++) {
       final (y, m) = DatesCore.ymAdd(ya, ma, k);
@@ -232,7 +234,7 @@ abstract final class Terms {
     final t = readTerms(terms);
     final cal = parseCalendar(calendar);
     final cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1;
-    if (cnt > monthLimit) throw rangeError('月の一覧は 1200 か月までです');
+    if (cnt > monthLimit) throw rangeError('月の一覧は 1200 か月までです', DatesTermsErrorCodes.tooManyMonths);
     final out = <Ymd>[];
     for (var k = 0; k < (cnt > 0 ? cnt : 0); k++) {
       final (y, m) = DatesCore.ymAdd(ya, ma, k);
@@ -245,7 +247,7 @@ abstract final class Terms {
   static Ymd billDueDate(Ymd date, String site, String calendar, int adjust) {
     needEnum(adjust, const [0, 1, 2, 3, 4]);
     final s = squash(site);
-    if (s.isEmpty) throw parseError();
+    if (s.isEmpty) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
     final (v, j) = digitsAt(s, 0, 6);
     final rest = tailFrom(s, j);
     String kind;
@@ -254,17 +256,17 @@ abstract final class Terms {
     } else if (const ['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'].contains(rest)) {
       kind = 'm';
     } else {
-      throw parseError();
+      throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
     }
-    if (v < 1) throw invalid(null, 'サイトは 1 以上です');
+    if (v < 1) throw invalid(null, 'サイトは 1 以上です', DatesTermsErrorCodes.badTermLength);
     final cal = parseCalendar(calendar);
     final base = DatesCore.ordOf(date);
     int d;
     if (kind == 'd') {
-      if (v > siteDaysMax) throw rangeError('日数は 3650 までです');
+      if (v > siteDaysMax) throw rangeError('日数は 3650 までです', DatesTermsErrorCodes.termTooLong);
       d = DatesCore.chk(base + v);
     } else {
-      if (v > siteMonthsMax) throw rangeError('月数は 120 までです');
+      if (v > siteMonthsMax) throw rangeError('月数は 120 までです', DatesTermsErrorCodes.termTooLong);
       d = DateCalc.addMonthsOrd(base, v, 0);
     }
     return DatesCore.dateOf(adjustDay(cal, d, adjust));

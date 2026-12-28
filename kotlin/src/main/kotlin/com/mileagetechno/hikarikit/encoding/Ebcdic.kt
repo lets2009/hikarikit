@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 
 /**
@@ -15,7 +16,7 @@ object Ebcdic {
     @JvmStatic
     fun encode(s: String, ccsid: Int, onError: Int): ByteArray {
         val c = EbcdicTables.codec(ccsid)
-        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です")
+        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM)
         return c.encode(codePointsOf(s), onError)
     }
 
@@ -27,7 +28,7 @@ object Ebcdic {
     @JvmStatic
     fun decode(data: ByteArray, ccsid: Int, onError: Int): String {
         val c = EbcdicTables.codec(ccsid)
-        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です")
+        if (onError < 0 || onError > 2) throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM)
         return c.decode(data, onError)
     }
 

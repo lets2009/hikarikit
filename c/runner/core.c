@@ -8,6 +8,9 @@
 #include <string.h>
 
 #include "rn.h"
+#include "uf_error.h"
+#include "rn_com_errors.h"
+#include "uf_com_errors.h"
 
 #define VERSION "1.0.0"
 #define MAX_ARGS 16
@@ -178,20 +181,46 @@ int rn_failf(rn_err *e, const char *code, const char *fmt, ...)
     return 1;
 }
 
-int rn_rc(rn_err *e, int rc)
+static const rn_ret **g_ret = NULL;
+static size_t *g_retn = NULL, g_nret = 0;
+
+void rn_register_returns(const rn_ret *tbl, size_t n)
 {
+    g_ret = (const rn_ret **)realloc((void *)g_ret, (g_nret + 1) * sizeof *g_ret);
+    g_retn = (size_t *)realloc(g_retn, (g_nret + 1) * sizeof *g_retn);
+    if (!g_ret || !g_retn) { fprintf(stderr, "メモリが足りません\n"); exit(2); }
+    g_ret[g_nret] = tbl;
+    g_retn[g_nret++] = n;
+}
+
+const char *rn_kind_of(int rc, const char *code)
+{
+    size_t i, j;
+    if (code) {
+        for (i = 0; i < g_nret; i++)
+            for (j = 0; j < g_retn[i]; j++)
+                if (g_ret[i][j].rc == rc && strcmp(g_ret[i][j].code, code) == 0) return g_ret[i][j].kind;
+    }
     switch (rc) {
-    case UF_ERR_RANGE:   return rn_fail(e, "!RANGE", "対応範囲の外です");
-    case UF_ERR_INVALID: return rn_fail(e, "!INVALID", "引数が不正です");
-    case UF_ERR_PARSE:   return rn_fail(e, "!PARSE", "読み取れません");
-    default:             return rn_failf(e, "!INTERNAL", "想定外の戻り値 %d", rc);
+    case UF_ERR_RANGE:   return "!RANGE";
+    case UF_ERR_INVALID: return "!INVALID";
+    case UF_ERR_PARSE:   return "!PARSE";
+    default:             return NULL;
     }
 }
 
-int rn_rc_inv(rn_err *e, int rc)
+int rn_enum_fail(rn_err *e, const char *what)
 {
-    if (rc == UF_ERR_BUFFER || rc >= 0) return rn_failf(e, "!INTERNAL", "想定外の戻り値 %d", rc);
-    return rn_fail(e, "!INVALID", "引数が不正です");
+    return rn_failf(e, "!INVALID", "[%s] %s", UF_COM_E_BAD_ENUM, what);
+}
+
+int rn_rc_code(rn_err *e, int rc)
+{
+    const char *code = uf_last_error_code();
+    const char *kind = rn_kind_of(rc, code);
+    if (!code) return rn_failf(e, "!INTERNAL", "エラー番号がありません（戻り値 %d）", rc);
+    if (!kind) return rn_failf(e, "!INTERNAL", "[%s] 想定外の戻り値 %d", code, rc);
+    return rn_failf(e, kind, "[%s] 戻り値 %d", code, rc);
 }
 
 int rn_int(const rn_val *v)
@@ -371,7 +400,7 @@ static int parse_value(char t, const char *s, rn_val *v, rn_err *e)
     case 'd': {
         int r = parse_date(s, &v->dt);
         if (r == 0) { rn_failf(e, "!PROTOCOL", "日付（YYYY-MM-DD）ではありません: %s", s); return 0; }
-        if (r == 2) { rn_failf(e, "!INVALID", "存在しない日付です: %s", s); return 0; }
+        if (r == 2) { rn_failf(e, "!INVALID", "[HK-COM-0002] 存在しない日付です: %s", s); return 0; }
         return 1;
     }
     case 'x': {
@@ -431,7 +460,7 @@ static int parse_value(char t, const char *s, rn_val *v, rn_err *e)
             char *c = unescape_cell(cells[j].p, cells[j].n);
             int ok = parse_date(c, &v->dl[v->ndl]);
             if (ok == 0) rn_failf(e, "!PROTOCOL", "日付（YYYY-MM-DD）ではありません: %s", c);
-            else if (ok == 2) rn_failf(e, "!INVALID", "存在しない日付です: %s", c);
+            else if (ok == 2) rn_failf(e, "!INVALID", "[HK-COM-0002] 存在しない日付です: %s", c);
             ok = ok == 1;
             free(c);
             if (!ok) { free(cells); return 0; }
@@ -571,12 +600,13 @@ static int handle(char *line, rn_buf *r)
             char t = ty[k];
             k += ty[k + 1] == '?' ? 2 : 1;
             if (t == 'l' && !args[idx].isnull && args[idx].n == LLONG_MIN) {
-                reply_err(r, "!INVALID", "64 ビットの最小値は受けません");
+                reply_err(r, "!INVALID", "[HK-COM-0005] 64 ビットの最小値は受けません");
                 goto done;
             }
             idx++;
         }
     }
+    uf_clear_error();   /* 前の行の番号が残らないように */
     rc = fe->fn(args, &out, &e);
     if (rc == 0) {
         rn_put(r, "OK\t");
@@ -625,6 +655,7 @@ int main(void)
 {
     char *line;
     int has_nul;
+    rn_register_returns(RN_COM_RETURNS, sizeof RN_COM_RETURNS / sizeof RN_COM_RETURNS[0]);
     rn_register_all();
     qsort(g_funcs, g_nfuncs, sizeof *g_funcs, cmp_entry);
     while ((line = read_line_nul(stdin, &has_nul)) != NULL) {

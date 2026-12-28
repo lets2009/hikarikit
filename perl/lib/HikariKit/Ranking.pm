@@ -3,6 +3,8 @@ package HikariKit::Ranking;
 # 値の一覧は小数の文字列の配列リファレンス、表は「行（配列リファレンス）の配列リファレンス」。値なしは undef。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Ranking::ErrorCodes;
 use utf8;
 use Math::BigInt;
 use HikariKit::Bizcore qw(invalid range_error parse_spec spec_int big norm round_div pow10 fdiv);
@@ -13,7 +15,7 @@ sub _col_dec {
     my ($rows, $c) = @_;
     my @ps;
     for my $r (@$rows) {
-        invalid(undef, '行の列が足りません') if @$r <= $c;
+        invalid(undef, '行の列が足りません', HikariKit::Ranking::ErrorCodes::ROW_TOO_SHORT) if @$r <= $c;
         push @ps, [ parse_dec($r->[$c]) ];
     }
     return ([], 0) unless @ps;
@@ -23,12 +25,12 @@ sub _col_dec {
 }
 
 sub _need01 {
-    invalid(undef, '0 か 1 です') if $_[0] < 0 || $_[0] > 1;
+    invalid(undef, '0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM) if $_[0] < 0 || $_[0] > 1;
     return $_[0];
 }
 
 sub _need_ties {
-    invalid(undef, '同順位の付け方は 0〜3 です') if $_[0] < 0 || $_[0] > 3;
+    invalid(undef, '同順位の付け方は 0〜3 です', HikariKit::ComErrorCodes::BAD_ENUM) if $_[0] < 0 || $_[0] > 3;
     return $_[0];
 }
 
@@ -102,8 +104,8 @@ sub rank_table {
 sub top_n {
     my ($table, $n, $order, $with_ties) = @_;
     my $rows = need_rows($table);
-    invalid(undef, '件数が負です') if $n < 0;
-    range_error('件数が多すぎます') if $n > N_MAX;
+    invalid(undef, '件数が負です', HikariKit::Ranking::ErrorCodes::TOP_N_NEGATIVE) if $n < 0;
+    range_error('件数が多すぎます', HikariKit::Ranking::ErrorCodes::TOP_N_TOO_LARGE) if $n > N_MAX;
     my $o = _need01($order);
     my ($xs) = _col_dec($rows, 1);
     my ($rk, $idx) = _ranks($xs, $o, 0);
@@ -152,14 +154,14 @@ sub deviation_score {
 sub _pct2 {
     my ($sp, $name) = @_;
     my ($mm, $sc) = s_dec($sp, $name);
-    invalid($name, '小数点以下は 2 桁までです') if $sc > 2;
+    invalid($name, '小数点以下は 2 桁までです', HikariKit::Ranking::ErrorCodes::PERCENT_TOO_MANY_DECIMALS) if $sc > 2;
     return $mm * pow10(2 - $sc);
 }
 
 sub _pct2_arg {
     my ($s) = @_;
     my ($mm, $sc) = parse_dec($s);
-    invalid(undef, '小数点以下は 2 桁までです') if $sc > 2;
+    invalid(undef, '小数点以下は 2 桁までです', HikariKit::Ranking::ErrorCodes::PERCENT_TOO_MANY_DECIMALS) if $sc > 2;
     return $mm * pow10(2 - $sc);
 }
 
@@ -169,16 +171,16 @@ sub classify {
     my $sp = parse_spec($spec, [qw(a b edge digits mode)], [qw(a b)]);
     my $a100 = _pct2($sp, 'a');
     my $b100 = _pct2($sp, 'b');
-    invalid('b', '境目は 0 < a < b <= 100 です') unless 0 < $a100 && $a100 < $b100 && $b100 <= 10000;
+    invalid('b', '境目は 0 < a < b <= 100 です', HikariKit::Ranking::ErrorCodes::BAD_ABC_BOUNDARY) unless 0 < $a100 && $a100 < $b100 && $b100 <= 10000;
     my $edge = spec_int($sp, 'edge', 0, 1, [0]);
     my $d = spec_int($sp, 'digits', 0, DIG_FRAC, [2]);
     my $m = spec_int($sp, 'mode', 0, 3, [1]);
     my ($xs, $S) = _col_dec($rows, 1);
-    for my $x (@$xs) { invalid(undef, '金額が負です') if $x < 0 }
+    for my $x (@$xs) { invalid(undef, '金額が負です', HikariKit::Ranking::ErrorCodes::NEGATIVE_AMOUNT) if $x < 0 }
     return [] unless @$rows;
     my $total = Math::BigInt->new(0);
     $total = $total + $_ for @$xs;
-    invalid(undef, '合計が 0 です') if $total == 0;
+    invalid(undef, '合計が 0 です', HikariKit::Ranking::ErrorCodes::TOTAL_ZERO) if $total == 0;
     my @idx = sort { $xs->[$b] <=> $xs->[$a] || $a <=> $b } 0 .. $#$xs;
     my @out;
     my $cum = Math::BigInt->new(0);
@@ -208,7 +210,7 @@ sub summary {
     my ($d, $m) = (p_digits($digits), p_mode($mode));
     my ($xs, $S) = _col_dec($rows, 2);
     for my $r (@$rows) {
-        invalid(undef, 'classify の結果の形ではありません') if @$r < 6 || $r->[5] !~ /\A[ABC]\z/;
+        invalid(undef, 'classify の結果の形ではありません', HikariKit::Ranking::ErrorCodes::BAD_CLASSIFY_RESULT) if @$r < 6 || $r->[5] !~ /\A[ABC]\z/;
     }
     my %cnt = (A => 0, B => 0, C => 0);
     my %amt = (A => Math::BigInt->new(0), B => Math::BigInt->new(0), C => Math::BigInt->new(0));
@@ -227,8 +229,8 @@ sub pareto_count {
     my ($values, $pct) = @_;
     my ($xs) = parse_dlist($values);
     my $p = _pct2_arg($pct);
-    invalid(undef, '累積構成比は 0 より大きく 100 以下です') unless 0 < $p && $p <= 10000;
-    for my $x (@$xs) { invalid(undef, '金額が負です') if $x < 0 }
+    invalid(undef, '累積構成比は 0 より大きく 100 以下です', HikariKit::Ranking::ErrorCodes::BAD_PARETO_PERCENT) unless 0 < $p && $p <= 10000;
+    for my $x (@$xs) { invalid(undef, '金額が負です', HikariKit::Ranking::ErrorCodes::NEGATIVE_AMOUNT) if $x < 0 }
     my $total = Math::BigInt->new(0);
     $total = $total + $_ for @$xs;
     return undef if $total == 0;

@@ -10,11 +10,15 @@
       *       -4 不正な Shift_JIS のバイト並び
       *   出力の余りは空白で埋める。規則は Java 版
       *   PhoneNumbers.formatPostalCode と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-NUM-0005
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFPOSTAL.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-CODES.
            05  WS-CODE         PIC 9(5) OCCURS 4096 TIMES.
        01  WS-N                PIC S9(9).
@@ -48,6 +52,7 @@
            IF LK-RC = 0
                PERFORM COLLECT-DIGITS
                IF WS-BAD = "Y" OR WS-DN NOT = 7
+                   MOVE "HK-NUM-0005" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO LK-RC
                ELSE
                    IF LK-SIZE < 8

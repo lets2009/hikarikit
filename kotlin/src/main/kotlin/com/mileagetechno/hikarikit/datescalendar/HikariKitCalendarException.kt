@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datescalendar
 
+import com.mileagetechno.hikarikit.date.HikariKitDateException
 import com.mileagetechno.hikarikit.datescalc.HikariKitCalcException
 
 /**
@@ -7,7 +8,8 @@ import com.mileagetechno.hikarikit.datescalc.HikariKitCalcException
  * kind は INVALID。実行役の取り決めでは `!INVALID@yearly:2` と書く。
  */
 class HikariKitCalendarException internal constructor(
-    base: HikariKitCalcException,
+    message: String,
+    errorCode: String?,
     /** 誤りの場所（名前か 名前:何番目）。無ければ null（空文字と区別する） */
     val where: String?,
-) : HikariKitCalcException(base.kind, base.message!!)
+) : HikariKitCalcException(HikariKitDateException.Kind.INVALID, message, errorCode)

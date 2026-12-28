@@ -1,3 +1,5 @@
+use crate::com_error_codes as com;
+use crate::dates::error_codes as ec;
 use super::error::DateError;
 use std::fmt;
 
@@ -59,13 +61,13 @@ impl Date {
     /// 年月日から日付を作る。存在しない日付は INVALID、年が 1〜9999 の外なら RANGE。
     pub fn new(year: i32, month: u32, day: u32) -> Result<Date, DateError> {
         if !(Self::MIN_YEAR..=Self::MAX_YEAR).contains(&year) {
-            return Err(DateError::range(format!("年は 1〜9999 だけ扱えます: {}", year)));
+            return Err(DateError::range(format!("年は 1〜9999 だけ扱えます: {}", year)).with_code(ec::YEAR_OUT_OF_RANGE));
         }
         if !(1..=12).contains(&month) || day < 1 || day > days_in_month(year, month) {
             return Err(DateError::invalid(format!(
                 "存在しない日付です: {}-{}-{}",
                 year, month, day
-            )));
+            )).with_code(com::NO_SUCH_DATE));
         }
         Ok(Date {
             year,
@@ -139,7 +141,7 @@ impl Date {
         let m = if mp < 10 { mp + 3 } else { mp - 9 };
         let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
         if !(1..=9999).contains(&y) {
-            return Err(DateError::range("日付が範囲外になりました"));
+            return Err(DateError::range("日付が範囲外になりました").with_code(ec::DATE_OUT_OF_RANGE));
         }
         Ok(Date {
             year: y as i32,

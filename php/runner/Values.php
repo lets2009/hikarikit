@@ -15,9 +15,10 @@ final class RunnerError extends \Exception
     /** @var string */
     public $code2;
 
-    public function __construct(string $code, string $message = '')
+    /** 番号（HK-…）は共通の部品から定数で引かず文字列で書く（分野を選んで組み立てたとき、無い分野の定数を参照しないため） */
+    public function __construct(string $code, string $message = '', ?string $errorCode = null)
     {
-        parent::__construct($message);
+        parent::__construct($errorCode === null ? $message : '[' . $errorCode . '] ' . $message);
         $this->code2 = $code;
     }
 }
@@ -182,7 +183,7 @@ final class Values
         try {
             return self::parseInt($s, 'long');
         } catch (ProtocolError $e) {
-            throw new RunnerError('!INVALID', '税率・金額が整数ではありません: ' . $s);
+            throw new RunnerError('!INVALID', '税率・金額が整数ではありません: ' . $s, 'HK-MONEY-0006');
         }
     }
 
@@ -193,7 +194,7 @@ final class Values
         }
         if ((int) $m[1] < 1 || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
             // 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29・0000-01-01）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-            throw new RunnerError('!INVALID', '存在しない日付です: ' . $s);
+            throw new RunnerError('!INVALID', '存在しない日付です: ' . $s, 'HK-COM-0002');
         }
         return new \DateTimeImmutable($s, new \DateTimeZone('UTC'));
     }
@@ -272,7 +273,7 @@ final class Values
     public static function enumOf(int $code, array $valid): int
     {
         if (!in_array($code, $valid, true)) {
-            throw new RunnerError('!INVALID', '列挙の番号が不正です: ' . $code);
+            throw new RunnerError('!INVALID', '列挙の番号が不正です: ' . $code, 'HK-COM-0001');
         }
         return $code;
     }

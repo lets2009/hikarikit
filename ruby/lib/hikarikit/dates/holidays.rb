@@ -53,7 +53,7 @@ module HikariKit
       def check_range(date)
         return unless date.year < MIN_YEAR || date.year > MAX_YEAR
 
-        raise DateError.new(:range, "祝日は #{MIN_YEAR}〜#{MAX_YEAR} 年だけ扱えます: #{date}")
+        raise DateError.new(:range, "祝日は #{MIN_YEAR}〜#{MAX_YEAR} 年だけ扱えます: #{date}", error_code: ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
       end
 
       # その月の第 n 月曜日の日

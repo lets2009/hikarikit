@@ -24,7 +24,7 @@ Namespace MileageTechno.HikariKit.Csv
         Public Shared Function Format(table As IList(Of String()), delim As Integer, newline As Integer, mode As Integer, flags As Integer) As String
             Dim d As Char = Core.Delim(delim)
             Dim nl As String = Core.Newline(newline)
-            If flags < 0 OrElse flags > 3 Then Throw Fail.Invalid(Nothing, "flags が不正です")
+            If flags < 0 OrElse flags > 3 Then Throw Fail.Invalid(Nothing, "flags が不正です", CsvErrorCodes.BadFlags)
             Dim sb As New StringBuilder()
             If (flags And 1) <> 0 Then sb.Append(Core.Bom)
             For r As Integer = 0 To table.Count - 1
@@ -91,7 +91,7 @@ Namespace MileageTechno.HikariKit.Csv
 
         ''' <summary>項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID</summary>
         Public Shared Function CheckColumns(text As String, delim As Integer, expected As Long) As Long
-            If expected < 0 Then Throw Fail.Invalid(Nothing, "項目の数が負です")
+            If expected < 0 Then Throw Fail.Invalid(Nothing, "項目の数が負です", CsvErrorCodes.NegativeColumnCount)
             Dim counts As List(Of Integer) = ColumnCounts(text, delim)
             If counts.Count = 0 Then Return 0
             Dim want As Long = If(expected = 0, CLng(counts(0)), expected)
@@ -103,7 +103,7 @@ Namespace MileageTechno.HikariKit.Csv
 
         ''' <summary>row 行目（1 始まり）・col 列目の項目。範囲の外は null。row・col が 1 未満は !INVALID</summary>
         Public Shared Function GetCell(text As String, delim As Integer, row As Long, col As Long) As String
-            If row < 1 OrElse col < 1 Then Throw Fail.Invalid(Nothing, "行・列は 1 以上です")
+            If row < 1 OrElse col < 1 Then Throw Fail.Invalid(Nothing, "行・列は 1 以上です", CsvErrorCodes.RowColTooSmall)
             Dim recs As List(Of String()) = Core.SheetParse(text, delim, True)
             If row > recs.Count OrElse col > recs(CInt(row - 1)).Length Then Return Nothing
             Return recs(CInt(row - 1))(CInt(col - 1))

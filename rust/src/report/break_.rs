@@ -1,5 +1,6 @@
 //! report.break: キーが変わる所（小計・合計の行、切れ目の段、累計）。
 
+use crate::report::error_codes as ec;
 use super::util::{cols, levels, rect, KEY_MAX};
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, parse_dec, rescale, N_MAX};
 use crate::bizcore::{invalid, invalid_w, parse_spec, spec_int, IntOpt, Res};
@@ -54,19 +55,19 @@ pub fn insert_totals(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>>
     if let Some(lc) = sp.get("labelcol") {
         let lcs = cols(lc, "labelcol")?;
         if lcs.len() != 1 {
-            return Err(invalid_w("labelcol", "labelcol は列 1 つです"));
+            return Err(invalid_w("labelcol", "labelcol は列 1 つです").with_code(ec::BAD_LABEL_COLUMN));
         }
         labelcol = Some(lcs[0]);
     }
     if keys.len() > KEY_MAX {
-        return Err(invalid_w("keys", "キーは 8 つまでです"));
+        return Err(invalid_w("keys", "キーは 8 つまでです").with_code(ec::TOO_MANY_KEYS));
     }
     if keys.iter().any(|k| sums.contains(k)) {
-        return Err(invalid_w("sum", "キーの列は合計できません"));
+        return Err(invalid_w("sum", "キーの列は合計できません").with_code(ec::SUM_KEY_OVERLAP));
     }
     if let Some(lc) = labelcol {
         if keys.contains(&lc) || sums.contains(&lc) {
-            return Err(invalid_w("labelcol", "見出しの列がキー・合計の列と重なっています"));
+            return Err(invalid_w("labelcol", "見出しの列がキー・合計の列と重なっています").with_code(ec::BAD_LABEL_COLUMN));
         }
     }
     let n_keys = keys.len();
@@ -80,7 +81,7 @@ pub fn insert_totals(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>>
             if super::util::digits(rest) {
                 let v: usize = rest.parse().unwrap_or(usize::MAX);
                 if v > n_keys {
-                    return Err(invalid_w(name, "キーの数より大きい段の見出しです"));
+                    return Err(invalid_w(name, "キーの数より大きい段の見出しです").with_code(ec::BAD_LEVEL_LABEL));
                 }
             }
         }
@@ -88,7 +89,7 @@ pub fn insert_totals(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>>
     let w = rect(rows)?;
     for &c in keys.iter().chain(sums.iter()).chain(labelcol.iter()) {
         if c > w {
-            return Err(invalid("列番号が列数を超えています"));
+            return Err(invalid("列番号が列数を超えています").with_code(ec::COLUMN_OUT_OF_TABLE));
         }
     }
     if rows.is_empty() {
@@ -158,11 +159,11 @@ pub fn break_levels(table: &[Vec<String>], keys: &str) -> Res<Vec<i64>> {
     need_rows(table.len(), N_MAX)?;
     let ks = cols(keys, "keys")?;
     if ks.len() > KEY_MAX {
-        return Err(invalid_w("keys", "キーは 8 つまでです"));
+        return Err(invalid_w("keys", "キーは 8 つまでです").with_code(ec::TOO_MANY_KEYS));
     }
     let w = rect(table)?;
     if ks.iter().any(|&k| k > w) {
-        return Err(invalid("列番号が列数を超えています"));
+        return Err(invalid("列番号が列数を超えています").with_code(ec::COLUMN_OUT_OF_TABLE));
     }
     Ok(levels(table, &ks))
 }
@@ -175,14 +176,14 @@ pub fn running_total(table: &[Vec<String>], spec: &str) -> Res<Vec<String>> {
     let keys = cols(sp.get("keys").unwrap_or(""), "keys")?;
     let sc = cols(sp.get("sum").unwrap_or(""), "sum")?;
     if sc.len() != 1 {
-        return Err(invalid_w("sum", "sum は列 1 つです"));
+        return Err(invalid_w("sum", "sum は列 1 つです").with_code(ec::BAD_SUM_COUNT));
     }
     if keys.len() > KEY_MAX {
-        return Err(invalid_w("keys", "キーは 8 つまでです"));
+        return Err(invalid_w("keys", "キーは 8 つまでです").with_code(ec::TOO_MANY_KEYS));
     }
     let w = rect(rows)?;
     if keys.iter().chain(sc.iter()).any(|&k| k > w) {
-        return Err(invalid("列番号が列数を超えています"));
+        return Err(invalid("列番号が列数を超えています").with_code(ec::COLUMN_OUT_OF_TABLE));
     }
     let mut ps = Vec::with_capacity(rows.len());
     for r in rows {

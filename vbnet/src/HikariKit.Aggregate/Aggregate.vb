@@ -28,13 +28,13 @@ Namespace MileageTechno.HikariKit.Aggregate
         ''' <summary>YYYY-MM-DD（ゼロ埋め・半角）→ 通日。形の誤り・存在しない日・0000 年は !INVALID</summary>
         Public Shared Function PDate(s As String) As Long
             If (s Is Nothing) OrElse (s.Length <> 10) OrElse (s(4) <> "-"c) OrElse (s(7) <> "-"c) OrElse (Not Num.IsAsciiDigits(s.Substring(0, 4))) OrElse (Not Num.IsAsciiDigits(s.Substring(5, 2))) OrElse (Not Num.IsAsciiDigits(s.Substring(8))) Then
-                Throw Fail.Invalid(Nothing, "日付の形が不正です")
+                Throw Fail.Invalid(Nothing, "日付の形が不正です", DatesCalcErrorCodes.DateFormat)
             End If
             Dim y As Integer = Integer.Parse(s.Substring(0, 4), System.Globalization.CultureInfo.InvariantCulture)
             Dim m As Integer = Integer.Parse(s.Substring(5, 2), System.Globalization.CultureInfo.InvariantCulture)
             Dim d As Integer = Integer.Parse(s.Substring(8), System.Globalization.CultureInfo.InvariantCulture)
             If (y < 1) OrElse (m < 1) OrElse (m > 12) OrElse (d < 1) OrElse (d > DateCore.[Dim](y, m)) Then
-                Throw Fail.Invalid(Nothing, "存在しない日付です")
+                Throw Fail.Invalid(Nothing, "存在しない日付です", ComErrorCodes.NoSuchDate)
             End If
             Return DateCore.ToOrd(y, m, d)
         End Function
@@ -43,7 +43,7 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim ps As List(Of Dec) = New List(Of Dec)()
             For Each r As String() In rows
                 If r.Length <= c Then
-                    Throw Fail.Invalid(Nothing, "行の列が足りません")
+                    Throw Fail.Invalid(Nothing, "行の列が足りません", AggregateErrorCodes.RowTooShort)
                 End If
                 ps.Add(Scaled.ParseDec(r(c)))
             Next
@@ -95,16 +95,16 @@ Namespace MileageTechno.HikariKit.Aggregate
         Private Shared Function PeriodArgs(spec As String, unit As Long) As Integer()
             Dim sp As Spec = Global.MileageTechno.HikariKit.Bizcore.Spec.Parse(spec, Known)
             If ((unit = 3) OrElse (unit = 4) OrElse (unit = 5)) AndAlso (Not sp.Has("start")) Then
-                Throw Fail.Invalid("start", "start が必要です")
+                Throw Fail.Invalid("start", "start が必要です", BizcoreErrorCodes.SpecMissingName)
             End If
             If (unit = 7) AndAlso (Not sp.Has("closing")) Then
-                Throw Fail.Invalid("closing", "closing が必要です")
+                Throw Fail.Invalid("closing", "closing が必要です", BizcoreErrorCodes.SpecMissingName)
             End If
             Dim start As Integer = CInt(sp.IntOr("start", 4, 1, 12))
             Dim closing As Integer = CInt(sp.IntOr("closing", 31, 0, 31))
             Dim naming As Integer = CInt(sp.IntOr("naming", 0, 0, 1))
             If (unit = 7) AndAlso (naming = 1) AndAlso (closing > 28) Then
-                Throw Fail.Invalid("naming", "naming=1 の締め日は 0〜28 です")
+                Throw Fail.Invalid("naming", "naming=1 の締め日は 0〜28 です", AggregateErrorCodes.BadNamingClosing)
             End If
             Dim fill As Integer = CInt(sp.IntOr("fill", 0, 0, 1))
             Return New Integer() {start, closing, naming, fill}
@@ -112,7 +112,7 @@ Namespace MileageTechno.HikariKit.Aggregate
 
         Private Shared Function NeedUnit(unit As Long) As Long
             If (unit < 0) OrElse (unit > 7) Then
-                Throw Fail.Invalid(Nothing, "単位は 0〜7 です")
+                Throw Fail.Invalid(Nothing, "単位は 0〜7 です", ComErrorCodes.BadEnum)
             End If
             Return unit
         End Function
@@ -143,7 +143,7 @@ Namespace MileageTechno.HikariKit.Aggregate
 
         Friend Shared Function AllLabels(n1 As Long, n2 As Long, unit As Long, start As Integer, closing As Integer, naming As Integer) As List(Of String)
             If (n2 - n1) > Common.SpanMax Then
-                Throw Fail.Range("期間が長すぎます")
+                Throw Fail.Range("期間が長すぎます", AggregateErrorCodes.PeriodTooLong)
             End If
             Dim seen As HashSet(Of String) = New HashSet(Of String)()
             For n As Long = n1 To n2
@@ -169,7 +169,7 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim u As Long = NeedUnit(unit)
             Dim args As Integer() = PeriodArgs(spec, u)
             If a > b Then
-                Throw Fail.Invalid(Nothing, "開始が終了より後です")
+                Throw Fail.Invalid(Nothing, "開始が終了より後です", DatesCalcErrorCodes.PeriodReversed)
             End If
             Return AllLabels(a, b, u, args(0), args(1), args(2))
         End Function
@@ -182,7 +182,7 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim dates As List(Of Long) = New List(Of Long)()
             For Each r As String() In table
                 If r.Length < 2 Then
-                    Throw Fail.Invalid(Nothing, "行の列が足りません")
+                    Throw Fail.Invalid(Nothing, "行の列が足りません", AggregateErrorCodes.RowTooShort)
                 End If
                 dates.Add(Common.PDate(r(0)))
             Next
@@ -241,23 +241,23 @@ Namespace MileageTechno.HikariKit.Aggregate
 
         Private Shared Sub NeedBand(width As Long, openFrom As Long)
             If (width < 1) OrElse (width > 100) Then
-                Throw Fail.Invalid(Nothing, "幅は 1〜100 です")
+                Throw Fail.Invalid(Nothing, "幅は 1〜100 です", AggregateErrorCodes.BadBandWidth)
             End If
             If (openFrom < 0) OrElse (openFrom > Common.AgeMax) Then
-                Throw Fail.Invalid(Nothing, "まとめる年齢は 0〜200 です")
+                Throw Fail.Invalid(Nothing, "まとめる年齢は 0〜200 です", AggregateErrorCodes.BadOpenFrom)
             End If
             If (openFrom > 0) AndAlso ((openFrom Mod width) <> 0) Then
-                Throw Fail.Invalid(Nothing, "まとめる年齢は幅の倍数です")
+                Throw Fail.Invalid(Nothing, "まとめる年齢は幅の倍数です", AggregateErrorCodes.BadOpenFrom)
             End If
         End Sub
 
         ''' <summary>年齢の階級の名前（<c>0-9</c>・まとめる年齢以上は <c>60+</c>）</summary>
         Public Shared Function AgeBand(age As Long, width As Long, openFrom As Long) As String
             If age < 0 Then
-                Throw Fail.Invalid(Nothing, "年齢が負です")
+                Throw Fail.Invalid(Nothing, "年齢が負です", AggregateErrorCodes.AgeNegative)
             End If
             If age > Common.AgeMax Then
-                Throw Fail.Range("年齢は 200 までです")
+                Throw Fail.Range("年齢は 200 までです", AggregateErrorCodes.AgeTooLarge)
             End If
             NeedBand(width, openFrom)
             If (openFrom > 0) AndAlso (age >= openFrom) Then
@@ -277,7 +277,7 @@ Namespace MileageTechno.HikariKit.Aggregate
                 ds.Add(Common.PDate(b))
             Next
             If ds.Any(Function(d As Long) d > [on]) Then
-                Throw Fail.Invalid(Nothing, "基準日より後の生年月日があります")
+                Throw Fail.Invalid(Nothing, "基準日より後の生年月日があります", AggregateErrorCodes.BirthAfterBaseDate)
             End If
             Dim res As List(Of String()) = New List(Of String())()
             If ds.Count = 0 Then
@@ -285,7 +285,7 @@ Namespace MileageTechno.HikariKit.Aggregate
             End If
             Dim ages As List(Of Long) = ds.[Select](Function(d As Long) AgeOf(d, [on])).ToList()
             If ages.Max() > Common.AgeMax Then
-                Throw Fail.Range("年齢は 200 までです")
+                Throw Fail.Range("年齢は 200 までです", AggregateErrorCodes.AgeTooLarge)
             End If
             Dim key As List(Of Long) = ages.[Select](Function(a As Long) If(((openFrom > 0) AndAlso (a >= openFrom)), openFrom, (a \ width) * width)).ToList()
             Dim lo As Long = key.Min()
@@ -333,7 +333,7 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim sd As Dec = If(sp.Has("start"), Scaled.SDec(sp, "start"), New Dec(BigInteger.Zero, 0))
             Dim right As Long = sp.IntOr("right", 0, 0, 1)
             If wd.M.Sign <= 0 Then
-                Throw Fail.Invalid("width", "階級の幅は正です")
+                Throw Fail.Invalid("width", "階級の幅は正です", AggregateErrorCodes.BadClassWidth)
             End If
             Dim res As List(Of String()) = New List(Of String())()
             If xs.Count = 0 Then
@@ -347,7 +347,7 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim k0 As BigInteger = ks.Min()
             Dim k1 As BigInteger = ks.Max()
             If ((k1 - k0) + 1) > Common.HistMax Then
-                Throw Fail.Range("階級が多すぎます")
+                Throw Fail.Range("階級が多すぎます", AggregateErrorCodes.TooManyClasses)
             End If
             Dim cnt As Dictionary(Of BigInteger, Long) = New Dictionary(Of BigInteger, Long)()
             For Each k As BigInteger In ks
@@ -372,10 +372,10 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim wd As Dec = Scaled.ParseDec(width)
             Dim sd As Dec = Scaled.ParseDec(start)
             If (right < 0) OrElse (right > 1) Then
-                Throw Fail.Invalid(Nothing, "right は 0 か 1 です")
+                Throw Fail.Invalid(Nothing, "right は 0 か 1 です", ComErrorCodes.BadEnum)
             End If
             If wd.M.Sign <= 0 Then
-                Throw Fail.Invalid(Nothing, "階級の幅は正です")
+                Throw Fail.Invalid(Nothing, "階級の幅は正です", AggregateErrorCodes.BadClassWidth)
             End If
             Dim sh As Integer = Math.Max(v.Sc, Math.Max(wd.Sc, sd.Sc))
             Dim x As BigInteger = Scaled.Rescale(v.M, v.Sc, sh)
@@ -404,14 +404,14 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim total As Long = sp.IntOr("total", 0, 0, 1)
             Dim label As String = If(sp.Has("label"), sp.[Get]("label"), "合計")
             If (agg <> "sum") AndAlso (agg <> "count") Then
-                Throw Fail.Invalid("agg", "agg は sum か count です")
+                Throw Fail.Invalid("agg", "agg は sum か count です", AggregateErrorCodes.BadAgg)
             End If
             If (order <> "first") AndAlso (order <> "asc") Then
-                Throw Fail.Invalid("order", "order は first か asc です")
+                Throw Fail.Invalid("order", "order は first か asc です", AggregateErrorCodes.BadOrder)
             End If
             For Each r As String() In table
                 If r.Length < (If(agg = "sum", 3, 2)) Then
-                    Throw Fail.Invalid(Nothing, "行の列が足りません")
+                    Throw Fail.Invalid(Nothing, "行の列が足りません", AggregateErrorCodes.RowTooShort)
                 End If
             Next
             Dim S As Integer
@@ -507,7 +507,7 @@ Namespace MileageTechno.HikariKit.Aggregate
             Dim d As Integer = CInt(sp.IntOr("digits", 2, 0, Scaled.DigFrac))
             Dim m As Integer = CInt(sp.IntOr("mode", 1, 0, 3))
             If (order <> "first") AndAlso (order <> "asc") Then
-                Throw Fail.Invalid("order", "order は first か asc です")
+                Throw Fail.Invalid("order", "order は first か asc です", AggregateErrorCodes.BadOrder)
             End If
             Dim S As Integer
             Dim xs As List(Of BigInteger) = Common.ColDec(table, 1, S)

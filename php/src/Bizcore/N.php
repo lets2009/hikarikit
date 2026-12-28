@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Bizcore;
 
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+
 /**
  * 「int か Big」の混ざった整数の演算（Python の整数のように、あふれずに計算する部品）。
  *
@@ -205,7 +208,7 @@ final class N
     public static function ck($x, ?HikariKitError $error = null): int
     {
         if (!is_int($x)) {
-            throw $error ?? Err::range('64 ビットの整数に入りません');
+            throw $error ?? Err::range('64 ビットの整数に入りません', BizcoreErrorCodes::INT64_OVERFLOW);
         }
         return $x;
     }
@@ -227,10 +230,10 @@ final class N
     public static function roundDiv($n, $d, int $mode)
     {
         if (self::sign($d) <= 0) {
-            throw Err::invalid(null, '割る数が 0 以下です');
+            throw Err::invalid(null, '割る数が 0 以下です', BizcoreErrorCodes::BAD_DIVISOR);
         }
         if ($mode < 0 || $mode > 4) {
-            throw Err::invalid(null, '端数処理の番号が不正です');
+            throw Err::invalid(null, '端数処理の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $neg = self::sign($n) < 0;
         $a = $neg ? self::neg($n) : $n;
@@ -263,7 +266,7 @@ final class N
     {
         $v = self::roundDiv(self::mul($a, $b), $c, $mode);
         if (!is_int($v) || $v > $limit || $v < -$limit) {
-            throw Err::range('答えが範囲に入りません');
+            throw Err::range('答えが範囲に入りません', BizcoreErrorCodes::ANSWER_OUT_OF_RANGE);
         }
         return $v;
     }
@@ -272,7 +275,7 @@ final class N
     public static function isqrt($n)
     {
         if (self::sign($n) < 0) {
-            throw Err::invalid(null, '負の数の平方根です');
+            throw Err::invalid(null, '負の数の平方根です', BizcoreErrorCodes::NEGATIVE_SQRT);
         }
         if (self::sign($n) === 0) {
             return 0;

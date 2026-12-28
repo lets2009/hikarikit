@@ -230,7 +230,7 @@ function handle(string &$line, array $funcs): ?string
             }
         }
         if ($longMin && isset($GLOBALS['hikarikitLongMinInvalid'][$fid])) {
-            return "ERR\t!INVALID\t64 ビットの最小値は受けません";
+            return "ERR\t!INVALID\t[HK-COM-0005] 64 ビットの最小値は受けません";
         }
         $raw = [];
         $value = $fn(...$args);

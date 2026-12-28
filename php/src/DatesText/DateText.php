@@ -7,6 +7,10 @@ namespace MileageTechno\HikariKit\DatesText;
 use DateTimeImmutable;
 use DateTimeInterface;
 use MileageTechno\HikariKit\DatesCalc\Core;
+use MileageTechno\HikariKit\DatesText\ErrorCodes as DatesTextErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Dates\DateErrorCodes;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
 
 /**
  * 日付の読み書き：いろいろな書き方の日付・年月を読む／Excel の表示形式の記号で書く／期間・年月を文字にする。
@@ -48,7 +52,7 @@ final class DateText
         }
         $r = preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY);
         if ($r === false) {
-            throw Core::parseError('UTF-8 として読めません');
+            throw Core::parseError('UTF-8 として読めません', ComErrorCodes::INVALID_UTF8);
         }
         return $r;
     }
@@ -162,7 +166,7 @@ final class DateText
                     }
                     $b = $j < $n ? $s[$j] : '';
                     if ((self::isD($a) || self::isK($a)) && (self::isD($b) || self::isK($b))) {
-                        throw Core::parseError();
+                        throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
                     }
                 }
                 continue;
@@ -271,7 +275,7 @@ final class DateText
             }
             $r = self::kanjiValue(array_slice($s, $i, $j - $i));
             if ($r === null) {
-                throw Core::parseError();
+                throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
             }
             return ['k', $r[0], $r[1], $j];
         }
@@ -349,10 +353,10 @@ final class DateText
             } else {
                 $t = self::readNum($s, $i);
                 if ($t === null) {
-                    throw Core::parseError();
+                    throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
                 }
                 if ($t[0] === 'a' && $t[2] > 3) {
-                    throw Core::parseError();
+                    throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
                 }
                 $ykind = $t[0];
                 $yv = $t[1];
@@ -361,14 +365,14 @@ final class DateText
         } else {
             $t = self::readNum($s, $i);
             if ($t === null || !self::gregYearOk($t)) {
-                throw Core::parseError();
+                throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
             }
             $ykind = $t[0];
             $yv = $t[1];
             $i = $t[3];
         }
         if ($i >= $n) {
-            throw Core::parseError();
+            throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
         }
         $sep = $s[$i];
         if ($sep === '年') {
@@ -376,46 +380,46 @@ final class DateText
         } elseif (($sep === '.' || $sep === '/' || $sep === '-') && !$gan && $ykind === 'a') {
             $marker = false;                  // 記号の区切りは半角の数だけ
         } else {
-            throw Core::parseError();
+            throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
         }
         $i += 1;
         $t = self::readNum($s, $i);
         if ($t === null || ($t[0] === 'a' && $t[2] > 2) || (!$marker && $t[0] !== 'a')) {
-            throw Core::parseError();
+            throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
         }
         $mv = $t[1];
         $i = $t[3];
         $dv = null;
         if ($marker) {
             if (!self::startsAt($s, $i, '月')) {
-                throw Core::parseError();
+                throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
             }
             $i += 1;
             if ($withDay) {
                 $t = self::readNum($s, $i);
                 if ($t === null || ($t[0] === 'a' && $t[2] > 2)) {
-                    throw Core::parseError();
+                    throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
                 }
                 $dv = $t[1];
                 $i = $t[3];
                 if (!self::startsAt($s, $i, '日')) {
-                    throw Core::parseError();
+                    throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
                 }
                 $i += 1;
             }
         } elseif ($withDay) {
             if (!isset($s[$i]) || $s[$i] !== $sep) {
-                throw Core::parseError();
+                throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
             }
             $t = self::readNum($s, $i + 1);
             if ($t === null || $t[0] !== 'a' || $t[2] > 2) {
-                throw Core::parseError();
+                throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
             }
             $dv = $t[1];
             $i = $t[3];
         }
         if ($i !== $n) {
-            throw Core::parseError();
+            throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
         }
         return [$era, $yv, $mv, $dv];
     }
@@ -424,29 +428,29 @@ final class DateText
     {
         if ($era === null) {
             if ($m < 1 || $m > 12 || $d < 1 || $d > Core::dim($yv, $m)) {
-                throw Core::invalid();
+                throw Core::invalid('不正な値です', ComErrorCodes::NO_SUCH_DATE);
             }
             if ($yv < 1 || $yv > 9999) {
-                throw Core::rangeError();
+                throw Core::rangeError('日付が範囲外です', DateErrorCodes::YEAR_OUT_OF_RANGE);
             }
             return Core::toOrd($yv, $m, $d);
         }
         if ($yv < 1) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', DateErrorCodes::BAD_ERA_YEAR);
         }
         $gy = Core::fromOrd($era[3])[0] + $yv - 1;
         if ($m < 1 || $m > 12 || $d < 1 || $d > Core::dim($gy, $m)) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', ComErrorCodes::NO_SUCH_DATE);
         }
         $n = Core::toOrd($gy, $m, $d);
         if ($n < Core::warekiMinOrd()) {
-            throw Core::rangeError();
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::WAREKI_OUT_OF_RANGE);
         }
         if ($n < $era[3] || ($era[4] !== null && $n > $era[4])) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', DateErrorCodes::OUTSIDE_ERA);
         }
         if ($n > Core::warekiMaxOrd()) {
-            throw Core::rangeError();
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::WAREKI_OUT_OF_RANGE);
         }
         return $n;
     }
@@ -456,13 +460,13 @@ final class DateText
         $s = self::stripWs(self::norm(self::chars($text)));
         list($s, $wd) = self::stripWeekday($s);
         if (count($s) === 0) {
-            throw Core::parseError();
+            throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
         }
         $s = self::squeezeWs($s);
         list($era, $yv, $m, $d) = self::scan($s, true);
         $n = self::resolveDate($era, $yv, $m, $d);
         if ($wd !== null && Core::isoWd($n) !== $wd) {
-            throw Core::invalid();            // 曜日が日付と合わない
+            throw Core::invalid('不正な値です', DatesTextErrorCodes::WEEKDAY_MISMATCH);            // 曜日が日付と合わない
         }
         return $n;
     }
@@ -484,7 +488,7 @@ final class DateText
             if ($c === '"') {
                 $j = strpos($pattern, '"', $i + 1);
                 if ($j === false) {
-                    throw Core::invalid();     // 決め: 閉じていない引用符は INVALID
+                    throw Core::invalid('不正な値です', DatesTextErrorCodes::UNCLOSED_QUOTE);     // 決め: 閉じていない引用符は INVALID
                 }
                 $out .= substr($pattern, $i + 1, $j - $i - 1);
                 $i = $j + 1;
@@ -557,10 +561,10 @@ final class DateText
     private static function formatRangeOrd(int $a, int $b, int $style): string
     {
         if ($style < 0 || $style > 3) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', ComErrorCodes::BAD_ENUM);
         }
         if ($a > $b) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', DatesCalcErrorCodes::END_BEFORE_START);
         }
         if ($style === 0 || $style === 1) {
             list($ay, $am, $ad) = Core::fromOrd($a);
@@ -604,32 +608,32 @@ final class DateText
             array_pop($s);
         }
         if (count($s) === 0) {
-            throw Core::parseError();
+            throw Core::parseError('読み取れません', DatesTextErrorCodes::UNREADABLE);
         }
         list($era, $yv, $m) = self::scan($s, false);
         if ($m < 1 || $m > 12) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', DatesCalcErrorCodes::BAD_MONTH);
         }
         if ($era === null) {
             if ($yv < 1 || $yv > 9999) {
-                throw Core::rangeError();
+                throw Core::rangeError('日付が範囲外です', DateErrorCodes::YEAR_OUT_OF_RANGE);
             }
             return Core::fmtYm($yv, $m);
         }
         if ($yv < 1) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', DateErrorCodes::BAD_ERA_YEAR);
         }
         $gy = Core::fromOrd($era[3])[0] + $yv - 1;
         $first = Core::toOrd($gy, $m, 1);
         $last = Core::toOrd($gy, $m, Core::dim($gy, $m));
         if ($last < Core::warekiMinOrd()) {
-            throw Core::rangeError();
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::WAREKI_OUT_OF_RANGE);
         }
         if ($last < $era[3] || ($era[4] !== null && $first > $era[4])) {
-            throw Core::invalid();             // その元号の日が 1 日も無い月
+            throw Core::invalid('不正な値です', DateErrorCodes::OUTSIDE_ERA);             // その元号の日が 1 日も無い月
         }
         if ($first > Core::warekiMaxOrd()) {
-            throw Core::rangeError();
+            throw Core::rangeError('日付が範囲外です', DateErrorCodes::WAREKI_OUT_OF_RANGE);
         }
         return Core::fmtYm($gy, $m);
     }
@@ -641,7 +645,7 @@ final class DateText
             return sprintf('%d年%d月', $y, $m);
         }
         if ($style < 1 || $style > 3) {
-            throw Core::invalid();
+            throw Core::invalid('不正な値です', ComErrorCodes::BAD_ENUM);
         }
         $last = Core::toOrd($y, $m, Core::dim($y, $m));   // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
         list($e, $ey) = Core::eraParts($last);

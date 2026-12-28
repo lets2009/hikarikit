@@ -14,6 +14,7 @@ use MileageTechno\HikariKit\Bizcore\Utf8;
 use MileageTechno\HikariKit\Dates\HikariKitDateException;
 use MileageTechno\HikariKit\Text\Cp932;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\Migrate\ErrorCodes as MigrateErrorCodes;
 
 /**
  * 移行・変換の共通の部品（migrate・codemap・reconcile_totals・delta・validate が使う内部のモジュール）。Python 版 migrate/_core.py の移植。
@@ -77,13 +78,16 @@ final class Core
     public static function at(\Throwable $e, string $where): HikariKitError
     {
         $kind = $e->getKind();
+        $code = $e->getErrorCode();
         if ($kind === HikariKitError::RANGE) {
-            return new HikariKitError(HikariKitError::RANGE, '');
+            return new HikariKitError(HikariKitError::RANGE, '', null, $code);
         }
         if ($kind === HikariKitError::PARSE) {
+            // 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
             $kind = HikariKitError::INVALID;
+            $code = MigrateErrorCodes::CELL_UNREADABLE;
         }
-        return new HikariKitError($kind, '', $where);
+        return new HikariKitError($kind, '', $where, $code);
     }
 
     /**
@@ -100,7 +104,7 @@ final class Core
         } catch (HikariKitError | HikariKitDateException $e) {
             throw $e;
         } catch (\InvalidArgumentException $e) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', method_exists($e, 'getErrorCode') ? $e->getErrorCode() : null);
         }
     }
 
@@ -206,16 +210,16 @@ final class Core
     {
         $parts = explode(',', $v);
         if (count($parts) > $maxn) {
-            throw Err::invalid($where);
+            throw Err::invalid($where, '不正な値です', MigrateErrorCodes::BAD_COLUMN_LIST);
         }
         $out = [];
         foreach ($parts as $p) {
             if (!self::isDig($p) || strlen($p) > 4 || $p[0] === '0') {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', MigrateErrorCodes::BAD_COLUMN_LIST);
             }
             $n = (int) $p;
             if ($n < 1 || $n > self::MAX_COLS || in_array($n, $out, true)) {
-                throw Err::invalid($where);
+                throw Err::invalid($where, '不正な値です', MigrateErrorCodes::BAD_COLUMN_LIST);
             }
             $out[] = $n;
         }
@@ -226,7 +230,7 @@ final class Core
     public static function checkTable(array $t): void
     {
         if (count($t) > self::MAX_ROWS) {
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::TOO_MANY_ROWS);
         }
     }
 
@@ -253,10 +257,10 @@ final class Core
     public static function needCol(int $c, ?int $ncols = null): int
     {
         if ($c < 1) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_COLUMN_NUMBER);
         }
         if ($c > self::MAX_COLS) {
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::COLUMN_TOO_LARGE);
         }
         return $c;
     }
@@ -308,14 +312,14 @@ final class Core
             $s = self::strip(Str::sub($s, 0, strlen($s) - 1));
         }
         if ($neg > 1 || $s === '') {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, MigrateErrorCodes::NUMBER_UNREADABLE);
         }
         $dot = strpos($s, '.');
         if ($dot !== false) {
             $ip = Str::sub($s, 0, $dot);
             $fp = Str::sub($s, $dot + 1);
             if (!self::isDig($fp)) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, MigrateErrorCodes::NUMBER_UNREADABLE);
             }
         } else {
             $ip = $s;
@@ -333,12 +337,12 @@ final class Core
                 }
             }
             if (!$ok) {
-                throw Err::parse();
+                throw Err::parse('読み取れません', null, MigrateErrorCodes::NUMBER_UNREADABLE);
             }
             $ip = implode('', $g);
         }
         if (!self::isDig($ip)) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, MigrateErrorCodes::NUMBER_UNREADABLE);
         }
         $ip = ltrim($ip, '0');
         if ($ip === '') {
@@ -348,12 +352,12 @@ final class Core
             $fp = rtrim($fp, '0');
         } elseif ($mode === 1) {
             if (trim($fp, '0') !== '') {
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', MigrateErrorCodes::NOT_WHOLE_NUMBER);
             }
             $fp = '';
         }
         if (($ip === '0' ? 0 : strlen($ip)) + strlen($fp) > self::MAX_DIGITS) {   // 整数部が 0 だけなら 0 桁と数える
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::NUMBER_TOO_LONG);
         }
         $v = N::ofDigits($ip . $fp);
         return [($neg !== 0 && !N::eq($v, 0)) ? N::neg($v) : $v, strlen($fp)];
@@ -448,7 +452,7 @@ final class Core
         if (in_array($t, self::FALSE_TOKENS, true)) {
             return false;
         }
-        throw Err::invalid();
+        throw Err::invalid(null, '不正な値です', MigrateErrorCodes::BAD_BOOL);
     }
 
     // ---------------------------------------------------------------- 長さ・文字
@@ -462,7 +466,7 @@ final class Core
             return $cp < 0x80 ? 1 : ($cp < 0x800 ? 2 : ($cp < 0x10000 ? 3 : 4));
         }
         if (!Cp932::isCp932Char($cp)) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', MigrateErrorCodes::CHAR_NOT_CP932);
         }
         return ($cp <= 0x7F || ($cp >= 0xFF61 && $cp <= 0xFF9F)) ? 1 : 2;
     }
@@ -481,7 +485,7 @@ final class Core
     {
         foreach (Utf8::cps($s) as $cp) {
             if ($cp >= 0xD800 && $cp <= 0xDFFF) {
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', MigrateErrorCodes::SURROGATE_CHAR);
             }
         }
     }
@@ -501,14 +505,14 @@ final class Core
             $sc = max($sc, $p[1]);
         }
         if ($sc > self::MAX_SCALE_SUM) {
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::SCALE_TOO_LARGE);
         }
         $total = 0;
         foreach ($vals as $p) {
             $total = N::add($total, N::mul($p[0], N::pow10($sc - $p[1])));
         }
         if ($check && !is_int($total)) {
-            throw Err::range();
+            throw Err::range('範囲の外です', MigrateErrorCodes::SUM_OUT_OF_RANGE);
         }
         return [$total, $sc];
     }

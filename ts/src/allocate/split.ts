@@ -2,6 +2,7 @@
 import { invalid, rangeError, roundDiv } from '../bizcore/index.js';
 import { Tax, roundingOfCode } from '../money/index.js';
 import { AMOUNT_LIMIT, amountOk, babs, checkEnum, checkLongs, needItems } from './dec.js';
+import * as ec from './error_codes.js';
 
 /** 0 最大剰余法・1 先頭に寄せる・2 最後に寄せる・3 四捨五入して最後で調整 */
 const REMAINDER_MODES = 4;
@@ -17,7 +18,7 @@ function splitAbs(total: bigint, w: readonly bigint[], mode: number): bigint[] {
   if (mode === 3) {
     const shares = w.map((x) => roundDiv(total * x, s, 1));
     shares[pos[pos.length - 1]!] = shares[pos[pos.length - 1]!]! + (total - sum(shares));
-    if (shares[pos[pos.length - 1]!]! < 0n) throw rangeError('調整した値が負になります');
+    if (shares[pos[pos.length - 1]!]! < 0n) throw rangeError('調整した値が負になります', ec.ADJUSTED_NEGATIVE);
     return shares;
   }
   const shares = w.map((x) => (total * x) / s);
@@ -39,9 +40,9 @@ function splitAbs(total: bigint, w: readonly bigint[], mode: number): bigint[] {
 
 function byRatio(total: bigint, weights: readonly bigint[], mode: number): bigint[] {
   checkEnum(mode, REMAINDER_MODES);
-  if (weights.length === 0 || weights.some((x) => x < 0n) || sum(weights) === 0n) throw invalid(null, '重みが不正です');
+  if (weights.length === 0 || weights.some((x) => x < 0n) || sum(weights) === 0n) throw invalid(null, '重みが不正です', ec.WEIGHTS_INVALID);
   amountOk(total);
-  if (sum(weights) >= AMOUNT_LIMIT) throw rangeError('重みの合計が範囲の外です');
+  if (sum(weights) >= AMOUNT_LIMIT) throw rangeError('重みの合計が範囲の外です', ec.SUM_OUT_OF_RANGE);
   const sh = splitAbs(babs(total), weights, mode);
   return total < 0n ? sh.map((x) => -x) : sh;
 }
@@ -106,9 +107,9 @@ export class Split {
   static equal(total: bigint, n: number, remainder: number): bigint[] {
     checkEnum(remainder, 4);
     checkLongs([total]);
-    if (n < 1) throw invalid(null, '人数が 1 未満です');
+    if (n < 1) throw invalid(null, '人数が 1 未満です', ec.PEOPLE_LESS_THAN_1);
     amountOk(total);
-    if (n > 1000) throw rangeError('人数が多すぎます');
+    if (n > 1000) throw rangeError('人数が多すぎます', ec.PEOPLE_TOO_MANY);
     const q = babs(total) / BigInt(n);
     const r = Number(babs(total) % BigInt(n));
     const out: bigint[] = new Array<bigint>(n).fill(q);
@@ -137,7 +138,7 @@ export class Split {
     checkLongs(amounts);
     checkLongs([discount]);
     if (amounts.length === 0 || amounts.some((x) => x < 0n) || discount < 0n || discount > sum(amounts)) {
-      throw invalid(null, '明細・値引きが不正です');
+      throw invalid(null, '明細・値引きが不正です', ec.LINES_DISCOUNT_INVALID);
     }
     return discountSharesOf([...amounts], discount, remainder);
   }
@@ -153,11 +154,11 @@ export class Split {
     checkLongs([discount]);
     needItems(amounts);
     if (amounts.length === 0 || amounts.some((x) => x < 0n) || discount < 0n || discount > sum(amounts)) {
-      throw invalid(null, '明細・値引きが不正です');
+      throw invalid(null, '明細・値引きが不正です', ec.LINES_DISCOUNT_INVALID);
     }
     if (discount === 0n) return [...amounts];
     amountOk(discount);
-    if (sum(amounts) >= AMOUNT_LIMIT) throw rangeError('明細の合計が範囲の外です');
+    if (sum(amounts) >= AMOUNT_LIMIT) throw rangeError('明細の合計が範囲の外です', ec.SUM_OUT_OF_RANGE);
     const sh = discountSharesOf([...amounts], discount, remainder);
     return amounts.map((a, i) => a - sh[i]!);
   }
@@ -171,7 +172,7 @@ export class Split {
     checkEnum(remainder, REMAINDER_MODES);
     checkLongs(nets);
     needItems(nets);
-    if (nets.length === 0 || nets.some((x) => x < 0n) || rate < 0 || rate > 100) throw invalid(null, '明細・税率が不正です');
+    if (nets.length === 0 || nets.some((x) => x < 0n) || rate < 0 || rate > 100) throw invalid(null, '明細・税率が不正です', ec.LINES_TAX_INVALID);
     const total = sum(nets);
     amountOk(total);
     const tax = Tax.taxOfNet(total, rate, roundingOfCode(rounding));

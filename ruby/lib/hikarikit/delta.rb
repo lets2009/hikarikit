@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'delta/error_codes'
+require_relative 'com_error_codes'
 require_relative 'bizcore'
 require_relative 'migrate'
 require_relative 'delta/diff'

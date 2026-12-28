@@ -3,6 +3,8 @@
 //! - 漢数字: 12345 → 一万二千三百四十五（十・百・千の前の 一 は書かない。万・億・兆の前は書く）
 //! - 大字: 12345 → 壱万弐千参百四拾五（壱 弐 参 拾 を使い、十・百・千の前の 1 も書く。書き換えを防ぐため）
 
+use crate::com_error_codes as com;
+use crate::money::error_codes as ec;
 use super::error::MoneyError;
 
 const DIGITS: [char; 10] = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -25,7 +27,7 @@ pub fn receipt_amount(n: i64) -> Result<String, MoneyError> {
         return Err(MoneyError::new(format!(
             "金額が範囲外です（1 以上 1 京未満）: {}",
             n
-        )));
+        )).with_code(ec::RECEIPT_AMOUNT_OUT_OF_RANGE));
     }
     Ok(format!("金{}円也", to_daiji(n)?))
 }
@@ -33,7 +35,7 @@ pub fn receipt_amount(n: i64) -> Result<String, MoneyError> {
 /// 3 桁区切り（-1234567 → -1,234,567）
 pub fn with_commas(n: i64) -> Result<String, MoneyError> {
     if n == i64::MIN {
-        return Err(MoneyError::new("範囲外です"));
+        return Err(MoneyError::new("範囲外です").with_code(com::INT64_MIN));
     }
     let s = n.unsigned_abs().to_string();
     let mut out = String::new();
@@ -59,7 +61,7 @@ fn build(n: i64, daiji: bool) -> Result<String, MoneyError> {
         return Err(MoneyError::new(format!(
             "範囲外です（0 以上 1 京未満）: {}",
             n
-        )));
+        )).with_code(ec::KANJI_OUT_OF_RANGE));
     }
     if n == 0 {
         return Ok("零".to_string());

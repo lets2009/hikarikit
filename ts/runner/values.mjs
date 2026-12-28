@@ -1,4 +1,6 @@
 // 値の読み書き（docs/runner-protocol.md「値の書き方」）と、実行役の共通部品。外部ライブラリなし。
+import * as com from '../dist/esm/com_error_codes.js';
+
 export const NULL = '!NULL';
 
 export class ProtocolError extends Error {}
@@ -16,7 +18,7 @@ export function enumOf(pairs, code) {
   for (const [k, v] of pairs) {
     if (k === code) return v;
   }
-  throw new Err('!INVALID', '列挙の番号が不正です: ' + code);
+  throw new Err('!INVALID', `[${com.BAD_ENUM}] 列挙の番号が不正です: ` + code);
 }
 
 export function unescape(s) {
@@ -96,9 +98,9 @@ const INT64_MAX = 9223372036854775807n;
 
 /** 表の欄の整数: 引数の long と同じ書き方（ASCII の -?[0-9]+・64 ビット）。読めなければ製品の引数の誤り !INVALID */
 export function cellInt(s) {
-  if (!INT.test(s)) throw new Err('!INVALID', '税率・金額が整数ではありません: ' + s);
+  if (!INT.test(s)) throw new Err('!INVALID', `[HK-MONEY-0006] 税率・金額が整数ではありません: ` + s.slice(0, 40));
   const v = BigInt(s);
-  if (v < -INT64_MAX - 1n || v > INT64_MAX) throw new Err('!INVALID', '税率・金額が 64 ビットに入りません: ' + s);
+  if (v < -INT64_MAX - 1n || v > INT64_MAX) throw new Err('!INVALID', `[HK-MONEY-0006] 税率・金額が整数ではありません: ` + s.slice(0, 40));
   return v;
 }
 /** 16 進（偶数桁・小文字だけ。大文字・空白は !PROTOCOL）か。正規表現のグループ繰り返しは大きな入力でスタックを使い切るため、1 文字ずつ見る */
@@ -151,7 +153,7 @@ export function parseValue(t, s) {
     case 'date':
       if (!DATE.test(s)) throw new ProtocolError('日付（YYYY-MM-DD）ではありません: ' + s);
       // 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29・0000-01-01）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-      if (!validDate(s)) throw new Err('!INVALID', '存在しない日付です: ' + s);
+      if (!validDate(s)) throw new Err('!INVALID', `[${com.NO_SUCH_DATE}] 存在しない日付です: ` + s);
       return s;
     case 'bytes': {
       if (!isHex(s)) throw new ProtocolError('16 進ではありません');

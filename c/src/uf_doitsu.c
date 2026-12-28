@@ -7,6 +7,9 @@
 #include <string.h>
 
 #include "uf_nayose.h"
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_doitsu_errors.h"
 
 enum { K_EXACT, K_COMPANY, K_PERSON, K_KANA, K_ADDRESS, K_PHONE, K_POSTAL, K_SIMILAR, K_COUNT };
 static const char *const KIND_NAMES[K_COUNT] = {"exact", "company", "person", "kana", "address", "phone", "postal", "similar"};
@@ -90,51 +93,53 @@ static int parse_spec(const char *spec, const char *const *allowed, spec_t *sp)
         const char *eq = (const char *)memchr(p, '=', len);
         size_t nl;
         int idx = -1;
-        if (!eq) return UF_ERR_INVALID;
+        if (!eq) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_SPEC_SYNTAX);
         nl = (size_t)(eq - p);
-        if (!in_list(p, nl, allowed)) return UF_ERR_INVALID;
+        if (!in_list(p, nl, allowed)) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_BAD_SPEC_NAME);
         for (k = 0; k < 4; k++) if (strlen(names[k]) == nl && memcmp(names[k], p, nl) == 0) idx = (int)k;
-        if (idx < 0 || val[idx]) return UF_ERR_INVALID;
+        if (idx < 0 || val[idx]) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_BAD_SPEC_NAME);
         val[idx] = eq + 1;
         vlen[idx] = len - nl - 1;
         if (!end) break;
         p = end + 1;
     }
-    if (!val[0]) return UF_ERR_INVALID;
+    if (!val[0]) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_MISSING_FIELDS);
     {   /* fields */
         const char *s = val[0];
-        size_t n = vlen[0], st = 0, i;
+        size_t n = vlen[0], st = 0, i, cnt = 0;
         for (i = 0; i <= n; i++) {
             if (i == n || s[i] == ',') {
                 fld_t f;
-                if (!parse_fld(s + st, i - st, 4, MAX_WEIGHT, &f)) return UF_ERR_INVALID;
-                if (sp->nfields >= MAX_FIELDS) return UF_ERR_INVALID;
-                sp->fields[sp->nfields++] = f;
+                if (!parse_fld(s + st, i - st, 4, MAX_WEIGHT, &f)) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_BAD_FIELDS);
+                if (cnt < MAX_FIELDS) sp->fields[sp->nfields++] = f;
+                cnt++;
                 st = i + 1;
             }
         }
+        if (cnt > MAX_FIELDS) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_TOO_MANY_FIELDS);   /* 数は、全部の形を確かめたあとで見る（手本と同じ順） */
     }
     if (val[1]) {
         long v = parse_uint(val[1], vlen[1], 3);
-        if (v < 1 || v > 100) return UF_ERR_INVALID;
+        if (v < 1 || v > 100) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_BAD_THRESHOLD);
         sp->threshold = (int)v;
     }
     if (val[2]) {
         const char *s = val[2];
-        size_t n = vlen[2], st = 0, i;
+        size_t n = vlen[2], st = 0, i, cnt = 0;
         for (i = 0; i <= n; i++) {
             if (i == n || s[i] == ',') {
                 fld_t f;
-                if (!parse_fld(s + st, i - st, 2, MAX_BLOCK_LEN, &f)) return UF_ERR_INVALID;
-                if (sp->nblock >= MAX_BLOCKS) return UF_ERR_INVALID;
-                sp->block[sp->nblock++] = f;
+                if (!parse_fld(s + st, i - st, 2, MAX_BLOCK_LEN, &f)) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_BAD_BLOCK);
+                if (cnt < MAX_BLOCKS) sp->block[sp->nblock++] = f;
+                cnt++;
                 st = i + 1;
             }
         }
+        if (cnt > MAX_BLOCKS) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_TOO_MANY_BLOCKS);
     }
     if (val[3]) {
         long v = parse_uint(val[3], vlen[3], 8);
-        if (v < 1 || v > MAX_PAIRS_LIMIT) return UF_ERR_INVALID;
+        if (v < 1 || v > MAX_PAIRS_LIMIT) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_BAD_MAX_PAIRS);
         sp->max_pairs = v;
     }
     return UF_OK;
@@ -179,10 +184,10 @@ static int normalize_digits(const char *v, int kind, char **out)
     size_t n = strlen(v), i = 0, w = 0, len;
     char *d = (char *)malloc(n + 2);
     const unsigned char *u = (const unsigned char *)v;
-    if (!d) return UF_ERR_BUFFER;
+    if (!d) return uf_fail(UF_ERR_BUFFER, NULL);
     while (i < n) {
         long c = next_cp(u + i, &len);
-        if (c < 0) { free(d); return UF_ERR_PARSE; }
+        if (c < 0) { free(d); return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8); }
         if (c >= 0xFF10 && c <= 0xFF19) c -= 0xFEE0;
         if (c >= '0' && c <= '9') d[w++] = (char)c;
         i += len;
@@ -210,12 +215,12 @@ static int normalize(int kind, const char *v, char **out)
     int rc;
     if (kind == K_EXACT) {
         *out = dupstr(v);
-        return *out ? UF_OK : UF_ERR_BUFFER;
+        return *out ? UF_OK : uf_fail(UF_ERR_BUFFER, NULL);
     }
     if (kind == K_PHONE || kind == K_POSTAL) return normalize_digits(v, kind, out);
     cap = strlen(v) * 8 + 1;
     buf = (char *)malloc(cap);
-    if (!buf) return UF_ERR_BUFFER;
+    if (!buf) return uf_fail(UF_ERR_BUFFER, NULL);
     switch (kind) {
     case K_COMPANY: rc = uf_nayose_normalize_company(v, UF_NAYOSE_STANDARD, UF_NAYOSE_CORP_REMOVE, buf, cap); break;
     case K_PERSON: rc = uf_nayose_normalize_person(v, UF_NAYOSE_STANDARD, buf, cap); break;
@@ -263,10 +268,10 @@ static int to_cps(const char *s, int **cp, size_t *ncp)
 {
     size_t n = strlen(s), i = 0, w = 0, len;
     int *a = (int *)malloc((n + 1) * sizeof *a);
-    if (!a) return UF_ERR_BUFFER;
+    if (!a) return uf_fail(UF_ERR_BUFFER, NULL);
     while (i < n) {
         long c = next_cp((const unsigned char *)s + i, &len);
-        if (c < 0) { free(a); return UF_ERR_PARSE; }
+        if (c < 0) { free(a); return uf_fail(UF_ERR_PARSE, UF_COM_E_INVALID_UTF8); }
         a[w++] = (int)c;
         i += len;
     }
@@ -385,11 +390,11 @@ static int format_detail(const spec_t *sp, const int *per, char *out, size_t siz
         int n;
         if (per[k] < 0) n = sprintf(tmp, "%s%ld:-", k ? "," : "", sp->fields[k].col);
         else n = sprintf(tmp, "%s%ld:%d", k ? "," : "", sp->fields[k].col, per[k]);
-        if (w + (size_t)n + 1 > size) { if (size) out[0] = '\0'; return UF_ERR_BUFFER; }
+        if (w + (size_t)n + 1 > size) { if (size) out[0] = '\0'; return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL); }
         memcpy(out + w, tmp, (size_t)n);
         w += (size_t)n;
     }
-    if (w + 1 > size) { if (size) out[0] = '\0'; return UF_ERR_BUFFER; }
+    if (w + 1 > size) { if (size) out[0] = '\0'; return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL); }
     out[w] = '\0';
     return UF_OK;
 }
@@ -399,7 +404,7 @@ static int scratch_alloc(ctx_t *c)
     size_t i, maxn = 0;
     for (i = 0; i < c->n * c->sp.nfields; i++) if (c->vals[i].ncp > maxn) maxn = c->vals[i].ncp;
     c->scratch = (int *)malloc((2 * (maxn + 1)) * sizeof *c->scratch);
-    return c->scratch ? UF_OK : UF_ERR_BUFFER;
+    return c->scratch ? UF_OK : uf_fail(UF_ERR_BUFFER, NULL);
 }
 
 /* ---- score.pair ------------------------------------------------------- */
@@ -411,13 +416,13 @@ int uf_doitsu_score_pair(const uf_doitsu_row *a, const uf_doitsu_row *b, const c
     ctx_t c;
     int per[MAX_FIELDS];
     int rc;
-    if (!a || !b || !spec || !score || !detail) return UF_ERR_INVALID;
+    if (!a || !b || !spec || !score || !detail) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     memset(&c, 0, sizeof c);
     rc = parse_spec(spec, allowed, &c.sp);
     if (rc != UF_OK) return rc;
     c.n = 2;
     c.vals = (nval_t *)calloc(2 * c.sp.nfields, sizeof *c.vals);
-    if (!c.vals) return UF_ERR_BUFFER;
+    if (!c.vals) return uf_fail(UF_ERR_BUFFER, NULL);
     rc = norm_row(&c, 0, a);
     if (rc == UF_OK) rc = norm_row(&c, 1, b);
     if (rc == UF_OK) rc = scratch_alloc(&c);
@@ -492,9 +497,9 @@ static int candidates(const ctx_t *c, const uf_doitsu_table *t, uint64_t **out, 
     *outn = 0;
     if (c->sp.nblock == 0) {
         unsigned long long total = (unsigned long long)n * (n ? n - 1 : 0) / 2;
-        if (total > (unsigned long long)c->sp.max_pairs) return UF_ERR_INVALID;
+        if (total > (unsigned long long)c->sp.max_pairs) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_TOO_MANY_PAIRS);
         v = (uint64_t *)malloc((total ? total : 1) * sizeof *v);
-        if (!v) return UF_ERR_BUFFER;
+        if (!v) return uf_fail(UF_ERR_BUFFER, NULL);
         for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) v[len++] = ((uint64_t)i << 32) | (uint64_t)j;
         *out = v;
         *outn = len;
@@ -502,12 +507,12 @@ static int candidates(const ctx_t *c, const uf_doitsu_table *t, uint64_t **out, 
     }
     cap = (size_t)c->sp.max_pairs * 2 + 16;
     v = (uint64_t *)malloc(cap * sizeof *v);
-    if (!v) return UF_ERR_BUFFER;
+    if (!v) return uf_fail(UF_ERR_BUFFER, NULL);
     for (b = 0; b < c->sp.nblock; b++) {
         keyed_t *ks = (keyed_t *)malloc((n + 1) * sizeof *ks);
         size_t nk = 0, x, y, z;
         int rc = UF_OK;
-        if (!ks) { free(v); return UF_ERR_BUFFER; }
+        if (!ks) { free(v); return uf_fail(UF_ERR_BUFFER, NULL); }
         for (i = 0; i < n && rc == UF_OK; i++) {
             char *k = NULL;
             rc = block_key(&c->sp.block[b], cell_of(&t->rows[i], c->sp.block[b].col), &k);
@@ -522,7 +527,7 @@ static int candidates(const ctx_t *c, const uf_doitsu_table *t, uint64_t **out, 
                     for (w = y + 1; w < z; w++) {
                         if (len >= cap) {
                             len = sort_unique(v, len);
-                            if (len > (size_t)c->sp.max_pairs) { rc = UF_ERR_INVALID; break; }
+                            if (len > (size_t)c->sp.max_pairs) { rc = uf_fail(UF_ERR_INVALID, UF_DOITSU_E_TOO_MANY_PAIRS); break; }
                         }
                         v[len++] = ((uint64_t)ks[y].idx << 32) | (uint64_t)ks[w].idx;
                     }
@@ -534,7 +539,7 @@ static int candidates(const ctx_t *c, const uf_doitsu_table *t, uint64_t **out, 
         if (rc != UF_OK) { free(v); return rc; }
     }
     len = sort_unique(v, len);
-    if (len > (size_t)c->sp.max_pairs) { free(v); return UF_ERR_INVALID; }
+    if (len > (size_t)c->sp.max_pairs) { free(v); return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_TOO_MANY_PAIRS); }
     *out = v;
     *outn = len;
     return UF_OK;
@@ -553,24 +558,24 @@ static int prepare(ctx_t *c, const uf_doitsu_table *t, const char *spec, edge_t 
     int rc;
     *edges = NULL;
     *nedges = 0;
-    if (!t || !spec || (t->nrows && !t->rows)) return UF_ERR_INVALID;
+    if (!t || !spec || (t->nrows && !t->rows)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     memset(c, 0, sizeof *c);
     rc = parse_spec(spec, allowed, &c->sp);
     if (rc != UF_OK) return rc;
     if (t->nrows) {
         for (i = 0; i < t->nrows; i++) if (t->rows[i].ncells > w) w = t->rows[i].ncells;
-        for (k = 0; k < c->sp.nfields; k++) if ((size_t)c->sp.fields[k].col > w) return UF_ERR_INVALID;
-        for (k = 0; k < c->sp.nblock; k++) if ((size_t)c->sp.block[k].col > w) return UF_ERR_INVALID;
+        for (k = 0; k < c->sp.nfields; k++) if ((size_t)c->sp.fields[k].col > w) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_COLUMN_BEYOND_WIDTH);
+        for (k = 0; k < c->sp.nblock; k++) if ((size_t)c->sp.block[k].col > w) return uf_fail(UF_ERR_INVALID, UF_DOITSU_E_COLUMN_BEYOND_WIDTH);
     }
     c->n = t->nrows;
     c->vals = (nval_t *)calloc((c->n ? c->n : 1) * (c->sp.nfields ? c->sp.nfields : 1), sizeof *c->vals);
-    if (!c->vals) return UF_ERR_BUFFER;
+    if (!c->vals) return uf_fail(UF_ERR_BUFFER, NULL);
     for (i = 0; i < c->n && rc == UF_OK; i++) rc = norm_row(c, i, &t->rows[i]);
     if (rc == UF_OK) rc = scratch_alloc(c);
     if (rc == UF_OK) rc = candidates(c, t, &cand, &nc);
     if (rc != UF_OK) { free(cand); ctx_free(c); return rc; }
     ed = (edge_t *)malloc((nc ? nc : 1) * sizeof *ed);
-    if (!ed) { free(cand); ctx_free(c); return UF_ERR_BUFFER; }
+    if (!ed) { free(cand); ctx_free(c); return uf_fail(UF_ERR_BUFFER, NULL); }
     for (i = 0; i < nc; i++) {
         size_t a = (size_t)(cand[i] >> 32), b = (size_t)(cand[i] & 0xFFFFFFFFu);
         int s = score_rows(c, a, b, per);
@@ -603,7 +608,7 @@ int uf_doitsu_cluster_group(const uf_doitsu_table *t, const char *spec, uf_doits
     uf_doitsu_group_row *res = NULL;
     int per[MAX_FIELDS];
     int rc;
-    if (!out || !outn) return UF_ERR_INVALID;
+    if (!out || !outn) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     *out = NULL;
     *outn = 0;
     rc = prepare(&c, t, spec, &ed, &ne);
@@ -613,7 +618,7 @@ int uf_doitsu_cluster_group(const uf_doitsu_table *t, const char *spec, uf_doits
     bscore = (int *)calloc(n + 1, sizeof *bscore);
     bwith = (long *)malloc((n + 1) * sizeof *bwith);
     res = (uf_doitsu_group_row *)calloc(n + 1, sizeof *res);
-    if (!parent || !bscore || !bwith || !res) { rc = UF_ERR_BUFFER; goto done; }
+    if (!parent || !bscore || !bwith || !res) { rc = uf_fail(UF_ERR_BUFFER, NULL); goto done; }
     for (i = 0; i < n; i++) { parent[i] = i; bwith[i] = -1; }
     for (e = 0; e < ne; e++) {
         size_t ri = find_root(parent, ed[e].i), rj = find_root(parent, ed[e].j);
@@ -667,13 +672,13 @@ int uf_doitsu_cluster_pairs(const uf_doitsu_table *t, const char *spec, uf_doits
     uf_doitsu_pair_row *res = NULL;
     int per[MAX_FIELDS];
     int rc;
-    if (!out || !outn) return UF_ERR_INVALID;
+    if (!out || !outn) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     *out = NULL;
     *outn = 0;
     rc = prepare(&c, t, spec, &ed, &ne);
     if (rc != UF_OK) return rc;
     res = (uf_doitsu_pair_row *)calloc(ne + 1, sizeof *res);
-    if (!res) { rc = UF_ERR_BUFFER; goto done; }
+    if (!res) { rc = uf_fail(UF_ERR_BUFFER, NULL); goto done; }
     for (e = 0; e < ne; e++) {
         char buf[UF_DOITSU_DETAIL_MAX];
         (void)score_rows(&c, ed[e].i, ed[e].j, per);
@@ -683,7 +688,7 @@ int uf_doitsu_cluster_pairs(const uf_doitsu_table *t, const char *spec, uf_doits
         res[e].b = ed[e].j + 1;
         res[e].score = ed[e].score;
         res[e].detail = dupstr(buf);
-        if (!res[e].detail) { rc = UF_ERR_BUFFER; break; }
+        if (!res[e].detail) { rc = uf_fail(UF_ERR_BUFFER, NULL); break; }
     }
     if (rc != UF_OK) {
         uf_doitsu_free_pairs(res, ne);

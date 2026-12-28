@@ -13,18 +13,18 @@ import (
 func parsePeriod(text string) (byte, int) {
 	s := squash(text)
 	if len(s) == 0 {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	i := 0
 	months, days := -1, -1
 	lastRank := map[byte]int{'m': -1, 'd': -1}
 	for i < len(s) {
 		if !isDig(s[i]) {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		v, j := digitsAt(s, i, 7)
 		if j >= len(s) {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		var grp byte
 		var rank, mult int
@@ -42,10 +42,10 @@ func parsePeriod(text string) (byte, int) {
 		case s[j] == '日' || s[j] == 'd':
 			grp, rank, mult, j = 'd', 1, 1, j+1
 		default:
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		if rank <= lastRank[grp] {
-			panic(bz.ParseErr("読み取れません"))
+			panic(bz.ParseErr("読み取れません", CodeUnreadable))
 		}
 		lastRank[grp] = rank
 		if j < len(s) && s[j] == '間' && !(rank == 0 && grp == 'd') {
@@ -65,22 +65,22 @@ func parsePeriod(text string) (byte, int) {
 		i = j
 	}
 	if months >= 0 && days >= 0 {
-		panic(bz.ParseErr("読み取れません"))
+		panic(bz.ParseErr("読み取れません", CodeUnreadable))
 	}
 	if months >= 0 {
 		if months == 0 {
-			panic(bz.Invalid("期間が 0 です"))
+			panic(bz.Invalid("期間が 0 です", CodeBadTermLength))
 		}
 		if months > termMonthsMax {
-			panic(bz.RangeErr("期間が長すぎます"))
+			panic(bz.RangeErr("期間が長すぎます", CodeTermTooLong))
 		}
 		return 'm', months
 	}
 	if days == 0 {
-		panic(bz.Invalid("期間が 0 です"))
+		panic(bz.Invalid("期間が 0 です", CodeBadTermLength))
 	}
 	if days > termDaysMax {
-		panic(bz.RangeErr("期間が長すぎます"))
+		panic(bz.RangeErr("期間が長すぎます", CodeTermTooLong))
 	}
 	return 'd', days
 }
@@ -128,10 +128,10 @@ func RenewalEnd(start time.Time, term string, n, firstDay int) (r time.Time, err
 	needEnum(firstDay, 0, 1)
 	kind, k := parsePeriod(term)
 	if n < 0 {
-		panic(bz.Invalid("更新の回数が負です"))
+		panic(bz.Invalid("更新の回数が負です", CodeBadCount))
 	}
 	if n > renewLimit {
-		panic(bz.RangeErr("更新の回数は 10000 までです"))
+		panic(bz.RangeErr("更新の回数は 10000 までです", CodeTooManyRenewals))
 	}
 	e := periodEnd(firstBase(ordOf(start), firstDay), kind, k)
 	for i := 0; i < n; i++ {
@@ -148,7 +148,7 @@ func CurrentTerm(start time.Time, term string, on time.Time, firstDay int) (r []
 	s, o := ordOf(start), ordOf(on)
 	base := firstBase(s, firstDay)
 	if o < s {
-		panic(bz.Invalid("調べる日が開始日より前です"))
+		panic(bz.Invalid("調べる日が開始日より前です", CodeOnBeforeStart))
 	}
 	frm, e := s, periodEnd(base, kind, k)
 	cnt := 0
@@ -157,7 +157,7 @@ func CurrentTerm(start time.Time, term string, on time.Time, firstDay int) (r []
 		e = periodEnd(frm, kind, k)
 		cnt++
 		if cnt > renewLimit {
-			panic(bz.RangeErr("更新の回数が 10000 を超えます"))
+			panic(bz.RangeErr("更新の回数が 10000 を超えます", CodeTooManyRenewals))
 		}
 	}
 	return []time.Time{dateOf(frm), dateOf(e)}, nil

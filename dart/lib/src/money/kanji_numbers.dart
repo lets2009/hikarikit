@@ -1,5 +1,7 @@
 import 'hikarikit_money_exception.dart';
 import 'safe_math.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 /// 数を漢数字・大字で書く。0 以上 1 京（10^16）未満。
 ///
@@ -26,7 +28,7 @@ abstract final class KanjiNumbers {
   /// 3 桁区切り（-1234567 → -1,234,567）
   /// −(2^63−1)〜2^63−1（−2^63 は範囲外）
   static String withCommas(int n) {
-    if (isLongMin(n)) throw HikariKitMoneyException('範囲外です: $n');
+    if (isLongMin(n)) throw HikariKitMoneyException('範囲外です: $n', ComErrorCodes.int64Min);
     return withCommasBig(BigInt.from(n));
   }
 
@@ -39,7 +41,7 @@ abstract final class KanjiNumbers {
   /// [receiptAmount] の BigInt 版
   static String receiptAmountBig(BigInt n) {
     if (n <= BigInt.zero || n >= _max) {
-      throw HikariKitMoneyException('金額が範囲外です（1 以上 1 京未満）: $n');
+      throw HikariKitMoneyException('金額が範囲外です（1 以上 1 京未満）: $n', MoneyErrorCodes.receiptAmountOutOfRange);
     }
     return '金${toDaijiBig(n)}円也';
   }
@@ -60,7 +62,7 @@ abstract final class KanjiNumbers {
 
   static String _build(BigInt n, bool daiji) {
     if (n.isNegative || n >= _max) {
-      throw HikariKitMoneyException('範囲外です（0 以上 1 京未満）: $n');
+      throw HikariKitMoneyException('範囲外です（0 以上 1 京未満）: $n', MoneyErrorCodes.kanjiOutOfRange);
     }
     if (n == BigInt.zero) return '零';
     // 4 桁ごとの組（下から）

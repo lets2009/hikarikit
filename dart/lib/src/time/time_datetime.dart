@@ -4,6 +4,7 @@ import '../bizcore/num.dart';
 import '../bizcore/table.dart';
 import '../dates_calc/core.dart';
 import 'time_text.dart';
+import 'error_codes.dart';
 
 /// time.datetime.add_minutes の分の絶対値の上限（超えたら !RANGE）
 const int _addLimit = 10000000000;
@@ -12,11 +13,11 @@ const int _addLimit = 10000000000;
 int _parseDt(String text) {
   final s = cps(text);
   if (s.length != 16 || s[10] != 0x20 || s[13] != 0x3A || !isAsciiDigitsR(s, 11, 13) || !isAsciiDigitsR(s, 14, 16)) {
-    throw invalid(null, 'YYYY-MM-DD HH:MM の形ではありません');
+    throw invalid(null, 'YYYY-MM-DD HH:MM の形ではありません', TimeErrorCodes.datetimeFormat);
   }
   final n = DatesCore.parseIso(s.sublist(0, 10));
   final h = digitsValue(s, 11, 13), m = digitsValue(s, 14, 16);
-  if (h > 23 || m > 59) throw invalid(null, '時刻が不正です');
+  if (h > 23 || m > 59) throw invalid(null, '時刻が不正です', TimeErrorCodes.badDatetimeTime);
   return n * 1440 + h * 60 + m;
 }
 
@@ -25,10 +26,10 @@ abstract final class TimeDateTime {
   /// 日時に分（負も可）を足す。0001-01-01 00:00〜9999-12-31 23:59 の外、または分の絶対値が 10^10 を超えたら !RANGE。
   static String addMinutes(String datetimeText, int minutes) {
     var t = _parseDt(datetimeText);
-    if (minutes > _addLimit || minutes < -_addLimit) throw rangeError('分が大きすぎます');
+    if (minutes > _addLimit || minutes < -_addLimit) throw rangeError('分が大きすぎます', TimeErrorCodes.addMinutesTooLarge);
     t += minutes;
     final n = fdiv(t, 1440), hm = fmod(t, 1440);
-    if (n < DatesCore.minOrd || n > DatesCore.maxOrd) throw rangeError('日時が範囲の外です');
+    if (n < DatesCore.minOrd || n > DatesCore.maxOrd) throw rangeError('日時が範囲の外です', TimeErrorCodes.datetimeOutOfRange);
     return '${DatesCore.fmtDate(n)} ${z2(hm ~/ 60)}:${z2(hm % 60)}';
   }
 

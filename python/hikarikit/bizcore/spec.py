@@ -8,6 +8,7 @@
   - 数は ASCII の数字だけ（``-?[0-9]+``・18 桁まで。小数は ``-?[0-9]+(\\.[0-9]+)?``）。
 """
 
+from . import error_codes as ec
 from .errors import invalid
 from .num import parse_ascii_int
 
@@ -23,13 +24,13 @@ def parse_spec(text, allowed, required=(), where="spec"):
                 continue
             name, eq, value = part.partition("=")
             if not eq or name == "":
-                raise invalid(where, "spec の書き方が不正です")
+                raise invalid(where, "spec の書き方が不正です", ec.SPEC_SYNTAX)
             if name not in allowed or name in out:
-                raise invalid(name, "spec の名前が不正です")
+                raise invalid(name, "spec の名前が不正です", ec.SPEC_UNKNOWN_NAME)
             out[name] = value
     for name in required:
         if name not in out:
-            raise invalid(name, "spec に必要な名前がありません")
+            raise invalid(name, "spec に必要な名前がありません", ec.SPEC_MISSING_NAME)
     return out
 
 
@@ -38,6 +39,6 @@ def spec_int(spec, name, lo=None, hi=None, default=_MISSING, range_is_error=Fals
     （range_is_error なら hi を超えたときだけ !RANGE）。"""
     if name not in spec:
         if default is _MISSING:
-            raise invalid(name, "spec に必要な名前がありません")
+            raise invalid(name, "spec に必要な名前がありません", ec.SPEC_MISSING_NAME)
         return default
     return parse_ascii_int(spec[name], lo, hi, where=name, range_is_error=range_is_error)

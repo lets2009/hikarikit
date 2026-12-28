@@ -4,6 +4,7 @@
 //! 依存: `bizcore::scaled`・`bizcore::Big`。
 //! 手本: Python `python/hikarikit/ratio/rate.py`。設計書: `docs/analytics-design.md`・説明書: `docs/analytics.md`。
 
+pub mod error_codes;
 pub mod rate;
 pub mod series;
 

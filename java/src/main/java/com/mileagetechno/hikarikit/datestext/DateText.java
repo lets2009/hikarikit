@@ -14,6 +14,9 @@ import static com.mileagetechno.hikarikit.datescalc.DateCore.rangeError;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.toOrdL;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.zpad;
 
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes;
+import com.mileagetechno.hikarikit.date.DateErrorCodes;
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
 import com.mileagetechno.hikarikit.datescalc.DateCore.EraRow;
 import java.time.LocalDate;
@@ -132,7 +135,7 @@ public final class DateText {
                 boolean aNum = isDigit(a) || KALL.indexOf(a) >= 0;
                 boolean bNum = isDigit(s.charAt(j)) || KALL.indexOf(s.charAt(j)) >= 0;
                 if (aNum && bNum) {
-                    throw parseError();
+                    throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
                 }
                 continue;
             }
@@ -263,7 +266,7 @@ public final class DateText {
             }
             Num r = kanjiValue(s.substring(i, j));
             if (r == null) {
-                throw parseError();
+                throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
             }
             r.next = j;
             return r;
@@ -349,10 +352,10 @@ public final class DateText {
             } else {
                 Num t = readNum(s, i);
                 if (t == null) {
-                    throw parseError();
+                    throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
                 }
                 if (t.kind == 'a' && t.digits > 3) {
-                    throw parseError();
+                    throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
                 }
                 ykind = t.kind;
                 yv = t.value;
@@ -361,14 +364,14 @@ public final class DateText {
         } else {
             Num t = readNum(s, i);
             if (t == null || !gregYearOk(t)) {
-                throw parseError();
+                throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
             }
             ykind = t.kind;
             yv = t.value;
             i = t.next;
         }
         if (i >= s.length()) {
-            throw parseError();
+            throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
         }
         char sep = s.charAt(i);
         boolean marker;
@@ -377,46 +380,46 @@ public final class DateText {
         } else if ((sep == '.' || sep == '/' || sep == '-') && !gan && ykind == 'a') {
             marker = false; // 記号の区切りは半角の数だけ
         } else {
-            throw parseError();
+            throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
         }
         i++;
         Num t = readNum(s, i);
         if (t == null || (t.kind == 'a' && t.digits > 2) || (!marker && t.kind != 'a')) {
-            throw parseError();
+            throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
         }
         int mv = (int) Math.min(t.value, Integer.MAX_VALUE);
         i = t.next;
         int dv = 0;
         if (marker) {
             if (!s.startsWith("月", i)) {
-                throw parseError();
+                throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
             }
             i++;
             if (withDay) {
                 t = readNum(s, i);
                 if (t == null || (t.kind == 'a' && t.digits > 2)) {
-                    throw parseError();
+                    throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
                 }
                 dv = (int) Math.min(t.value, Integer.MAX_VALUE);
                 i = t.next;
                 if (!s.startsWith("日", i)) {
-                    throw parseError();
+                    throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
                 }
                 i++;
             }
         } else if (withDay) {
             if (!s.startsWith(String.valueOf(sep), i)) {
-                throw parseError();
+                throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
             }
             t = readNum(s, i + 1);
             if (t == null || t.kind != 'a' || t.digits > 2) {
-                throw parseError();
+                throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
             }
             dv = (int) t.value;
             i = t.next;
         }
         if (i != s.length()) {
-            throw parseError();
+            throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
         }
         r.era = era;
         r.yv = yv;
@@ -428,29 +431,29 @@ public final class DateText {
     private static int resolveDate(EraRow era, long yv, int m, int d) {
         if (era == null) {
             if (m < 1 || m > 12 || d < 1 || d > dim(yv, m)) {
-                throw invalid();
+                throw invalid("存在しない日付です", ComErrorCodes.NO_SUCH_DATE);
             }
             if (yv < 1 || yv > 9999) {
-                throw rangeError();
+                throw rangeError("年は 1〜9999 です", DateErrorCodes.YEAR_OUT_OF_RANGE);
             }
             return (int) toOrdL(yv, m, d);
         }
         if (yv < 1) {
-            throw invalid();
+            throw invalid("和暦の年は 1 以上です", DateErrorCodes.BAD_ERA_YEAR);
         }
         long gy = fromOrd(era.first)[0] + yv - 1;
         if (m < 1 || m > 12 || d < 1 || d > dim(gy, m)) {
-            throw invalid();
+            throw invalid("存在しない日付です", ComErrorCodes.NO_SUCH_DATE);
         }
         long n = toOrdL(gy, m, d);
         if (n < WAREKI_MIN_ORD) {
-            throw rangeError();
+            throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE);
         }
         if (n < era.first || (era.hasLast() && n > era.last)) {
-            throw invalid();
+            throw invalid("その元号の期間にない日です", DateErrorCodes.OUTSIDE_ERA);
         }
         if (n > WAREKI_MAX_ORD) {
-            throw rangeError();
+            throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE);
         }
         return (int) n;
     }
@@ -460,13 +463,13 @@ public final class DateText {
         WdSplit sp = stripWeekday(s);
         s = sp.rest;
         if (s.isEmpty()) {
-            throw parseError();
+            throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
         }
         s = squeezeWs(s);
         Scan sc = scan(s, true);
         int n = resolveDate(sc.era, sc.yv, sc.mv, sc.dv);
         if (sp.wd != 0 && isoWd(n) != sp.wd) {
-            throw invalid(); // 曜日が日付と合わない
+            throw invalid("曜日が日付と合いません", DatesTextErrorCodes.WEEKDAY_MISMATCH); // 曜日が日付と合わない
         }
         return n;
     }
@@ -491,7 +494,7 @@ public final class DateText {
             if (c == '"') {
                 int j = pattern.indexOf('"', i + 1);
                 if (j < 0) {
-                    throw invalid(); // 決め: 閉じていない引用符は INVALID
+                    throw invalid("引用符が閉じていません", DatesTextErrorCodes.UNCLOSED_QUOTE); // 決め: 閉じていない引用符は INVALID
                 }
                 out.append(pattern, i + 1, j);
                 i = j + 1;
@@ -553,10 +556,10 @@ public final class DateText {
 
     private static String formatRangeOrd(int a, int b, int style) {
         if (style < 0 || style > 3) {
-            throw invalid();
+            throw invalid("書式の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         if (a > b) {
-            throw invalid();
+            throw invalid("終了日が開始日より前です", DatesCalcErrorCodes.END_BEFORE_START);
         }
         if (style == 0 || style == 1) {
             int[] av = fromOrd(a);
@@ -603,34 +606,34 @@ public final class DateText {
             s = s.substring(0, s.length() - 1); // 決め: 「分」「度」はどの書き方の後ろにもつけてよい
         }
         if (s.isEmpty()) {
-            throw parseError();
+            throw parseError("読み取れません", DatesTextErrorCodes.UNREADABLE);
         }
         Scan sc = scan(s, false);
         int m = sc.mv;
         long yv = sc.yv;
         if (m < 1 || m > 12) {
-            throw invalid();
+            throw invalid("月は 1〜12 です", DatesCalcErrorCodes.BAD_MONTH);
         }
         if (sc.era == null) {
             if (yv < 1 || yv > 9999) {
-                throw rangeError();
+                throw rangeError("年は 1〜9999 です", DateErrorCodes.YEAR_OUT_OF_RANGE);
             }
             return DateCore.fmtYm((int) yv, m);
         }
         if (yv < 1) {
-            throw invalid();
+            throw invalid("和暦の年は 1 以上です", DateErrorCodes.BAD_ERA_YEAR);
         }
         long gy = fromOrd(sc.era.first)[0] + yv - 1;
         long first = toOrdL(gy, m, 1);
         long last = toOrdL(gy, m, dim(gy, m));
         if (last < WAREKI_MIN_ORD) {
-            throw rangeError();
+            throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE);
         }
         if (last < sc.era.first || (sc.era.hasLast() && first > sc.era.last)) {
-            throw invalid(); // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+            throw invalid("その元号の期間にない月です", DateErrorCodes.OUTSIDE_ERA); // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
         }
         if (first > WAREKI_MAX_ORD) {
-            throw rangeError();
+            throw rangeError("和暦は 1873-01-01〜2099-12-31 だけです", DateErrorCodes.WAREKI_OUT_OF_RANGE);
         }
         return DateCore.fmtYm((int) gy, m);
     }
@@ -643,7 +646,7 @@ public final class DateText {
             return y + "年" + m + "月";
         }
         if (style < 1 || style > 3) {
-            throw invalid();
+            throw invalid("書式の番号が不正です", ComErrorCodes.BAD_ENUM);
         }
         int last = (int) toOrdL(y, m, dim(y, m)); // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
         EraRow e = DateCore.eraOfOrd(last);

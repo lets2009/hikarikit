@@ -7,6 +7,7 @@ create or replace package uf_money as
     function round_(p_num number, p_den number, p_mode number) return number;
     procedure check_amount(p_a number);
     procedure check_rate(p_rate number);
+    procedure check_mode(p_mode number);
     function tax_of_net(p_net number, p_rate number, p_mode number) return number;
     function tax_in_gross(p_gross number, p_rate number, p_mode number) return number;
     function kanji_build(p_n number, p_daiji boolean) return varchar2;
@@ -23,13 +24,13 @@ create or replace package body uf_money as
         v  number;
     begin
         if p_mode is null or p_mode < 0 or p_mode > 3 or p_mode <> trunc(p_mode) then
-            uf_err.err_invalid('端数処理の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
+            uf_err.err_invalid('HK-COM-0001', '端数処理の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
         end if;
         if p_den <= 0 or p_den <> trunc(p_den) or p_den > 9223372036854775807 then
-            uf_err.err_invalid('割る数は正にしてください: ' || p_den);
+            uf_err.err_invalid('HK-MONEY-0003', '割る数は正にしてください: ' || p_den);
         end if;
         if p_num <> trunc(p_num) or p_num <= -9223372036854775808 or p_num > 9223372036854775807 then
-            uf_err.err_invalid('範囲外です');
+            uf_err.err_invalid('HK-COM-0005', '範囲外です');
         end if;
         a := abs(p_num);
         q := trunc(a / p_den);
@@ -50,19 +51,28 @@ create or replace package body uf_money as
     procedure check_amount(p_a number) is
     begin
         if p_a <> trunc(p_a) or p_a <= -1000000000000000 or p_a >= 1000000000000000 then
-            uf_err.err_invalid('金額が範囲外です（絶対値 1,000 兆円未満）: ' || p_a);
+            uf_err.err_invalid('HK-MONEY-0001', '金額が範囲外です（絶対値 1,000 兆円未満）: ' || p_a);
         end if;
     end;
 
     procedure check_rate(p_rate number) is
     begin
         if p_rate < 0 or p_rate > 100 or p_rate <> trunc(p_rate) then
-            uf_err.err_invalid('税率が範囲外です（0〜100）: ' || p_rate);
+            uf_err.err_invalid('HK-MONEY-0002', '税率が範囲外です（0〜100）: ' || p_rate);
+        end if;
+    end;
+
+    -- 端数処理の番号の検査。手本と同じく、金額・税率の検査より先（番号が分かれる。止まる入力は変わらない: round_ が同じ検査をする）
+    procedure check_mode(p_mode number) is
+    begin
+        if p_mode is null or p_mode < 0 or p_mode > 3 or p_mode <> trunc(p_mode) then
+            uf_err.err_invalid('HK-COM-0001', '端数処理の番号が不正です: ' || nvl(to_char(p_mode), '(null)'));
         end if;
     end;
 
     function tax_of_net(p_net number, p_rate number, p_mode number) return number is
     begin
+        check_mode(p_mode);
         check_amount(p_net);
         check_rate(p_rate);
         return round_(p_net * p_rate, 100, p_mode);
@@ -70,6 +80,7 @@ create or replace package body uf_money as
 
     function tax_in_gross(p_gross number, p_rate number, p_mode number) return number is
     begin
+        check_mode(p_mode);
         check_amount(p_gross);
         check_rate(p_rate);
         return round_(p_gross * p_rate, 100 + p_rate, p_mode);
@@ -88,7 +99,7 @@ create or replace package body uf_money as
         vl      number;
     begin
         if p_n < 0 or p_n >= 10000000000000000 or p_n <> trunc(p_n) then
-            uf_err.err_invalid('範囲外です（0 以上 1 京未満）: ' || p_n);
+            uf_err.err_invalid('HK-MONEY-0004', '範囲外です（0 以上 1 京未満）: ' || p_n);
         end if;
         if p_n = 0 then
             return '零';
@@ -177,6 +188,9 @@ return money_invoice_list pipelined is
     r    pls_integer;
 begin
     if lines is not null then
+        if lines.count > 0 then
+            uf_money.check_mode(p_mode);   -- 手本と同じく、明細の検査より先（明細が空なら、今までどおり検査しない）
+        end if;
         for i in 1 .. lines.count loop
             uf_money.check_amount(lines(i).amount);
             uf_money.check_rate(lines(i).rate);
@@ -225,7 +239,7 @@ create or replace function money_kanji_numbers_receipt_amount(n in number) retur
 begin
     if n is null then return null; end if;
     if n <= 0 or n >= 10000000000000000 then
-        uf_err.err_invalid('金額が範囲外です（1 以上 1 京未満）: ' || n);
+        uf_err.err_invalid('HK-MONEY-0005', '金額が範囲外です（1 以上 1 京未満）: ' || n);
     end if;
     return '金' || uf_money.kanji_build(n, true) || '円也';
 end;
@@ -239,7 +253,7 @@ create or replace function money_kanji_numbers_with_commas(n in number) return v
 begin
     if n is null then return null; end if;
     if n <> trunc(n) or n <= -9223372036854775808 or n > 9223372036854775807 then
-        uf_err.err_invalid('範囲外です');
+        uf_err.err_invalid('HK-COM-0005', '範囲外です');
     end if;
     s := to_char(abs(n), 'FM99999999999999999999');
     len := length(s);

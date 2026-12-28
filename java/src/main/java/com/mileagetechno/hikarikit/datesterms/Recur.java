@@ -2,10 +2,13 @@ package com.mileagetechno.hikarikit.datesterms;
 
 import static com.mileagetechno.hikarikit.datesterms.TermsUtil.LIST_LIMIT;
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Spec;
+import com.mileagetechno.hikarikit.date.DateErrorCodes;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
 import com.mileagetechno.hikarikit.datescalendar.CompanyCalendar.Cal;
+import com.mileagetechno.hikarikit.datescalendar.DatesCalendarErrorCodes;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -102,12 +105,12 @@ public final class Recur {
         Map<String, String> spec = Spec.parse(rule, allowed, new ArrayList<String>(), "spec");
         String typ = spec.get("type");
         if (typ == null || !REC_KEYS.containsKey(typ)) {
-            throw HikariKitError.invalid("type");
+            throw HikariKitError.invalid("type", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
         }
         String[] keys = REC_KEYS.get(typ);
         for (String k : spec.keySet()) {
             if (!contains(REC_COMMON, k) && !contains(keys, k)) {
-                throw HikariKitError.invalid(k);
+                throw HikariKitError.invalid(k, "不正な値です", DatesTermsErrorCodes.SPEC_KEY_NOT_ALLOWED);
             }
         }
         Rule r = new Rule();
@@ -118,19 +121,19 @@ public final class Recur {
         if (contains(keys, "short")) {
             String sh = spec.containsKey("short") ? spec.get("short") : "clip";
             if (!sh.equals("clip") && !sh.equals("skip")) {
-                throw HikariKitError.invalid("short");
+                throw HikariKitError.invalid("short", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
             }
             r.clip = sh.equals("clip");
         }
         if (typ.equals("weekly")) {
             if (!spec.containsKey("weekday")) {
-                throw HikariKitError.invalid("weekday");
+                throw HikariKitError.invalid("weekday", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
             }
             TreeSet<Integer> set = new TreeSet<Integer>();
             for (String t : splitComma(spec.get("weekday"))) {
                 int idx = wdIndex(t);
                 if (idx < 0) {
-                    throw HikariKitError.invalid("weekday");
+                    throw HikariKitError.invalid("weekday", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
                 }
                 set.add(idx + 1);
             }
@@ -146,20 +149,20 @@ public final class Recur {
         if (typ.equals("monthly_nth")) {
             long nth = Spec.specInt(spec, "nth", -5L, 5L);
             if (nth == 0) {
-                throw HikariKitError.invalid("nth");
+                throw HikariKitError.invalid("nth", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
             }
             r.nth = (int) nth;
             String wd = spec.get("weekday");
             int idx = wd == null ? -1 : wdIndex(wd);
             if (idx < 0) {
-                throw HikariKitError.invalid("weekday");
+                throw HikariKitError.invalid("weekday", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
             }
             r.weekday = idx + 1;
         }
         if (typ.equals("monthly_bd")) {
             long nth = Spec.specInt(spec, "nth", -23L, 23L);
             if (nth == 0) {
-                throw HikariKitError.invalid("nth");
+                throw HikariKitError.invalid("nth", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
             }
             r.nth = (int) nth;
         }
@@ -167,7 +170,7 @@ public final class Recur {
             r.month = (int) Spec.specInt(spec, "month", 1L, 12L);
             r.day = (int) Spec.specInt(spec, "day", 1L, 31L);
             if (r.day > DateCore.dim(2000, r.month)) {
-                throw HikariKitError.invalid("day");
+                throw HikariKitError.invalid("day", "不正な値です", DatesTermsErrorCodes.BAD_RULE);
             }
         }
         return r;
@@ -185,7 +188,7 @@ public final class Recur {
         boolean bd(int d) {
             count++;
             if (count > REC_BD_BUDGET) {
-                throw HikariKitError.range("カレンダーを調べる回数が多すぎます");
+                throw HikariKitError.range("カレンダーを調べる回数が多すぎます", DatesTermsErrorCodes.SEARCH_TOO_WIDE);
             }
             return TermsUtil.isBd(cal, d);
         }
@@ -195,13 +198,13 @@ public final class Recur {
             for (int i = 0; i < DateCore.LIST_LIMIT; i++) {
                 c += direction;
                 if (c < DateCore.MIN_ORD || c > DateCore.MAX_ORD) {
-                    throw HikariKitError.range();
+                    throw HikariKitError.range("範囲の外です", DateErrorCodes.DATE_OUT_OF_RANGE);
                 }
                 if (bd(c)) {
                     return c;
                 }
             }
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", DatesCalendarErrorCodes.NO_BUSINESS_DAY_IN_LIMIT);
         }
 
         int adjust(int d, int mode) {
@@ -345,7 +348,7 @@ public final class Recur {
                 }
                 scans++;
                 if (scans > REC_SCAN_LIMIT) {
-                    throw HikariKitError.range("探す範囲が広すぎます");
+                    throw HikariKitError.range("探す範囲が広すぎます", DatesTermsErrorCodes.SEARCH_TOO_WIDE);
                 }
                 int mo = r.month;
                 int d = r.day;
@@ -370,7 +373,7 @@ public final class Recur {
             }
             scans++;
             if (scans > REC_SCAN_LIMIT) {
-                throw HikariKitError.range("探す範囲が広すぎます");
+                throw HikariKitError.range("探す範囲が広すぎます", DatesTermsErrorCodes.SEARCH_TOO_WIDE);
             }
             int yi = (int) y;
             int dm = DateCore.dim(yi, m);
@@ -415,10 +418,10 @@ public final class Recur {
     public static List<LocalDate> recurNext(String rule, LocalDate anchor, LocalDate fromDate, int n, String calendar) {
         Rule r = parseRule(rule);
         if (n < 1) {
-            throw HikariKitError.invalidMsg("個数は 1 以上です");
+            throw HikariKitError.invalidMsg("個数は 1 以上です", DatesTermsErrorCodes.BAD_COUNT);
         }
         if (n > LIST_LIMIT) {
-            throw HikariKitError.range("個数は 3700 までです");
+            throw HikariKitError.range("個数は 3700 までです", BizcoreErrorCodes.TOO_MANY_ITEMS);
         }
         Budget cal = new Budget(TermsUtil.parseCalendar(calendar));
         int a = DateCore.ordOf(anchor);
@@ -445,6 +448,6 @@ public final class Recur {
                 }
             }
         }
-        throw HikariKitError.range("予定が 9999-12-31 までに足りません");
+        throw HikariKitError.range("予定が 9999-12-31 までに足りません", DateErrorCodes.DATE_OUT_OF_RANGE);
     }
 }

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
 import java.math.BigInteger
@@ -18,7 +19,7 @@ object Format {
     @JvmStatic
     fun fixed(value: Long, scale: Int, withComma: Boolean): String {
         Num.checkLongArg(value)
-        if (scale < 0 || scale > 18) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です")
+        if (scale < 0 || scale > 18) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.SCALE_OUT_OF_RANGE)
         val str = absDigits(value).padStart(scale + 1, '0')
         var ip = if (scale > 0) str.substring(0, str.length - scale) else str
         val fp = if (scale > 0) str.substring(str.length - scale) else ""
@@ -47,7 +48,7 @@ object Format {
         Check.enumRange(style, 2)
         Num.checkLongArg(amount)
         val a = Math.abs(amount)
-        if (BigInteger.valueOf(a) >= VALUE_LIMIT) throw HikariKitError.range("範囲の外です")
+        if (BigInteger.valueOf(a) >= VALUE_LIMIT) throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         val vals = longArrayOf(a / 1000000000000L, a / 100000000L % 10000L, a / 10000L % 10000L, a % 10000L)
         val units = arrayOf("兆", "億", "万", "")
         val sb = StringBuilder()
@@ -66,11 +67,11 @@ object Format {
         Check.enumRange(unit, 6)
         Check.mode(rounding)
         Num.checkLongArg(amount)
-        if (scale < 0 || scale > 9) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です")
+        if (scale < 0 || scale > 9) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS)
         val a = BigInteger.valueOf(amount)
-        if (a.abs() >= Check.AMOUNT_LIMIT) throw HikariKitError.range("金額が範囲の外です")
+        if (a.abs() >= Check.AMOUNT_LIMIT) throw HikariKitError.range("金額が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         val v = Num.roundDiv(a.multiply(Num.pow10(scale)), BigInteger.valueOf(UNIT_FACTOR[unit]), rounding)
-        if (v.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("結果が範囲の外です")
+        if (v.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("結果が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         return v.toLong()
     }
 
@@ -80,11 +81,11 @@ object Format {
         Check.enumRange(unit, 6)
         Check.mode(rounding)
         Num.checkLongArg(value)
-        if (scale < 0 || scale > 9) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です")
+        if (scale < 0 || scale > 9) throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS)
         val a = BigInteger.valueOf(value)
-        if (a.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("値が範囲の外です")
+        if (a.abs() >= Check.FIXED_LIMIT) throw HikariKitError.range("値が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         val v = Num.roundDiv(a.multiply(BigInteger.valueOf(UNIT_FACTOR[unit])), Num.pow10(scale), rounding)
-        if (v.abs() >= Check.AMOUNT_LIMIT) throw HikariKitError.range("結果が範囲の外です")
+        if (v.abs() >= Check.AMOUNT_LIMIT) throw HikariKitError.range("結果が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         return v.toLong()
     }
 }

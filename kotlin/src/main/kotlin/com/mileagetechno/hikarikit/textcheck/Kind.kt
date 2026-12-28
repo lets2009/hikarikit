@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.textcheck
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.encoding.Cp932
 import com.mileagetechno.hikarikit.encoding.codePointCountOf
@@ -25,7 +26,7 @@ object Kind {
     private fun hira(o: Int): Boolean = (o in 0x3041..0x3096) || o == 0x309D || o == 0x309E || o == 0x30FC
 
     private fun flagsOk(flags: Int, mx: Int) {
-        if (flags < 0 || flags > mx) throw HikariKitError.invalidMsg("flags が不正です")
+        if (flags < 0 || flags > mx) throw HikariKitError.invalidMsg("flags が不正です", TextCheckErrorCodes.BAD_FLAGS)
     }
 
     private fun alnumCh(o: Int, width: Int, letters: Boolean): Boolean {
@@ -72,7 +73,7 @@ object Kind {
 
     /** 半角数字 7 桁（ハイフンを除いたもの）。形が違えば null。 */
     private fun postalDigits(s: String, style: Int): String? {
-        if (style < 0 || style > 2) throw HikariKitError.invalidMsg("形の番号が不正です")
+        if (style < 0 || style > 2) throw HikariKitError.invalidMsg("形の番号が不正です", ComErrorCodes.BAD_ENUM)
         val d: String = if (s.length == 8 && s[3] == '-' && (style == 0 || style == 2)) {
             s.substring(0, 3) + s.substring(4)
         } else if (s.length == 7 && (style == 1 || style == 2)) {
@@ -136,7 +137,7 @@ object Kind {
     }
 
     private fun allWidth(s: String, width: Int, letters: Boolean): Boolean {
-        if (width < 0 || width > 2) throw HikariKitError.invalidMsg("幅の番号が不正です")
+        if (width < 0 || width > 2) throw HikariKitError.invalidMsg("幅の番号が不正です", ComErrorCodes.BAD_ENUM)
         if (s.isEmpty()) return false
         for (o in codePointsOf(s)) {
             if (!alnumCh(o, width, letters)) return false
@@ -172,7 +173,7 @@ object Kind {
      */
     @JvmStatic
     fun jisLevel(ch: String): Int {
-        if (codePointCountOf(ch) != 1) throw HikariKitError.invalidMsg("1 文字ではありません")
+        if (codePointCountOf(ch) != 1) throw HikariKitError.invalidMsg("1 文字ではありません", TextCheckErrorCodes.NOT_ONE_CHAR)
         return level(ch.codePointAt(0))
     }
 
@@ -182,7 +183,7 @@ object Kind {
      */
     @JvmStatic
     fun isJisX0208(s: String, maxLevel: Int, singleByte: Boolean): Boolean {
-        if (maxLevel != 1 && maxLevel != 2) throw HikariKitError.invalidMsg("水準が不正です")
+        if (maxLevel != 1 && maxLevel != 2) throw HikariKitError.invalidMsg("水準が不正です", TextCheckErrorCodes.BAD_LEVEL)
         if (s.isEmpty()) return false
         for (o in codePointsOf(s)) {
             when (level(o)) {
@@ -233,7 +234,7 @@ object Kind {
     /** どちらの形も受けて、hyphen が true なら `123-4567`、false なら `1234567`。形が違えば !INVALID。 */
     @JvmStatic
     fun formatPostalCode(s: String, hyphen: Boolean): String {
-        val d = postalDigits(s, 2) ?: throw HikariKitError.invalidMsg("郵便番号の形ではありません")
+        val d = postalDigits(s, 2) ?: throw HikariKitError.invalidMsg("郵便番号の形ではありません", TextCheckErrorCodes.BAD_POSTAL_FORMAT)
         return if (hyphen) d.substring(0, 3) + "-" + d.substring(3) else d
     }
 
@@ -280,7 +281,7 @@ object Kind {
      */
     @JvmStatic
     fun isKanaName(s: String, kind: Int, sep: Int): Boolean {
-        if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw HikariKitError.invalidMsg("種類・区切りの番号が不正です")
+        if (kind < 0 || kind > 2 || sep < 0 || sep > 2) throw HikariKitError.invalidMsg("種類・区切りの番号が不正です", ComErrorCodes.BAD_ENUM)
         val c = codePointsOf(s)
         var count = 0
         var idx = -1

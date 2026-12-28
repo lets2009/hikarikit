@@ -5,6 +5,7 @@
 
 import re
 
+from . import error_codes as ec
 from .errors import invalid
 
 _DEC = re.compile(r"(-?)([0-9]+)(?:\.([0-9]+))?\Z")
@@ -14,7 +15,7 @@ def parse_decimal_parts(s, where=None):
     """小数の文字列 → (符号つきの整数, 小数点以下の桁数)。``-1.50`` → (-150, 2)。形の誤りは !INVALID@where。"""
     m = _DEC.match(s) if isinstance(s, str) else None
     if not m:
-        raise invalid(where, "小数ではありません")
+        raise invalid(where, "小数ではありません", ec.NOT_DECIMAL)
     frac = m.group(3) or ""
     v = int(m.group(2) + frac)
     return (-v if m.group(1) else v), len(frac)
@@ -25,12 +26,12 @@ def parse_decimal(s, scale, allow_neg=False, where=None, max_int_digits=None):
     整数部（先頭の 0 を除く）が max_int_digits 桁を超えるときは !INVALID@where。"""
     m = _DEC.match(s) if isinstance(s, str) else None
     if not m or (m.group(1) and not allow_neg):
-        raise invalid(where, "小数ではありません")
+        raise invalid(where, "小数ではありません", ec.NOT_DECIMAL)
     ip, fp = m.group(2), m.group(3) or ""
     if len(fp) > scale:
-        raise invalid(where, "小数点以下の桁が多すぎます")
+        raise invalid(where, "小数点以下の桁が多すぎます", ec.TOO_MANY_DECIMALS)
     if max_int_digits is not None and len(ip.lstrip("0")) > max_int_digits:
-        raise invalid(where, "桁が多すぎます")
+        raise invalid(where, "桁が多すぎます", ec.TOO_MANY_INT_DIGITS)
     v = int(ip) * 10 ** scale + (int(fp.ljust(scale, "0")) if fp else 0)
     return -v if m.group(1) else v
 

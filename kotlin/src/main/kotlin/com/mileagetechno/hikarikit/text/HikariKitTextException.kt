@@ -8,4 +8,6 @@ class HikariKitTextException(
     /** 変換できなかった文字の位置（コードポイント単位・0 始まり） */
     val index: Int,
     message: String,
-) : IllegalArgumentException(message)
+    /** エラー番号（一覧は docs/error-codes.md。まだ番号の無いエラーは null） */
+    val errorCode: String? = null,
+) : IllegalArgumentException(if (errorCode == null) message else "[$errorCode] $message")

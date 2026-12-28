@@ -2,6 +2,8 @@
 
 from hikarikit.bizcore import invalid
 
+from . import error_codes as ec
+
 
 class Loaded(object):
     """読み込んだ親子の表。ids は出てきた順の id（重複は最初の行だけ）、par は親（根なら None）、kids は子（表の順）。"""
@@ -18,7 +20,7 @@ def load(rows, tolerant=False):
     t.rawpar = {}
     for r in rows:
         if len(r) < 2 or r[0] == "":
-            raise invalid(message="行の形が不正です（子|親|…）")
+            raise invalid(message="行の形が不正です（子|親|…）", code=ec.BAD_ROW)
     for r in rows:
         k = r[0]
         if k in t.row:
@@ -40,7 +42,7 @@ def load(rows, tolerant=False):
             t.orphans.append(k)
     t.cyc = cycle_set(t.ids, t.par)
     if not tolerant and (t.dups or t.cyc):
-        raise invalid(message="id の重複か循環があります")
+        raise invalid(message="id の重複か循環があります", code=ec.DUP_OR_CYCLE)
     t.kids = {k: [] for k in t.ids}
     t.roots = []
     for k in t.ids:

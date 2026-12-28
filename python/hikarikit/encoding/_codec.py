@@ -1,6 +1,8 @@
 """1 バイト・2 バイト＋シフトの表で変換する部品（EBCDIC と利用者の変換表で共通）。浮動小数点・Python の codecs は使わない。"""
 
+from .. import com_error_codes as com
 from ..bizcore import invalid, range_error
+from . import error_codes as ec
 
 SUBCHAR = 0x3F          # 「代わりの文字」（?）
 FFFD = "�"
@@ -64,7 +66,7 @@ class Codec:
             r = self.find(s, i)
             if r is None:
                 if on_error == 0:
-                    raise invalid(str(i))
+                    raise invalid(str(i), code=ec.CHAR_NOT_CONVERTIBLE)
                 if on_error == 1:
                     if shifted:
                         out.append(self.si)
@@ -96,7 +98,7 @@ class Codec:
 
         def bad(pos, length):
             if on_error == 0:
-                raise invalid(str(pos))
+                raise invalid(str(pos), code=ec.BAD_BYTES)
             if on_error == 1:
                 out.append(FFFD)
             return length
@@ -130,7 +132,7 @@ class Codec:
                 out.append("".join(chr(c) for c in cps))
                 i += 1
         if shifted and on_error == 0:
-            raise invalid(str(n))
+            raise invalid(str(n), code=ec.BAD_BYTES)
         return "".join(out)
 
 
@@ -190,7 +192,7 @@ _CODECS: dict = {}
 def ebcdic_codec(ccsid):
     """CCSID の表（37・290・930・939・1390・1399 以外は !INVALID）。最初に使うときに表を読む。"""
     if ccsid not in CCSIDS:
-        raise invalid(message="CCSID が不正です")
+        raise invalid(message="CCSID が不正です", code=com.BAD_ENUM)
     c = _CODECS.get(ccsid)
     if c is None:
         if not _EB:
@@ -238,7 +240,7 @@ def _parse_custom(table):
     誤りは !INVALID@table:何番目（1 始まり）。"""
     items = table.split(";") if table != "" else []
     if len(items) > MAX_TABLE:
-        raise range_error("変換表の項目が多すぎます")
+        raise range_error("変換表の項目が多すぎます", ec.TABLE_TOO_LARGE)
     so = si = None
     sent, dent = [], []
     seen_s, seen_d = set(), set()
@@ -247,50 +249,50 @@ def _parse_custom(table):
         if item.startswith("so=") or item.startswith("si="):
             v = _hex(item[3:], 2)
             if v is None:
-                raise invalid(where)
+                raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
             if item[:2] == "so":
                 if so is not None:
-                    raise invalid(where)
+                    raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
                 so = v
             else:
                 if si is not None:
-                    raise invalid(where)
+                    raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
                 si = v
             continue
         if len(item) < 3 or item[1] != ":" or item[0] not in "sd" or "=" not in item:
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
         kind = item[0]
         left, right = item[2:].split("=", 1)
         flag = 0
         if "|" in right:
             right, fl = right.split("|", 1)
             if fl not in ("0", "1", "3"):
-                raise invalid(where)
+                raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
             flag = int(fl)
         code = _hex(left, 2 if kind == "s" else 4)
         if code is None or not right.startswith("U+"):
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
         cps = []
         for h in right[2:].split("+"):
             v = _hex(h, len(h)) if 4 <= len(h) <= 6 else None
             if v is None or v > 0x10FFFF or 0xD800 <= v <= 0xDFFF:
-                raise invalid(where)
+                raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
             cps.append(v)
         if len(cps) > 2:
-            raise invalid(where)
+            raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
         seen = seen_s if kind == "s" else seen_d
         if flag in (0, 3):
             if code in seen:
-                raise invalid(where)
+                raise invalid(where, code=ec.BAD_CONVERSION_TABLE)
             seen.add(code)
         (sent if kind == "s" else dent).append((code, tuple(cps), flag))
     if (so is None) != (si is None) or (so is not None and so == si):
-        raise invalid("table:so")
+        raise invalid("table:so", code=ec.BAD_CONVERSION_TABLE)
     sbytes = {b for b, _, _ in sent}
     if so is not None and (so in sbytes or si in sbytes):
-        raise invalid("table:so")
+        raise invalid("table:so", code=ec.BAD_CONVERSION_TABLE)
     if so is None:
         leads = {c >> 8 for c, _, _ in dent}
         if leads & sbytes:
-            raise invalid("table:lead")
+            raise invalid("table:lead", code=ec.BAD_CONVERSION_TABLE)
     return Codec(sent, dent, so, si)

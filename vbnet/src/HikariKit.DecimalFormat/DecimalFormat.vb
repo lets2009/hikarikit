@@ -24,11 +24,11 @@ Namespace MileageTechno.HikariKit.DecimalFormat
         Public Shared ReadOnly Limit18 As BigInteger = Num.Pow10(18)
 
         Public Shared Sub CheckDigits(digits As Integer)
-            If digits < 1 OrElse digits > MaxDigits Then Throw Fail.Invalid(Nothing, "桁数が 1〜18 の外です")
+            If digits < 1 OrElse digits > MaxDigits Then Throw Fail.Invalid(Nothing, "桁数が 1〜18 の外です", DecimalFormatErrorCodes.BadDigitCount)
         End Sub
 
         Public Shared Sub CheckEnum(v As Integer, n As Integer)
-            If v < 0 OrElse v >= n Then Throw Fail.Invalid(Nothing, "番号が不正です")
+            If v < 0 OrElse v >= n Then Throw Fail.Invalid(Nothing, "番号が不正です", ComErrorCodes.BadEnum)
         End Sub
 
         Public Shared Function Pow10L(n As Integer) As Long
@@ -45,7 +45,7 @@ Namespace MileageTechno.HikariKit.DecimalFormat
             neg = value < 0
             Dim a As Long = If(neg, -value, value)
             If overflow = 0 Then
-                If a >= lim OrElse (neg AndAlso Not signed) Then Throw Fail.Range("桁があふれます")
+                If a >= lim OrElse (neg AndAlso Not signed) Then Throw Fail.Range("桁があふれます", DecimalFormatErrorCodes.DigitsOverflow)
                 Return a
             End If
             a = a Mod lim
@@ -69,7 +69,7 @@ Namespace MileageTechno.HikariKit.DecimalFormat
 
         Public Shared Function Finish(digits As String, neg As Boolean) As Long
             Dim v As BigInteger = BigInteger.Parse(digits, CultureInfo.InvariantCulture)
-            If v >= Limit18 Then Throw Fail.Range("18 桁を超えます")
+            If v >= Limit18 Then Throw Fail.Range("18 桁を超えます", DecimalFormatErrorCodes.ValueTooManyDigits)
             Return CLng(If(neg, BigInteger.Negate(v), v))
         End Function
     End Class
@@ -96,13 +96,13 @@ Namespace MileageTechno.HikariKit.DecimalFormat
         End Function
 
         Private Shared Function Read(h As String, style As Integer, signed As Boolean, <Out> ByRef neg As Boolean) As String
-            If h.Length = 0 Then Throw Fail.Parse("空です")
+            If h.Length = 0 Then Throw Fail.Parse("空です", Nothing, DecimalFormatErrorCodes.EmptyData)
             Dim n As Integer = h.Length
             For i As Integer = 0 To n - 2
-                If DfCore.HexVal(h(i)) > 9 Then Throw Fail.Parse("桁に 0〜9 以外があります")
+                If DfCore.HexVal(h(i)) > 9 Then Throw Fail.Parse("桁に 0〜9 以外があります", Nothing, DecimalFormatErrorCodes.BadDigitByte)
             Next
             Dim sg As Integer = SignOf(DfCore.HexVal(h(n - 1)), style, signed)
-            If sg < 0 Then Throw Fail.Parse("符号の半バイトが不正です")
+            If sg < 0 Then Throw Fail.Parse("符号の半バイトが不正です", Nothing, DecimalFormatErrorCodes.BadSign)
             neg = sg = 1
             Return h.Substring(0, n - 1)
         End Function
@@ -139,7 +139,7 @@ Namespace MileageTechno.HikariKit.DecimalFormat
             Dim h As String = DfCore.Hex(data)
             Dim neg As Boolean
             Dim digits As String = Read(h, style, signed, neg)
-            If h.Length \ 2 > DfCore.MaxPackedBytes Then Throw Fail.Range("バイト数が多すぎます")
+            If h.Length \ 2 > DfCore.MaxPackedBytes Then Throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes)
             Return DfCore.Finish(digits, neg)
         End Function
 
@@ -166,7 +166,7 @@ Namespace MileageTechno.HikariKit.DecimalFormat
         Private Const NegLetters As String = "}JKLMNOPQR"
 
         Private Shared Function Read(bs As Byte(), style As Integer, signed As Boolean, <Out> ByRef neg As Boolean) As String
-            If bs.Length = 0 Then Throw Fail.Parse("空です")
+            If bs.Length = 0 Then Throw Fail.Parse("空です", Nothing, DecimalFormatErrorCodes.EmptyData)
             neg = False
             Dim sb As New StringBuilder()
             For i As Integer = 0 To bs.Length - 1
@@ -176,9 +176,9 @@ Namespace MileageTechno.HikariKit.DecimalFormat
                 If style = 0 OrElse style = 1 Then
                     Dim z As Integer = b >> 4
                     d = b And 15
-                    If d > 9 Then Throw Fail.Parse("桁に 0〜9 以外があります")
+                    If d > 9 Then Throw Fail.Parse("桁に 0〜9 以外があります", Nothing, DecimalFormatErrorCodes.BadDigitByte)
                     If Not last OrElse Not signed Then
-                        If z <> &HF Then Throw Fail.Parse("ゾーンが F ではありません")
+                        If z <> &HF Then Throw Fail.Parse("ゾーンが F ではありません", Nothing, DecimalFormatErrorCodes.BadDigitByte)
                     Else
                         Dim sg As Integer
                         If z = &HC OrElse z = &HF Then
@@ -188,7 +188,7 @@ Namespace MileageTechno.HikariKit.DecimalFormat
                         ElseIf style = 1 AndAlso z >= &HA AndAlso z <= &HE Then
                             sg = If(z = &HB, 1, 0)
                         Else
-                            Throw Fail.Parse("符号のゾーンが不正です")
+                            Throw Fail.Parse("符号のゾーンが不正です", Nothing, DecimalFormatErrorCodes.BadSign)
                         End If
                         neg = sg = 1
                     End If
@@ -199,7 +199,7 @@ Namespace MileageTechno.HikariKit.DecimalFormat
                         d = b - &H70
                         neg = True
                     Else
-                        Throw Fail.Parse("桁が不正です")
+                        Throw Fail.Parse("桁が不正です", Nothing, DecimalFormatErrorCodes.BadDigitByte)
                     End If
                 Else
                     If last AndAlso signed Then
@@ -212,12 +212,12 @@ Namespace MileageTechno.HikariKit.DecimalFormat
                             d = q
                             neg = True
                         Else
-                            Throw Fail.Parse("符号の文字が不正です")
+                            Throw Fail.Parse("符号の文字が不正です", Nothing, DecimalFormatErrorCodes.BadSign)
                         End If
                     ElseIf b >= &H30 AndAlso b <= &H39 Then
                         d = b - &H30
                     Else
-                        Throw Fail.Parse("桁が不正です")
+                        Throw Fail.Parse("桁が不正です", Nothing, DecimalFormatErrorCodes.BadDigitByte)
                     End If
                 End If
                 sb.Append(ChrW(AscW("0"c) + d))
@@ -260,7 +260,7 @@ Namespace MileageTechno.HikariKit.DecimalFormat
             DfCore.CheckEnum(style, 4)
             Dim neg As Boolean
             Dim digits As String = Read(data, style, signed, neg)
-            If data.Length > DfCore.MaxZonedBytes Then Throw Fail.Range("バイト数が多すぎます")
+            If data.Length > DfCore.MaxZonedBytes Then Throw Fail.Range("バイト数が多すぎます", DecimalFormatErrorCodes.TooManyBytes)
             Return DfCore.Finish(digits, neg)
         End Function
 
@@ -327,14 +327,14 @@ Namespace MileageTechno.HikariKit.DecimalFormat
             DfCore.CheckEnum(table, 2)
             DfCore.CheckDigits(digits)
             Dim sz As Integer = BinSize(digits, table)
-            If data.Length <> sz Then Throw Fail.Parse("バイト数が合いません")
+            If data.Length <> sz Then Throw Fail.Parse("バイト数が合いません", Nothing, DecimalFormatErrorCodes.ByteLengthMismatch)
             Dim v As BigInteger = BigInteger.Zero
             For i As Integer = 0 To sz - 1
                 v = (v << 8) + data(If(endian = 0, i, sz - 1 - i))
             Next
             If signed AndAlso v >= (BigInteger.One << (sz * 8 - 1)) Then v -= BigInteger.One << (sz * 8)
-            If BigInteger.Abs(v) > Long.MaxValue Then Throw Fail.Range("64 ビットに入りません")
-            If check AndAlso BigInteger.Abs(v) >= Num.Pow10(digits) Then Throw Fail.Range("PICTURE の桁数に収まりません")
+            If BigInteger.Abs(v) > Long.MaxValue Then Throw Fail.Range("64 ビットに入りません", BizcoreErrorCodes.Int64Overflow)
+            If check AndAlso BigInteger.Abs(v) >= Num.Pow10(digits) Then Throw Fail.Range("PICTURE の桁数に収まりません", DecimalFormatErrorCodes.PictureOverflow)
             Return CLng(v)
         End Function
     End Class

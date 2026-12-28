@@ -191,10 +191,10 @@ func indexOf(xs []string, s string) int {
 func normParams(kind string, params []string) []pv {
 	kd, ok := kinds[kind]
 	if !ok {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadParam))
 	}
 	if len(params) > len(kd.spec) {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadParam))
 	}
 	out := make([]pv, 0, len(kd.spec))
 	for i, sp := range kd.spec {
@@ -203,27 +203,27 @@ func normParams(kind string, params []string) []pv {
 			switch sp.typ {
 			case "int":
 				if !IsDig(p) || len(p) > 9 {
-					panic(bz.Invalid("不正な値です"))
+					panic(bz.Invalid("不正な値です", CodeBadParam))
 				}
 				n := atoi(p)
 				if n < sp.lo || n > sp.hi {
-					panic(bz.Invalid("不正な値です"))
+					panic(bz.Invalid("不正な値です", CodeBadParam))
 				}
 				out = append(out, pv{i: n})
 			case "enum":
 				if !inList(sp.cands, p) {
-					panic(bz.Invalid("不正な値です"))
+					panic(bz.Invalid("不正な値です", CodeBadParam))
 				}
 				out = append(out, pv{s: p})
 			default:
 				if p == "" && !sp.allowEmpty {
-					panic(bz.Invalid("不正な値です"))
+					panic(bz.Invalid("不正な値です", CodeBadParam))
 				}
 				out = append(out, pv{s: p})
 			}
 		} else {
 			if !sp.hasDef {
-				panic(bz.Invalid("不正な値です"))
+				panic(bz.Invalid("不正な値です", CodeBadParam))
 			}
 			switch sp.typ {
 			case "int":
@@ -234,7 +234,7 @@ func normParams(kind string, params []string) []pv {
 		}
 	}
 	if kind == "decimal" && out[1].i > out[0].i {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadParam))
 	}
 	return out
 }
@@ -243,7 +243,7 @@ func convertValue(text, kind string, params []string) string {
 	p := normParams(kind, params)
 	kd := kinds[kind]
 	if kd.fn == nil {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeConcatNeedsTable))
 	}
 	if kd.blank && IsBlank(text) {
 		return ""
@@ -261,47 +261,47 @@ type rule struct {
 // prepDefs は定義の表 `新しい列の名前|元の列|種類|引数…` を検査する。
 func prepDefs(defs [][]string, ncols int) []rule {
 	if len(defs) > MaxCols {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeTooManyRules))
 	}
 	if len(defs) == 0 {
-		panic(bz.InvalidW("defs:0", ""))
+		panic(bz.InvalidW("defs:0", "", CodeEmptyDefs))
 	}
 	rules := make([]rule, 0, len(defs))
 	for idx, r := range defs {
 		w := "defs:" + strconv.Itoa(idx+1)
 		if len(r) < 3 {
-			panic(bz.InvalidW(w, ""))
+			panic(bz.InvalidW(w, "", CodeBadDefRow))
 		}
 		name, src, kind := r[0], r[1], r[2]
 		if _, ok := kinds[kind]; !ok {
-			panic(bz.InvalidW(w, ""))
+			panic(bz.InvalidW(w, "", CodeBadDefRow))
 		}
 		var srcs []int
 		if src == "0" {
 			if kind != "const" {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadDefRow))
 			}
 		} else {
 			parts := strings.Split(src, "+")
 			if len(parts) > 1 && kind != "concat" {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadDefRow))
 			}
 			for _, p := range parts {
 				if !IsDig(p) || len(p) > 4 || p[0] == '0' || atoi(p) > MaxCols {
-					panic(bz.InvalidW(w, ""))
+					panic(bz.InvalidW(w, "", CodeBadDefSource))
 				}
 				if ncols > 0 && atoi(p) > ncols {
-					panic(bz.InvalidW(w, ""))
+					panic(bz.InvalidW(w, "", CodeBadDefSource))
 				}
 				srcs = append(srcs, atoi(p))
 			}
 			if len(parts) > MaxLen {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadDefSource))
 			}
 		}
 		var params []pv
 		if err := Try(func() { params = normParams(kind, r[3:]) }); err != nil {
-			panic(bz.InvalidW(w, ""))
+			panic(bz.InvalidW(w, "", codeOf(err))) // 引数の誤りの番号を引き継ぐ
 		}
 		rules = append(rules, rule{name, srcs, kind, params})
 	}
@@ -388,22 +388,22 @@ type limit struct {
 
 func prepLimits(limits [][]string) []limit {
 	if len(limits) > MaxCols {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeTooManyRules))
 	}
 	out := make([]limit, 0, len(limits))
 	for idx, r := range limits {
 		w := "limits:" + strconv.Itoa(idx+1)
 		if len(r) < 3 || !IsDig(r[0]) || len(r[0]) > 4 || r[0][0] == '0' || atoi(r[0]) > MaxCols {
-			panic(bz.InvalidW(w, ""))
+			panic(bz.InvalidW(w, "", CodeBadLimitRow))
 		}
 		k := r[1]
 		n, ok := limitKinds[k]
 		if !ok || len(r) != 2+n {
-			panic(bz.InvalidW(w, ""))
+			panic(bz.InvalidW(w, "", CodeBadLimitRow))
 		}
 		for _, x := range r[2:] {
 			if !IsDig(x) || len(x) > 9 {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadLimitRow))
 			}
 		}
 		a := make([]int, 0, len(r)-2)
@@ -413,15 +413,15 @@ func prepLimits(limits [][]string) []limit {
 		switch k {
 		case "chars", "cp932", "utf8":
 			if a[0] < 1 || a[0] > MaxLen {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadLimitRow))
 			}
 		case "decimal":
 			if !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0]) {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadLimitRow))
 			}
 		default: // "int"（limitKinds は 4 種類だけ）
 			if !((a[0] == 8 || a[0] == 16 || a[0] == 32 || a[0] == 64) && (a[1] == 0 || a[1] == 1)) {
-				panic(bz.InvalidW(w, ""))
+				panic(bz.InvalidW(w, "", CodeBadLimitRow))
 			}
 		}
 		out = append(out, limit{atoi(r[0]), k, a})
@@ -458,7 +458,7 @@ func ConvertApply(table, defs [][]string, options string) (r [][]string, err err
 func ConvertCheckDefs(defs [][]string, ncols int) (r int, err error) {
 	defer bz.Catch(&err)
 	if ncols < 0 {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadArgument))
 	}
 	return len(prepDefs(defs, ncols)), nil
 }
@@ -480,7 +480,7 @@ func ConvertApplyColumn(table [][]string, col int, kind string, params []string,
 	NeedCol(col)
 	normParams(kind, params)
 	if kinds[kind].fn == nil {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeConcatNeedsTable))
 	}
 	CheckTable(table)
 	out := make([][]string, 0, len(table))

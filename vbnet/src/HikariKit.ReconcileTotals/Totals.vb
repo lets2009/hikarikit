@@ -193,7 +193,7 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
             For Each r As NumberedRow In rows
                 Dim c As String = MigrateCore.Cell(r.Row, col)
                 If MigrateCore.Strip(c).Length = 0 Then
-                    If blankMode = 1 Then Throw Fail.Invalid(S(r.Index))
+                    If blankMode = 1 Then Throw Fail.Invalid(S(r.Index), "不正な値です", ReconcileTotalsErrorCodes.BlankNumber)
                     Continue For
                 End If
                 Try
@@ -217,14 +217,14 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
             Dim items As New List(Of CtItem)()
             If o.Has("cols") Then
                 Dim parts As String() = o.Get("cols").Split(","c)
-                If parts.Length > MigrateCore.MaxCols Then Throw Fail.Invalid("cols")
+                If parts.Length > MigrateCore.MaxCols Then Throw Fail.Invalid("cols", "cols", ReconcileTotalsErrorCodes.BadControlSpec)
                 For Each p As String In parts
                     Dim colon As Integer = p.IndexOf(":"c)
                     Dim c As String = If(colon >= 0, p.Substring(0, colon), p)
                     Dim k As String = If(colon >= 0, p.Substring(colon + 1), "")
                     If Not MigrateCore.IsDig(c) OrElse c.Length > 4 OrElse c(0) = "0"c OrElse Integer.Parse(c, CultureInfo.InvariantCulture) > MigrateCore.MaxCols _
                         OrElse Array.IndexOf(CtKinds, k) < 0 Then
-                        Throw Fail.Invalid("cols")
+                        Throw Fail.Invalid("cols", "cols", ReconcileTotalsErrorCodes.BadControlSpec)
                     End If
                     Dim item As New CtItem()
                     item.Col = Integer.Parse(c, CultureInfo.InvariantCulture)
@@ -233,7 +233,7 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
                 Next
             End If
             tk = o.Get("table")
-            If tk IsNot Nothing AndAlso tk <> "hash" AndAlso tk <> "ordhash" Then Throw Fail.Invalid("table")
+            If tk IsNot Nothing AndAlso tk <> "hash" AndAlso tk <> "ordhash" Then Throw Fail.Invalid("table", "table", ReconcileTotalsErrorCodes.BadControlSpec)
             Return items
         End Function
 
@@ -295,7 +295,7 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
             Dim o As Spec = MigrateCore.ParseOpts(options, New String() {"trim", "num"})
             Dim t As Boolean = MigrateCore.OptInt(o, "trim", 0, 1, 0) <> 0
             Dim num As List(Of Integer) = If(MigrateCore.OptCols(o, "num", MigrateCore.MaxCols), New List(Of Integer)())
-            If cells.Count > MigrateCore.MaxCols Then Throw Fail.Range()
+            If cells.Count > MigrateCore.MaxCols Then Throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.RowTooWide)
             Dim row As String() = New String(cells.Count - 1) {}
             cells.CopyTo(row, 0)
             Return Hex(RowDigest(RowCells(row, Nothing, row.Length, t, num, 1)), 16)
@@ -359,7 +359,7 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
                     If v.S > sc Then sc = v.S
                 End If
             Next
-            If sc > MigrateCore.MaxScaleSum Then Throw Fail.Range()
+            If sc > MigrateCore.MaxScaleSum Then Throw Fail.Range("範囲の外です", MigrateErrorCodes.ScaleTooLarge)
             Dim output As New List(Of String())()
             For Each k As String In MigrateCore.SortedCp(groups.Keys)
                 Dim g As TotGroup = groups(k)
@@ -423,7 +423,7 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
                 If r.Length <> 3 Then Throw Fail.Shape()
             Next
             For Each r As String() In all
-                If Not MigrateCore.IsDig(r(0)) Then Throw Fail.Invalid()
+                If Not MigrateCore.IsDig(r(0)) Then Throw Fail.Invalid(Nothing, "不正な値です", ReconcileTotalsErrorCodes.BadTotalColumn)
             Next
             Dim da As New Dictionary(Of String, String)(StringComparer.Ordinal)
             Dim db As New Dictionary(Of String, String)(StringComparer.Ordinal)
@@ -540,8 +540,8 @@ Namespace MileageTechno.HikariKit.ReconcileTotals
 
         ''' <summary>行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）。先頭の行|最後の行|ハッシュ</summary>
         Public Shared Function BlockHashes(table As IList(Of String()), size As Integer, options As String) As List(Of String())
-            If size < 1 Then Throw Fail.Invalid()
-            If size > MigrateCore.MaxLen * 10 Then Throw Fail.Range()
+            If size < 1 Then Throw Fail.Invalid(Nothing, "不正な値です", ReconcileTotalsErrorCodes.BadBlockSize)
+            If size > MigrateCore.MaxLen * 10 Then Throw Fail.Range("範囲の外です", ReconcileTotalsErrorCodes.BlockSizeTooLarge)
             Dim o As RowOpts = ReadRowOpts(options, RowAllowed)
             Dim rows As List(Of NumberedRow) = MigrateCore.DataRows(table, o.Header)
             Dim w As Integer = MigrateCore.Width(table)

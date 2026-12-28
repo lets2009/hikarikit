@@ -49,7 +49,7 @@ BEGIN
     DECLARE @e int;
     IF @d < CAST('1873-01-01' AS date)
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
         RETURN NULL;
     END;
     RETURN CASE WHEN @d >= CAST('2019-05-01' AS date) THEN 5
@@ -68,7 +68,7 @@ BEGIN
     DECLARE @e int;
     IF @era < 1 OR @era > 5
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 元号の番号が不正です: ' + CAST(@era AS nvarchar(20)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 元号の番号が不正です: ' + CAST(@era AS nvarchar(20)));
         RETURN NULL;
     END;
     RETURN CHOOSE(@era, N'明治', N'大正', N'昭和', N'平成', N'令和');
@@ -85,7 +85,7 @@ BEGIN
     DECLARE @e int, @sy int, @y int, @d date, @nm nvarchar(10), @txt nvarchar(100);
     IF @era < 1 OR @era > 5
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 元号の番号が不正です: ' + CAST(@era AS nvarchar(20)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 元号の番号が不正です: ' + CAST(@era AS nvarchar(20)));
         RETURN NULL;
     END;
     SET @nm = CHOOSE(@era, N'明治', N'大正', N'昭和', N'平成', N'令和');
@@ -93,24 +93,24 @@ BEGIN
     SET @txt = @nm + CAST(@era_year AS nvarchar(20)) + N'年' + CAST(@month AS nvarchar(20)) + N'月' + CAST(@day AS nvarchar(20)) + N'日';
     IF @era_year < 1 OR @era_year > 9999 - @sy + 1
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 和暦の年が不正です: ' + CAST(@era_year AS nvarchar(20)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0005] 和暦の年が不正です: ' + CAST(@era_year AS nvarchar(20)));
         RETURN NULL;
     END;
     SET @y = @sy + @era_year - 1;
     IF @month < 1 OR @month > 12 OR @day < 1 OR @day > hikarikit._days_in_month(@y, @month)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 存在しない日付です: ' + @txt);
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0002] 存在しない日付です: ' + @txt);
         RETURN NULL;
     END;
     SET @d = DATEFROMPARTS(@y, @month, @day);
     IF @d < CAST('1873-01-01' AS date)
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません: ' + CONVERT(nvarchar(10), @d, 23));
         RETURN NULL;
     END;
     IF hikarikit.dates_wareki_era_code(@d) <> @era
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: ' + @nm + N'の期間外です: ' + @txt);
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0004] ' + @nm + N'の期間外です: ' + @txt);
         RETURN NULL;
     END;
     RETURN @d;
@@ -139,7 +139,7 @@ BEGIN
     IF @style = 3
         RETURN @lt + CASE WHEN @ey < 10 THEN N'0' + CAST(@ey AS nvarchar(10)) ELSE CAST(@ey AS nvarchar(10)) END
                + N'.' + RIGHT(N'0' + CAST(@m AS nvarchar(2)), 2) + N'.' + RIGHT(N'0' + CAST(@dd AS nvarchar(2)), 2);
-    SET @e = hikarikit._raise(N'INVALID: 書式の番号が不正です: ' + CAST(@style AS nvarchar(20)));
+    SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 書式の番号が不正です: ' + CAST(@style AS nvarchar(20)));
     RETURN NULL;
 END;
 GO
@@ -155,10 +155,10 @@ BEGIN
             @ey int, @m int, @dd int, @sep1 int, @sep2 int, @n int, @x int, @h nvarchar(2), @fail nvarchar(max);
     IF @input IS NULL
     BEGIN
-        SET @e = hikarikit._raise(N'PARSE: 和暦として読めません: (null)');
+        SET @e = hikarikit._raise(N'PARSE: [HK-DATE-0006] 和暦として読めません: (null)');
         RETURN NULL;
     END;
-    SET @fail = N'PARSE: 和暦として読めません: ' + @input;
+    SET @fail = N'PARSE: [HK-DATE-0006] 和暦として読めません: ' + @input;
     -- 正規化: 空白を除き、全角英数記号を半角にする（U+FF01〜U+FF5E）
     SET @len = DATALENGTH(@input) / 2;
     WHILE @i <= @len
@@ -370,7 +370,7 @@ BEGIN
     DECLARE @e int, @name nvarchar(40), @k date, @prev date, @y int = YEAR(@d);
     IF @y < 1955 OR @y > 2099
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 祝日は 1955〜2099 年だけ扱えます: ' + CONVERT(nvarchar(10), @d, 23));
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます: ' + CONVERT(nvarchar(10), @d, 23));
         RETURN NULL;
     END;
     SET @prev = DATEADD(day, -1, @d);
@@ -443,13 +443,13 @@ BEGIN
         SET @i += 1;
         IF (@step > 0 AND @x = CAST('9999-12-31' AS date)) OR (@step < 0 AND @x = CAST('0001-01-01' AS date))
         BEGIN
-            SET @e = hikarikit._raise(N'RANGE: 日付が範囲外になりました');
+            SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0002] 日付が範囲外になりました');
             RETURN NULL;
         END;
         SET @x = DATEADD(day, @step, @x);
         IF hikarikit.dates_business_calendar_is_business_day(@x, @flags, @closed_days) = 1 RETURN @x;
     END;
-    SET @e = hikarikit._raise(N'INVALID: 営業日が見つかりません（休みが続きすぎます）');
+    SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0008] 営業日が見つかりません（休みが続きすぎます）');
     RETURN NULL;
 END;
 GO
@@ -482,7 +482,7 @@ BEGIN
     SET @flags = COALESCE(@flags, 7);
     IF @mode IS NULL OR @mode < 0 OR @mode > 4
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 寄せ方の番号が不正です: ' + COALESCE(CAST(@mode AS nvarchar(20)), N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 寄せ方の番号が不正です: ' + COALESCE(CAST(@mode AS nvarchar(20)), N'(null)'));
         RETURN NULL;
     END;
     IF @mode = 0 OR hikarikit.dates_business_calendar_is_business_day(@d, @flags, @closed_days) = 1 RETURN @d;
@@ -540,7 +540,13 @@ BEGIN
     IF @d IS NULL RETURN NULL;
     IF @closing_day < 0 OR @pay_day < 0 OR @months_after < 0 OR @months_after > 120
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 締め日・支払日の指定が不正です');
+        -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
+        IF @mode IS NULL OR @mode < 0 OR @mode > 4
+        BEGIN
+            SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 寄せ方の番号が不正です: ' + COALESCE(CAST(@mode AS nvarchar(20)), N'(null)'));
+            RETURN NULL;
+        END;
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0009] 締め日・支払日の指定が不正です');
         RETURN NULL;
     END;
     SET @dim = hikarikit._days_in_month(YEAR(@d), MONTH(@d));
@@ -550,7 +556,7 @@ BEGIN
     SET @mm = @tm % 12 + 1;
     IF @yy > 9999
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 日付が範囲外になりました');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0002] 日付が範囲外になりました');
         RETURN NULL;
     END;
     SET @dim = hikarikit._days_in_month(@yy, @mm);
@@ -568,12 +574,12 @@ BEGIN
     DECLARE @e int, @dim int, @cnt int = 0, @target int, @x date, @i int = 1;
     IF @n IS NULL OR @n = 0 OR @month < 1 OR @month > 12
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: n または月が不正です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0010] n または月が不正です');
         RETURN NULL;
     END;
     IF @year < 1 OR @year > 9999
     BEGIN
-        SET @e = hikarikit._raise(N'RANGE: 年が範囲外です');
+        SET @e = hikarikit._raise(N'RANGE: [HK-DATE-0011] 年が範囲外です');
         RETURN NULL;
     END;
     SET @flags = COALESCE(@flags, 7);
@@ -589,7 +595,7 @@ BEGIN
         END;
         SET @i += 1;
     END;
-    SET @e = hikarikit._raise(N'INVALID: ' + CAST(@year AS nvarchar(10)) + N'年' + CAST(@month AS nvarchar(10)) + N'月の営業日は ' + CAST(@cnt AS nvarchar(10)) + N' 日しかありません');
+    SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0012] ' + CAST(@year AS nvarchar(10)) + N'年' + CAST(@month AS nvarchar(10)) + N'月の営業日は ' + CAST(@cnt AS nvarchar(10)) + N' 日しかありません');
     RETURN NULL;
 END;
 GO
@@ -622,7 +628,7 @@ BEGIN
     DECLARE @e int, @a int;
     IF @on_date < @birth
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 基準日が生年月日より前です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-DATE-0007] 基準日が生年月日より前です');
         RETURN NULL;
     END;
     SET @a = YEAR(@on_date) - YEAR(@birth);

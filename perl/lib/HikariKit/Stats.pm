@@ -3,6 +3,9 @@ package HikariKit::Stats;
 # 途中の計算は Math::BigInt。Python 版 hikarikit/stats/basic.py の Perl 版。
 use strict;
 use warnings;
+use HikariKit::Bizcore::ErrorCodes;
+use HikariKit::ComErrorCodes;
+use HikariKit::Stats::ErrorCodes;
 use utf8;
 use Math::BigInt;
 use HikariKit::Bizcore qw(invalid big norm check_i64 round_div pow10 fdiv);
@@ -61,19 +64,19 @@ sub _quantile_rat {
 sub _parse_p {
     my ($p) = @_;
     my ($m, $s) = parse_dec($p);
-    invalid(undef, '位置は 0〜1（小数点以下 4 桁まで）です') if $s > 4 || $m < 0 || $m > pow10($s);
+    invalid(undef, '位置は 0〜1（小数点以下 4 桁まで）です', HikariKit::Stats::ErrorCodes::BAD_QUANTILE_POSITION) if $s > 4 || $m < 0 || $m > pow10($s);
     return ($m, pow10($s));
 }
 
 sub _need_method {
     my ($method) = @_;
-    invalid(undef, '方法は 1〜9 です') if $method < 1 || $method > 9;
+    invalid(undef, '方法は 1〜9 です', HikariKit::ComErrorCodes::BAD_ENUM) if $method < 1 || $method > 9;
     return $method;
 }
 
 sub _need_flag {
     my ($v) = @_;
-    invalid(undef, '0 か 1 です') if $v < 0 || $v > 1;
+    invalid(undef, '0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM) if $v < 0 || $v > 1;
     return $v;
 }
 
@@ -246,7 +249,7 @@ sub covariance {
     my ($ys, $sy) = parse_dlist($ys_);
     my $k = _need_flag($kind);
     my ($d, $m) = (p_digits($digits), p_mode($mode));
-    invalid(undef, '件数が違います') if @$xs != @$ys;
+    invalid(undef, '件数が違います', HikariKit::Stats::ErrorCodes::COUNT_MISMATCH) if @$xs != @$ys;
     my $n = @$xs;
     return undef if $n == 0 || ($k == 1 && $n < 2);
     my ($tx, $ty, $q) = (Math::BigInt->new(0), Math::BigInt->new(0), Math::BigInt->new(0));
@@ -266,8 +269,8 @@ sub weighted_mean {
     my ($xs, $sx) = parse_dlist($values);
     my ($ws) = parse_dlist($weights);
     my ($d, $m) = (p_digits($digits), p_mode($mode));
-    invalid(undef, '件数が違います') if @$xs != @$ws;
-    for my $w (@$ws) { invalid(undef, '重みが負です') if $w < 0 }
+    invalid(undef, '件数が違います', HikariKit::Stats::ErrorCodes::COUNT_MISMATCH) if @$xs != @$ws;
+    for my $w (@$ws) { invalid(undef, '重みが負です', HikariKit::Stats::ErrorCodes::NEGATIVE_WEIGHT) if $w < 0 }
     return undef unless @$xs;
     my $num = Math::BigInt->new(0);
     for my $i (0 .. $#$xs) { $num = $num + big($xs->[$i]) * $ws->[$i] }
@@ -280,7 +283,7 @@ sub sqrt {
     my ($value, $digits, $mode) = @_;
     my ($mm, $s) = parse_dec($value);
     my ($d, $m) = (p_digits($digits), p_mode($mode));
-    invalid(undef, '負の値の平方根です') if $mm < 0;
+    invalid(undef, '負の値の平方根です', HikariKit::Bizcore::ErrorCodes::NEGATIVE_SQRT) if $mm < 0;
     return fmt_dec(sqrt_ratio_round($mm, pow10($s), $d, $m), $d);
 }
 

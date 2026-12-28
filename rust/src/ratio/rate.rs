@@ -1,5 +1,7 @@
 //! ratio.rate: 割合・伸び率。
 
+use crate::com_error_codes as com;
+use crate::ratio::error_codes as ec;
 use super::dec_ratio;
 use crate::bizcore::scaled::{ck128, div_round_nock, fmt_dec, need_rows, p_digits, p_mode, parse_dec, parse_dlist, realign, rescale, N_MAX};
 use crate::bizcore::{invalid, Big, Res};
@@ -27,7 +29,7 @@ fn col_dec(rows: &[Vec<String>], c: usize) -> Res<(Vec<i64>, usize)> {
 
 fn need_flag(v: i64) -> Res<i64> {
     if !(0..=1).contains(&v) {
-        return Err(invalid("0 か 1 です"));
+        return Err(invalid("0 か 1 です").with_code(com::BAD_ENUM));
     }
     Ok(v)
 }
@@ -47,21 +49,21 @@ fn series_key(s: &str) -> Res<(i64, i64)> {
     if cs.len() == 4 && all_digits(&cs) {
         let y = num_of(&cs);
         if y < 1 {
-            return Err(crate::bizcore::range_msg("0000 年は扱えません"));
+            return Err(crate::bizcore::range_msg("0000 年は扱えません").with_code(ec::YEAR_ZERO));
         }
         return Ok((0, y));
     }
     if cs.len() == 7 && cs[4] == '-' && all_digits(&cs[..4]) && all_digits(&cs[5..]) {
         let (y, mo) = (num_of(&cs[..4]), num_of(&cs[5..]));
         if !(1..=12).contains(&mo) {
-            return Err(invalid("月が不正です"));
+            return Err(invalid("月が不正です").with_code(ec::BAD_PERIOD_MONTH));
         }
         if y < 1 {
-            return Err(crate::bizcore::range_msg("0000 年は扱えません"));
+            return Err(crate::bizcore::range_msg("0000 年は扱えません").with_code(ec::YEAR_ZERO));
         }
         return Ok((1, y * 12 + mo - 1));
     }
-    Err(invalid("期の書き方が不正です"))
+    Err(invalid("期の書き方が不正です").with_code(ec::BAD_PERIOD_TEXT))
 }
 
 /// 百分率など（分子 ÷ 分母 × 単位。unit 0 は %・1 は ‰・2 は倍）。分母が 0 なら None
@@ -69,7 +71,7 @@ pub fn percent(numer: &str, denom: &str, unit: i64, digits: i64, mode: i64) -> R
     let (nm, ns) = parse_dec(numer)?;
     let (dm, ds) = parse_dec(denom)?;
     if !(0..=2).contains(&unit) {
-        return Err(invalid("単位は 0〜2 です"));
+        return Err(invalid("単位は 0〜2 です").with_code(com::BAD_ENUM));
     }
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
@@ -104,7 +106,7 @@ pub fn share_fit(values: &[String], digits: i64) -> Res<Option<Vec<String>>> {
     let (xs, _) = parse_dlist(values, N_MAX)?;
     let d = p_digits(digits)?;
     if xs.iter().any(|&x| x < 0) {
-        return Err(invalid("値が負です"));
+        return Err(invalid("値が負です").with_code(ec::NEGATIVE_VALUE));
     }
     if xs.is_empty() {
         return Ok(Some(Vec::new()));
@@ -160,13 +162,13 @@ pub fn achievement(actual: &str, target: &str, cap: &str, digits: i64, mode: i64
     if !cap.is_empty() {
         let (cm, cs) = parse_dec(cap)?;
         if cm < 0 {
-            return Err(invalid("上限が負です"));
+            return Err(invalid("上限が負です").with_code(ec::NEGATIVE_VALUE));
         }
         // 上限は 64 ビットに入らなくてよい（比べるだけ）
         capv = Some(div_round_nock(&Big::from_i64(cm), &Big::from_i64(1), d as i64 - cs as i64, m)?);
     }
     if am < 0 || tm < 0 {
-        return Err(invalid("実績・目標が負です"));
+        return Err(invalid("実績・目標が負です").with_code(ec::NEGATIVE_VALUE));
     }
     if tm == 0 {
         return Ok(None);
@@ -188,7 +190,7 @@ pub fn contribution(current: &[String], previous: &[String], kind: i64, digits: 
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
     if cs_.len() != ps_.len() {
-        return Err(invalid("件数が違います"));
+        return Err(invalid("件数が違います").with_code(ec::COUNT_MISMATCH));
     }
     if cs_.is_empty() {
         return Ok(Some(Vec::new()));
@@ -213,12 +215,12 @@ pub fn contribution(current: &[String], previous: &[String], kind: i64, digits: 
 pub fn series_change(table: &[Vec<String>], lag: i64, digits: i64, mode: i64) -> Res<Vec<Vec<String>>> {
     need_rows(table.len(), N_MAX)?;
     if !(1..=1200).contains(&lag) {
-        return Err(invalid("期数は 1〜1200 です"));
+        return Err(invalid("期数は 1〜1200 です").with_code(ec::BAD_LAG));
     }
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
     if table.iter().any(|r| r.len() < 2) {
-        return Err(invalid("行の列が足りません"));
+        return Err(invalid("行の列が足りません").with_code(ec::ROW_TOO_SHORT));
     }
     let mut keys = Vec::with_capacity(table.len());
     for r in table {
@@ -229,12 +231,12 @@ pub fn series_change(table: &[Vec<String>], lag: i64, digits: i64, mode: i64) ->
         return Ok(Vec::new());
     }
     if keys.iter().any(|k| k.0 != keys[0].0) {
-        return Err(invalid("期の書き方がそろっていません"));
+        return Err(invalid("期の書き方がそろっていません").with_code(ec::PERIOD_STYLE_MIXED));
     }
     let mut pos: HashMap<i64, i64> = HashMap::with_capacity(keys.len());
     for (&(_, idx), &x) in keys.iter().zip(xs.iter()) {
         if pos.insert(idx, x).is_some() {
-            return Err(invalid("同じ期が 2 回あります"));
+            return Err(invalid("同じ期が 2 回あります").with_code(ec::DUPLICATE_PERIOD));
         }
     }
     let mut out = Vec::with_capacity(table.len());

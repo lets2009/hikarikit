@@ -8,6 +8,9 @@ use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Decimal;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\Allocate\ErrorCodes as AllocateErrorCodes;
 
 /**
  * allocate の内部部品: 小数の文字列の読み取り・書き出しと、引数の確かめ（docs/allocate-design.md の 0）。
@@ -28,7 +31,7 @@ final class Util
     public static function checkEnum(int $v, int $n): int
     {
         if ($v < 0 || $v >= $n) {
-            throw Err::invalid(null, '番号が不正です');
+            throw Err::invalid(null, '番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         return $v;
     }
@@ -56,7 +59,7 @@ final class Util
     public static function needItems(array $xs): array
     {
         if (count($xs) > self::LIST_MAX) {
-            throw Err::range('件数が多すぎます（' . self::LIST_MAX . ' 件まで）');
+            throw Err::range('件数が多すぎます（' . self::LIST_MAX . ' 件まで）', BizcoreErrorCodes::TOO_MANY_ITEMS);
         }
         return $xs;
     }
@@ -71,7 +74,7 @@ final class Util
         list($v, $frac) = Decimal::parseDecimalPartsBig($s);
         $digits = strlen($s) - (strncmp($s, '-', 1) === 0 ? 1 : 0) - (strpos($s, '.') !== false ? 1 : 0);
         if ($frac > $maxFrac || $digits > $maxDigits) {
-            throw Err::range('桁数が多すぎます');
+            throw Err::range('桁数が多すぎます', BizcoreErrorCodes::DECIMAL_TOO_LONG);
         }
         return [$v, $frac];
     }
@@ -99,7 +102,7 @@ final class Util
     public static function amountOk($a)
     {
         if (N::cmp(N::abs($a), self::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('金額が範囲の外です');
+            throw Err::range('金額が範囲の外です', AllocateErrorCodes::AMOUNT_OUT_OF_RANGE);
         }
         return $a;
     }
@@ -112,7 +115,7 @@ final class Util
     public static function fmtDecChecked($u, int $scale): string
     {
         if (N::cmp(N::abs($u), self::FIXED_LIMIT) >= 0) {
-            throw Err::range('結果が範囲の外です');
+            throw Err::range('結果が範囲の外です', AllocateErrorCodes::RESULT_OUT_OF_RANGE);
         }
         return Decimal::formatDecimal($u, $scale);
     }

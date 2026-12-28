@@ -1,7 +1,9 @@
 /// 帳票の組み立て（report.break.*・report.page.*・report.format.*）。仕様は docs/report.md・docs/report-design.md。
 library;
 
+import '../com_error_codes.dart';
 import '../bizcore/bizcore.dart';
+import 'error_codes.dart';
 
 const int _keyMax = 8;
 const int _perPageMax = 1000;
@@ -20,9 +22,9 @@ List<int> _cols(String s, String what) {
   if (s == '') return [];
   final out = <int>[];
   for (final p in s.split(',')) {
-    if (!_digits(p) || p.length > 4 || int.parse(p) < 1) throw invalid(what, '列番号が不正です');
+    if (!_digits(p) || p.length > 4 || int.parse(p) < 1) throw invalid(what, '列番号が不正です', ReportErrorCodes.badColumnList);
     final v = int.parse(p);
-    if (out.contains(v)) throw invalid(what, '列番号が重複しています');
+    if (out.contains(v)) throw invalid(what, '列番号が重複しています', ReportErrorCodes.badColumnList);
     out.add(v);
   }
   return out;
@@ -33,9 +35,9 @@ int _rect(List<List<String>> rows, [int minw = 1]) {
   if (rows.isEmpty) return 0;
   final w = rows[0].length;
   for (final r in rows) {
-    if (r.length != w) throw invalid(null, '行の列数がそろっていません');
+    if (r.length != w) throw invalid(null, '行の列数がそろっていません', ReportErrorCodes.raggedRows);
   }
-  if (w < minw) throw invalid(null, '列がありません');
+  if (w < minw) throw invalid(null, '列がありません', ReportErrorCodes.noColumns);
   return w;
 }
 
@@ -80,13 +82,13 @@ abstract final class Break {
     int? labelcol;
     if (lc != null) {
       final lcs = _cols(lc, 'labelcol');
-      if (lcs.length != 1) throw invalid('labelcol', 'labelcol は列 1 つです');
+      if (lcs.length != 1) throw invalid('labelcol', 'labelcol は列 1 つです', ReportErrorCodes.badLabelColumn);
       labelcol = lcs[0];
     }
-    if (keys.length > _keyMax) throw invalid('keys', 'キーは 8 つまでです');
-    if (keys.toSet().intersection(sums.toSet()).isNotEmpty) throw invalid('sum', 'キーの列は合計できません');
+    if (keys.length > _keyMax) throw invalid('keys', 'キーは 8 つまでです', ReportErrorCodes.tooManyKeys);
+    if (keys.toSet().intersection(sums.toSet()).isNotEmpty) throw invalid('sum', 'キーの列は合計できません', ReportErrorCodes.sumKeyOverlap);
     if (labelcol != null && (keys.contains(labelcol) || sums.contains(labelcol))) {
-      throw invalid('labelcol', '見出しの列がキー・合計の列と重なっています');
+      throw invalid('labelcol', '見出しの列がキー・合計の列と重なっています', ReportErrorCodes.badLabelColumn);
     }
     final nKeys = keys.length;
     final labels = <int, String>{};
@@ -96,12 +98,12 @@ abstract final class Break {
     final glabel = sp['g'] ?? '合計';
     for (final name in sp.keys) {
       if (name.startsWith('s') && _digits(name.substring(1)) && int.parse(name.substring(1)) > nKeys) {
-        throw invalid(name, 'キーの数より大きい段の見出しです');
+        throw invalid(name, 'キーの数より大きい段の見出しです', ReportErrorCodes.badLevelLabel);
       }
     }
     final w = _rect(rows);
     for (final c in [...keys, ...sums, if (labelcol != null) labelcol]) {
-      if (c > w) throw invalid(null, '列番号が列数を超えています');
+      if (c > w) throw invalid(null, '列番号が列数を超えています', ReportErrorCodes.columnOutOfTable);
     }
     if (rows.isEmpty) return [];
     // 合計する列ごとの桁数
@@ -160,9 +162,9 @@ abstract final class Break {
   static List<int> breakLevels(List<List<String>> table, String keys) {
     final rows = needRows(table);
     final ks = _cols(keys, 'keys');
-    if (ks.length > _keyMax) throw invalid('keys', 'キーは 8 つまでです');
+    if (ks.length > _keyMax) throw invalid('keys', 'キーは 8 つまでです', ReportErrorCodes.tooManyKeys);
     final w = _rect(rows);
-    if (ks.any((k) => k > w)) throw invalid(null, '列番号が列数を超えています');
+    if (ks.any((k) => k > w)) throw invalid(null, '列番号が列数を超えています', ReportErrorCodes.columnOutOfTable);
     return _levels(rows, ks);
   }
 
@@ -172,10 +174,10 @@ abstract final class Break {
     final sp = parseSpec(spec, _runKnown);
     final keys = _cols(sp['keys'] ?? '', 'keys');
     final sc = _cols(sp['sum'] ?? '', 'sum');
-    if (sc.length != 1) throw invalid('sum', 'sum は列 1 つです');
-    if (keys.length > _keyMax) throw invalid('keys', 'キーは 8 つまでです');
+    if (sc.length != 1) throw invalid('sum', 'sum は列 1 つです', ReportErrorCodes.badSumCount);
+    if (keys.length > _keyMax) throw invalid('keys', 'キーは 8 つまでです', ReportErrorCodes.tooManyKeys);
     final w = _rect(rows);
-    if ([...keys, ...sc].any((k) => k > w)) throw invalid(null, '列番号が列数を超えています');
+    if ([...keys, ...sc].any((k) => k > w)) throw invalid(null, '列番号が列数を超えています', ReportErrorCodes.columnOutOfTable);
     final ps = [for (final r in rows) parseDec(r[sc[0] - 1])];
     if (rows.isEmpty) return [];
     final S = ps.map((p) => p.$2).reduce((a, b) => a > b ? a : b);
@@ -197,7 +199,7 @@ List<String> _kinds(List<String> ks) {
     final ok = k == 'D' ||
         k == 'G' ||
         (k.length == 2 && k[0] == 'S' && k.codeUnitAt(1) >= 0x31 && k.codeUnitAt(1) <= 0x38);
-    if (!ok) throw invalid(null, '行の種類が不正です');
+    if (!ok) throw invalid(null, '行の種類が不正です', ReportErrorCodes.badRowKind);
   }
   return ks;
 }
@@ -207,7 +209,7 @@ List<int> _pageStarts(List<String> kinds, int perPage, Map<String, String> sp) {
   final keep = specInt(sp, 'keep', lo: 0, hi: 1, defaultValue: 1);
   final newpage = specInt(sp, 'newpage', lo: 0, hi: _keyMax, defaultValue: 0);
   final cap = perPage - head;
-  if (cap < 1) throw invalid('head', '見出しの行数が 1 ページの行数以上です');
+  if (cap < 1) throw invalid('head', '見出しの行数が 1 ページの行数以上です', ReportErrorCodes.headTooLarge);
   final n = kinds.length;
   final starts = <int>[];
   if (n == 0) return starts;
@@ -245,8 +247,8 @@ List<int> _pageStarts(List<String> kinds, int perPage, Map<String, String> sp) {
 }
 
 int _perPage(int v) {
-  if (v < 1) throw invalid(null, '1 ページの行数は 1 以上です');
-  if (v > _perPageMax) throw rangeError('1 ページの行数は 1000 までです');
+  if (v < 1) throw invalid(null, '1 ページの行数は 1 以上です', ReportErrorCodes.perPageTooSmall);
+  if (v > _perPageMax) throw rangeError('1 ページの行数は 1000 までです', ReportErrorCodes.perPageTooLarge);
   return v;
 }
 
@@ -282,14 +284,14 @@ abstract final class Page {
   static List<List<String>> carry(List<String> amounts, List<int> pages) {
     final items = needList(amounts);
     final ps = needList(pages);
-    if (items.length != ps.length) throw invalid(null, '件数が違います');
+    if (items.length != ps.length) throw invalid(null, '件数が違います', ReportErrorCodes.countMismatch);
     if (ps.isEmpty) return [];
     var bad = ps[0] != 1;
     for (var i = 0; i + 1 < ps.length && !bad; i++) {
       final dd = ps[i + 1] - ps[i];
       if (dd != 0 && dd != 1) bad = true;
     }
-    if (bad) throw invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます');
+    if (bad) throw invalid(null, 'ページ番号は 1 から 0 か 1 ずつ増えます', ReportErrorCodes.badPageNumbers);
     final parsed = [for (final a in items) a != '' ? parseDec(a) : null];
     var S = 0;
     for (final pr in parsed) {
@@ -313,7 +315,7 @@ abstract final class Page {
 }
 
 int _cpWidth(int o) {
-  if (o < 0x20 || o == 0x7F) throw invalid(null, '制御文字は幅を決められません');
+  if (o < 0x20 || o == 0x7F) throw invalid(null, '制御文字は幅を決められません', ReportErrorCodes.controlChar);
   if ((o >= 0x20 && o <= 0x7E) || (o >= 0xFF61 && o <= 0xFF9F)) return 1;
   return 2;
 }
@@ -328,8 +330,8 @@ int _width(String s) {
 
 const String _fwDigit = '０１２３４５６７８９';
 
-int _needRange(int v, int lo, int hi) {
-  if (v < lo || v > hi) throw invalid(null, '範囲の外です');
+int _needRange(int v, int lo, int hi, [String code = ComErrorCodes.badEnum]) {
+  if (v < lo || v > hi) throw invalid(null, '範囲の外です', code);
   return v;
 }
 
@@ -343,7 +345,7 @@ abstract final class Format {
     final mode = specInt(sp, 'mode', lo: 0, hi: 1, defaultValue: 0);
     final st = _cols(sp['starts'] ?? '', 'starts');
     final w = _rect(rows);
-    if (cols.any((c) => c > w)) throw invalid(null, '列番号が列数を超えています');
+    if (cols.any((c) => c > w)) throw invalid(null, '列番号が列数を超えています', ReportErrorCodes.columnOutOfTable);
     final starts = st.toSet();
     final out = <List<String>>[];
     for (var i = 0; i < rows.length; i++) {
@@ -372,12 +374,12 @@ abstract final class Format {
 
   /// 幅にそろえる（align 0 左・1 右・2 中央。overflow 0 エラー・1 切る）
   static String fit(String text, int width, int align, int overflow) {
-    final w = _needRange(width, 0, 1000);
+    final w = _needRange(width, 0, 1000, ReportErrorCodes.badWidth);
     final al = _needRange(align, 0, 2);
     final ov = _needRange(overflow, 0, 1);
     var tw = _width(text);
     if (tw > w) {
-      if (ov == 0) throw rangeError('幅に入りません');
+      if (ov == 0) throw rangeError('幅に入りません', ReportErrorCodes.textTooWide);
       final cut = StringBuffer();
       var acc = 0;
       for (final ch in text.runes) {
@@ -399,7 +401,7 @@ abstract final class Format {
   /// 金額の整形
   static String amount(String value, int width, int negStyle, bool comma, bool fullwidth) {
     final (m, sc) = parseDec(value);
-    final w = _needRange(width, 0, 1000);
+    final w = _needRange(width, 0, 1000, ReportErrorCodes.badWidth);
     final ns = _needRange(negStyle, 0, 4);
     final neg = m < 0;
     final body = fmtDec(m.abs(), sc);
@@ -444,7 +446,7 @@ abstract final class Format {
       }
     }
     final tw = _width(s);
-    if (tw > w && w > 0) throw rangeError('幅に入りません');
+    if (tw > w && w > 0) throw rangeError('幅に入りません', ReportErrorCodes.textTooWide);
     final pad = fullwidth ? '　' : ' ';
     if (w > 0) {
       final unit = fullwidth ? 2 : 1;

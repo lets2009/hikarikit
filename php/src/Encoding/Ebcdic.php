@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Encoding;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\HikariKitError;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /** IBM の EBCDIC。ccsid は 37・290・930・939・1390・1399（それ以外は !INVALID）。漢字混在の表はシフトコード（0E で入り 0F で戻る）。 */
 final class Ebcdic
@@ -20,7 +21,7 @@ final class Ebcdic
     {
         $c = Tables::ebcdicCodec($ccsid);
         if ($onError < 0 || $onError > 2) {
-            throw Err::invalid(null, '変換できない文字の扱いが不正です');
+            throw Err::invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         return $c->encode($s, $onError);
     }
@@ -30,7 +31,7 @@ final class Ebcdic
     {
         $c = Tables::ebcdicCodec($ccsid);
         if ($onError < 0 || $onError > 2) {
-            throw Err::invalid(null, '読めないバイトの扱いが不正です');
+            throw Err::invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         return $c->decode($data, $onError);
     }

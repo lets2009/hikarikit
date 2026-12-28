@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.runner
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -86,7 +87,7 @@ class Runner {
         if (longMinInvalid.contains(fields[0])) {
             for (i in en.types.indices) {
                 if (en.types[i].startsWith("long") && args[i] is Long && (args[i] as Long) == Long.MIN_VALUE) {
-                    return "ERR\t!INVALID\t64 ビットの最小値は受けません"
+                    return "ERR\t!INVALID\t[" + ComErrorCodes.INT64_MIN + "] 64 ビットの最小値は受けません"
                 }
             }
         }

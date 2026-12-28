@@ -1,5 +1,6 @@
 import 'hikarikit_date_exception.dart';
 import 'ymd.dart';
+import 'error_codes.dart';
 
 /// 日本の祝日・休日。
 ///
@@ -57,7 +58,7 @@ abstract final class Holidays {
   static void _checkRange(Ymd date) {
     if (date.year < minYear || date.year > maxYear) {
       throw HikariKitDateException(DateErrorKind.range,
-          '祝日は $minYear〜$maxYear 年だけ扱えます: $date');
+          '祝日は $minYear〜$maxYear 年だけ扱えます: $date', DatesErrorCodes.holidayYearOutOfRange);
     }
   }
 

@@ -5,6 +5,7 @@
 // 実行役の書き方 `(!種類@場所, メッセージ)` の組にして投げ直す。拡充のモジュールは long の引数の −2^63 を !INVALID にする。
 import 'errors.dart';
 import 'num.dart';
+import '../com_error_codes.dart';
 
 typedef RunnerFn = (String, String, Object? Function(List<Object?>));
 
@@ -43,7 +44,7 @@ RunnerFn rf(String types, String ret, Object? Function(List<Object?> a) fn) {
       if (!isWeb) {
         for (final i in longs) {
           if (i < a.length && a[i] != null && a[i] == int64Min) {
-            throw ('!INVALID', '64 ビットの最小値は受けません');
+            throw ('!INVALID', '[${ComErrorCodes.int64Min}] 64 ビットの最小値は受けません');
           }
         }
       }

@@ -5,6 +5,7 @@
 //! 全角英数・記号（U+FF01〜U+FF5E）だけを半角にする（Unicode の正規化は使わない）。数字は半角 0〜9 と漢数字だけ、
 //! 英字の判定・大文字小文字は ASCII だけ。浮動小数点は使わない。依存は `dates_calc` だけ。
 
+pub mod error_codes;
 mod text;
 
 pub use text::*;

@@ -48,19 +48,19 @@ Namespace MileageTechno.HikariKit.Bizcore
 
         ''' <summary>|x| が 2^63−1 を超えたら !RANGE（64 ビットの最小値も使わない）。x を返す</summary>
         Public Shared Function CheckI64(x As BigInteger) As Long
-            If x > Long.MaxValue OrElse x < -Long.MaxValue Then Throw Fail.Range("64 ビットの整数に入りません")
+            If x > Long.MaxValue OrElse x < -Long.MaxValue Then Throw Fail.Range("64 ビットの整数に入りません", BizcoreErrorCodes.Int64Overflow)
             Return CLng(x)
         End Function
 
         ''' <summary>long の引数の −2^63 はどの関数でも受けない（!INVALID）</summary>
         Public Shared Function CheckLongArg(x As Long) As Long
-            If x = Long.MinValue Then Throw Fail.Invalid(Nothing, "64 ビットの最小値は受けません")
+            If x = Long.MinValue Then Throw Fail.Invalid(Nothing, "64 ビットの最小値は受けません", ComErrorCodes.Int64Min)
             Return x
         End Function
 
         ''' <summary>端数処理の番号が 0〜3（allowHalfDown なら 0〜4）でなければ !INVALID</summary>
         Public Shared Function CheckRoundMode(mode As Long, Optional allowHalfDown As Boolean = False) As Integer
-            If mode < 0 OrElse mode > If(allowHalfDown, 4, 3) Then Throw Fail.Invalid(Nothing, "端数処理の番号が不正です")
+            If mode < 0 OrElse mode > If(allowHalfDown, 4, 3) Then Throw Fail.Invalid(Nothing, "端数処理の番号が不正です", ComErrorCodes.BadEnum)
             Return CInt(mode)
         End Function
 
@@ -86,8 +86,8 @@ Namespace MileageTechno.HikariKit.Bizcore
 
         ''' <summary>n ÷ d（d &gt; 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す（0 を中心に対称）</summary>
         Public Shared Function RoundDiv(n As BigInteger, d As BigInteger, mode As Integer) As BigInteger
-            If d.Sign <= 0 Then Throw Fail.Invalid(Nothing, "割る数が 0 以下です")
-            If mode < 0 OrElse mode > 4 Then Throw Fail.Invalid(Nothing, "端数処理の番号が不正です")
+            If d.Sign <= 0 Then Throw Fail.Invalid(Nothing, "割る数が 0 以下です", BizcoreErrorCodes.BadDivisor)
+            If mode < 0 OrElse mode > 4 Then Throw Fail.Invalid(Nothing, "端数処理の番号が不正です", ComErrorCodes.BadEnum)
             Dim a As BigInteger = Abs(n)
             Dim r As BigInteger
             Dim q As BigInteger = BigInteger.DivRem(a, d, r)
@@ -115,7 +115,7 @@ Namespace MileageTechno.HikariKit.Bizcore
 
         ''' <summary>n（0 以上）の平方根の整数部（ニュートン法。浮動小数点を使わない）</summary>
         Public Shared Function Isqrt(n As BigInteger) As BigInteger
-            If n.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の数の平方根です")
+            If n.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の数の平方根です", BizcoreErrorCodes.NegativeSqrt)
             If n.IsZero Then Return BigInteger.Zero
             Dim bits As Integer = 0
             Dim t As BigInteger = n
@@ -137,16 +137,16 @@ Namespace MileageTechno.HikariKit.Bizcore
         ''' 形の誤り・18 桁を超える・lo 未満は !INVALID@where。hi を超えると !INVALID@where（rangeIsError なら !RANGE）。
         ''' </summary>
         Public Shared Function ParseAsciiInt(s As String, Optional lo As Long? = Nothing, Optional hi As Long? = Nothing, Optional [where] As String = Nothing, Optional rangeIsError As Boolean = False) As Long
-            If s Is Nothing Then Throw Fail.Invalid([where], "整数ではありません")
+            If s Is Nothing Then Throw Fail.Invalid([where], "整数ではありません", BizcoreErrorCodes.NotInteger)
             Dim st As Integer = If(s.Length > 0 AndAlso s(0) = "-"c, 1, 0)
             If s.Length - st < 1 OrElse s.Length - st > 18 OrElse Not IsAsciiDigits(s.Substring(st)) Then
-                Throw Fail.Invalid([where], "整数ではありません")
+                Throw Fail.Invalid([where], "整数ではありません", BizcoreErrorCodes.NotInteger)
             End If
             Dim v As Long = Long.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)
-            If lo.HasValue AndAlso v < lo.Value Then Throw Fail.Invalid([where], "範囲の外です")
+            If lo.HasValue AndAlso v < lo.Value Then Throw Fail.Invalid([where], "範囲の外です", BizcoreErrorCodes.IntegerNotAllowed)
             If hi.HasValue AndAlso v > hi.Value Then
-                If rangeIsError Then Throw Fail.Range("範囲の外です")
-                Throw Fail.Invalid([where], "範囲の外です")
+                If rangeIsError Then Throw Fail.Range("範囲の外です", BizcoreErrorCodes.IntegerTooLarge)
+                Throw Fail.Invalid([where], "範囲の外です", BizcoreErrorCodes.IntegerNotAllowed)
             End If
             Return v
         End Function

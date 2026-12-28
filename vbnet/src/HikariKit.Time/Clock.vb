@@ -20,12 +20,12 @@ Namespace MileageTechno.HikariKit.Time
         ''' <summary><c>HH:MM</c>（半角・ゼロ埋め・時は 00〜47）→ 0:00 からの分。形の誤り・分が 60 以上は !INVALID、時が 48 以上は !RANGE</summary>
         Public Shared Function ClockMinutes(text As String) As Long
             If text.Length <> 5 OrElse text(2) <> ":"c OrElse Not TimeText.Digits(text.Substring(0, 2)) OrElse Not TimeText.Digits(text.Substring(3)) Then
-                Throw Fail.Invalid(Nothing, "HH:MM の形ではありません")
+                Throw Fail.Invalid(Nothing, "HH:MM の形ではありません", TimeErrorCodes.ClockFormat)
             End If
             Dim h As Long = TimeText.Val(text.Substring(0, 2))
             Dim m As Long = TimeText.Val(text.Substring(3))
-            If m > 59 Then Throw Fail.Invalid(Nothing, "分は 00〜59 です")
-            If h > 47 Then Throw Fail.Range("時は 00〜47 です")
+            If m > 59 Then Throw Fail.Invalid(Nothing, "分は 00〜59 です", TimeErrorCodes.MinuteOver59)
+            If h > 47 Then Throw Fail.Range("時は 00〜47 です", TimeErrorCodes.ClockHourOutOfRange)
             Return h * 60 + m
         End Function
 
@@ -55,12 +55,12 @@ Namespace MileageTechno.HikariKit.Time
             Dim rest As String = Nothing
             If s.IndexOf(":"c) >= 0 Then
                 TimeText.Partition(s, ":", h, mm)
-                If Not (h.Length >= 1 AndAlso h.Length <= 2 AndAlso TimeText.Digits(h) AndAlso mm.Length = 2 AndAlso TimeText.Digits(mm)) Then Throw Fail.Parse()
+                If Not (h.Length >= 1 AndAlso h.Length <= 2 AndAlso TimeText.Digits(h) AndAlso mm.Length = 2 AndAlso TimeText.Digits(mm)) Then Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
                 hh = TimeText.Val(h)
                 m = TimeText.Val(mm)
             ElseIf s.IndexOf("時"c) >= 0 Then
                 TimeText.Partition(s, "時", h, rest)
-                If Not (h.Length >= 1 AndAlso h.Length <= 2 AndAlso TimeText.Digits(h)) Then Throw Fail.Parse()
+                If Not (h.Length >= 1 AndAlso h.Length <= 2 AndAlso TimeText.Digits(h)) Then Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
                 hh = TimeText.Val(h)
                 If rest = "" Then
                     m = 0
@@ -70,27 +70,27 @@ Namespace MileageTechno.HikariKit.Time
                        AndAlso TimeText.Digits(rest.Substring(0, rest.Length - 1)) Then
                     m = TimeText.Val(rest.Substring(0, rest.Length - 1))
                 Else
-                    Throw Fail.Parse()
+                    Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
                 End If
             ElseIf s.Length = 4 AndAlso TimeText.Digits(s) AndAlso ampm < 0 Then
                 hh = TimeText.Val(s.Substring(0, 2))
                 m = TimeText.Val(s.Substring(2))
             Else
-                Throw Fail.Parse()
+                Throw Fail.Parse("読み取れません", Nothing, TimeErrorCodes.Unreadable)
             End If
-            If m > 59 Then Throw Fail.Invalid(Nothing, "分は 00〜59 です")
+            If m > 59 Then Throw Fail.Invalid(Nothing, "分は 00〜59 です", TimeErrorCodes.MinuteOver59)
             If ampm >= 0 Then
-                If hh > 11 Then Throw Fail.Invalid(Nothing, "午前・午後は 0〜11 時です")
+                If hh > 11 Then Throw Fail.Invalid(Nothing, "午前・午後は 0〜11 時です", TimeErrorCodes.BadAmpmHour)
                 hh += 12 * ampm
             ElseIf hh > 47 Then
-                Throw Fail.Range("時は 00〜47 です")
+                Throw Fail.Range("時は 00〜47 です", TimeErrorCodes.ClockHourOutOfRange)
             End If
             Return FormatClock(hh * 60 + m)
         End Function
 
         ''' <summary>時刻を指定の書き方にする。style: 0 HH:MM・1 H:MM・2 H時M分・3 H時（0 分は省く・30 分は半）・4 午前午後（24 時未満だけ）</summary>
         Public Shared Function Format(time As String, style As Integer) As String
-            If style < 0 OrElse style > 4 Then Throw Fail.Invalid(Nothing, "書き方の番号が不正です")
+            If style < 0 OrElse style > 4 Then Throw Fail.Invalid(Nothing, "書き方の番号が不正です", ComErrorCodes.BadEnum)
             Dim t As Long = ClockMinutes(time)
             Dim h As Long = t \ 60
             Dim m As Long = t Mod 60
@@ -102,7 +102,7 @@ Namespace MileageTechno.HikariKit.Time
                 If m = 30 Then Return TimeText.S(h) & "時半"
                 Return TimeText.S(h) & "時" & TimeText.S(m) & "分"
             End If
-            If h >= 24 Then Throw Fail.Range("午前・午後は 24 時未満だけです")
+            If h >= 24 Then Throw Fail.Range("午前・午後は 24 時未満だけです", TimeErrorCodes.AmpmNotAllowed)
             Return If(h < 12, "午前", "午後") & TimeText.S(h Mod 12) & "時" & TimeText.S(m) & "分"
         End Function
 
@@ -113,7 +113,7 @@ Namespace MileageTechno.HikariKit.Time
 
         ''' <summary>0:00 からの分（0〜2879）を時刻にする。外は !RANGE</summary>
         Public Shared Function FromMinutes(minutes As Long) As String
-            If minutes < 0 OrElse minutes > ClockMax Then Throw Fail.Range("分は 0〜2879 です")
+            If minutes < 0 OrElse minutes > ClockMax Then Throw Fail.Range("分は 0〜2879 です", TimeErrorCodes.ClockResultOutOfRange)
             Return FormatClock(minutes)
         End Function
 
@@ -122,7 +122,7 @@ Namespace MileageTechno.HikariKit.Time
             Dim x As Long = ClockMinutes(fromTime)
             Dim y As Long = ClockMinutes(toTime)
             If y < x Then
-                If Not overnight Then Throw Fail.Invalid(Nothing, "終了が開始より前です")
+                If Not overnight Then Throw Fail.Invalid(Nothing, "終了が開始より前です", TimeErrorCodes.TimePeriodReversed)
                 Return y + 1440 - x
             End If
             Return y - x
@@ -131,9 +131,9 @@ Namespace MileageTechno.HikariKit.Time
         ''' <summary>時刻に分（負も可）を足す。結果が 00:00〜47:59 の外、または分の絶対値が 10,000,000 を超えたら !RANGE</summary>
         Public Shared Function AddMinutes(time As String, minutes As Long) As String
             Dim t As Long = ClockMinutes(time)
-            If minutes > AddLimit OrElse minutes < -AddLimit Then Throw Fail.Range("分が大きすぎます")
+            If minutes > AddLimit OrElse minutes < -AddLimit Then Throw Fail.Range("分が大きすぎます", TimeErrorCodes.AddMinutesTooLarge)
             Dim r As Long = t + minutes
-            If r < 0 OrElse r > ClockMax Then Throw Fail.Range("結果が 00:00〜47:59 の外です")
+            If r < 0 OrElse r > ClockMax Then Throw Fail.Range("結果が 00:00〜47:59 の外です", TimeErrorCodes.ClockResultOutOfRange)
             Return FormatClock(r)
         End Function
 
@@ -143,7 +143,7 @@ Namespace MileageTechno.HikariKit.Time
             Dim x2 As Long = ClockMinutes(aTo)
             Dim y1 As Long = ClockMinutes(bFrom)
             Dim y2 As Long = ClockMinutes(bTo)
-            If x1 > x2 OrElse y1 > y2 Then Throw Fail.Invalid(Nothing, "開始が終了より後です")
+            If x1 > x2 OrElse y1 > y2 Then Throw Fail.Invalid(Nothing, "開始が終了より後です", TimeErrorCodes.TimePeriodReversed)
             Return Math.Max(0L, Math.Min(x2, y2) - Math.Max(x1, y1))
         End Function
     End Class

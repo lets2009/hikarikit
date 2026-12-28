@@ -6,6 +6,7 @@ namespace MileageTechno\HikariKit\Encoding;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\HikariKitError;
+use MileageTechno\HikariKit\Encoding\ErrorCodes as EncodingErrorCodes;
 
 /** UTF-8。 */
 final class Utf8
@@ -54,19 +55,19 @@ final class Utf8
                 $lo = 0x80;
                 $hi = 0x8F;
             } else {
-                throw Err::invalid((string) $i);
+                throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::BAD_UTF8);
             }
             if ($i + $need >= $n) {
-                throw Err::invalid((string) $i);
+                throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::BAD_UTF8);
             }
             $b1 = ord($d[$i + 1]);
             if (!($b1 >= $lo && $b1 <= $hi)) {
-                throw Err::invalid((string) $i);
+                throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::BAD_UTF8);
             }
             for ($k = 2; $k <= $need; $k++) {
                 $bk = ord($d[$i + $k]);
                 if (!($bk >= 0x80 && $bk <= 0xBF)) {
-                    throw Err::invalid((string) $i);
+                    throw Err::invalid((string) $i, '不正な値です', EncodingErrorCodes::BAD_UTF8);
                 }
             }
             $i += $need + 1;

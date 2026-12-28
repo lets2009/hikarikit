@@ -1,4 +1,5 @@
 import { HikariKitMoneyError } from './error.js';
+import * as com from '../com_error_codes.js';
 
 /**
  * 端数処理の方法。
@@ -18,7 +19,7 @@ export const ROUNDINGS: readonly Rounding[] = ALL;
 export function roundingCode(mode: Rounding): number {
   const i = ALL.indexOf(mode);
   if (i < 0) {
-    throw new HikariKitMoneyError('INVALID', '端数処理の指定が不正です: ' + String(mode));
+    throw new HikariKitMoneyError('INVALID', '端数処理の指定が不正です: ' + String(mode), com.BAD_ENUM);
   }
   return i;
 }
@@ -26,7 +27,7 @@ export function roundingCode(mode: Rounding): number {
 /** 番号（0〜3）から端数処理を得る。範囲外は INVALID */
 export function roundingOfCode(code: number): Rounding {
   if (!Number.isInteger(code) || code < 0 || code >= ALL.length) {
-    throw new HikariKitMoneyError('INVALID', '端数処理の番号が不正です: ' + code);
+    throw new HikariKitMoneyError('INVALID', '端数処理の番号が不正です: ' + code, com.BAD_ENUM);
   }
   return ALL[code]!;
 }

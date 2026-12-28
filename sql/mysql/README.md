@@ -35,7 +35,7 @@ SELECT hikarikit.text_zengin_account_name('株式会社ユウチヨシヨウジ'
 - **名前**: `hikarikit.` ＋ 関数の一覧（`catalog/functions.json`）の id の `.` を `_` にしたもの（4 種類の SQL で共通。CLI の id とも 1 対 1）。例 `dates.wareki.format` → `hikarikit.dates_wareki_format`、`money.tax.tax_of_net` → `hikarikit.money_tax_tax_of_net`。引数の順は一覧の params の順（`p_` を付けた名前）。名前が `_` で始まるものは内部用なので直接は呼ばないでください。MySQL の識別子は 64 文字までですが、いちばん長い名前も 53 文字なので短縮はありません。
 - **型**: 日付は `DATE`（時刻・タイムゾーンは見ません）、整数は `INT`、金額は `BIGINT`（円。浮動小数点は使いません）、真偽は `TINYINT(1)`（1 / 0）、文字は `TEXT`（utf8mb4）。
 - **文字の比べ方**: 全角と半角・大文字と小文字を区別するため、`hikarikit` データベースは照合順序 `utf8mb4_0900_bin`、関数の引数と戻り値も同じ指定にしています。呼ぶ側の列の照合順序が違っても、関数の中の比較には影響しません。
-- **エラー**: `SIGNAL SQLSTATE '45000'`。メッセージの頭に種類が付きます。
+- **エラー**: `SIGNAL SQLSTATE '45000'`。メッセージは `種類: [番号] 文面` の形です（番号は下の「エラー番号」）。
   - `RANGE: …`（対応範囲の外）、`INVALID: …`（存在しない日付・不正な引数）、`PARSE: …`（文字列を読み取れない）。
   - 全銀カナにできない文字は `INVALID@位置: …`（位置は 0 始まりのコードポイント位置）。
   - 種類は `SUBSTRING_INDEX(MESSAGE_TEXT, ':', 1)` で取り出せます（例は下の「エラーを受け取る」）。
@@ -58,12 +58,41 @@ BEGIN
   DECLARE EXIT HANDLER FOR SQLSTATE '45000'
   BEGIN
     GET DIAGNOSTICS CONDITION 1 @msg = MESSAGE_TEXT;
-    SELECT SUBSTRING_INDEX(@msg, ':', 1) AS error_kind, @msg AS message;   -- INVALID | INVALID: 存在しない日付です
+    SELECT SUBSTRING_INDEX(@msg, ':', 1) AS error_kind, @msg AS message;   -- INVALID | INVALID: [HK-COM-0002] 存在しない日付です
   END;
   SELECT hikarikit.dates_wareki_parse('令和8年2月30日');
 END$$
 DELIMITER ;
 ```
+
+### エラー番号
+
+メッセージは `種類: [番号] 文面`（位置つきは `INVALID@3: [番号] 文面`、カレンダー定義の誤りは `INVALID@yearly:2: [番号] 文面`）です。
+番号（`HK-TAX-0001` など）は、理由ごとに付いていて、どの言語の版でも同じ誤りには同じ番号です。番号の意味・原因・直し方の一覧は `エラー番号の一覧.md`（リポジトリでは `docs/error-codes.md`）にあります。
+種類は頭にそのまま残っているので、`SUBSTRING_INDEX(@msg, ':', 1)` で種類を取り出す書き方は、番号が付く前と同じに使えます。
+
+番号の取り出し方（`GET DIAGNOSTICS` でメッセージを受けて、`[ ]` の中を取る。`REGEXP_SUBSTR` は MySQL 8.0 以降）:
+
+```sql
+DELIMITER $$
+CREATE PROCEDURE demo2()
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLSTATE '45000'
+  BEGIN
+    GET DIAGNOSTICS CONDITION 1 @msg = MESSAGE_TEXT;
+    SELECT SUBSTRING_INDEX(@msg, ':', 1) AS error_kind, REGEXP_SUBSTR(@msg, 'HK-[A-Z]+-[0-9]{4}') AS error_code;
+    -- INVALID | HK-MONEY-0002
+  END;
+  SELECT hikarikit.money_tax_tax_of_net(100, 101, 0);   -- 税率が範囲外
+END$$
+DELIMITER ;
+```
+
+- 番号は、この版が持つ関数の、起こりうるエラーすべてに付きます（番号が付く前と、止まる入力・種類・場所は同じです）。
+- 次のものには番号が付きません: データベース自身のエラー（存在しない日付の日付リテラル `'2026-02-30'` を渡したときの `Incorrect date value`・数値のあふれなど。関数に入る前、または関数の外で止まる）。
+- MySQL の `MESSAGE_TEXT` は **128 文字まで**です。種類と番号は必ず残し、長くなる文面は短くします（場所つきのメッセージは、場所の後ろを削ります）。また `MESSAGE_TEXT` は 3 バイトまでの文字しか持てないので、場所に入った `𠮷` や絵文字などの 4 バイト文字は `?` になって返ります。
+- 試験（`build.sh`）は、手本（Python 版）が返す番号まで比べます（`!INVALID[HK-TAX-0001]` の形）。手本に同じ呼び出しが無い件（NULL を渡す件・日付型に入らない引数）は種類だけで比べ、その件数を出力に出します。
+  `HIKARIKIT_FUZZ=300 sh sql/mysql/build.sh` とすると、手本と同じ乱数の入力も関数ごとに最大 300 件流して比べます。
 
 ### 表を返すもの（MySQL は表を返す関数が作れません）
 

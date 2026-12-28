@@ -1,5 +1,6 @@
 //! aggregate.cross: クロス集計。
 
+use crate::aggregate::error_codes as ec;
 use super::util::col_dec;
 use crate::bizcore::scaled::{ck128, fmt_dec, need_rows, N_MAX};
 use crate::bizcore::{invalid, invalid_w, parse_spec, spec_int, IntOpt, Res};
@@ -37,14 +38,14 @@ pub fn crosstab(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>> {
     let total = spec_int(&sp, "total", IntOpt::new(0, 1, Some(0)))?;
     let label = sp.get("label").unwrap_or("合計");
     if agg != "sum" && agg != "count" {
-        return Err(invalid_w("agg", "agg は sum か count です"));
+        return Err(invalid_w("agg", "agg は sum か count です").with_code(ec::BAD_AGG));
     }
     if order != "first" && order != "asc" {
-        return Err(invalid_w("order", "order は first か asc です"));
+        return Err(invalid_w("order", "order は first か asc です").with_code(ec::BAD_ORDER));
     }
     let need = if agg == "sum" { 3 } else { 2 };
     if rows.iter().any(|r| r.len() < need) {
-        return Err(invalid("行の列が足りません"));
+        return Err(invalid("行の列が足りません").with_code(ec::ROW_TOO_SHORT));
     }
     let is_sum = agg == "sum";
     let (xs, s) = if is_sum { col_dec(rows, 2)? } else { (vec![0; rows.len()], 0) };

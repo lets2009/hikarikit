@@ -5,6 +5,7 @@ Option Infer On
 Imports System
 Imports System.Text
 Imports MileageTechno.HikariKit.DatesCalc
+Imports MileageTechno.HikariKit.Dates
 
 Namespace MileageTechno.HikariKit.DatesText
 
@@ -131,7 +132,7 @@ Namespace MileageTechno.HikariKit.DatesText
                         Dim aNum As Boolean = (a >= "0"c AndAlso a <= "9"c) OrElse IsKall(a)
                         ' 末尾は空の文字として「含まれる」扱い（手本と同じ）
                         Dim bNum As Boolean = j >= s.Length OrElse (s(j) >= "0"c AndAlso s(j) <= "9"c) OrElse IsKall(s(j))
-                        If aNum AndAlso bNum Then Throw DateCore.ParseError()
+                        If aNum AndAlso bNum Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                     End If
                 Else
                     sb.Append(c)
@@ -249,7 +250,7 @@ Namespace MileageTechno.HikariKit.DatesText
                     j += 1
                 End While
                 Dim r As Num = KanjiValue(s.Substring(i, j - i))
-                If r Is Nothing Then Throw DateCore.ParseError()
+                If r Is Nothing Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                 r.[Next] = j
                 Return r
             End If
@@ -332,18 +333,18 @@ Namespace MileageTechno.HikariKit.DatesText
                     i += 1
                 Else
                     Dim t As Num = ReadNum(s, i)
-                    If t Is Nothing Then Throw DateCore.ParseError()
-                    If t.Arabic AndAlso t.Digits > 3 Then Throw DateCore.ParseError()
+                    If t Is Nothing Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
+                    If t.Arabic AndAlso t.Digits > 3 Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                     y = t
                     i = t.[Next]
                 End If
             Else
                 Dim t As Num = ReadNum(s, i)
-                If t Is Nothing OrElse Not GregYearOk(t) Then Throw DateCore.ParseError()
+                If t Is Nothing OrElse Not GregYearOk(t) Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                 y = t
                 i = t.[Next]
             End If
-            If i >= s.Length Then Throw DateCore.ParseError()
+            If i >= s.Length Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
             Dim sep As Char = s(i)
             Dim marker As Boolean
             If sep = "年"c Then
@@ -351,33 +352,33 @@ Namespace MileageTechno.HikariKit.DatesText
             ElseIf (sep = "."c OrElse sep = "/"c OrElse sep = "-"c) AndAlso Not gan AndAlso y.Arabic Then
                 marker = False                           ' 記号の区切りは半角の数だけ
             Else
-                Throw DateCore.ParseError()
+                Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
             End If
             i += 1
             Dim tm As Num = ReadNum(s, i)
-            If tm Is Nothing OrElse (tm.Arabic AndAlso tm.Digits > 2) OrElse (Not marker AndAlso Not tm.Arabic) Then Throw DateCore.ParseError()
+            If tm Is Nothing OrElse (tm.Arabic AndAlso tm.Digits > 2) OrElse (Not marker AndAlso Not tm.Arabic) Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
             Dim mv As Long = tm.Value
             i = tm.[Next]
             Dim dv As Long = -1
             If marker Then
-                If Not StartsAt(s, i, "月") Then Throw DateCore.ParseError()
+                If Not StartsAt(s, i, "月") Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                 i += 1
                 If withDay Then
                     Dim td As Num = ReadNum(s, i)
-                    If td Is Nothing OrElse (td.Arabic AndAlso td.Digits > 2) Then Throw DateCore.ParseError()
+                    If td Is Nothing OrElse (td.Arabic AndAlso td.Digits > 2) Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                     dv = td.Value
                     i = td.[Next]
-                    If Not StartsAt(s, i, "日") Then Throw DateCore.ParseError()
+                    If Not StartsAt(s, i, "日") Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                     i += 1
                 End If
             ElseIf withDay Then
-                If i >= s.Length OrElse s(i) <> sep Then Throw DateCore.ParseError()
+                If i >= s.Length OrElse s(i) <> sep Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                 Dim td As Num = ReadNum(s, i + 1)
-                If td Is Nothing OrElse Not td.Arabic OrElse td.Digits > 2 Then Throw DateCore.ParseError()
+                If td Is Nothing OrElse Not td.Arabic OrElse td.Digits > 2 Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
                 dv = td.Value
                 i = td.[Next]
             End If
-            If i <> s.Length Then Throw DateCore.ParseError()
+            If i <> s.Length Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
             Dim res As New Scanned()
             res.Era = era
             res.Year = y
@@ -392,20 +393,20 @@ Namespace MileageTechno.HikariKit.DatesText
             Dim era As EraRow = sc.Era
             Dim yv As Num = sc.Year
             If era Is Nothing Then
-                If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](yv.Value, CInt(m)) Then Throw DateCore.InvalidError()
-                If yv.Value < 1 OrElse yv.Value > 9999 Then Throw DateCore.RangeError()
+                If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](yv.Value, CInt(m)) Then Throw DateCore.InvalidError("存在しない日付です", ComErrorCodes.NoSuchDate)
+                If yv.Value < 1 OrElse yv.Value > 9999 Then Throw DateCore.RangeError("年は 1〜9999 です", DatesErrorCodes.YearOutOfRange)
                 Return CInt(DateCore.ToOrd(yv.Value, CInt(m), CInt(d)))
             End If
-            If yv.Value < 1 Then Throw DateCore.InvalidError()
+            If yv.Value < 1 Then Throw DateCore.InvalidError("和暦の年は 1 以上です", DatesErrorCodes.BadEraYear)
             Dim eraYear As Long = DateCore.FromOrd(era.Start).Year
             Dim gy As Long = eraYear + yv.Value - 1
             ' うるう年かどうかは年を 400 で割った余りだけで決まる（長い並べ書きで頭打ちになっても正しく判定できる）
             Dim g400 As Long = DateCore.FloorMod(eraYear + yv.Mod400 - 1, 400)
-            If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](g400, CInt(m)) Then Throw DateCore.InvalidError()
+            If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](g400, CInt(m)) Then Throw DateCore.InvalidError("存在しない日付です", ComErrorCodes.NoSuchDate)
             Dim n As Long = DateCore.ToOrd(gy, CInt(m), CInt(d))
-            If n < DateCore.WarekiMinOrd Then Throw DateCore.RangeError()
-            If n < era.Start OrElse (era.End <> EraRow.NoEnd AndAlso n > era.End) Then Throw DateCore.InvalidError()
-            If n > DateCore.WarekiMaxOrd Then Throw DateCore.RangeError()
+            If n < DateCore.WarekiMinOrd Then Throw DateCore.RangeError("和暦は 1873-01-01〜2099-12-31 だけです", DatesErrorCodes.WarekiOutOfRange)
+            If n < era.Start OrElse (era.End <> EraRow.NoEnd AndAlso n > era.End) Then Throw DateCore.InvalidError("その元号の期間にない日です", DatesErrorCodes.OutsideEra)
+            If n > DateCore.WarekiMaxOrd Then Throw DateCore.RangeError("和暦は 1873-01-01〜2099-12-31 だけです", DatesErrorCodes.WarekiOutOfRange)
             Return CInt(n)
         End Function
 
@@ -413,11 +414,11 @@ Namespace MileageTechno.HikariKit.DatesText
             Dim s As String = StripWs(Norm(text))
             Dim wd As Integer
             s = StripWeekday(s, wd)
-            If s.Length = 0 Then Throw DateCore.ParseError()
+            If s.Length = 0 Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
             s = SqueezeWs(s)
             Dim sc As Scanned = Scan(s, True)
             Dim n As Integer = ResolveDate(sc)
-            If wd <> 0 AndAlso DateCore.IsoWd(n) <> wd Then Throw DateCore.InvalidError()      ' 曜日が日付と合わない
+            If wd <> 0 AndAlso DateCore.IsoWd(n) <> wd Then Throw DateCore.InvalidError("曜日が日付と合いません", DatesTextErrorCodes.WeekdayMismatch)      ' 曜日が日付と合わない
             Return n
         End Function
 
@@ -439,7 +440,7 @@ Namespace MileageTechno.HikariKit.DatesText
                 Dim c As Char = pattern(i)
                 If c = """"c Then
                     Dim j As Integer = pattern.IndexOf(""""c, i + 1)
-                    If j < 0 Then Throw DateCore.InvalidError()          ' 決め: 閉じていない引用符は Invalid
+                    If j < 0 Then Throw DateCore.InvalidError("引用符が閉じていません", DatesTextErrorCodes.UnclosedQuote)          ' 決め: 閉じていない引用符は Invalid
                     sb.Append(pattern, i + 1, j - i - 1)
                     i = j + 1
                     Continue While
@@ -501,8 +502,8 @@ Namespace MileageTechno.HikariKit.DatesText
         End Function
 
         Private Shared Function FormatRangeOrd(a As Integer, b As Integer, style As Integer) As String
-            If style < 0 OrElse style > 3 Then Throw DateCore.InvalidError()
-            If a > b Then Throw DateCore.InvalidError()
+            If style < 0 OrElse style > 3 Then Throw DateCore.InvalidError("書式の番号が不正です", ComErrorCodes.BadEnum)
+            If a > b Then Throw DateCore.InvalidError("終了日が開始日より前です", DatesCalcErrorCodes.EndBeforeStart)
             If style = 0 OrElse style = 1 Then
                 Dim ap As Ymd = DateCore.FromOrd(a)
                 Dim bp As Ymd = DateCore.FromOrd(b)
@@ -543,31 +544,31 @@ Namespace MileageTechno.HikariKit.DatesText
             If s.Length > 1 AndAlso (s(s.Length - 1) = "分"c OrElse s(s.Length - 1) = "度"c) Then      ' 決め: 分 度 はどの書き方の後ろにもつけてよい
                 s = s.Substring(0, s.Length - 1)
             End If
-            If s.Length = 0 Then Throw DateCore.ParseError()
+            If s.Length = 0 Then Throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable)
             Dim sc As Scanned = Scan(s, False)
             Dim m As Long = sc.Month
-            If m < 1 OrElse m > 12 Then Throw DateCore.InvalidError()
+            If m < 1 OrElse m > 12 Then Throw DateCore.InvalidError("不正な値です", DatesCalcErrorCodes.BadMonth)
             Dim yv As Num = sc.Year
             If sc.Era Is Nothing Then
-                If yv.Value < 1 OrElse yv.Value > 9999 Then Throw DateCore.RangeError()
+                If yv.Value < 1 OrElse yv.Value > 9999 Then Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.YearOutOfRange)
                 Return DateCore.FmtYm(CInt(yv.Value), CInt(m))
             End If
             Dim era As EraRow = sc.Era
-            If yv.Value < 1 Then Throw DateCore.InvalidError()
+            If yv.Value < 1 Then Throw DateCore.InvalidError("不正な値です", DatesErrorCodes.BadEraYear)
             Dim gy As Long = DateCore.FromOrd(era.Start).Year + yv.Value - 1
             Dim first As Long = DateCore.ToOrd(gy, CInt(m), 1)
             Dim last As Long = DateCore.ToOrd(gy, CInt(m), DateCore.[Dim](gy, CInt(m)))
-            If last < DateCore.WarekiMinOrd Then Throw DateCore.RangeError()
+            If last < DateCore.WarekiMinOrd Then Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.WarekiOutOfRange)
             ' 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
-            If last < era.Start OrElse (era.End <> EraRow.NoEnd AndAlso first > era.End) Then Throw DateCore.InvalidError()
-            If first > DateCore.WarekiMaxOrd Then Throw DateCore.RangeError()
+            If last < era.Start OrElse (era.End <> EraRow.NoEnd AndAlso first > era.End) Then Throw DateCore.InvalidError("不正な値です", DatesErrorCodes.OutsideEra)
+            If first > DateCore.WarekiMaxOrd Then Throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.WarekiOutOfRange)
             Return DateCore.FmtYm(CInt(gy), CInt(m))
         End Function
 
         Private Shared Function FormatYearMonthText(ym As String, style As Integer) As String
             Dim p As Ymd = DateCore.ParseYm(ym)
             If style = 0 Then Return DateCore.Str(p.Year) & "年" & DateCore.Str(p.Month) & "月"
-            If style < 1 OrElse style > 3 Then Throw DateCore.InvalidError()
+            If style < 1 OrElse style > 3 Then Throw DateCore.InvalidError("不正な値です", ComErrorCodes.BadEnum)
             Dim last As Long = DateCore.ToOrd(p.Year, p.Month, DateCore.[Dim](p.Year, p.Month))    ' 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
             Dim e As EraRow = DateCore.EraOfOrd(last)
             Dim ey As Integer = DateCore.EraYearOf(last)

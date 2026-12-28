@@ -9,11 +9,15 @@
       *   祝日を休みにする設定で、祝日の表（1955~2099 年）の外に
       *   土日・年末年始で決まらない日があれば -1（RANGE）。
       *   結果は 1 日ずつ判定したもの（UFBDAY）と同じ。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-DATE-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFBDCNT.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-FA               PIC 9(8).
        01  WS-FB               PIC 9(8).
        01  WS-A                PIC S9(9).
@@ -134,6 +138,7 @@
                    END-IF
                    PERFORM UNDEC
                    IF WS-UN > 0
+                       MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                        MOVE -1 TO LK-RC
                        GOBACK
                    END-IF
@@ -152,6 +157,7 @@
                    MOVE WS-YB TO WS-UYH
                    PERFORM UNDEC
                    IF WS-UN > 0
+                       MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                        MOVE -1 TO LK-RC
                        GOBACK
                    END-IF

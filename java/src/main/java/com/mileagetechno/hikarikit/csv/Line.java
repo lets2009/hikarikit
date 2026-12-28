@@ -33,7 +33,7 @@ public final class Line {
         char d = Fmt.delim(delim);
         List<List<String>> recs = Fmt.parseRecords(text, d);
         if (recs.size() != 1) {
-            throw HikariKitError.parse("1 件ではありません");
+            throw HikariKitError.parse("1 件ではありません", null, CsvErrorCodes.NOT_ONE_RECORD);
         }
         return recs;
     }
@@ -42,7 +42,7 @@ public final class Line {
     public static String formatRecord(List<List<String>> table, int delim, int mode) {
         char d = Fmt.delim(delim);
         if (table.size() != 1) {
-            throw HikariKitError.invalidMsg("1 行ではありません");
+            throw HikariKitError.invalidMsg("1 行ではありません", CsvErrorCodes.NOT_ONE_ROW);
         }
         return joinRow(table.get(0), d, mode);
     }

@@ -8,7 +8,7 @@ unit RunnerCore;
 interface
 
 uses
-  SysUtils, Classes, HikariKit.Common;
+  SysUtils, Classes, HikariKit.Common, HikariKit.ComErrorCodes;
 
 type
   TRunValueKind = (vkNull, vkInt, vkStr, vkBool, vkDate, vkBytes, vkTable, vkDateList, vkLongList);
@@ -48,7 +48,8 @@ type
   private
     FCode: UnicodeString;
   public
-    constructor CreateCode(const ACode, AMessage: UnicodeString);
+    { ANo はエラー番号（'HK-COM-0001' など。省略すると番号なし。文面の先頭に '[番号] ' が付く） }
+    constructor CreateCode(const ACode, AMessage: UnicodeString; const ANo: UnicodeString = '');
     property Code: UnicodeString read FCode;
   end;
 
@@ -132,15 +133,18 @@ const
   TAB = #9;
   LF = #10;
 
-constructor ERunErr.CreateCode(const ACode, AMessage: UnicodeString);
+constructor ERunErr.CreateCode(const ACode, AMessage: UnicodeString; const ANo: UnicodeString);
 begin
-  inherited Create(string(AMessage));
+  if ANo = '' then
+    inherited Create(string(AMessage))
+  else
+    inherited Create(string('[' + ANo + '] ' + AMessage));
   FCode := ACode;
 end;
 
 procedure RaiseBadEnum(Code: Int64);
 begin
-  raise ERunErr.CreateCode('!INVALID', '列挙の番号が不正です: ' + IntStr(Code));
+  raise ERunErr.CreateCode('!INVALID', '列挙の番号が不正です: ' + IntStr(Code), COM_E_BAD_ENUM);
 end;
 
 procedure RaiseProtocol(const Msg: UnicodeString);
@@ -358,7 +362,8 @@ var
   Fits: Boolean;
 begin
   if not ParseIntShape(S, Result, Fits) or not Fits then
-    raise ERunErr.CreateCode('!INVALID', '整数ではありません: ' + S);
+    // 共通の部品から特定の分野の定数を参照しない（分野を絞った組み立てで外れるため）ので、番号は文字列で書く
+    raise ERunErr.CreateCode('!INVALID', '税率・金額が整数ではありません: ' + Copy(S, 1, 40), 'HK-MONEY-0006');
 end;
 
 { 文字列の組み立て（長い文字列を 1 文字ずつ足しても件数に比例する時間で済むよう、容量を倍々にする） }
@@ -709,7 +714,7 @@ begin
   D := StrToInt(string(Copy(S, 9, 2)));
   // 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29・0000-01-01 など）は、取り決めどおり !INVALID（!PROTOCOL ではない）
   if (Y < 1) or (M < 1) or (M > 12) then
-    raise ERunErr.CreateCode('!INVALID', '存在しない日付です: ' + S);
+    raise ERunErr.CreateCode('!INVALID', '存在しない日付です: ' + S, COM_E_NO_SUCH_DATE);
   case M of
     2:
       if ((Y mod 4 = 0) and (Y mod 100 <> 0)) or (Y mod 400 = 0) then
@@ -721,7 +726,7 @@ begin
     Dim := 31;
   end;
   if (D < 1) or (D > Dim) then
-    raise ERunErr.CreateCode('!INVALID', '存在しない日付です: ' + S);
+    raise ERunErr.CreateCode('!INVALID', '存在しない日付です: ' + S, COM_E_NO_SUCH_DATE);
   Result.Year := Y;
   Result.Month := M;
   Result.Day := D;
@@ -1084,7 +1089,7 @@ begin
     if IsExpansionFn(Fields[0]) then
       for I := 0 to High(GFuncs[Idx].Types) do
         if (Copy(GFuncs[Idx].Types[I], 1, 4) = 'long') and (Args[I].Kind = vkInt) and (Args[I].I = Low(Int64)) then
-          raise ERunErr.CreateCode('!INVALID', '64 ビットの最小値は受けません');
+          raise ERunErr.CreateCode('!INVALID', '64 ビットの最小値は受けません', COM_E_INT64_MIN);
   except
     on E: ERunProtocol do
     begin

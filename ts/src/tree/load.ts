@@ -1,5 +1,6 @@
 // 親子の表の読み込み（tree と hiercode が使う内部の部品）。再帰を使わない。手本は Python 版 hikarikit/tree/_load.py。
 import { invalid } from '../bizcore/index.js';
+import * as ec from './error_codes.js';
 
 /** 読み込んだ親子の表。ids は出てきた順の id（重複は最初の行だけ）、par は親（根なら null）、kids は子（表の順）。 */
 export interface Loaded {
@@ -25,7 +26,7 @@ export function load(rows: readonly (readonly string[])[], tolerant = false): Lo
   const dups = new Map<string, number>();
   const rawpar = new Map<string, string>();
   for (const r of rows) {
-    if (r.length < 2 || r[0] === '') throw invalid(null, '行の形が不正です（子|親|…）');
+    if (r.length < 2 || r[0] === '') throw invalid(null, '行の形が不正です（子|親|…）', ec.BAD_ROW);
   }
   for (const r of rows) {
     const k = r[0]!;
@@ -51,7 +52,7 @@ export function load(rows: readonly (readonly string[])[], tolerant = false): Lo
     }
   }
   const cyc = cycleSet(ids, par);
-  if (!tolerant && (dups.size > 0 || cyc.size > 0)) throw invalid(null, 'id の重複か循環があります');
+  if (!tolerant && (dups.size > 0 || cyc.size > 0)) throw invalid(null, 'id の重複か循環があります', ec.DUP_OR_CYCLE);
   const kids = new Map<string, string[]>();
   for (const k of ids) kids.set(k, []);
   const roots: string[] = [];

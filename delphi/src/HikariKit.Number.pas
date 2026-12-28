@@ -14,7 +14,7 @@ type
   { 番号モジュールの例外（検査用数字を計算できない入力・整形できない番号）。Kind は INVALID。 }
   EHikariKitNumberError = class(EHikariKitError)
   public
-    constructor CreateMsg(const AMessage: UnicodeString);
+    constructor CreateMsg(const AMessage: UnicodeString; const ACode: UnicodeString = '');
   end;
 
   { 番号の検査用数字（チェックデジット）。
@@ -91,11 +91,11 @@ type
 implementation
 
 uses
-  HikariKit.Number.PhoneAreaTable;
+  HikariKit.Number.PhoneAreaTable, HikariKit.Number.ErrorCodes;
 
-constructor EHikariKitNumberError.CreateMsg(const AMessage: UnicodeString);
+constructor EHikariKitNumberError.CreateMsg(const AMessage: UnicodeString; const ACode: UnicodeString);
 begin
-  CreateKind(ukInvalid, AMessage);
+  CreateCoded(ukInvalid, ACode, AMessage);
 end;
 
 { 半角数字だけで、Len 桁（Len<0 なら 1 桁以上） }
@@ -120,7 +120,7 @@ end;
 procedure RequireDigits(const S: UnicodeString; Len: Integer; const What: UnicodeString);
 begin
   if not IsDigits(S, Len) then
-    raise EHikariKitNumberError.CreateMsg(What + ' must be ASCII digits: ' + S);
+    raise EHikariKitNumberError.CreateMsg(What + ' must be ASCII digits: ' + S, NUMBER_E_BAD_DIGITS);
 end;
 
 // ---- TCheckDigits ------------------------------------------------------------
@@ -184,7 +184,7 @@ begin
   Len := Length(Body);
   if (Len <> 7) and (Len <> 11) and (Len <> 12) and (Len <> 13) then
     raise EHikariKitNumberError.CreateMsg('Invalid GTIN length (7, 11, 12 or 13 without the check digit): '
-      + IntStr(Len));
+      + IntStr(Len), NUMBER_E_BAD_GTIN_LENGTH);
   Sum := 0;
   for N := 1 to Len do
     if N mod 2 = 1 then
@@ -364,7 +364,7 @@ end;
 
 procedure RaisePhoneInvalid(const S: UnicodeString);
 begin
-  raise EHikariKitNumberError.CreateMsg('Cannot format the number: ' + S);
+  raise EHikariKitNumberError.CreateMsg('Cannot format the number: ' + S, NUMBER_E_CANNOT_FORMAT_PHONE);
 end;
 
 class function TPhoneNumbers.FormatPhone(const S: UnicodeString): UnicodeString;
@@ -439,10 +439,10 @@ begin
     T := Copy(T, 2, MaxInt);
   T := TCheckDigits.Normalize(T);
   if Length(T) <> 7 then
-    raise EHikariKitNumberError.CreateMsg('Cannot format the postal code: ' + S);
+    raise EHikariKitNumberError.CreateMsg('Cannot format the postal code: ' + S, NUMBER_E_CANNOT_FORMAT_POSTAL);
   for I := 1 to 7 do
     if (T[I] < '0') or (T[I] > '9') then
-      raise EHikariKitNumberError.CreateMsg('Cannot format the postal code: ' + S);
+      raise EHikariKitNumberError.CreateMsg('Cannot format the postal code: ' + S, NUMBER_E_CANNOT_FORMAT_POSTAL);
   Result := Copy(T, 1, 3) + '-' + Copy(T, 4, 4);
 end;
 
@@ -475,7 +475,7 @@ var
 begin
   if not IsDigits(Body, 5) then
     raise EHikariKitNumberError.CreateMsg('First 5 digits of the local government code must be ASCII digits: '
-      + Body);
+      + Body, NUMBER_E_BAD_PUBLIC_CODE_BODY);
   Sum := 0;
   for I := 1 to 5 do
     Sum := Sum + Dig(Body, I) * (7 - I);   // 重みは 6 5 4 3 2
@@ -513,7 +513,7 @@ end;
 class function TPublicCodes.SchoolCodeCheckDigit(const Body: UnicodeString): Integer;
 begin
   if (Length(Body) <> 12) or (Body[1] < 'A') or (Body[1] > 'H') or (not IsDigits(Copy(Body, 2, 11), 11)) then
-    raise EHikariKitNumberError.CreateMsg('Invalid first 12 characters of the school code: ' + Body);
+    raise EHikariKitNumberError.CreateMsg('Invalid first 12 characters of the school code: ' + Body, NUMBER_E_BAD_PUBLIC_CODE_BODY);
   Result := SchoolCd(Body, True);
 end;
 
@@ -562,7 +562,8 @@ var
 begin
   if (not IsDigits(Body, 7)) and (not IsDigits(Body, 5)) then
     raise EHikariKitNumberError.CreateMsg(
-      'Insurer number must be 7 digits without the check digit (5 for National Health Insurance): ' + Body);
+      'Insurer number must be 7 digits without the check digit (5 for National Health Insurance): ' + Body,
+      NUMBER_E_BAD_PUBLIC_CODE_BODY);
   Sum := 0;
   for N := 1 to Length(Body) do
   begin

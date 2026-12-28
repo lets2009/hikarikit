@@ -47,7 +47,7 @@ Namespace MileageTechno.HikariKit.Tsugo
                 Dim seenLimit As Boolean = False
                 For Each part As String In spec.Split(";"c)
                     Dim i As Integer = part.IndexOf("="c)
-                    If i < 0 Then Throw New HikariKitTsugoException("spec は 名前=値 を ; でつなぐ")
+                    If i < 0 Then Throw New HikariKitTsugoException("spec は 名前=値 を ; でつなぐ", TsugoErrorCodes.SpecSyntax)
                     Dim name As String = part.Substring(0, i)
                     Dim v As String = part.Substring(i + 1)
                     If name = "max" AndAlso Not seenMax AndAlso ReadNumber(v, 3, False, mx) Then
@@ -57,14 +57,14 @@ Namespace MileageTechno.HikariKit.Tsugo
                     ElseIf name = "limit" AndAlso Not seenLimit AndAlso ReadNumber(v, 12, False, limit) Then
                         seenLimit = True
                     Else
-                        Throw New HikariKitTsugoException("spec が不正です: " & part)
+                        Throw New HikariKitTsugoException("spec が不正です: " & part, TsugoErrorCodes.BadFindSpec)
                     End If
                 Next
-                If mx > 100 Then Throw New HikariKitTsugoException("max は 1〜100")
+                If mx > 100 Then Throw New HikariKitTsugoException("max は 1〜100", TsugoErrorCodes.MaxTooLarge)
             End If
-            If target < 0 OrElse target > AmountMax Then Throw New HikariKitTsugoException("金額は 0〜10^15")
+            If target < 0 OrElse target > AmountMax Then Throw New HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange)
             For Each a As Long In amounts
-                If a < 0 OrElse a > AmountMax Then Throw New HikariKitTsugoException("金額は 0〜10^15")
+                If a < 0 OrElse a > AmountMax Then Throw New HikariKitTsugoException("金額は 0〜10^15", TsugoErrorCodes.AmountOutOfRange)
             Next
             Dim n As Integer = amounts.Count
             Dim examined As Long = 0

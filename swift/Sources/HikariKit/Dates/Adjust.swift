@@ -14,7 +14,7 @@ public enum Adjust: Int, CaseIterable {
     /// C 版などの番号（0〜4）から。範囲外は INVALID
     public init(code: Int) throws {
         guard let a = Adjust(rawValue: code) else {
-            throw HikariKitDateError(.invalid, "寄せ方の番号が不正です: \(code)")
+            throw HikariKitDateError(.invalid, "寄せ方の番号が不正です: \(code)", errorCode: ComErrorCodes.badEnum)
         }
         self = a
     }

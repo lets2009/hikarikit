@@ -12,11 +12,16 @@
       *   rc  0 正常 / -1 数が範囲外・出力欄の大きさが 0~4096 でない
       *       -2 種類が不正 / -3 出力欄が足りない
       *   規則は Java 版 KanjiNumbers.toKanji / toDaiji。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -1 : HK-MONEY-0004
+      *   rc -2 : HK-COM-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFMNKAN.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
       *    数字 0~9（漢数字）。Shift_JIS の 2 バイトずつ
        01  WS-KD-V.
            05  FILLER          PIC X(2) VALUE X"815A".
@@ -110,10 +115,12 @@
                MOVE SPACES TO LK-OUT (1:LK-SIZE)
            END-IF
            IF LK-NUM < 0 OR LK-NUM >= 10000000000000000
+               MOVE "HK-MONEY-0004" TO UF-LAST-ERROR-CODE
                MOVE -1 TO LK-RC
                GOBACK
            END-IF
            IF LK-STYLE > 1
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

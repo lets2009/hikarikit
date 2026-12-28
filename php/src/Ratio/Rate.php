@@ -7,6 +7,8 @@ namespace MileageTechno\HikariKit\Ratio;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
+use MileageTechno\HikariKit\Ratio\ErrorCodes as RatioErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 割合・伸び率（ratio.rate.*。割合・構成比・最大剰余法・伸び率・達成率・寄与度・期の比較）。
@@ -30,7 +32,7 @@ final class Rate
         if ($len === 4 && self::digs($s)) {
             $y = (int) $s;
             if ($y < 1) {
-                throw Err::range('0000 年は扱えません');
+                throw Err::range('0000 年は扱えません', RatioErrorCodes::YEAR_ZERO);
             }
             return [0, $y];
         }
@@ -38,14 +40,14 @@ final class Rate
             $y = (int) substr($s, 0, 4);
             $mo = (int) substr($s, 5);
             if ($mo < 1 || $mo > 12) {
-                throw Err::invalid(null, '月が不正です');
+                throw Err::invalid(null, '月が不正です', RatioErrorCodes::BAD_PERIOD_MONTH);
             }
             if ($y < 1) {
-                throw Err::range('0000 年は扱えません');
+                throw Err::range('0000 年は扱えません', RatioErrorCodes::YEAR_ZERO);
             }
             return [1, $y * 12 + $mo - 1];
         }
-        throw Err::invalid(null, '期の書き方が不正です');
+        throw Err::invalid(null, '期の書き方が不正です', RatioErrorCodes::BAD_PERIOD_TEXT);
     }
 
     private static function digs(string $s): bool
@@ -59,7 +61,7 @@ final class Rate
         [$nm, $ns] = Scaled::parseDec($numer);
         [$dm, $ds] = Scaled::parseDec($denom);
         if ($unit < 0 || $unit > 2) {
-            throw Err::invalid(null, '単位は 0〜2 です');
+            throw Err::invalid(null, '単位は 0〜2 です', ComErrorCodes::BAD_ENUM);
         }
         $d = Scaled::pDigits($digits);
         $m = Scaled::pMode($mode);
@@ -106,7 +108,7 @@ final class Rate
         $d = Scaled::pDigits($digits);
         foreach ($xs as $x) {
             if ($x < 0) {
-                throw Err::invalid(null, '値が負です');
+                throw Err::invalid(null, '値が負です', RatioErrorCodes::NEGATIVE_VALUE);
             }
         }
         $n = count($xs);
@@ -169,12 +171,12 @@ final class Rate
         if ($cap !== '') {
             [$cm, $cs] = Scaled::parseDec($cap);
             if ($cm < 0) {
-                throw Err::invalid(null, '上限が負です');
+                throw Err::invalid(null, '上限が負です', RatioErrorCodes::NEGATIVE_VALUE);
             }
             $capv = Scaled::divRoundNock($cm, 1, $d - $cs, $m);       // 上限は 64 ビットに入らなくてよい（比べるだけ）
         }
         if ($am < 0 || $tm < 0) {
-            throw Err::invalid(null, '実績・目標が負です');
+            throw Err::invalid(null, '実績・目標が負です', RatioErrorCodes::NEGATIVE_VALUE);
         }
         if ($tm === 0) {
             return null;
@@ -201,7 +203,7 @@ final class Rate
         $d = Scaled::pDigits($digits);
         $m = Scaled::pMode($mode);
         if (count($cs) !== count($ps)) {
-            throw Err::invalid(null, '件数が違います');
+            throw Err::invalid(null, '件数が違います', RatioErrorCodes::COUNT_MISMATCH);
         }
         if (count($cs) === 0) {
             return [];
@@ -232,13 +234,13 @@ final class Rate
     {
         $rows = Scaled::needRows($table);
         if ($lag < 1 || $lag > 1200) {
-            throw Err::invalid(null, '期数は 1〜1200 です');
+            throw Err::invalid(null, '期数は 1〜1200 です', RatioErrorCodes::BAD_LAG);
         }
         $d = Scaled::pDigits($digits);
         $m = Scaled::pMode($mode);
         foreach ($rows as $r) {
             if (count($r) < 2) {
-                throw Err::invalid(null, '行の列が足りません');
+                throw Err::invalid(null, '行の列が足りません', RatioErrorCodes::ROW_TOO_SHORT);
             }
         }
         $keys = [];
@@ -252,13 +254,13 @@ final class Rate
         $kind0 = $keys[0][0];
         foreach ($keys as $k) {
             if ($k[0] !== $kind0) {
-                throw Err::invalid(null, '期の書き方がそろっていません');
+                throw Err::invalid(null, '期の書き方がそろっていません', RatioErrorCodes::PERIOD_STYLE_MIXED);
             }
         }
         $pos = [];
         foreach ($keys as $i => $k) {
             if (array_key_exists($k[1], $pos)) {
-                throw Err::invalid(null, '同じ期が 2 回あります');
+                throw Err::invalid(null, '同じ期が 2 回あります', RatioErrorCodes::DUPLICATE_PERIOD);
             }
             $pos[$k[1]] = $xs[$i];
         }

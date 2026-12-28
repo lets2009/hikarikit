@@ -58,12 +58,12 @@ Namespace MileageTechno.HikariKit.CharEncoding
                     lo = &H80
                     hi = &H8F
                 Else
-                    Throw Fail.Invalid(Num.Str(i))
+                    Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8)
                 End If
-                If i + need >= n Then Throw Fail.Invalid(Num.Str(i))
-                If d(i + 1) < lo OrElse d(i + 1) > hi Then Throw Fail.Invalid(Num.Str(i))
+                If i + need >= n Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8)
+                If d(i + 1) < lo OrElse d(i + 1) > hi Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8)
                 For k As Integer = 2 To need
-                    If d(i + k) < &H80 OrElse d(i + k) > &HBF Then Throw Fail.Invalid(Num.Str(i))
+                    If d(i + k) < &H80 OrElse d(i + k) > &HBF Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf8)
                 Next
                 Dim o As Integer
                 If need = 1 Then
@@ -126,7 +126,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける</summary>
         Public Shared Function Encode(s As String, endian As Integer, bom As Boolean) As Byte()
-            If endian <> 0 AndAlso endian <> 1 Then Throw Fail.Invalid(Nothing, "バイト順が不正です")
+            If endian <> 0 AndAlso endian <> 1 Then Throw Fail.Invalid(Nothing, "バイト順が不正です", ComErrorCodes.BadEnum)
             Dim units As New List(Of Integer)()
             If bom Then units.Add(&HFEFF)
             For Each c0 As Integer In CodePoints.ToArray(s)
@@ -157,7 +157,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）
         ''' </summary>
         Public Shared Function Decode(data As Byte(), endian As Integer) As String
-            If endian < 0 OrElse endian > 2 Then Throw Fail.Invalid(Nothing, "バイト順が不正です")
+            If endian < 0 OrElse endian > 2 Then Throw Fail.Invalid(Nothing, "バイト順が不正です", ComErrorCodes.BadEnum)
             Dim d As Byte() = data
             Dim start As Integer = 0
             If endian = 2 Then
@@ -166,7 +166,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
                 ElseIf d.Length >= 2 AndAlso d(0) = &HFF AndAlso d(1) = &HFE Then
                     endian = 1
                 Else
-                    Throw Fail.Invalid("0")
+                    Throw Fail.Invalid("0", "不正な値です", EncodingErrorCodes.NoBom)
                 End If
                 start = 2
             End If
@@ -174,16 +174,16 @@ Namespace MileageTechno.HikariKit.CharEncoding
             Dim i As Integer = start
             Dim n As Integer = d.Length
             While i < n
-                If i + 1 >= n Then Throw Fail.Invalid(Num.Str(i))
+                If i + 1 >= n Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
                 Dim u As Integer = If(endian = 0, (CInt(d(i)) << 8) Or CInt(d(i + 1)), (CInt(d(i + 1)) << 8) Or CInt(d(i)))
                 If u >= &HD800 AndAlso u <= &HDBFF Then
-                    If i + 3 >= n Then Throw Fail.Invalid(Num.Str(i))
+                    If i + 3 >= n Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
                     Dim v As Integer = If(endian = 0, (CInt(d(i + 2)) << 8) Or CInt(d(i + 3)), (CInt(d(i + 3)) << 8) Or CInt(d(i + 2)))
-                    If v < &HDC00 OrElse v > &HDFFF Then Throw Fail.Invalid(Num.Str(i))
+                    If v < &HDC00 OrElse v > &HDFFF Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
                     sb.Append(CodePoints.ToStr(&H10000 + ((u - &HD800) << 10) + (v - &HDC00)))
                     i += 4
                 ElseIf u >= &HDC00 AndAlso u <= &HDFFF Then
-                    Throw Fail.Invalid(Num.Str(i))
+                    Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.BadUtf16)
                 Else
                     sb.Append(ChrW(u))
                     i += 2

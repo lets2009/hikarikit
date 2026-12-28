@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'nayose/error_codes'
+require_relative 'com_error_codes'
 require_relative 'nayose/error'
 require_relative 'nayose/tables'
 require_relative 'nayose/normalizer'

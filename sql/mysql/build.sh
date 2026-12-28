@@ -2,7 +2,8 @@
 # JP Hikari Kit SQL 版（MySQL）: Docker で MySQL を立てる → 関数を作る → 正解表のテストを流す → 片付ける。
 #   sql/mysql/build.sh                       mysql:8.0 と mysql:latest（最新）を順に確かめる
 #   sql/mysql/build.sh mysql:8.4             指定した版だけ確かめる（複数可）
-# 環境変数: HIKARIKIT_VECTORS（正解表の場所。既定は ../../tests/vectors）、HIKARIKIT_TMP（作業用。既定は $TMPDIR か /tmp）
+# 環境変数: HIKARIKIT_VECTORS（正解表の場所。既定は ../../tests/vectors）、HIKARIKIT_TMP（作業用。既定は $TMPDIR か /tmp）、
+#          HIKARIKIT_FUZZ（関数ごとの件数。手本の実行役に聞いて、止まる・止まらない・種類・番号を突き合わせる件を足す。既定は足さない）
 # 終了コード: 全部合格なら 0、失敗・エラーがあれば 1。コンテナは終わったら必ず消す。
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -24,7 +25,7 @@ mkdir -p "$TMP" || exit 1
 echo "== テスト用 SQL を生成（正解表: $HIKARIKIT_VECTORS）"
 # 書き出したモジュールだけ確かめる（組み立てツールで一部のモジュールだけ書き出したときは src/ にあるものだけ）
 MODS="$(ls "$HERE"/src/[34][0-9]_*.sql | sed -e 's|.*/[34][0-9]_||' -e 's|\.sql$||' | paste -sd, -)"
-python3 "$ROOT/tools/sql/mysql_gen_tests.py" --out "$TMP" --vectors "$HIKARIKIT_VECTORS" --modules "$MODS" || exit 1
+python3 "$ROOT/tools/sql/mysql_gen_tests.py" --out "$TMP" --vectors "$HIKARIKIT_VECTORS" --modules "$MODS" ${HIKARIKIT_FUZZ:+--fuzz "$HIKARIKIT_FUZZ"} || exit 1
 
 mysql_in() { docker exec -i -e MYSQL_PWD="$PASS" "$NAME" mysql -uroot -h127.0.0.1 --default-character-set=utf8mb4 "$@"; }
 

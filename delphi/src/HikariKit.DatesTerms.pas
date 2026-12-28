@@ -58,6 +58,9 @@ function DtPeriodEnd(Base: Int64; Kind: WideChar; N: Int64): Int64;
 
 implementation
 
+uses
+  HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes, HikariKit.Dates.ErrorCodes, HikariKit.DatesCalc.ErrorCodes, HikariKit.DatesCalendar.ErrorCodes, HikariKit.DatesTerms.ErrorCodes;
+
 const
   LIST_LIMIT = 3700;
   MONTH_LIMIT = 1200;
@@ -103,7 +106,7 @@ begin
   while (J <= Length(S)) and IsDig(S[J]) do
     Inc(J);
   if (J = I) or (J - I > MaxLen) then
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   Result := DigitsToInt(Copy(S, I, J - I));
   Next := J;
 end;
@@ -145,7 +148,7 @@ end;
 procedure NeedEnum(Value: Int64; Max: Int64);
 begin
   if (Value < 0) or (Value > Max) then
-    RaiseInvalid('番号が不正です');
+    RaiseInvalid('番号が不正です', COM_E_BAD_ENUM);
 end;
 
 function AdjustDay(const Cal: TCalDef; N, Mode: Int64): Int64;
@@ -260,9 +263,9 @@ begin
   if SpecHas(Sp, 'days') then
   begin
     if SpecHas(Sp, 'after') then
-      RaiseInvalidAt('after');
+      RaiseInvalidAt('after', '不正な値です', DATES_TERMS_E_SPEC_KEY_NOT_ALLOWED);
     if SpecHas(Sp, 'pay') then
-      RaiseInvalidAt('pay');
+      RaiseInvalidAt('pay', '不正な値です', DATES_TERMS_E_SPEC_KEY_NOT_ALLOWED);
     Result.Close := Day31(Close);
     Result.Days := SpecIntIn(Sp, 'days', 1, SITE_DAYS_MAX);
     Result.HasDays := True;
@@ -299,7 +302,7 @@ begin
     if (J <= Length(S)) and (S[J] = '日') then
     begin
       if (N < 1) or (N > 31) then
-        RaiseInvalid('日は 1〜31 です');
+        RaiseInvalid('日は 1〜31 です', DATES_TERMS_E_BAD_CLOSING_DAY);
       Day := Day31(N);
       Next := J + 1;
       Result := True;
@@ -313,9 +316,9 @@ var
   J: Integer;
 begin
   if not DayAt(S, I, Pay, J) then
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   if not IsPaySuffix(Copy(S, J, MaxInt)) then
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   Result.Close := Close;
   Result.After := After;
   Result.Pay := Pay;
@@ -340,26 +343,26 @@ begin
   if StrStarts(S, '毎月') then
     S := Copy(S, 3, MaxInt);
   if not DayAt(S, 1, Close, I) then
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   if StartsAt(S, '締め', I) then
     Inc(I, 2)
   else if StartsAt(S, '締', I) then
     Inc(I, 1)
   else
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   if (I <= Length(S)) and IsDig(S[I]) then
   begin
     N := DigitsAt(S, I, 4, J);
     if (J <= Length(S)) and (S[J] = '日') and (StartsAt(S, '後', J + 1) or StartsAt(S, 'サイト', J + 1)) then
     begin
       if (N < 1) or (N > SITE_DAYS_MAX) then
-        RaiseInvalid('日数は 1〜3650 です');
+        RaiseInvalid('日数は 1〜3650 です', DATES_TERMS_E_BAD_TERM_LENGTH);
       if StartsAt(S, '後', J + 1) then
         J := J + 2
       else
         J := J + 4;
       if not IsPaySuffix(Copy(S, J, MaxInt)) then
-        RaiseParse;
+        RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
       Result.Close := Close;
       Result.After := 0;
       Result.Pay := 0;
@@ -370,7 +373,7 @@ begin
     if (J <= Length(S)) and (Pos(S[J], KA_CHARS) > 0) and StartsAt(S, '月後', J + 1) then
     begin
       if (N < 1) or (N > 120) then
-        RaiseInvalid('月数は 1〜120 です');
+        RaiseInvalid('月数は 1〜120 です', DATES_TERMS_E_BAD_TERM_LENGTH);
       After := N;
       I := J + 3;
       if StartsAt(S, 'の', I) then
@@ -389,7 +392,7 @@ begin
     Result := PhrasePay(S, I + 2, Close, 0)
   else
   begin
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
     Result.Close := 0;
   end;
 end;
@@ -405,7 +408,7 @@ end;
 procedure NeedClose(C: Int64);
 begin
   if (C < 0) or (C > 31) then
-    RaiseInvalid('締め日は 0〜31 です（0 と 31 は月末）');
+    RaiseInvalid('締め日は 0〜31 です（0 と 31 は月末）', DATES_TERMS_E_BAD_CLOSING_DAY);
 end;
 
 function PrevCloseNextDay(Y: Int64; M: Integer; C: Int64): Int64;
@@ -420,7 +423,7 @@ begin
       Result := 1;
       Exit;
     end;
-    RaiseRange('0001-01 より前の締め日は扱えません');
+    RaiseRange('0001-01 より前の締め日は扱えません', DATES_E_DATE_OUT_OF_RANGE);
   end;
   DxYmAdd(Y, M, -1, Py, Pm);
   Result := CloseOf(Py, Pm, C) + 1;
@@ -445,7 +448,7 @@ end;
 procedure NeedNaming(C, Naming: Int64);
 begin
   if (Naming = 1) and (C > 28) then
-    RaiseInvalid('期間の始まりの月で名づけるのは締め日 0〜28 だけです');
+    RaiseInvalid('期間の始まりの月で名づけるのは締め日 0〜28 だけです', DATES_TERMS_E_NAMING_CLOSING_DAY);
 end;
 
 { ---- TTerms ---- }
@@ -491,7 +494,7 @@ begin
   NeedClose(ClosingDay);
   Cnt := (Yb * 12 + Mb) - (Ya * 12 + Ma) + 1;
   if Cnt > MONTH_LIMIT then
-    RaiseRange('月の一覧は 1200 か月までです');
+    RaiseRange('月の一覧は 1200 か月までです', DATES_TERMS_E_TOO_MANY_MONTHS);
   Result := nil;
   if Cnt < 0 then
     Cnt := 0;
@@ -572,7 +575,7 @@ begin
   Cal := DcParseCalendar(Calendar);
   Cnt := (Yb * 12 + Mb) - (Ya * 12 + Ma) + 1;
   if Cnt > MONTH_LIMIT then
-    RaiseRange('月の一覧は 1200 か月までです');
+    RaiseRange('月の一覧は 1200 か月までです', DATES_TERMS_E_TOO_MANY_MONTHS);
   if Cnt < 0 then
     Cnt := 0;
   Result := nil;
@@ -597,7 +600,7 @@ begin
   NeedEnum(Adjust, 4);
   S := Squash(Site);
   if S = '' then
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   V := DigitsAt(S, 1, 6, J);
   Rest := Copy(S, J, MaxInt);
   if (Rest = '日') or (Rest = 'd') or (Rest = '日間') then
@@ -607,23 +610,23 @@ begin
     IsDays := False
   else
   begin
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
     IsDays := False;
   end;
   if V < 1 then
-    RaiseInvalid('サイトは 1 以上です');
+    RaiseInvalid('サイトは 1 以上です', DATES_TERMS_E_BAD_TERM_LENGTH);
   Cal := DcParseCalendar(Calendar);
   Base := DxOrdOf(ADate);
   if IsDays then
   begin
     if V > SITE_DAYS_MAX then
-      RaiseRange('日数は 3650 までです');
+      RaiseRange('日数は 3650 までです', DATES_TERMS_E_TERM_TOO_LONG);
     D := DxChk(Base + V);
   end
   else
   begin
     if V > SITE_MONTHS_MAX then
-      RaiseRange('月数は 120 までです');
+      RaiseRange('月数は 120 までです', DATES_TERMS_E_TERM_TOO_LONG);
     D := DxAddMonthsOrd(Base, V, 0);
   end;
   Result := DxDateOf(AdjustDay(Cal, D, Adjust));
@@ -644,7 +647,7 @@ var
 begin
   S := Squash(Text);
   if S = '' then
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   I := 1;
   Months := 0;
   Days := 0;
@@ -655,10 +658,10 @@ begin
   while I <= Length(S) do
   begin
     if not IsDig(S[I]) then
-      RaiseParse;
+      RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
     V := DigitsAt(S, I, 7, J);
     if J > Length(S) then
-      RaiseParse;
+      RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
     C := S[J];
     if (C = '年') or (C = 'y') then
     begin
@@ -686,19 +689,19 @@ begin
     end
     else
     begin
-      RaiseParse;
+      RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
       Grp := 'm'; Rank := 0; Mult := 1;
     end;
     if Grp = 'm' then
     begin
       if Rank <= LastM then
-        RaiseParse;
+        RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
       LastM := Rank;
     end
     else
     begin
       if Rank <= LastD then
-        RaiseParse;
+        RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
       LastD := Rank;
     end;
     if (J <= Length(S)) and (S[J] = '間') and not ((Rank = 0) and (Grp = 'd')) then
@@ -716,21 +719,21 @@ begin
     I := J;
   end;
   if HasM and HasD then
-    RaiseParse;
+    RaiseParse('読み取れません', DATES_TERMS_E_UNREADABLE);
   if HasM then
   begin
     if Months = 0 then
-      RaiseInvalid('期間が 0 です');
+      RaiseInvalid('期間が 0 です', DATES_TERMS_E_BAD_TERM_LENGTH);
     if Months > TERM_MONTHS_MAX then
-      RaiseRange('期間が長すぎます');
+      RaiseRange('期間が長すぎます', DATES_TERMS_E_TERM_TOO_LONG);
     Kind := 'm';
     Num := Months;
     Exit;
   end;
   if Days = 0 then
-    RaiseInvalid('期間が 0 です');
+    RaiseInvalid('期間が 0 です', DATES_TERMS_E_BAD_TERM_LENGTH);
   if Days > TERM_DAYS_MAX then
-    RaiseRange('期間が長すぎます');
+    RaiseRange('期間が長すぎます', DATES_TERMS_E_TERM_TOO_LONG);
   Kind := 'd';
   Num := Days;
 end;
@@ -793,9 +796,9 @@ begin
   NeedEnum(FirstDay, 1);
   ParsePeriod(Term, Kind, K);
   if N < 0 then
-    RaiseInvalid('更新の回数が負です');
+    RaiseInvalid('更新の回数が負です', DATES_TERMS_E_BAD_COUNT);
   if N > RENEW_LIMIT then
-    RaiseRange('更新の回数は 10000 までです');
+    RaiseRange('更新の回数は 10000 までです', DATES_TERMS_E_TOO_MANY_RENEWALS);
   E := PeriodEnd(FirstBase(DxOrdOf(Start), FirstDay), Kind, K);
   for I := 1 to N do
     E := PeriodEnd(DxChk(E + 1), Kind, K);
@@ -814,7 +817,7 @@ begin
   O := DxOrdOf(On_);
   Base := FirstBase(S, FirstDay);
   if O < S then
-    RaiseInvalid('調べる日が開始日より前です');
+    RaiseInvalid('調べる日が開始日より前です', DATES_TERMS_E_ON_BEFORE_START);
   Frm := S;
   E := PeriodEnd(Base, Kind, K);
   Cnt := 0;
@@ -824,7 +827,7 @@ begin
     E := PeriodEnd(Frm, Kind, K);
     Inc(Cnt);
     if Cnt > RENEW_LIMIT then
-      RaiseRange('更新の回数が 10000 を超えます');
+      RaiseRange('更新の回数が 10000 を超えます', DATES_TERMS_E_TOO_MANY_RENEWALS);
   end;
   Result := nil;
   SetLength(Result, 2);
@@ -859,15 +862,15 @@ var
   Ma, Mb: Integer;
 begin
   if Amount < 0 then
-    RaiseInvalid('金額が負です');
+    RaiseInvalid('金額が負です', DATES_TERMS_E_NEGATIVE_AMOUNT);
   if Amount > AMOUNT_MAX then
-    RaiseRange('金額は 10^12 までです');
+    RaiseRange('金額は 10^12 までです', DATES_TERMS_E_AMOUNT_TOO_LARGE);
   if A > B then
-    RaiseInvalid('開始が終了より後です');
+    RaiseInvalid('開始が終了より後です', DATES_CALC_E_END_BEFORE_START);
   DxFromOrd(A, Ya, Ma, Da);
   DxFromOrd(B, Yb, Mb, Db);
   if (Ya <> Yb) or (Ma <> Mb) then
-    RaiseInvalid('開始と終了は同じ月です');
+    RaiseInvalid('開始と終了は同じ月です', DATES_TERMS_E_NOT_SAME_MONTH);
   Y := Ya;
   M := Ma;
 end;
@@ -919,7 +922,7 @@ begin
     if DcIsBd(Cal, N) then
       Inc(Den);
   if Den = 0 then
-    RaiseInvalid('その月に営業日がありません');
+    RaiseInvalid('その月に営業日がありません', DATES_TERMS_E_NO_BUSINESS_DAY_IN_MONTH);
   Num := 0;
   for N := A to B do
     if DcIsBd(Cal, N) then
@@ -976,7 +979,7 @@ var
 begin
   Sp := ParseSpec(Rule, ['adjust', 'day', 'include', 'interval', 'month', 'nth', 'short', 'type', 'weekday'], []);
   if not SpecHas(Sp, 'type') then
-    RaiseInvalidAt('type');
+    RaiseInvalidAt('type', '不正な値です', DATES_TERMS_E_BAD_RULE);
   TypS := SpecGet(Sp, 'type');
   if TypS = 'daily' then Result.Typ := rtDaily
   else if TypS = 'weekly' then Result.Typ := rtWeekly
@@ -987,7 +990,7 @@ begin
   else if TypS = 'yearly' then Result.Typ := rtYearly
   else
   begin
-    RaiseInvalidAt('type');
+    RaiseInvalidAt('type', '不正な値です', DATES_TERMS_E_BAD_RULE);
     Result.Typ := rtDaily;
   end;
   // 種類ごとに使える名前
@@ -1004,7 +1007,7 @@ begin
         rtYearly: Allowed := (Sp.Names[I] = 'month') or (Sp.Names[I] = 'day') or (Sp.Names[I] = 'short');
       end;
     if not Allowed then
-      RaiseInvalidAt(Sp.Names[I]);
+      RaiseInvalidAt(Sp.Names[I], '不正な値です', DATES_TERMS_E_SPEC_KEY_NOT_ALLOWED);
   end;
   case Result.Typ of
     rtDaily: Mx := 3700;
@@ -1029,13 +1032,13 @@ begin
     else
       Sh := 'clip';
     if (Sh <> 'clip') and (Sh <> 'skip') then
-      RaiseInvalidAt('short');
+      RaiseInvalidAt('short', '不正な値です', DATES_TERMS_E_BAD_RULE);
     Result.ShortClip := Sh = 'clip';
   end;
   if Result.Typ = rtWeekly then
   begin
     if not SpecHas(Sp, 'weekday') then
-      RaiseInvalidAt('weekday');
+      RaiseInvalidAt('weekday', '不正な値です', DATES_TERMS_E_BAD_RULE);
     Items := SplitChar(SpecGet(Sp, 'weekday'), ',');
     for I := 0 to 6 do
       Seen[I] := False;
@@ -1043,7 +1046,7 @@ begin
     begin
       K := WdIndex(Items[I]);
       if K < 0 then
-        RaiseInvalidAt('weekday');
+        RaiseInvalidAt('weekday', '不正な値です', DATES_TERMS_E_BAD_RULE);
       Seen[K] := True;
     end;
     for I := 0 to 6 do
@@ -1059,27 +1062,27 @@ begin
   begin
     Result.Nth := SpecIntIn(Sp, 'nth', -5, 5);
     if Result.Nth = 0 then
-      RaiseInvalidAt('nth');
+      RaiseInvalidAt('nth', '不正な値です', DATES_TERMS_E_BAD_RULE);
     Wd := SpecGet(Sp, 'weekday');
     K := -1;
     if SpecHas(Sp, 'weekday') then
       K := WdIndex(Wd);
     if K < 0 then
-      RaiseInvalidAt('weekday');
+      RaiseInvalidAt('weekday', '不正な値です', DATES_TERMS_E_BAD_RULE);
     Result.Weekday := K + 1;
   end;
   if Result.Typ = rtMonthlyBd then
   begin
     Result.Nth := SpecIntIn(Sp, 'nth', -23, 23);
     if Result.Nth = 0 then
-      RaiseInvalidAt('nth');
+      RaiseInvalidAt('nth', '不正な値です', DATES_TERMS_E_BAD_RULE);
   end;
   if Result.Typ = rtYearly then
   begin
     Result.Month := SpecIntIn(Sp, 'month', 1, 12);
     Result.Day := SpecIntIn(Sp, 'day', 1, 31);
     if Result.Day > DxDim(2000, Integer(Result.Month)) then
-      RaiseInvalidAt('day');
+      RaiseInvalidAt('day', '不正な値です', DATES_TERMS_E_BAD_RULE);
   end;
 end;
 
@@ -1109,7 +1112,7 @@ function TBudget.Bd(D: Int64): Boolean;
 begin
   Inc(FCount);
   if FCount > REC_BD_BUDGET then
-    RaiseRange('カレンダーを調べる回数が多すぎます');
+    RaiseRange('カレンダーを調べる回数が多すぎます', DATES_TERMS_E_SEARCH_TOO_WIDE);
   Result := DcIsBd(FCal, D);
 end;
 
@@ -1123,14 +1126,14 @@ begin
   begin
     C := C + Direction;
     if (C < DX_MIN_ORD) or (C > DX_MAX_ORD) then
-      RaiseRange;
+      RaiseRange('範囲の外です', DATES_E_DATE_OUT_OF_RANGE);
     if Bd(C) then
     begin
       Result := C;
       Exit;
     end;
   end;
-  RaiseRange;
+  RaiseRange('範囲の外です', DATES_CALENDAR_E_NO_BUSINESS_DAY_IN_LIMIT);
   Result := 0;
 end;
 
@@ -1332,7 +1335,7 @@ begin
             Exit;
           Inc(FScans);
           if FScans > REC_SCAN_LIMIT then
-            RaiseRange('探す範囲が広すぎます');
+            RaiseRange('探す範囲が広すぎます', DATES_TERMS_E_SEARCH_TOO_WIDE);
           Mo := Integer(FR.Month);
           D := Integer(FR.Day);
           Has := True;
@@ -1371,7 +1374,7 @@ begin
           Exit;
         Inc(FScans);
         if FScans > REC_SCAN_LIMIT then
-          RaiseRange('探す範囲が広すぎます');
+          RaiseRange('探す範囲が広すぎます', DATES_TERMS_E_SEARCH_TOO_WIDE);
         Dm := DxDim(Y, M);
         Has := False;
         Cc := 0;
@@ -1439,9 +1442,9 @@ var
 begin
   R := ParseRule(Rule);
   if N < 1 then
-    RaiseInvalid('個数は 1 以上です');
+    RaiseInvalid('個数は 1 以上です', DATES_TERMS_E_BAD_COUNT);
   if N > LIST_LIMIT then
-    RaiseRange('個数は 3700 までです');
+    RaiseRange('個数は 3700 までです', BIZCORE_E_TOO_MANY_ITEMS);
   Bud := TBudget.Create(DcParseCalendar(Calendar));
   try
     A := DxOrdOf(Anchor);
@@ -1478,7 +1481,7 @@ begin
     finally
       Cands.Free;
     end;
-    RaiseRange('予定が 9999-12-31 までに足りません');
+    RaiseRange('予定が 9999-12-31 までに足りません', DATES_E_DATE_OUT_OF_RANGE);
   finally
     Bud.Free;
   end;

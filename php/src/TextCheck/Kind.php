@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\TextCheck;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Utf8 as U8;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\TextCheck\ErrorCodes as TextCheckErrorCodes;
 
 /**
  * 文字の検査。is* は空の文字列なら false。位置を返す関数は、無ければ -1。flags は足し合わせる整数（決めたビット以外は !INVALID）。
@@ -89,7 +91,7 @@ final class Kind
     public static function isAlnum(string $s, int $width): bool
     {
         if ($width < 0 || $width > 2) {
-            throw Err::invalid(null, '幅の番号が不正です');
+            throw Err::invalid(null, '幅の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         if ($s === '') {
             return false;
@@ -106,7 +108,7 @@ final class Kind
     public static function isDigits(string $s, int $width): bool
     {
         if ($width < 0 || $width > 2) {
-            throw Err::invalid(null, '幅の番号が不正です');
+            throw Err::invalid(null, '幅の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         if ($s === '') {
             return false;
@@ -139,7 +141,7 @@ final class Kind
     {
         $cps = U8::cps($ch);
         if (count($cps) !== 1) {
-            throw Err::invalid(null, '1 文字ではありません');
+            throw Err::invalid(null, '1 文字ではありません', TextCheckErrorCodes::NOT_ONE_CHAR);
         }
         return Util::level($cps[0]);
     }
@@ -148,7 +150,7 @@ final class Kind
     public static function isJisX0208(string $s, int $maxLevel, bool $singleByte): bool
     {
         if ($maxLevel !== 1 && $maxLevel !== 2) {
-            throw Err::invalid(null, '水準が不正です');
+            throw Err::invalid(null, '水準が不正です', TextCheckErrorCodes::BAD_LEVEL);
         }
         if ($s === '') {
             return false;
@@ -218,7 +220,7 @@ final class Kind
     {
         $d = Util::postalDigits($s, 2);
         if ($d === null) {
-            throw Err::invalid(null, '郵便番号の形ではありません');
+            throw Err::invalid(null, '郵便番号の形ではありません', TextCheckErrorCodes::BAD_POSTAL_FORMAT);
         }
         return $hyphen ? substr($d, 0, 3) . '-' . substr($d, 3) : $d;
     }
@@ -277,7 +279,7 @@ final class Kind
     public static function isKanaName(string $s, int $kind, int $sep): bool
     {
         if ($kind < 0 || $kind > 2 || $sep < 0 || $sep > 2) {
-            throw Err::invalid(null, '種類・区切りの番号が不正です');
+            throw Err::invalid(null, '種類・区切りの番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $ok = ['zkana', 'hkana', 'hira'][$kind];
         $cps = U8::cps($s);

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.runner;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -114,12 +115,12 @@ final class Codec {
     /** インボイスの欄の整数（税率・金額）。ASCII の -?[0-9]+ で 64 ビットに入るものだけ。外は !INVALID。 */
     static long cellLong(String s) {
         if (!isInt(s)) {
-            throw new Err("!INVALID", "税率・金額が整数ではありません: " + s);
+            throw new Err("!INVALID", "[HK-MONEY-0006] 税率・金額が整数ではありません: " + (s.length() > 40 ? s.substring(0, 40) : s));
         }
         try {
             return Long.parseLong(s);
         } catch (NumberFormatException e) {
-            throw new Err("!INVALID", "税率・金額が 64 ビットに入りません: " + s);
+            throw new Err("!INVALID", "[HK-MONEY-0006] 税率・金額が整数ではありません: " + (s.length() > 40 ? s.substring(0, 40) : s));
         }
     }
 
@@ -207,12 +208,12 @@ final class Codec {
             try {
                 LocalDate d = LocalDate.parse(s);
                 if (d.getYear() < 1) {
-                    throw new Err("!INVALID", "存在しない日付です: " + s);
+                    throw new Err("!INVALID", "[" + ComErrorCodes.NO_SUCH_DATE + "] 存在しない日付です: " + s);
                 }
                 return d;
             } catch (DateTimeException e) {
                 // 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29 など）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-                throw new Err("!INVALID", "存在しない日付です: " + s);
+                throw new Err("!INVALID", "[" + ComErrorCodes.NO_SUCH_DATE + "] 存在しない日付です: " + s);
             }
         }
         if (t.equals("bytes")) {

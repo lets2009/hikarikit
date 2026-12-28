@@ -7,6 +7,7 @@ namespace MileageTechno\HikariKit\Validate;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Migrate\Core;
+use MileageTechno\HikariKit\Validate\ErrorCodes as ValidateErrorCodes;
 
 /**
  * 表の検査: 規則による誤りの一覧と集計、キーの重複、参照先の有無、行の中の列の間、合計と明細
@@ -37,12 +38,12 @@ final class TableCheck
     private static function keyCols(array $cols): array
     {
         if (count($cols) === 0 || count($cols) > 20) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_KEY_COLUMNS);
         }
         $out = [];
         foreach ($cols as $c) {
             if (!Core::isDig($c) || strlen($c) > 4 || $c[0] === '0' || (int) $c > Core::MAX_COLS || in_array((int) $c, $out, true)) {
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_KEY_COLUMNS);
             }
             $out[] = (int) $c;
         }
@@ -50,10 +51,10 @@ final class TableCheck
     }
 
     /** 列の番号 1〜1000（先頭 0 なし）を読む。誤りは !INVALID@w */
-    private static function colNum(string $x, string $w): int
+    private static function colNum(string $x, string $w, string $errorCode = ValidateErrorCodes::BAD_RULE_ROW): int
     {
         if (!Core::isDig($x) || strlen($x) > 4 || $x[0] === '0' || (int) $x > Core::MAX_COLS) {
-            throw Err::invalid($w);
+            throw Err::invalid($w, '不正な値です', $errorCode);
         }
         return (int) $x;
     }
@@ -67,7 +68,7 @@ final class TableCheck
     private static function prepRowRules(array $rr): array
     {
         if (count($rr) > 10000) {
-            throw Err::range();
+            throw Err::range('範囲の外です', ValidateErrorCodes::TOO_MANY_RULES);
         }
         $out = [];
         $i = 0;
@@ -76,17 +77,17 @@ final class TableCheck
             $w = 'rules:' . $i;
             $n = count($r);
             if ($n === 0 || !in_array($r[0], self::ROW_KINDS, true)) {
-                throw Err::invalid($w);
+                throw Err::invalid($w, '不正な値です', ValidateErrorCodes::BAD_RULE_ROW);
             }
             $k = $r[0];
             if ($k === 'le' || $k === 'lt' || $k === 'eq' || $k === 'ne') {
                 if (($n !== 3 && $n !== 4) || ($n === 4 && $r[3] !== 'n' && $r[3] !== 'd' && $r[3] !== 's')) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', ValidateErrorCodes::BAD_RULE_ROW);
                 }
                 $out[] = [$k, [self::colNum($r[1], $w), self::colNum($r[2], $w)], $n === 4 ? $r[3] : 'n'];
             } elseif ($k === 'sumeq') {
                 if ($n < 3) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', ValidateErrorCodes::BAD_RULE_ROW);
                 }
                 $cs = [];
                 for ($j = 1; $j < $n; $j++) {
@@ -95,17 +96,17 @@ final class TableCheck
                 $out[] = [$k, $cs, null];
             } elseif ($k === 'prodeq') {
                 if ($n !== 4) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', ValidateErrorCodes::BAD_RULE_ROW);
                 }
                 $out[] = [$k, [self::colNum($r[1], $w), self::colNum($r[2], $w), self::colNum($r[3], $w)], null];
             } elseif ($k === 'reqif') {
                 if ($n !== 4) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', ValidateErrorCodes::BAD_RULE_ROW);
                 }
                 $out[] = [$k, [self::colNum($r[1], $w), self::colNum($r[3], $w)], $r[2]];
             } else {
                 if ($n < 3) {
-                    throw Err::invalid($w);
+                    throw Err::invalid($w, '不正な値です', ValidateErrorCodes::BAD_RULE_ROW);
                 }
                 $cs = [];
                 for ($j = 1; $j < $n; $j++) {
@@ -226,7 +227,7 @@ final class TableCheck
         $cnt = [];
         foreach ($errors as $r) {
             if (!Core::isDig($r[2])) {
-                throw Err::invalid();
+                throw Err::invalid(null, '不正な値です', ValidateErrorCodes::BAD_ERROR_LIST);
             }
             $d = ltrim($r[2], '0');
             $k = 'k' . ($d === '' ? '0' : $d);
@@ -326,7 +327,7 @@ final class TableCheck
         $kc = self::keyCols($cols);
         $rc = self::keyCols($refcols);
         if (count($kc) !== count($rc)) {
-            throw Err::invalid();
+            throw Err::invalid(null, '不正な値です', ValidateErrorCodes::KEY_COLUMN_COUNT_MISMATCH);
         }
         $keys = [];
         foreach (Core::dataRows($ref, $rheader) as $ir) {
@@ -488,7 +489,7 @@ final class TableCheck
         $o = Core::parseOpts($spec, ['key', 'value', 'tkey', 'tvalue', 'header', 'total_header', 'trim'], ['key', 'value', 'tkey', 'tvalue']);
         $cs = [];
         foreach (['key', 'value', 'tkey', 'tvalue'] as $name) {
-            $cs[] = self::colNum($o[$name], $name);
+            $cs[] = self::colNum($o[$name], $name, ValidateErrorCodes::BAD_SUM_COLUMN);
         }
         list($kcol, $vcol, $tkcol, $tvcol) = $cs;
         $h = Core::optInt($o, 'header', 0, 1, 0) === 1;

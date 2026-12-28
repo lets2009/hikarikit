@@ -26,27 +26,27 @@ Namespace MileageTechno.HikariKit.Allocate
         Private Shared Function Qty(cell As String) As BigInteger
             Dim s As Integer
             Dim q As BigInteger = AllocCore.ParseDec(cell, s)
-            If s > QtyScale Then Throw Fail.Invalid(Nothing, "数量は小数点以下 3 桁までです")
+            If s > QtyScale Then Throw Fail.Invalid(Nothing, "数量は小数点以下 3 桁までです", AllocateErrorCodes.QtyTooManyDecimals)
             q *= Num.Pow10(QtyScale - s)
-            If q.Sign < 0 Then Throw Fail.Invalid(Nothing, "数量が負です")
+            If q.Sign < 0 Then Throw Fail.Invalid(Nothing, "数量が負です", AllocateErrorCodes.NegativeValue)
             Return q
         End Function
 
         Private Shared Function Amt(cell As String) As BigInteger
             Dim s As Integer
             Dim a As BigInteger = AllocCore.ParseDec(cell, s)
-            If s <> 0 OrElse a.Sign < 0 Then Throw Fail.Invalid(Nothing, "金額は 0 以上の整数です")
+            If s <> 0 OrElse a.Sign < 0 Then Throw Fail.Invalid(Nothing, "金額は 0 以上の整数です", AllocateErrorCodes.AmountNotNonnegInteger)
             Return a
         End Function
 
         Private Shared Function ReadRows(rows As IList(Of String()), onlyIn As Boolean) As List(Of Row)
-            If rows.Count = 0 Then Throw Fail.Invalid(Nothing, "表が空です")
+            If rows.Count = 0 Then Throw Fail.Invalid(Nothing, "表が空です", AllocateErrorCodes.TableEmpty)
             Dim outl As New List(Of Row)()
             For Each r As String() In rows
                 If r.Length = 3 AndAlso r(0) = "I" Then
                     Dim q As BigInteger = Qty(r(1))
                     Dim a As BigInteger = Amt(r(2))
-                    If q.Sign <= 0 Then Throw Fail.Invalid(Nothing, "数量が 0 以下です")
+                    If q.Sign <= 0 Then Throw Fail.Invalid(Nothing, "数量が 0 以下です", AllocateErrorCodes.QtyNotPositive)
                     Dim nr As New Row()
                     nr.Kind = "I"c
                     nr.Q = q
@@ -54,14 +54,14 @@ Namespace MileageTechno.HikariKit.Allocate
                     outl.Add(nr)
                 ElseIf r.Length = 2 AndAlso r(0) = "O" AndAlso Not onlyIn Then
                     Dim q As BigInteger = Qty(r(1))
-                    If q.Sign <= 0 Then Throw Fail.Invalid(Nothing, "数量が 0 以下です")
+                    If q.Sign <= 0 Then Throw Fail.Invalid(Nothing, "数量が 0 以下です", AllocateErrorCodes.QtyNotPositive)
                     Dim nr As New Row()
                     nr.Kind = "O"c
                     nr.Q = q
                     nr.A = BigInteger.Zero
                     outl.Add(nr)
                 Else
-                    Throw Fail.Invalid(Nothing, "受払の行の形が不正です")
+                    Throw Fail.Invalid(Nothing, "受払の行の形が不正です", AllocateErrorCodes.BadLedgerRow)
                 End If
             Next
             Return outl
@@ -83,12 +83,12 @@ Namespace MileageTechno.HikariKit.Allocate
             Dim fq As Integer() = Nothing
             Dim pr As BigInteger() = AllocCore.ParseDecList(prices, fp, 12, 6)
             Dim qs As BigInteger() = AllocCore.ParseDecList(quantities, fq, 12, 6)
-            If pr.Length = 0 OrElse pr.Length <> qs.Length OrElse scale < 0 OrElse scale > 6 Then Throw Fail.Invalid(Nothing, "件数・桁数が不正です")
+            If pr.Length = 0 OrElse pr.Length <> qs.Length OrElse scale < 0 OrElse scale > 6 Then Throw Fail.Invalid(Nothing, "件数・桁数が不正です", AllocateErrorCodes.WeightedArgsInvalid)
             For Each p0 As BigInteger In pr
-                If p0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です")
+                If p0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です", AllocateErrorCodes.NegativeValue)
             Next
             For Each q0 As BigInteger In qs
-                If q0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です")
+                If q0.Sign < 0 Then Throw Fail.Invalid(Nothing, "負の単価・数量です", AllocateErrorCodes.NegativeValue)
             Next
             Dim sp As Integer = 0
             Dim sq As Integer = 0
@@ -106,7 +106,7 @@ Namespace MileageTechno.HikariKit.Allocate
                 sumQ += q
                 numer += p * q
             Next
-            If sumQ.IsZero Then Throw Fail.Invalid(Nothing, "数量の合計が 0 です")
+            If sumQ.IsZero Then Throw Fail.Invalid(Nothing, "数量の合計が 0 です", AllocateErrorCodes.QtyTotalZero)
             Return AllocCore.FmtDecChecked(Num.RoundDiv(numer * Num.Pow10(scale), sumQ * Num.Pow10(sp), rounding), scale)
         End Function
 
@@ -115,7 +115,7 @@ Namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckEnum(rounding, 4)
             AllocCore.NeedItems(rows)
             Dim ps As Integer = priceScale
-            If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です")
+            If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange)
             Dim rs As List(Of Row) = ReadRows(rows, False)
             Dim qa As BigInteger = BigInteger.Zero
             Dim aa As BigInteger = BigInteger.Zero
@@ -128,14 +128,14 @@ Namespace MileageTechno.HikariKit.Allocate
                     aa += r.A
                     price = PriceOf(aa, qa, ps, rounding)
                 Else
-                    If r.Q > qa Then Throw Fail.Invalid(Nothing, "在庫より多い払出です")
+                    If r.Q > qa Then Throw Fail.Invalid(Nothing, "在庫より多い払出です", AllocateErrorCodes.IssueMoreThanStock)
                     payv = Pay(r.Q, qa, aa, price, ps, rounding)
                     qa -= r.Q
                     aa -= payv
                     If qa.IsZero Then price = BigInteger.Zero
                 End If
                 If qa >= AllocCore.AmountLimit OrElse aa >= AllocCore.AmountLimit OrElse price >= AllocCore.FixedLimit Then
-                    Throw Fail.Range("在庫が範囲の外です")
+                    Throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange)
                 End If
                 outl.Add(New String() {Decimals.Format(qa, QtyScale), Num.Str(aa), Decimals.Format(price, ps), Num.Str(payv)})
             Next
@@ -149,9 +149,9 @@ Namespace MileageTechno.HikariKit.Allocate
             Dim isc As Integer
             Dim iq As BigInteger = AllocCore.ParseDec(issueQty, isc)
             Dim ps As Integer = priceScale
-            If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です")
+            If ps < 0 OrElse ps > 6 Then Throw Fail.Invalid(Nothing, "平均単価の桁数が不正です", AllocateErrorCodes.PriceScaleOutOfRange)
             Dim rs As List(Of Row) = ReadRows(rows, True)
-            If isc > QtyScale OrElse iq.Sign < 0 Then Throw Fail.Invalid(Nothing, "払出数量が不正です")
+            If isc > QtyScale OrElse iq.Sign < 0 Then Throw Fail.Invalid(Nothing, "払出数量が不正です", AllocateErrorCodes.IssueQtyInvalid)
             iq *= Num.Pow10(QtyScale - isc)
             Dim qa As BigInteger = BigInteger.Zero
             Dim aa As BigInteger = BigInteger.Zero
@@ -159,8 +159,8 @@ Namespace MileageTechno.HikariKit.Allocate
                 qa += r.Q
                 aa += r.A
             Next
-            If iq > qa Then Throw Fail.Invalid(Nothing, "払出数量が在庫より多いです")
-            If qa >= AllocCore.AmountLimit OrElse aa >= AllocCore.AmountLimit Then Throw Fail.Range("在庫が範囲の外です")
+            If iq > qa Then Throw Fail.Invalid(Nothing, "払出数量が在庫より多いです", AllocateErrorCodes.IssueMoreThanStock)
+            If qa >= AllocCore.AmountLimit OrElse aa >= AllocCore.AmountLimit Then Throw Fail.Range("在庫が範囲の外です", AllocateErrorCodes.StockOutOfRange)
             Dim price As BigInteger = PriceOf(aa, qa, ps, rounding)
             Dim payv As BigInteger = If(iq.Sign > 0, Pay(iq, qa, aa, price, ps, rounding), BigInteger.Zero)
             Return New List(Of String)(New String() {AllocCore.FmtDecChecked(price, ps), Num.Str(payv), Decimals.Format(qa - iq, QtyScale), Num.Str(aa - payv)})

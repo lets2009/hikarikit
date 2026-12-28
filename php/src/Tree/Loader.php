@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MileageTechno\HikariKit\Tree;
 
 use MileageTechno\HikariKit\Bizcore\Err;
+use MileageTechno\HikariKit\Tree\ErrorCodes as TreeErrorCodes;
 
 /**
  * 親子の表の読み込み（tree と hiercode が使う内部の部品）。再帰を使わない。Python 版 tree._load の移植。
@@ -29,7 +30,7 @@ final class Loader
         $t = new Loaded();
         foreach ($rows as $r) {
             if (count($r) < 2 || $r[0] === '') {
-                throw Err::invalid(null, '行の形が不正です（子|親|…）');
+                throw Err::invalid(null, '行の形が不正です（子|親|…）', TreeErrorCodes::BAD_ROW);
             }
         }
         foreach ($rows as $r) {
@@ -55,7 +56,7 @@ final class Loader
         }
         $t->cyc = self::cycleSet($t->ids, $t->par);
         if (!$tolerant && (count($t->dups) > 0 || count($t->cyc) > 0)) {
-            throw Err::invalid(null, 'id の重複か循環があります');
+            throw Err::invalid(null, 'id の重複か循環があります', TreeErrorCodes::DUP_OR_CYCLE);
         }
         foreach ($t->ids as $k) {
             $t->kids[$k] = [];

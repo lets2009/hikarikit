@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.date.HikariKitDateException
 import com.mileagetechno.hikarikit.datescalc.DateCore
@@ -65,7 +66,7 @@ object ValueCheck {
             val c = mask.codePointAt(i)
             val n = Character.charCount(c)
             if (c == '\\'.code) {
-                if (i + n >= mask.length) throw HikariKitError.invalid()
+                if (i + n >= mask.length) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK)
                 val d = mask.codePointAt(i + n)
                 out.add(MaskItem('l', d))
                 i += n + Character.charCount(d)
@@ -111,7 +112,7 @@ object ValueCheck {
     /** DECIMAL(全体の桁数, 小数点以下)に収まる小数の形か調べる。 */
     @JvmStatic
     fun isDecimal(t: String, prec: Int, scale: Int): Boolean {
-        if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw HikariKitError.invalid()
+        if (prec < 1 || prec > 38 || scale < 0 || scale > prec) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_DECIMAL_SPEC)
         val body = if (t.startsWith("+") || t.startsWith("-")) t.substring(1) else t
         val dot = body.indexOf('.')
         val ip = if (dot < 0) body else body.substring(0, dot)
@@ -125,7 +126,7 @@ object ValueCheck {
     /** 日付の形か調べる（mode 0 YYYY-MM-DD・1 区切り違いも・2 和暦などの読み取りで読めるか）。 */
     @JvmStatic
     fun isDate(t: String, mode: Int): Boolean {
-        if (mode < 0 || mode > 2) throw HikariKitError.invalid()
+        if (mode < 0 || mode > 2) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         if (mode == 2) return dateOk(t)
         if (dateParts(t, "-") != null) return true
         return mode == 1 && (dateParts(t, "/") != null || dateParts(t, "") != null)
@@ -134,7 +135,7 @@ object ValueCheck {
     /** 時刻の形か調べる（mode 0 HH:MM・1 24:00 も・2 HH:MM:SS）。 */
     @JvmStatic
     fun isTime(t: String, mode: Int): Boolean {
-        if (mode < 0 || mode > 2) throw HikariKitError.invalid()
+        if (mode < 0 || mode > 2) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         val n = if (mode == 2) 8 else 5
         if (t.length != n || t[2] != ':' || (mode == 2 && t[5] != ':')) return false
         val hh = t.substring(0, 2)
@@ -159,7 +160,7 @@ object ValueCheck {
     /** 郵便番号の形か調べる（存在は調べない）。 */
     @JvmStatic
     fun isPostal(t: String, mode: Int): Boolean {
-        if (mode < 0 || mode > 1) throw HikariKitError.invalid()
+        if (mode < 0 || mode > 1) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         if (t.length == 8 && t[3] == '-') return isDig(t.substring(0, 3)) && isDig(t.substring(4))
         return mode == 1 && t.length == 7 && isDig(t)
     }
@@ -167,7 +168,7 @@ object ValueCheck {
     /** メールアドレスの形か調べる。 */
     @JvmStatic
     fun isEmail(t: String, mode: Int): Boolean {
-        if (mode < 0 || mode > 1) throw HikariKitError.invalid()
+        if (mode < 0 || mode > 1) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         if (MigrateCore.cpLen(t) > 254) return false
         val at = t.indexOf('@')
         if (at < 0 || t.indexOf('@', at + 1) >= 0) return false
@@ -194,7 +195,7 @@ object ValueCheck {
     /** 使える文字の種類だけでできているか調べる（classes は 1〜2047 のビットの和）。 */
     @JvmStatic
     fun isCharset(t: String, classes: Int): Boolean {
-        if (classes < 1 || classes > 2047) throw HikariKitError.invalid()
+        if (classes < 1 || classes > 2047) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_CHARSET_CLASSES)
         var i = 0
         while (i < t.length) {
             val o = t.codePointAt(i)
@@ -214,7 +215,7 @@ object ValueCheck {
     @JvmStatic
     fun matchesMask(t: String, mask: String): Boolean {
         val m = maskParse(mask)
-        if (m.isEmpty()) throw HikariKitError.invalid()
+        if (m.isEmpty()) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK)
         if (MigrateCore.cpLen(t) != m.size) return false
         var k = 0
         var i = 0

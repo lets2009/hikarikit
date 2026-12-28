@@ -8,6 +8,9 @@ use MileageTechno\HikariKit\Bizcore\Arith;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
+use MileageTechno\HikariKit\Stats\ErrorCodes as StatsErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
 
 /**
  * 基本の統計（stats.basic.*。件数・合計・平均・中央値・最頻値・分位・分散・標準偏差・共分散・加重平均・平方根・端数処理）。
@@ -111,7 +114,7 @@ final class Stats
     {
         [$m, $s] = Scaled::parseDec($p);
         if ($s > 4 || $m < 0 || $m > Arith::pow10($s)) {
-            throw Err::invalid(null, '位置は 0〜1（小数点以下 4 桁まで）です');
+            throw Err::invalid(null, '位置は 0〜1（小数点以下 4 桁まで）です', StatsErrorCodes::BAD_QUANTILE_POSITION);
         }
         return [$m, Arith::pow10($s)];
     }
@@ -119,7 +122,7 @@ final class Stats
     private static function needMethod(int $method): int
     {
         if ($method < 1 || $method > 9) {
-            throw Err::invalid(null, '方法は 1〜9 です');
+            throw Err::invalid(null, '方法は 1〜9 です', ComErrorCodes::BAD_ENUM);
         }
         return $method;
     }
@@ -127,7 +130,7 @@ final class Stats
     private static function needFlag(int $v): int
     {
         if ($v < 0 || $v > 1) {
-            throw Err::invalid(null, '0 か 1 です');
+            throw Err::invalid(null, '0 か 1 です', ComErrorCodes::BAD_ENUM);
         }
         return $v;
     }
@@ -333,7 +336,7 @@ final class Stats
         $d = Scaled::pDigits($digits);
         $m = Scaled::pMode($mode);
         if (count($xs) !== count($ys)) {
-            throw Err::invalid(null, '件数が違います');
+            throw Err::invalid(null, '件数が違います', StatsErrorCodes::COUNT_MISMATCH);
         }
         $n = count($xs);
         if ($n === 0 || ($k === 1 && $n < 2)) {
@@ -362,11 +365,11 @@ final class Stats
         $d = Scaled::pDigits($digits);
         $m = Scaled::pMode($mode);
         if (count($xs) !== count($ws)) {
-            throw Err::invalid(null, '件数が違います');
+            throw Err::invalid(null, '件数が違います', StatsErrorCodes::COUNT_MISMATCH);
         }
         foreach ($ws as $w) {
             if ($w < 0) {
-                throw Err::invalid(null, '重みが負です');
+                throw Err::invalid(null, '重みが負です', StatsErrorCodes::NEGATIVE_WEIGHT);
             }
         }
         if (!$xs) {
@@ -389,7 +392,7 @@ final class Stats
         $d = Scaled::pDigits($digits);
         $m = Scaled::pMode($mode);
         if ($mm < 0) {
-            throw Err::invalid(null, '負の値の平方根です');
+            throw Err::invalid(null, '負の値の平方根です', BizcoreErrorCodes::NEGATIVE_SQRT);
         }
         return Scaled::fmtDec(Scaled::sqrtRatioRound($mm, Arith::pow10($s), $d, $m), $d);
     }

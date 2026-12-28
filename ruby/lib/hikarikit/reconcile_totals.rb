@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require 'digest'
+require_relative 'reconcile_totals/error_codes'
+require_relative 'com_error_codes'
 require_relative 'bizcore'
 require_relative 'migrate'
 require_relative 'reconcile_totals/totals'

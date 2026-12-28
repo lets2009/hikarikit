@@ -1,6 +1,7 @@
 //! 小数の文字列（`12.345`・`-0.5`）の読み書き。値は 10^scale 倍の整数で持つ（浮動小数点を使わない）。
 //! 書き方は `-?[0-9]+(\.[0-9]+)?`（ASCII の数字だけ。`+`・`.5`・`5.`・指数・全角・桁区切りは不可）。
 
+use crate::bizcore::error_codes as ec;
 use super::big::Big;
 use super::error::{invalid_at, Res};
 use super::num::is_ascii_digits;
@@ -29,7 +30,7 @@ pub fn split_decimal(s: &str) -> Option<(bool, &str, &str)> {
 
 /// 小数の文字列 → (符号つきの整数, 小数点以下の桁数)。`-1.50` → (-150, 2)。形の誤りは !INVALID@where
 pub fn parse_decimal_parts(s: &str, location: Option<&str>) -> Res<(Big, usize)> {
-    let (neg, ip, fp) = split_decimal(s).ok_or_else(|| invalid_at(location, "小数ではありません"))?;
+    let (neg, ip, fp) = split_decimal(s).ok_or_else(|| invalid_at(location, "小数ではありません").with_code(ec::NOT_DECIMAL))?;
     let v = Big::parse_digits(&format!("{}{}", ip, fp)).unwrap_or_default();
     Ok((if neg { v.neg() } else { v }, fp.len()))
 }
@@ -39,13 +40,13 @@ pub fn parse_decimal_parts(s: &str, location: Option<&str>) -> Res<(Big, usize)>
 pub fn parse_decimal_big(s: &str, scale: usize, allow_neg: bool, location: Option<&str>, max_int_digits: usize) -> Res<Big> {
     let (neg, ip, fp) = match split_decimal(s) {
         Some(t) if !t.0 || allow_neg => t,
-        _ => return Err(invalid_at(location, "小数ではありません")),
+        _ => return Err(invalid_at(location, "小数ではありません").with_code(ec::NOT_DECIMAL)),
     };
     if fp.len() > scale {
-        return Err(invalid_at(location, "小数点以下の桁が多すぎます"));
+        return Err(invalid_at(location, "小数点以下の桁が多すぎます").with_code(ec::TOO_MANY_DECIMALS));
     }
     if max_int_digits > 0 && ip.trim_start_matches('0').len() > max_int_digits {
-        return Err(invalid_at(location, "桁が多すぎます"));
+        return Err(invalid_at(location, "桁が多すぎます").with_code(ec::TOO_MANY_INT_DIGITS));
     }
     let digits = format!("{}{}{}", ip, fp, "0".repeat(scale - fp.len()));
     let v = Big::parse_digits(&digits).unwrap_or_default();
@@ -55,7 +56,7 @@ pub fn parse_decimal_big(s: &str, scale: usize, allow_neg: bool, location: Optio
 /// 小数の文字列を 10^scale 倍の整数にする。値が i64 に入らないときも !INVALID@where
 pub fn parse_decimal(s: &str, scale: usize, allow_neg: bool, location: Option<&str>, max_int_digits: usize) -> Res<i64> {
     let v = parse_decimal_big(s, scale, allow_neg, location, max_int_digits)?;
-    v.to_i64().ok_or_else(|| invalid_at(location, "桁が多すぎます"))
+    v.to_i64().ok_or_else(|| invalid_at(location, "桁が多すぎます").with_code(ec::TOO_MANY_INT_DIGITS))
 }
 
 /// 10^scale 倍の整数 v を小数の文字列にする（`format_decimal(-150, 2, false)` → `-1.50`）。

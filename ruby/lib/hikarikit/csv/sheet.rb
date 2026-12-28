@@ -14,8 +14,8 @@ module HikariKit
       # 表 → CSV 全体。newline 0 CRLF・1 LF・2 CR。flags 1 先頭に BOM・2 最後の行にも改行（0〜3）
       def format(table, delim, newline, mode, flags)
         d = Util.delim(delim)
-        raise B.invalid(nil, '改行の番号が不正です') unless NEWLINES.key?(newline)
-        raise B.invalid(nil, 'flags が不正です') if flags.negative? || flags > 3
+        raise B.invalid(nil, '改行の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless NEWLINES.key?(newline)
+        raise B.invalid(nil, 'flags が不正です', error_code: ErrorCodes::BAD_FLAGS) if flags.negative? || flags > 3
 
         nl = NEWLINES[newline]
         body = table.map { |row| row.map { |c| Util.quote(c, d, mode) }.join(d) }.join(nl)
@@ -70,7 +70,7 @@ module HikariKit
 
       # 項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID
       def check_columns(text, delim, expected)
-        raise B.invalid(nil, '項目の数が負です') if expected.negative?
+        raise B.invalid(nil, '項目の数が負です', error_code: ErrorCodes::NEGATIVE_COLUMN_COUNT) if expected.negative?
 
         counts = column_counts(text, delim)
         return 0 if counts.empty?
@@ -82,7 +82,7 @@ module HikariKit
 
       # row 行目（1 始まり）・col 列目の項目。範囲の外は nil。row・col が 1 未満は !INVALID
       def get_cell(text, delim, row, col)
-        raise B.invalid(nil, '行・列は 1 以上です') if row < 1 || col < 1
+        raise B.invalid(nil, '行・列は 1 以上です', error_code: ErrorCodes::ROW_COL_TOO_SMALL) if row < 1 || col < 1
 
         recs = Util.sheet_parse(text, delim, true)
         return nil if row > recs.length || col > recs[row - 1].length

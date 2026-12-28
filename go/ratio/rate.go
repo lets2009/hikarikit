@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 var units = [3]int64{100, 1000, 1}
@@ -58,7 +59,7 @@ func colDec(rows [][]string, c int) ([]int64, int) {
 
 func needFlag(v int) int {
 	if v < 0 || v > 1 {
-		panic(bz.Invalid("0 か 1 です"))
+		panic(bz.Invalid("0 か 1 です", comcodes.CodeBadEnum))
 	}
 	return v
 }
@@ -72,21 +73,21 @@ func seriesKey(s string) (int, int64) {
 	if len(s) == 4 && allDigits(s) {
 		y := atoi(s)
 		if y < 1 {
-			panic(bz.RangeErr("0000 年は扱えません"))
+			panic(bz.RangeErr("0000 年は扱えません", CodeYearZero))
 		}
 		return 0, y
 	}
 	if len(s) == 7 && s[4] == '-' && allDigits(s[:4]) && allDigits(s[5:]) {
 		y, mo := atoi(s[:4]), atoi(s[5:])
 		if mo < 1 || mo > 12 {
-			panic(bz.Invalid("月が不正です"))
+			panic(bz.Invalid("月が不正です", CodeBadPeriodMonth))
 		}
 		if y < 1 {
-			panic(bz.RangeErr("0000 年は扱えません"))
+			panic(bz.RangeErr("0000 年は扱えません", CodeYearZero))
 		}
 		return 1, y*12 + mo - 1
 	}
-	panic(bz.Invalid("期の書き方が不正です"))
+	panic(bz.Invalid("期の書き方が不正です", CodeBadPeriodText))
 }
 
 // Percent は割合（unit 0 は百分率・1 は千分率・2 は倍率）。分母が 0 なら (空文字, false, nil)。
@@ -95,7 +96,7 @@ func Percent(numer, denom string, unit, digits, mode int) (res string, ok bool, 
 	nm, ns := bz.ParseDec(numer)
 	dm, ds := bz.ParseDec(denom)
 	if unit < 0 || unit > 2 {
-		panic(bz.Invalid("単位は 0〜2 です"))
+		panic(bz.Invalid("単位は 0〜2 です", comcodes.CodeBadEnum))
 	}
 	d, m := bz.PDigits(digits), bz.PMode(mode)
 	if dm == 0 {
@@ -130,7 +131,7 @@ func ShareFit(values []string, digits int) (res []string, ok bool, err error) {
 	d := bz.PDigits(digits)
 	for _, x := range xs {
 		if x < 0 {
-			panic(bz.Invalid("値が負です"))
+			panic(bz.Invalid("値が負です", CodeNegativeValue))
 		}
 	}
 	if len(xs) == 0 {
@@ -199,12 +200,12 @@ func Achievement(actual, target, capStr string, digits, mode int) (res string, o
 	if capStr != "" {
 		cm, cs := bz.ParseDec(capStr)
 		if cm < 0 {
-			panic(bz.Invalid("上限が負です"))
+			panic(bz.Invalid("上限が負です", CodeNegativeValue))
 		}
 		capv = bz.DivRoundNock(bi(cm), bi(1), d-cs, m) // 上限は 64 ビットに入らなくてよい（比べるだけ）
 	}
 	if am < 0 || tm < 0 {
-		panic(bz.Invalid("実績・目標が負です"))
+		panic(bz.Invalid("実績・目標が負です", CodeNegativeValue))
 	}
 	if tm == 0 {
 		return "", false, nil
@@ -224,7 +225,7 @@ func Contribution(current, previous []string, kind, digits, mode int) (res []str
 	k := needFlag(kind)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
 	if len(cs) != len(ps) {
-		panic(bz.Invalid("件数が違います"))
+		panic(bz.Invalid("件数が違います", CodeCountMismatch))
 	}
 	if len(cs) == 0 {
 		return []string{}, true, nil
@@ -255,12 +256,12 @@ func SeriesChange(table [][]string, lag, digits, mode int) (res [][]string, err 
 	rows := table
 	bz.NeedRows(len(rows), bz.NMax)
 	if lag < 1 || lag > 1200 {
-		panic(bz.Invalid("期数は 1〜1200 です"))
+		panic(bz.Invalid("期数は 1〜1200 です", CodeBadLag))
 	}
 	d, m := bz.PDigits(digits), bz.PMode(mode)
 	for _, r := range rows {
 		if len(r) < 2 {
-			panic(bz.Invalid("行の列が足りません"))
+			panic(bz.Invalid("行の列が足りません", CodeRowTooShort))
 		}
 	}
 	kinds := make([]int, len(rows))
@@ -274,13 +275,13 @@ func SeriesChange(table [][]string, lag, digits, mode int) (res [][]string, err 
 	}
 	for _, k := range kinds {
 		if k != kinds[0] {
-			panic(bz.Invalid("期の書き方がそろっていません"))
+			panic(bz.Invalid("期の書き方がそろっていません", CodePeriodStyleMixed))
 		}
 	}
 	pos := map[int64]int64{}
 	for i, idx := range idxs {
 		if _, dup := pos[idx]; dup {
-			panic(bz.Invalid("同じ期が 2 回あります"))
+			panic(bz.Invalid("同じ期が 2 回あります", CodeDuplicatePeriod))
 		}
 		pos[idx] = xs[i]
 	}
@@ -307,7 +308,7 @@ func MovingAverage(values []string, window, partial, digits, mode int) (res []st
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if window < 1 || window > bz.NMax {
-		panic(bz.Invalid("窓は 1〜100000 です"))
+		panic(bz.Invalid("窓は 1〜100000 です", CodeBadWindow))
 	}
 	pt := needFlag(partial)
 	d, m := bz.PDigits(digits), bz.PMode(mode)
@@ -371,11 +372,11 @@ func Index(values []string, basePos, digits, mode int) (res []string, ok bool, e
 	defer bz.Catch(&err)
 	xs, S := bz.ParseDList(values, bz.NMax)
 	if basePos < 1 {
-		panic(bz.Invalid("基準の位置は 1 以上です"))
+		panic(bz.Invalid("基準の位置は 1 以上です", CodeBadBasePosition))
 	}
 	d, m := bz.PDigits(digits), bz.PMode(mode)
 	if basePos > len(xs) {
-		panic(bz.Invalid("基準の位置が件数を超えています"))
+		panic(bz.Invalid("基準の位置が件数を超えています", CodeBadBasePosition))
 	}
 	base := xs[basePos-1]
 	if base == 0 {

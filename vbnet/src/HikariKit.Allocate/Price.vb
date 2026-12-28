@@ -30,7 +30,7 @@ Namespace MileageTechno.HikariKit.Allocate
             Num.CheckLongArg(amount)
             Dim s As Integer
             Dim r As BigInteger = AllocCore.ParseDec(rate, s)
-            If r.Sign < 0 Then Throw Fail.Invalid(Nothing, "掛け率が負です")
+            If r.Sign < 0 Then Throw Fail.Invalid(Nothing, "掛け率が負です", AllocateErrorCodes.NegativeValue)
             AllocCore.AmountOk(amount)
             Return CLng(AllocCore.AmountOk(Num.RoundDiv(amount * r, 100 * Num.Pow10(s), rounding)))
         End Function
@@ -42,13 +42,13 @@ Namespace MileageTechno.HikariKit.Allocate
             Num.CheckLongArg(amount)
             Dim s As Integer
             Dim v As BigInteger = AllocCore.ParseDec(value, s)
-            If amount < 0 OrElse v.Sign < 0 Then Throw Fail.Invalid(Nothing, "金額・値が負です")
+            If amount < 0 OrElse v.Sign < 0 Then Throw Fail.Invalid(Nothing, "金額・値が負です", AllocateErrorCodes.NegativeValue)
             Dim haveD As Boolean = False
             Dim d As BigInteger = BigInteger.Zero
             If kind = 0 Then
-                If v > 100 * Num.Pow10(s) Then Throw Fail.Invalid(Nothing, "率が 100 を超えています")
+                If v > 100 * Num.Pow10(s) Then Throw Fail.Invalid(Nothing, "率が 100 を超えています", AllocateErrorCodes.DiscountRateOver100)
             Else
-                If s <> 0 OrElse v > amount Then Throw Fail.Invalid(Nothing, "値引きの額が不正です")
+                If s <> 0 OrElse v > amount Then Throw Fail.Invalid(Nothing, "値引きの額が不正です", AllocateErrorCodes.DiscountAmountInvalid)
                 d = v
                 haveD = True
             End If
@@ -62,7 +62,7 @@ Namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckEnum(rounding, 4)
             Dim s As Integer
             Dim m As BigInteger = AllocCore.ParseDec(margin, s)
-            If scale < 0 OrElse scale > 9 OrElse m >= 100 * Num.Pow10(s) Then Throw Fail.Invalid(Nothing, "桁数・利益率が不正です")
+            If scale < 0 OrElse scale > 9 OrElse m >= 100 * Num.Pow10(s) Then Throw Fail.Invalid(Nothing, "桁数・利益率が不正です", AllocateErrorCodes.MarginInvalid)
             Return AllocCore.FmtDecChecked(Num.RoundDiv(100 * m * Num.Pow10(scale), 100 * Num.Pow10(s) - m, rounding), scale)
         End Function
 
@@ -71,7 +71,7 @@ Namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckEnum(rounding, 4)
             Dim s As Integer
             Dim u As BigInteger = AllocCore.ParseDec(markup, s)
-            If scale < 0 OrElse scale > 9 OrElse 100 * Num.Pow10(s) + u <= 0 Then Throw Fail.Invalid(Nothing, "桁数・値入率が不正です")
+            If scale < 0 OrElse scale > 9 OrElse 100 * Num.Pow10(s) + u <= 0 Then Throw Fail.Invalid(Nothing, "桁数・値入率が不正です", AllocateErrorCodes.MarkupInvalid)
             Return AllocCore.FmtDecChecked(Num.RoundDiv(100 * u * Num.Pow10(scale), 100 * Num.Pow10(s) + u, rounding), scale)
         End Function
 
@@ -83,9 +83,9 @@ Namespace MileageTechno.HikariKit.Allocate
             Dim s As Integer
             Dim p As BigInteger = AllocCore.ParseDec(percent, s)
             Dim one As BigInteger = 100 * Num.Pow10(s)
-            If cost < 0 Then Throw Fail.Invalid(Nothing, "原価が負です")
-            If kind = 0 AndAlso p >= one Then Throw Fail.Invalid(Nothing, "利益率が 100 以上です")
-            If kind = 1 AndAlso one + p <= 0 Then Throw Fail.Invalid(Nothing, "値入率が −100 以下です")
+            If cost < 0 Then Throw Fail.Invalid(Nothing, "原価が負です", AllocateErrorCodes.NegativeValue)
+            If kind = 0 AndAlso p >= one Then Throw Fail.Invalid(Nothing, "利益率が 100 以上です", AllocateErrorCodes.MarginInvalid)
+            If kind = 1 AndAlso one + p <= 0 Then Throw Fail.Invalid(Nothing, "値入率が −100 以下です", AllocateErrorCodes.MarkupInvalid)
             AllocCore.AmountOk(cost)
             Dim v As BigInteger
             If kind = 0 Then

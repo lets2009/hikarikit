@@ -41,7 +41,7 @@ namespace MileageTechno.HikariKit.Delta
             r.Cols = MigrateCore.OptCols(o, "cols", MigrateCore.MaxCols);
             if (r.Cols != null)
             {
-                foreach (int c in r.Cols) if (r.Key.Contains(c)) throw Fail.Invalid("cols");
+                foreach (int c in r.Cols) if (r.Key.Contains(c)) throw Fail.Invalid("cols", "不正な値です", DeltaErrorCodes.ColsOverlapKey);
             }
             r.Num = MigrateCore.OptCols(o, "num", MigrateCore.MaxCols) ?? new List<int>();
             r.Header = MigrateCore.OptInt(o, "header", 0, 1, 0) != 0;
@@ -90,7 +90,7 @@ namespace MileageTechno.HikariKit.Delta
                 }
                 output.Add(it);
             }
-            if (minDup >= 0 && sp.DupKey == 0) throw Fail.Invalid(label + ":" + minDup.ToString(CultureInfo.InvariantCulture));      // 2 回目以降の行のうち、いちばん若い行
+            if (minDup >= 0 && sp.DupKey == 0) throw Fail.Invalid(label + ":" + minDup.ToString(CultureInfo.InvariantCulture), "不正な値です", DeltaErrorCodes.DuplicateKey);      // 2 回目以降の行のうち、いちばん若い行
             return output;
         }
 

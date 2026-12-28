@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.validate
 
+import com.mileagetechno.hikarikit.bizcore.ErrorKind
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.date.HikariKitDateException
 import com.mileagetechno.hikarikit.datestext.DateText
@@ -235,13 +236,13 @@ object RuleCheck {
 
     /** 規則の引数の並びを検査して型つきの並びにする。誤りは INVALID（bound の読み取りの誤りはその種類）。 */
     internal fun normRuleParams(kind: String, params: List<String>): Array<Any?> {
-        val d = RULES[kind] ?: throw HikariKitError.invalid()
+        val d = RULES[kind] ?: throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.UNKNOWN_RULE)
         val spec = d.spec
         if (spec.size == 1 && spec[0] == P.LIST) {
-            if (params.isEmpty()) throw HikariKitError.invalid()
+            if (params.isEmpty()) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
             return Array<Any?>(params.size) { params[it] }
         }
-        if (params.size > spec.size) throw HikariKitError.invalid()
+        if (params.size > spec.size) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
         val out = arrayOfNulls<Any?>(spec.size)
         for (i in spec.indices) {
             if (i >= params.size) {
@@ -249,33 +250,33 @@ object RuleCheck {
                     out[i] = d.dflt[i].toInt()
                     continue
                 }
-                throw HikariKitError.invalid()
+                throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
             }
             val p = params[i]
             when (spec[i]) {
                 P.DEC -> out[i] = MigrateCore.readNumber(p, 0)
                 P.DATE -> {
-                    if (ValueCheck.dateParts(p, "-") == null) throw HikariKitError.invalid()
+                    if (ValueCheck.dateParts(p, "-") == null) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
                     out[i] = p
                 }
                 P.MASK -> {
                     ValueCheck.maskParse(p)
-                    if (p.isEmpty()) throw HikariKitError.invalid()
+                    if (p.isEmpty()) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_MASK)
                     out[i] = p
                 }
                 P.INT -> {
-                    if (!isDig(p) || p.length > 9) throw HikariKitError.invalid()
+                    if (!isDig(p) || p.length > 9) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
                     val v = p.toInt()
-                    if (v < d.lo[i] || v > d.hi[i]) throw HikariKitError.invalid()
+                    if (v < d.lo[i] || v > d.hi[i]) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
                     out[i] = v
                 }
                 else -> {
-                    if (p.isEmpty()) throw HikariKitError.invalid()
+                    if (p.isEmpty()) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
                     out[i] = p
                 }
             }
         }
-        if (kind == "decimal" && pi(out, 1) > pi(out, 0)) throw HikariKitError.invalid()
+        if (kind == "decimal" && pi(out, 1) > pi(out, 0)) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_RULE_PARAM)
         return out
     }
 
@@ -302,20 +303,21 @@ object RuleCheck {
 
     /** 検査の定義の表（列|種類|引数…）を、列ごとの規則にする。 */
     internal fun prepRules(rules: List<List<String>>): Map<Int, List<Use>> {
-        if (rules.size > 10000) throw HikariKitError.range()
+        if (rules.size > 10000) throw HikariKitError.range("範囲の外です", ValidateErrorCodes.TOO_MANY_RULES)
         val cols = TreeMap<Int, MutableList<Use>>()
         var i = 0
         for (r in rules) {
             i++
             val w = "rules:$i"
             if (r.size < 2 || !isDig(r[0]) || r[0].length > 4 || r[0][0] == '0' || r[0].toInt() > MAX_COLS) {
-                throw HikariKitError.invalid(w)
+                throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
             }
             val p: Array<Any?>
             try {
                 p = normRuleParams(r[1], r.subList(2, r.size))
             } catch (e: HikariKitError) {
-                throw HikariKitError.invalid(w)
+                // INVALID の誤りは番号を引き継ぐ。RANGE・PARSE（数の読み取り）は種類が変わるので、この行の番号にする
+                throw HikariKitError.invalid(w, "不正な値です", if (e.kind == ErrorKind.INVALID) e.errorCode else ValidateErrorCodes.BAD_RULE_ROW)
             }
             cols.getOrPut(r[0].toInt()) { ArrayList() }.add(Use(r[1], p))
         }

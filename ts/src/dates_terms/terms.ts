@@ -5,6 +5,8 @@ import { chk, dateOf, fmtYm, fromOrd, ordOf, parseYm, ymAdd } from '../dates_cal
 import {
   MONTH_LIMIT, SITE_DAYS_MAX, SITE_MONTHS_MAX, adjustDay, closeOf, closingOrd, digitsAt, needEnum, parseCalendar, squash,
 } from './util.js';
+import * as dtec from '../dates/error_codes.js';
+import * as ec from './error_codes.js';
 
 /** close: 締め日（0 は月末）。after と pay: 締めの月から何か月後の何日（0 は月末）か。days: 締め日から何日後か（どちらか一方） */
 export class TermsDef {
@@ -32,7 +34,7 @@ function specTerms(text: string): TermsDef {
   const spec = parseSpec(text, ['close', 'after', 'pay', 'days']);
   const close = Number(specInt(spec, 'close', { lo: 0, hi: 31 }));
   if (spec.has('days')) {
-    for (const k of ['after', 'pay']) if (spec.has(k)) throw invalid(k);
+    for (const k of ['after', 'pay']) if (spec.has(k)) throw invalid(k, '一緒に使えない名前が書かれています', ec.SPEC_KEY_NOT_ALLOWED);
     return new TermsDef(day31(close), null, null, Number(specInt(spec, 'days', { lo: 1, hi: SITE_DAYS_MAX })));
   }
   const after = Number(specInt(spec, 'after', { lo: 0, hi: 120 }));
@@ -51,7 +53,7 @@ function dayAt(s: string, i: number): [number, number] | null {
   if (i < s.length && s[i]! >= '0' && s[i]! <= '9') {
     const [n, j] = digitsAt(s, i, 3);
     if (j < s.length && s[j] === '日') {
-      if (n < 1 || n > 31) throw invalid(null, '日は 1〜31 です');
+      if (n < 1 || n > 31) throw invalid(null, '日は 1〜31 です', ec.BAD_CLOSING_DAY);
       return [day31(n), j + 1];
     }
   }
@@ -60,9 +62,9 @@ function dayAt(s: string, i: number): [number, number] | null {
 
 function phrasePay(s: string, i: number, close: number, after: number): TermsDef {
   const got = dayAt(s, i);
-  if (got === null) throw parseError();
+  if (got === null) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
   const [pay, j] = got;
-  if (!PAY_SUFFIX.includes(s.slice(j))) throw parseError();
+  if (!PAY_SUFFIX.includes(s.slice(j))) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
   return new TermsDef(close, after, pay);
 }
 
@@ -70,24 +72,24 @@ function phraseTerms(text: string): TermsDef {
   let s = squash(text).replaceAll('〆', '締め');
   if (s.startsWith('毎月')) s = s.slice(2);
   const got = dayAt(s, 0);
-  if (got === null) throw parseError();
+  if (got === null) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
   const close = got[0];
   let i = got[1];
   if (s.startsWith('締め', i)) i += 2;
   else if (s.startsWith('締', i)) i += 1;
-  else throw parseError();
+  else throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
   // N日後払い・N日サイト
   if (i < s.length && s[i]! >= '0' && s[i]! <= '9') {
     const [n, j0] = digitsAt(s, i, 4);
     let j = j0;
     if (j < s.length && s[j] === '日' && (s.startsWith('後', j + 1) || s.startsWith('サイト', j + 1))) {
-      if (n < 1 || n > SITE_DAYS_MAX) throw invalid(null, '日数は 1〜3650 です');
+      if (n < 1 || n > SITE_DAYS_MAX) throw invalid(null, '日数は 1〜3650 です', ec.BAD_TERM_LENGTH);
       j = s.startsWith('後', j + 1) ? j + 2 : j + 4;
-      if (!PAY_SUFFIX.includes(s.slice(j))) throw parseError();
+      if (!PAY_SUFFIX.includes(s.slice(j))) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
       return new TermsDef(close, null, null, n);
     }
     if (j < s.length && KA.includes(s[j]!) && s.startsWith('月後', j + 1)) {
-      if (n < 1 || n > 120) throw invalid(null, '月数は 1〜120 です');
+      if (n < 1 || n > 120) throw invalid(null, '月数は 1〜120 です', ec.BAD_TERM_LENGTH);
       const after = n;
       i = j + 3;
       if (s.startsWith('の', i)) i += 1;
@@ -97,7 +99,7 @@ function phraseTerms(text: string): TermsDef {
   for (const [w, a] of [['翌々月', 2], ['翌翌月', 2], ['翌月', 1], ['当月', 0]] as const) {
     if (s.startsWith(w, i)) return phrasePay(s, i + w.length, close, a);
   }
-  throw parseError();
+  throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
 }
 
 /** 締めと支払いの書き方（日本語か `close=…;after=…;pay=…` の spec）を読む */
@@ -106,14 +108,14 @@ export function readTerms(text: string): TermsDef {
 }
 
 function needClose(c: number): void {
-  if (c < 0 || c > 31) throw invalid(null, '締め日は 0〜31 です（0 と 31 は月末）');
+  if (c < 0 || c > 31) throw invalid(null, '締め日は 0〜31 です（0 と 31 は月末）', ec.BAD_CLOSING_DAY);
 }
 
 /** y 年 m 月の締めの期間の初日（前の月の締め日の翌日） */
 function prevCloseNextDay(y: number, m: number, c: number): number {
   if (y === 1 && m === 1) {
     if (c === 0 || c >= 31) return 1;
-    throw rangeError('0001-01 より前の締め日は扱えません');
+    throw rangeError('0001-01 より前の締め日は扱えません', dtec.DATE_OUT_OF_RANGE);
   }
   const [py, pm] = ymAdd(y, m, -1);
   return closeOf(py, pm, c) + 1;
@@ -133,7 +135,7 @@ function needNamingEnum(naming: number): void {
 
 /** 期間の始まりの月で名づけるのは締め日 0〜28 だけ */
 function needNaming(c: number, naming: number): void {
-  if (naming === 1 && c > 28) throw invalid(null, '期間の始まりの月で名づけるのは締め日 0〜28 だけです');
+  if (naming === 1 && c > 28) throw invalid(null, '期間の始まりの月で名づけるのは締め日 0〜28 だけです', ec.NAMING_CLOSING_DAY);
 }
 
 /**
@@ -173,7 +175,7 @@ export class Terms {
     const [yb, mb] = parseYm(toYm);
     needClose(closingDay);
     const cnt = yb * 12 + mb - (ya * 12 + ma) + 1;
-    if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです');
+    if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです', ec.TOO_MANY_MONTHS);
     const out: string[] = [];
     for (let k = 0; k < Math.max(cnt, 0); k++) {
       const [y, m] = ymAdd(ya, ma, k);
@@ -221,7 +223,7 @@ export class Terms {
     const t = readTerms(terms);
     const cal = parseCalendar(calendar);
     const cnt = yb * 12 + mb - (ya * 12 + ma) + 1;
-    if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです');
+    if (cnt > MONTH_LIMIT) throw rangeError('月の一覧は 1200 か月までです', ec.TOO_MANY_MONTHS);
     const out: string[] = [];
     for (let k = 0; k < Math.max(cnt, 0); k++) {
       const [y, m] = ymAdd(ya, ma, k);
@@ -234,22 +236,22 @@ export class Terms {
   static billDueDate(date: string, site: string, calendar: string, adjust: number): string {
     needEnum(adjust, [0, 1, 2, 3, 4]);
     const s = squash(site);
-    if (s === '') throw parseError();
+    if (s === '') throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
     const [v, j] = digitsAt(s, 0, 6);
     const rest = s.slice(j);
     let kind: 'd' | 'm';
     if (['日', 'd', '日間'].includes(rest)) kind = 'd';
     else if (['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'].includes(rest)) kind = 'm';
-    else throw parseError();
-    if (v < 1) throw invalid(null, 'サイトは 1 以上です');
+    else throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
+    if (v < 1) throw invalid(null, 'サイトは 1 以上です', ec.BAD_TERM_LENGTH);
     const cal = parseCalendar(calendar);
     const base = ordOf(date);
     let d: number;
     if (kind === 'd') {
-      if (v > SITE_DAYS_MAX) throw rangeError('日数は 3650 までです');
+      if (v > SITE_DAYS_MAX) throw rangeError('日数は 3650 までです', ec.TERM_TOO_LONG);
       d = chk(base + v);
     } else {
-      if (v > SITE_MONTHS_MAX) throw rangeError('月数は 120 までです');
+      if (v > SITE_MONTHS_MAX) throw rangeError('月数は 120 までです', ec.TERM_TOO_LONG);
       d = addMonthsOrd(base, v, 0);
     }
     return dateOf(adjustDay(cal, d, adjust));
@@ -258,6 +260,6 @@ export class Terms {
 
 /** closing_day は long の引数（0〜31 以外は !INVALID） */
 function closeArg(v: bigint): number {
-  if (v < 0n || v > 31n) throw invalid(null, '締め日は 0〜31 です（0 と 31 は月末）');
+  if (v < 0n || v > 31n) throw invalid(null, '締め日は 0〜31 です（0 と 31 は月末）', ec.BAD_CLOSING_DAY);
   return Number(v);
 }

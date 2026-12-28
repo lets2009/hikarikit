@@ -1,5 +1,7 @@
 //! CSV 全体（`csv.sheet.*`）。
 
+use crate::com_error_codes as com;
+use crate::csv::error_codes as ec;
 use super::*;
 
 /// CSV 全体 → 表。drop_bom が true なら先頭の BOM を読み飛ばす。閉じていない引用符などは !PARSE
@@ -11,10 +13,10 @@ pub fn parse(text: &str, delim: i64, drop_bom: bool) -> Res<Vec<Vec<String>>> {
 pub fn format(table: &[Vec<String>], delim: i64, newline: i64, mode: i64, flags: i64) -> Res<String> {
     let d = delim_of(delim)?;
     if !(0..=2).contains(&newline) {
-        return Err(invalid("改行の番号が不正です"));
+        return Err(invalid("改行の番号が不正です").with_code(com::BAD_ENUM));
     }
     if !(0..=3).contains(&flags) {
-        return Err(invalid("flags が不正です"));
+        return Err(invalid("flags が不正です").with_code(ec::BAD_FLAGS));
     }
     let nl = NEWLINES[newline as usize];
     let mut rows = Vec::with_capacity(table.len());
@@ -88,7 +90,7 @@ pub fn column_counts(text: &str, delim: i64) -> Res<Vec<i64>> {
 /// 項目の数が違う最初の行（1 始まり）。全部同じなら 0。expected 0 は 1 行目に合わせる。負は !INVALID
 pub fn check_columns(text: &str, delim: i64, expected: i64) -> Res<i64> {
     if expected < 0 {
-        return Err(invalid("項目の数が負です"));
+        return Err(invalid("項目の数が負です").with_code(ec::NEGATIVE_COLUMN_COUNT));
     }
     let counts = column_counts_of(text, delim)?;
     if counts.is_empty() {
@@ -106,7 +108,7 @@ pub fn check_columns(text: &str, delim: i64, expected: i64) -> Res<i64> {
 /// row 行目（1 始まり）・col 列目の項目。範囲の外は None（`!NULL`）。row・col が 1 未満は !INVALID
 pub fn get_cell(text: &str, delim: i64, row: i64, col: i64) -> Res<Option<String>> {
     if row < 1 || col < 1 {
-        return Err(invalid("行・列は 1 以上です"));
+        return Err(invalid("行・列は 1 以上です").with_code(ec::ROW_COL_TOO_SMALL));
     }
     let recs = sheet_parse(text, delim, true)?;
     if row > recs.len() as i64 || col > recs[(row - 1) as usize].len() as i64 {

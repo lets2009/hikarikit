@@ -2,6 +2,8 @@ package HikariKit::Tree::Load;
 # 親子の表の読み込み（Tree と Hiercode が使う内部の部品）。再帰を使わない。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Tree::ErrorCodes;
 use utf8;
 use HikariKit::Bizcore qw(invalid);
 
@@ -11,7 +13,7 @@ sub load {
     my ($rows, $tolerant) = @_;
     my %t = (ids => [], row => {}, dups => {}, rawpar => {}, par => {}, orphans => [], kids => {}, roots => []);
     for my $r (@$rows) {
-        invalid(undef, '行の形が不正です（子|親|…）') if @$r < 2 || $r->[0] eq '';
+        invalid(undef, '行の形が不正です（子|親|…）', HikariKit::Tree::ErrorCodes::BAD_ROW) if @$r < 2 || $r->[0] eq '';
     }
     for my $r (@$rows) {
         my $k = $r->[0];
@@ -30,7 +32,7 @@ sub load {
         else { $t{par}{$k} = undef; push @{ $t{orphans} }, $k }
     }
     $t{cyc} = cycle_set($t{ids}, $t{par});
-    invalid(undef, 'id の重複か循環があります') if !$tolerant && (%{ $t{dups} } || %{ $t{cyc} });
+    invalid(undef, 'id の重複か循環があります', HikariKit::Tree::ErrorCodes::DUP_OR_CYCLE) if !$tolerant && (%{ $t{dups} } || %{ $t{cyc} });
     $t{kids}{$_} = [] for @{ $t{ids} };
     for my $k (@{ $t{ids} }) {
         my $p = $t{par}{$k};
@@ -100,7 +102,7 @@ sub _preorder {
             if ($nums) {
                 $nn = $num . '.' . ($i + 1);
                 $used += length $nn;
-                range_error('番号が長すぎます') if $used > OUTLINE_CHARS;
+                range_error('番号が長すぎます', HikariKit::Tree::ErrorCodes::OUTLINE_TOO_LONG) if $used > OUTLINE_CHARS;
             }
             push @stack, [ $ch->[$i], $dep + 1, $nn ];
         }
@@ -110,7 +112,7 @@ sub _preorder {
 
 sub _need {
     my ($t, $k) = @_;
-    invalid(undef, '表に無い id です') unless exists $t->{row}{$k};
+    invalid(undef, '表に無い id です', HikariKit::Tree::ErrorCodes::UNKNOWN_ID) unless exists $t->{row}{$k};
 }
 
 sub _tree { return HikariKit::Tree::Load::load(need_rows($_[0])) }
@@ -140,7 +142,7 @@ sub _up {
 }
 
 sub _need01 {
-    invalid(undef, '0 か 1 です') if $_[0] < 0 || $_[0] > 1;
+    invalid(undef, '0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM) if $_[0] < 0 || $_[0] > 1;
     return $_[0];
 }
 
@@ -267,7 +269,7 @@ sub dfs_order {
 sub rollup {
     my ($table, $agg) = @_;
     my $rows = need_rows($table);
-    invalid(undef, '集計は 0〜3 です') if $agg < 0 || $agg > 3;
+    invalid(undef, '集計は 0〜3 です', HikariKit::ComErrorCodes::BAD_ENUM) if $agg < 0 || $agg > 3;
     my $t = HikariKit::Tree::Load::load($rows);
     my (%vals, @ps);
     for my $k (@{ $t->{ids} }) {

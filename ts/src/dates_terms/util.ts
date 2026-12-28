@@ -3,6 +3,8 @@ import { fullwidthAsciiToHalf, invalid, parseError } from '../bizcore/index.js';
 import { dim, fromOrd, toOrd, ymAdd } from '../dates_calc/core.js';
 import { isBd, parseCalendar, step } from '../dates_calendar/calendar.js';
 import type { Cal } from '../dates_calendar/calendar.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 export { parseCalendar };
 export type { Cal };
@@ -32,7 +34,7 @@ export function squash(text: string): string {
 export function digitsAt(s: string, i: number, maxlen: number): [number, number] {
   let j = i;
   while (j < s.length && s[j]! >= '0' && s[j]! <= '9') j++;
-  if (j === i || j - i > maxlen) throw parseError();
+  if (j === i || j - i > maxlen) throw parseError('締め・支払い・期間・サイトの書き方が読み取れません', null, ec.UNREADABLE);
   return [Number(s.slice(i, j)), j];
 }
 
@@ -53,7 +55,7 @@ export function closingOrd(n: number, c: number): number {
 
 /** 列挙の番号の確かめ（範囲の検査より先に行う。boundary-rules §4） */
 export function needEnum(value: number, allowed: readonly number[]): void {
-  if (!allowed.includes(value)) throw invalid(null, '番号が不正です');
+  if (!allowed.includes(value)) throw invalid(null, '番号が不正です', com.BAD_ENUM);
 }
 
 function sameYm(a: number, b: number): boolean {

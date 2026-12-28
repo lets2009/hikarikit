@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Number;
 
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Number\ErrorCodes as NumberErrorCodes;
+
 /**
  * 番号の検査用数字（チェックデジット）。
  *
@@ -96,7 +99,7 @@ final class CheckDigits
         self::requireDigits($body, -1, 'GTIN');
         $len = strlen($body);
         if ($len !== 7 && $len !== 11 && $len !== 12 && $len !== 13) {
-            throw new HikariKitNumberException('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' . $len);
+            throw new HikariKitNumberException('GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' . $len, NumberErrorCodes::BAD_GTIN_LENGTH);
         }
         $sum = 0;
         for ($n = 1; $n <= $len; $n++) {
@@ -166,7 +169,7 @@ final class CheckDigits
             return null;
         }
         if (!self::isUtf8($s)) {
-            throw new HikariKitNumberException('不正な UTF-8 です');
+            throw new HikariKitNumberException('不正な UTF-8 です', ComErrorCodes::INVALID_UTF8);
         }
         return strtr($s, self::normalizeMap());
     }
@@ -226,7 +229,7 @@ final class CheckDigits
         if (!self::isDigits($s, $len)) {
             throw new HikariKitNumberException(
                 $what . 'は半角数字' . ($len >= 0 ? $len . ' 桁' : '') . 'で指定してください: ' . ($s ?? 'null')
-            );
+            , NumberErrorCodes::BAD_DIGITS);
         }
     }
 }

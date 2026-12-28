@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\Table;
 use MileageTechno\HikariKit\DatesCalc\Core;
 use MileageTechno\HikariKit\DatesCalendar\CompanyCalendar;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\DatesTerms\ErrorCodes as DatesTermsErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 締め・支払い・契約の内部の部品。日付は 0001-01-01 を 1 とする通日（整数）で計算する。
@@ -52,7 +54,7 @@ final class Util
             $j++;
         }
         if ($j === $i || $j - $i > $maxlen) {
-            throw Err::parse();
+            throw Err::parse('読み取れません', null, DatesTermsErrorCodes::UNREADABLE);
         }
         return [(int) Str::sub($s, $i, $j - $i), $j];
     }
@@ -84,7 +86,7 @@ final class Util
     public static function needEnum(int $value, array $allowed): void
     {
         if (!in_array($value, $allowed, true)) {
-            throw Err::invalid(null, '番号が不正です');
+            throw Err::invalid(null, '番号が不正です', ComErrorCodes::BAD_ENUM);
         }
     }
 

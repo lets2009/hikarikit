@@ -14,7 +14,7 @@ namespace MileageTechno.HikariKit.Ranking
             var ps = new List<Dec>();
             foreach (string[] r in rows)
             {
-                if (r.Length <= c) throw Fail.Invalid(null, "行の列が足りません");
+                if (r.Length <= c) throw Fail.Invalid(null, "行の列が足りません", RankingErrorCodes.RowTooShort);
                 ps.Add(Scaled.ParseDec(r[c]));
             }
             S = 0;
@@ -27,13 +27,13 @@ namespace MileageTechno.HikariKit.Ranking
 
         internal static int Need01(long v)
         {
-            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です");
+            if (v < 0 || v > 1) throw Fail.Invalid(null, "0 か 1 です", ComErrorCodes.BadEnum);
             return (int)v;
         }
 
         private static int NeedTies(long v)
         {
-            if (v < 0 || v > 3) throw Fail.Invalid(null, "同順位の付け方は 0〜3 です");
+            if (v < 0 || v > 3) throw Fail.Invalid(null, "同順位の付け方は 0〜3 です", ComErrorCodes.BadEnum);
             return (int)v;
         }
 
@@ -123,8 +123,8 @@ namespace MileageTechno.HikariKit.Ranking
         public static IList<string[]> TopN(IList<string[]> table, long n, long order, bool withTies)
         {
             Scaled.NeedRows(table.Count);
-            if (n < 0) throw Fail.Invalid(null, "件数が負です");
-            if (n > Scaled.NMax) throw Fail.Range("件数が多すぎます");
+            if (n < 0) throw Fail.Invalid(null, "件数が負です", RankingErrorCodes.TopNNegative);
+            if (n > Scaled.NMax) throw Fail.Range("件数が多すぎます", RankingErrorCodes.TopNTooLarge);
             int o = Need01(order);
             int S;
             var xs = ColDec(table, 1, out S);

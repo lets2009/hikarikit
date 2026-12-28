@@ -13,7 +13,7 @@ namespace MileageTechno.HikariKit.Ratio
         {
             int S;
             var xs = Scaled.ParseDlist(values, out S);
-            if (window < 1 || window > Scaled.NMax) throw Fail.Invalid(null, "窓は 1〜100000 です");
+            if (window < 1 || window > Scaled.NMax) throw Fail.Invalid(null, "窓は 1〜100000 です", RatioErrorCodes.BadWindow);
             int pt = Rate.NeedFlag(partial);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
             var pre = new List<BigInteger> { BigInteger.Zero };
@@ -68,9 +68,9 @@ namespace MileageTechno.HikariKit.Ratio
         {
             int S;
             var xs = Scaled.ParseDlist(values, out S);
-            if (basePos < 1) throw Fail.Invalid(null, "基準の位置は 1 以上です");
+            if (basePos < 1) throw Fail.Invalid(null, "基準の位置は 1 以上です", RatioErrorCodes.BadBasePosition);
             int d = Scaled.PDigits(digits), m = Scaled.PMode(mode);
-            if (basePos > xs.Count) throw Fail.Invalid(null, "基準の位置が件数を超えています");
+            if (basePos > xs.Count) throw Fail.Invalid(null, "基準の位置が件数を超えています", RatioErrorCodes.BadBasePosition);
             BigInteger bs = xs[(int)basePos - 1];
             if (bs.IsZero) return null;
             var res = new List<string>();

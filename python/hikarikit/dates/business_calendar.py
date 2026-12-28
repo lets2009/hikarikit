@@ -4,6 +4,7 @@ import datetime
 
 from ._util import days_in_month, plus_days, to_date
 from .adjust import Adjust
+from . import error_codes as ec
 from .errors import DateErrorKind, HikariKitDateError
 from .holidays import Holidays
 
@@ -81,7 +82,7 @@ class BusinessCalendar:
             d = plus_days(d, step)
             if self.is_business_day(d):
                 return d
-        raise HikariKitDateError(DateErrorKind.INVALID, "営業日が見つかりません（休みが続きすぎます）")
+        raise HikariKitDateError(DateErrorKind.INVALID, "営業日が見つかりません（休みが続きすぎます）", ec.NO_BUSINESS_DAY)
 
     def add_business_days(self, date, n):
         """n 営業日後（負なら前）。起点は数えない。n=0 なら起点のまま（Excel の WORKDAY と同じ）。"""
@@ -133,7 +134,7 @@ class BusinessCalendar:
         """
         date = to_date(date)
         if closing_day < 0 or pay_day < 0 or months_after < 0 or months_after > 120:
-            raise HikariKitDateError(DateErrorKind.INVALID, "締め日・支払日の指定が不正です")
+            raise HikariKitDateError(DateErrorKind.INVALID, "締め日・支払日の指定が不正です", ec.BAD_PAYMENT_TERMS)
         y, m = date.year, date.month
         length = days_in_month(y, m)
         close = length if (closing_day == 0 or closing_day > length) else closing_day
@@ -143,7 +144,7 @@ class BusinessCalendar:
         total += months_after
         y, m = total // 12, total % 12 + 1
         if y > 9999:
-            raise HikariKitDateError(DateErrorKind.RANGE, "日付が範囲外になりました")
+            raise HikariKitDateError(DateErrorKind.RANGE, "日付が範囲外になりました", ec.DATE_OUT_OF_RANGE)
         length = days_in_month(y, m)
         pd = length if (pay_day == 0 or pay_day > length) else pay_day
         return self.adjust(datetime.date(y, m, pd), mode)
@@ -154,9 +155,9 @@ class BusinessCalendar:
         n=0 や、その月の営業日の数を超える n は INVALID。
         """
         if n == 0 or month < 1 or month > 12:
-            raise HikariKitDateError(DateErrorKind.INVALID, "n または月が不正です")
+            raise HikariKitDateError(DateErrorKind.INVALID, "n または月が不正です", ec.BAD_NTH_OR_MONTH)
         if year < 1 or year > 9999:
-            raise HikariKitDateError(DateErrorKind.RANGE, "年が範囲外です: %s" % year)
+            raise HikariKitDateError(DateErrorKind.RANGE, "年が範囲外です: %s" % year, ec.YEAR_OUT_OF_RANGE)
         length = days_in_month(year, month)
         count = 0
         target = abs(n)
@@ -166,7 +167,7 @@ class BusinessCalendar:
                 count += 1
                 if count == target:
                     return d
-        raise HikariKitDateError(DateErrorKind.INVALID, "%d年%d月の営業日は %d 日しかありません" % (year, month, count))
+        raise HikariKitDateError(DateErrorKind.INVALID, "%d年%d月の営業日は %d 日しかありません" % (year, month, count), ec.NOT_ENOUGH_BUSINESS_DAYS)
 
     def first_business_day_of_month(self, year, month):
         """その月の最初の営業日。"""

@@ -5,6 +5,9 @@
 library;
 
 import '../bizcore/bizcore.dart';
+import '../bizcore/error_codes.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 Map<int, int> _modeCounts(List<int> xs) {
   final cnt = <int, int>{};
@@ -73,17 +76,17 @@ Map<int, int> _modeCounts(List<int> xs) {
 /// 分位の位置 p（0〜1 の小数。小数点以下 4 桁まで）→ (分子, 分母)。
 (int, int) _parseP(String p) {
   final (m, s) = parseDec(p);
-  if (s > 4 || m < 0 || m > tenPow(s)) throw invalid(null, '位置は 0〜1（小数点以下 4 桁まで）です');
+  if (s > 4 || m < 0 || m > tenPow(s)) throw invalid(null, '位置は 0〜1（小数点以下 4 桁まで）です', StatsErrorCodes.badQuantilePosition);
   return (m, tenPow(s));
 }
 
 int _needMethod(int method) {
-  if (method < 1 || method > 9) throw invalid(null, '方法は 1〜9 です');
+  if (method < 1 || method > 9) throw invalid(null, '方法は 1〜9 です', ComErrorCodes.badEnum);
   return method;
 }
 
 int _needFlag(int v) {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', ComErrorCodes.badEnum);
   return v;
 }
 
@@ -229,7 +232,7 @@ abstract final class Stats {
     final (ys, sy) = parseDlist(ysIn);
     final k = _needFlag(kind);
     final d = pDigits(digits), m = pMode(mode);
-    if (xs.length != ys.length) throw invalid(null, '件数が違います');
+    if (xs.length != ys.length) throw invalid(null, '件数が違います', StatsErrorCodes.countMismatch);
     final n = xs.length;
     if (n == 0 || (k == 1 && n < 2)) return null;
     var tx = BigInt.zero, ty = BigInt.zero, q = BigInt.zero;
@@ -247,8 +250,8 @@ abstract final class Stats {
     final (xs, sx) = parseDlist(values);
     final (ws, _) = parseDlist(weights);
     final d = pDigits(digits), m = pMode(mode);
-    if (xs.length != ws.length) throw invalid(null, '件数が違います');
-    if (ws.any((w) => w < 0)) throw invalid(null, '重みが負です');
+    if (xs.length != ws.length) throw invalid(null, '件数が違います', StatsErrorCodes.countMismatch);
+    if (ws.any((w) => w < 0)) throw invalid(null, '重みが負です', StatsErrorCodes.negativeWeight);
     if (xs.isEmpty) return null;
     var num = BigInt.zero;
     for (var i = 0; i < xs.length; i++) {
@@ -263,7 +266,7 @@ abstract final class Stats {
   static String sqrt(String value, int digits, int mode) {
     final (mm, s) = parseDec(value);
     final d = pDigits(digits), m = pMode(mode);
-    if (mm < 0) throw invalid(null, '負の値の平方根です');
+    if (mm < 0) throw invalid(null, '負の値の平方根です', BizcoreErrorCodes.negativeSqrt);
     return fmtDec(sqrtRatioRound(mm.big, pow10B(s), d, m), d);
   }
 

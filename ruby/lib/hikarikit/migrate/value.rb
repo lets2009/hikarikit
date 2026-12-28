@@ -10,7 +10,7 @@ module HikariKit
       module_function
 
       def need_mode4(m)
-        raise B.invalid unless [0, 1, 2, 3].include?(m)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2, 3].include?(m)
       end
 
       # 空のゆれ（空・NULL・-・n/a など）かどうか調べる
@@ -25,7 +25,7 @@ module HikariKit
 
       # 数のゆれ（1,234・△5・(5)・¥1,234円・全角）を数にする
       def parse_number(t, mode)
-        raise B.invalid unless [0, 1, 2].include?(mode)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(mode)
 
         v, s = K.read_number(t, mode)
         K.fmt_dec(v, s)
@@ -33,43 +33,43 @@ module HikariKit
 
       # 小数点以下の桁数をそろえる（端数処理を選ぶ）
       def set_scale(t, scale, mode)
-        raise B.invalid if scale.negative? || scale > 18
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if scale.negative? || scale > 18
 
         need_mode4(mode)
         v, s = K.read_number(t, 0)
         r = K.rescale(v, s, scale, mode)
-        raise B.range_error if K.ndigits(r) > K::MAX_DIGITS
+        raise B.range_error(error_code: ErrorCodes::NUMBER_TOO_LONG) if K.ndigits(r) > K::MAX_DIGITS
 
         K.fmt_dec(r, scale)
       end
 
       # DECIMAL(全体の桁数, 小数点以下)に収める（整数部が溢れたら誤り）
       def fit_decimal(t, prec, scale, mode)
-        raise B.invalid if prec < 1 || prec > K::MAX_DIGITS || scale.negative? || scale > prec
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if prec < 1 || prec > K::MAX_DIGITS || scale.negative? || scale > prec
 
         need_mode4(mode)
         v, s = K.read_number(t, 0)
         r = K.rescale(v, s, scale, mode)
         ip = r.abs / (10**scale)
-        raise B.range_error if (ip.zero? ? 0 : ip.to_s.length) > prec - scale
+        raise B.range_error(error_code: ErrorCodes::DECIMAL_OVERFLOW) if (ip.zero? ? 0 : ip.to_s.length) > prec - scale
 
         K.fmt_dec(r, scale)
       end
 
       # 整数の型（8・16・32・64 ビット）に収まるか確かめる
       def fit_int(t, bits, signed)
-        raise B.invalid unless [8, 16, 32, 64].include?(bits)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [8, 16, 32, 64].include?(bits)
 
         v, = K.read_number(t, 1)
         lo, hi = signed ? [-(1 << (bits - 1)), (1 << (bits - 1)) - 1] : [0, (1 << bits) - 1]
-        raise B.range_error if v < lo || v > hi
+        raise B.range_error(error_code: ErrorCodes::INT_OVERFLOW) if v < lo || v > hi
 
         v.to_s
       end
 
       # 文字列の長さを数える（文字数・CP932 のバイト数・UTF-8 のバイト数）
       def length(t, unit)
-        raise B.invalid unless [0, 1, 2].include?(unit)
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(unit)
 
         K.surrogate_free(t)
         K.text_length(t, unit)
@@ -77,9 +77,9 @@ module HikariKit
 
       # 文字列を上限の長さに切る／誤りにする
       def fit_text(t, mx, unit, mode)
-        raise B.invalid if mx < 1
-        raise B.range_error if mx > K::MAX_LEN
-        raise B.invalid if ![0, 1, 2].include?(unit) || ![0, 1].include?(mode)
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if mx < 1
+        raise B.range_error(error_code: ErrorCodes::VALUE_TOO_LARGE) if mx > K::MAX_LEN
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) if ![0, 1, 2].include?(unit) || ![0, 1].include?(mode)
 
         K.surrogate_free(t)
         chars = t.chars
@@ -90,16 +90,16 @@ module HikariKit
           total += lens[k]
           k += 1
         end
-        raise B.range_error if k < chars.length && mode == 1
+        raise B.range_error(error_code: ErrorCodes::TEXT_TOO_LONG) if k < chars.length && mode == 1
 
         chars[0, k].join
       end
 
       # 決まった幅まで詰める（ゼロ埋めなど）
       def pad(t, w, fill, side)
-        raise B.invalid if w.negative?
-        raise B.range_error if w > K::MAX_LEN
-        raise B.invalid if fill.length != 1 || ![0, 1].include?(side)
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if w.negative?
+        raise B.range_error(error_code: ErrorCodes::VALUE_TOO_LARGE) if w > K::MAX_LEN
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if fill.length != 1 || ![0, 1].include?(side)
 
         n = t.length
         return t if n >= w
@@ -109,16 +109,16 @@ module HikariKit
 
       # 文字列を切り出す（1 始まり・文字単位）
       def substr(t, start, ln)
-        raise B.invalid if start < 1 || ln.negative?
-        raise B.range_error if start > K::MAX_LEN || ln > K::MAX_LEN
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if start < 1 || ln.negative?
+        raise B.range_error(error_code: ErrorCodes::VALUE_TOO_LARGE) if start > K::MAX_LEN || ln > K::MAX_LEN
 
         t[start - 1, ln] || ''
       end
 
       # 区切り文字で分けて n 番目を取る
       def split_part(t, delim, idx)
-        raise B.invalid if delim.empty? || idx < 1
-        raise B.range_error if idx > K::MAX_LEN
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if delim.empty? || idx < 1
+        raise B.range_error(error_code: ErrorCodes::VALUE_TOO_LARGE) if idx > K::MAX_LEN
 
         parts = split_str(t, delim)
         idx <= parts.length ? parts[idx - 1] : ''

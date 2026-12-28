@@ -8,6 +8,7 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Money\Rounding;
 use MileageTechno\HikariKit\Money\Tax;
+use MileageTechno\HikariKit\Allocate\ErrorCodes as AllocateErrorCodes;
 
 /** 按分・均等割り・値引きの配分・消費税の明細への戻し。金額は整数（円）。 */
 final class Split
@@ -59,7 +60,7 @@ final class Split
             }
             $shares[$last] = N::add($shares[$last], N::sub($total, N::sum($shares)));
             if (N::sign($shares[$last]) < 0) {
-                throw Err::range('調整した値が負になります');
+                throw Err::range('調整した値が負になります', AllocateErrorCodes::ADJUSTED_NEGATIVE);
             }
             return $shares;
         }
@@ -98,11 +99,11 @@ final class Split
             }
         }
         if ($bad || N::sign(N::sum($weights)) === 0) {
-            throw Err::invalid(null, '重みが不正です');
+            throw Err::invalid(null, '重みが不正です', AllocateErrorCodes::WEIGHTS_INVALID);
         }
         Util::amountOk($total);
         if (N::cmp(N::sum($weights), Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('重みの合計が範囲の外です');
+            throw Err::range('重みの合計が範囲の外です', AllocateErrorCodes::SUM_OUT_OF_RANGE);
         }
         $sh = self::splitAbs($total < 0 ? -$total : $total, $weights, $mode);
         $out = [];
@@ -140,11 +141,11 @@ final class Split
         Util::checkEnum($remainder, 4);
         Util::checkLongs([$total]);
         if ($n < 1) {
-            throw Err::invalid(null, '人数が 1 未満です');
+            throw Err::invalid(null, '人数が 1 未満です', AllocateErrorCodes::PEOPLE_LESS_THAN_1);
         }
         Util::amountOk($total);
         if ($n > 1000) {
-            throw Err::range('人数が多すぎます');
+            throw Err::range('人数が多すぎます', AllocateErrorCodes::PEOPLE_TOO_MANY);
         }
         $a = $total < 0 ? -$total : $total;
         $q = intdiv($a, $n);
@@ -191,7 +192,7 @@ final class Split
             }
         }
         if ($bad) {
-            throw Err::invalid(null, '明細・値引きが不正です');
+            throw Err::invalid(null, '明細・値引きが不正です', AllocateErrorCodes::LINES_DISCOUNT_INVALID);
         }
         return self::discountSharesImpl(array_values($amounts), $discount, $remainder);
     }
@@ -217,14 +218,14 @@ final class Split
             }
         }
         if ($bad) {
-            throw Err::invalid(null, '明細・値引きが不正です');
+            throw Err::invalid(null, '明細・値引きが不正です', AllocateErrorCodes::LINES_DISCOUNT_INVALID);
         }
         if ($discount === 0) {
             return array_values($amounts);
         }
         Util::amountOk($discount);
         if (N::cmp(N::sum($amounts), Util::AMOUNT_LIMIT) >= 0) {
-            throw Err::range('明細の合計が範囲の外です');
+            throw Err::range('明細の合計が範囲の外です', AllocateErrorCodes::SUM_OUT_OF_RANGE);
         }
         $sh = self::discountSharesImpl(array_values($amounts), $discount, $remainder);
         $out = [];
@@ -254,7 +255,7 @@ final class Split
             }
         }
         if ($bad) {
-            throw Err::invalid(null, '明細・税率が不正です');
+            throw Err::invalid(null, '明細・税率が不正です', AllocateErrorCodes::LINES_TAX_INVALID);
         }
         $total = N::sum($nets);
         Util::amountOk($total);

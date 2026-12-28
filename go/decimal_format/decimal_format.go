@@ -4,7 +4,9 @@ import (
 	"strconv"
 	"strings"
 
+	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -15,13 +17,13 @@ const (
 
 func checkDigits(digits int) {
 	if digits < 1 || digits > maxDigits {
-		panic(bz.Invalid("桁数が 1〜18 の外です"))
+		panic(bz.Invalid("桁数が 1〜18 の外です", CodeBadDigitCount))
 	}
 }
 
 func checkEnum(v, n int) {
 	if v < 0 || v >= n {
-		panic(bz.Invalid("番号が不正です"))
+		panic(bz.Invalid("番号が不正です", comcodes.CodeBadEnum))
 	}
 }
 
@@ -36,7 +38,7 @@ func pow10(k int) int64 {
 // storeMagnitude は書き込む値 → (絶対値, 負か)。overflow 0 は入らなければ !RANGE、1 は PICTURE の桁数で上位を切り捨てる（TRUNC(STD)）。
 func storeMagnitude(value int64, digits int, signed bool, overflow int) (int64, bool) {
 	if overflow != 0 && overflow != 1 {
-		panic(bz.Invalid("あふれの扱いの番号が不正です"))
+		panic(bz.Invalid("あふれの扱いの番号が不正です", comcodes.CodeBadEnum))
 	}
 	lim := pow10(digits)
 	neg := value < 0
@@ -46,7 +48,7 @@ func storeMagnitude(value int64, digits int, signed bool, overflow int) (int64, 
 	}
 	if overflow == 0 {
 		if a >= lim || (neg && !signed) {
-			panic(bz.RangeErr("桁があふれます"))
+			panic(bz.RangeErr("桁があふれます", CodeDigitsOverflow))
 		}
 		return a, neg
 	}
@@ -72,7 +74,7 @@ func padDigits(a int64, digits int) string {
 func digitsToInt(d string) int64 {
 	t := strings.TrimLeft(d, "0")
 	if len(t) > 18 {
-		panic(bz.RangeErr("18 桁を超えます"))
+		panic(bz.RangeErr("18 桁を超えます", CodeValueTooManyDigits))
 	}
 	if t == "" {
 		return 0
@@ -118,10 +120,10 @@ func packedSign(sign int, style int, signed bool) (bool, bool) {
 	return false, false
 }
 
-// packedRead は (絶対値の桁の文字列, 負か, 読めたか)。形が読めなければ ok=false（!PARSE）。
-func packedRead(data []byte, style int, signed bool) (string, bool, bool) {
+// packedRead は (絶対値の桁の文字列, 負か, 読めない理由のエラー番号)。形が読めなければ番号が入る（!PARSE）。読めれば番号は空。
+func packedRead(data []byte, style int, signed bool) (string, bool, string) {
 	if len(data) == 0 {
-		return "", false, false
+		return "", false, CodeEmptyData
 	}
 	h := hexOf(data)
 	nib := make([]int, len(h))
@@ -132,15 +134,15 @@ func packedRead(data []byte, style int, signed bool) (string, bool, bool) {
 	var b strings.Builder
 	for _, d := range nib[:len(nib)-1] {
 		if d > 9 {
-			return "", false, false
+			return "", false, CodeBadDigitByte
 		}
 		b.WriteByte(byte('0' + d))
 	}
 	neg, ok := packedSign(nib[len(nib)-1], style, signed)
 	if !ok {
-		return "", false, false
+		return "", false, CodeBadSign
 	}
-	return b.String(), neg, true
+	return b.String(), neg, ""
 }
 
 // PackedEncode は値をパック 10 進にする。positiveSign: 0 は C・1 は F（符号つきの正）。overflow: 0 は入らなければ !RANGE・1 は桁数で上位を切り捨てる。
@@ -181,12 +183,12 @@ func PackedEncode(value int64, digits int, signed bool, positiveSign, overflow i
 func PackedDecode(data []byte, style int, signed bool) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 3)
-	digits, neg, ok := packedRead(data, style, signed)
-	if !ok {
-		panic(bz.ParseErr("読み取れません"))
+	digits, neg, why := packedRead(data, style, signed)
+	if why != "" {
+		panic(bz.ParseErr("読み取れません", why))
 	}
 	if len(data) > maxPackedBytes {
-		panic(bz.RangeErr("バイト数が多すぎます"))
+		panic(bz.RangeErr("バイト数が多すぎます", CodeTooManyBytes))
 	}
 	v := digitsToInt(digits)
 	if neg {
@@ -199,8 +201,8 @@ func PackedDecode(data []byte, style int, signed bool) (r int64, err error) {
 func PackedIsValid(data []byte, style int, signed bool) (r bool, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 3)
-	_, _, ok := packedRead(data, style, signed)
-	return ok, nil
+	_, _, why := packedRead(data, style, signed)
+	return why == "", nil
 }
 
 // ---------------------------------------------------------------- ゾーン 10 進
@@ -210,9 +212,10 @@ const (
 	negLetters = "}JKLMNOPQR"
 )
 
-func zonedRead(data []byte, style int, signed bool) (string, bool, bool) {
+// zonedRead は packedRead と同じ形で、ゾーン 10 進を読む。
+func zonedRead(data []byte, style int, signed bool) (string, bool, string) {
 	if len(data) == 0 {
-		return "", false, false
+		return "", false, CodeEmptyData
 	}
 	var digs strings.Builder
 	neg := false
@@ -223,12 +226,12 @@ func zonedRead(data []byte, style int, signed bool) (string, bool, bool) {
 		case 0, 1:
 			z, dd := int(b>>4), int(b&15)
 			if dd > 9 {
-				return "", false, false
+				return "", false, CodeBadDigitByte
 			}
 			d = dd
 			if !last || !signed {
 				if z != 0xF {
-					return "", false, false
+					return "", false, CodeBadDigitByte
 				}
 			} else {
 				var n, ok bool
@@ -248,7 +251,7 @@ func zonedRead(data []byte, style int, signed bool) (string, bool, bool) {
 					}
 				}
 				if !ok {
-					return "", false, false
+					return "", false, CodeBadSign
 				}
 				neg = n
 			}
@@ -259,7 +262,7 @@ func zonedRead(data []byte, style int, signed bool) (string, bool, bool) {
 			case last && signed && b >= 0x70 && b <= 0x79:
 				d, neg = int(b)-0x70, true
 			default:
-				return "", false, false
+				return "", false, CodeBadDigitByte
 			}
 		default:
 			if last && signed {
@@ -268,17 +271,17 @@ func zonedRead(data []byte, style int, signed bool) (string, bool, bool) {
 				} else if b < 128 && strings.IndexByte(negLetters, b) >= 0 {
 					d, neg = strings.IndexByte(negLetters, b), true
 				} else {
-					return "", false, false
+					return "", false, CodeBadSign
 				}
 			} else if b >= 0x30 && b <= 0x39 {
 				d = int(b) - 0x30
 			} else {
-				return "", false, false
+				return "", false, CodeBadDigitByte
 			}
 		}
 		digs.WriteByte(byte('0' + d))
 	}
-	return digs.String(), neg, true
+	return digs.String(), neg, ""
 }
 
 // ZonedEncode は値をゾーン 10 進にする。style: 0 EBCDIC（F0〜F9・符号は最後のゾーン C/D/F）・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・
@@ -336,12 +339,12 @@ func ZonedEncode(value int64, digits int, signed bool, style, positiveSign, over
 func ZonedDecode(data []byte, style int, signed bool) (r int64, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 4)
-	digits, neg, ok := zonedRead(data, style, signed)
-	if !ok {
-		panic(bz.ParseErr("読み取れません"))
+	digits, neg, why := zonedRead(data, style, signed)
+	if why != "" {
+		panic(bz.ParseErr("読み取れません", why))
 	}
 	if len(data) > maxZonedBytes {
-		panic(bz.RangeErr("バイト数が多すぎます"))
+		panic(bz.RangeErr("バイト数が多すぎます", CodeTooManyBytes))
 	}
 	v := digitsToInt(digits)
 	if neg {
@@ -354,8 +357,8 @@ func ZonedDecode(data []byte, style int, signed bool) (r int64, err error) {
 func ZonedIsValid(data []byte, style int, signed bool) (r bool, err error) {
 	defer bz.Catch(&err)
 	checkEnum(style, 4)
-	_, _, ok := zonedRead(data, style, signed)
-	return ok, nil
+	_, _, why := zonedRead(data, style, signed)
+	return why == "", nil
 }
 
 // ---------------------------------------------------------------- バイナリ（COMP）
@@ -429,7 +432,7 @@ func BinaryDecode(data []byte, digits int, signed bool, endian, table int, check
 	checkDigits(digits)
 	size := binSize(digits, table)
 	if len(data) != size {
-		panic(bz.ParseErr("バイト数が合いません"))
+		panic(bz.ParseErr("バイト数が合いません", CodeByteLengthMismatch))
 	}
 	var u uint64
 	for i := 0; i < size; i++ {
@@ -446,11 +449,11 @@ func BinaryDecode(data []byte, digits int, signed bool, endian, table int, check
 		if signed {
 			v = int64(u)
 			if v == -9223372036854775808 {
-				panic(bz.RangeErr("64 ビットに入りません"))
+				panic(bz.RangeErr("64 ビットに入りません", bizcore.CodeInt64Overflow))
 			}
 		} else {
 			if u > 9223372036854775807 {
-				panic(bz.RangeErr("64 ビットに入りません"))
+				panic(bz.RangeErr("64 ビットに入りません", bizcore.CodeInt64Overflow))
 			}
 			v = int64(u)
 		}
@@ -465,7 +468,7 @@ func BinaryDecode(data []byte, digits int, signed bool, endian, table int, check
 		a = -a
 	}
 	if check && a >= pow10(digits) {
-		panic(bz.RangeErr("PICTURE の桁数に収まりません"))
+		panic(bz.RangeErr("PICTURE の桁数に収まりません", CodePictureOverflow))
 	}
 	return v, nil
 }

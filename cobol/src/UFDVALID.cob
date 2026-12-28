@@ -3,11 +3,15 @@
       *   CALL 'UFDVALID' USING 日付 9(8)(YYYYMMDD) 戻り S9(4)
       *   0=正しい / -2=存在しない日付
       *   0001-01-01 から 9999-12-31 までを扱う（通日は UFDCORD）
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-COM-0002
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFDVALID.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        01  WS-Y                PIC 9(4).
        01  WS-MD               PIC 9(4).
        01  WS-M                PIC 9(2).
@@ -23,11 +27,13 @@
            DIVIDE LK-DATE BY 10000 GIVING WS-Y REMAINDER WS-MD
            DIVIDE WS-MD BY 100 GIVING WS-M REMAINDER WS-D
            IF WS-Y = 0 OR WS-M < 1 OR WS-M > 12 OR WS-D < 1
+               MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF
            CALL 'UFDIM' USING WS-Y WS-M WS-DIM WS-RC
            IF WS-D > WS-DIM
+               MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

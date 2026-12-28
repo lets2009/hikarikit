@@ -10,15 +10,15 @@ module HikariKit
       def rescale(value, from_scale, to_scale, rounding)
         Util.check_mode(rounding)
         B.check_long_arg(value)
-        raise B.invalid(nil, '小数点以下の桁数が 0〜18 の外です') if from_scale.negative? || from_scale > 18 || to_scale.negative? || to_scale > 18
-        raise B.range_error('値が範囲の外です') if value.abs >= FIXED_LIMIT
+        raise B.invalid(nil, '小数点以下の桁数が 0〜18 の外です', error_code: ErrorCodes::SCALE_OUT_OF_RANGE) if from_scale.negative? || from_scale > 18 || to_scale.negative? || to_scale > 18
+        raise B.range_error('値が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if value.abs >= FIXED_LIMIT
 
         if to_scale >= from_scale
           v = value * (10**(to_scale - from_scale))
         else
           v = B.round_div(value, 10**(from_scale - to_scale), rounding)
         end
-        raise B.range_error('結果が範囲の外です') if v.abs >= FIXED_LIMIT
+        raise B.range_error('結果が範囲の外です', error_code: ErrorCodes::VALUE_OUT_OF_RANGE) if v.abs >= FIXED_LIMIT
 
         v
       end

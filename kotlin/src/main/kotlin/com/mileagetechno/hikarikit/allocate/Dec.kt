@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.allocate
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes
 import com.mileagetechno.hikarikit.bizcore.Decimal
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Num
@@ -23,7 +25,7 @@ internal object Dec {
 
     /** 列挙の番号（0〜n−1）。外は INVALID。 */
     fun checkEnum(v: Int, n: Int) {
-        if (v < 0 || v >= n) throw HikariKitError.invalidMsg("番号が不正です")
+        if (v < 0 || v >= n) throw HikariKitError.invalidMsg("番号が不正です", ComErrorCodes.BAD_ENUM)
     }
 
     /** long の一覧の要素の −2^63 は INVALID。 */
@@ -33,14 +35,14 @@ internal object Dec {
 
     /** 一覧・表の件数の上限（1000）。超えたら RANGE。 */
     fun needItems(xs: List<*>) {
-        if (xs.size > LIST_MAX) throw HikariKitError.range("件数が多すぎます（$LIST_MAX 件まで）")
+        if (xs.size > LIST_MAX) throw HikariKitError.range("件数が多すぎます（$LIST_MAX 件まで）", BizcoreErrorCodes.TOO_MANY_ITEMS)
     }
 
     /** 小数の文字列 → (符号つきの整数, 小数点以下の桁数)。形の誤りは INVALID、桁数（先頭の 0 も数える）の上限超過は RANGE。 */
     fun parseDec(s: String, maxDigits: Int = 18, maxFrac: Int = 9): Dv {
         val p = Decimal.parseDecimalParts(s, null)
         val digits = s.length - (if (s.startsWith("-")) 1 else 0) - (if (s.indexOf('.') >= 0) 1 else 0)
-        if (p.scale > maxFrac || digits > maxDigits) throw HikariKitError.range("桁数が多すぎます")
+        if (p.scale > maxFrac || digits > maxDigits) throw HikariKitError.range("桁数が多すぎます", BizcoreErrorCodes.DECIMAL_TOO_LONG)
         return Dv(p.value, p.scale)
     }
 
@@ -51,13 +53,13 @@ internal object Dec {
 
     /** 金額（円）の絶対値が 10^15 未満か。外は RANGE。 */
     fun amountOk(a: BigInteger): BigInteger {
-        if (a.abs() >= AMOUNT_LIMIT) throw HikariKitError.range("金額が範囲の外です")
+        if (a.abs() >= AMOUNT_LIMIT) throw HikariKitError.range("金額が範囲の外です", AllocateErrorCodes.AMOUNT_OUT_OF_RANGE)
         return a
     }
 
     /** 整数 u を 10^scale で割った小数の文字列（|u| は 10^18 未満。外は RANGE）。 */
     fun fmtDecChecked(u: BigInteger, scale: Int): String {
-        if (u.abs() >= FIXED_LIMIT) throw HikariKitError.range("結果が範囲の外です")
+        if (u.abs() >= FIXED_LIMIT) throw HikariKitError.range("結果が範囲の外です", AllocateErrorCodes.RESULT_OUT_OF_RANGE)
         return Decimal.formatDecimal(u, scale)
     }
 

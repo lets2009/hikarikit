@@ -3,6 +3,7 @@ package com.mileagetechno.hikarikit.hiercode;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needList;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.needRows;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Spec;
 import com.mileagetechno.hikarikit.tree.Load;
@@ -62,11 +63,11 @@ public final class HierCode {
         List<String> ws = split(sp.get("widths"), ",");
         for (String w : ws) {
             if (!(w.length() == 1 && w.charAt(0) >= '0' && w.charAt(0) <= '9')) {
-                throw HikariKitError.invalid("widths", "widths の書き方が不正です");
+                throw HikariKitError.invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BAD_WIDTHS);
             }
         }
         if (ws.size() > LEVEL_MAX) {
-            throw HikariKitError.invalid("widths", "widths の書き方が不正です");
+            throw HikariKitError.invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BAD_WIDTHS);
         }
         c.w = new int[ws.size()];
         int sum = 0;
@@ -79,16 +80,16 @@ public final class HierCode {
             mx = Math.max(mx, c.w[i]);
         }
         if (mn < 1 || mx > WIDTH_MAX || sum > TOTAL_MAX) {
-            throw HikariKitError.invalid("widths", "widths の範囲が不正です");
+            throw HikariKitError.invalid("widths", "widths の範囲が不正です", HiercodeErrorCodes.BAD_WIDTHS);
         }
         c.sep = sp.containsKey("sep") ? sp.get("sep") : "";
         if (!SEPS.contains(c.sep)) {
-            throw HikariKitError.invalid("sep", "sep が不正です");
+            throw HikariKitError.invalid("sep", "sep が不正です", HiercodeErrorCodes.BAD_SEP);
         }
         c.pad = (int) Spec.specInt(sp, "pad", 0L, 1L, 0L);
         String ch = sp.containsKey("chars") ? sp.get("chars") : "digit";
         if (!ch.equals("digit") && !ch.equals("alnum")) {
-            throw HikariKitError.invalid("chars", "chars は digit か alnum です");
+            throw HikariKitError.invalid("chars", "chars は digit か alnum です", HiercodeErrorCodes.BAD_CHARS);
         }
         c.alnum = ch.equals("alnum");
         c.k = c.w.length;
@@ -112,8 +113,8 @@ public final class HierCode {
         return true;
     }
 
-    private static HikariKitError bad(String msg) {
-        return HikariKitError.invalidMsg(msg);
+    private static HikariKitError bad(String msg, String code) {
+        return HikariKitError.invalidMsg(msg, code);
     }
 
     private static String zeros(int n) {
@@ -127,7 +128,7 @@ public final class HierCode {
     /** コード → 段ごとの文字列のリスト。誤りは INVALID。 */
     private static List<String> parseCode(String code, Cfg c) {
         if (code.isEmpty()) {
-            throw bad("コードが空です");
+            throw bad("コードが空です", HiercodeErrorCodes.CODE_EMPTY);
         }
         List<String> parts;
         if (!c.sep.isEmpty()) {
@@ -144,7 +145,7 @@ public final class HierCode {
             int len;
             if (c.pad == 1) {
                 if (n != tot) {
-                    throw bad("コードの長さが不正です");
+                    throw bad("コードの長さが不正です", HiercodeErrorCodes.BAD_CODE_LENGTH);
                 }
                 len = c.k;
             } else {
@@ -156,7 +157,7 @@ public final class HierCode {
                     }
                 }
                 if (len < 0) {
-                    throw bad("コードの長さが不正です");
+                    throw bad("コードの長さが不正です", HiercodeErrorCodes.BAD_CODE_LENGTH);
                 }
             }
             parts = new ArrayList<String>();
@@ -168,14 +169,14 @@ public final class HierCode {
         }
         if (c.pad == 1) {
             if (parts.size() != c.k) {
-                throw bad("段の数が不正です");
+                throw bad("段の数が不正です", HiercodeErrorCodes.BAD_LEVEL_COUNT);
             }
         } else if (parts.size() > c.k) {
-            throw bad("段の数が不正です");
+            throw bad("段の数が不正です", HiercodeErrorCodes.BAD_LEVEL_COUNT);
         }
         for (int i = 0; i < parts.size(); i++) {
             if (!okseg(parts.get(i), c.w[i], c)) {
-                throw bad("段の書き方が不正です");
+                throw bad("段の書き方が不正です", HiercodeErrorCodes.BAD_SEGMENT);
             }
         }
         List<String> segs = new ArrayList<String>(parts);
@@ -185,11 +186,11 @@ public final class HierCode {
             }
         }
         if (segs.isEmpty()) {
-            throw bad("コードが全部 0 です");
+            throw bad("コードが全部 0 です", HiercodeErrorCodes.ZERO_SEGMENT);
         }
         for (int i = 0; i < segs.size(); i++) {
             if (segs.get(i).equals(zeros(c.w[i]))) {
-                throw bad("段が 0 です");
+                throw bad("段が 0 です", HiercodeErrorCodes.ZERO_SEGMENT);
             }
         }
         return segs;
@@ -219,7 +220,7 @@ public final class HierCode {
     private static String segstr(long v, int w, Cfg c) {
         String s = Long.toString(v, c.alnum ? 36 : 10).toUpperCase(java.util.Locale.ROOT);
         if (s.length() > w) {
-            throw HikariKitError.range("段の桁数に入りません");
+            throw HikariKitError.range("段の桁数に入りません", HiercodeErrorCodes.SEGMENT_OVERFLOW);
         }
         return zeros(w - s.length()) + s;
     }
@@ -252,11 +253,11 @@ public final class HierCode {
         Cfg c = cfg(spec);
         List<String> segs = needList(segments);
         if (segs.isEmpty() || segs.size() > c.k) {
-            throw bad("段の数が不正です");
+            throw bad("段の数が不正です", HiercodeErrorCodes.BAD_LEVEL_COUNT);
         }
         for (int i = 0; i < segs.size(); i++) {
             if (!okseg(segs.get(i), c.w[i], c) || segs.get(i).equals(zeros(c.w[i]))) {
-                throw bad("段の書き方が不正です");
+                throw bad("段の書き方が不正です", HiercodeErrorCodes.BAD_SEGMENT);
             }
         }
         return fmtCode(segs, c);
@@ -377,7 +378,7 @@ public final class HierCode {
             Item it = stack.remove(stack.size() - 1);
             int len = it.psegs.size() + 1;
             if (len > c.k) {
-                throw HikariKitError.range("段の数が多すぎます");
+                throw HikariKitError.range("段の数が多すぎます", HiercodeErrorCodes.TOO_MANY_LEVELS);
             }
             List<String> segs = new ArrayList<String>(it.psegs);
             segs.add(segstr(it.no, c.w[len - 1], c));
@@ -397,7 +398,7 @@ public final class HierCode {
     public static String nextSibling(List<String> codes, String parent, String spec, int fill) {
         Cfg c = cfg(spec);
         if (fill < 0 || fill > 1) {
-            throw bad("fill は 0 か 1 です");
+            throw bad("fill は 0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
         List<List<String>> cs = new ArrayList<List<String>>();
         for (String x : needList(codes)) {
@@ -406,7 +407,7 @@ public final class HierCode {
         List<String> psegs = parent.isEmpty() ? new ArrayList<String>() : parseCode(parent, c);
         int len = psegs.size() + 1;
         if (len > c.k) {
-            throw HikariKitError.range("段の数が多すぎます");
+            throw HikariKitError.range("段の数が多すぎます", HiercodeErrorCodes.TOO_MANY_LEVELS);
         }
         Set<Long> used = new HashSet<Long>();
         long mx = 0;

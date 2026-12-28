@@ -1,5 +1,8 @@
 //! stats.basic: 基本の統計。値の一覧は小数の文字列（空は 0 件）。
 
+use crate::bizcore::error_codes as bec;
+use crate::com_error_codes as com;
+use crate::stats::error_codes as ec;
 use crate::bizcore::scaled::{ck128, fmt_ans, fmt_dec, p_digits, p_mode, parse_dec, parse_dlist, scaled_div, sqrt_ratio_round, N_MAX};
 use crate::bizcore::{invalid, pow10, round_div, Big, Res};
 
@@ -97,21 +100,21 @@ fn quantile_rat(ys: &[i64], a: i64, b: i64, method: i64) -> (Big, i64) {
 fn parse_p(p: &str) -> Res<(i64, i64)> {
     let (m, s) = parse_dec(p)?;
     if s > 4 || m < 0 || m > pow10(s)? {
-        return Err(invalid("位置は 0〜1（小数点以下 4 桁まで）です"));
+        return Err(invalid("位置は 0〜1（小数点以下 4 桁まで）です").with_code(ec::BAD_QUANTILE_POSITION));
     }
     Ok((m, pow10(s)?))
 }
 
 fn need_method(method: i64) -> Res<i64> {
     if !(1..=9).contains(&method) {
-        return Err(invalid("方法は 1〜9 です"));
+        return Err(invalid("方法は 1〜9 です").with_code(com::BAD_ENUM));
     }
     Ok(method)
 }
 
 fn need_flag(v: i64) -> Res<i64> {
     if !(0..=1).contains(&v) {
-        return Err(invalid("0 か 1 です"));
+        return Err(invalid("0 か 1 です").with_code(com::BAD_ENUM));
     }
     Ok(v)
 }
@@ -289,7 +292,7 @@ pub fn covariance(xs_: &[String], ys_: &[String], kind: i64, digits: i64, mode: 
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
     if xs.len() != ys.len() {
-        return Err(invalid("件数が違います"));
+        return Err(invalid("件数が違います").with_code(ec::COUNT_MISMATCH));
     }
     let n = xs.len();
     if n == 0 || (k == 1 && n < 2) {
@@ -317,10 +320,10 @@ pub fn weighted_mean(values: &[String], weights: &[String], digits: i64, mode: i
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
     if xs.len() != ws.len() {
-        return Err(invalid("件数が違います"));
+        return Err(invalid("件数が違います").with_code(ec::COUNT_MISMATCH));
     }
     if ws.iter().any(|&w| w < 0) {
-        return Err(invalid("重みが負です"));
+        return Err(invalid("重みが負です").with_code(ec::NEGATIVE_WEIGHT));
     }
     if xs.is_empty() {
         return Ok(None);
@@ -343,7 +346,7 @@ pub fn sqrt(value: &str, digits: i64, mode: i64) -> Res<String> {
     let d = p_digits(digits)?;
     let m = p_mode(mode)?;
     if mm < 0 {
-        return Err(invalid("負の値の平方根です"));
+        return Err(invalid("負の値の平方根です").with_code(bec::NEGATIVE_SQRT));
     }
     let v = sqrt_ratio_round(&Big::from_i64(mm), &Big::pow10(s), d as i64, m)?;
     Ok(fmt_dec(v, d))

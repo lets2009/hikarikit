@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.encoding.Cp932;
 
@@ -10,11 +11,11 @@ public final class Pad {
 
     private static int fillWidth(String fill) {
         if (fill.codePointCount(0, fill.length()) != 1) {
-            throw HikariKitError.invalidMsg("埋め文字は 1 文字です");
+            throw HikariKitError.invalidMsg("埋め文字は 1 文字です", FixedErrorCodes.BAD_FILL_LENGTH);
         }
         int w = Cp932.charWidth(fill.codePointAt(0));
         if (w < 0) {
-            throw HikariKitError.invalidMsg("埋め文字が CP932 に無い文字です");
+            throw HikariKitError.invalidMsg("埋め文字が CP932 に無い文字です", FixedErrorCodes.FILL_NOT_IN_CP932);
         }
         return w;
     }
@@ -23,13 +24,13 @@ public final class Pad {
         Width.otherOk(other);
         Width.widthArg(width);
         if (overflow != 0 && overflow != 1) {
-            throw HikariKitError.invalidMsg("あふれたときの扱いが不正です");
+            throw HikariKitError.invalidMsg("あふれたときの扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
         int fw = fillWidth(fill);
         long n = Width.byteLen(s, other);
         if (n > width) {
             if (overflow == 0) {
-                throw HikariKitError.range("幅を超えています");
+                throw HikariKitError.range("幅を超えています", FixedErrorCodes.VALUE_TOO_LONG);
             }
             s = Width.truncateTo(s, width, other);
             n = Width.byteLen(s, other);
@@ -59,23 +60,23 @@ public final class Pad {
     public static String zeroPad(long n, long width, int sign) {
         Width.widthArg(width);
         if (sign != 0 && sign != 1) {
-            throw HikariKitError.invalidMsg("符号の扱いが不正です");
+            throw HikariKitError.invalidMsg("符号の扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
         if (width < 1) {
-            throw HikariKitError.invalidMsg("幅は 1 以上です");
+            throw HikariKitError.invalidMsg("幅は 1 以上です", FixedErrorCodes.BAD_WIDTH);
         }
         int w = (int) width;
         String d = Long.toString(n);
         boolean neg = n < 0;
         if (neg) {
             if (sign == 0) {
-                throw HikariKitError.invalidMsg("負の数です");
+                throw HikariKitError.invalidMsg("負の数です", FixedErrorCodes.NEGATIVE_NOT_ALLOWED);
             }
             d = d.substring(1);
         }
         int need = d.length() + (neg ? 1 : 0);
         if (need > w) {
-            throw HikariKitError.range("桁があふれます");
+            throw HikariKitError.range("桁があふれます", FixedErrorCodes.DIGITS_OVERFLOW);
         }
         StringBuilder sb = new StringBuilder(w);
         if (neg) {

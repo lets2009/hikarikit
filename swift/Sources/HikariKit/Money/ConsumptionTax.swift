@@ -9,10 +9,10 @@ public enum ConsumptionTax {
     /// numerator / denominator を端数処理して整数にする（denominator は正）
     public static func round(_ numerator: Int, _ denominator: Int, _ mode: Rounding) throws -> Int {
         if denominator <= 0 {
-            throw HikariKitMoneyError("割る数は正にしてください: \(denominator)")
+            throw HikariKitMoneyError("割る数は正にしてください: \(denominator)", errorCode: MoneyErrorCodes.denominatorNotPositive)
         }
         if numerator == Int.min {
-            throw HikariKitMoneyError("範囲外です")
+            throw HikariKitMoneyError("範囲外です", errorCode: ComErrorCodes.int64Min)
         }
         let a = numerator < 0 ? -numerator : numerator
         let q = a / denominator
@@ -112,13 +112,13 @@ public enum ConsumptionTax {
 
     static func checkAmount(_ a: Int) throws {
         if a <= -limit || a >= limit {
-            throw HikariKitMoneyError("金額が範囲外です（絶対値 1,000 兆円未満）: \(a)")
+            throw HikariKitMoneyError("金額が範囲外です（絶対値 1,000 兆円未満）: \(a)", errorCode: MoneyErrorCodes.amountOutOfRange)
         }
     }
 
     static func checkRate(_ rate: Int) throws {
         if rate < 0 || rate > 100 {
-            throw HikariKitMoneyError("税率が範囲外です（0〜100）: \(rate)")
+            throw HikariKitMoneyError("税率が範囲外です（0〜100）: \(rate)", errorCode: MoneyErrorCodes.rateOutOfRange)
         }
     }
 }

@@ -6,6 +6,8 @@
 //   **負の数は 0 を中心に対称**（絶対値で処理して符号を戻す。money の tax.round と同じ）。
 import { invalid, rangeError } from './errors.js';
 import type { HikariKitError } from './errors.js';
+import * as ec from './error_codes.js';
+import * as com from '../com_error_codes.js';
 
 export const INT64_MAX = (1n << 63n) - 1n;
 export const INT64_MIN = -(1n << 63n);
@@ -55,14 +57,14 @@ export function isAsciiDigits(s: string): boolean {
 /** |x| が 2^63−1 を超えたら !RANGE（64 ビットの最小値 −2^63 も使わない）。x を返す */
 export function checkI64(x: bigint, error?: HikariKitError | Error): bigint {
   if (x > INT64_MAX || x < -INT64_MAX) {
-    throw error !== undefined ? error : rangeError('64 ビットの整数に入りません');
+    throw error !== undefined ? error : rangeError('64 ビットの整数に入りません', ec.INT64_OVERFLOW);
   }
   return x;
 }
 
 /** long の引数の −2^63 はどの関数でも受けない（!INVALID。docs/boundary-rules.md §3.1） */
 export function checkLongArg(x: bigint): bigint {
-  if (x === INT64_MIN) throw invalid(null, '64 ビットの最小値は受けません');
+  if (x === INT64_MIN) throw invalid(null, '64 ビットの最小値は受けません', com.INT64_MIN);
   return x;
 }
 
@@ -70,14 +72,14 @@ export function checkLongArg(x: bigint): bigint {
 export function checkRoundMode(mode: number | bigint, allowHalfDown = false): number {
   const m = typeof mode === 'bigint' ? Number(mode) : mode;
   if (!Number.isInteger(m) || m < 0 || m > (allowHalfDown ? 4 : 3)) {
-    throw invalid(null, '端数処理の番号が不正です');
+    throw invalid(null, '端数処理の番号が不正です', com.BAD_ENUM);
   }
   return m;
 }
 
 /** n ÷ d（d > 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す（0 を中心に対称） */
 export function roundDiv(n: bigint, d: bigint, mode: number): bigint {
-  if (d <= 0n) throw invalid(null, '割る数が 0 以下です');
+  if (d <= 0n) throw invalid(null, '割る数が 0 以下です', ec.BAD_DIVISOR);
   const a = n < 0n ? -n : n;
   const q = a / d;
   const r = a % d;
@@ -97,11 +99,11 @@ export function roundDiv(n: bigint, d: bigint, mode: number): bigint {
     } else if (mode === HALF_DOWN) {
       up = false;
     } else {
-      throw invalid(null, '端数処理の番号が不正です');
+      throw invalid(null, '端数処理の番号が不正です', com.BAD_ENUM);
     }
   }
   if (mode !== ROUND_DOWN && mode !== HALF_UP && mode !== ROUND_UP && mode !== HALF_EVEN && mode !== HALF_DOWN) {
-    throw invalid(null, '端数処理の番号が不正です');
+    throw invalid(null, '端数処理の番号が不正です', com.BAD_ENUM);
   }
   const v = up ? q + 1n : q;
   return n < 0n ? -v : v;
@@ -110,13 +112,13 @@ export function roundDiv(n: bigint, d: bigint, mode: number): bigint {
 /** a × b ÷ c（c > 0）を端数処理した整数。答えの絶対値が limit（既定 2^63−1）を超えたら !RANGE */
 export function muldiv(a: bigint, b: bigint, c: bigint, mode: number, limit: bigint = INT64_MAX): bigint {
   const v = roundDiv(a * b, c, mode);
-  if (v > limit || v < -limit) throw rangeError('答えが範囲に入りません');
+  if (v > limit || v < -limit) throw rangeError('答えが範囲に入りません', ec.ANSWER_OUT_OF_RANGE);
   return v;
 }
 
 /** n（0 以上）の平方根の整数部（ニュートン法。浮動小数点を使わない） */
 export function isqrt(n: bigint): bigint {
-  if (n < 0n) throw invalid(null, '負の数の平方根です');
+  if (n < 0n) throw invalid(null, '負の数の平方根です', ec.NEGATIVE_SQRT);
   if (n === 0n) return 0n;
   let x = 1n << BigInt(Math.floor((bitLength(n) + 1) / 2));
   for (;;) {
@@ -140,13 +142,13 @@ export function parseAsciiInt(
   rangeIsError = false,
 ): bigint {
   if (typeof s !== 'string' || !INT_RE.test(s) || (s.startsWith('-') ? s.length - 1 : s.length) > 18) {
-    throw invalid(where, '整数ではありません');
+    throw invalid(where, '整数ではありません', ec.NOT_INTEGER);
   }
   const v = BigInt(s);
-  if (lo !== null && v < BigInt(lo)) throw invalid(where, '範囲の外です');
+  if (lo !== null && v < BigInt(lo)) throw invalid(where, '範囲の外です', ec.INTEGER_NOT_ALLOWED);
   if (hi !== null && v > BigInt(hi)) {
-    if (rangeIsError) throw rangeError('範囲の外です');
-    throw invalid(where, '範囲の外です');
+    if (rangeIsError) throw rangeError('範囲の外です', ec.INTEGER_TOO_LARGE);
+    throw invalid(where, '範囲の外です', ec.INTEGER_NOT_ALLOWED);
   }
   return v;
 }

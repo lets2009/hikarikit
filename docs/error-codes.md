@@ -9,7 +9,67 @@
 
 載せているのは、公開している中核の分野の番号です。業務パックの分野の番号は載せていません。
 
-> 番号は、次の公開版からエラーの文の先頭に付きます。いま公開している版のエラーには、まだ番号が出ません。
+| 言語 | 番号の取り方 |
+|---|---|
+| C | 失敗のあとに `uf_last_error_code()`（`uf_error.h`。スレッドごと。成功した呼び出しでは変わらない） |
+| Java | 例外の `getErrorCode()` |
+| C# | 例外の `ErrorCode`（`string`。無ければ `null`） |
+| PHP | 例外の `getErrorCode()` |
+| COBOL | 失敗のあとに外部データ項目 `UF-LAST-ERROR-CODE`（`copy/UFERRCD.cpy`。呼ぶ前に空にしておく。成功した呼び出しでは変わらない） |
+| Python | 例外の `error_code` |
+| TypeScript | 例外の `errorCode` |
+| Go | エラーの型の `ErrorCode() string`（番号が無ければ空文字）。分野の型を知らなくても、`var c interface{ ErrorCode() string }; errors.As(err, &c)` で、どの分野のエラーからでも取れる |
+| Rust | エラーの型のメソッド `error_code()`（`Option<&'static str>`） |
+| Ruby | 例外の `error_code`（無ければ `nil`） |
+| Perl | 例外の `error_code` メソッド |
+| Swift | 例外の `errorCode`（`String?`。無ければ `nil`） |
+| Dart | 例外の `errorCode`（`String?`。無ければ `null`） |
+| VB.NET | 例外の `ErrorCode`（`String`。無ければ `Nothing`） |
+| Kotlin | 例外の `errorCode` |
+| Delphi | 例外の `ErrorCode`（`UnicodeString`。無ければ空文字） |
+| WebAssembly | 例外の `errorCode` |
+| SQL（PostgreSQL） | メッセージの頭の番号（`INVALID: [HK-TAX-0001] …` の `[ ]` の中。取り出し方は `sql/postgres/README.md`） |
+| SQL（MySQL） | メッセージの頭の番号（`INVALID: [HK-TAX-0001] …` の `[ ]` の中。取り出し方は `sql/mysql/README.md`） |
+| SQL（SQL Server） | メッセージの頭の番号（`INVALID: [HK-TAX-0001] …` の `[ ]` の中。取り出し方は `hikarikit.error_code(ERROR_MESSAGE())`・`sql/sqlserver/README.md`） |
+| SQL（Oracle） | メッセージの頭の番号（`INVALID: [HK-TAX-0001] …` の `[ ]` の中。取り出し方は `sql/oracle/README.md`） |
+
+番号が付いている分野と言語:
+
+| 分野 | 番号の記号 | 言語 |
+|---|---|---|
+| 共通 | `HK-COM-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 日付・暦 | `HK-DATE-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 文字 | `HK-TEXT-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 番号 | `HK-NUM-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 金額 | `HK-MONEY-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 名寄せ | `HK-NAYOSE-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 突合 | `HK-TSUGO-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 同一判定 | `HK-DOITSU-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 日付の計算 | `HK-CALC-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 日付の読み書き | `HK-DTEXT-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 会社のカレンダー | `HK-CAL-` | C・Java・C#・PHP・COBOL・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly・SQL（PostgreSQL）・SQL（MySQL）・SQL（SQL Server）・SQL（Oracle） |
+| 共通の部品 | `HK-BIZ-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 時刻 | `HK-TIME-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 締め・支払い・契約の期間 | `HK-TERMS-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 文字コード | `HK-ENC-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 文字の検査 | `HK-TCHK-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 固定長 | `HK-FIXED-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| CSV・TSV | `HK-CSV-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 数の書き方 | `HK-NTEXT-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 按分・単価 | `HK-ALLOC-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 10 進の形式（パック・ゾーン） | `HK-DEC-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| データ移行の変換 | `HK-MIG-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| コード変換表 | `HK-CMAP-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 移行の照合 | `HK-RECON-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 差分の抽出 | `HK-DELTA-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 入力の検査 | `HK-VALID-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 統計 | `HK-STATS-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 順位・ABC 分析 | `HK-RANK-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 期間・分類の集計 | `HK-AGG-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 比率・伸び率 | `HK-RATIO-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 階層（ツリー） | `HK-TREE-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 階層コード | `HK-HCODE-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
+| 帳票の組み立て | `HK-REPORT-` | C・Java・C#・PHP・Python・TypeScript・Go・Rust・Ruby・Perl・Swift・Dart・VB.NET・Kotlin・Delphi・WebAssembly |
 
 ## 共通
 
@@ -49,6 +109,7 @@
 - 原因: 整数の引数に -9223372036854775808 を渡しています。符号を変えるとあふれるため受けません。
 - 直し方: -9223372036854775807 以上の値を渡してください。
 - 起きる所: 64 ビットの整数を受け取る関数
+- この番号が出ない言語: COBOL
 - C 版の戻り値は `UF_ERR_RANGE` です（ほかの言語の種類は `INVALID`）。
 
 ### HK-COM-0006 UTF-8 として読めない文字列です

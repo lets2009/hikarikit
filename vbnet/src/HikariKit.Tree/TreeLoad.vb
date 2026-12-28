@@ -42,7 +42,7 @@ Namespace MileageTechno.HikariKit.Tree
             Dim t As Loaded = New Loaded()
             For Each r As String() In rows
                 If (r.Length < 2) OrElse (String.Equals(r(0), "")) Then
-                    Throw Fail.Invalid(Nothing, "行の形が不正です（子|親|…）")
+                    Throw Fail.Invalid(Nothing, "行の形が不正です（子|親|…）", TreeErrorCodes.BadRow)
                 End If
             Next
             For Each r As String() In rows
@@ -70,7 +70,7 @@ Namespace MileageTechno.HikariKit.Tree
             Next
             t.Cyc = CycleSet(t.Ids, t.Par)
             If (Not tolerant) AndAlso ((t.Dups.Count > 0) OrElse (t.Cyc.Count > 0)) Then
-                Throw Fail.Invalid(Nothing, "id の重複か循環があります")
+                Throw Fail.Invalid(Nothing, "id の重複か循環があります", TreeErrorCodes.DupOrCycle)
             End If
             For Each k As String In t.Ids
                 t.Kids(k) = New List(Of String)()

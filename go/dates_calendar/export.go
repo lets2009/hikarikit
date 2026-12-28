@@ -31,8 +31,14 @@ func ParseHours(text string) ([]Period, error) {
 	return out, nil
 }
 
-// HM は HH:MM → 0 時からの分（allow24 なら 24:00 も可）。誤りは INVALID。
-func HM(t string, allow24 bool) (int, error) { return hm(t, allow24) }
+// HM は HH:MM → 0 時からの分（allow24 なら 24:00 も可）。誤りは INVALID。code は誤りに付けるエラー番号（省略できる）。
+func HM(t string, allow24 bool, code ...string) (int, error) {
+	c := ""
+	if len(code) > 0 {
+		c = code[0]
+	}
+	return hm(t, allow24, c)
+}
 
 // ParseDT は YYYY-MM-DD HH:MM → (通日, 0 時からの分)。形の誤りは INVALID。
 func ParseDT(s string) (int, int, error) { return parseDT(s) }

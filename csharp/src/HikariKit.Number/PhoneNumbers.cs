@@ -42,7 +42,7 @@ namespace MileageTechno.HikariKit.Number
             string d = PhoneDigits(s);
             if (d == null || !d.StartsWith("0", StringComparison.Ordinal))
             {
-                throw Invalid(s);
+                throw Invalid(s, NumberErrorCodes.CannotFormatPhone);
             }
             int n = d.Length;
             if (n == 11 && d.StartsWith("0800", StringComparison.Ordinal))
@@ -76,7 +76,7 @@ namespace MileageTechno.HikariKit.Number
                     }
                 }
             }
-            throw Invalid(s);
+            throw Invalid(s, NumberErrorCodes.CannotFormatPhone);
         }
 
         /// <summary>電話番号として整形できれば true</summary>
@@ -137,7 +137,7 @@ namespace MileageTechno.HikariKit.Number
         {
             if (s == null)
             {
-                throw Invalid(null);
+                throw Invalid(null, NumberErrorCodes.CannotFormatPostal);
             }
             string t = s;
             int a = 0;
@@ -158,21 +158,21 @@ namespace MileageTechno.HikariKit.Number
             t = CheckDigits.Normalize(t);
             if (t.Length != 7)
             {
-                throw Invalid(s);
+                throw Invalid(s, NumberErrorCodes.CannotFormatPostal);
             }
             for (int i = 0; i < 7; i++)
             {
                 if (t[i] < '0' || t[i] > '9')
                 {
-                    throw Invalid(s);
+                    throw Invalid(s, NumberErrorCodes.CannotFormatPostal);
                 }
             }
             return t.Substring(0, 3) + "-" + t.Substring(3);
         }
 
-        private static HikariKitNumberException Invalid(string s)
+        private static HikariKitNumberException Invalid(string s, string errorCode = null)
         {
-            return new HikariKitNumberException("整形できない番号です: " + s);
+            return new HikariKitNumberException("整形できない番号です: " + s, errorCode);
         }
     }
 }

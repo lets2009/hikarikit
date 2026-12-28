@@ -1,0 +1,43 @@
+// CSV・TSVのエラー番号。tools/gen_error_codes.py で生成。手で編集しない（正本は catalog/error-codes/）。
+
+/** 引用符が閉じていません */
+export const UNCLOSED_QUOTE = 'HK-CSV-0001';
+
+/** 閉じ引用符のあとに余計な文字があります */
+export const TEXT_AFTER_QUOTE = 'HK-CSV-0002';
+
+/** 行が多すぎます */
+export const TOO_MANY_RECORDS = 'HK-CSV-0003';
+
+/** 1 件ではありません */
+export const NOT_ONE_RECORD = 'HK-CSV-0004';
+
+/** 1 行ではありません */
+export const NOT_ONE_ROW = 'HK-CSV-0005';
+
+/** flags が 0〜3 の外です */
+export const BAD_FLAGS = 'HK-CSV-0006';
+
+/** 項目の数が負です */
+export const NEGATIVE_COLUMN_COUNT = 'HK-CSV-0007';
+
+/** 行・列が 1 より小さいです */
+export const ROW_COL_TOO_SMALL = 'HK-CSV-0008';
+
+/** 列が XFD（16384 列目）を超えています */
+export const COLUMN_BEYOND_XFD = 'HK-CSV-0009';
+
+/** 列名の書き方が不正です */
+export const BAD_COLUMN_NAME = 'HK-CSV-0010';
+
+/** 列番号が 1 より小さいです */
+export const COLUMN_NUMBER_TOO_SMALL = 'HK-CSV-0011';
+
+/** 行番号が不正です */
+export const BAD_ROW_NUMBER = 'HK-CSV-0012';
+
+/** 行が 1048576 を超えています */
+export const ROW_BEYOND_LIMIT = 'HK-CSV-0013';
+
+/** 範囲の書き方が不正です */
+export const BAD_RANGE = 'HK-CSV-0014';

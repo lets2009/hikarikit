@@ -74,21 +74,21 @@ module HikariKit
       def self._parse_p(p_)
         m, s = Sc.parse_dec(p_)
         if s > 4 || m < 0 || m > 10 ** s
-          raise Bz.invalid(nil, '位置は 0〜1（小数点以下 4 桁まで）です')
+          raise Bz.invalid(nil, '位置は 0〜1（小数点以下 4 桁まで）です', error_code: ErrorCodes::BAD_QUANTILE_POSITION)
         end
         return [m, 10 ** s]
       end
 
       def self._need_method(method_)
         if method_ < 1 || method_ > 9
-          raise Bz.invalid(nil, '方法は 1〜9 です')
+          raise Bz.invalid(nil, '方法は 1〜9 です', error_code: ComErrorCodes::BAD_ENUM)
         end
         return method_
       end
 
       def self._need_flag(v)
         if v < 0 || v > 1
-          raise Bz.invalid(nil, '0 か 1 です')
+          raise Bz.invalid(nil, '0 か 1 です', error_code: ComErrorCodes::BAD_ENUM)
         end
         return v
       end
@@ -244,7 +244,7 @@ module HikariKit
           k = BasicLib._need_flag(kind)
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
           if xs.length != ys.length
-            raise Bz.invalid(nil, '件数が違います')
+            raise Bz.invalid(nil, '件数が違います', error_code: ErrorCodes::COUNT_MISMATCH)
           end
           n = xs.length
           if n == 0 || (k == 1 && n < 2)
@@ -265,10 +265,10 @@ module HikariKit
           ws, _ = Sc.parse_dlist(weights)
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
           if xs.length != ws.length
-            raise Bz.invalid(nil, '件数が違います')
+            raise Bz.invalid(nil, '件数が違います', error_code: ErrorCodes::COUNT_MISMATCH)
           end
           if ws.any? { |w| w < 0 }
-            raise Bz.invalid(nil, '重みが負です')
+            raise Bz.invalid(nil, '重みが負です', error_code: ErrorCodes::NEGATIVE_WEIGHT)
           end
           if xs.empty?
             return nil
@@ -285,7 +285,7 @@ module HikariKit
           mm, s = Sc.parse_dec(value)
           d, m = Sc.p_digits(digits), Sc.p_mode(mode)
           if mm < 0
-            raise Bz.invalid(nil, '負の値の平方根です')
+            raise Bz.invalid(nil, '負の値の平方根です', error_code: Bz::ErrorCodes::NEGATIVE_SQRT)
           end
           return Sc.fmt_dec(Sc.sqrt_ratio_round(mm, Sc.pow10(s), d, m), d)
         end

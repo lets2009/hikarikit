@@ -14,17 +14,17 @@ BEGIN
     DECLARE @e int, @a bigint, @q bigint, @r bigint, @up bit, @v bigint;
     IF @mode < 0 OR @mode > 3
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 端数処理の番号が不正です: ' + CAST(@mode AS nvarchar(20)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 端数処理の番号が不正です: ' + CAST(@mode AS nvarchar(20)));
         RETURN NULL;
     END;
     IF @denominator <= 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 割る数は正にしてください: ' + CAST(@denominator AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0003] 割る数は正にしてください: ' + CAST(@denominator AS nvarchar(30)));
         RETURN NULL;
     END;
     IF @numerator = -9223372036854775807 - 1
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 範囲外です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0005] 範囲外です');
         RETURN NULL;
     END;
     SET @a = ABS(@numerator);
@@ -48,7 +48,7 @@ BEGIN
     DECLARE @e int;
     IF @a <= -1000000000000000 OR @a >= 1000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 金額が範囲外です（絶対値 1,000 兆円未満）: ' + CAST(@a AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）: ' + CAST(@a AS nvarchar(30)));
         RETURN NULL;
     END;
     RETURN 0;
@@ -62,7 +62,22 @@ BEGIN
     DECLARE @e int;
     IF @rate < 0 OR @rate > 100
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 税率が範囲外です（0〜100）: ' + CAST(@rate AS nvarchar(20)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0002] 税率が範囲外です（0〜100）: ' + CAST(@rate AS nvarchar(20)));
+        RETURN NULL;
+    END;
+    RETURN 0;
+END;
+GO
+
+-- 端数処理の番号の検査。手本の実行役と同じく、金額・税率の検査より先に呼ぶ（番号が分かれる。止まる入力は変わらない: 最後の money_tax_round が同じ検査をする）
+CREATE OR ALTER FUNCTION hikarikit._money_check_mode(@mode int) RETURNS int
+WITH INLINE = OFF
+AS
+BEGIN
+    DECLARE @e int;
+    IF @mode < 0 OR @mode > 3
+    BEGIN
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0001] 端数処理の番号が不正です: ' + CAST(@mode AS nvarchar(20)));
         RETURN NULL;
     END;
     RETURN 0;
@@ -75,6 +90,7 @@ WITH RETURNS NULL ON NULL INPUT, INLINE = OFF
 AS
 BEGIN
     DECLARE @e int;
+    SET @e = hikarikit._money_check_mode(@mode);
     SET @e = hikarikit._money_check_amount(@net);
     SET @e = hikarikit._money_check_rate(@rate);
     RETURN hikarikit.money_tax_round(@net * @rate, 100, @mode);
@@ -96,6 +112,7 @@ WITH RETURNS NULL ON NULL INPUT, INLINE = OFF
 AS
 BEGIN
     DECLARE @e int;
+    SET @e = hikarikit._money_check_mode(@mode);
     SET @e = hikarikit._money_check_amount(@gross);
     SET @e = hikarikit._money_check_rate(@rate);
     RETURN hikarikit.money_tax_round(@gross * @rate, 100 + @rate, @mode);
@@ -119,19 +136,29 @@ CREATE OR ALTER FUNCTION hikarikit.money_tax_invoice(@lines nvarchar(max), @incl
 RETURNS @out TABLE (rate int, net bigint, tax bigint, gross bigint, ord int)
 AS
 BEGIN
-    DECLARE @e int;
+    DECLARE @e int, @code nvarchar(20);
     DECLARE @t TABLE (rate int, amount bigint);
+    DECLARE @p TABLE (seq int, rate_ok bit, amt_ok bit, rate_v bigint, amt_v bigint);
     IF @lines IS NOT NULL
     BEGIN
-        INSERT INTO @t (rate, amount)
-        SELECT CASE WHEN LTRIM(RTRIM(LEFT(x.v, CHARINDEX(N':', x.v + N':') - 1))) = N'' THEN NULL
-                    ELSE TRY_CAST(LTRIM(RTRIM(LEFT(x.v, CHARINDEX(N':', x.v + N':') - 1))) AS int) END,
-               CASE WHEN LTRIM(RTRIM(SUBSTRING(x.v, CHARINDEX(N':', x.v + N':') + 1, 100))) = N'' THEN NULL
-                    ELSE TRY_CAST(LTRIM(RTRIM(SUBSTRING(x.v, CHARINDEX(N':', x.v + N':') + 1, 100))) AS bigint) END
-          FROM (SELECT s.value AS v FROM STRING_SPLIT(REPLACE(@lines, N';', N','), N',') s WHERE LTRIM(RTRIM(s.value)) <> N'') x;
-        IF EXISTS (SELECT 1 FROM @t WHERE rate IS NULL OR amount IS NULL OR rate < 0 OR rate > 100
-                                           OR amount <= -1000000000000000 OR amount >= 1000000000000000)
-            SET @e = hikarikit._raise(N'INVALID: 明細の税率（0〜100）または金額（絶対値 1,000 兆円未満）が不正です: ' + @lines);
+        -- 欄ごとに「整数として読めるか（64 ビットに入る。読めなければ NULL）」と値を取る（STRING_SPLIT の並び順で seq を付ける）
+        INSERT INTO @p (seq, rate_ok, amt_ok, rate_v, amt_v)
+        SELECT ROW_NUMBER() OVER (ORDER BY (SELECT NULL)),
+               CASE WHEN c.r = N'' OR TRY_CAST(c.r AS bigint) IS NULL THEN 0 ELSE 1 END,
+               CASE WHEN c.a = N'' OR TRY_CAST(c.a AS bigint) IS NULL THEN 0 ELSE 1 END,
+               CASE WHEN c.r = N'' THEN NULL ELSE TRY_CAST(c.r AS bigint) END, CASE WHEN c.a = N'' THEN NULL ELSE TRY_CAST(c.a AS bigint) END
+          FROM (SELECT s.value AS v FROM STRING_SPLIT(REPLACE(@lines, N';', N','), N',') s WHERE LTRIM(RTRIM(s.value)) <> N'') x
+         CROSS APPLY (SELECT LTRIM(RTRIM(LEFT(x.v, CHARINDEX(N':', x.v + N':') - 1))) AS r,
+                             LTRIM(RTRIM(SUBSTRING(x.v, CHARINDEX(N':', x.v + N':') + 1, 100))) AS a) c;
+        -- 手本の実行役と同じ順: 端数処理の番号 → 欄が整数か（読めない欄は HK-MONEY-0006）→ 行の順に 金額・税率
+        IF EXISTS (SELECT 1 FROM @p) SET @e = hikarikit._money_check_mode(@mode);
+        IF EXISTS (SELECT 1 FROM @p WHERE rate_ok = 0 OR amt_ok = 0)
+            SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0006] 明細の税率・金額が整数ではありません: ' + LEFT(@lines, 40));
+        SELECT TOP (1) @code = CASE WHEN amt_v <= -1000000000000000 OR amt_v >= 1000000000000000 THEN N'HK-MONEY-0001' ELSE N'HK-MONEY-0002' END
+          FROM @p WHERE rate_v < 0 OR rate_v > 100 OR amt_v <= -1000000000000000 OR amt_v >= 1000000000000000 ORDER BY seq;
+        IF @code IS NOT NULL
+            SET @e = hikarikit._raise(N'INVALID: [' + @code + N'] 明細の税率（0〜100）または金額（絶対値 1,000 兆円未満）が不正です: ' + @lines);
+        INSERT INTO @t (rate, amount) SELECT CAST(rate_v AS int), amt_v FROM @p;
         INSERT INTO @out (rate, net, tax, gross, ord)
         SELECT g.rate,
                CASE WHEN @inclusive = 1 THEN g.total - c.tx ELSE g.total END,
@@ -154,7 +181,7 @@ BEGIN
     DECLARE @e int, @out nvarchar(100) = N'', @pw bigint, @g int, @d int, @dg nvarchar(1), @gi int = 4, @k int;
     IF @n < 0 OR @n >= 10000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 範囲外です（0 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
         RETURN NULL;
     END;
     IF @n = 0 RETURN N'零';
@@ -215,7 +242,7 @@ BEGIN
     DECLARE @e int;
     IF @n <= 0 OR @n >= 10000000000000000
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 金額が範囲外です（1 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）: ' + CAST(@n AS nvarchar(30)));
         RETURN NULL;
     END;
     RETURN N'金' + hikarikit._kanji_build(@n, 1) + N'円也';
@@ -230,7 +257,7 @@ BEGIN
     DECLARE @e int, @s nvarchar(30), @out nvarchar(40) = N'', @i int, @len int;
     IF @n = -9223372036854775807 - 1
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 範囲外です');
+        SET @e = hikarikit._raise(N'INVALID: [HK-COM-0005] 範囲外です');
         RETURN NULL;
     END;
     SET @s = CAST(ABS(@n) AS nvarchar(30));

@@ -35,7 +35,7 @@ namespace MileageTechno.HikariKit.Dates
             date = date.Date;
             if (date < MinDate)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " + Iso(date));
+                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " + Iso(date), DatesErrorCodes.WarekiOutOfRange);
             }
             for (int e = 5; e >= 2; e--)
             {
@@ -59,21 +59,21 @@ namespace MileageTechno.HikariKit.Dates
             int startYear = era.Start().Year;
             if (eraYear < 1 || eraYear > 9999 - startYear + 1)
             {
-                throw Invalid("和暦の年が不正です: " + eraYear);
+                throw Invalid("和暦の年が不正です: " + eraYear, DatesErrorCodes.BadEraYear);
             }
             int y = startYear + eraYear - 1;
             if (month < 1 || month > 12 || day < 1 || day > DateTime.DaysInMonth(y, month))
             {
-                throw Invalid("存在しない日付です: " + era.Kanji() + eraYear + "年" + month + "月" + day + "日");
+                throw Invalid("存在しない日付です: " + era.Kanji() + eraYear + "年" + month + "月" + day + "日", ComErrorCodes.NoSuchDate);
             }
             var d = new DateTime(y, month, day);
             if (d < MinDate)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " + Iso(d));
+                throw new HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " + Iso(d), DatesErrorCodes.WarekiOutOfRange);
             }
             if (EraOf(d) != era)
             {
-                throw Invalid(era.Kanji() + "の期間外です: " + era.Kanji() + eraYear + "年" + month + "月" + day + "日");
+                throw Invalid(era.Kanji() + "の期間外です: " + era.Kanji() + eraYear + "年" + month + "月" + day + "日", DatesErrorCodes.OutsideEra);
             }
             return d;
         }
@@ -97,7 +97,7 @@ namespace MileageTechno.HikariKit.Dates
                 case WarekiStyle.AlphaPad:
                     return era.Letter() + ey.ToString("00", ci) + "." + m.ToString("00", ci) + "." + d.ToString("00", ci);
                 default:
-                    throw Invalid("書式が不正です: " + (int)style);
+                    throw Invalid("書式が不正です: " + (int)style, ComErrorCodes.BadEnum);
             }
         }
 
@@ -126,7 +126,7 @@ namespace MileageTechno.HikariKit.Dates
         {
             if (text == null)
             {
-                throw ParseError(null);
+                throw ParseError(null, DatesErrorCodes.WarekiUnreadable);
             }
             string s = Normalize(text);
             if (System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[1-5][0-9]{6}\z"))
@@ -167,7 +167,7 @@ namespace MileageTechno.HikariKit.Dates
             }
             if (era == null)
             {
-                throw ParseError(text);
+                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
             }
 
             int ey;
@@ -183,13 +183,13 @@ namespace MileageTechno.HikariKit.Dates
             int sep1 = ReadSeparator(s, ref pos, '年');
             if (sep1 == 0)
             {
-                throw ParseError(text);
+                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
             }
             int m = ReadNumber(s, ref pos, text);
             int sep2 = ReadSeparator(s, ref pos, '月');
             if (sep2 == 0 || sep1 != sep2)
             {
-                throw ParseError(text);
+                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
             }
             int d = ReadNumber(s, ref pos, text);
             if (sep1 == 1 && pos < s.Length && s[pos] == '日')
@@ -198,7 +198,7 @@ namespace MileageTechno.HikariKit.Dates
             }
             if (pos != s.Length)
             {
-                throw ParseError(text);
+                throw ParseError(text, DatesErrorCodes.WarekiUnreadable);
             }
             return ToDate(era.Value, ey, m, d);
         }
@@ -230,7 +230,7 @@ namespace MileageTechno.HikariKit.Dates
             {
                 if (n >= 4)
                 {
-                    throw ParseError(original);
+                    throw ParseError(original, DatesErrorCodes.WarekiUnreadable);
                 }
                 v = v * 10 + (s[pos] - '0');
                 pos++;
@@ -238,7 +238,7 @@ namespace MileageTechno.HikariKit.Dates
             }
             if (n == 0)
             {
-                throw ParseError(original);
+                throw ParseError(original, DatesErrorCodes.WarekiUnreadable);
             }
             return v;
         }
@@ -269,14 +269,14 @@ namespace MileageTechno.HikariKit.Dates
             return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
-        private static HikariKitDateException ParseError(string text)
+        private static HikariKitDateException ParseError(string text, string errorCode = null)
         {
-            return new HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません: " + text);
+            return new HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません: " + text, errorCode);
         }
 
-        private static HikariKitDateException Invalid(string message)
+        private static HikariKitDateException Invalid(string message, string errorCode = null)
         {
-            return new HikariKitDateException(HikariKitDateErrorKind.Invalid, message);
+            return new HikariKitDateException(HikariKitDateErrorKind.Invalid, message, errorCode);
         }
     }
 }

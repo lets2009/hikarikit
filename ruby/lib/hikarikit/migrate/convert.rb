@@ -81,10 +81,10 @@ module HikariKit
 
       # 引数の並びを検査して、既定値を補った型つきの並びにする。誤りは !INVALID
       def norm_params(kind, params)
-        raise B.invalid unless KINDS.key?(kind)
+        raise B.invalid(error_code: ErrorCodes::BAD_PARAM) unless KINDS.key?(kind)
 
         spec = KINDS[kind][0]
-        raise B.invalid if params.length > spec.length
+        raise B.invalid(error_code: ErrorCodes::BAD_PARAM) if params.length > spec.length
 
         out = []
         spec.each_with_index do |sp, i|
@@ -92,26 +92,26 @@ module HikariKit
             p = params[i]
             case sp[0]
             when :int
-              raise B.invalid if !K.isdig(p) || p.length > 9 || !(p.to_i >= sp[1] && p.to_i <= sp[2])
+              raise B.invalid(error_code: ErrorCodes::BAD_PARAM) if !K.isdig(p) || p.length > 9 || !(p.to_i >= sp[1] && p.to_i <= sp[2])
 
               out << p.to_i
             when :enum
-              raise B.invalid unless sp[1].include?(p)
+              raise B.invalid(error_code: ErrorCodes::BAD_PARAM) unless sp[1].include?(p)
 
               out << p
             else
-              raise B.invalid if p.empty? && !sp[2]
+              raise B.invalid(error_code: ErrorCodes::BAD_PARAM) if p.empty? && !sp[2]
 
               out << p
             end
           else
             d = sp[0] == :int ? sp[3] : (sp[0] == :enum ? sp[2] : sp[1])
-            raise B.invalid if d.nil?
+            raise B.invalid(error_code: ErrorCodes::BAD_PARAM) if d.nil?
 
             out << d
           end
         end
-        raise B.invalid if kind == 'decimal' && out[1] > out[0]
+        raise B.invalid(error_code: ErrorCodes::BAD_PARAM) if kind == 'decimal' && out[1] > out[0]
 
         out
       end
@@ -119,7 +119,7 @@ module HikariKit
       def convert_value(text, kind, params)
         p = norm_params(kind, params)
         fn = KINDS[kind][2]
-        raise B.invalid if fn.nil?
+        raise B.invalid(error_code: ErrorCodes::CONCAT_NEEDS_TABLE) if fn.nil?
         return '' if KINDS[kind][1] && K.blank?(text)
 
         K.surrogate_free(text)
@@ -128,38 +128,38 @@ module HikariKit
 
       # ---- 定義の表 `新しい列の名前|元の列|種類|引数…`
       def prep_defs(defs, ncols)
-        raise B.range_error if defs.length > K::MAX_COLS
-        raise B.invalid('defs:0') if defs.empty?
+        raise B.range_error(error_code: ErrorCodes::TOO_MANY_RULES) if defs.length > K::MAX_COLS
+        raise B.invalid('defs:0', error_code: ErrorCodes::EMPTY_DEFS) if defs.empty?
 
         rules = []
         defs.each_with_index do |r, idx|
           w = "defs:#{idx + 1}"
-          raise B.invalid(w) if r.length < 3
+          raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_ROW) if r.length < 3
 
           name, src, kind = r[0], r[1], r[2]
-          raise B.invalid(w) unless KINDS.key?(kind)
+          raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_ROW) unless KINDS.key?(kind)
 
           srcs = []
           if src == '0'
-            raise B.invalid(w) if kind != 'const'
+            raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_ROW) if kind != 'const'
           else
             parts = B.split_all(src, '+')
-            raise B.invalid(w) if parts.length > 1 && kind != 'concat'
+            raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_ROW) if parts.length > 1 && kind != 'concat'
 
             parts.each do |p|
-              raise B.invalid(w) if !K.isdig(p) || p.length > 4 || p[0] == '0' || p.to_i > K::MAX_COLS
-              raise B.invalid(w) if ncols.positive? && p.to_i > ncols
+              raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_SOURCE) if !K.isdig(p) || p.length > 4 || p[0] == '0' || p.to_i > K::MAX_COLS
+              raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_SOURCE) if ncols.positive? && p.to_i > ncols
 
               srcs << p.to_i
             end
-            raise B.invalid(w) if parts.length > K::MAX_LEN
+            raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_SOURCE) if parts.length > K::MAX_LEN
           end
-          raise B.invalid(w) if kind == 'const' && src != '0' && srcs.length != 1 # nocov: const で src が 0 でないとき、+ 連結は上で弾かれ srcs は必ず 1 つ
+          raise B.invalid(w, error_code: ErrorCodes::BAD_DEF_ROW) if kind == 'const' && src != '0' && srcs.length != 1 # nocov: const で src が 0 でないとき、+ 連結は上で弾かれ srcs は必ず 1 つ
 
           begin
             params = norm_params(kind, r[3..])
-          rescue *CATCH
-            raise B.invalid(w)
+          rescue *CATCH => e
+            raise B.invalid(w, error_code: e.respond_to?(:error_code) ? e.error_code : nil) # 引数の誤りの番号を引き継ぐ
           end
           rules << [name, srcs, kind, params]
         end
@@ -218,20 +218,20 @@ module HikariKit
       end
 
       def prep_limits(limits)
-        raise B.range_error if limits.length > K::MAX_COLS
+        raise B.range_error(error_code: ErrorCodes::TOO_MANY_RULES) if limits.length > K::MAX_COLS
 
         out = []
         limits.each_with_index do |r, idx|
           w = "limits:#{idx + 1}"
-          raise B.invalid(w) if r.length < 3 || !K.isdig(r[0]) || r[0].length > 4 || r[0][0] == '0' || r[0].to_i > K::MAX_COLS
+          raise B.invalid(w, error_code: ErrorCodes::BAD_LIMIT_ROW) if r.length < 3 || !K.isdig(r[0]) || r[0].length > 4 || r[0][0] == '0' || r[0].to_i > K::MAX_COLS
 
           k = r[1]
-          raise B.invalid(w) if !LIMIT_KINDS.key?(k) || r.length != 2 + LIMIT_KINDS[k] || !r[2..].all? { |x| K.isdig(x) && x.length <= 9 }
+          raise B.invalid(w, error_code: ErrorCodes::BAD_LIMIT_ROW) if !LIMIT_KINDS.key?(k) || r.length != 2 + LIMIT_KINDS[k] || !r[2..].all? { |x| K.isdig(x) && x.length <= 9 }
 
           a = r[2..].map(&:to_i)
-          raise B.invalid(w) if %w[chars cp932 utf8].include?(k) && !(a[0] >= 1 && a[0] <= K::MAX_LEN)
-          raise B.invalid(w) if k == 'decimal' && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])
-          raise B.invalid(w) if k == 'int' && !([8, 16, 32, 64].include?(a[0]) && [0, 1].include?(a[1]))
+          raise B.invalid(w, error_code: ErrorCodes::BAD_LIMIT_ROW) if %w[chars cp932 utf8].include?(k) && !(a[0] >= 1 && a[0] <= K::MAX_LEN)
+          raise B.invalid(w, error_code: ErrorCodes::BAD_LIMIT_ROW) if k == 'decimal' && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])
+          raise B.invalid(w, error_code: ErrorCodes::BAD_LIMIT_ROW) if k == 'int' && !([8, 16, 32, 64].include?(a[0]) && [0, 1].include?(a[1]))
 
           out << [r[0].to_i, k, a]
         end
@@ -257,7 +257,7 @@ module HikariKit
 
       # 変換の定義の誤りを調べる
       def check_defs(defs, ncols)
-        raise B.invalid if ncols.negative?
+        raise B.invalid(error_code: ErrorCodes::BAD_ARGUMENT) if ncols.negative?
 
         prep_defs(defs, ncols).length
       end
@@ -276,7 +276,7 @@ module HikariKit
         header, on_error = conv_opts(options)
         K.need_col(col)
         norm_params(kind, params)
-        raise B.invalid if KINDS[kind][2].nil?
+        raise B.invalid(error_code: ErrorCodes::CONCAT_NEEDS_TABLE) if KINDS[kind][2].nil?
 
         K.check_table(table)
         out = []

@@ -45,6 +45,8 @@ enum {
 };
 
 /* 定義を検査して決まった形に並べ直す */
+/* "YYYY-MM-DD HH:MM" → 通日・0 時からの分（分野をまたいで使う内部の部品。誤りの番号は uf_last_error_code()） */
+int uf_cal_parse_datetime(const char *s, long *n, int *minutes);
 int uf_cal_normalize(const char *calendar, char *buf, size_t size, uf_cal_err *err);
 int uf_cal_is_business_day(uf_ymd d, const char *calendar, int *out, uf_cal_err *err);
 /* 休みの理由（土曜・日曜・祝日の名前・年末年始・毎週・第n○曜・毎年・指定日）。営業日なら *closed が 0 で buf は "" */

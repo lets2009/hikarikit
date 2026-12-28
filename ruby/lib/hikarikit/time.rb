@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'time/error_codes'
+require_relative 'com_error_codes'
 require_relative 'bizcore'
 require_relative 'dates_calc'
 require_relative 'time/text_util'

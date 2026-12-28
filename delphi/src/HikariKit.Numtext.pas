@@ -39,6 +39,9 @@ type
 
 implementation
 
+uses
+  HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes, HikariKit.Numtext.ErrorCodes;
+
 const
   AMOUNT_LIMIT = Int64(1000000000000000);
   FIXED_LIMIT = Int64(1000000000000000000);
@@ -52,13 +55,13 @@ const
 procedure CheckMode(Mode: Int64);
 begin
   if (Mode < 0) or (Mode > 3) then
-    RaiseInvalid('端数処理の番号が不正です');
+    RaiseInvalid('端数処理の番号が不正です', COM_E_BAD_ENUM);
 end;
 
 procedure CheckEnum(V, N: Int64);
 begin
   if (V < 0) or (V >= N) then
-    RaiseInvalid('番号が不正です');
+    RaiseInvalid('番号が不正です', COM_E_BAD_ENUM);
 end;
 
 function ToHalf(const S: UnicodeString): UnicodeString;
@@ -106,7 +109,7 @@ var
   Cur: Boolean;
 begin
   if CodePointCount(Text) > TEXT_MAX then
-    RaiseParse('文字列が長すぎます');
+    RaiseParse('文字列が長すぎます', NUMTEXT_E_TEXT_TOO_LONG);
   T := StripSp(ToHalf(Text), True, True);
   Signs := nil;
   if (Length(T) >= 2) and (T[1] = '(') and (T[Length(T)] = ')') then
@@ -136,11 +139,11 @@ begin
   if (T <> '') and (Ord(T[Length(T)]) = $5186) then
   begin
     if Cur then
-      RaiseParse('¥ と 円 が両方あります');
+      RaiseParse('¥ と 円 が両方あります', NUMTEXT_E_CURRENCY_MARK_CONFLICT);
     T := StripSp(Copy(T, 1, Length(T) - 1), False, True);
   end;
   if Length(Signs) > 1 then
-    RaiseParse('符号が 2 つあります');
+    RaiseParse('符号が 2 つあります', NUMTEXT_E_TOO_MANY_SIGNS);
   Neg := (Length(Signs) > 0) and ((Signs[0] = '(') or (Signs[0] = '-') or (Ord(Signs[0]) = $25B2) or
     (Ord(Signs[0]) = $25B3));
   Body := T;
@@ -260,17 +263,17 @@ var
 begin
   CheckMode(Rounding);
   if (Scale < 0) or (Scale > 9) then
-    RaiseInvalid('小数点以下の桁数が 0〜9 の外です');
+    RaiseInvalid('小数点以下の桁数が 0〜9 の外です', BIZCORE_E_BAD_DIGITS);
   StripWrappers(Text, Body, Neg);
   if (Body = '') or not MatchNum(Body, 1, True, E) then
-    RaiseParse('数字として読めません');
+    RaiseParse('数字として読めません', NUMTEXT_E_NOT_A_NUMBER);
   Over := False;
   U := NumValue(Body, 1, E, RUN_FRAC_FIXED, Over, F);
   if Over then
-    RaiseRange('桁数が多すぎます');
+    RaiseRange('桁数が多すぎます', NUMTEXT_E_TOO_MANY_DIGITS);
   V := RoundDivBig(U * BigOf(Pow10(Integer(Scale))), BigOf(Pow10(F)), Integer(Rounding));
   if V >= BigOf(FIXED_LIMIT) then
-    RaiseRange('範囲の外です');
+    RaiseRange('範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
   Result := BigToI64(V);
   if Neg then
     Result := -Result;
@@ -305,7 +308,7 @@ begin
   CheckMode(Rounding);
   StripWrappers(Text, Body, Neg);
   if Body = '' then
-    RaiseParse('数字がありません');
+    RaiseParse('数字がありません', NUMTEXT_E_NOT_A_NUMBER);
   Over := False;
   K := BigOf(Pow10(RUN_FRAC_AMOUNT));
   Pos_ := 1;
@@ -332,7 +335,7 @@ begin
       begin
         O := SmallOrd(Body[Pos_]);
         if O >= LastSmall then
-          RaiseParse('単位の順序が不正です');
+          RaiseParse('単位の順序が不正です', NUMTEXT_E_BAD_UNIT_ORDER);
         if HasNum then
           Sec := Sec + Num * BigOf(Pow10(O))
         else
@@ -350,12 +353,12 @@ begin
       Break;
     end;
     if not AnyTerm then
-      RaiseParse('数字がありません');
+      RaiseParse('数字がありません', NUMTEXT_E_NOT_A_NUMBER);
     if (Pos_ <= N) and (BigOrd(Body[Pos_]) > 0) then
     begin
       O := BigOrd(Body[Pos_]);
       if O >= LastBig then
-        RaiseParse('単位の順序が不正です');
+        RaiseParse('単位の順序が不正です', NUMTEXT_E_BAD_UNIT_ORDER);
       Total := Total + Sec * BigOf(Pow10(4 * O));
       LastBig := O;
       Inc(Pos_);
@@ -365,16 +368,16 @@ begin
     end;
     Total := Total + Sec;
     if Pos_ <= N then
-      RaiseParse('読めない文字があります');
+      RaiseParse('読めない文字があります', NUMTEXT_E_NOT_A_NUMBER);
     Break;
   end;
   C := ' ';
   if C = 'x' then;
   if Over then
-    RaiseRange('桁数が多すぎます');
+    RaiseRange('桁数が多すぎます', NUMTEXT_E_TOO_MANY_DIGITS);
   Num := RoundDivBig(Total, K, Integer(Rounding));
   if Num >= BigOf(AMOUNT_LIMIT) then
-    RaiseRange('範囲の外です');
+    RaiseRange('範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
   Result := BigToI64(Num);
   if Neg then
     Result := -Result;
@@ -435,7 +438,7 @@ var
   AnyTerm: Boolean;
 begin
   if CodePointCount(Text) > KANJI_MAX then
-    RaiseParse('文字列が長すぎます');
+    RaiseParse('文字列が長すぎます', NUMTEXT_E_TEXT_TOO_LONG);
   T := Text;
   if (T <> '') and (Ord(T[1]) = $91D1) then
     T := Copy(T, 2, MaxInt);
@@ -444,7 +447,7 @@ begin
   else if StrEnds(T, '円') then
     T := Copy(T, 1, Length(T) - 1);
   if T = '' then
-    RaiseParse('数字がありません');
+    RaiseParse('数字がありません', NUMTEXT_E_NOT_A_NUMBER);
   if (Length(T) = 1) and (Ord(T[1]) = $96F6) then
   begin
     Result := 0;
@@ -458,7 +461,7 @@ begin
   if AllKd then
   begin
     if Length(Cps) > 16 then
-      RaiseRange('桁数が多すぎます');
+      RaiseRange('桁数が多すぎます', NUMTEXT_E_TOO_MANY_DIGITS);
     V := 0;
     for I := 1 to Length(T) do
       V := V * 10 + KdOf(T[I]);
@@ -486,7 +489,7 @@ begin
       begin
         O := KsOf(T[Pos_]);
         if O >= LastSmall then
-          RaiseParse('単位の順序が不正です');
+          RaiseParse('単位の順序が不正です', NUMTEXT_E_BAD_UNIT_ORDER);
         if D < 0 then
           Sec := Sec + Pow10(O)
         else
@@ -504,12 +507,12 @@ begin
       Break;
     end;
     if not AnyTerm then
-      RaiseParse('数字がありません');
+      RaiseParse('数字がありません', NUMTEXT_E_NOT_A_NUMBER);
     if (Pos_ <= N) and (KbOf(T[Pos_]) > 0) then
     begin
       O := KbOf(T[Pos_]);
       if O >= LastBig then
-        RaiseParse('単位の順序が不正です');
+        RaiseParse('単位の順序が不正です', NUMTEXT_E_BAD_UNIT_ORDER);
       Total := Total + Sec * Pow10(4 * O);
       LastBig := O;
       Inc(Pos_);
@@ -519,7 +522,7 @@ begin
     end;
     Total := Total + Sec;
     if Pos_ <= N then
-      RaiseParse('読めない文字があります');
+      RaiseParse('読めない文字があります', NUMTEXT_E_NOT_A_NUMBER);
     Break;
   end;
   Result := Total;
@@ -534,7 +537,7 @@ var
 begin
   CheckLongArg(Number);
   if (Number < 0) or (Number >= KANJI_VALUE_LIMIT) then
-    RaiseRange('範囲の外です');
+    RaiseRange('範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
   S := IntStr(Number);
   Result := '';
   for I := 1 to Length(S) do
@@ -564,7 +567,7 @@ var
 begin
   CheckLongArg(Value);
   if (Scale < 0) or (Scale > 18) then
-    RaiseInvalid('小数点以下の桁数が 0〜18 の外です');
+    RaiseInvalid('小数点以下の桁数が 0〜18 の外です', NUMTEXT_E_SCALE_OUT_OF_RANGE);
   S := IntStr(Abs(Value));
   while Length(S) < Scale + 1 do
     S := '0' + S;
@@ -619,7 +622,7 @@ begin
   CheckLongArg(Amount);
   A := Abs(Amount);
   if A >= KANJI_VALUE_LIMIT then
-    RaiseRange('範囲の外です');
+    RaiseRange('範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
   Parts[0] := A div Pow10(12);
   Parts[1] := (A div Pow10(8)) mod Pow10(4);
   Parts[2] := (A div Pow10(4)) mod Pow10(4);
@@ -659,10 +662,18 @@ begin
   CheckMode(Rounding);
   CheckLongArg(Amount);
   if (Scale < 0) or (Scale > 9) then
-    RaiseInvalid('小数点以下の桁数が 0〜9 の外です');
+    RaiseInvalid('小数点以下の桁数が 0〜9 の外です', BIZCORE_E_BAD_DIGITS);
   if Abs(Amount) >= AMOUNT_LIMIT then
-    RaiseRange('金額が範囲の外です');
-  Result := MulDiv(Amount, Pow10(Integer(Scale)), UnitFactor(Unit_), Integer(Rounding), FIXED_LIMIT - 1);
+    RaiseRange('金額が範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
+  try
+    Result := MulDiv(Amount, Pow10(Integer(Scale)), UnitFactor(Unit_), Integer(Rounding), FIXED_LIMIT - 1);
+  except
+    on E: EBizError do
+      if E.BizKind = bkRange then
+        RaiseRange('結果が範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE)
+      else
+        raise;
+  end;
 end;
 
 class function TNumFormat.FromUnit(Value, Scale, Unit_, Rounding: Int64): Int64;
@@ -671,10 +682,18 @@ begin
   CheckMode(Rounding);
   CheckLongArg(Value);
   if (Scale < 0) or (Scale > 9) then
-    RaiseInvalid('小数点以下の桁数が 0〜9 の外です');
+    RaiseInvalid('小数点以下の桁数が 0〜9 の外です', BIZCORE_E_BAD_DIGITS);
   if Abs(Value) >= FIXED_LIMIT then
-    RaiseRange('値が範囲の外です');
-  Result := MulDiv(Value, UnitFactor(Unit_), Pow10(Integer(Scale)), Integer(Rounding), AMOUNT_LIMIT - 1);
+    RaiseRange('値が範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
+  try
+    Result := MulDiv(Value, UnitFactor(Unit_), Pow10(Integer(Scale)), Integer(Rounding), AMOUNT_LIMIT - 1);
+  except
+    on E: EBizError do
+      if E.BizKind = bkRange then
+        RaiseRange('結果が範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE)
+      else
+        raise;
+  end;
 end;
 
 class function TNumFixed.Rescale(Value, FromScale, ToScale, Rounding: Int64): Int64;
@@ -684,21 +703,21 @@ begin
   CheckMode(Rounding);
   CheckLongArg(Value);
   if (FromScale < 0) or (FromScale > 18) or (ToScale < 0) or (ToScale > 18) then
-    RaiseInvalid('小数点以下の桁数が 0〜18 の外です');
+    RaiseInvalid('小数点以下の桁数が 0〜18 の外です', NUMTEXT_E_SCALE_OUT_OF_RANGE);
   if Abs(Value) >= FIXED_LIMIT then
-    RaiseRange('値が範囲の外です');
+    RaiseRange('値が範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
   if ToScale >= FromScale then
   begin
     V := BigOf(Value) * BigOf(Pow10(Integer(ToScale - FromScale)));
     if BigAbs(V) >= BigOf(FIXED_LIMIT) then
-      RaiseRange('結果が範囲の外です');
+      RaiseRange('結果が範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
     Result := BigToI64(V);
   end
   else
   begin
     Result := RoundDiv(Value, Pow10(Integer(FromScale - ToScale)), Integer(Rounding));
     if Abs(Result) >= FIXED_LIMIT then
-      RaiseRange('結果が範囲の外です');
+      RaiseRange('結果が範囲の外です', NUMTEXT_E_VALUE_OUT_OF_RANGE);
   end;
 end;
 

@@ -8,6 +8,7 @@ use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\Bizcore\Spec;
+use MileageTechno\HikariKit\Aggregate\ErrorCodes as AggregateErrorCodes;
 
 /**
  * クロス集計（aggregate.cross.*）。手本は Python 版 hikarikit/aggregate/aggregate.py の Cross。仕様は docs/analytics.md。
@@ -35,15 +36,15 @@ final class Cross
         $total = Spec::int($sp, 'total', 0, 1, 0);
         $label = $sp['label'] ?? '合計';
         if ($agg !== 'sum' && $agg !== 'count') {
-            throw Err::invalid('agg', 'agg は sum か count です');
+            throw Err::invalid('agg', 'agg は sum か count です', AggregateErrorCodes::BAD_AGG);
         }
         if ($order !== 'first' && $order !== 'asc') {
-            throw Err::invalid('order', 'order は first か asc です');
+            throw Err::invalid('order', 'order は first か asc です', AggregateErrorCodes::BAD_ORDER);
         }
         $need = $agg === 'sum' ? 3 : 2;
         foreach ($rows as $r) {
             if (count($r) < $need) {
-                throw Err::invalid(null, '行の列が足りません');
+                throw Err::invalid(null, '行の列が足りません', AggregateErrorCodes::ROW_TOO_SHORT);
             }
         }
         $isSum = $agg === 'sum';

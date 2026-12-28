@@ -63,7 +63,7 @@ Namespace MileageTechno.HikariKit.Bizcore
         ''' <summary>小数の文字列 → (符号つきの整数, 小数点以下の桁数)。<c>-1.50</c> → (-150, 2)。形の誤りは !INVALID@where</summary>
         Public Shared Function ParseParts(s As String, <Out> ByRef scale As Integer, Optional [where] As String = Nothing) As BigInteger
             Dim p As New Parts()
-            If Not Match(s, p) Then Throw Fail.Invalid([where], "小数ではありません")
+            If Not Match(s, p) Then Throw Fail.Invalid([where], "小数ではありません", BizcoreErrorCodes.NotDecimal)
             Dim v As BigInteger = BigInteger.Parse(p.Ip & p.Fp, CultureInfo.InvariantCulture)
             scale = p.Fp.Length
             Return If(p.Neg, BigInteger.Negate(v), v)
@@ -75,9 +75,9 @@ Namespace MileageTechno.HikariKit.Bizcore
         ''' </summary>
         Public Shared Function Parse(s As String, scale As Integer, Optional allowNeg As Boolean = False, Optional [where] As String = Nothing, Optional maxIntDigits As Integer? = Nothing) As BigInteger
             Dim p As New Parts()
-            If Not Match(s, p) OrElse (p.Neg AndAlso Not allowNeg) Then Throw Fail.Invalid([where], "小数ではありません")
-            If p.Fp.Length > scale Then Throw Fail.Invalid([where], "小数点以下の桁が多すぎます")
-            If maxIntDigits.HasValue AndAlso p.Ip.TrimStart("0"c).Length > maxIntDigits.Value Then Throw Fail.Invalid([where], "桁が多すぎます")
+            If Not Match(s, p) OrElse (p.Neg AndAlso Not allowNeg) Then Throw Fail.Invalid([where], "小数ではありません", BizcoreErrorCodes.NotDecimal)
+            If p.Fp.Length > scale Then Throw Fail.Invalid([where], "小数点以下の桁が多すぎます", BizcoreErrorCodes.TooManyDecimals)
+            If maxIntDigits.HasValue AndAlso p.Ip.TrimStart("0"c).Length > maxIntDigits.Value Then Throw Fail.Invalid([where], "桁が多すぎます", BizcoreErrorCodes.TooManyIntDigits)
             Dim digits As String = p.Ip & p.Fp.PadRight(scale, "0"c)
             Dim v As BigInteger = BigInteger.Parse(digits, CultureInfo.InvariantCulture)
             Return If(p.Neg, BigInteger.Negate(v), v)

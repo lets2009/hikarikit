@@ -1,4 +1,5 @@
 import 'hikarikit_tsugo_exception.dart';
+import 'error_codes.dart';
 
 /// 合算が合う組み合わせの探索（まとめ払いの消込など）。仕様は docs/tsugo.md。
 ///
@@ -23,7 +24,7 @@ class Combination {
       var seenMax = false, seenTol = false, seenLimit = false;
       for (final part in spec.split(';')) {
         final i = part.indexOf('=');
-        if (i < 0) throw HikariKitTsugoException('spec は 名前=値 を ; でつなぐ');
+        if (i < 0) throw HikariKitTsugoException('spec は 名前=値 を ; でつなぐ', TsugoErrorCodes.specSyntax);
         final name = part.substring(0, i);
         final v = part.substring(i + 1);
         if (name == 'max' && !seenMax && _max.hasMatch(v)) {
@@ -36,14 +37,14 @@ class Combination {
           seenLimit = true;
           limit = int.parse(v);
         } else {
-          throw HikariKitTsugoException('spec が不正です: $part');
+          throw HikariKitTsugoException('spec が不正です: $part', TsugoErrorCodes.badFindSpec);
         }
       }
-      if (mx > 100) throw HikariKitTsugoException('max は 1〜100');
+      if (mx > 100) throw HikariKitTsugoException('max は 1〜100', TsugoErrorCodes.maxTooLarge);
     }
-    if (target < 0 || target > _amountMax) throw HikariKitTsugoException('金額は 0〜10^15');
+    if (target < 0 || target > _amountMax) throw HikariKitTsugoException('金額は 0〜10^15', TsugoErrorCodes.amountOutOfRange);
     for (final a in amounts) {
-      if (a < 0 || a > _amountMax) throw HikariKitTsugoException('金額は 0〜10^15');
+      if (a < 0 || a > _amountMax) throw HikariKitTsugoException('金額は 0〜10^15', TsugoErrorCodes.amountOutOfRange);
     }
     final n = amounts.length;
     var examined = 0;

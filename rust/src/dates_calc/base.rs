@@ -3,6 +3,9 @@
 //! 日付は 0001-01-01 を 1 とする通日（整数）で計算する（先発グレゴリオ暦）。公開の関数は [`Date`] で受け渡し、
 //! 境目（[`ord_of`]・[`date_of`]）だけで通日と変換する。
 
+use crate::dates::error_codes as dec;
+use crate::com_error_codes as com;
+use crate::dates_calc::error_codes as ec;
 use crate::dates::{Date, DateError};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -24,9 +27,14 @@ pub const MAX_ORD: i64 = 3_652_059;
 
 const CUM: [i64; 12] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 
-/// 範囲外（RANGE）
+/// 範囲外（RANGE）。番号は日付の範囲外（`HK-DATE-0002`）
 pub fn range_error(msg: &str) -> DateError {
-    DateError::range(msg)
+    DateError::range(msg).with_code(dec::DATE_OUT_OF_RANGE)
+}
+
+/// 範囲外（RANGE）。番号を指定する
+pub fn range_error_code(msg: &str, code: &'static str) -> DateError {
+    DateError::range(msg).with_code(code)
 }
 
 /// 不正な値（INVALID）
@@ -142,11 +150,11 @@ pub fn parse_iso(s: &str) -> Result<i64, DateError> {
         || !is_dig(&s[5..7])
         || !is_dig(&s[8..])
     {
-        return Err(invalid("YYYY-MM-DD の形ではありません"));
+        return Err(invalid("YYYY-MM-DD の形ではありません").with_code(ec::DATE_FORMAT));
     }
     let (y, m, d) = (atoi(&s[..4]), atoi(&s[5..7]), atoi(&s[8..]));
     if y < 1 || !(1..=12).contains(&m) || d < 1 || d > dim(y, m) {
-        return Err(invalid("存在しない日付です"));
+        return Err(invalid("存在しない日付です").with_code(com::NO_SUCH_DATE));
     }
     Ok(to_ord(y, m, d))
 }
@@ -155,11 +163,11 @@ pub fn parse_iso(s: &str) -> Result<i64, DateError> {
 pub fn parse_ym(s: &str) -> Result<(i64, i64), DateError> {
     let b = s.as_bytes();
     if !s.is_ascii() || b.len() != 7 || b[4] != b'-' || !is_dig(&s[..4]) || !is_dig(&s[5..]) {
-        return Err(invalid("YYYY-MM の形ではありません"));
+        return Err(invalid("YYYY-MM の形ではありません").with_code(ec::YEAR_MONTH_FORMAT));
     }
     let (y, m) = (atoi(&s[..4]), atoi(&s[5..]));
     if !(1..=12).contains(&m) {
-        return Err(invalid("月は 1〜12 です"));
+        return Err(invalid("月は 1〜12 です").with_code(ec::BAD_MONTH));
     }
     if y < 1 {
         return Err(range_error("日付が範囲外です"));
@@ -185,7 +193,7 @@ pub fn ym_add(y: i64, m: i64, k: i64) -> Result<(i64, i64), DateError> {
 /// 年が 1〜9999 か（外なら RANGE）
 pub fn need_year(y: i64) -> Result<(), DateError> {
     if !(1..=9999).contains(&y) {
-        return Err(range_error("年は 1〜9999 です"));
+        return Err(range_error_code("年は 1〜9999 です", dec::YEAR_OUT_OF_RANGE));
     }
     Ok(())
 }
@@ -193,16 +201,21 @@ pub fn need_year(y: i64) -> Result<(), DateError> {
 /// 月が 1〜12 か（外なら INVALID）
 pub fn need_month(m: i64) -> Result<(), DateError> {
     if !(1..=12).contains(&m) {
-        return Err(invalid("月は 1〜12 です"));
+        return Err(invalid("月は 1〜12 です").with_code(ec::BAD_MONTH));
     }
     Ok(())
 }
 
 /// 足し算であふれる恐れのある極端に大きな数を RANGE にする（有効な日付の範囲から確実に外れる大きさだけ）
 pub fn guard(limit: i64, ns: &[i64]) -> Result<(), DateError> {
+    guard_code(limit, ns, dec::DATE_OUT_OF_RANGE)
+}
+
+/// [`guard`] の、範囲外の番号を指定する版
+pub fn guard_code(limit: i64, ns: &[i64], code: &'static str) -> Result<(), DateError> {
     for &n in ns {
         if n > limit || n < -limit {
-            return Err(range_error("日付が範囲外です"));
+            return Err(range_error_code("日付が範囲外です", code));
         }
     }
     Ok(())
@@ -247,14 +260,14 @@ pub const WAREKI_MAX_ORD: i64 = to_ord(WAREKI_MAX_YEAR, 12, 31);
 /// 通日の元号の行の番号（`ERAS` の添字。1873-01-01〜2099-12-31 の外は RANGE）
 pub fn era_of_ord(n: i64) -> Result<usize, DateError> {
     if !(WAREKI_MIN_ORD..=WAREKI_MAX_ORD).contains(&n) {
-        return Err(range_error("和暦は 1873-01-01〜2099-12-31 だけです"));
+        return Err(range_error_code("和暦は 1873-01-01〜2099-12-31 だけです", dec::WAREKI_OUT_OF_RANGE));
     }
     for i in (0..ERAS.len()).rev() {
         if n >= ERAS[i].start {
             return Ok(i);
         }
     }
-    Err(range_error("和暦は 1873-01-01〜2099-12-31 だけです")) // 元号の表の更新に備えた守り
+    Err(range_error_code("和暦は 1873-01-01〜2099-12-31 だけです", dec::WAREKI_OUT_OF_RANGE)) // 元号の表の更新に備えた守り
 }
 
 /// (元号の行の番号, 元号の年)
@@ -274,7 +287,7 @@ pub fn holiday_name(n: i64) -> Result<Option<&'static str>, DateError> {
     }
     let (y, m, d) = from_ord(n);
     if !(HOL_MIN..=HOL_MAX).contains(&y) {
-        return Err(range_error("祝日は 1955〜2099 年だけです"));
+        return Err(range_error_code("祝日は 1955〜2099 年だけです", dec::HOLIDAY_YEAR_OUT_OF_RANGE));
     }
     let name = crate::dates::name_of(Date::new(y as i32, m as u32, d as u32)?)?;
     HOL_CACHE.with(|c| {

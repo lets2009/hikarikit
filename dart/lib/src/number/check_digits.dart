@@ -1,4 +1,5 @@
 import 'hikarikit_number_exception.dart';
+import 'error_codes.dart';
 
 /// 番号の検査用数字（チェックデジット）。
 ///
@@ -64,7 +65,7 @@ abstract final class CheckDigits {
     final len = body.length;
     if (len != 7 && len != 11 && len != 12 && len != 13) {
       throw HikariKitNumberException(
-          'GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: $len');
+          'GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: $len', NumberErrorCodes.badGtinLength);
     }
     var sum = 0;
     for (var n = 1; n <= len; n++) {
@@ -153,7 +154,7 @@ abstract final class CheckDigits {
   static void _requireDigits(String? s, int len, String what) {
     if (!_isDigits(s, len)) {
       throw HikariKitNumberException(
-          '$whatは半角数字${len >= 0 ? '$len 桁' : ''}で指定してください: $s');
+          '$whatは半角数字${len >= 0 ? '$len 桁' : ''}で指定してください: $s', NumberErrorCodes.badDigits);
     }
   }
 }

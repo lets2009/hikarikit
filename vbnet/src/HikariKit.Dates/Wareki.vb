@@ -40,7 +40,7 @@ Namespace MileageTechno.HikariKit.Dates
         Public Shared Function EraOf([date] As DateTime) As Era
             [date] = [date].Date
             If [date] < MinDate Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " & Iso([date]))
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " & Iso([date]), DatesErrorCodes.WarekiOutOfRange)
             End If
             For e As Integer = 5 To 2 Step -1
                 If [date] >= CType(e, Era).Start() Then
@@ -59,18 +59,18 @@ Namespace MileageTechno.HikariKit.Dates
         Public Shared Function ToDate(era As Era, eraYear As Integer, month As Integer, day As Integer) As DateTime
             Dim startYear As Integer = era.Start().Year
             If eraYear < 1 OrElse eraYear > 9999 - startYear + 1 Then
-                Throw Invalid("和暦の年が不正です: " & eraYear)
+                Throw Invalid("和暦の年が不正です: " & eraYear, DatesErrorCodes.BadEraYear)
             End If
             Dim y As Integer = startYear + eraYear - 1
             If month < 1 OrElse month > 12 OrElse day < 1 OrElse day > DateTime.DaysInMonth(y, month) Then
-                Throw Invalid("存在しない日付です: " & era.Kanji() & eraYear & "年" & month & "月" & day & "日")
+                Throw Invalid("存在しない日付です: " & era.Kanji() & eraYear & "年" & month & "月" & day & "日", ComErrorCodes.NoSuchDate)
             End If
             Dim d As New DateTime(y, month, day)
             If d < MinDate Then
-                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " & Iso(d))
+                Throw New HikariKitDateException(HikariKitDateErrorKind.Range, "1873-01-01 より前は扱えません: " & Iso(d), DatesErrorCodes.WarekiOutOfRange)
             End If
             If EraOf(d) <> era Then
-                Throw Invalid(era.Kanji() & "の期間外です: " & era.Kanji() & eraYear & "年" & month & "月" & day & "日")
+                Throw Invalid(era.Kanji() & "の期間外です: " & era.Kanji() & eraYear & "年" & month & "月" & day & "日", DatesErrorCodes.OutsideEra)
             End If
             Return d
         End Function
@@ -92,7 +92,7 @@ Namespace MileageTechno.HikariKit.Dates
                 Case WarekiStyle.AlphaPad
                     Return era.Letter().ToString() & ey.ToString("00", ci) & "." & m.ToString("00", ci) & "." & d.ToString("00", ci)
                 Case Else
-                    Throw Invalid("書式が不正です: " & CInt(style))
+                    Throw Invalid("書式が不正です: " & CInt(style), ComErrorCodes.BadEnum)
             End Select
         End Function
 
@@ -115,7 +115,7 @@ Namespace MileageTechno.HikariKit.Dates
         ''' </summary>
         Public Shared Function Parse(text As String) As DateTime
             If text Is Nothing Then
-                Throw ParseError(Nothing)
+                Throw ParseError(Nothing, DatesErrorCodes.WarekiUnreadable)
             End If
             Dim s As String = Normalize(text)
             If System.Text.RegularExpressions.Regex.IsMatch(s, "\A[1-5][0-9]{6}\z") Then
@@ -152,7 +152,7 @@ Namespace MileageTechno.HikariKit.Dates
                 Next
             End If
             If Not era.HasValue Then
-                Throw ParseError(text)
+                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
             End If
 
             Dim ey As Integer
@@ -164,19 +164,19 @@ Namespace MileageTechno.HikariKit.Dates
             End If
             Dim sep1 As Integer = ReadSeparator(s, pos, "年"c)
             If sep1 = 0 Then
-                Throw ParseError(text)
+                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
             End If
             Dim m As Integer = ReadNumber(s, pos, text)
             Dim sep2 As Integer = ReadSeparator(s, pos, "月"c)
             If sep2 = 0 OrElse sep1 <> sep2 Then
-                Throw ParseError(text)
+                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
             End If
             Dim d As Integer = ReadNumber(s, pos, text)
             If sep1 = 1 AndAlso pos < s.Length AndAlso s(pos) = "日"c Then
                 pos += 1
             End If
             If pos <> s.Length Then
-                Throw ParseError(text)
+                Throw ParseError(text, DatesErrorCodes.WarekiUnreadable)
             End If
             Return ToDate(era.Value, ey, m, d)
         End Function
@@ -202,14 +202,14 @@ Namespace MileageTechno.HikariKit.Dates
             Dim n As Integer = 0
             While pos < s.Length AndAlso s(pos) >= "0"c AndAlso s(pos) <= "9"c
                 If n >= 4 Then
-                    Throw ParseError(original)
+                    Throw ParseError(original, DatesErrorCodes.WarekiUnreadable)
                 End If
                 v = v * 10 + (AscW(s(pos)) - AscW("0"c))
                 pos += 1
                 n += 1
             End While
             If n = 0 Then
-                Throw ParseError(original)
+                Throw ParseError(original, DatesErrorCodes.WarekiUnreadable)
             End If
             Return v
         End Function
@@ -235,12 +235,12 @@ Namespace MileageTechno.HikariKit.Dates
             Return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         End Function
 
-        Private Shared Function ParseError(text As String) As HikariKitDateException
-            Return New HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません: " & text)
+        Private Shared Function ParseError(text As String, Optional errorCode As String = Nothing) As HikariKitDateException
+            Return New HikariKitDateException(HikariKitDateErrorKind.Parse, "和暦として読めません: " & text, errorCode)
         End Function
 
-        Private Shared Function Invalid(message As String) As HikariKitDateException
-            Return New HikariKitDateException(HikariKitDateErrorKind.Invalid, message)
+        Private Shared Function Invalid(message As String, Optional errorCode As String = Nothing) As HikariKitDateException
+            Return New HikariKitDateException(HikariKitDateErrorKind.Invalid, message, errorCode)
         End Function
 
     End Class

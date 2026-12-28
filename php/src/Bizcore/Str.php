@@ -25,6 +25,16 @@ final class Str
         return $r === false ? '' : $r;
     }
 
+    /**
+     * 文字数（コードポイント）を、バイト数に揃える: ASCII でない 1 文字を 1 バイト（DEL）にする。
+     * 長さ・位置の検査を、手本（Python 版）の文字数のとおりに行うための部品（元の文字は数字でも区切りでもないので、検査の結果は変わらない）。
+     */
+    public static function cpFold(string $s): string
+    {
+        $r = preg_replace('/[^\x00-\x7F]/u', "\x7F", $s);
+        return $r === null ? $s : $r;
+    }
+
     public static function startsWith(string $s, string $p, int $offset = 0): bool
     {
         return self::sub($s, $offset, strlen($p)) === $p;

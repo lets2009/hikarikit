@@ -151,7 +151,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
                 Dim code As Integer
                 Dim two As Boolean
                 If Not Find(cps, i, length, two, code) Then
-                    If onError = 0 Then Throw Fail.Invalid(Num.Str(i))
+                    If onError = 0 Then Throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.CharNotConvertible)
                     If onError = 1 Then
                         If shifted Then
                             o.Add(CByte(shiftIn And &HFF))
@@ -230,12 +230,12 @@ Namespace MileageTechno.HikariKit.CharEncoding
                     i += 1
                 End If
             End While
-            If shifted AndAlso onError = 0 Then Throw Fail.Invalid(Num.Str(n))
+            If shifted AndAlso onError = 0 Then Throw Fail.Invalid(Num.Str(n), "不正な値です", EncodingErrorCodes.BadBytes)
             Return sb.ToString()
         End Function
 
         Private Shared Function Bad(sb As StringBuilder, onError As Integer, pos As Integer, length As Integer) As Integer
-            If onError = 0 Then Throw Fail.Invalid(Num.Str(pos))
+            If onError = 0 Then Throw Fail.Invalid(Num.Str(pos), "不正な値です", EncodingErrorCodes.BadBytes)
             If onError = 1 Then sb.Append(ChrW(&HFFFD))
             Return length
         End Function
@@ -342,7 +342,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
 
         ''' <summary>CCSID の表。最初に使うときに表を読む</summary>
         Friend Shared Function Ebcdic(ccsid As Integer) As Codec
-            If Array.IndexOf(Ccsids, ccsid) < 0 Then Throw Fail.Invalid(Nothing, "CCSID が不正です")
+            If Array.IndexOf(Ccsids, ccsid) < 0 Then Throw Fail.Invalid(Nothing, "CCSID が不正です", ComErrorCodes.BadEnum)
             SyncLock CacheLock
                 Dim c As Codec = Nothing
                 If Cache.TryGetValue(ccsid, c) Then Return c
@@ -391,7 +391,7 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' </summary>
         Private Shared Function ParseCustomUncached(table As String) As Codec
             Dim items As String() = If(table.Length <> 0, table.Split(";"c), New String() {})
-            If items.Length > MaxTable Then Throw Fail.Range("変換表の項目が多すぎます")
+            If items.Length > MaxTable Then Throw Fail.Range("変換表の項目が多すぎます", EncodingErrorCodes.TableTooLarge)
             Dim so As Integer = -1
             Dim si As Integer = -1
             Dim soSet As Boolean = False
@@ -405,20 +405,20 @@ Namespace MileageTechno.HikariKit.CharEncoding
                 Dim wh As String = "table:" & Num.Str(n)
                 If item.StartsWith("so=", StringComparison.Ordinal) OrElse item.StartsWith("si=", StringComparison.Ordinal) Then
                     Dim v As Long = HexTok(item.Substring(3), 2)
-                    If v < 0 Then Throw Fail.Invalid(wh)
+                    If v < 0 Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                     If item(1) = "o"c Then
-                        If soSet Then Throw Fail.Invalid(wh)
+                        If soSet Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                         so = CInt(v)
                         soSet = True
                     Else
-                        If siSet Then Throw Fail.Invalid(wh)
+                        If siSet Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                         si = CInt(v)
                         siSet = True
                     End If
                     Continue For
                 End If
                 If item.Length < 3 OrElse item(1) <> ":"c OrElse (item(0) <> "s"c AndAlso item(0) <> "d"c) OrElse item.IndexOf("="c) < 0 Then
-                    Throw Fail.Invalid(wh)
+                    Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                 End If
                 Dim kind As Char = item(0)
                 Dim tail As String = item.Substring(2)
@@ -430,36 +430,36 @@ Namespace MileageTechno.HikariKit.CharEncoding
                 If bar >= 0 Then
                     Dim fl As String = right.Substring(bar + 1)
                     right = right.Substring(0, bar)
-                    If fl <> "0" AndAlso fl <> "1" AndAlso fl <> "3" Then Throw Fail.Invalid(wh)
+                    If fl <> "0" AndAlso fl <> "1" AndAlso fl <> "3" Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                     flag = AscW(fl(0)) - AscW("0"c)
                 End If
                 Dim code As Long = HexTok(left, If(kind = "s"c, 2, 4))
-                If code < 0 OrElse Not right.StartsWith("U+", StringComparison.Ordinal) Then Throw Fail.Invalid(wh)
+                If code < 0 OrElse Not right.StartsWith("U+", StringComparison.Ordinal) Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                 Dim hs As String() = right.Substring(2).Split("+"c)
                 Dim cps As New List(Of Integer)()
                 For Each h As String In hs
                     Dim v As Long = If(h.Length >= 4 AndAlso h.Length <= 6, HexTok(h, h.Length), -1L)
-                    If v < 0 OrElse v > &H10FFFFL OrElse (v >= &HD800L AndAlso v <= &HDFFFL) Then Throw Fail.Invalid(wh)
+                    If v < 0 OrElse v > &H10FFFFL OrElse (v >= &HD800L AndAlso v <= &HDFFFL) Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                     cps.Add(CInt(v))
                 Next
-                If cps.Count > 2 Then Throw Fail.Invalid(wh)
+                If cps.Count > 2 Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                 Dim seen As HashSet(Of Integer) = If(kind = "s"c, seenS, seenD)
                 If flag = 0 OrElse flag = 3 Then
-                    If seen.Contains(CInt(code)) Then Throw Fail.Invalid(wh)
+                    If seen.Contains(CInt(code)) Then Throw Fail.Invalid(wh, "不正な値です", EncodingErrorCodes.BadConversionTable)
                     seen.Add(CInt(code))
                 End If
                 Dim target As List(Of Entry) = If(kind = "s"c, sent, dent)
                 target.Add(New Entry(CInt(code), cps.ToArray(), flag))
             Next
-            If soSet <> siSet OrElse (soSet AndAlso so = si) Then Throw Fail.Invalid("table:so")
+            If soSet <> siSet OrElse (soSet AndAlso so = si) Then Throw Fail.Invalid("table:so", "不正な値です", EncodingErrorCodes.BadConversionTable)
             Dim sbytes As New HashSet(Of Integer)()
             For Each e As Entry In sent
                 sbytes.Add(e.Code)
             Next
-            If soSet AndAlso (sbytes.Contains(so) OrElse sbytes.Contains(si)) Then Throw Fail.Invalid("table:so")
+            If soSet AndAlso (sbytes.Contains(so) OrElse sbytes.Contains(si)) Then Throw Fail.Invalid("table:so", "不正な値です", EncodingErrorCodes.BadConversionTable)
             If Not soSet Then
                 For Each e As Entry In dent
-                    If sbytes.Contains(e.Code >> 8) Then Throw Fail.Invalid("table:lead")
+                    If sbytes.Contains(e.Code >> 8) Then Throw Fail.Invalid("table:lead", "不正な値です", EncodingErrorCodes.BadConversionTable)
                 Next
             End If
             Return New Codec(sent, dent, If(soSet, so, -1), If(soSet, si, -1))

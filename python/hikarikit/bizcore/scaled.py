@@ -9,6 +9,7 @@
 
 import re
 
+from . import error_codes as ec
 from .errors import HikariKitError, invalid, range_error
 from .num import check_i64, check_round_mode, isqrt, round_div
 
@@ -30,10 +31,10 @@ def parse_dec(s):
     """小数の文字列 → (整数, 小数点以下の桁数)。形の誤りは !INVALID、数字が 15 個・小数が 9 桁を超えれば !RANGE。"""
     m = _DEC.match(s) if isinstance(s, str) else None
     if not m:
-        raise invalid(message="小数ではありません")
+        raise invalid(message="小数ではありません", code=ec.NOT_DECIMAL)
     ip, fp = m.group(2), m.group(3) or ""
     if len(ip) + len(fp) > DIG_TOTAL or len(fp) > DIG_FRAC:
-        raise range_error("小数の桁が多すぎます")
+        raise range_error("小数の桁が多すぎます", ec.DECIMAL_TOO_LONG)
     v = int(ip + fp)
     return (-v if m.group(1) else v), len(fp)
 
@@ -43,14 +44,14 @@ def s_dec(spec, name):
     try:
         return parse_dec(spec[name])
     except HikariKitError:
-        raise invalid(name, "小数の指定が不正です")
+        raise invalid(name, "小数の指定が不正です", ec.BAD_DECIMAL_SPEC)
 
 
 def rescale(m, sc, S):
     """桁数 sc の整数 m を桁数 S（S >= sc）にそろえる。絶対値が 10^15 以上なら !RANGE。"""
     x = m * 10 ** (S - sc)
     if abs(x) >= SCALED_MAX:
-        raise range_error("値が大きすぎます")
+        raise range_error("値が大きすぎます", ec.VALUE_TOO_LARGE)
     return x
 
 
@@ -60,7 +61,7 @@ def parse_dlist(items, nmax=N_MAX):
         return [], 0
     ps = [parse_dec(p) for p in items]
     if len(ps) > nmax:
-        raise range_error("件数が多すぎます")
+        raise range_error("件数が多すぎます", ec.TOO_MANY_ITEMS)
     S = max(sc for _, sc in ps)
     return [rescale(m, sc, S) for m, sc in ps], S
 
@@ -73,14 +74,14 @@ def realign(xs, S, S2):
 def need_list(items, nmax=N_MAX):
     """文字列の一覧の件数を確かめる（nmax を超えたら !RANGE）。"""
     if len(items) > nmax:
-        raise range_error("件数が多すぎます")
+        raise range_error("件数が多すぎます", ec.TOO_MANY_ITEMS)
     return items
 
 
 def need_rows(rows, nmax=N_MAX):
     """表の行数を確かめる（nmax を超えたら !RANGE）。"""
     if len(rows) > nmax:
-        raise range_error("行が多すぎます")
+        raise range_error("行が多すぎます", ec.TOO_MANY_ROWS)
     return rows
 
 
@@ -108,7 +109,7 @@ def p_mode(mode):
 def p_digits(d):
     """小数点以下の桁数 0〜9（外は !INVALID）。"""
     if not isinstance(d, int) or isinstance(d, bool) or d < 0 or d > DIG_FRAC:
-        raise invalid(message="桁数が 0〜9 ではありません")
+        raise invalid(message="桁数が 0〜9 ではありません", code=ec.BAD_DIGITS)
     return d
 
 

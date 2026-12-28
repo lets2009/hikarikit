@@ -71,7 +71,7 @@ internal class TableCodec(sentries: List<TableEntry>, dentries: List<TableEntry>
         while (i < s.size) {
             val r = find(s, i)
             if (r == null) {
-                if (onError == 0) throw HikariKitError.invalid(i.toString())
+                if (onError == 0) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.CHAR_NOT_CONVERTIBLE)
                 if (onError == 1) {
                     if (shifted) {
                         out.write(si)
@@ -148,12 +148,12 @@ internal class TableCodec(sentries: List<TableEntry>, dentries: List<TableEntry>
                 i++
             }
         }
-        if (shifted && onError == 0) throw HikariKitError.invalid(n.toString())
+        if (shifted && onError == 0) throw HikariKitError.invalid(n.toString(), "不正な値です", EncodingErrorCodes.BAD_BYTES)
         return out.toString()
     }
 
     private fun bad(out: StringBuilder, onError: Int, pos: Int, length: Int): Int {
-        if (onError == 0) throw HikariKitError.invalid(pos.toString())
+        if (onError == 0) throw HikariKitError.invalid(pos.toString(), "不正な値です", EncodingErrorCodes.BAD_BYTES)
         if (onError == 1) out.append('�')
         return length
     }

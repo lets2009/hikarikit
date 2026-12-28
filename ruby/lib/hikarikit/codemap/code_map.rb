@@ -23,7 +23,7 @@ module HikariKit
           'blank' => K.opt_int(o, 'blank', 0, 1, 0), 'unmatched' => K.opt_int(o, 'unmatched', 0, 2, 0),
           'default' => o['default']
         }
-        raise B.invalid('default') if r['missing'] == 3 && r['default'].nil?
+        raise B.invalid('default', error_code: ErrorCodes::MISSING_DEFAULT) if r['missing'] == 3 && r['default'].nil?
 
         r
       end
@@ -34,7 +34,7 @@ module HikariKit
         table.each_with_index do |r, idx|
           i = idx + 1
           next if header.positive? && i == 1
-          raise B.invalid("#{label}:#{i}") if r.length < 2
+          raise B.invalid("#{label}:#{i}", error_code: ErrorCodes::SHORT_MAP_ROW) if r.length < 2
 
           out << [i, r[0], r[1]]
         end
@@ -54,14 +54,14 @@ module HikariKit
         news = idx[key]
         if news.nil?
           m = o['missing']
-          raise B.invalid if m.zero?
+          raise B.invalid(error_code: ErrorCodes::CODE_NOT_FOUND) if m.zero?
           return code if m == 1
           return '' if m == 2
 
           return o['default']
         end
         if news.uniq.length > 1
-          raise B.invalid if o['dup'].zero?
+          raise B.invalid(error_code: ErrorCodes::CONFLICTING_MAPPING) if o['dup'].zero?
 
           return o['dup'] == 1 ? news[0] : news[-1]
         end
@@ -142,7 +142,7 @@ module HikariKit
 
       # 変換表のキーのゆれをそろえる
       def normalize_key(code, fold)
-        raise B.invalid if fold.negative? || fold > 7
+        raise B.invalid(error_code: ComErrorCodes::BAD_ENUM) if fold.negative? || fold > 7
 
         K.fold_key(code, fold)
       end
@@ -156,7 +156,7 @@ module HikariKit
       # コードの一覧をまとめて変える
       def apply_all(codes, mp, options)
         o = map_opts(options, APPLY_OPTS)
-        raise B.range_error if codes.length > K::MAX_LIST
+        raise B.range_error(error_code: ErrorCodes::LIST_TOO_LONG) if codes.length > K::MAX_LIST
 
         idx = index_of(load_map(mp, o['header']), o['fold'])
         out = []
@@ -281,7 +281,7 @@ module HikariKit
         order = []
         olds = {}
         load_map(mp, o['header']).each do |i, old, new|
-          raise B.invalid("map:#{i}") if K.strip(old).empty? || K.strip(new).empty?
+          raise B.invalid("map:#{i}", error_code: ErrorCodes::BLANK_CODE_IN_MAP) if K.strip(old).empty? || K.strip(new).empty?
 
           unless olds.key?(new)
             olds[new] = []
@@ -290,7 +290,7 @@ module HikariKit
           next if olds[new].include?(old)
 
           olds[new] << old
-          raise B.invalid("map:#{i}") if olds[new].length > 1 && o['dup'].zero?
+          raise B.invalid("map:#{i}", error_code: ErrorCodes::CONFLICTING_MAPPING) if olds[new].length > 1 && o['dup'].zero?
         end
         order.map { |n| [n, o['dup'] != 2 ? olds[n][0] : olds[n][-1]] }
       end
@@ -298,7 +298,7 @@ module HikariKit
       # 変換表に無いコード（抜け）を探す
       def unmapped(codes, mp, options)
         o = map_opts(options, %w[fold header])
-        raise B.range_error if codes.length > K::MAX_LIST
+        raise B.range_error(error_code: ErrorCodes::LIST_TOO_LONG) if codes.length > K::MAX_LIST
 
         keys = load_map(mp, o['header']).to_h { |_, old, _| [K.fold_key(old, o['fold']), true] }
         out = []
@@ -316,7 +316,7 @@ module HikariKit
       # 使われていない旧コードを探す
       def unused(codes, mp, options)
         o = map_opts(options, %w[fold header])
-        raise B.range_error if codes.length > K::MAX_LIST
+        raise B.range_error(error_code: ErrorCodes::LIST_TOO_LONG) if codes.length > K::MAX_LIST
 
         used = codes.to_h { |c| [K.fold_key(c, o['fold']), true] }
         out = []
@@ -345,10 +345,10 @@ module HikariKit
               out << [old, mid]
               next
             end
-            raise B.invalid("a:#{i}")
+            raise B.invalid("a:#{i}", error_code: ErrorCodes::UNMATCHED_MIDDLE)
           end
           if news.uniq.length > 1
-            raise B.invalid("a:#{i}") if o['dup'].zero?
+            raise B.invalid("a:#{i}", error_code: ErrorCodes::CONFLICTING_MAPPING) if o['dup'].zero?
 
             out << [old, o['dup'] == 1 ? news[0] : news[-1]]
           else

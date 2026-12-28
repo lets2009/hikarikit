@@ -4,12 +4,14 @@ import {
   DIG_FRAC, N_MAX, fmtAns, fmtDec, needRows, pDigits, pMode, parseDec, parseDlist, pow10, realign, rescale, sDec,
   scaledDiv, sqrtRatioRound,
 } from '../bizcore/scaled.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 表の c 列目（0 始まり）を小数として読み、共通の桁数にそろえる。行の列が足りなければ !INVALID。 */
 function colDec(rows: readonly (readonly string[])[], c: number): [bigint[], number] {
   const ps: [bigint, number][] = [];
   for (const r of rows) {
-    if (r.length <= c) throw invalid(null, '行の列が足りません');
+    if (r.length <= c) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
     ps.push(parseDec(r[c]!));
   }
   if (ps.length === 0) return [[], 0];
@@ -19,12 +21,12 @@ function colDec(rows: readonly (readonly string[])[], c: number): [bigint[], num
 }
 
 function need01(v: number): number {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', com.BAD_ENUM);
   return v;
 }
 
 function needTies(v: number): number {
-  if (v < 0 || v > 3) throw invalid(null, '同順位の付け方は 0〜3 です');
+  if (v < 0 || v > 3) throw invalid(null, '同順位の付け方は 0〜3 です', com.BAD_ENUM);
   return v;
 }
 
@@ -102,8 +104,8 @@ export class Rank {
 
   static topN(table: readonly (readonly string[])[], n: number, order: number, withTies: boolean): string[][] {
     const rows = needRows(table);
-    if (n < 0) throw invalid(null, '件数が負です');
-    if (n > N_MAX) throw rangeError('件数が多すぎます');
+    if (n < 0) throw invalid(null, '件数が負です', ec.TOP_N_NEGATIVE);
+    if (n > N_MAX) throw rangeError('件数が多すぎます', ec.TOP_N_TOO_LARGE);
     const o = need01(order);
     const [xs] = colDec(rows, 1);
     const [rk, idx] = ranks(xs, o, 0);
@@ -156,13 +158,13 @@ export class Rank {
 /** spec の百分率（小数点以下 2 桁まで）→ 1/100 % 単位の整数。誤りは !INVALID@名前。 */
 function pct2(sp: Map<string, string>, name: string): bigint {
   const [mm, sc] = sDec(sp, name);
-  if (sc > 2) throw invalid(name, '小数点以下は 2 桁までです');
+  if (sc > 2) throw invalid(name, '小数点以下は 2 桁までです', ec.PERCENT_TOO_MANY_DECIMALS);
   return mm * 10n ** BigInt(2 - sc);
 }
 
 function pct2Arg(s: string): bigint {
   const [mm, sc] = parseDec(s);
-  if (sc > 2) throw invalid(null, '小数点以下は 2 桁までです');
+  if (sc > 2) throw invalid(null, '小数点以下は 2 桁までです', ec.PERCENT_TOO_MANY_DECIMALS);
   return mm * 10n ** BigInt(2 - sc);
 }
 
@@ -175,15 +177,15 @@ export class Abc {
     const sp = parseSpec(spec, ABC_KNOWN, ['a', 'b']);
     const a100 = pct2(sp, 'a');
     const b100 = pct2(sp, 'b');
-    if (!(0n < a100 && a100 < b100 && b100 <= 10000n)) throw invalid('b', '境目は 0 < a < b <= 100 です');
+    if (!(0n < a100 && a100 < b100 && b100 <= 10000n)) throw invalid('b', '境目は 0 < a < b <= 100 です', ec.BAD_ABC_BOUNDARY);
     const edge = Number(specInt(sp, 'edge', { lo: 0, hi: 1, default: 0 }));
     const d = Number(specInt(sp, 'digits', { lo: 0, hi: DIG_FRAC, default: 2 }));
     const m = Number(specInt(sp, 'mode', { lo: 0, hi: 3, default: 1 }));
     const [xs, S] = colDec(rows, 1);
-    if (xs.some((x) => x < 0n)) throw invalid(null, '金額が負です');
+    if (xs.some((x) => x < 0n)) throw invalid(null, '金額が負です', ec.NEGATIVE_AMOUNT);
     if (rows.length === 0) return [];
     const total = sumB(xs);
-    if (total === 0n) throw invalid(null, '合計が 0 です');
+    if (total === 0n) throw invalid(null, '合計が 0 です', ec.TOTAL_ZERO);
     const idx = xs.map((_, i) => i).sort((i, j) => (xs[i]! > xs[j]! ? -1 : xs[i]! < xs[j]! ? 1 : i - j));
     const out: string[][] = [];
     let cum = 0n;
@@ -211,7 +213,7 @@ export class Abc {
     const [xs, S] = colDec(rows, 2);
     for (const r of rows) {
       if (r.length < 6 || !(r[5] === 'A' || r[5] === 'B' || r[5] === 'C')) {
-        throw invalid(null, 'classify の結果の形ではありません');
+        throw invalid(null, 'classify の結果の形ではありません', ec.BAD_CLASSIFY_RESULT);
       }
     }
     const cnt: Record<string, number> = { A: 0, B: 0, C: 0 };
@@ -232,8 +234,8 @@ export class Abc {
   static paretoCount(values: readonly string[], pct: string): number | null {
     const [xs] = parseDlist(values);
     const p = pct2Arg(pct);
-    if (!(0n < p && p <= 10000n)) throw invalid(null, '累積構成比は 0 より大きく 100 以下です');
-    if (xs.some((x) => x < 0n)) throw invalid(null, '金額が負です');
+    if (!(0n < p && p <= 10000n)) throw invalid(null, '累積構成比は 0 より大きく 100 以下です', ec.BAD_PARETO_PERCENT);
+    if (xs.some((x) => x < 0n)) throw invalid(null, '金額が負です', ec.NEGATIVE_AMOUNT);
     const total = sumB(xs);
     if (total === 0n) return null;
     const ys = [...xs].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));

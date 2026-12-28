@@ -4,7 +4,9 @@ import (
 	"math/big"
 	"strings"
 
+	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 const (
@@ -34,7 +36,7 @@ func pow10(k int) int64 {
 
 func checkEnum(v, n int) {
 	if v < 0 || v >= n {
-		panic(bz.Invalid("番号が不正です"))
+		panic(bz.Invalid("番号が不正です", comcodes.CodeBadEnum))
 	}
 }
 
@@ -69,7 +71,7 @@ func dropFirst(s string) string {
 // stripWrappers は符号・かっこ・通貨記号・円 を取り除いて (本体, 負か) を返す。読めなければ !PARSE。
 func stripWrappers(text string) (string, bool) {
 	if len([]rune(text)) > textMax {
-		panic(bz.ParseErr("文字列が長すぎます"))
+		panic(bz.ParseErr("文字列が長すぎます", CodeTextTooLong))
 	}
 	t := trimSp(toHalf(text))
 	var signs []rune
@@ -92,12 +94,12 @@ func stripWrappers(text string) (string, bool) {
 	}
 	if strings.HasSuffix(t, "円") {
 		if cur {
-			panic(bz.ParseErr("¥ と 円 が両方あります"))
+			panic(bz.ParseErr("¥ と 円 が両方あります", CodeCurrencyMarkConflict))
 		}
 		t = rtrimSp(strings.TrimSuffix(t, "円"))
 	}
 	if len(signs) > 1 {
-		panic(bz.ParseErr("符号が 2 つあります"))
+		panic(bz.ParseErr("符号が 2 つあります", CodeTooManySigns))
 	}
 	neg := len(signs) > 0 && (signs[0] == '(' || strings.ContainsRune(negMarks, signs[0]))
 	return t, neg
@@ -167,22 +169,22 @@ func ParseFixed(text string, scale, rounding int) (r int64, err error) {
 	defer bz.Catch(&err)
 	bz.CheckRoundMode(rounding)
 	if scale < 0 || scale > 9 {
-		panic(bz.Invalid("小数点以下の桁数が 0〜9 の外です"))
+		panic(bz.Invalid("小数点以下の桁数が 0〜9 の外です", bizcore.CodeBadDigits))
 	}
 	body, neg := stripWrappers(text)
 	br := []rune(body)
 	end, ip, fp, ok := matchNum(br, 0)
 	if !ok || end != len(br) {
-		panic(bz.ParseErr("数字として読めません"))
+		panic(bz.ParseErr("数字として読めません", CodeNotANumber))
 	}
 	flags := false
 	u, f := numValue(ip, fp, runFracFixed, &flags)
 	if flags {
-		panic(bz.RangeErr("桁数が多すぎます"))
+		panic(bz.RangeErr("桁数が多すぎます", CodeTooManyDigits))
 	}
 	v := bz.BigRoundDiv(new(big.Int).Mul(u, bigPow10(scale)), bigPow10(f), rounding)
 	if v.Cmp(big.NewInt(fixedLimit)) >= 0 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueOutOfRange))
 	}
 	if neg {
 		v.Neg(v)
@@ -197,7 +199,7 @@ func ParseAmount(text string, rounding int) (r int64, err error) {
 	bz.CheckRoundMode(rounding)
 	body, neg := stripWrappers(text)
 	if body == "" {
-		panic(bz.ParseErr("数字がありません"))
+		panic(bz.ParseErr("数字がありません", CodeNotANumber))
 	}
 	b := []rune(body)
 	flags := false
@@ -222,7 +224,7 @@ func ParseAmount(text string, rounding int) (r int64, err error) {
 			if pos < n {
 				if o, ok := smallUnit[b[pos]]; ok {
 					if o >= lastSmall {
-						panic(bz.ParseErr("単位の順序が不正です"))
+						panic(bz.ParseErr("単位の順序が不正です", CodeBadUnitOrder))
 					}
 					m := kScale
 					if num != nil {
@@ -242,12 +244,12 @@ func ParseAmount(text string, rounding int) (r int64, err error) {
 			break
 		}
 		if !anyTerm {
-			panic(bz.ParseErr("数字がありません"))
+			panic(bz.ParseErr("数字がありません", CodeNotANumber))
 		}
 		if pos < n {
 			if o, ok := bigUnit[b[pos]]; ok {
 				if o >= lastBig {
-					panic(bz.ParseErr("単位の順序が不正です"))
+					panic(bz.ParseErr("単位の順序が不正です", CodeBadUnitOrder))
 				}
 				total.Add(total, new(big.Int).Mul(sec, bigPow10(4*o)))
 				lastBig = o
@@ -260,16 +262,16 @@ func ParseAmount(text string, rounding int) (r int64, err error) {
 		}
 		total.Add(total, sec)
 		if pos != n {
-			panic(bz.ParseErr("読めない文字があります"))
+			panic(bz.ParseErr("読めない文字があります", CodeNotANumber))
 		}
 		break
 	}
 	if flags {
-		panic(bz.RangeErr("桁数が多すぎます"))
+		panic(bz.RangeErr("桁数が多すぎます", CodeTooManyDigits))
 	}
 	v := bz.BigRoundDiv(total, kScale, rounding)
 	if v.Cmp(big.NewInt(amountLimit)) >= 0 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueOutOfRange))
 	}
 	if neg {
 		v.Neg(v)
@@ -290,7 +292,7 @@ var (
 func KanjiParse(text string) (r int64, err error) {
 	defer bz.Catch(&err)
 	if len([]rune(text)) > kanjiMax {
-		panic(bz.ParseErr("文字列が長すぎます"))
+		panic(bz.ParseErr("文字列が長すぎます", CodeTextTooLong))
 	}
 	t := text
 	t = strings.TrimPrefix(t, "金")
@@ -300,7 +302,7 @@ func KanjiParse(text string) (r int64, err error) {
 		t = strings.TrimSuffix(t, "円")
 	}
 	if t == "" {
-		panic(bz.ParseErr("数字がありません"))
+		panic(bz.ParseErr("数字がありません", CodeNotANumber))
 	}
 	if t == "零" {
 		return 0, nil
@@ -315,7 +317,7 @@ func KanjiParse(text string) (r int64, err error) {
 	}
 	if allKD { // 位取りの書き方（二〇二六）。一桁だけ（一）もここ
 		if len(tr) > 16 {
-			panic(bz.RangeErr("桁数が多すぎます"))
+			panic(bz.RangeErr("桁数が多すぎます", CodeTooManyDigits))
 		}
 		var v int64
 		for _, c := range tr {
@@ -340,7 +342,7 @@ func KanjiParse(text string) (r int64, err error) {
 			if pos < n {
 				if o, ok := ks[tr[pos]]; ok {
 					if o >= lastSmall {
-						panic(bz.ParseErr("単位の順序が不正です"))
+						panic(bz.ParseErr("単位の順序が不正です", CodeBadUnitOrder))
 					}
 					m := int64(1)
 					if d >= 0 {
@@ -360,12 +362,12 @@ func KanjiParse(text string) (r int64, err error) {
 			break
 		}
 		if !anyTerm {
-			panic(bz.ParseErr("数字がありません"))
+			panic(bz.ParseErr("数字がありません", CodeNotANumber))
 		}
 		if pos < n {
 			if o, ok := kb[tr[pos]]; ok {
 				if o >= lastBig {
-					panic(bz.ParseErr("単位の順序が不正です"))
+					panic(bz.ParseErr("単位の順序が不正です", CodeBadUnitOrder))
 				}
 				total += sec * pow10(4*o)
 				lastBig = o
@@ -378,7 +380,7 @@ func KanjiParse(text string) (r int64, err error) {
 		}
 		total += sec
 		if pos != n {
-			panic(bz.ParseErr("読めない文字があります"))
+			panic(bz.ParseErr("読めない文字があります", CodeNotANumber))
 		}
 		break
 	}
@@ -390,7 +392,7 @@ func KanjiToPositional(number int64) (r string, err error) {
 	defer bz.Catch(&err)
 	bz.CheckLongArg(number)
 	if number < 0 || number >= kanjiLimit {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueOutOfRange))
 	}
 	digits := []rune("〇一二三四五六七八九")
 	var out []rune
@@ -434,7 +436,7 @@ func FormatFixed(value int64, scale int, withComma bool) (r string, err error) {
 	defer bz.Catch(&err)
 	bz.CheckLongArg(value)
 	if scale < 0 || scale > 18 {
-		panic(bz.Invalid("小数点以下の桁数が 0〜18 の外です"))
+		panic(bz.Invalid("小数点以下の桁数が 0〜18 の外です", CodeScaleOutOfRange))
 	}
 	s := absStr(value)
 	if len(s) < scale+1 {
@@ -479,7 +481,7 @@ func FormatManOku(amount int64, style int) (r string, err error) {
 		a = -a
 	}
 	if a >= kanjiLimit {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeValueOutOfRange))
 	}
 	parts := []struct {
 		v int64
@@ -519,17 +521,25 @@ func FormatToUnit(amount int64, unit, scale, rounding int) (r int64, err error) 
 	bz.CheckRoundMode(rounding)
 	bz.CheckLongArg(amount)
 	if scale < 0 || scale > 9 {
-		panic(bz.Invalid("小数点以下の桁数が 0〜9 の外です"))
+		panic(bz.Invalid("小数点以下の桁数が 0〜9 の外です", bizcore.CodeBadDigits))
 	}
 	if absI(amount) >= amountLimit {
-		panic(bz.RangeErr("金額が範囲の外です"))
+		panic(bz.RangeErr("金額が範囲の外です", CodeValueOutOfRange))
 	}
 	return mulDivRange(amount, pow10(scale), unitFactor[unit], rounding, fixedLimit), nil
 }
 
 // mulDivRange は a×b÷c を端数処理して、絶対値が limit 以上なら !RANGE。
 func mulDivRange(a, b, c int64, mode int, limit int64) int64 {
-	return bz.MulDivLimit(a, b, c, mode, limit-1)
+	v, err := bizcore.MulDivLimit(a, b, c, mode, limit-1)
+	if err != nil {
+		// 答えの範囲の誤りは、この分野の番号（手本は結果を調べて VALUE_OUT_OF_RANGE を出す）にする
+		if e, ok := bizcore.AsError(err); ok && e.Kind == bizcore.KindRange {
+			panic(bz.RangeErr("結果が範囲の外です", CodeValueOutOfRange))
+		}
+		panic(err)
+	}
+	return v
 }
 
 // FormatFromUnit は単位つきの固定小数（value・小数点以下 scale 桁）を円にする。to_unit の逆。|value| ≥ 10^18・結果 ≥ 10^15 は !RANGE。
@@ -539,10 +549,10 @@ func FormatFromUnit(value int64, scale, unit, rounding int) (r int64, err error)
 	bz.CheckRoundMode(rounding)
 	bz.CheckLongArg(value)
 	if scale < 0 || scale > 9 {
-		panic(bz.Invalid("小数点以下の桁数が 0〜9 の外です"))
+		panic(bz.Invalid("小数点以下の桁数が 0〜9 の外です", bizcore.CodeBadDigits))
 	}
 	if absI(value) >= fixedLimit {
-		panic(bz.RangeErr("値が範囲の外です"))
+		panic(bz.RangeErr("値が範囲の外です", CodeValueOutOfRange))
 	}
 	return mulDivRange(value, unitFactor[unit], pow10(scale), rounding, amountLimit), nil
 }
@@ -553,10 +563,10 @@ func FixedRescale(value int64, fromScale, toScale, rounding int) (r int64, err e
 	bz.CheckRoundMode(rounding)
 	bz.CheckLongArg(value)
 	if fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18 {
-		panic(bz.Invalid("小数点以下の桁数が 0〜18 の外です"))
+		panic(bz.Invalid("小数点以下の桁数が 0〜18 の外です", CodeScaleOutOfRange))
 	}
 	if absI(value) >= fixedLimit {
-		panic(bz.RangeErr("値が範囲の外です"))
+		panic(bz.RangeErr("値が範囲の外です", CodeValueOutOfRange))
 	}
 	if toScale >= fromScale {
 		return mulDivRange(value, pow10(toScale-fromScale), 1, rounding, fixedLimit), nil

@@ -239,11 +239,11 @@ select uf_test.chk('nayose_text', '丽丸', $uf$(hikarikit.nayose_nayose_normali
 select uf_test.chk('nayose_text', 'Ω Å K', $uf$(hikarikit.nayose_nayose_normalize_text('Ω Å K', 2))$uf$);
 select uf_test.chk('nayose_text', '2 3 1 0 4 0 9', $uf$(hikarikit.nayose_nayose_normalize_text('² ³ ¹ ⁰ ⁴ ₀ ₉', 2))$uf$);
 select uf_test.chk('nayose_text', '.. ... !! ?? ?! !?', $uf$(hikarikit.nayose_nayose_normalize_text('‥ … ‼ ⁇ ⁈ ⁉', 2))$uf$);
-select uf_test.chk('nayose_text', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_text('テスト', -1))$uf$);
-select uf_test.chk('nayose_text', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_text('テスト', 256))$uf$);
-select uf_test.chk('nayose_text', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_text('', 256))$uf$);
-select uf_test.chk('nayose_text', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_text('', -1))$uf$);
-select uf_test.chk('nayose_text', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_text('テスト', 1000))$uf$);
+select uf_test.chk('nayose_text', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('テスト', -1))$uf$, '番号まで');
+select uf_test.chk('nayose_text', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('テスト', 256))$uf$, '番号まで');
+select uf_test.chk('nayose_text', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('', 256))$uf$, '番号まで');
+select uf_test.chk('nayose_text', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('', -1))$uf$, '番号まで');
+select uf_test.chk('nayose_text', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('テスト', 1000))$uf$, '番号まで');
 select uf_test.chk('nayose_text', 'ab', $uf$(hikarikit.nayose_nayose_normalize_text('ab', 8))$uf$);
 select uf_test.chk('nayose_text', 'ab', $uf$(hikarikit.nayose_nayose_normalize_text('ab', 0))$uf$);
 select uf_test.chk('nayose_text', 'ab', $uf$(hikarikit.nayose_nayose_normalize_text('ab', 8))$uf$);
@@ -4690,12 +4690,12 @@ select uf_test.chk('nayose_company', 'サンプル有限責任中間法人', $uf
 select uf_test.chk('nayose_company', 'サンプル', $uf$(hikarikit.nayose_nayose_normalize_company('サンプル(チユウ', 8, 1))$uf$);
 select uf_test.chk('nayose_company', 'サンプル', $uf$(hikarikit.nayose_nayose_normalize_company('サンプル(チユウ', 64, 1))$uf$);
 select uf_test.chk('nayose_company', 'サンフル有限責任中間法人', $uf$(hikarikit.nayose_nayose_normalize_company('サンプル(チユウ', 128, 2))$uf$);
-select uf_test.chk('nayose_company', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', -1, 0))$uf$);
-select uf_test.chk('nayose_company', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 256, 1))$uf$);
-select uf_test.chk('nayose_company', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 63, 3))$uf$);
-select uf_test.chk('nayose_company', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 63, -1))$uf$);
-select uf_test.chk('nayose_company', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_company('', 63, 3))$uf$);
-select uf_test.chk('nayose_company', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_company('', 256, 0))$uf$);
+select uf_test.chk('nayose_company', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', -1, 0))$uf$, '番号まで');
+select uf_test.chk('nayose_company', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 256, 1))$uf$, '番号まで');
+select uf_test.chk('nayose_company', '!INVALID[HK-COM-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 63, 3))$uf$, '番号まで');
+select uf_test.chk('nayose_company', '!INVALID[HK-COM-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('株式会社サンプル', 63, -1))$uf$, '番号まで');
+select uf_test.chk('nayose_company', '!INVALID[HK-COM-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('', 63, 3))$uf$, '番号まで');
+select uf_test.chk('nayose_company', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('', 256, 0))$uf$, '番号まで');
 select uf_test.chk('nayose_company_parts', '1|1|サンプル商事', $uf$(select t.corp_type || '|' || t.corp_position || '|' || t.body from hikarikit.nayose_nayose_company_parts('株式会社サンプル商事') t)$uf$);
 select uf_test.chk('nayose_company_parts', '1|1|サンプル商事', $uf$(hikarikit.nayose_nayose_company_parts_text('株式会社サンプル商事'))$uf$);
 select uf_test.chk('nayose_company_parts', '1|2|サンプル商事', $uf$(select t.corp_type || '|' || t.corp_position || '|' || t.body from hikarikit.nayose_nayose_company_parts('サンプル商事株式会社') t)$uf$);
@@ -5355,8 +5355,8 @@ select uf_test.chk('nayose_person', '𠮷田　太郎', $uf$(hikarikit.nayose_na
 select uf_test.chk('nayose_person', '', $uf$(hikarikit.nayose_nayose_normalize_person('', 63))$uf$);
 select uf_test.chk('nayose_person', '', $uf$(hikarikit.nayose_nayose_normalize_person('　', 0))$uf$);
 select uf_test.chk('nayose_person', '', $uf$(hikarikit.nayose_nayose_normalize_person('　', 8))$uf$);
-select uf_test.chk('nayose_person', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_person('山田　太郎', -1))$uf$);
-select uf_test.chk('nayose_person', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_person('山田　太郎', 256))$uf$);
+select uf_test.chk('nayose_person', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_person('山田　太郎', -1))$uf$, '番号まで');
+select uf_test.chk('nayose_person', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_person('山田　太郎', 256))$uf$, '番号まで');
 select uf_test.chk('nayose_person', '山田', $uf$(hikarikit.nayose_nayose_normalize_person('山田', 0))$uf$);
 select uf_test.chk('nayose_person', '山田', $uf$(hikarikit.nayose_nayose_normalize_person('山田', 0))$uf$);
 select uf_test.chk('nayose_person', '山田', $uf$(hikarikit.nayose_nayose_normalize_person('山田', 0))$uf$);
@@ -5444,7 +5444,7 @@ select uf_test.chk('nayose_kana', 'ABCABC', $uf$(hikarikit.nayose_nayose_normali
 select uf_test.chk('nayose_kana', 'ABC abc', $uf$(hikarikit.nayose_nayose_normalize_kana('ＡＢＣ　ａｂｃ', 0))$uf$);
 select uf_test.chk('nayose_kana', 'ABC', $uf$(hikarikit.nayose_nayose_normalize_kana('abc', 16))$uf$);
 select uf_test.chk('nayose_kana', '山田タロウ', $uf$(hikarikit.nayose_nayose_normalize_kana('山田たろう', 0))$uf$);
-select uf_test.chk('nayose_kana', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_kana('ヤマダ', -1))$uf$);
+select uf_test.chk('nayose_kana', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_kana('ヤマダ', -1))$uf$, '番号まで');
 select uf_test.chk('nayose_kana', '', $uf$(hikarikit.nayose_nayose_normalize_kana('', 0))$uf$);
 select uf_test.chk('nayose_kana', '', $uf$(hikarikit.nayose_nayose_normalize_kana('', 255))$uf$);
 select uf_test.chk('nayose_kana', 'ガ゛', $uf$(hikarikit.nayose_nayose_normalize_kana('ｶﾞﾞ', 0))$uf$);
@@ -5791,9 +5791,9 @@ select uf_test.chk('nayose_address', '10階建', $uf$(hikarikit.nayose_nayose_no
 select uf_test.chk('nayose_address', '10階建', $uf$(hikarikit.nayose_nayose_normalize_address('十階建', 8))$uf$);
 select uf_test.chk('nayose_address', '10階建', $uf$(hikarikit.nayose_nayose_normalize_address('十階建', 63))$uf$);
 select uf_test.chk('nayose_address', '10階建', $uf$(hikarikit.nayose_nayose_normalize_address('十階建', 255))$uf$);
-select uf_test.chk('nayose_address', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_address('東京都', -1))$uf$);
-select uf_test.chk('nayose_address', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_address('東京都', 256))$uf$);
-select uf_test.chk('nayose_address', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_address('', 300))$uf$);
+select uf_test.chk('nayose_address', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_address('東京都', -1))$uf$, '番号まで');
+select uf_test.chk('nayose_address', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_address('東京都', 256))$uf$, '番号まで');
+select uf_test.chk('nayose_address', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_address('', 300))$uf$, '番号まで');
 select uf_test.chk('nayose_address', '架空市3号館', $uf$(hikarikit.nayose_nayose_normalize_address('架空市3号館', 0))$uf$);
 select uf_test.chk('nayose_address', '架空市3号館', $uf$(hikarikit.nayose_nayose_normalize_address('架空市3号館', 63))$uf$);
 select uf_test.chk('nayose_address', '架空市2-3館', $uf$(hikarikit.nayose_nayose_normalize_address('架空市2-3号館', 0))$uf$);
@@ -6196,8 +6196,10 @@ select uf_test.chk('nayose_address', '〆之亜', $uf$(hikarikit.nayose_nayose_n
 select uf_test.chk('nayose_address', '〆之亜', $uf$(hikarikit.nayose_nayose_normalize_address('〆之亜', 63))$uf$);
 select uf_test.chk('nayose_address', '亜之〆', $uf$(hikarikit.nayose_nayose_normalize_address('亜之〆', 0))$uf$);
 select uf_test.chk('nayose_address', '亜之〆', $uf$(hikarikit.nayose_nayose_normalize_address('亜之〆', 63))$uf$);
-select uf_test.chk('nayose_misc', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_text('a', 256))$uf$);
-select uf_test.chk('nayose_misc', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_text('a', -1))$uf$);
-select uf_test.chk('nayose_misc', '!INVALID', $uf$(hikarikit.nayose_nayose_normalize_company('a', 0, 3))$uf$);
+select uf_test.chk('nayose_misc', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('a', 256))$uf$, '番号まで');
+select uf_test.chk('nayose_misc', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('a', -1))$uf$, '番号まで');
+select uf_test.chk('nayose_misc', '!INVALID[HK-COM-0001]', $uf$(hikarikit.nayose_nayose_normalize_company('a', 0, 3))$uf$, '番号まで');
 select uf_test.chk('nayose_misc', '吉AB', $uf$(hikarikit.nayose_nayose_normalize_text('𠮷ＡＢ', 7))$uf$);
 select uf_test.chk('nayose_misc', '(null)', $uf$coalesce((hikarikit.nayose_nayose_normalize_text(null, 63)), '(null)')$uf$);
+select uf_test.chk('errcode', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_kana('', -1))$uf$, '番号まで');
+select uf_test.chk('errcode', '!INVALID[HK-NAYOSE-0001]', $uf$(hikarikit.nayose_nayose_normalize_text('', -1))$uf$, '番号まで');

@@ -45,21 +45,21 @@ namespace MileageTechno.HikariKit.Bizcore
         /// <summary>|x| が 2^63−1 を超えたら !RANGE（64 ビットの最小値も使わない）。x を返す</summary>
         public static long CheckI64(BigInteger x)
         {
-            if (x > long.MaxValue || x < -long.MaxValue) throw Fail.Range("64 ビットの整数に入りません");
+            if (x > long.MaxValue || x < -long.MaxValue) throw Fail.Range("64 ビットの整数に入りません", BizcoreErrorCodes.Int64Overflow);
             return (long)x;
         }
 
         /// <summary>long の引数の −2^63 はどの関数でも受けない（!INVALID）</summary>
         public static long CheckLongArg(long x)
         {
-            if (x == long.MinValue) throw Fail.Invalid(null, "64 ビットの最小値は受けません");
+            if (x == long.MinValue) throw Fail.Invalid(null, "64 ビットの最小値は受けません", ComErrorCodes.Int64Min);
             return x;
         }
 
         /// <summary>端数処理の番号が 0〜3（allowHalfDown なら 0〜4）でなければ !INVALID</summary>
         public static int CheckRoundMode(long mode, bool allowHalfDown = false)
         {
-            if (mode < 0 || mode > (allowHalfDown ? 4 : 3)) throw Fail.Invalid(null, "端数処理の番号が不正です");
+            if (mode < 0 || mode > (allowHalfDown ? 4 : 3)) throw Fail.Invalid(null, "端数処理の番号が不正です", ComErrorCodes.BadEnum);
             return (int)mode;
         }
 
@@ -89,8 +89,8 @@ namespace MileageTechno.HikariKit.Bizcore
         /// <summary>n ÷ d（d &gt; 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す（0 を中心に対称）</summary>
         public static BigInteger RoundDiv(BigInteger n, BigInteger d, int mode)
         {
-            if (d.Sign <= 0) throw Fail.Invalid(null, "割る数が 0 以下です");
-            if (mode < 0 || mode > 4) throw Fail.Invalid(null, "端数処理の番号が不正です");
+            if (d.Sign <= 0) throw Fail.Invalid(null, "割る数が 0 以下です", BizcoreErrorCodes.BadDivisor);
+            if (mode < 0 || mode > 4) throw Fail.Invalid(null, "端数処理の番号が不正です", ComErrorCodes.BadEnum);
             BigInteger a = Abs(n);
             BigInteger r;
             BigInteger q = BigInteger.DivRem(a, d, out r);
@@ -113,7 +113,7 @@ namespace MileageTechno.HikariKit.Bizcore
         /// <summary>n（0 以上）の平方根の整数部（ニュートン法。浮動小数点を使わない）</summary>
         public static BigInteger Isqrt(BigInteger n)
         {
-            if (n.Sign < 0) throw Fail.Invalid(null, "負の数の平方根です");
+            if (n.Sign < 0) throw Fail.Invalid(null, "負の数の平方根です", BizcoreErrorCodes.NegativeSqrt);
             if (n.IsZero) return BigInteger.Zero;
             int bits = 0;
             for (BigInteger t = n; !t.IsZero; t >>= 1) bits++;
@@ -132,16 +132,16 @@ namespace MileageTechno.HikariKit.Bizcore
         /// </summary>
         public static long ParseAsciiInt(string s, long? lo = null, long? hi = null, string where = null, bool rangeIsError = false)
         {
-            if (s == null) throw Fail.Invalid(where, "整数ではありません");
+            if (s == null) throw Fail.Invalid(where, "整数ではありません", BizcoreErrorCodes.NotInteger);
             int st = s.Length > 0 && s[0] == '-' ? 1 : 0;
             if (s.Length - st < 1 || s.Length - st > 18 || !IsAsciiDigits(s.Substring(st)))
-                throw Fail.Invalid(where, "整数ではありません");
+                throw Fail.Invalid(where, "整数ではありません", BizcoreErrorCodes.NotInteger);
             long v = long.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
-            if (lo.HasValue && v < lo.Value) throw Fail.Invalid(where, "範囲の外です");
+            if (lo.HasValue && v < lo.Value) throw Fail.Invalid(where, "範囲の外です", BizcoreErrorCodes.IntegerNotAllowed);
             if (hi.HasValue && v > hi.Value)
             {
-                if (rangeIsError) throw Fail.Range("範囲の外です");
-                throw Fail.Invalid(where, "範囲の外です");
+                if (rangeIsError) throw Fail.Range("範囲の外です", BizcoreErrorCodes.IntegerTooLarge);
+                throw Fail.Invalid(where, "範囲の外です", BizcoreErrorCodes.IntegerNotAllowed);
             }
             return v;
         }

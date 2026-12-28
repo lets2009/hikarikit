@@ -20,11 +20,11 @@ object TableCheck {
     private fun row(vararg cells: String): MutableList<String> = ArrayList(cells.toList())
 
     private fun keyCols(cols: List<String>): List<Int> {
-        if (cols.isEmpty() || cols.size > 20) throw HikariKitError.invalid()
+        if (cols.isEmpty() || cols.size > 20) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_KEY_COLUMNS)
         val out = ArrayList<Int>()
         for (c in cols) {
             if (!isDig(c) || c.length > 4 || c[0] == '0' || c.toInt() > MAX_COLS || out.contains(c.toInt())) {
-                throw HikariKitError.invalid()
+                throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_KEY_COLUMNS)
             }
             out.add(c.toInt())
         }
@@ -79,7 +79,7 @@ object TableCheck {
         }
         val cnt = TreeMap<BigInteger, Int>()
         for (r in errors) {
-            if (!isDig(r[2])) throw HikariKitError.invalid()
+            if (!isDig(r[2])) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.BAD_ERROR_LIST)
             val k = BigInteger(r[2])
             cnt[k] = (cnt[k] ?: 0) + 1
         }
@@ -151,7 +151,7 @@ object TableCheck {
         val skip = MigrateCore.optInt(o, "skip_blank", 0, 1, 1) == 1
         val kc = keyCols(cols)
         val rc = keyCols(refcols)
-        if (kc.size != rc.size) throw HikariKitError.invalid()
+        if (kc.size != rc.size) throw HikariKitError.invalid(null, "不正な値です", ValidateErrorCodes.KEY_COLUMN_COUNT_MISMATCH)
         val keys = HashSet<List<String>>()
         for (r in MigrateCore.dataRows(ref, rheader)) {
             val cs = ArrayList<String>()
@@ -176,7 +176,7 @@ object TableCheck {
     private class RowRule(val kind: String, val cols: List<Int>, val extra: String?)
 
     private fun col(x: String, w: String): Int {
-        if (!isDig(x) || x.length > 4 || x[0] == '0' || x.toInt() > MAX_COLS) throw HikariKitError.invalid(w)
+        if (!isDig(x) || x.length > 4 || x[0] == '0' || x.toInt() > MAX_COLS) throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
         return x.toInt()
     }
 
@@ -187,36 +187,36 @@ object TableCheck {
     }
 
     private fun prepRowRules(rr: List<List<String>>): List<RowRule> {
-        if (rr.size > 10000) throw HikariKitError.range()
+        if (rr.size > 10000) throw HikariKitError.range("範囲の外です", ValidateErrorCodes.TOO_MANY_RULES)
         val out = ArrayList<RowRule>()
         var i = 0
         for (r in rr) {
             i++
             val w = "rules:$i"
-            if (r.isEmpty() || !ROW_KINDS.contains(r[0])) throw HikariKitError.invalid(w)
+            if (r.isEmpty() || !ROW_KINDS.contains(r[0])) throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
             val k = r[0]
             if (CMP_KINDS.contains(k)) {
                 if ((r.size != 3 && r.size != 4) || (r.size == 4 && r[3] != "n" && r[3] != "d" && r[3] != "s")) {
-                    throw HikariKitError.invalid(w)
+                    throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
                 }
                 val c = ArrayList<Int>()
                 c.add(col(r[1], w))
                 c.add(col(r[2], w))
                 out.add(RowRule(k, c, if (r.size == 4) r[3] else "n"))
             } else if (k == "sumeq") {
-                if (r.size < 3) throw HikariKitError.invalid(w)
+                if (r.size < 3) throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
                 out.add(RowRule(k, cols(r, 1, w), null))
             } else if (k == "prodeq") {
-                if (r.size != 4) throw HikariKitError.invalid(w)
+                if (r.size != 4) throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
                 out.add(RowRule(k, cols(r, 1, w), null))
             } else if (k == "reqif") {
-                if (r.size != 4) throw HikariKitError.invalid(w)
+                if (r.size != 4) throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
                 val c = ArrayList<Int>()
                 c.add(col(r[1], w))
                 c.add(col(r[3], w))
                 out.add(RowRule(k, c, r[2]))
             } else {
-                if (r.size < 3) throw HikariKitError.invalid(w)
+                if (r.size < 3) throw HikariKitError.invalid(w, "不正な値です", ValidateErrorCodes.BAD_RULE_ROW)
                 out.add(RowRule(k, cols(r, 1, w), null))
             }
         }
@@ -323,7 +323,7 @@ object TableCheck {
 
     private fun specCol(o: Map<String, String>, name: String): Int {
         val v = o[name]!!
-        if (!isDig(v) || v.length > 4 || v[0] == '0' || v.toInt() > MAX_COLS) throw HikariKitError.invalid(name)
+        if (!isDig(v) || v.length > 4 || v[0] == '0' || v.toInt() > MAX_COLS) throw HikariKitError.invalid(name, "不正な値です", ValidateErrorCodes.BAD_SUM_COLUMN)
         return v.toInt()
     }
 

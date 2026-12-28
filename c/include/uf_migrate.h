@@ -89,6 +89,7 @@ int uf_migrate_convert_find_overflow(uf_err *err, const uf_rows *table, const uf
 typedef struct uf_mg_caught {
     int kind;           /* 投げられたエラーの種類（UF_ERR_RANGE・INVALID・PARSE・PROTOCOL）。無ければ 0 */
     const char *code;   /* 実行役の書き方（"!INVALID@場所" など。一時メモリ。呼び出し元の文脈が生きている間だけ有効） */
+    const char *num;    /* 投げられたエラーの番号（"HK-…"。静的な文字列）。無ければ NULL */
 } uf_mg_caught;
 typedef void (*uf_mg_fn)(uf_ctx *c, void *arg);
 /* fn(c, arg) を呼び、投げられたエラーを受け止める。成功は 0、投げられたら種類（負）を返し、out（NULL でもよい）に書く。

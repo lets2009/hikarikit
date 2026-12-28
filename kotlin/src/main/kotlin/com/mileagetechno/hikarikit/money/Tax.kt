@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.money
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import java.util.TreeMap
 
 /**
@@ -13,8 +14,8 @@ object Tax {
 
     /** numerator / denominator を端数処理して整数にする（denominator は正） */
     fun round(numerator: Long, denominator: Long, mode: Rounding): Long {
-        if (denominator <= 0) throw HikariKitMoneyException("割る数は正にしてください: $denominator")
-        if (numerator == Long.MIN_VALUE) throw HikariKitMoneyException("範囲外です")
+        if (denominator <= 0) throw HikariKitMoneyException("割る数は正にしてください: $denominator", MoneyErrorCodes.DENOMINATOR_NOT_POSITIVE)
+        if (numerator == Long.MIN_VALUE) throw HikariKitMoneyException("範囲外です", ComErrorCodes.INT64_MIN)
         val a = Math.abs(numerator)
         val q = a / denominator
         val r = a % denominator
@@ -85,10 +86,10 @@ object Tax {
     }
 
     private fun checkAmount(a: Long) {
-        if (a <= -LIMIT || a >= LIMIT) throw HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: $a")
+        if (a <= -LIMIT || a >= LIMIT) throw HikariKitMoneyException("金額が範囲外です（絶対値 1,000 兆円未満）: $a", MoneyErrorCodes.AMOUNT_OUT_OF_RANGE)
     }
 
     private fun checkRate(rate: Int) {
-        if (rate < 0 || rate > 100) throw HikariKitMoneyException("税率が範囲外です（0〜100）: $rate")
+        if (rate < 0 || rate > 100) throw HikariKitMoneyException("税率が範囲外です（0〜100）: $rate", MoneyErrorCodes.RATE_OUT_OF_RANGE)
     }
 }

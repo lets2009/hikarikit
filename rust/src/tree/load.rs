@@ -1,6 +1,7 @@
 //! 親子の表の読み込み（tree と hiercode が使う内部の部品）。再帰を使わない。
 //! 手本は Python 版 `tree/_load.py`。id は出てきた順の番号（添字）で持つ。
 
+use crate::tree::error_codes as ec;
 use crate::bizcore::{invalid, Res};
 use std::collections::HashMap;
 
@@ -32,7 +33,7 @@ pub struct Loaded<'a> {
 pub fn load(rows: &[Vec<String>], tolerant: bool) -> Res<Loaded<'_>> {
     for r in rows {
         if r.len() < 2 || r[0].is_empty() {
-            return Err(invalid("行の形が不正です（子|親|…）"));
+            return Err(invalid("行の形が不正です（子|親|…）").with_code(ec::BAD_ROW));
         }
     }
     let mut ids: Vec<&str> = Vec::new();
@@ -67,7 +68,7 @@ pub fn load(rows: &[Vec<String>], tolerant: bool) -> Res<Loaded<'_>> {
     }
     let cyc = cycle_set(&par);
     if !tolerant && (dups.iter().any(|&c| c > 1) || cyc.iter().any(|&c| c)) {
-        return Err(invalid("id の重複か循環があります"));
+        return Err(invalid("id の重複か循環があります").with_code(ec::DUP_OR_CYCLE));
     }
     let mut kids: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut roots = Vec::new();

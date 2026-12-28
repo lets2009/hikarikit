@@ -59,14 +59,14 @@ object Utf8 {
                 b == 0xF0 -> { need = 3; lo = 0x90; hi = 0xBF }
                 b in 0xF1..0xF3 -> { need = 3; lo = 0x80; hi = 0xBF }
                 b == 0xF4 -> { need = 3; lo = 0x80; hi = 0x8F }
-                else -> throw HikariKitError.invalid(i.toString())
+                else -> throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF8)
             }
-            if (i + need >= n) throw HikariKitError.invalid(i.toString())
+            if (i + need >= n) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF8)
             val b1 = d[i + 1].toInt() and 0xFF
-            if (b1 < lo || b1 > hi) throw HikariKitError.invalid(i.toString())
+            if (b1 < lo || b1 > hi) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF8)
             for (k in 2..need) {
                 val bk = d[i + k].toInt() and 0xFF
-                if (bk < 0x80 || bk > 0xBF) throw HikariKitError.invalid(i.toString())
+                if (bk < 0x80 || bk > 0xBF) throw HikariKitError.invalid(i.toString(), "不正な値です", EncodingErrorCodes.BAD_UTF8)
             }
             val o = when (need) {
                 1 -> ((b and 0x1F) shl 6) or (b1 and 0x3F)

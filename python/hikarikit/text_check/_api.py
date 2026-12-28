@@ -4,8 +4,10 @@
 依存: ``hikarikit.encoding``（CP932 の表。検査の 3 関数だけ）。エラーは ``hikarikit.bizcore.HikariKitError``。
 """
 
+from .. import com_error_codes as com
 from ..bizcore import invalid
 from ..encoding import Cp932
+from . import error_codes as ec
 
 SPACE_FULL = 0x3000
 SPACE_HALF = 0x20
@@ -32,7 +34,7 @@ def _hira(o):
 
 def _flags_ok(flags, mx):
     if flags < 0 or flags > mx:
-        raise invalid(message="flags が不正です")
+        raise invalid(message="flags が不正です", code=ec.BAD_FLAGS)
 
 
 def _alnum_ch(o, width, letters):
@@ -85,7 +87,7 @@ def _is_ctl(o, flags):
 
 def _postal_digits(s, style):
     if style not in (0, 1, 2):
-        raise invalid(message="形の番号が不正です")
+        raise invalid(message="形の番号が不正です", code=com.BAD_ENUM)
     if len(s) == 8 and s[3] == "-" and style in (0, 2):
         d = s[:3] + s[4:]
     elif len(s) == 7 and style in (1, 2):
@@ -159,14 +161,14 @@ class Kind:
     def is_alnum(s, width):
         """英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも。"""
         if width not in (0, 1, 2):
-            raise invalid(message="幅の番号が不正です")
+            raise invalid(message="幅の番号が不正です", code=com.BAD_ENUM)
         return s != "" and all(_alnum_ch(ord(c), width, True) for c in s)
 
     @staticmethod
     def is_digits(s, width):
         """数字だけ。width は is_alnum と同じ。"""
         if width not in (0, 1, 2):
-            raise invalid(message="幅の番号が不正です")
+            raise invalid(message="幅の番号が不正です", code=com.BAD_ENUM)
         return s != "" and all(_alnum_ch(ord(c), width, False) for c in s)
 
     @staticmethod
@@ -182,14 +184,14 @@ class Kind:
     def jis_level(ch):
         """1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・-1 CP932 に無い。1 文字でなければ !INVALID。"""
         if len(ch) != 1:
-            raise invalid(message="1 文字ではありません")
+            raise invalid(message="1 文字ではありません", code=ec.NOT_ONE_CHAR)
         return _level(ch)
 
     @staticmethod
     def is_jis_x0208(s, max_level, single_byte):
         """全部が JIS X 0208 の字。max_level 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。single_byte が true なら半角（ASCII・半角カナ）も許す。"""
         if max_level not in (1, 2):
-            raise invalid(message="水準が不正です")
+            raise invalid(message="水準が不正です", code=ec.BAD_LEVEL)
         if s == "":
             return False
         for c in s:
@@ -238,7 +240,7 @@ class Kind:
         """どちらの形も受けて、hyphen が true なら ``123-4567``、false なら ``1234567``。形が違えば !INVALID。"""
         d = _postal_digits(s, 2)
         if d is None:
-            raise invalid(message="郵便番号の形ではありません")
+            raise invalid(message="郵便番号の形ではありません", code=ec.BAD_POSTAL_FORMAT)
         return d[:3] + "-" + d[3:] if hyphen else d
 
     @staticmethod
@@ -269,7 +271,7 @@ class Kind:
     def is_kana_name(s, kind, sep):
         """カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも。"""
         if kind not in (0, 1, 2) or sep not in (0, 1, 2):
-            raise invalid(message="種類・区切りの番号が不正です")
+            raise invalid(message="種類・区切りの番号が不正です", code=com.BAD_ENUM)
         ok = (_zkana, _hkana, _hira)[kind]
         seps = (SPACE_HALF, SPACE_FULL)
 
@@ -290,7 +292,7 @@ def _ws(scope):
         return WS_SPACES
     if scope == 1:
         return WS_ALL
-    raise invalid(message="空白の範囲の番号が不正です")
+    raise invalid(message="空白の範囲の番号が不正です", code=com.BAD_ENUM)
 
 
 class Clean:
@@ -301,7 +303,7 @@ class Clean:
         """前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ。"""
         ws = _ws(scope)
         if mode not in (0, 1, 2):
-            raise invalid(message="取り除く側の番号が不正です")
+            raise invalid(message="取り除く側の番号が不正です", code=com.BAD_ENUM)
         a, b = 0, len(s)
         if mode in (0, 1):
             while a < b and ord(s[a]) in ws:
@@ -316,7 +318,7 @@ class Clean:
         """空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す。"""
         ws = _ws(scope)
         if keep not in (0, 1):
-            raise invalid(message="残し方の番号が不正です")
+            raise invalid(message="残し方の番号が不正です", code=com.BAD_ENUM)
         out = []
         i = 0
         while i < len(s):
@@ -335,7 +337,7 @@ class Clean:
     def normalize_newline(s, style):
         """CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない。"""
         if style not in (0, 1, 2):
-            raise invalid(message="改行の番号が不正です")
+            raise invalid(message="改行の番号が不正です", code=com.BAD_ENUM)
         nl = ("\r\n", "\n", "\r")[style]
         out = []
         i = 0

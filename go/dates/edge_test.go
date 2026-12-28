@@ -58,7 +58,7 @@ func TestEdgeErrorsAndAges(t *testing.T) {
 	if Kind(0).String() != "UNKNOWN" || KindRange.String() != "RANGE" {
 		t.Error("Kind")
 	}
-	e := newErr(KindParse, "よめない").(*Error)
+	e := newErr(KindParse, "よめない", "").(*Error)
 	if e.Error() != "よめない" || e.KindName() != "PARSE" {
 		t.Error("Error")
 	}

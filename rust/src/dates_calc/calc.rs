@@ -1,8 +1,11 @@
 //! 日付の計算（関数 id `dates.calc.*`・`dates.wareki.era_*`・`dates.ages.school_grade`）。
 
+use crate::com_error_codes as com;
+use crate::dates::error_codes as dec;
+use crate::dates_calc::error_codes as ec;
 use super::base::{
-    atoi, date_of, dim, era_of_ord, era_parts, fmt_date, fmt_ym, from_ord, guard, invalid, is_dig, is_leap, iso_wd,
-    need_month, need_year, ord_of, parse_error, parse_iso, parse_ym, range_error, to_ord, ym_add, ERAS, LIST_LIMIT,
+    atoi, date_of, dim, era_of_ord, era_parts, fmt_date, fmt_ym, from_ord, guard, guard_code, invalid, is_dig, is_leap, iso_wd,
+    need_month, need_year, ord_of, parse_error, parse_iso, parse_ym, range_error_code, to_ord, ym_add, ERAS, LIST_LIMIT,
     WAREKI_MAX_YEAR, WAREKI_MIN_YEAR, WD_EN, WD_EN3, WD_KANJI,
 };
 use crate::dates::{Date, DateError};
@@ -42,7 +45,7 @@ fn tdiv(a: i64, b: i64) -> i64 {
 /// 通日に k か月を足す（mode は月末の扱い 0・1・2。外は INVALID）
 pub(crate) fn add_months_ord(n: i64, k: i64, mode: i64) -> R<i64> {
     if !(0..=2).contains(&mode) {
-        return Err(invalid("月末の扱いは 0・1・2 です"));
+        return Err(invalid("月末の扱いは 0・1・2 です").with_code(com::BAD_ENUM));
     }
     guard(GUARD_MONTHS, &[k])?;
     let (y, m, d) = from_ord(n);
@@ -71,13 +74,13 @@ fn week_offset(n: i64, start: i64) -> R<i64> {
     match start {
         0 => Ok(iso_wd(n) - 1),
         1 => Ok(iso_wd(n) % 7),
-        _ => Err(invalid("週の始まりは 0（月曜）か 1（日曜）です")),
+        _ => Err(invalid("週の始まりは 0（月曜）か 1（日曜）です").with_code(com::BAD_ENUM)),
     }
 }
 
 fn need_start(sm: i64) -> R<()> {
     if !(1..=12).contains(&sm) {
-        return Err(invalid("年度の始まりの月は 1〜12 です"));
+        return Err(invalid("年度の始まりの月は 1〜12 です").with_code(ec::BAD_FISCAL_START_MONTH));
     }
     Ok(())
 }
@@ -109,7 +112,7 @@ pub fn weekday(date: Date, style: i64) -> R<i64> {
     match style {
         0 => Ok(w),
         1 => Ok(w % 7),
-        _ => Err(invalid("style は 0 か 1 です")),
+        _ => Err(invalid("style は 0 か 1 です").with_code(com::BAD_ENUM)),
     }
 }
 
@@ -121,7 +124,7 @@ pub fn weekday_name(date: Date, style: i64) -> R<String> {
         1 => Ok(format!("{}曜日", WD_KANJI[w])),
         2 => Ok(WD_EN3[w].to_string()),
         3 => Ok(WD_EN[w].to_string()),
-        _ => Err(invalid("style は 0〜3 です")),
+        _ => Err(invalid("style は 0〜3 です").with_code(com::BAD_ENUM)),
     }
 }
 
@@ -134,7 +137,7 @@ pub fn is_weekend(date: Date) -> R<bool> {
 pub fn next_weekday(date: Date, weekday: i64, include: bool) -> R<Date> {
     let n = ord_of(date);
     if !(1..=7).contains(&weekday) {
-        return Err(invalid("曜日は 1〜7 です"));
+        return Err(invalid("曜日は 1〜7 です").with_code(com::BAD_ENUM));
     }
     let mut delta = (weekday - iso_wd(n)).rem_euclid(7);
     if delta == 0 && !include {
@@ -147,7 +150,7 @@ pub fn next_weekday(date: Date, weekday: i64, include: bool) -> R<Date> {
 pub fn prev_weekday(date: Date, weekday: i64, include: bool) -> R<Date> {
     let n = ord_of(date);
     if !(1..=7).contains(&weekday) {
-        return Err(invalid("曜日は 1〜7 です"));
+        return Err(invalid("曜日は 1〜7 です").with_code(com::BAD_ENUM));
     }
     let mut delta = (iso_wd(n) - weekday).rem_euclid(7);
     if delta == 0 && !include {
@@ -160,7 +163,7 @@ pub fn prev_weekday(date: Date, weekday: i64, include: bool) -> R<Date> {
 pub fn nth_weekday(year: i64, month: i64, n: i64, weekday: i64) -> R<Date> {
     need_month(month)?;
     if !(1..=7).contains(&weekday) || n == 0 || !(-5..=5).contains(&n) {
-        return Err(invalid("n か曜日が範囲外です"));
+        return Err(invalid("n か曜日が範囲外です").with_code(ec::BAD_NTH_OR_WEEKDAY));
     }
     need_year(year)?;
     let first = to_ord(year, month, 1);
@@ -171,7 +174,7 @@ pub fn nth_weekday(year: i64, month: i64, n: i64, weekday: i64) -> R<Date> {
         dm - (iso_wd(first + dm - 1) - weekday).rem_euclid(7) - 7 * (-n - 1)
     };
     if day < 1 || day > dm {
-        return Err(invalid("その月に該当の日がありません"));
+        return Err(invalid("その月に該当の日がありません").with_code(ec::NO_SUCH_WEEKDAY_IN_MONTH));
     }
     date_of(first + day - 1)
 }
@@ -199,9 +202,9 @@ pub fn add_months(date: Date, n: i64, end_mode: i64) -> R<Date> {
 pub fn add_years(date: Date, n: i64, leap_mode: i64) -> R<Date> {
     let (y, m, d) = from_ord(ord_of(date));
     if leap_mode != 0 && leap_mode != 1 {
-        return Err(invalid("leap_mode は 0 か 1 です"));
+        return Err(invalid("leap_mode は 0 か 1 です").with_code(com::BAD_ENUM));
     }
-    guard(GUARD_MONTHS, &[n])?;
+    guard_code(GUARD_MONTHS, &[n], dec::YEAR_OUT_OF_RANGE)?;
     let y2 = y + n;
     need_year(y2)?;
     if m == 2 && d == 29 && !is_leap(y2) {
@@ -214,7 +217,7 @@ pub fn add_years(date: Date, n: i64, leap_mode: i64) -> R<Date> {
 pub fn add_ymd(date: Date, years: i64, months: i64, days: i64, end_mode: i64) -> R<Date> {
     if !(0..=2).contains(&end_mode) {
         // 列挙の番号の検査が先（範囲の検査より。docs/boundary-rules.md の 4）
-        return Err(invalid("月末の扱いは 0・1・2 です"));
+        return Err(invalid("月末の扱いは 0・1・2 です").with_code(com::BAD_ENUM));
     }
     guard(GUARD_MONTHS / 12, &[years])?;
     guard(GUARD_MONTHS, &[months])?;
@@ -249,7 +252,7 @@ pub fn diff_years(from: Date, to: Date) -> R<i64> {
 pub fn diff_ymd(from: Date, to: Date) -> R<Vec<i64>> {
     let (a, b) = (ord_of(from), ord_of(to));
     if b < a {
-        return Err(invalid("終了日が開始日より前です"));
+        return Err(invalid("終了日が開始日より前です").with_code(ec::END_BEFORE_START));
     }
     let m = diff_months_ord(a, b)?;
     let base = add_months_ord(a, m, 0)?;
@@ -314,7 +317,7 @@ pub fn list_year_months(from_ym: &str, to_ym: &str) -> R<Vec<String>> {
         return Ok(Vec::new());
     }
     if cnt > LIST_LIMIT as i64 {
-        return Err(range_error("一覧が 3,700 個を超えます"));
+        return Err(range_error_code("一覧が 3,700 個を超えます", ec::LIST_TOO_LONG));
     }
     let mut out = Vec::with_capacity(cnt as usize);
     for i in 0..cnt {
@@ -424,7 +427,7 @@ pub fn fiscal_half(date: Date, start_month: i64) -> R<i64> {
 fn two_periods(a_from: Date, a_to: Date, b_from: Date, b_to: Date) -> R<(i64, i64, i64, i64)> {
     let (af, at, bf, bt) = (ord_of(a_from), ord_of(a_to), ord_of(b_from), ord_of(b_to));
     if af > at || bf > bt {
-        return Err(invalid("期間の始めが終わりより後です"));
+        return Err(invalid("期間の始めが終わりより後です").with_code(ec::PERIOD_REVERSED));
     }
     Ok((af, at, bf, bt))
 }
@@ -445,7 +448,7 @@ pub fn overlap_days(a_from: Date, a_to: Date, b_from: Date, b_to: Date) -> R<i64
 pub fn list_days(from_date: Date, to_date: Date, weekdays: i64) -> R<Vec<Date>> {
     let (f, t) = (ord_of(from_date), ord_of(to_date));
     if !(1..=127).contains(&weekdays) {
-        return Err(invalid("weekdays は 1〜127 です"));
+        return Err(invalid("weekdays は 1〜127 です").with_code(ec::BAD_WEEKDAY_MASK));
     }
     let mut out = Vec::new();
     let mut n = f;
@@ -453,7 +456,7 @@ pub fn list_days(from_date: Date, to_date: Date, weekdays: i64) -> R<Vec<Date>> 
         if weekdays & (1 << (iso_wd(n) - 1)) != 0 {
             out.push(date_of(n)?);
             if out.len() > LIST_LIMIT {
-                return Err(range_error("一覧が 3,700 個を超えます"));
+                return Err(range_error_code("一覧が 3,700 個を超えます", ec::LIST_TOO_LONG));
             }
         }
         n += 1;
@@ -496,17 +499,17 @@ pub fn eras() -> Vec<Vec<String>> {
 pub fn to_seireki(era: &str, year: i64) -> R<i64> {
     let e = match era_by_name(era) {
         Some(i) if year >= 1 => &ERAS[i],
-        _ => return Err(invalid("元号か年が不正です")),
+        _ => return Err(invalid("元号か年が不正です").with_code(ec::BAD_ERA_NAME_OR_YEAR)),
     };
     // year は i32 全体を受ける（手本の Python と同じ答え）。i64 なのであふれない
     let gy = from_ord(e.start).0 + year - 1;
     if let Some(end) = e.end {
         if gy > from_ord(end).0 {
-            return Err(invalid("その元号にない年です"));
+            return Err(invalid("その元号にない年です").with_code(ec::NO_SUCH_ERA_YEAR));
         }
     }
     if !(WAREKI_MIN_YEAR..=WAREKI_MAX_YEAR).contains(&gy) {
-        return Err(range_error("和暦は 1873〜2099 年だけです"));
+        return Err(range_error_code("和暦は 1873〜2099 年だけです", dec::WAREKI_OUT_OF_RANGE));
     }
     Ok(gy)
 }
@@ -516,18 +519,18 @@ pub fn to_seireki(era: &str, year: i64) -> R<i64> {
 /// 半角数字 width けたを確かめ、(元号の番号, 年) を返す
 fn split_code(text: &str, width: usize) -> R<(usize, i64)> {
     if text.len() != width || !is_dig(text) {
-        return Err(parse_error(&format!("半角数字 {} けたで書いてください", width)));
+        return Err(parse_error(&format!("半角数字 {} けたで書いてください", width)).with_code(ec::CODE_DIGITS));
     }
     let (g, yy) = (atoi(&text[..1]), atoi(&text[1..3]));
     if !(1..=5).contains(&g) || yy < 1 {
-        return Err(invalid("元号の番号（1〜5）か年が不正です"));
+        return Err(invalid("元号の番号（1〜5）か年が不正です").with_code(ec::BAD_ERA_NUMBER_OR_YEAR));
     }
     Ok((g as usize, yy))
 }
 
 fn need_rule(rule: i64) -> R<()> {
     if rule != 0 && rule != 1 {
-        return Err(invalid("rule は 0（法律どおり）か 1（年度で切り替え）です"));
+        return Err(invalid("rule は 0（法律どおり）か 1（年度で切り替え）です").with_code(com::BAD_ENUM));
     }
     Ok(())
 }
@@ -556,10 +559,10 @@ fn code_year(g: usize, yy: i64, rule: i64) -> R<i64> {
     let (first, last) = era_years(g, rule);
     let gy = from_ord(ERAS[g - 1].start).0 + yy - 1;
     if gy < first || last.is_some_and(|l| gy > l) {
-        return Err(invalid("その元号にない年です"));
+        return Err(invalid("その元号にない年です").with_code(ec::NO_SUCH_ERA_YEAR));
     }
     if !(WAREKI_MIN_YEAR..=WAREKI_MAX_YEAR).contains(&gy) {
-        return Err(range_error("和暦は 1873〜2099 年だけです"));
+        return Err(range_error_code("和暦は 1873〜2099 年だけです", dec::WAREKI_OUT_OF_RANGE));
     }
     Ok(gy)
 }
@@ -607,11 +610,11 @@ pub fn from_code(text: &str, rule: i64) -> R<Date> {
     let gy = code_year(g, yy, rule)?;
     let (m, d) = (atoi(&text[3..5]), atoi(&text[5..7]));
     if !(1..=12).contains(&m) || d < 1 || d > dim(gy, m) {
-        return Err(invalid("存在しない日です"));
+        return Err(invalid("存在しない日です").with_code(com::NO_SUCH_DATE));
     }
     let n = to_ord(gy, m, d);
     if era_index(n, rule)? != g {
-        return Err(invalid("その元号の期間にない日です"));
+        return Err(invalid("その元号の期間にない日です").with_code(dec::OUTSIDE_ERA));
     }
     date_of(n)
 }
@@ -638,11 +641,11 @@ pub fn code_to_ymd(text: &str, rule: i64) -> R<String> {
 /// 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
 pub fn ymd_to_code(text: &str, rule: i64) -> R<String> {
     if text.len() != 8 || !text.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(parse_error("半角数字 8 けたで書いてください"));
+        return Err(parse_error("半角数字 8 けたで書いてください").with_code(ec::CODE_DIGITS));
     }
     let (y, m, d) = (atoi(&text[..4]), atoi(&text[4..6]), atoi(&text[6..]));
     if y < 1 || !(1..=12).contains(&m) || d < 1 || d > dim(y, m) {
-        return Err(invalid("存在しない日です"));
+        return Err(invalid("存在しない日です").with_code(com::NO_SUCH_DATE));
     }
     to_code(date_of(to_ord(y, m, d))?, rule)
 }
@@ -655,7 +658,7 @@ pub fn format_with_rule(date: Date, style: i64, rule: i64) -> R<String> {
     let n = ord_of(date);
     era_of_ord(n)?; // 1873〜2099 年の外は RANGE（style・rule より先）
     if !(0..=3).contains(&style) {
-        return Err(invalid("style は 0〜3 です"));
+        return Err(invalid("style は 0〜3 です").with_code(com::BAD_ENUM));
     }
     need_rule(rule)?;
     let (g, ey) = era_index_year(n, rule)?;
@@ -688,7 +691,7 @@ pub fn eto_of_day(date: Date) -> R<String> {
 pub fn school_grade(birth: Date, on: Date) -> R<i64> {
     let (b, o) = (ord_of(birth), ord_of(on));
     if o < b {
-        return Err(invalid("基準日が生年月日より前です"));
+        return Err(invalid("基準日が生年月日より前です").with_code(dec::BASE_BEFORE_BIRTH));
     }
     let (by, bm, bd) = from_ord(b);
     let (oy, om, _) = from_ord(o);

@@ -138,7 +138,7 @@ namespace MileageTechno.HikariKit.CharEncoding
                 bool two;
                 if (!Find(cps, i, out length, out two, out code))
                 {
-                    if (onError == 0) throw Fail.Invalid(Num.Str(i));
+                    if (onError == 0) throw Fail.Invalid(Num.Str(i), "不正な値です", EncodingErrorCodes.CharNotConvertible);
                     if (onError == 1)
                     {
                         if (shifted) { o.Add((byte)si); shifted = false; }
@@ -207,13 +207,13 @@ namespace MileageTechno.HikariKit.CharEncoding
                     i++;
                 }
             }
-            if (shifted && onError == 0) throw Fail.Invalid(Num.Str(n));
+            if (shifted && onError == 0) throw Fail.Invalid(Num.Str(n), "不正な値です", EncodingErrorCodes.BadBytes);
             return sb.ToString();
         }
 
         private static int Bad(StringBuilder sb, int onError, int pos, int length)
         {
-            if (onError == 0) throw Fail.Invalid(Num.Str(pos));
+            if (onError == 0) throw Fail.Invalid(Num.Str(pos), "不正な値です", EncodingErrorCodes.BadBytes);
             if (onError == 1) sb.Append('�');
             return length;
         }
@@ -323,7 +323,7 @@ namespace MileageTechno.HikariKit.CharEncoding
         /// <summary>CCSID の表。最初に使うときに表を読む</summary>
         internal static Codec Ebcdic(int ccsid)
         {
-            if (Array.IndexOf(Ccsids, ccsid) < 0) throw Fail.Invalid(null, "CCSID が不正です");
+            if (Array.IndexOf(Ccsids, ccsid) < 0) throw Fail.Invalid(null, "CCSID が不正です", ComErrorCodes.BadEnum);
             lock (Lock)
             {
                 Codec c;
@@ -374,7 +374,7 @@ namespace MileageTechno.HikariKit.CharEncoding
         private static Codec ParseCustomUncached(string table)
         {
             string[] items = table.Length != 0 ? table.Split(';') : new string[0];
-            if (items.Length > MaxTable) throw Fail.Range("変換表の項目が多すぎます");
+            if (items.Length > MaxTable) throw Fail.Range("変換表の項目が多すぎます", EncodingErrorCodes.TableTooLarge);
             int so = -1, si = -1;
             bool soSet = false, siSet = false;
             var sent = new List<Entry>();
@@ -388,23 +388,23 @@ namespace MileageTechno.HikariKit.CharEncoding
                 if (item.StartsWith("so=", StringComparison.Ordinal) || item.StartsWith("si=", StringComparison.Ordinal))
                 {
                     long v = HexTok(item.Substring(3), 2);
-                    if (v < 0) throw Fail.Invalid(where);
+                    if (v < 0) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                     if (item[1] == 'o')
                     {
-                        if (soSet) throw Fail.Invalid(where);
+                        if (soSet) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                         so = (int)v;
                         soSet = true;
                     }
                     else
                     {
-                        if (siSet) throw Fail.Invalid(where);
+                        if (siSet) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                         si = (int)v;
                         siSet = true;
                     }
                     continue;
                 }
                 if (item.Length < 3 || item[1] != ':' || (item[0] != 's' && item[0] != 'd') || item.IndexOf('=') < 0)
-                    throw Fail.Invalid(where);
+                    throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                 char kind = item[0];
                 string tail = item.Substring(2);
                 int eq = tail.IndexOf('=');
@@ -416,35 +416,35 @@ namespace MileageTechno.HikariKit.CharEncoding
                 {
                     string fl = right.Substring(bar + 1);
                     right = right.Substring(0, bar);
-                    if (fl != "0" && fl != "1" && fl != "3") throw Fail.Invalid(where);
+                    if (fl != "0" && fl != "1" && fl != "3") throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                     flag = fl[0] - '0';
                 }
                 long code = HexTok(left, kind == 's' ? 2 : 4);
-                if (code < 0 || !right.StartsWith("U+", StringComparison.Ordinal)) throw Fail.Invalid(where);
+                if (code < 0 || !right.StartsWith("U+", StringComparison.Ordinal)) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                 string[] hs = right.Substring(2).Split('+');
                 var cps = new List<int>();
                 foreach (string h in hs)
                 {
                     long v = (h.Length >= 4 && h.Length <= 6) ? HexTok(h, h.Length) : -1;
-                    if (v < 0 || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)) throw Fail.Invalid(where);
+                    if (v < 0 || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                     cps.Add((int)v);
                 }
-                if (cps.Count > 2) throw Fail.Invalid(where);
+                if (cps.Count > 2) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                 HashSet<int> seen = kind == 's' ? seenS : seenD;
                 if (flag == 0 || flag == 3)
                 {
-                    if (seen.Contains((int)code)) throw Fail.Invalid(where);
+                    if (seen.Contains((int)code)) throw Fail.Invalid(where, "不正な値です", EncodingErrorCodes.BadConversionTable);
                     seen.Add((int)code);
                 }
                 (kind == 's' ? sent : dent).Add(new Entry((int)code, cps.ToArray(), flag));
             }
-            if (soSet != siSet || (soSet && so == si)) throw Fail.Invalid("table:so");
+            if (soSet != siSet || (soSet && so == si)) throw Fail.Invalid("table:so", "不正な値です", EncodingErrorCodes.BadConversionTable);
             var sbytes = new HashSet<int>();
             foreach (Entry e in sent) sbytes.Add(e.Code);
-            if (soSet && (sbytes.Contains(so) || sbytes.Contains(si))) throw Fail.Invalid("table:so");
+            if (soSet && (sbytes.Contains(so) || sbytes.Contains(si))) throw Fail.Invalid("table:so", "不正な値です", EncodingErrorCodes.BadConversionTable);
             if (!soSet)
             {
-                foreach (Entry e in dent) if (sbytes.Contains(e.Code >> 8)) throw Fail.Invalid("table:lead");
+                foreach (Entry e in dent) if (sbytes.Contains(e.Code >> 8)) throw Fail.Invalid("table:lead", "不正な値です", EncodingErrorCodes.BadConversionTable);
             }
             return new Codec(sent, dent, soSet ? so : -1, soSet ? si : -1);
         }

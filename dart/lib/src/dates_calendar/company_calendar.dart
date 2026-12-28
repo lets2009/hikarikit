@@ -1,5 +1,9 @@
 import '../dates_calc/core.dart';
 import 'hikarikit_calendar_exception.dart';
+import '../com_error_codes.dart';
+import '../dates/error_codes.dart';
+import '../dates_calc/error_codes.dart';
+import 'error_codes.dart';
 
 /// 会社のカレンダー：文字で書いた定義（`base=std;weekly=wed;dates=…`）から営業日を数える・探す・動かす／営業時間で期限を求める。
 ///
@@ -68,27 +72,27 @@ abstract final class CompanyCalendar {
 
   static (int, int) _parseMd(List<int> t, String name, int idx) {
     if (t.length != 5 || t[2] != _hyphen || !DatesCore.isdig(t, 0, 2) || !DatesCore.isdig(t, 3, 5)) {
-      throw HikariKitCalendarException.invalidAt('$name:$idx');
+      throw HikariKitCalendarException.invalidAt('$name:$idx', DatesCalendarErrorCodes.badYearlyItem);
     }
     final m = DatesCore.digVal(t, 0, 2), d = DatesCore.digVal(t, 3, 5);
     if (m < 1 || m > 12 || d < 1 || d > DatesCore.dim(2000, m)) {
       // 2/29 は書いてよい（うるう年だけ休み）
-      throw HikariKitCalendarException.invalidAt('$name:$idx');
+      throw HikariKitCalendarException.invalidAt('$name:$idx', DatesCalendarErrorCodes.badYearlyItem);
     }
     return (m, d);
   }
 
   static (int, int) _parseDateItem(List<int> t, String name, int idx) {
     final parts = _splitDots(t);
-    if (parts.length > 2) throw HikariKitCalendarException.invalidAt('$name:$idx');
+    if (parts.length > 2) throw HikariKitCalendarException.invalidAt('$name:$idx', DatesCalendarErrorCodes.badDateItem);
     final int a, b;
     try {
       a = DatesCore.parseIso(parts[0]);
       b = parts.length == 1 ? a : DatesCore.parseIso(parts[1]);
     } on HikariKitDateException {
-      throw HikariKitCalendarException.invalidAt('$name:$idx');
+      throw HikariKitCalendarException.invalidAt('$name:$idx', DatesCalendarErrorCodes.badDateItem);
     }
-    if (a > b) throw HikariKitCalendarException.invalidAt('$name:$idx');
+    if (a > b) throw HikariKitCalendarException.invalidAt('$name:$idx', DatesCalendarErrorCodes.badDateItem);
     return (a, b);
   }
 
@@ -111,17 +115,17 @@ abstract final class CompanyCalendar {
       final eq = seg.indexOf(_eq);
       final name = DatesCore.str(eq < 0 ? seg : seg.sublist(0, eq));
       final value = eq < 0 ? <int>[] : seg.sublist(eq + 1);
-      if (!_calNames.contains(name)) throw HikariKitCalendarException.invalidAt(name);
-      if (seen.contains(name)) throw HikariKitCalendarException.invalidAt(name);
+      if (!_calNames.contains(name)) throw HikariKitCalendarException.invalidAt(name, DatesCalendarErrorCodes.unknownOrDuplicateName);
+      if (seen.contains(name)) throw HikariKitCalendarException.invalidAt(name, DatesCalendarErrorCodes.unknownOrDuplicateName);
       seen.add(name);
-      if (eq < 0) throw HikariKitCalendarException.invalidAt(name);
+      if (eq < 0) throw HikariKitCalendarException.invalidAt(name, DatesCalendarErrorCodes.missingEquals);
       final v = DatesCore.str(value);
       switch (name) {
         case 'base':
-          if (!_calBases.contains(v)) throw HikariKitCalendarException.invalidAt(name);
+          if (!_calBases.contains(v)) throw HikariKitCalendarException.invalidAt(name, DatesCalendarErrorCodes.badBaseOrHoliday);
           cal.base = v;
         case 'holiday':
-          if (v != 'jp' && v != 'none') throw HikariKitCalendarException.invalidAt(name);
+          if (v != 'jp' && v != 'none') throw HikariKitCalendarException.invalidAt(name, DatesCalendarErrorCodes.badBaseOrHoliday);
           cal.holiday = v;
         case 'weekly':
           final got = <int>{};
@@ -129,7 +133,7 @@ abstract final class CompanyCalendar {
           for (final t in _items(value)) {
             k++;
             final w = _calWd.indexOf(DatesCore.str(t));
-            if (w < 0) throw HikariKitCalendarException.invalidAt('weekly:$k');
+            if (w < 0) throw HikariKitCalendarException.invalidAt('weekly:$k', DatesCalendarErrorCodes.badWeeklyOrNth);
             got.add(w + 1);
           }
           cal.weekly = got.toList()..sort();
@@ -141,7 +145,7 @@ abstract final class CompanyCalendar {
             final w = DatesCore.str(t.length >= 3 ? t.sublist(t.length - 3) : t);
             final head = t.length >= 3 ? DatesCore.str(t.sublist(0, t.length - 3)) : '';
             final wi = _calWd.indexOf(w);
-            if (wi < 0 || !_nthHeads.contains(head)) throw HikariKitCalendarException.invalidAt('nth:$k');
+            if (wi < 0 || !_nthHeads.contains(head)) throw HikariKitCalendarException.invalidAt('nth:$k', DatesCalendarErrorCodes.badWeeklyOrNth);
             got.add((wi + 1, int.parse(head)));
           }
           final sorted = got.toList()..sort(_cmpPair);
@@ -152,7 +156,7 @@ abstract final class CompanyCalendar {
           for (final t in _items(value)) {
             k++;
             final parts = _splitDots(t);
-            if (parts.length > 2) throw HikariKitCalendarException.invalidAt('yearly:$k');
+            if (parts.length > 2) throw HikariKitCalendarException.invalidAt('yearly:$k', DatesCalendarErrorCodes.badYearlyItem);
             final a = _parseMd(parts[0], 'yearly', k);
             final b = parts.length == 1 ? a : _parseMd(parts[1], 'yearly', k);
             got['${_fmtMd(a)}..${_fmtMd(b)}'] = (a, b);
@@ -201,7 +205,7 @@ abstract final class CompanyCalendar {
   static String? _closedReason(_Cal cal, int n) {
     if (_inRanges(n, cal.work)) return null; // 決め: work に当たれば祝日の範囲も見ずに営業日
     final (y, m, d) = DatesCore.fromOrd(n);
-    if (cal.usesHoliday && (y < DatesCore.holMin || y > DatesCore.holMax)) throw DatesCore.rangeError();
+    if (cal.usesHoliday && (y < DatesCore.holMin || y > DatesCore.holMax)) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.holidayYearOutOfRange);
     final w = DatesCore.isoWd(n);
     if (cal.base != 'none') {
       if (w == 6) return '土曜';
@@ -243,10 +247,10 @@ abstract final class CompanyCalendar {
     var c = n;
     for (var i = 0; i < DatesCore.listLimit; i++) {
       c += direction;
-      if (c < DatesCore.minOrd || c > DatesCore.maxOrd) throw DatesCore.rangeError();
+      if (c < DatesCore.minOrd || c > DatesCore.maxOrd) throw DatesCore.rangeError('日付が範囲外です', DatesErrorCodes.dateOutOfRange);
       if (_isBd(cal, c)) return c;
     }
-    throw DatesCore.rangeError();
+    throw DatesCore.rangeError('日付が範囲外です', DatesCalendarErrorCodes.noBusinessDayInLimit);
   }
 
   static (int, int) _monthRange(int y, int m) {
@@ -257,7 +261,7 @@ abstract final class CompanyCalendar {
   }
 
   static int _nthBd(_Cal cal, int y, int m, int k) {
-    if (k == 0) throw HikariKitCalendarException.invalidAt();
+    if (k == 0) throw HikariKitCalendarException.invalidAt(null, DatesErrorCodes.badNthOrMonth);
     final (first, last) = _monthRange(y, m);
     var c = 0;
     var n = k > 0 ? first : last;
@@ -270,7 +274,7 @@ abstract final class CompanyCalendar {
       }
       n += stepBy;
     }
-    throw HikariKitCalendarException.invalidAt();
+    throw HikariKitCalendarException.invalidAt(null, DatesErrorCodes.notEnoughBusinessDays);
   }
 
   // ---------------------------------------------------------------- 営業時間
@@ -278,32 +282,32 @@ abstract final class CompanyCalendar {
   /// 決め: 空白は許さない（空白があれば INVALID）。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
   static List<(int, int)> _parseHours(String text) {
     final t = text.runes.toList();
-    if (t.isEmpty) throw HikariKitCalendarException.invalidAt();
+    if (t.isEmpty) throw HikariKitCalendarException.invalidAt(null, DatesCalendarErrorCodes.badHours);
     final out = <(int, int)>[];
     for (final part in _split(t, _comma)) {
-      if (part.length != 11 || part[5] != _hyphen) throw HikariKitCalendarException.invalidAt();
-      final a = _hm(part.sublist(0, 5), false), b = _hm(part.sublist(6), true);
-      if (a >= b || (out.isNotEmpty && a < out.last.$2)) throw HikariKitCalendarException.invalidAt();
+      if (part.length != 11 || part[5] != _hyphen) throw HikariKitCalendarException.invalidAt(null, DatesCalendarErrorCodes.badHours);
+      final a = _hm(part.sublist(0, 5), false, DatesCalendarErrorCodes.badHours), b = _hm(part.sublist(6), true, DatesCalendarErrorCodes.badHours);
+      if (a >= b || (out.isNotEmpty && a < out.last.$2)) throw HikariKitCalendarException.invalidAt(null, DatesCalendarErrorCodes.badHours);
       out.add((a, b));
     }
     return out;
   }
 
-  static int _hm(List<int> t, bool allow24) {
+  static int _hm(List<int> t, bool allow24, String code) {
     if (t.length != 5 || t[2] != _colon || !DatesCore.isdig(t, 0, 2) || !DatesCore.isdig(t, 3, 5)) {
-      throw HikariKitCalendarException.invalidAt();
+      throw HikariKitCalendarException.invalidAt(null, code);
     }
     final h = DatesCore.digVal(t, 0, 2), mi = DatesCore.digVal(t, 3, 5);
-    if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) throw HikariKitCalendarException.invalidAt();
+    if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) throw HikariKitCalendarException.invalidAt(null, code);
     return h * 60 + mi;
   }
 
   /// `YYYY-MM-DD HH:MM` → (通日, 0 時からの分)。形の誤りは INVALID
   static (int, int) _parseDt(String text) {
     final s = text.runes.toList();
-    if (s.length != 16 || s[10] != _space) throw HikariKitCalendarException.invalidAt();
+    if (s.length != 16 || s[10] != _space) throw HikariKitCalendarException.invalidAt(null, DatesCalendarErrorCodes.badDatetime);
     final n = DatesCore.parseIso(s.sublist(0, 10));
-    return (n, _hm(s.sublist(11), false));
+    return (n, _hm(s.sublist(11), false, DatesCalendarErrorCodes.badDatetime));
   }
 
   static String _fmtDt(int n0, int hm0) {
@@ -379,7 +383,7 @@ abstract final class CompanyCalendar {
   /// 休みの日を営業日に寄せる（[mode] は 0〜4。[adjustNone] ほか）。
   static Ymd adjust(Ymd date, int mode, String calendar) {
     final n = DatesCore.ordOf(date);
-    if (mode < 0 || mode > 4) throw HikariKitCalendarException.invalidAt(); // 列挙の番号の誤りは、定義の誤りより先
+    if (mode < 0 || mode > 4) throw HikariKitCalendarException.invalidAt(null, ComErrorCodes.badEnum); // 列挙の番号の誤りは、定義の誤りより先
     final cal = _parseCalendar(calendar);
     if (mode == 0 || _isBd(cal, n)) return date;
     if (mode == 1) return DatesCore.dateOf(_step(cal, n, 1));
@@ -421,7 +425,7 @@ abstract final class CompanyCalendar {
     for (var n = a; n <= b; n++) {
       if (_isBd(cal, n)) {
         out.add(DatesCore.dateOf(n));
-        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError();
+        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError('日付が範囲外です', DatesCalcErrorCodes.listTooLong);
       }
     }
     return out;
@@ -436,7 +440,7 @@ abstract final class CompanyCalendar {
       final r = _closedReason(cal, n);
       if (r != null) {
         out.add([DatesCore.fmtDate(n), r]);
-        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError();
+        if (out.length > DatesCore.listLimit) throw DatesCore.rangeError('日付が範囲外です', DatesCalcErrorCodes.listTooLong);
       }
     }
     return out;
@@ -464,7 +468,7 @@ abstract final class CompanyCalendar {
   /// 営業時間だけを数えて [minutes] 分後の日時（`YYYY-MM-DD HH:MM`）。[hours] は `09:00-12:00,13:00-18:00` の形。
   static String addBusinessMinutes(String datetime, int minutes, String hours, String calendar) {
     final (n, t0) = _parseDt(datetime);
-    if (minutes < 0) throw HikariKitCalendarException.invalidAt();
+    if (minutes < 0) throw HikariKitCalendarException.invalidAt(null, DatesCalendarErrorCodes.negativeMinutes);
     final periods = _parseHours(hours);
     final cal = _parseCalendar(calendar);
     var day = n;

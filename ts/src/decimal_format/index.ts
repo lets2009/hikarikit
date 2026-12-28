@@ -5,6 +5,9 @@
 // 符号の流儀（IBM・GnuCOBOL）の根拠は docs/research/moji-code-zaiko-tsuhan.md の 2。
 // 依存: bizcore（エラー）だけ。エラーは bizcore の HikariKitError（!RANGE・!INVALID・!PARSE）。
 import { HikariKitError, checkLongArg, fmod, invalid, parseError, rangeError } from '../bizcore/index.js';
+import * as bec from '../bizcore/error_codes.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 桁数（PICTURE の 9 の数）の上限。値は 64 ビットの整数に入る */
 const MAX_DIGITS = 18;
@@ -14,11 +17,11 @@ const MAX_ZONED_BYTES = 31;
 const E18 = 10n ** 18n;
 
 function checkDigits(digits: number): void {
-  if (digits < 1 || digits > MAX_DIGITS) throw invalid(null, '桁数が 1〜18 の外です');
+  if (digits < 1 || digits > MAX_DIGITS) throw invalid(null, '桁数が 1〜18 の外です', ec.BAD_DIGIT_COUNT);
 }
 
 function checkEnum(v: number, n: number): void {
-  if (!Number.isInteger(v) || v < 0 || v >= n) throw invalid(null, '番号が不正です');
+  if (!Number.isInteger(v) || v < 0 || v >= n) throw invalid(null, '番号が不正です', com.BAD_ENUM);
 }
 
 const babs = (a: bigint): bigint => (a < 0n ? -a : a);
@@ -30,7 +33,7 @@ function storeMagnitude(value: bigint, digits: number, signed: boolean, overflow
   let neg = value < 0n;
   let a = babs(value);
   if (overflow === 0) {
-    if (a >= lim || (neg && !signed)) throw rangeError('桁があふれます');
+    if (a >= lim || (neg && !signed)) throw rangeError('桁があふれます', ec.DIGITS_OVERFLOW);
     return [a, neg];
   }
   a %= lim;
@@ -63,11 +66,11 @@ function packedSign(sign: number, style: number, signed: boolean): boolean | nul
 
 /** [絶対値の桁の文字列, 負か]。形が読めなければ !PARSE */
 function packedRead(h: string, style: number, signed: boolean): [string, boolean] {
-  if (h === '') throw parseError('空です');
+  if (h === '') throw parseError('空です', null, ec.EMPTY_DATA);
   const nib = Array.from(h, (c) => parseInt(c, 16));
-  if (nib.slice(0, -1).some((d) => d > 9)) throw parseError('桁に 0〜9 以外があります');
+  if (nib.slice(0, -1).some((d) => d > 9)) throw parseError('桁に 0〜9 以外があります', null, ec.BAD_DIGIT_BYTE);
   const neg = packedSign(nib[nib.length - 1]!, style, signed);
-  if (neg === null) throw parseError('符号の半バイトが不正です');
+  if (neg === null) throw parseError('符号の半バイトが不正です', null, ec.BAD_SIGN);
   return [nib.slice(0, -1).join(''), neg];
 }
 
@@ -100,9 +103,9 @@ export class Packed {
     checkEnum(style, 3);
     const h = hexOf(data);
     const [digits, neg] = packedRead(h, style, signed);
-    if (h.length / 2 > MAX_PACKED_BYTES) throw rangeError('バイト数が多すぎます');
+    if (h.length / 2 > MAX_PACKED_BYTES) throw rangeError('バイト数が多すぎます', ec.TOO_MANY_BYTES);
     const v = BigInt(digits); // 1 バイト以上なので桁は 1 つ以上
-    if (v >= E18) throw rangeError('18 桁を超えます');
+    if (v >= E18) throw rangeError('18 桁を超えます', ec.VALUE_TOO_MANY_DIGITS);
     return neg ? -v : v;
   }
 
@@ -128,7 +131,7 @@ const ALLOWED0: ReadonlyMap<number, boolean> = new Map([[0xc, false], [0xd, true
 const ALLOWED1: ReadonlyMap<number, boolean> = new Map([[0xa, false], [0xb, true], [0xc, false], [0xd, true], [0xe, false], [0xf, false]]);
 
 function zonedRead(h: string, style: number, signed: boolean): [string, boolean] {
-  if (h === '') throw parseError('空です');
+  if (h === '') throw parseError('空です', null, ec.EMPTY_DATA);
   const bs: number[] = [];
   for (let i = 0; i < h.length; i += 2) bs.push(parseInt(h.slice(i, i + 2), 16));
   const digs: number[] = [];
@@ -139,12 +142,12 @@ function zonedRead(h: string, style: number, signed: boolean): [string, boolean]
     if (style === 0 || style === 1) {
       const z = b >> 4;
       d = b & 15;
-      if (d > 9) throw parseError('桁に 0〜9 以外があります');
+      if (d > 9) throw parseError('桁に 0〜9 以外があります', null, ec.BAD_DIGIT_BYTE);
       if (!last || !signed) {
-        if (z !== 0xf) throw parseError('ゾーンが F ではありません');
+        if (z !== 0xf) throw parseError('ゾーンが F ではありません', null, ec.BAD_DIGIT_BYTE);
       } else {
         const allowed = style === 0 ? ALLOWED0 : ALLOWED1;
-        if (!allowed.has(z)) throw parseError('符号のゾーンが不正です');
+        if (!allowed.has(z)) throw parseError('符号のゾーンが不正です', null, ec.BAD_SIGN);
         neg = allowed.get(z)!;
       }
     } else if (style === 2) {
@@ -154,7 +157,7 @@ function zonedRead(h: string, style: number, signed: boolean): [string, boolean]
         d = b - 0x70;
         neg = true;
       } else {
-        throw parseError('桁が不正です');
+        throw parseError('桁が不正です', null, ec.BAD_DIGIT_BYTE);
       }
     } else if (last && signed) {
       const ch = b < 128 ? String.fromCharCode(b) : '';
@@ -164,12 +167,12 @@ function zonedRead(h: string, style: number, signed: boolean): [string, boolean]
         d = NEG_LETTERS.indexOf(ch);
         neg = true;
       } else {
-        throw parseError('符号の文字が不正です');
+        throw parseError('符号の文字が不正です', null, ec.BAD_SIGN);
       }
     } else if (b >= 0x30 && b <= 0x39) {
       d = b - 0x30;
     } else {
-      throw parseError('桁が不正です');
+      throw parseError('桁が不正です', null, ec.BAD_DIGIT_BYTE);
     }
     digs.push(d);
   });
@@ -214,9 +217,9 @@ export class Zoned {
     checkEnum(style, 4);
     const h = hexOf(data);
     const [digits, neg] = zonedRead(h, style, signed);
-    if (h.length / 2 > MAX_ZONED_BYTES) throw rangeError('バイト数が多すぎます');
+    if (h.length / 2 > MAX_ZONED_BYTES) throw rangeError('バイト数が多すぎます', ec.TOO_MANY_BYTES);
     const v = BigInt(digits);
-    if (v >= E18) throw rangeError('18 桁を超えます');
+    if (v >= E18) throw rangeError('18 桁を超えます', ec.VALUE_TOO_MANY_DIGITS);
     return neg ? -v : v;
   }
 
@@ -278,15 +281,15 @@ export class Binary {
     checkEnum(table, 2);
     checkDigits(digits);
     const size = binSize(digits, table);
-    if (raw.length !== size) throw parseError('バイト数が合いません');
+    if (raw.length !== size) throw parseError('バイト数が合いません', null, ec.BYTE_LENGTH_MISMATCH);
     let v = 0n;
     for (let i = 0; i < size; i++) {
       const b = endian === 0 ? raw[i]! : raw[size - 1 - i]!;
       v = (v << 8n) | BigInt(b);
     }
     if (signed && v >= 1n << BigInt(size * 8 - 1)) v -= 1n << BigInt(size * 8);
-    if (babs(v) > (1n << 63n) - 1n) throw rangeError('64 ビットに入りません');
-    if (check && babs(v) >= 10n ** BigInt(digits)) throw rangeError('PICTURE の桁数に収まりません');
+    if (babs(v) > (1n << 63n) - 1n) throw rangeError('64 ビットに入りません', bec.INT64_OVERFLOW);
+    if (check && babs(v) >= 10n ** BigInt(digits)) throw rangeError('PICTURE の桁数に収まりません', ec.PICTURE_OVERFLOW);
     return v;
   }
 }

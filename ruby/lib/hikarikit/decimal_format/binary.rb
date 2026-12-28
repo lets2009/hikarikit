@@ -52,13 +52,13 @@ module HikariKit
         Util.check_digits(digits)
         sz = bin_size(digits, table)
         raw = data.bytes
-        raise B.parse_error('バイト数が合いません') if raw.length != sz
+        raise B.parse_error('バイト数が合いません', error_code: ErrorCodes::BYTE_LENGTH_MISMATCH) if raw.length != sz
 
         raw = raw.reverse if endian == 1
         v = raw.reduce(0) { |acc, b| (acc << 8) | b }
         v -= 1 << (sz * 8) if signed && v >= 1 << (sz * 8 - 1)
-        raise B.range_error('64 ビットに入りません') if v.abs > (1 << 63) - 1
-        raise B.range_error('PICTURE の桁数に収まりません') if check && v.abs >= 10**digits
+        raise B.range_error('64 ビットに入りません', error_code: HikariKit::Bizcore::ErrorCodes::INT64_OVERFLOW) if v.abs > (1 << 63) - 1
+        raise B.range_error('PICTURE の桁数に収まりません', error_code: ErrorCodes::PICTURE_OVERFLOW) if check && v.abs >= 10**digits
 
         v
       end

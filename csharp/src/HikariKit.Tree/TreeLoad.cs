@@ -28,7 +28,7 @@ namespace MileageTechno.HikariKit.Tree
         {
             var t = new Loaded();
             foreach (string[] r in rows)
-                if (r.Length < 2 || r[0] == "") throw Fail.Invalid(null, "行の形が不正です（子|親|…）");
+                if (r.Length < 2 || r[0] == "") throw Fail.Invalid(null, "行の形が不正です（子|親|…）", TreeErrorCodes.BadRow);
             foreach (string[] r in rows)
             {
                 string k = r[0];
@@ -55,7 +55,7 @@ namespace MileageTechno.HikariKit.Tree
                 }
             }
             t.Cyc = CycleSet(t.Ids, t.Par);
-            if (!tolerant && (t.Dups.Count > 0 || t.Cyc.Count > 0)) throw Fail.Invalid(null, "id の重複か循環があります");
+            if (!tolerant && (t.Dups.Count > 0 || t.Cyc.Count > 0)) throw Fail.Invalid(null, "id の重複か循環があります", TreeErrorCodes.DupOrCycle);
             foreach (string k in t.Ids) t.Kids[k] = new List<string>();
             foreach (string k in t.Ids)
             {

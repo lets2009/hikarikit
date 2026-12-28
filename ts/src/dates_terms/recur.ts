@@ -7,6 +7,10 @@ import { isBd, parseCalendar } from '../dates_calendar/calendar.js';
 import type { Cal } from '../dates_calendar/calendar.js';
 import { needMonth, needYear } from '../dates_calc/core.js';
 import { LIST_LIMIT } from './util.js';
+import * as bec from '../bizcore/error_codes.js';
+import * as dtec from '../dates/error_codes.js';
+import * as calec from '../dates_calendar/error_codes.js';
+import * as ec from './error_codes.js';
 
 const REC_COMMON = ['type', 'include', 'adjust'];
 const REC_KEYS: Record<string, string[]> = {
@@ -44,9 +48,9 @@ function parseRule(rule: string): Rule {
   for (const ks of Object.values(REC_KEYS)) for (const k of ks) allowed.add(k);
   const spec = parseSpec(rule, [...allowed].sort());
   const typ = spec.get('type');
-  if (typ === undefined || !Object.prototype.hasOwnProperty.call(REC_KEYS, typ)) throw invalid('type');
+  if (typ === undefined || !Object.prototype.hasOwnProperty.call(REC_KEYS, typ)) throw invalid('type', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
   for (const k of spec.keys()) {
-    if (!REC_COMMON.includes(k) && !REC_KEYS[typ]!.includes(k)) throw invalid(k);
+    if (!REC_COMMON.includes(k) && !REC_KEYS[typ]!.includes(k)) throw invalid(k, '一緒に使えない名前が書かれています', ec.SPEC_KEY_NOT_ALLOWED);
   }
   const r: Rule = {
     type: typ,
@@ -56,33 +60,33 @@ function parseRule(rule: string): Rule {
   };
   if (REC_KEYS[typ]!.includes('short')) {
     const sh = spec.get('short') ?? 'clip';
-    if (sh !== 'clip' && sh !== 'skip') throw invalid('short');
+    if (sh !== 'clip' && sh !== 'skip') throw invalid('short', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
     r.short = sh;
   }
   if (typ === 'weekly') {
-    if (!spec.has('weekday')) throw invalid('weekday');
+    if (!spec.has('weekday')) throw invalid('weekday', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
     const items = spec.get('weekday')!.split(',');
-    if (items.some((t) => !WD.includes(t))) throw invalid('weekday');
+    if (items.some((t) => !WD.includes(t))) throw invalid('weekday', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
     r.weekday = [...new Set(items.map((t) => WD.indexOf(t) + 1))].sort((a, b) => a - b);
   }
   if (typ === 'monthly_day') r.day = Number(specInt(spec, 'day', { lo: 1, hi: 31 }));
   if (typ === 'monthly_nth') {
     const nth = Number(specInt(spec, 'nth', { lo: -5, hi: 5 }));
-    if (nth === 0) throw invalid('nth');
+    if (nth === 0) throw invalid('nth', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
     r.nth = nth;
     const wd = spec.get('weekday');
-    if (wd === undefined || !WD.includes(wd)) throw invalid('weekday');
+    if (wd === undefined || !WD.includes(wd)) throw invalid('weekday', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
     r.weekday1 = WD.indexOf(wd) + 1;
   }
   if (typ === 'monthly_bd') {
     const nth = Number(specInt(spec, 'nth', { lo: -23, hi: 23 }));
-    if (nth === 0) throw invalid('nth');
+    if (nth === 0) throw invalid('nth', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
     r.nth = nth;
   }
   if (typ === 'yearly') {
     r.month = Number(specInt(spec, 'month', { lo: 1, hi: 12 }));
     r.day = Number(specInt(spec, 'day', { lo: 1, hi: 31 }));
-    if (r.day > dim(2000, r.month)) throw invalid('day');
+    if (r.day > dim(2000, r.month)) throw invalid('day', '繰り返しの規則の種類か値が不正です', ec.BAD_RULE);
   }
   return r;
 }
@@ -125,7 +129,7 @@ function* candidates(r: Rule, anchor: number, lo: number, cal: Budget): Generato
       const y = ay + k * itv;
       if (y > 9999) return;
       scans += 1;
-      if (scans > REC_SCAN_LIMIT) throw rangeError('探す範囲が広すぎます');
+      if (scans > REC_SCAN_LIMIT) throw rangeError('探す範囲が広すぎます', ec.SEARCH_TOO_WIDE);
       const mo = r.month!;
       const d = r.day!;
       let c: number | null;
@@ -145,7 +149,7 @@ function* candidates(r: Rule, anchor: number, lo: number, cal: Budget): Generato
     const m = mod(t, 12) + 1;
     if (y > 9999) return;
     scans += 1;
-    if (scans > REC_SCAN_LIMIT) throw rangeError('探す範囲が広すぎます');
+    if (scans > REC_SCAN_LIMIT) throw rangeError('探す範囲が広すぎます', ec.SEARCH_TOO_WIDE);
     const dm = dim(y, m);
     let c: number | null = null;
     if (typ === 'monthly_day') {
@@ -191,7 +195,7 @@ class Budget {
 
   bd(d: number): boolean {
     this.n += 1;
-    if (this.n > REC_BD_BUDGET) throw rangeError('カレンダーを調べる回数が多すぎます');
+    if (this.n > REC_BD_BUDGET) throw rangeError('カレンダーを調べる回数が多すぎます', ec.SEARCH_TOO_WIDE);
     return isBd(this.cal, d);
   }
 
@@ -199,10 +203,10 @@ class Budget {
     let c = d;
     for (let i = 0; i < STEP_LIMIT; i++) {
       c += direction;
-      if (c < MIN_ORD || c > MAX_ORD) throw rangeError();
+      if (c < MIN_ORD || c > MAX_ORD) throw rangeError('日付が扱える範囲の外です', dtec.DATE_OUT_OF_RANGE);
       if (this.bd(c)) return c;
     }
-    throw rangeError();
+    throw rangeError('3,700 日探しても営業日がありません', calec.NO_BUSINESS_DAY_IN_LIMIT);
   }
 
   adjust(d: number, mode: number): number {
@@ -244,7 +248,7 @@ class Budget {
         }
       }
     }
-    throw new HikariKitDateError('INVALID', 'その月に無い営業日です');
+    throw new HikariKitDateError('INVALID', 'その月に無い営業日です', dtec.NOT_ENOUGH_BUSINESS_DAYS);
   }
 }
 
@@ -256,8 +260,8 @@ export class Recur {
    */
   static recurNext(rule: string, anchor: string, fromDate: string, n: number, calendar: string): string[] {
     const r = parseRule(rule);
-    if (n < 1) throw invalid(null, '個数は 1 以上です');
-    if (n > LIST_LIMIT) throw rangeError('個数は 3700 までです');
+    if (n < 1) throw invalid(null, '個数は 1 以上です', ec.BAD_COUNT);
+    if (n > LIST_LIMIT) throw rangeError('個数は 3700 までです', bec.TOO_MANY_ITEMS);
     const cal = new Budget(parseCalendar(calendar));
     const a = ordOf(anchor);
     const f = ordOf(fromDate);
@@ -274,6 +278,6 @@ export class Recur {
         if (out.length === n) return out;
       }
     }
-    throw rangeError('予定が 9999-12-31 までに足りません');
+    throw rangeError('予定が 9999-12-31 までに足りません', dtec.DATE_OUT_OF_RANGE);
   }
 }

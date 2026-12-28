@@ -4,9 +4,11 @@
 //! 依存: `bizcore::scaled`・`bizcore::Big`・`bizcore::parse_spec`。
 //! 手本: Python `python/hikarikit/ranking/rank.py`。設計書: `docs/analytics-design.md`・説明書: `docs/analytics.md`。
 
+pub mod error_codes;
 pub mod abc;
 pub mod rank;
 
+use crate::ranking::error_codes as ec;
 use crate::bizcore::scaled::{parse_dec, rescale};
 use crate::bizcore::{invalid, Res};
 
@@ -15,7 +17,7 @@ pub(crate) fn col_dec(rows: &[Vec<String>], c: usize) -> Res<(Vec<i64>, usize)> 
     let mut ps = Vec::with_capacity(rows.len());
     for r in rows {
         if r.len() <= c {
-            return Err(invalid("行の列が足りません"));
+            return Err(invalid("行の列が足りません").with_code(ec::ROW_TOO_SHORT));
         }
         ps.push(parse_dec(&r[c])?);
     }

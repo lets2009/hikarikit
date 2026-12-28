@@ -4,6 +4,7 @@
 //! 依存は bizcore・dates_calc・dates_calendar（会社のカレンダーの内部の部品）。関数 id `dates.terms.parse` → [`parse`]。
 //! 設計書 docs/dates-terms-design.md・説明書 docs/dates-terms.md。手本は Python 版 python/hikarikit/dates_terms/。
 
+pub mod error_codes;
 mod contract;
 mod prorate;
 mod recur;
@@ -14,6 +15,8 @@ pub use prorate::*;
 pub use recur::*;
 pub use terms::*;
 
+use crate::dates_terms::error_codes as ec;
+use crate::com_error_codes as com;
 use crate::bizcore::{fullwidth_ascii_to_half, invalid, parse_err, Error, Res};
 use crate::dates::Date;
 use crate::dates_calc::base as dc;
@@ -68,7 +71,7 @@ fn digits_at(s: &[char], i: usize, maxlen: usize) -> Res<(i64, usize)> {
         j += 1;
     }
     if j == i || j - i > maxlen {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
     Ok((s[i..j].iter().fold(0i64, |n, c| n * 10 + (*c as u8 - b'0') as i64), j))
 }
@@ -107,7 +110,7 @@ fn need_enum(value: i64, allowed: &[i64]) -> Res<()> {
     if allowed.contains(&value) {
         return Ok(());
     }
-    Err(invalid("番号が不正です"))
+    Err(invalid("番号が不正です").with_code(com::BAD_ENUM))
 }
 
 /// 休みの日の寄せ方（dates.calendar.adjust と同じ。定義は読み込み済み）。0 そのまま・1 翌営業日・2 前営業日・

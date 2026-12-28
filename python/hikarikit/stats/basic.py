@@ -1,6 +1,10 @@
 """stats.basic: 基本の統計。値の一覧は小数の文字列のリスト（空のリストは 0 件）。"""
 
 from hikarikit.bizcore import invalid, round_div
+from hikarikit.bizcore import error_codes as bec
+
+from .. import com_error_codes as com
+from . import error_codes as ec
 
 from ..bizcore.scaled import (ck, fmt_ans, fmt_dec, p_digits, p_mode, parse_dec, parse_dlist, pow10, scaled_div,
                      sqrt_ratio_round)
@@ -61,19 +65,19 @@ def _parse_p(p):
     """分位の位置 p（0〜1 の小数。小数点以下 4 桁まで）→ (分子, 分母)。"""
     m, s = parse_dec(p)
     if s > 4 or m < 0 or m > 10 ** s:
-        raise invalid(message="位置は 0〜1（小数点以下 4 桁まで）です")
+        raise invalid(message="位置は 0〜1（小数点以下 4 桁まで）です", code=ec.BAD_QUANTILE_POSITION)
     return m, 10 ** s
 
 
 def _need_method(method):
     if method < 1 or method > 9:
-        raise invalid(message="方法は 1〜9 です")
+        raise invalid(message="方法は 1〜9 です", code=com.BAD_ENUM)
     return method
 
 
 def _need_flag(v):
     if v < 0 or v > 1:
-        raise invalid(message="0 か 1 です")
+        raise invalid(message="0 か 1 です", code=com.BAD_ENUM)
     return v
 
 
@@ -218,7 +222,7 @@ class Stats(object):
         k = _need_flag(kind)
         d, m = p_digits(digits), p_mode(mode)
         if len(xs) != len(ys):
-            raise invalid(message="件数が違います")
+            raise invalid(message="件数が違います", code=ec.COUNT_MISMATCH)
         n = len(xs)
         if n == 0 or (k == 1 and n < 2):
             return None
@@ -236,9 +240,9 @@ class Stats(object):
         ws, _ = parse_dlist(weights)
         d, m = p_digits(digits), p_mode(mode)
         if len(xs) != len(ws):
-            raise invalid(message="件数が違います")
+            raise invalid(message="件数が違います", code=ec.COUNT_MISMATCH)
         if any(w < 0 for w in ws):
-            raise invalid(message="重みが負です")
+            raise invalid(message="重みが負です", code=ec.NEGATIVE_WEIGHT)
         if not xs:
             return None
         num = sum(x * w for x, w in zip(xs, ws))
@@ -252,7 +256,7 @@ class Stats(object):
         mm, s = parse_dec(value)
         d, m = p_digits(digits), p_mode(mode)
         if mm < 0:
-            raise invalid(message="負の値の平方根です")
+            raise invalid(message="負の値の平方根です", code=bec.NEGATIVE_SQRT)
         return fmt_dec(sqrt_ratio_round(mm, pow10(s), d, m), d)
 
     @staticmethod

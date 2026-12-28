@@ -3,6 +3,10 @@ package HikariKit::Aggregate;
 # 日付は 'YYYY-MM-DD' の文字列、中では通日（0001-01-01 = 1）で計算する。表は行（配列リファレンス）の配列リファレンス。
 use strict;
 use warnings;
+use HikariKit::Aggregate::ErrorCodes;
+use HikariKit::Bizcore::ErrorCodes;
+use HikariKit::ComErrorCodes;
+use HikariKit::DatesCalc::ErrorCodes;
 use utf8;
 use Math::BigInt;
 use HikariKit::Bizcore qw(invalid range_error parse_spec spec_int big fdiv);
@@ -16,12 +20,12 @@ use constant { SPAN_MAX => 36600, AGE_MAX => 200, HIST_MAX => 10000 };
 # YYYY-MM-DD（ゼロ埋め・半角）→ 日付の文字列。形の誤り・存在しない日・0000 年は !INVALID
 sub _pdate {
     my ($s) = @_;
-    invalid(undef, '日付の形が不正です') if !defined $s || ref $s || $s !~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/;
+    invalid(undef, '日付の形が不正です', HikariKit::DatesCalc::ErrorCodes::DATE_FORMAT) if !defined $s || ref $s || $s !~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/;
     my ($y, $m, $d) = (0 + $1, 0 + $2, 0 + $3);
     my @dim = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
     my $leap = ($y % 4 == 0 && $y % 100 != 0) || $y % 400 == 0;
     my $max = ($m >= 1 && $m <= 12) ? ($m == 2 && $leap ? 29 : $dim[$m - 1]) : 0;
-    invalid(undef, '存在しない日付です') if $y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > $max;
+    invalid(undef, '存在しない日付です', HikariKit::ComErrorCodes::NO_SUCH_DATE) if $y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > $max;
     return $s;
 }
 
@@ -29,7 +33,7 @@ sub _col_dec {
     my ($rows, $c) = @_;
     my @ps;
     for my $r (@$rows) {
-        invalid(undef, '行の列が足りません') if @$r <= $c;
+        invalid(undef, '行の列が足りません', HikariKit::Aggregate::ErrorCodes::ROW_TOO_SHORT) if @$r <= $c;
         push @ps, [ parse_dec($r->[$c]) ];
     }
     return ([], 0) unless @ps;
@@ -42,18 +46,18 @@ sub _col_dec {
 sub _period_args {
     my ($spec, $unit) = @_;
     my $sp = parse_spec($spec, [qw(start closing naming fill)]);
-    invalid('start', 'start が必要です') if ($unit == 3 || $unit == 4 || $unit == 5) && !exists $sp->{start};
-    invalid('closing', 'closing が必要です') if $unit == 7 && !exists $sp->{closing};
+    invalid('start', 'start が必要です', HikariKit::Bizcore::ErrorCodes::SPEC_MISSING_NAME) if ($unit == 3 || $unit == 4 || $unit == 5) && !exists $sp->{start};
+    invalid('closing', 'closing が必要です', HikariKit::Bizcore::ErrorCodes::SPEC_MISSING_NAME) if $unit == 7 && !exists $sp->{closing};
     my $start = spec_int($sp, 'start', 1, 12, [4]);
     my $closing = spec_int($sp, 'closing', 0, 31, [31]);
     my $naming = spec_int($sp, 'naming', 0, 1, [0]);
-    invalid('naming', 'naming=1 の締め日は 0〜28 です') if $unit == 7 && $naming == 1 && $closing > 28;
+    invalid('naming', 'naming=1 の締め日は 0〜28 です', HikariKit::Aggregate::ErrorCodes::BAD_NAMING_CLOSING) if $unit == 7 && $naming == 1 && $closing > 28;
     my $fill = spec_int($sp, 'fill', 0, 1, [0]);
     return ($start, $closing, $naming, $fill);
 }
 
 sub _need_unit {
-    invalid(undef, '単位は 0〜7 です') if $_[0] < 0 || $_[0] > 7;
+    invalid(undef, '単位は 0〜7 です', HikariKit::ComErrorCodes::BAD_ENUM) if $_[0] < 0 || $_[0] > 7;
     return $_[0];
 }
 
@@ -73,7 +77,7 @@ sub period_label {
 sub _all_labels {
     my ($d1, $d2, $unit, $start, $closing, $naming) = @_;
     my ($n1, $n2) = (ord_of($d1), ord_of($d2));
-    range_error('期間が長すぎます') if $n2 - $n1 > SPAN_MAX;
+    range_error('期間が長すぎます', HikariKit::Aggregate::ErrorCodes::PERIOD_TOO_LONG) if $n2 - $n1 > SPAN_MAX;
     my %seen;
     for my $n ($n1 .. $n2) {
         $seen{ period_label(date_of($n), $unit, $start, $closing, $naming) } = 1;
@@ -94,7 +98,7 @@ sub list_periods {
     my ($a, $b) = (_pdate($from_date), _pdate($to_date));
     my $u = _need_unit($unit);
     my ($start, $closing, $naming) = _period_args($spec, $u);
-    invalid(undef, '開始が終了より後です') if $a gt $b;
+    invalid(undef, '開始が終了より後です', HikariKit::DatesCalc::ErrorCodes::PERIOD_REVERSED) if $a gt $b;
     return _all_labels($a, $b, $u, $start, $closing, $naming);
 }
 
@@ -105,7 +109,7 @@ sub by_period {
     my ($start, $closing, $naming, $fill) = _period_args($spec, $u);
     my @dates;
     for my $r (@$rows) {
-        invalid(undef, '行の列が足りません') if @$r < 2;
+        invalid(undef, '行の列が足りません', HikariKit::Aggregate::ErrorCodes::ROW_TOO_SHORT) if @$r < 2;
         push @dates, _pdate($r->[0]);
     }
     my ($xs, $S) = _col_dec($rows, 1);
@@ -141,15 +145,15 @@ sub _age {
 
 sub _need_band {
     my ($width, $open_from) = @_;
-    invalid(undef, '幅は 1〜100 です') if $width < 1 || $width > 100;
-    invalid(undef, 'まとめる年齢は 0〜200 です') if $open_from < 0 || $open_from > AGE_MAX;
-    invalid(undef, 'まとめる年齢は幅の倍数です') if $open_from > 0 && $open_from % $width != 0;
+    invalid(undef, '幅は 1〜100 です', HikariKit::Aggregate::ErrorCodes::BAD_BAND_WIDTH) if $width < 1 || $width > 100;
+    invalid(undef, 'まとめる年齢は 0〜200 です', HikariKit::Aggregate::ErrorCodes::BAD_OPEN_FROM) if $open_from < 0 || $open_from > AGE_MAX;
+    invalid(undef, 'まとめる年齢は幅の倍数です', HikariKit::Aggregate::ErrorCodes::BAD_OPEN_FROM) if $open_from > 0 && $open_from % $width != 0;
 }
 
 sub age_band {
     my ($age, $width, $open_from) = @_;
-    invalid(undef, '年齢が負です') if $age < 0;
-    range_error('年齢は 200 までです') if $age > AGE_MAX;
+    invalid(undef, '年齢が負です', HikariKit::Aggregate::ErrorCodes::AGE_NEGATIVE) if $age < 0;
+    range_error('年齢は 200 までです', HikariKit::Aggregate::ErrorCodes::AGE_TOO_LARGE) if $age > AGE_MAX;
     _need_band($width, $open_from);
     return "$open_from+" if $open_from > 0 && $age >= $open_from;
     my $lo = int($age / $width) * $width;
@@ -162,12 +166,12 @@ sub by_age_band {
     my $on = _pdate($asof);
     _need_band($width, $open_from);
     my @ds = map { _pdate($_) } @$bs;
-    for my $d (@ds) { invalid(undef, '基準日より後の生年月日があります') if $d gt $on }
+    for my $d (@ds) { invalid(undef, '基準日より後の生年月日があります', HikariKit::Aggregate::ErrorCodes::BIRTH_AFTER_BASE_DATE) if $d gt $on }
     return [] unless @ds;
     my @ages = map { _age($_, $on) } @ds;
     my $mx = $ages[0];
     for my $a (@ages) { $mx = $a if $a > $mx }
-    range_error('年齢は 200 までです') if $mx > AGE_MAX;
+    range_error('年齢は 200 までです', HikariKit::Aggregate::ErrorCodes::AGE_TOO_LARGE) if $mx > AGE_MAX;
     my @key = map { ($open_from > 0 && $_ >= $open_from) ? $open_from : int($_ / $width) * $width } @ages;
     my ($lo, $hi) = ($key[0], $key[0]);
     for my $k (@key) { $lo = $k if $k < $lo; $hi = $k if $k > $hi }
@@ -208,7 +212,7 @@ sub bins {
     my ($wm, $ws) = s_dec($sp, 'width');
     my ($sm, $ss) = exists $sp->{start} ? s_dec($sp, 'start') : (0, 0);
     my $right = spec_int($sp, 'right', 0, 1, [0]);
-    invalid('width', '階級の幅は正です') if $wm <= 0;
+    invalid('width', '階級の幅は正です', HikariKit::Aggregate::ErrorCodes::BAD_CLASS_WIDTH) if $wm <= 0;
     return [] unless @$xs;
     my $sh = $S;
     $sh = $ws if $ws > $sh;
@@ -219,7 +223,7 @@ sub bins {
     my @ks = map { _class_index($_, $w, $st, $right) } @$xs2;
     my ($k0, $k1) = ($ks[0], $ks[0]);
     for my $k (@ks) { $k0 = $k if $k < $k0; $k1 = $k if $k > $k1 }
-    range_error('階級が多すぎます') if $k1 - $k0 + 1 > HIST_MAX;
+    range_error('階級が多すぎます', HikariKit::Aggregate::ErrorCodes::TOO_MANY_CLASSES) if $k1 - $k0 + 1 > HIST_MAX;
     my %cnt;
     $cnt{"$_"}++ for @ks;
     my @out;
@@ -238,8 +242,8 @@ sub class_of {
     my ($vm, $vs) = parse_dec($value);
     my ($wm, $ws) = parse_dec($width);
     my ($sm, $ss) = parse_dec($start);
-    invalid(undef, 'right は 0 か 1 です') if $right < 0 || $right > 1;
-    invalid(undef, '階級の幅は正です') if $wm <= 0;
+    invalid(undef, 'right は 0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM) if $right < 0 || $right > 1;
+    invalid(undef, '階級の幅は正です', HikariKit::Aggregate::ErrorCodes::BAD_CLASS_WIDTH) if $wm <= 0;
     my $sh = $vs;
     $sh = $ws if $ws > $sh;
     $sh = $ss if $ss > $sh;
@@ -265,10 +269,10 @@ sub crosstab {
     my $order = exists $sp->{order} ? $sp->{order} : 'first';
     my $total = spec_int($sp, 'total', 0, 1, [0]);
     my $label = exists $sp->{label} ? $sp->{label} : '合計';
-    invalid('agg', 'agg は sum か count です') if $agg ne 'sum' && $agg ne 'count';
-    invalid('order', 'order は first か asc です') if $order ne 'first' && $order ne 'asc';
+    invalid('agg', 'agg は sum か count です', HikariKit::Aggregate::ErrorCodes::BAD_AGG) if $agg ne 'sum' && $agg ne 'count';
+    invalid('order', 'order は first か asc です', HikariKit::Aggregate::ErrorCodes::BAD_ORDER) if $order ne 'first' && $order ne 'asc';
     for my $r (@$rows) {
-        invalid(undef, '行の列が足りません') if @$r < ($agg eq 'sum' ? 3 : 2);
+        invalid(undef, '行の列が足りません', HikariKit::Aggregate::ErrorCodes::ROW_TOO_SHORT) if @$r < ($agg eq 'sum' ? 3 : 2);
     }
     my ($xs, $S);
     if ($agg eq 'sum') { ($xs, $S) = _col_dec($rows, 2) }
@@ -314,7 +318,7 @@ sub group_by {
     my $order = exists $sp->{order} ? $sp->{order} : 'first';
     my $d = spec_int($sp, 'digits', 0, DIG_FRAC, [2]);
     my $m = spec_int($sp, 'mode', 0, 3, [1]);
-    invalid('order', 'order は first か asc です') if $order ne 'first' && $order ne 'asc';
+    invalid('order', 'order は first か asc です', HikariKit::Aggregate::ErrorCodes::BAD_ORDER) if $order ne 'first' && $order ne 'asc';
     my ($xs, $S) = _col_dec($rows, 1);
     return [] unless @$rows;
     my (%g, @keys);

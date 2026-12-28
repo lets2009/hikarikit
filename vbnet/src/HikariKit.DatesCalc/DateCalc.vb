@@ -4,6 +4,7 @@ Option Infer On
 
 Imports System
 Imports System.Collections.Generic
+Imports MileageTechno.HikariKit.Dates
 
 Namespace MileageTechno.HikariKit.DatesCalc
 
@@ -52,7 +53,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
 
         ''' <summary>通日に k か月を足す（mode 0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）</summary>
         Public Shared Function AddMonthsOrd(n As Long, k As Long, mode As Integer) As Long
-            If mode < 0 OrElse mode > 2 Then Throw DateCore.InvalidError("月末の扱いは 0・1・2 です")
+            If mode < 0 OrElse mode > 2 Then Throw DateCore.InvalidError("月末の扱いは 0・1・2 です", ComErrorCodes.BadEnum)
             Dim p As Ymd = DateCore.FromOrd(n)
             Dim q As Ymd = DateCore.YmAdd(p.Year, p.Month, k)
             Dim dm As Integer = DateCore.[Dim](q.Year, q.Month)
@@ -77,11 +78,11 @@ Namespace MileageTechno.HikariKit.DatesCalc
         Private Shared Function WeekOffset(n As Long, start As Integer) As Integer
             If start = 0 Then Return DateCore.IsoWd(n) - 1
             If start = 1 Then Return DateCore.IsoWd(n) Mod 7
-            Throw DateCore.InvalidError("週の始まりは 0（月曜）か 1（日曜）です")
+            Throw DateCore.InvalidError("週の始まりは 0（月曜）か 1（日曜）です", ComErrorCodes.BadEnum)
         End Function
 
         Private Shared Sub NeedStart(sm As Integer)
-            If sm < 1 OrElse sm > 12 Then Throw DateCore.InvalidError("年度の始まりの月は 1〜12 です")
+            If sm < 1 OrElse sm > 12 Then Throw DateCore.InvalidError("年度の始まりの月は 1〜12 です", DatesCalcErrorCodes.BadFiscalStartMonth)
         End Sub
 
         ''' <summary>年度の最初の月から何か月目か（0〜11）</summary>
@@ -106,15 +107,15 @@ Namespace MileageTechno.HikariKit.DatesCalc
         ''' <summary>半角数字 width けたを確かめ、元号の番号と年を返す</summary>
         Private Shared Sub SplitCode(text As String, width As Integer, ByRef g As Integer, ByRef yy As Integer)
             If text Is Nothing OrElse text.Length <> width OrElse Not DateCore.IsDig(text) Then
-                Throw DateCore.ParseError("半角数字 " & width.ToString() & " けたで書いてください")
+                Throw DateCore.ParseError("半角数字 " & width.ToString() & " けたで書いてください", DatesCalcErrorCodes.CodeDigits)
             End If
             g = AscW(text(0)) - AscW("0"c)
             yy = (AscW(text(1)) - AscW("0"c)) * 10 + (AscW(text(2)) - AscW("0"c))
-            If g < 1 OrElse g > 5 OrElse yy < 1 Then Throw DateCore.InvalidError("元号の番号（1〜5）か年が不正です")
+            If g < 1 OrElse g > 5 OrElse yy < 1 Then Throw DateCore.InvalidError("元号の番号（1〜5）か年が不正です", DatesCalcErrorCodes.BadEraNumberOrYear)
         End Sub
 
         Private Shared Function NeedRule(rule As Integer) As Integer
-            If rule <> 0 AndAlso rule <> 1 Then Throw DateCore.InvalidError("rule は 0（法律どおり）か 1（年度で切り替え）です")
+            If rule <> 0 AndAlso rule <> 1 Then Throw DateCore.InvalidError("rule は 0（法律どおり）か 1（年度で切り替え）です", ComErrorCodes.BadEnum)
             Return rule
         End Function
 
@@ -140,8 +141,8 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Dim first, last As Integer
             EraYears(g, rule, first, last)
             Dim gy As Integer = DateCore.FromOrd(DateCore.EraTable(g - 1).Start).Year + yy - 1
-            If gy < first OrElse gy > last Then Throw DateCore.InvalidError("その元号にない年です")
-            If gy < DateCore.WarekiMinYear OrElse gy > DateCore.WarekiMaxYear Then Throw DateCore.RangeError("和暦は 1873〜2099 年だけです")
+            If gy < first OrElse gy > last Then Throw DateCore.InvalidError("その元号にない年です", DatesCalcErrorCodes.NoSuchEraYear)
+            If gy < DateCore.WarekiMinYear OrElse gy > DateCore.WarekiMaxYear Then Throw DateCore.RangeError("和暦は 1873〜2099 年だけです", DatesErrorCodes.WarekiOutOfRange)
             Return gy
         End Function
 
@@ -171,7 +172,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Dim w As Integer = DateCore.IsoWd(DateCore.OrdOf([date]))
             If style = 0 Then Return w
             If style = 1 Then Return w Mod 7
-            Throw DateCore.InvalidError("style は 0 か 1 です")
+            Throw DateCore.InvalidError("style は 0 か 1 です", ComErrorCodes.BadEnum)
         End Function
 
         ''' <summary>曜日の名前。style 0 「月」・1 「月曜日」・2 「Mon」・3 「Monday」</summary>
@@ -181,7 +182,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
             If style = 1 Then Return DateCore.WdKanji.Substring(w, 1) & "曜日"
             If style = 2 Then Return DateCore.WdEn3(w)
             If style = 3 Then Return DateCore.WdEn(w)
-            Throw DateCore.InvalidError("style は 0〜3 です")
+            Throw DateCore.InvalidError("style は 0〜3 です", ComErrorCodes.BadEnum)
         End Function
 
         ''' <summary>土曜か日曜か</summary>
@@ -192,7 +193,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
         ''' <summary>その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める</summary>
         Public Shared Function NextWeekday([date] As DateTime, weekday As Integer, Optional include As Boolean = False) As DateTime
             Dim n As Integer = DateCore.OrdOf([date])
-            If weekday < 1 OrElse weekday > 7 Then Throw DateCore.InvalidError("曜日は 1〜7 です")
+            If weekday < 1 OrElse weekday > 7 Then Throw DateCore.InvalidError("曜日は 1〜7 です", ComErrorCodes.BadEnum)
             Dim delta As Long = DateCore.FloorMod(weekday - DateCore.IsoWd(n), 7)
             If delta = 0 AndAlso Not include Then delta = 7
             Return DateCore.DateOf(n + delta)
@@ -201,7 +202,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
         ''' <summary>その日より前の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める</summary>
         Public Shared Function PrevWeekday([date] As DateTime, weekday As Integer, Optional include As Boolean = False) As DateTime
             Dim n As Integer = DateCore.OrdOf([date])
-            If weekday < 1 OrElse weekday > 7 Then Throw DateCore.InvalidError("曜日は 1〜7 です")
+            If weekday < 1 OrElse weekday > 7 Then Throw DateCore.InvalidError("曜日は 1〜7 です", ComErrorCodes.BadEnum)
             Dim delta As Long = DateCore.FloorMod(DateCore.IsoWd(n) - weekday, 7)
             If delta = 0 AndAlso Not include Then delta = 7
             Return DateCore.DateOf(n - delta)
@@ -210,7 +211,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
         ''' <summary>第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ Invalid</summary>
         Public Shared Function NthWeekday(year As Integer, month As Integer, n As Integer, weekday As Integer) As DateTime
             DateCore.NeedMonth(month)
-            If weekday < 1 OrElse weekday > 7 OrElse n = 0 OrElse n > 5 OrElse n < -5 Then Throw DateCore.InvalidError("n か曜日が範囲外です")
+            If weekday < 1 OrElse weekday > 7 OrElse n = 0 OrElse n > 5 OrElse n < -5 Then Throw DateCore.InvalidError("n か曜日が範囲外です", DatesCalcErrorCodes.BadNthOrWeekday)
             DateCore.NeedYear(year)
             Dim first As Long = DateCore.ToOrd(year, month, 1)
             Dim dm As Integer = DateCore.[Dim](year, month)
@@ -220,7 +221,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Else
                 dayNo = dm - DateCore.FloorMod(DateCore.IsoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1)
             End If
-            If dayNo < 1 OrElse dayNo > dm Then Throw DateCore.InvalidError("その月に該当の日がありません")
+            If dayNo < 1 OrElse dayNo > dm Then Throw DateCore.InvalidError("その月に該当の日がありません", DatesCalcErrorCodes.NoSuchWeekdayInMonth)
             Return DateCore.DateOf(first + dayNo - 1)
         End Function
 
@@ -243,7 +244,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
 
         ''' <summary>n 年後（負なら前）。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う</summary>
         Public Shared Function AddYears([date] As DateTime, n As Integer, Optional leapMode As Integer = 0) As DateTime
-            If leapMode <> 0 AndAlso leapMode <> 1 Then Throw DateCore.InvalidError("leap_mode は 0 か 1 です")
+            If leapMode <> 0 AndAlso leapMode <> 1 Then Throw DateCore.InvalidError("leap_mode は 0 か 1 です", ComErrorCodes.BadEnum)
             Dim p As Ymd = DateCore.FromOrd(DateCore.OrdOf([date]))
             Dim y2 As Long = CLng(p.Year) + n
             DateCore.NeedYear(y2)
@@ -285,7 +286,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
         Public Shared Function DiffYmd(fromDate As DateTime, toDate As DateTime) As Integer()
             Dim a As Integer = DateCore.OrdOf(fromDate)
             Dim b As Integer = DateCore.OrdOf(toDate)
-            If b < a Then Throw DateCore.InvalidError("終了日が開始日より前です")
+            If b < a Then Throw DateCore.InvalidError("終了日が開始日より前です", DatesCalcErrorCodes.EndBeforeStart)
             Dim m As Long = DiffMonthsOrd(a, b)
             Dim baseOrd As Long = AddMonthsOrd(a, m, 0)
             Return New Integer() {CInt(m \ 12), CInt(m Mod 12), CInt(b - baseOrd)}
@@ -346,7 +347,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Dim cnt As Long = (CLng(t.Year) * 12 + t.Month) - (CLng(f.Year) * 12 + f.Month) + 1
             Dim res As New List(Of String)()
             If cnt <= 0 Then Return res
-            If cnt > DateCore.ListLimit Then Throw DateCore.RangeError("一覧が 3,700 個を超えます")
+            If cnt > DateCore.ListLimit Then Throw DateCore.RangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.ListTooLong)
             For i As Integer = 0 To CInt(cnt) - 1
                 Dim q As Ymd = DateCore.YmAdd(f.Year, f.Month, i)
                 res.Add(DateCore.FmtYm(q.Year, q.Month))
@@ -454,7 +455,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Dim at As Integer = DateCore.OrdOf(aTo)
             Dim bf As Integer = DateCore.OrdOf(bFrom)
             Dim bt As Integer = DateCore.OrdOf(bTo)
-            If af > at OrElse bf > bt Then Throw DateCore.InvalidError("期間の始めが終わりより後です")
+            If af > at OrElse bf > bt Then Throw DateCore.InvalidError("期間の始めが終わりより後です", DatesCalcErrorCodes.PeriodReversed)
             Return Math.Max(af, bf) <= Math.Min(at, bt)
         End Function
 
@@ -464,7 +465,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Dim at As Integer = DateCore.OrdOf(aTo)
             Dim bf As Integer = DateCore.OrdOf(bFrom)
             Dim bt As Integer = DateCore.OrdOf(bTo)
-            If af > at OrElse bf > bt Then Throw DateCore.InvalidError("期間の始めが終わりより後です")
+            If af > at OrElse bf > bt Then Throw DateCore.InvalidError("期間の始めが終わりより後です", DatesCalcErrorCodes.PeriodReversed)
             Return Math.Max(0, Math.Min(at, bt) - Math.Max(af, bf) + 1)
         End Function
 
@@ -472,12 +473,12 @@ Namespace MileageTechno.HikariKit.DatesCalc
         Public Shared Function ListDays(fromDate As DateTime, toDate As DateTime, Optional weekdays As Integer = 127) As List(Of DateTime)
             Dim f As Integer = DateCore.OrdOf(fromDate)
             Dim t As Integer = DateCore.OrdOf(toDate)
-            If weekdays < 1 OrElse weekdays > 127 Then Throw DateCore.InvalidError("weekdays は 1〜127 です")
+            If weekdays < 1 OrElse weekdays > 127 Then Throw DateCore.InvalidError("weekdays は 1〜127 です", DatesCalcErrorCodes.BadWeekdayMask)
             Dim res As New List(Of DateTime)()
             For n As Integer = f To t
                 If (weekdays And (1 << (DateCore.IsoWd(n) - 1))) <> 0 Then
                     res.Add(DateCore.DateOf(n))
-                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("一覧が 3,700 個を超えます")
+                    If res.Count > DateCore.ListLimit Then Throw DateCore.RangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.ListTooLong)
                 End If
             Next
             Return res
@@ -514,10 +515,10 @@ Namespace MileageTechno.HikariKit.DatesCalc
         ''' <summary>元号（令和・R・令）と年から西暦の年。元号の期間に無い年は Invalid、1873〜2099 年の外は Range</summary>
         Public Shared Function ToSeireki(era As String, year As Integer) As Integer
             Dim e As EraRow = EraByName(era)
-            If e Is Nothing OrElse year < 1 Then Throw DateCore.InvalidError("元号か年が不正です")
+            If e Is Nothing OrElse year < 1 Then Throw DateCore.InvalidError("元号か年が不正です", DatesCalcErrorCodes.BadEraNameOrYear)
             Dim gy As Long = CLng(DateCore.FromOrd(e.Start).Year) + year - 1
-            If e.End <> EraRow.NoEnd AndAlso gy > DateCore.FromOrd(e.End).Year Then Throw DateCore.InvalidError("その元号にない年です")
-            If gy < DateCore.WarekiMinYear OrElse gy > DateCore.WarekiMaxYear Then Throw DateCore.RangeError("和暦は 1873〜2099 年だけです")
+            If e.End <> EraRow.NoEnd AndAlso gy > DateCore.FromOrd(e.End).Year Then Throw DateCore.InvalidError("その元号にない年です", DatesCalcErrorCodes.NoSuchEraYear)
+            If gy < DateCore.WarekiMinYear OrElse gy > DateCore.WarekiMaxYear Then Throw DateCore.RangeError("和暦は 1873〜2099 年だけです", DatesErrorCodes.WarekiOutOfRange)
             Return CInt(gy)
         End Function
 
@@ -548,9 +549,9 @@ Namespace MileageTechno.HikariKit.DatesCalc
             Dim gy As Integer = CodeYear(g, yy, r)
             Dim m As Integer = (AscW(text(3)) - AscW("0"c)) * 10 + (AscW(text(4)) - AscW("0"c))
             Dim d As Integer = (AscW(text(5)) - AscW("0"c)) * 10 + (AscW(text(6)) - AscW("0"c))
-            If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](gy, m) Then Throw DateCore.InvalidError("存在しない日です")
+            If m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](gy, m) Then Throw DateCore.InvalidError("存在しない日です", ComErrorCodes.NoSuchDate)
             Dim n As Integer = CInt(DateCore.ToOrd(gy, m, d))
-            If EraIndex(n, r) <> g Then Throw DateCore.InvalidError("その元号の期間にない日です")
+            If EraIndex(n, r) <> g Then Throw DateCore.InvalidError("その元号の期間にない日です", DatesErrorCodes.OutsideEra)
             Return DateCore.DateOf(n)
         End Function
 
@@ -576,13 +577,13 @@ Namespace MileageTechno.HikariKit.DatesCalc
         ''' 半角数字 8 けた以外は Parse、存在しない日は Invalid、1873-01-01〜2099-12-31 の外は Range（rule より先）
         ''' </summary>
         Public Shared Function YmdToCode(text As String, Optional rule As Integer = 0) As String
-            If text Is Nothing OrElse text.Length <> 8 OrElse Not DateCore.IsDig(text) Then Throw DateCore.ParseError("半角数字 8 けたで書いてください")
+            If text Is Nothing OrElse text.Length <> 8 OrElse Not DateCore.IsDig(text) Then Throw DateCore.ParseError("半角数字 8 けたで書いてください", DatesCalcErrorCodes.CodeDigits)
             Dim v As Integer = 0
             For Each c As Char In text
                 v = v * 10 + (AscW(c) - AscW("0"c))
             Next
             Dim y As Integer = v \ 10000, m As Integer = (v \ 100) Mod 100, d As Integer = v Mod 100
-            If y < 1 OrElse m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](y, m) Then Throw DateCore.InvalidError("存在しない日です")
+            If y < 1 OrElse m < 1 OrElse m > 12 OrElse d < 1 OrElse d > DateCore.[Dim](y, m) Then Throw DateCore.InvalidError("存在しない日です", ComErrorCodes.NoSuchDate)
             Return ToCode(DateCore.DateOf(CInt(DateCore.ToOrd(y, m, d))), rule)
         End Function
 
@@ -594,7 +595,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
         Public Shared Function FormatWithRule([date] As DateTime, style As Integer, rule As Integer) As String
             Dim n As Integer = DateCore.OrdOf([date])
             DateCore.EraOfOrd(n)                                  ' 1873〜2099 年の外は Range（style・rule より先）
-            If style < 0 OrElse style > 3 Then Throw DateCore.InvalidError("style は 0〜3 です")
+            If style < 0 OrElse style > 3 Then Throw DateCore.InvalidError("style は 0〜3 です", ComErrorCodes.BadEnum)
             Dim r As Integer = NeedRule(rule)
             Dim g, ey As Integer
             EraIndexYear(n, r, g, ey)
@@ -625,7 +626,7 @@ Namespace MileageTechno.HikariKit.DatesCalc
         Public Shared Function SchoolGrade(birth As DateTime, [on] As DateTime) As Integer
             Dim b As Integer = DateCore.OrdOf(birth)
             Dim o As Integer = DateCore.OrdOf([on])
-            If o < b Then Throw DateCore.InvalidError("基準日が生年月日より前です")
+            If o < b Then Throw DateCore.InvalidError("基準日が生年月日より前です", DatesErrorCodes.BaseBeforeBirth)
             Dim bp As Ymd = DateCore.FromOrd(b)
             Dim op As Ymd = DateCore.FromOrd(o)
             Dim schoolYear As Integer = If(op.Month >= 4, op.Year, op.Year - 1)

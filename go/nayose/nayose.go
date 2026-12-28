@@ -3,6 +3,8 @@ package nayose
 import (
 	"strconv"
 	"strings"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // flags（足し合わせて指定する）。
@@ -186,7 +188,7 @@ func wrap(before rune, mid []rune, after rune) []rune {
 
 func checkFlags(flags int) error {
 	if flags < 0 || flags > 255 {
-		return invalid("flags は 0〜255")
+		return invalid("flags は 0〜255", CodeBadFlags)
 	}
 	return nil
 }
@@ -438,7 +440,7 @@ func NormalizeCompany(s string, flags, corpMode int) (string, error) {
 		return "", err
 	}
 	if corpMode < 0 || corpMode > 2 {
-		return "", invalid("corp_mode は 0〜2")
+		return "", invalid("corp_mode は 0〜2", comcodes.CodeBadEnum)
 	}
 	if corpMode == CorpKeep {
 		return NormalizeText(s, flags)

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MileageTechno\HikariKit\Bizcore;
 
+use MileageTechno\HikariKit\Bizcore\ErrorCodes as BizcoreErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+
 /**
  * 整数の部品: 64 ビットの範囲・ASCII の整数の読み取り・端数処理・muldiv（docs/boundary-rules.md §2・§3）。
  *
@@ -46,12 +49,12 @@ final class Arith
     {
         if ($x instanceof Big) {
             if (!$x->fitsI64()) {
-                throw $error ?? Err::range('64 ビットの整数に入りません');
+                throw $error ?? Err::range('64 ビットの整数に入りません', BizcoreErrorCodes::INT64_OVERFLOW);
             }
             return (int) $x->toInt();
         }
         if ($x === PHP_INT_MIN) {
-            throw $error ?? Err::range('64 ビットの整数に入りません');
+            throw $error ?? Err::range('64 ビットの整数に入りません', BizcoreErrorCodes::INT64_OVERFLOW);
         }
         return $x;
     }
@@ -60,7 +63,7 @@ final class Arith
     public static function checkLongArg(int $x): int
     {
         if ($x === PHP_INT_MIN) {
-            throw Err::invalid(null, '64 ビットの最小値は受けません');
+            throw Err::invalid(null, '64 ビットの最小値は受けません', ComErrorCodes::INT64_MIN);
         }
         return $x;
     }
@@ -69,7 +72,7 @@ final class Arith
     public static function checkRoundMode(int $mode, bool $allowHalfDown = false): int
     {
         if ($mode < 0 || $mode > ($allowHalfDown ? 4 : 3)) {
-            throw Err::invalid(null, '端数処理の番号が不正です');
+            throw Err::invalid(null, '端数処理の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         return $mode;
     }
@@ -99,7 +102,7 @@ final class Arith
     public static function mulChecked(int $a, int $b): int
     {
         if (!self::mulFits($a, $b)) {
-            throw Err::range('積が 64 ビットに入りません');
+            throw Err::range('積が 64 ビットに入りません', BizcoreErrorCodes::INT64_OVERFLOW);
         }
         return $a * $b;
     }
@@ -108,7 +111,7 @@ final class Arith
     public static function addChecked(int $a, int $b): int
     {
         if (!self::addFits($a, $b) || $a + $b === PHP_INT_MIN) {
-            throw Err::range('和が 64 ビットに入りません');
+            throw Err::range('和が 64 ビットに入りません', BizcoreErrorCodes::INT64_OVERFLOW);
         }
         return $a + $b;
     }
@@ -117,7 +120,7 @@ final class Arith
     public static function pow10(int $k): int
     {
         if ($k < 0 || $k > 18) {
-            throw Err::range('桁が大きすぎます');
+            throw Err::range('桁が大きすぎます', BizcoreErrorCodes::INT64_OVERFLOW);
         }
         return self::POW10[$k];
     }
@@ -160,10 +163,10 @@ final class Arith
     {
         if (is_int($n) && is_int($d) && $n !== PHP_INT_MIN) {
             if ($d <= 0) {
-                throw Err::invalid(null, '割る数が 0 以下です');
+                throw Err::invalid(null, '割る数が 0 以下です', BizcoreErrorCodes::BAD_DIVISOR);
             }
             if ($mode < 0 || $mode > 4) {
-                throw Err::invalid(null, '端数処理の番号が不正です');
+                throw Err::invalid(null, '端数処理の番号が不正です', ComErrorCodes::BAD_ENUM);
             }
             $a = $n < 0 ? -$n : $n;
             $q = intdiv($a, $d);
@@ -193,10 +196,10 @@ final class Arith
         $nb = Big::of($n);
         $db = Big::of($d);
         if ($db->sign() <= 0) {
-            throw Err::invalid(null, '割る数が 0 以下です');
+            throw Err::invalid(null, '割る数が 0 以下です', BizcoreErrorCodes::BAD_DIVISOR);
         }
         if ($mode < 0 || $mode > 4) {
-            throw Err::invalid(null, '端数処理の番号が不正です');
+            throw Err::invalid(null, '端数処理の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         $neg = $nb->isNeg();
         $a = $nb->abs();
@@ -254,12 +257,12 @@ final class Arith
     {
         if ($v instanceof Big) {
             if (Big::cmp($v->abs(), $limit) > 0) {
-                throw Err::range('答えが範囲に入りません');
+                throw Err::range('答えが範囲に入りません', BizcoreErrorCodes::ANSWER_OUT_OF_RANGE);
             }
             return (int) $v->toInt();
         }
         if ($v === PHP_INT_MIN || $v > $limit || $v < -$limit) {
-            throw Err::range('答えが範囲に入りません');
+            throw Err::range('答えが範囲に入りません', BizcoreErrorCodes::ANSWER_OUT_OF_RANGE);
         }
         return $v;
     }
@@ -268,7 +271,7 @@ final class Arith
     public static function isqrt(int $n): int
     {
         if ($n < 0) {
-            throw Err::invalid(null, '負の数の平方根です');
+            throw Err::invalid(null, '負の数の平方根です', BizcoreErrorCodes::NEGATIVE_SQRT);
         }
         if ($n === 0) {
             return 0;
@@ -296,17 +299,17 @@ final class Arith
     public static function parseAsciiInt(string $s, ?int $lo = null, ?int $hi = null, ?string $where = null, bool $rangeIsError = false): int
     {
         if (preg_match('/\A-?[0-9]+\z/', $s) !== 1 || strlen(ltrim($s, '-')) > 18) {
-            throw Err::invalid($where, '整数ではありません');
+            throw Err::invalid($where, '整数ではありません', BizcoreErrorCodes::NOT_INTEGER);
         }
         $v = (int) $s;
         if ($lo !== null && $v < $lo) {
-            throw Err::invalid($where, '範囲の外です');
+            throw Err::invalid($where, '範囲の外です', BizcoreErrorCodes::INTEGER_NOT_ALLOWED);
         }
         if ($hi !== null && $v > $hi) {
             if ($rangeIsError) {
-                throw Err::range('範囲の外です');
+                throw Err::range('範囲の外です', BizcoreErrorCodes::INTEGER_TOO_LARGE);
             }
-            throw Err::invalid($where, '範囲の外です');
+            throw Err::invalid($where, '範囲の外です', BizcoreErrorCodes::INTEGER_NOT_ALLOWED);
         }
         return $v;
     }

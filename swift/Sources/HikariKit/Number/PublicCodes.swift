@@ -29,7 +29,7 @@ public enum PublicCodes {
     /// - Parameter body: 第 1〜5 桁
     public static func localGovernmentCodeCheckDigit(_ body: String) throws -> Int {
         if !isAsciiDigits(body, 5) {
-            throw HikariKitNumberError("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: \(body)")
+            throw HikariKitNumberError("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: \(body)", errorCode: NumberErrorCodes.badPublicCodeBody)
         }
         let w = [6, 5, 4, 3, 2]
         let d = digitValues(body)
@@ -55,7 +55,7 @@ public enum PublicCodes {
         let u = Array(body.utf8)
         if u.count != 12 || u[0] < 0x41 || u[0] > 0x48
             || !isAsciiDigits(String(decoding: u[1...], as: UTF8.self), 11) {
-            throw HikariKitNumberError("学校コードの先頭 12 桁が不正です: \(body)")
+            throw HikariKitNumberError("学校コードの先頭 12 桁が不正です: \(body)", errorCode: NumberErrorCodes.badPublicCodeBody)
         }
         return schoolCd(u, split: true)
     }
@@ -107,7 +107,7 @@ public enum PublicCodes {
     /// - Parameter body: 検証番号を除いた 7 桁（国民健康保険は 5 桁）
     public static func insurerNumberCheckDigit(_ body: String) throws -> Int {
         if !isAsciiDigits(body, 7) && !isAsciiDigits(body, 5) {
-            throw HikariKitNumberError("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: \(body)")
+            throw HikariKitNumberError("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: \(body)", errorCode: NumberErrorCodes.badPublicCodeBody)
         }
         let d = digitValues(body)
         var sum = 0

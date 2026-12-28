@@ -59,7 +59,7 @@ public final class Decimal {
     public static Parts parseDecimalParts(String s, String where) {
         int[] pos = new int[3];
         if (!shapeOk(s, pos)) {
-            throw HikariKitError.invalid(where, "小数ではありません");
+            throw HikariKitError.invalid(where, "小数ではありません", BizcoreErrorCodes.NOT_DECIMAL);
         }
         String ip = s.substring(pos[0], pos[1]);
         String fp = pos[2] < 0 ? "" : s.substring(pos[2]);
@@ -74,12 +74,12 @@ public final class Decimal {
     public static BigInteger parseDecimalBig(String s, int scale, boolean allowNeg, String where, Integer maxIntDigits) {
         int[] pos = new int[3];
         if (!shapeOk(s, pos) || (pos[0] == 1 && !allowNeg)) {
-            throw HikariKitError.invalid(where, "小数ではありません");
+            throw HikariKitError.invalid(where, "小数ではありません", BizcoreErrorCodes.NOT_DECIMAL);
         }
         String ip = s.substring(pos[0], pos[1]);
         String fp = pos[2] < 0 ? "" : s.substring(pos[2]);
         if (fp.length() > scale) {
-            throw HikariKitError.invalid(where, "小数点以下の桁が多すぎます");
+            throw HikariKitError.invalid(where, "小数点以下の桁が多すぎます", BizcoreErrorCodes.TOO_MANY_DECIMALS);
         }
         if (maxIntDigits != null) {
             int z = 0;
@@ -87,7 +87,7 @@ public final class Decimal {
                 z++;
             }
             if (ip.length() - z > maxIntDigits.intValue()) {
-                throw HikariKitError.invalid(where, "桁が多すぎます");
+                throw HikariKitError.invalid(where, "桁が多すぎます", BizcoreErrorCodes.TOO_MANY_INT_DIGITS);
             }
         }
         StringBuilder sb = new StringBuilder(ip).append(fp);

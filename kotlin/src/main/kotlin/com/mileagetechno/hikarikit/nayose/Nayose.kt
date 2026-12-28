@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.nayose
 
+import com.mileagetechno.hikarikit.ComErrorCodes
+
 /**
  * 名寄せの土台になる正規化（ゆれをそろえる）。手順は docs/nayose.md。
  *
@@ -171,7 +173,7 @@ object Nayose {
     private fun str(cps: IntArray): String = String(cps, 0, cps.size)
 
     private fun checkFlags(flags: Int) {
-        if (flags < 0 || flags > 255) throw HikariKitNayoseException("flags は 0〜255")
+        if (flags < 0 || flags > 255) throw HikariKitNayoseException("flags は 0〜255", NayoseErrorCodes.BAD_FLAGS)
     }
 
     private fun isKana(c: Int): Boolean =
@@ -349,7 +351,7 @@ object Nayose {
      */
     fun normalizeCompany(s: String, flags: Int, corpMode: Int): String {
         checkFlags(flags)
-        if (corpMode < 0 || corpMode > 2) throw HikariKitNayoseException("corp_mode は 0〜2")
+        if (corpMode < 0 || corpMode > 2) throw HikariKitNayoseException("corp_mode は 0〜2", ComErrorCodes.BAD_ENUM)
         if (corpMode == CORP_KEEP) return normalizeText(s, flags)
         val p = companyParts(s)
         var body = p.body

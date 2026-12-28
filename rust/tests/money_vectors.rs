@@ -117,7 +117,7 @@ fn その他() {
 fn エラーの説明文と表示() {
     // 正解表は「エラーかどうか」しか見ないので、型の説明文・表示をここで確かめる
     let e = Rounding::of_code(9).unwrap_err();
-    assert_eq!(e.message(), "端数処理の番号が不正です: 9");
+    assert_eq!(e.message(), "[HK-COM-0001] 端数処理の番号が不正です: 9");
     assert_eq!(e.to_string(), e.message());
     assert_eq!(MoneyError::new("m").to_string(), "m");
 }

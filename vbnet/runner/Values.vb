@@ -69,7 +69,7 @@ Namespace HikariKitRunner
             For Each v As Integer In valid
                 If v = c Then Return c
             Next
-            Throw New RunErr("!INVALID", "列挙の番号が不正です: " & c.ToString(CultureInfo.InvariantCulture))
+            Throw New RunErr("!INVALID", "[HK-COM-0001] 列挙の番号が不正です: " & c.ToString(CultureInfo.InvariantCulture))
         End Function
 
         Friend Function Unescape(s As String) As String
@@ -186,7 +186,7 @@ Namespace HikariKitRunner
         Friend Function CellLong(s As String, what As String) As Long
             Dim v As Long
             If Not IsInt(s) OrElse Not Long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, v) Then
-                Throw New RunErr("!INVALID", what & "が整数ではありません: " & s)
+                Throw New RunErr("!INVALID", "[HK-MONEY-0006] " & what & "が整数ではありません: " & If(s.Length > 40, s.Substring(0, 40), s))
             End If
             Return v
         End Function
@@ -239,7 +239,7 @@ Namespace HikariKitRunner
                     Next
                     Dim dv As DateTime
                     If Not DateTime.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, dv) Then
-                        Throw New RunErr("!INVALID", "存在しない日付です: " & s)      ' 形は合うが存在しない日（2100-02-29・0000-01-01）
+                        Throw New RunErr("!INVALID", "[HK-COM-0002] 存在しない日付です: " & s)      ' 形は合うが存在しない日（2100-02-29・0000-01-01）
                     End If
                     Return dv
                 Case "bytes"

@@ -1,5 +1,7 @@
 package com.mileagetechno.hikarikit.money;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
+
 /** 端数処理の方法。数値（code）は C 版・COBOL 版などと同じ */
 public enum Rounding {
     /** 切り捨て（0 に近いほうへ。-1.5 → -1） */
@@ -17,7 +19,7 @@ public enum Rounding {
 
     public static Rounding ofCode(int code) {
         if (code < 0 || code >= values().length) {
-            throw new HikariKitMoneyException("端数処理の番号が不正です: " + code);
+            throw new HikariKitMoneyException(ComErrorCodes.BAD_ENUM, "端数処理の番号が不正です: " + code);
         }
         return values()[code];
     }

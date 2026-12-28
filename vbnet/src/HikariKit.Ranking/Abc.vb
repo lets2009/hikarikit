@@ -21,7 +21,7 @@ Namespace MileageTechno.HikariKit.Ranking
         Private Shared Function Pct2(sp As Spec, name As String) As BigInteger
             Dim d As Dec = Scaled.SDec(sp, name)
             If d.Sc > 2 Then
-                Throw Fail.Invalid(name, "小数点以下は 2 桁までです")
+                Throw Fail.Invalid(name, "小数点以下は 2 桁までです", RankingErrorCodes.PercentTooManyDecimals)
             End If
             Return d.M * Num.Pow10(2 - d.Sc)
         End Function
@@ -29,7 +29,7 @@ Namespace MileageTechno.HikariKit.Ranking
         Private Shared Function Pct2Arg(s As String) As BigInteger
             Dim d As Dec = Scaled.ParseDec(s)
             If d.Sc > 2 Then
-                Throw Fail.Invalid(Nothing, "小数点以下は 2 桁までです")
+                Throw Fail.Invalid(Nothing, "小数点以下は 2 桁までです", RankingErrorCodes.PercentTooManyDecimals)
             End If
             Return d.M * Num.Pow10(2 - d.Sc)
         End Function
@@ -41,7 +41,7 @@ Namespace MileageTechno.HikariKit.Ranking
             Dim a100 As BigInteger = Pct2(sp, "a")
             Dim b100 As BigInteger = Pct2(sp, "b")
             If Not ((a100.Sign > 0) AndAlso (a100 < b100) AndAlso (b100 <= 10000)) Then
-                Throw Fail.Invalid("b", "境目は 0 < a < b <= 100 です")
+                Throw Fail.Invalid("b", "境目は 0 < a < b <= 100 です", RankingErrorCodes.BadAbcBoundary)
             End If
             Dim edge As Long = sp.IntOr("edge", 0, 0, 1)
             Dim d As Integer = CInt(sp.IntOr("digits", 2, 0, Scaled.DigFrac))
@@ -50,7 +50,7 @@ Namespace MileageTechno.HikariKit.Ranking
             Dim xs As List(Of BigInteger) = Rank.ColDec(table, 1, S)
             For Each x As BigInteger In xs
                 If x.Sign < 0 Then
-                    Throw Fail.Invalid(Nothing, "金額が負です")
+                    Throw Fail.Invalid(Nothing, "金額が負です", RankingErrorCodes.NegativeAmount)
                 End If
             Next
             Dim res As List(Of String()) = New List(Of String())()
@@ -62,7 +62,7 @@ Namespace MileageTechno.HikariKit.Ranking
                 total += x
             Next
             If total.IsZero Then
-                Throw Fail.Invalid(Nothing, "合計が 0 です")
+                Throw Fail.Invalid(Nothing, "合計が 0 です", RankingErrorCodes.TotalZero)
             End If
             Dim idx As List(Of Integer) = Rank.OrderIdx(xs, 0)
             Dim cum As BigInteger = BigInteger.Zero
@@ -95,7 +95,7 @@ Namespace MileageTechno.HikariKit.Ranking
             Dim xs As List(Of BigInteger) = Rank.ColDec(result, 2, S)
             For Each r As String() In result
                 If (r.Length < 6) OrElse ((r(5) <> "A") AndAlso (r(5) <> "B") AndAlso (r(5) <> "C")) Then
-                    Throw Fail.Invalid(Nothing, "classify の結果の形ではありません")
+                    Throw Fail.Invalid(Nothing, "classify の結果の形ではありません", RankingErrorCodes.BadClassifyResult)
                 End If
             Next
             Dim cnt As Dictionary(Of String, Integer) = New Dictionary(Of String, Integer)() From {{"A", 0}, {"B", 0}, {"C", 0}}
@@ -123,11 +123,11 @@ Namespace MileageTechno.HikariKit.Ranking
             Dim xs As List(Of BigInteger) = Scaled.ParseDlist(values, S)
             Dim p As BigInteger = Pct2Arg(pct)
             If Not ((p.Sign > 0) AndAlso (p <= 10000)) Then
-                Throw Fail.Invalid(Nothing, "累積構成比は 0 より大きく 100 以下です")
+                Throw Fail.Invalid(Nothing, "累積構成比は 0 より大きく 100 以下です", RankingErrorCodes.BadParetoPercent)
             End If
             For Each x As BigInteger In xs
                 If x.Sign < 0 Then
-                    Throw Fail.Invalid(Nothing, "金額が負です")
+                    Throw Fail.Invalid(Nothing, "金額が負です", RankingErrorCodes.NegativeAmount)
                 End If
             Next
             Dim total As BigInteger = BigInteger.Zero

@@ -3,6 +3,8 @@ package HikariKit::ReconcileTotals;
 # Python 版 hikarikit/reconcile_totals の Perl 版（docs/migrate.md）。SHA-256 は標準（コア）の Digest::SHA。
 use strict;
 use warnings;
+use HikariKit::Migrate::ErrorCodes;
+use HikariKit::ReconcileTotals::ErrorCodes;
 use utf8;
 use Digest::SHA ();
 use Math::BigInt;
@@ -103,7 +105,7 @@ sub _read_col_nums {
         my ($i, $r) = @$ir;
         my $c = cell($r, $col);
         if (strip($c) eq '') {
-            invalid("$i") if $blank_mode == 1;
+            invalid("$i", undef, HikariKit::ReconcileTotals::ErrorCodes::BLANK_NUMBER) if $blank_mode == 1;
             next;
         }
         my ($ok, @v) = try_hk(sub { [ read_number($c, 0) ] });
@@ -121,16 +123,16 @@ sub _parse_ct_spec {
     my @items;
     if (exists $o->{cols}) {
         my @parts = split_c($o->{cols}, ',');
-        invalid('cols') if @parts > MAX_COLS;
+        invalid('cols', undef, HikariKit::ReconcileTotals::ErrorCodes::BAD_CONTROL_SPEC) if @parts > MAX_COLS;
         for my $p (@parts) {
             my $c = index($p, ':');
             my ($col, $k) = $c >= 0 ? (substr($p, 0, $c), substr($p, $c + 1)) : ($p, '');
-            invalid('cols') if !isdig($col) || length($col) > 4 || substr($col, 0, 1) eq '0' || $col > MAX_COLS || !grep { $_ eq $k } @CT_KINDS;
+            invalid('cols', undef, HikariKit::ReconcileTotals::ErrorCodes::BAD_CONTROL_SPEC) if !isdig($col) || length($col) > 4 || substr($col, 0, 1) eq '0' || $col > MAX_COLS || !grep { $_ eq $k } @CT_KINDS;
             push @items, [ 0 + $col, $k ];
         }
     }
     my $tk = $o->{table};
-    invalid('table') if defined $tk && $tk ne 'hash' && $tk ne 'ordhash';
+    invalid('table', undef, HikariKit::ReconcileTotals::ErrorCodes::BAD_CONTROL_SPEC) if defined $tk && $tk ne 'hash' && $tk ne 'ordhash';
     return (\@items, $tk);
 }
 
@@ -164,7 +166,7 @@ sub total_row_hash {
     my $o = parse_opts($options, [qw(trim num)]);
     my $t = opt_int($o, 'trim', 0, 1, 0);
     my $num = opt_cols($o, 'num', MAX_COLS) || [];
-    range_error() if @$cells > MAX_COLS;
+    range_error(undef, HikariKit::ReconcileTotals::ErrorCodes::ROW_TOO_WIDE) if @$cells > MAX_COLS;
     return substr(unpack('H*', _row_digest(_row_cells($cells, undef, scalar(@$cells), $t, $num, 1))), 0, 32);
 }
 
@@ -214,7 +216,7 @@ sub total_group_totals {
     }
     my $sc = 0;
     for my $p (@allv) { $sc = $p->[1] if $p->[1] > $sc }
-    range_error() if $sc > MAX_SCALE_SUM;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::SCALE_TOO_LARGE) if $sc > MAX_SCALE_SUM;
     my @out;
     for my $k (sort keys %groups) {
         my ($n, $vs) = @{ $groups{$k} };
@@ -260,7 +262,7 @@ sub _cmp_key {
 sub total_compare_totals {
     my ($ta, $tb) = @_;
     for my $r (@$ta, @$tb) { shape_error() if @$r != 3 }
-    for my $r (@$ta, @$tb) { invalid() unless isdig($r->[0]) }
+    for my $r (@$ta, @$tb) { invalid(undef, undef, HikariKit::ReconcileTotals::ErrorCodes::BAD_TOTAL_COLUMN) unless isdig($r->[0]) }
     my (%da, %db, %keys);
     for my $r (@$ta) { my $k = [ _canon($r->[0]), $r->[1] ]; $da{"$k->[0]\0$k->[1]"} = $r->[2]; $keys{"$k->[0]\0$k->[1]"} = $k }
     for my $r (@$tb) { my $k = [ _canon($r->[0]), $r->[1] ]; $db{"$k->[0]\0$k->[1]"} = $r->[2]; $keys{"$k->[0]\0$k->[1]"} = $k }
@@ -314,8 +316,8 @@ sub total_unmatched_rows {
 
 sub total_block_hashes {
     my ($table, $size, $options) = @_;
-    invalid() if $size < 1;
-    range_error() if $size > MAX_LEN * 10;
+    invalid(undef, undef, HikariKit::ReconcileTotals::ErrorCodes::BAD_BLOCK_SIZE) if $size < 1;
+    range_error(undef, HikariKit::ReconcileTotals::ErrorCodes::BLOCK_SIZE_TOO_LARGE) if $size > MAX_LEN * 10;
     my ($h, $t, $num, $cols) = _row_opts($options);
     my $rows = data_rows($table, $h);
     my $w = width($table);

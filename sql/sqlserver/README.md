@@ -22,7 +22,7 @@ sqlcmd -S サーバー -d あなたのDB -f 65001 -b -i sql/sqlserver/hikarikit.
 
 | ファイル | 中身 |
 |---|---|
-| `src/00_schema.sql` | スキーマ、エラーの仕組み（`_raise`・`error_kind`）、サロゲートペアの扱い、整数の割り算（`_floordiv`） |
+| `src/00_schema.sql` | スキーマ、エラーの仕組み（`_raise`・`error_kind`・`error_code`）、サロゲートペアの扱い、整数の割り算（`_floordiv`） |
 | `src/10_tables_number.sql` `10_tables_text.sql` | 埋め込みデータの表（市外局番／CP932・口座名義の略語）。モジュールごとに分けてあり、選んだモジュールの分だけ入ります |
 | `src/12_tables_nayose.sql` | 名寄せの表（連番・幅互換・カナ・法人格） |
 | `src/20_dates.sql` `30_text.sql` `40_number.sql` `50_money.sql` `70_nayose.sql` | 各モジュールの関数 |
@@ -78,9 +78,33 @@ END CATCH;
 ```
 
 - JP Hikari Kit 以外のエラーなら `error_kind` は NULL を返します（`ERROR_NUMBER()` が 245 でも、値の頭が上の形でなければ別のエラーです）。
-- メッセージの値は長いと `...` で切られますが、頭（種類・位置）は残ります。
+- メッセージの値は長いと `...` で切られますが、頭（種類・位置・番号）は残ります。
 - 呼び出し側が `TRY…CATCH` を使えない場面（ビューなど）では、エラーになる入力を渡さないでください（先に `is_valid_*` で検査する、など）。
 - 金額・税金・法律・医療・金融モジュールのエラーはほとんど INVALID（法律の期間の末日の祝日判定が表の範囲 1955〜2099 年の外なら RANGE）（Java 版・正解表と同じ）。NULL を渡すと、`is_valid_*` は 0、それ以外の多くの関数は NULL を返します（`dates_wareki_parse(NULL)` は PARSE）。
+
+### エラー番号
+
+値の頭は `種類: [番号] 文面`（位置つきは `INVALID@3: [番号] 文面`、カレンダー定義の誤りは `INVALID@yearly:2: [番号] 文面`）です。
+番号（`HK-TAX-0001` など）は、理由ごとに付いていて、どの言語の版でも同じ誤りには同じ番号です。番号の意味・原因・直し方の一覧は `エラー番号の一覧.md`（リポジトリでは `docs/error-codes.md`）にあります。
+種類は頭にそのまま残っているので、`hikarikit.error_kind(ERROR_MESSAGE())` の答え（`INVALID@2` など）は番号が付く前と同じです。
+
+番号の取り出し方（`CATCH` の中で `hikarikit.error_code(ERROR_MESSAGE())` を呼ぶと、`[ ]` の中が返ります。`error_kind` と対の関数です）:
+
+```sql
+BEGIN TRY
+    SELECT hikarikit.money_tax_tax_of_net(100, 101, DEFAULT);   -- 税率が範囲外
+END TRY
+BEGIN CATCH
+    SELECT hikarikit.error_kind(ERROR_MESSAGE()) AS kind,       -- INVALID
+           hikarikit.error_code(ERROR_MESSAGE()) AS code;       -- HK-MONEY-0002
+END CATCH;
+```
+
+- `error_code` も、JP Hikari Kit 以外のエラーなら NULL を返します。変換エラーの文面は長い値を途中で切りますが、番号は値の頭（種類のすぐあと）にあるので必ず残ります。
+- 番号は、この版が持つ関数の、起こりうるエラーすべてに付きます（番号が付く前と、止まる入力・種類・場所は同じです）。
+- 次のものには番号が付きません: データベース自身のエラー（存在しない日付の日付リテラルを渡したときの 241・242、インボイスの合計があふれたときの算術あふれ 8115 など。関数に入る前、または関数の外で止まる）と、
+  埋め込みデータの表が空のときの `cp932_bitmap が空です`（データを流し忘れたときの案内）。
+- 試験（`test/`）は、手本（Python 版）が返す番号まで比べます（`!INVALID[HK-TAX-0001]` の形）。手本に同じ呼び出しが無い件（SQL だけの書き方・NULL を渡す件・日付型に入らない引数）は種類だけで比べ、その件数を試験の出力に出します。
 
 ## 共通の引数の決まり
 

@@ -12086,7 +12086,7 @@ BEGIN
   -- DATE_ADD は 9999 年を越えるとエラーに、0001-01-01 の前は 0000 年の日付になる。作る前に通日（TO_DAYS: 0001-01-01=366、9999-12-31=3652424）で範囲を判定する
   SET t = CAST(TO_DAYS(p_date) AS SIGNED) + n;
   IF t < 366 OR t > 3652424 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外になりました';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外になりました';
   END IF;
   RETURN FROM_DAYS(t);
 END$$
@@ -12105,7 +12105,7 @@ CREATE FUNCTION _dates_era_index(p_date DATE) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_date < '1873-01-01' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 1873-01-01 より前は扱えません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません';
   END IF;
   IF p_date >= '2019-05-01' THEN RETURN 5; END IF;
   IF p_date >= '1989-01-08' THEN RETURN 4; END IF;
@@ -12124,18 +12124,18 @@ BEGIN
   DECLARE r DATE;
   SET sy = ELT(p_era, 1868, 1912, 1926, 1989, 2019);
   IF ey < 1 OR ey > 9999 - sy + 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 和暦の年が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0005] 和暦の年が不正です';
   END IF;
   SET y = sy + ey - 1;
   IF m < 1 OR m > 12 OR d < 1 OR d > _dates_days_in_month(y, m) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 存在しない日付です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日付です';
   END IF;
   SET r = _dates_make(y, m, d);
   IF r < '1873-01-01' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 1873-01-01 より前は扱えません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 1873-01-01 より前は扱えません';
   END IF;
   IF _dates_era_index(r) <> p_era THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 元号の期間外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0004] 元号の期間外です';
   END IF;
   RETURN r;
 END$$
@@ -12162,7 +12162,7 @@ BEGIN
   DECLARE e INT;
   DECLARE ey INT;
   IF p_style IS NULL OR p_style < 0 OR p_style > 3 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 書式の番号が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 書式の番号が不正です';
   END IF;
   SET e = _dates_era_index(p_date);
   SET ey = YEAR(p_date) - ELT(e, 1868, 1912, 1926, 1989, 2019) + 1;
@@ -12199,7 +12199,7 @@ BEGIN
   DECLARE head1 VARCHAR(4) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
 
   IF p_text IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   -- 全角の英数記号を半角に、空白を除く
   SET n = CHAR_LENGTH(p_text);
@@ -12241,7 +12241,7 @@ BEGIN
     END IF;
   END IF;
   IF era = 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
 
   -- 年（元 または 数字 1〜4 桁）
@@ -12250,7 +12250,7 @@ BEGIN
   ELSE
     SET run = _dates_digit_run(s, pos);
     IF run = 0 OR run > 4 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
     END IF;
     SET ey = CAST(SUBSTRING(s, pos, run) AS UNSIGNED), pos = pos + run;
   END IF;
@@ -12260,12 +12260,12 @@ BEGIN
   ELSEIF ch IN ('.', '/', '-') THEN SET sep1 = 2, pos = pos + 1;
   END IF;
   IF sep1 = 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   -- 月
   SET run = _dates_digit_run(s, pos);
   IF run = 0 OR run > 4 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   SET mo = CAST(SUBSTRING(s, pos, run) AS UNSIGNED), pos = pos + run;
   SET ch = SUBSTRING(s, pos, 1);
@@ -12273,17 +12273,17 @@ BEGIN
   ELSEIF ch IN ('.', '/', '-') THEN SET sep2 = 2, pos = pos + 1;
   END IF;
   IF sep2 = 0 OR sep1 <> sep2 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   -- 日
   SET run = _dates_digit_run(s, pos);
   IF run = 0 OR run > 4 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   SET dd = CAST(SUBSTRING(s, pos, run) AS UNSIGNED), pos = pos + run;
   IF sep1 = 1 AND SUBSTRING(s, pos, 1) = '日' THEN SET pos = pos + 1; END IF;
   IF pos <> CHAR_LENGTH(s) + 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 和暦として読めません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DATE-0006] 和暦として読めません';
   END IF;
   RETURN _dates_wareki_to_date(era, ey, mo, dd);
 END$$
@@ -12401,7 +12401,7 @@ BEGIN
   DECLARE k DATE;
   DECLARE prev DATE;
   IF YEAR(p_date) < 1955 OR YEAR(p_date) > 2099 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 祝日は 1955〜2099 年だけ扱えます';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけ扱えます';
   END IF;
   SET nm = _dates_national_holiday(p_date);
   IF nm IS NOT NULL THEN RETURN nm; END IF;
@@ -12478,7 +12478,7 @@ BEGIN
     IF dates_business_calendar_is_business_day(d, p_flags, p_closed_days) THEN RETURN d; END IF;
     SET i = i + 1;
   END WHILE;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 営業日が見つかりません（休みが続きすぎます）';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0008] 営業日が見つかりません（休みが続きすぎます）';
   RETURN NULL;
 END$$
 
@@ -12505,7 +12505,7 @@ BEGIN
   DECLARE f DATE;
   DECLARE p DATE;
   IF p_mode IS NULL OR p_mode < 0 OR p_mode > 4 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 寄せ方の番号が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です';
   END IF;
   IF p_mode = 0 OR dates_business_calendar_is_business_day(p_date, p_flags, p_closed_days) THEN RETURN p_date; END IF;
   IF p_mode = 1 THEN RETURN _dates_bd_step(p_date, 1, p_flags, p_closed_days); END IF;
@@ -12552,7 +12552,11 @@ BEGIN
   DECLARE pd INT;
   DECLARE total INT;
   IF p_closing_day < 0 OR p_pay_day < 0 OR p_months_after < 0 OR p_months_after > 120 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 締め日・支払日の指定が不正です';
+    -- 寄せ方の番号も不正なら、手本の実行役と同じく番号の誤りを先に言う（止まる入力・種類は変わらない）
+    IF p_mode IS NULL OR p_mode < 0 OR p_mode > 4 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 寄せ方の番号が不正です';
+    END IF;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0009] 締め日・支払日の指定が不正です';
   END IF;
   SET len = _dates_days_in_month(y, m);
   SET close_day = IF(p_closing_day = 0 OR p_closing_day > len, len, p_closing_day);
@@ -12561,7 +12565,7 @@ BEGIN
   SET total = total + p_months_after;
   SET y = total DIV 12, m = total % 12 + 1;
   IF y > 9999 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外になりました';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外になりました';
   END IF;
   SET len = _dates_days_in_month(y, m);
   SET pd = IF(p_pay_day = 0 OR p_pay_day > len, len, p_pay_day);
@@ -12579,10 +12583,10 @@ BEGIN
   DECLARE i INT DEFAULT 1;
   DECLARE d DATE;
   IF p_n = 0 OR p_month < 1 OR p_month > 12 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: n または月が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0010] n または月が不正です';
   END IF;
   IF p_year < 1 OR p_year > 9999 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 年が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0011] 年が範囲外です';
   END IF;
   SET len = _dates_days_in_month(p_year, p_month);
   SET target = ABS(p_n);
@@ -12594,7 +12598,7 @@ BEGIN
     END IF;
     SET i = i + 1;
   END WHILE;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その月の営業日が足りません';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0012] その月の営業日が足りません';
   RETURN NULL;
 END$$
 
@@ -12607,7 +12611,7 @@ CREATE FUNCTION dates_ages_age(p_birth DATE, p_on DATE) RETURNS INT
 BEGIN
   DECLARE a INT;
   IF p_on < p_birth THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 基準日が生年月日より前です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0007] 基準日が生年月日より前です';
   END IF;
   SET a = YEAR(p_on) - YEAR(p_birth);
   IF MONTH(p_on) * 100 + DAY(p_on) < MONTH(p_birth) * 100 + DAY(p_birth) THEN SET a = a - 1; END IF;
@@ -12884,7 +12888,7 @@ BEGIN
       SET o = CONCAT(o, '.');
     ELSEIF c IN (92, 165, 65509) THEN
       IF NOT p_ext THEN
-        SET msg = CONCAT('INVALID@', p_offset + i - 1, ': 全銀フォーマットで使えない文字です');
+        SET msg = CONCAT('INVALID@', p_offset + i - 1, ': [HK-TEXT-0001] 全銀フォーマットで使えない文字です');
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
       END IF;
       SET o = CONCAT(o, _chr(92));
@@ -12913,7 +12917,7 @@ BEGIN
                  OR (xc BETWEEN 65382 AND 65439 AND xc <> 65392)
                  OR (p_ext AND xc IN (92, 47, 65378, 65379));
         IF NOT ok THEN
-          SET msg = CONCAT('INVALID@', p_offset + i - 1, ': 全銀フォーマットで使えない文字です');
+          SET msg = CONCAT('INVALID@', p_offset + i - 1, ': [HK-TEXT-0001] 全銀フォーマットで使えない文字です');
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
         END IF;
         SET o = CONCAT(o, x);
@@ -12995,7 +12999,7 @@ BEGIN
       SET i = i + 1;
     ELSE
       IF LOCATE(h_cat, used) > 0 THEN
-        SET msg = CONCAT('INVALID@', i, ': 同じ種類の略語が 2 回あります');
+        SET msg = CONCAT('INVALID@', i, ': [HK-TEXT-0002] 同じ種類の略語が 2 回あります');
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = msg;
       END IF;
       SET used = CONCAT(used, h_cat);
@@ -13107,7 +13111,7 @@ BEGIN
   DECLARE q INT;
   DECLARE r INT;
   IF NOT _number_is_digits(p_body, 11) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 個人番号の先頭 11 桁は半角数字 11 桁で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] 個人番号の先頭 11 桁は半角数字 11 桁で指定してください';
   END IF;
   WHILE n <= 11 DO
     SET q = IF(n <= 6, n + 1, n - 5);
@@ -13135,7 +13139,7 @@ BEGIN
   DECLARE total INT DEFAULT 0;
   DECLARE n INT DEFAULT 1;
   IF NOT _number_is_digits(p_body, 12) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 法人番号の基礎番号 12 桁は半角数字 12 桁で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] 法人番号の基礎番号 12 桁は半角数字 12 桁で指定してください';
   END IF;
   WHILE n <= 12 DO
     SET total = total + CAST(SUBSTRING(p_body, 12 - n + 1, 1) AS UNSIGNED) * IF(n % 2 = 1, 1, 2);
@@ -13171,11 +13175,11 @@ BEGIN
   DECLARE n INT DEFAULT 1;
   DECLARE len INT;
   IF NOT _number_is_digits(p_body, -1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: GTIN は半角数字で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] GTIN は半角数字で指定してください';
   END IF;
   SET len = CHAR_LENGTH(p_body);
   IF len NOT IN (7, 11, 12, 13) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0002] GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）';
   END IF;
   WHILE n <= len DO
     SET total = total + CAST(SUBSTRING(p_body, len - n + 1, 1) AS UNSIGNED) * IF(n % 2 = 1, 3, 1);
@@ -13206,7 +13210,7 @@ BEGIN
   DECLARE len INT;
   DECLARE x INT;
   IF NOT _number_is_digits(p_body, -1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: Luhn は半角数字で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] Luhn は半角数字で指定してください';
   END IF;
   SET len = CHAR_LENGTH(p_body);
   WHILE n <= len DO
@@ -13334,7 +13338,7 @@ CREATE FUNCTION number_phone_numbers_format_phone(p_input TEXT CHARSET utf8mb4 C
 BEGIN
   DECLARE r VARCHAR(40) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT _number_format_phone(p_input);
   IF r IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 整形できない番号です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0004] 整形できない番号です';
   END IF;
   RETURN r;
 END$$
@@ -13356,7 +13360,7 @@ BEGIN
   DECLARE a INT DEFAULT 1;
   DECLARE b INT;
   IF p_input IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 整形できない番号です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0005] 整形できない番号です';
   END IF;
   SET b = CHAR_LENGTH(p_input);
   WHILE a <= b AND SUBSTRING(p_input, a, 1) IN (' ', _chr(12288)) DO SET a = a + 1; END WHILE;
@@ -13365,7 +13369,7 @@ BEGIN
   IF LEFT(t, 1) = _chr(12306) THEN SET t = SUBSTRING(t, 2); END IF;
   SET t = number_check_digits_normalize(t);
   IF CHAR_LENGTH(t) <> 7 OR NOT (t REGEXP '^[0-9]{7}$') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 整形できない番号です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0005] 整形できない番号です';
   END IF;
   RETURN CONCAT(LEFT(t, 3), '-', SUBSTRING(t, 4));
 END$$
@@ -13396,7 +13400,7 @@ BEGIN
   DECLARE total INT DEFAULT 0;
   DECLARE i INT DEFAULT 1;
   IF NOT _number_is_digits(p_body, 5) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0003] 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください';
   END IF;
   WHILE i <= 5 DO
     SET total = total + CAST(SUBSTRING(p_body, i, 1) AS UNSIGNED) * (7 - i);
@@ -13438,7 +13442,7 @@ CREATE FUNCTION number_public_codes_school_code_check_digit(p_body TEXT CHARSET 
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_body IS NULL OR CHAR_LENGTH(p_body) <> 12 OR NOT (p_body REGEXP '^[A-H][0-9]{11}$') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 学校コードの先頭 12 桁が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0003] 学校コードの先頭 12 桁が不正です';
   END IF;
   RETURN _number_school_cd(p_body, 1);
 END$$
@@ -13479,7 +13483,7 @@ BEGIN
   DECLARE len INT;
   DECLARE p INT;
   IF NOT _number_is_digits(p_body, 7) AND NOT _number_is_digits(p_body, 5) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0003] 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください';
   END IF;
   SET len = CHAR_LENGTH(p_body);
   WHILE n <= len DO
@@ -13519,14 +13523,15 @@ BEGIN
   DECLARE r DECIMAL(20, 0);
   DECLARE up TINYINT(1);
   DECLARE v DECIMAL(20, 0);
-  IF p_numerator = -9223372036854775807 - 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 64 ビットの最小値は受けません';
+  -- 手本の実行役と同じ順で調べる（番号が分かれる。どれも INVALID）: 端数処理の指定 → 割る数 → 64 ビットの最小値
+  IF p_mode IS NULL OR p_mode < 0 OR p_mode > 3 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 端数処理の指定が不正です';
   END IF;
   IF p_denominator IS NULL OR p_denominator <= 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 割る数は正にしてください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0003] 割る数は正にしてください';
   END IF;
-  IF p_mode IS NULL OR p_mode < 0 OR p_mode > 3 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 端数処理の指定が不正です';
+  IF p_numerator = -9223372036854775807 - 1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0005] 64 ビットの最小値は受けません';
   END IF;
   SET a = ABS(CAST(p_numerator AS DECIMAL(20, 0)));
   SET q = a DIV p_denominator;
@@ -13540,15 +13545,26 @@ BEGIN
   RETURN IF(p_numerator < 0, -v, v);
 END$$
 
+-- 端数処理の指定の検査。手本の実行役と同じく、金額・税率の検査より先に呼ぶ（番号が分かれる。止まる入力は変わらない: 最後の money_tax_round が同じ検査をする）
+DROP FUNCTION IF EXISTS _money_check_mode$$
+CREATE FUNCTION _money_check_mode(p_mode INT) RETURNS TINYINT(1)
+  DETERMINISTIC READS SQL DATA
+BEGIN
+  IF p_mode IS NULL OR p_mode < 0 OR p_mode > 3 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 端数処理の指定が不正です';
+  END IF;
+  RETURN 1;
+END$$
+
 DROP FUNCTION IF EXISTS _money_check$$
 CREATE FUNCTION _money_check(p_amount BIGINT, p_rate INT) RETURNS TINYINT(1)
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_amount IS NULL OR p_amount <= -1000000000000000 OR p_amount >= 1000000000000000 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 金額が範囲外です（絶対値 1,000 兆円未満）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）';
   END IF;
   IF p_rate IS NULL OR p_rate < 0 OR p_rate > 100 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 税率が範囲外です（0〜100）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0002] 税率が範囲外です（0〜100）';
   END IF;
   RETURN 1;
 END$$
@@ -13558,6 +13574,7 @@ DROP FUNCTION IF EXISTS money_tax_tax_of_net$$
 CREATE FUNCTION money_tax_tax_of_net(p_net BIGINT, p_rate INT, p_mode INT) RETURNS BIGINT
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok0 TINYINT(1) DEFAULT _money_check_mode(p_mode);
   DECLARE ok TINYINT(1) DEFAULT _money_check(p_net, p_rate);
   RETURN money_tax_round(p_net * p_rate, 100, p_mode);
 END$$
@@ -13575,6 +13592,7 @@ DROP FUNCTION IF EXISTS money_tax_tax_in_gross$$
 CREATE FUNCTION money_tax_tax_in_gross(p_gross BIGINT, p_rate INT, p_mode INT) RETURNS BIGINT
   DETERMINISTIC READS SQL DATA
 BEGIN
+  DECLARE ok0 TINYINT(1) DEFAULT _money_check_mode(p_mode);
   DECLARE ok TINYINT(1) DEFAULT _money_check(p_gross, p_rate);
   RETURN money_tax_round(p_gross * p_rate, 100 + p_rate, p_mode);
 END$$
@@ -13607,6 +13625,7 @@ BEGIN
   DECLARE amt BIGINT;
   DECLARE tx BIGINT;
   IF p_lines IS NULL OR p_lines = '' THEN RETURN ''; END IF;
+  IF _money_check_mode(p_mode) THEN SET i = 1; END IF;   -- 手本の実行役と同じく、明細の検査より先（明細が空なら、今までどおり検査しない）
   SET cnt = CHAR_LENGTH(p_lines) - CHAR_LENGTH(REPLACE(p_lines, ';', '')) + 1;
   -- 全明細の形と範囲を先に確かめる
   SET i = 1;
@@ -13614,8 +13633,15 @@ BEGIN
     SET item = SUBSTRING_INDEX(SUBSTRING_INDEX(p_lines, ';', i), ';', -1);
     SET rate_s = SUBSTRING_INDEX(item, '|', 1);
     SET amt_s = SUBSTRING_INDEX(item, '|', -1);
+    IF item NOT REGEXP '^-?[0-9]+[|]-?[0-9]+$' THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0006] 明細は 税率|金額 の形で指定してください';
+    END IF;
     IF item NOT REGEXP '^[0-9]{1,3}[|]-?[0-9]{1,18}$' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 明細は 税率|金額 の形で指定してください';
+      -- 整数だが桁が多すぎる（税率は 3 桁、金額は 18 桁まで）: 範囲外。金額の検査が先（手本と同じ）
+      IF CHAR_LENGTH(TRIM(LEADING '0' FROM REPLACE(amt_s, '-', ''))) > 15 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0001] 金額が範囲外です（絶対値 1,000 兆円未満）';
+      END IF;
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0002] 税率が範囲外です（0〜100）';
     END IF;
     IF _money_check(CAST(amt_s AS SIGNED), CAST(rate_s AS SIGNED)) THEN SET i = i + 1; END IF;
   END WHILE;
@@ -13686,7 +13712,7 @@ BEGIN
   DECLARE dg INT;
   DECLARE pw BIGINT;
   IF p_n < 0 OR p_n >= 10000000000000000 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 範囲外です（0 以上 1 京未満）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0004] 範囲外です（0 以上 1 京未満）';
   END IF;
   IF p_n = 0 THEN RETURN '零'; END IF;
   WHILE gi >= 0 DO
@@ -13739,7 +13765,7 @@ CREATE FUNCTION money_kanji_numbers_receipt_amount(p_number BIGINT) RETURNS VARC
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_number <= 0 OR p_number >= 10000000000000000 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 金額が範囲外です（1 以上 1 京未満）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-MONEY-0005] 金額が範囲外です（1 以上 1 京未満）';
   END IF;
   RETURN CONCAT('金', _money_build_kanji(p_number, 1), '円也');
 END$$
@@ -13753,7 +13779,7 @@ BEGIN
   DECLARE neg TINYINT(1) DEFAULT 0;
   DECLARE o VARCHAR(30) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT '';
   IF p_number = -9223372036854775807 - 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 64 ビットの最小値は受けません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0005] 64 ビットの最小値は受けません';
   END IF;
   IF LEFT(s, 1) = '-' THEN SET neg = 1, s = SUBSTRING(s, 2); END IF;
   WHILE CHAR_LENGTH(s) > 3 DO
@@ -13983,7 +14009,7 @@ CREATE FUNCTION nayose_nayose_normalize_text(p_input TEXT CHARSET utf8mb4 COLLAT
 BEGIN
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   RETURN _nayose_norm(p_input, p_flags);
 END$$
@@ -14058,10 +14084,10 @@ BEGIN
   DECLARE formal VARCHAR(16) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
   IF p_input IS NULL OR p_flags IS NULL OR p_corp_mode IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   IF p_corp_mode < 0 OR p_corp_mode > 2 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: corp_mode は 0〜2';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] corp_mode は 0〜2';
   END IF;
   IF p_corp_mode = 0 THEN RETURN _nayose_norm(p_input, p_flags); END IF;
   SET t = _nayose_parts(p_input);
@@ -14083,7 +14109,7 @@ CREATE FUNCTION nayose_nayose_normalize_person(p_input TEXT CHARSET utf8mb4 COLL
 BEGIN
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   RETURN _nayose_norm(_nayose_trim(p_input), p_flags);
 END$$
@@ -14099,7 +14125,7 @@ BEGIN
   DECLARE c VARCHAR(4) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   WHILE i <= n DO
     SET c = SUBSTRING(p_input, i, 1);
@@ -14289,7 +14315,7 @@ CREATE FUNCTION nayose_nayose_normalize_address(p_input TEXT CHARSET utf8mb4 COL
 BEGIN
   IF p_input IS NULL OR p_flags IS NULL THEN RETURN NULL; END IF;
   IF p_flags < 0 OR p_flags > 255 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: flags は 0〜255';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NAYOSE-0001] flags は 0〜255';
   END IF;
   RETURN _nayose_address_rules(_nayose_norm(p_input, p_flags | 35));
 END$$
@@ -14306,46 +14332,51 @@ DELIMITER $$
 
 -- ---- 内部（エラー・日付の基本）----
 
+-- エラーのメッセージは「種類: [番号] 文面」。番号（HK-DATE-0002 など）は呼ぶ側が渡す。種類は頭で見分けられるので、番号を付ける前と同じ使い方ができる。
+-- MESSAGE_TEXT は 128 文字までなので、頭の種類と番号は必ず残し、後ろの文面だけが（長ければ）切れる。
 DROP FUNCTION IF EXISTS _dx_range$$
-CREATE FUNCTION _dx_range(p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
+CREATE FUNCTION _dx_range(p_code VARCHAR(12) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_t VARCHAR(200) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
-  SET v_t = CONCAT('RANGE: ', IFNULL(p_msg, '日付が範囲外です'));
+  SET v_t = CONCAT('RANGE: [', p_code, '] ', IFNULL(p_msg, '日付が範囲外です'));
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_t;
   RETURN 0;
 END$$
 
 DROP FUNCTION IF EXISTS _dx_invalid$$
-CREATE FUNCTION _dx_invalid(p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
+CREATE FUNCTION _dx_invalid(p_code VARCHAR(12) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_t VARCHAR(200) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
-  SET v_t = CONCAT('INVALID: ', IFNULL(p_msg, '不正な値です'));
+  SET v_t = CONCAT('INVALID: [', p_code, '] ', IFNULL(p_msg, '不正な値です'));
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_t;
   RETURN 0;
 END$$
 
 DROP FUNCTION IF EXISTS _dx_parse$$
-CREATE FUNCTION _dx_parse(p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
+CREATE FUNCTION _dx_parse(p_code VARCHAR(12) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_t VARCHAR(200) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
-  SET v_t = CONCAT('PARSE: ', IFNULL(p_msg, '読み取れません'));
+  SET v_t = CONCAT('PARSE: [', p_code, '] ', IFNULL(p_msg, '読み取れません'));
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_t;
   RETURN 0;
 END$$
 
 -- カレンダーの定義の誤り。場所（yearly:2 など）が付く。場所が NULL なら付けない
+-- 場所は項目の名前など長くなりうるので、メッセージ全体が 128 文字に収まるように場所のほうを切る（頭の種類と番号と文面は残る）
 DROP FUNCTION IF EXISTS _dx_invalid_at$$
-CREATE FUNCTION _dx_invalid_at(p_loc VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
+CREATE FUNCTION _dx_invalid_at(p_code VARCHAR(12) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_loc VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_msg VARCHAR(100) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_t VARCHAR(200) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
+  DECLARE v_tail VARCHAR(150) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
+  SET v_tail = CONCAT('[', p_code, '] ', IFNULL(p_msg, 'カレンダーの定義が不正です'));
   IF p_loc IS NULL THEN
-    SET v_t = CONCAT('INVALID: ', IFNULL(p_msg, 'カレンダーの定義が不正です'));
+    SET v_t = CONCAT('INVALID: ', v_tail);
   ELSE
-    SET v_t = LEFT(CONCAT('INVALID@', p_loc, ': ', IFNULL(p_msg, 'カレンダーの定義が不正です')), 120);
+    SET v_t = CONCAT('INVALID@', LEFT(p_loc, GREATEST(0, 128 - 10 - CHAR_LENGTH(v_tail))), ': ', v_tail);
   END IF;
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_t;
   RETURN 0;
@@ -14388,7 +14419,7 @@ CREATE FUNCTION _dx_ord(p_d DATE) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF YEAR(p_d) < 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 日付は 0001-01-01 以降です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 日付は 0001-01-01 以降です';
   END IF;
   RETURN TO_DAYS(p_d) - 365;
 END$$
@@ -14399,7 +14430,7 @@ CREATE FUNCTION _dx_dt(p_n BIGINT) RETURNS DATE
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_n < 1 OR p_n > 3652059 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外です';
   END IF;
   RETURN FROM_DAYS(p_n + 365);
 END$$
@@ -14435,7 +14466,7 @@ CREATE FUNCTION _dx_need_year(p_y BIGINT) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_y < 1 OR p_y > 9999 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 年は 1〜9999 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0011] 年は 1〜9999 です';
   END IF;
   RETURN 0;
 END$$
@@ -14445,7 +14476,7 @@ CREATE FUNCTION _dx_need_month(p_m INT) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_m < 1 OR p_m > 12 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 月は 1〜12 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0003] 月は 1〜12 です';
   END IF;
   RETURN 0;
 END$$
@@ -14455,7 +14486,7 @@ CREATE FUNCTION _dx_need_start(p_sm INT) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_sm < 1 OR p_sm > 12 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 年度の始まりの月は 1〜12 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0004] 年度の始まりの月は 1〜12 です';
   END IF;
   RETURN 0;
 END$$
@@ -14468,15 +14499,15 @@ BEGIN
   DECLARE v_y INT;
   DECLARE v_m INT;
   IF CHAR_LENGTH(p_s) <> 7 OR p_s NOT REGEXP '^[0-9]{4}-[0-9]{2}$' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: YYYY-MM の形ではありません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0002] YYYY-MM の形ではありません';
   END IF;
   SET v_y = CAST(SUBSTRING(p_s, 1, 4) AS UNSIGNED);
   SET v_m = CAST(SUBSTRING(p_s, 6, 2) AS UNSIGNED);
   IF v_m < 1 OR v_m > 12 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 月は 1〜12 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0003] 月は 1〜12 です';
   END IF;
   IF v_y < 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外です';
   END IF;
   RETURN v_y * 100 + v_m;
 END$$
@@ -14498,7 +14529,7 @@ BEGIN
   SET v_t = p_y * 12 + (p_m - 1) + p_k;
   SET v_y2 = _dx_fdiv(v_t, 12);
   IF v_y2 < 1 OR v_y2 > 9999 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外です';
   END IF;
   RETURN v_y2 * 100 + _dx_fmod(v_t, 12) + 1;
 END$$
@@ -14519,7 +14550,7 @@ BEGIN
   SET v_x = _dx_ord(p_d);
   SET v_y = YEAR(p_d); SET v_m = MONTH(p_d); SET v_dd = DAY(p_d);
   IF p_mode NOT IN (0, 1, 2) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 月末の扱いは 0・1・2 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 月末の扱いは 0・1・2 です';
   END IF;
   SET v_ym = _dx_ym_add(v_y, v_m, p_k);
   SET v_y2 = v_ym DIV 100;
@@ -14558,7 +14589,7 @@ CREATE FUNCTION _dx_week_offset(p_d DATE, p_start INT) RETURNS INT
 BEGIN
   IF p_start = 0 THEN RETURN _dx_wd(p_d) - 1; END IF;
   IF p_start = 1 THEN RETURN _dx_wd(p_d) % 7; END IF;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 週の始まりは 0（月曜）か 1（日曜）です';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 週の始まりは 0（月曜）か 1（日曜）です';
   RETURN 0;
 END$$
 
@@ -14581,7 +14612,7 @@ BEGIN
   SET v_w = _dx_wd(p_date);
   IF p_style = 0 THEN RETURN v_w; END IF;
   IF p_style = 1 THEN RETURN v_w % 7; END IF;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: style は 0 か 1 です';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] style は 0 か 1 です';
   RETURN 0;
 END$$
 
@@ -14596,7 +14627,7 @@ BEGIN
   IF p_style = 1 THEN RETURN CONCAT(SUBSTRING('月火水木金土日', v_w, 1), '曜日'); END IF;
   IF p_style = 2 THEN RETURN ELT(v_w, 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'); END IF;
   IF p_style = 3 THEN RETURN ELT(v_w, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'); END IF;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: style は 0〜3 です';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] style は 0〜3 です';
   RETURN NULL;
 END$$
 
@@ -14618,7 +14649,7 @@ BEGIN
   IF p_date IS NULL OR p_weekday IS NULL OR p_include IS NULL THEN RETURN NULL; END IF;
   SET v_n = _dx_ord(p_date);
   IF p_weekday < 1 OR p_weekday > 7 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 曜日は 1〜7 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 曜日は 1〜7 です';
   END IF;
   SET v_delta = _dx_fmod(p_weekday - _dx_wd(p_date), 7);
   IF v_delta = 0 AND NOT p_include THEN SET v_delta = 7; END IF;
@@ -14634,7 +14665,7 @@ BEGIN
   IF p_date IS NULL OR p_weekday IS NULL OR p_include IS NULL THEN RETURN NULL; END IF;
   SET v_n = _dx_ord(p_date);
   IF p_weekday < 1 OR p_weekday > 7 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 曜日は 1〜7 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 曜日は 1〜7 です';
   END IF;
   SET v_delta = _dx_fmod(_dx_wd(p_date) - p_weekday, 7);
   IF v_delta = 0 AND NOT p_include THEN SET v_delta = 7; END IF;
@@ -14653,7 +14684,7 @@ BEGIN
   IF p_year IS NULL OR p_month IS NULL OR p_n IS NULL OR p_weekday IS NULL THEN RETURN NULL; END IF;
   DO _dx_need_month(p_month);
   IF p_weekday < 1 OR p_weekday > 7 OR p_n = 0 OR p_n > 5 OR p_n < -5 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: n か曜日が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0005] n か曜日が範囲外です';
   END IF;
   DO _dx_need_year(p_year);
   SET v_first = _dx_mk(p_year, p_month, 1);
@@ -14665,7 +14696,7 @@ BEGIN
     SET v_day = v_dm - _dx_fmod(((v_w1 - 1 + v_dm - 1) % 7 + 1) - p_weekday, 7) - 7 * (-p_n - 1);
   END IF;
   IF v_day < 1 OR v_day > v_dm THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その月に該当の日がありません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0006] その月に該当の日がありません';
   END IF;
   RETURN _dx_mk(p_year, p_month, v_day);
 END$$
@@ -14709,7 +14740,7 @@ BEGIN
   SET v_x = _dx_ord(p_date);
   SET v_m = MONTH(p_date); SET v_dd = DAY(p_date);
   IF p_leap_mode NOT IN (0, 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: leap_mode は 0 か 1 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] leap_mode は 0 か 1 です';
   END IF;
   SET v_y2 = CAST(YEAR(p_date) AS SIGNED) + CAST(p_n AS SIGNED);
   DO _dx_need_year(v_y2);
@@ -14781,7 +14812,7 @@ BEGIN
   SET v_a = _dx_ord(p_from);
   SET v_b = _dx_ord(p_to);
   IF v_b < v_a THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 終了日が開始日より前です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0007] 終了日が開始日より前です';
   END IF;
   SET v_m = _dx_diff_months(p_from, p_to);
   SET v_base = _dx_add_months(p_from, v_m, 0);
@@ -14896,7 +14927,7 @@ BEGIN
   SET v_cnt = ((v_t DIV 100) * 12 + v_t % 100) - ((v_f DIV 100) * 12 + v_f % 100) + 1;
   IF v_cnt <= 0 THEN RETURN IF(p_json = 1, '[]', ''); END IF;
   IF v_cnt > 3700 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 一覧が 3,700 個を超えます';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-CALC-0009] 一覧が 3,700 個を超えます';
   END IF;
   WHILE v_i < v_cnt DO
     SET v_r = _dx_ym_add(v_f DIV 100, v_f % 100, v_i);
@@ -15070,7 +15101,7 @@ BEGIN
   IF p_a_from IS NULL OR p_a_to IS NULL OR p_b_from IS NULL OR p_b_to IS NULL THEN RETURN NULL; END IF;
   SET v_af = _dx_ord(p_a_from); SET v_at = _dx_ord(p_a_to); SET v_bf = _dx_ord(p_b_from); SET v_bt = _dx_ord(p_b_to);
   IF v_af > v_at OR v_bf > v_bt THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 期間の始めが終わりより後です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0008] 期間の始めが終わりより後です';
   END IF;
   RETURN GREATEST(v_af, v_bf) <= LEAST(v_at, v_bt);
 END$$
@@ -15083,7 +15114,7 @@ BEGIN
   IF p_a_from IS NULL OR p_a_to IS NULL OR p_b_from IS NULL OR p_b_to IS NULL THEN RETURN NULL; END IF;
   SET v_af = _dx_ord(p_a_from); SET v_at = _dx_ord(p_a_to); SET v_bf = _dx_ord(p_b_from); SET v_bt = _dx_ord(p_b_to);
   IF v_af > v_at OR v_bf > v_bt THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 期間の始めが終わりより後です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0008] 期間の始めが終わりより後です';
   END IF;
   RETURN GREATEST(0, LEAST(v_at, v_bt) - GREATEST(v_af, v_bf) + 1);
 END$$
@@ -15102,7 +15133,7 @@ BEGIN
   SET v_f = _dx_ord(p_from);
   SET v_t = _dx_ord(p_to);
   IF p_weekdays < 1 OR p_weekdays > 127 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: weekdays は 1〜127 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0010] weekdays は 1〜127 です';
   END IF;
   SET v_c = v_f;
   SET v_w = (v_f - 1) % 7 + 1;
@@ -15110,7 +15141,7 @@ BEGIN
     IF (p_weekdays & (1 << (v_w - 1))) <> 0 THEN
       SET v_k = v_k + 1;
       IF v_k > 3700 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 一覧が 3,700 個を超えます';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-CALC-0009] 一覧が 3,700 個を超えます';
       END IF;
       SET v_out = CONCAT(v_out, IF(v_k > 1, IF(p_json = 1, ',', '|'), ''),
                          IF(p_json = 1, '"', ''), FROM_DAYS(v_c + 365), IF(p_json = 1, '"', ''));
@@ -15162,7 +15193,7 @@ CREATE FUNCTION _dx_era_idx(p_d DATE) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF _dx_ord(p_d) < 683735 OR _dx_ord(p_d) > 766644 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 和暦は 1873-01-01〜2099-12-31 だけです';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 和暦は 1873-01-01〜2099-12-31 だけです';
   END IF;
   RETURN CASE WHEN p_d >= '2019-05-01' THEN 5 WHEN p_d >= '1989-01-08' THEN 4
               WHEN p_d >= '1926-12-25' THEN 3 WHEN p_d >= '1912-07-30' THEN 2 ELSE 1 END;
@@ -15219,14 +15250,14 @@ BEGIN
     SET v_i = v_i + 1;
   END WHILE;
   IF v_e = 0 OR p_year < 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 元号か年が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0011] 元号か年が不正です';
   END IF;
   SET v_gy = ELT(v_e, 1868, 1912, 1926, 1989, 2019) + CAST(p_year AS SIGNED) - 1;
   IF v_e < 5 AND v_gy > ELT(v_e, 1912, 1926, 1989, 2019) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その元号にない年です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0012] その元号にない年です';
   END IF;
   IF v_gy < 1873 OR v_gy > 2099 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 和暦は 1873〜2099 年だけです';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 和暦は 1873〜2099 年だけです';
   END IF;
   RETURN v_gy;
 END$$
@@ -15241,12 +15272,12 @@ BEGIN
   DECLARE v_g INT;
   DECLARE v_yy INT;
   IF CHAR_LENGTH(p_text) <> p_w OR p_text REGEXP '[^0-9]' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 半角数字で決まったけた数で書いてください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-CALC-0013] 半角数字で決まったけた数で書いてください';
   END IF;
   SET v_g = CAST(SUBSTRING(p_text, 1, 1) AS UNSIGNED);
   SET v_yy = CAST(SUBSTRING(p_text, 2, 2) AS UNSIGNED);
   IF v_g < 1 OR v_g > 5 OR v_yy < 1 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 元号の番号（1〜5）か年が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0014] 元号の番号（1〜5）か年が不正です';
   END IF;
   RETURN v_g * 100 + v_yy;
 END$$
@@ -15256,7 +15287,7 @@ CREATE FUNCTION _dx_need_era_rule(p_rule INT) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_rule NOT IN (0, 1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: rule は 0（法律どおり）か 1（年度で切り替え）です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] rule は 0（法律どおり）か 1（年度で切り替え）です';
   END IF;
   RETURN 0;
 END$$
@@ -15294,10 +15325,10 @@ BEGIN
   END IF;
   SET v_gy = YEAR(_dx_era_start(p_g)) + p_yy - 1;
   IF v_gy < v_first OR (v_last IS NOT NULL AND v_gy > v_last) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その元号にない年です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0012] その元号にない年です';
   END IF;
   IF v_gy < 1873 OR v_gy > 2099 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 和暦は 1873〜2099 年だけです';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 和暦は 1873〜2099 年だけです';
   END IF;
   RETURN v_gy;
 END$$
@@ -15353,11 +15384,11 @@ BEGIN
   SET v_m = CAST(SUBSTRING(p_text, 4, 2) AS UNSIGNED);
   SET v_d = CAST(SUBSTRING(p_text, 6, 2) AS UNSIGNED);
   IF v_m < 1 OR v_m > 12 OR v_d < 1 OR v_d > _dx_dim(v_y, v_m) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 存在しない日です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日です';
   END IF;
   SET v_date = CAST(CONCAT(v_y, '-', v_m, '-', v_d) AS DATE);
   IF _dx_era_idx_rule(v_date, p_rule) <> v_g THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: その元号の期間にない日です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0004] その元号の期間にない日です';
   END IF;
   RETURN v_date;
 END$$
@@ -15396,13 +15427,13 @@ BEGIN
   DECLARE v_d INT;
   IF p_text IS NULL OR p_rule IS NULL THEN RETURN NULL; END IF;
   IF CHAR_LENGTH(p_text) <> 8 OR p_text REGEXP '[^0-9]' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 半角数字 8 けたで書いてください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-CALC-0013] 半角数字 8 けたで書いてください';
   END IF;
   SET v_y = CAST(SUBSTRING(p_text, 1, 4) AS UNSIGNED);
   SET v_m = CAST(SUBSTRING(p_text, 5, 2) AS UNSIGNED);
   SET v_d = CAST(SUBSTRING(p_text, 7, 2) AS UNSIGNED);
   IF v_y < 1 OR v_m < 1 OR v_m > 12 OR v_d < 1 OR v_d > _dx_dim(v_y, v_m) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 存在しない日です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 存在しない日です';
   END IF;
   RETURN dates_wareki_to_code(CAST(CONCAT(LPAD(v_y, 4, '0'), '-', v_m, '-', v_d) AS DATE), p_rule);
 END$$
@@ -15419,7 +15450,7 @@ BEGIN
   IF p_date IS NULL OR p_style IS NULL OR p_rule IS NULL THEN RETURN NULL; END IF;
   SET v_g = _dx_era_idx(p_date);
   IF p_style < 0 OR p_style > 3 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: style は 0〜3 です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] style は 0〜3 です';
   END IF;
   DO _dx_need_era_rule(p_rule);
   SET v_g = _dx_era_idx_rule(p_date, p_rule);
@@ -15471,7 +15502,7 @@ BEGIN
   DECLARE v_g INT;
   IF p_birth IS NULL OR p_on IS NULL THEN RETURN NULL; END IF;
   IF _dx_ord(p_on) < _dx_ord(p_birth) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 基準日が生年月日より前です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0007] 基準日が生年月日より前です';
   END IF;
   SET v_sy = IF(MONTH(p_on) >= 4, YEAR(p_on), YEAR(p_on) - 1);
   SET v_entry = IF(MONTH(p_birth) * 100 + DAY(p_birth) <= 401, YEAR(p_birth) + 6, YEAR(p_birth) + 7);
@@ -15608,7 +15639,7 @@ BEGIN
         WHILE v_j <= v_n AND LOCATE(SUBSTRING(p_s, v_j, 1), v_ws) > 0 DO SET v_j = v_j + 1; END WHILE;
         SET v_b = IF(v_j <= v_n, SUBSTRING(p_s, v_j, 1), '');
         IF _tx_is_numch(v_a) AND v_b <> '' AND _tx_is_numch(v_b) THEN
-          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
         END IF;
       END IF;
     ELSE
@@ -15687,7 +15718,7 @@ BEGIN
     WHILE v_j <= v_n AND LOCATE(SUBSTRING(p_s, v_j, 1), '〇一二三四五六七八九十百千') > 0 DO SET v_j = v_j + 1; END WHILE;
     SET v_r = _tx_kanji_value(SUBSTRING(p_s, p_i, v_j - p_i));
     IF v_r = '' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
     END IF;
     RETURN CONCAT('k|', v_r, '|', v_j);
   END IF;
@@ -15743,14 +15774,14 @@ BEGIN
     END IF;
   END IF;
   IF p_with_day = 1 AND v_s = '' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
   END IF;
   SET v_s = _tx_squeeze(v_s);
   IF p_with_day = 0 AND CHAR_LENGTH(v_s) > 1 AND RIGHT(v_s, 1) IN ('分', '度') THEN
     SET v_s = SUBSTRING(v_s, 1, CHAR_LENGTH(v_s) - 1);
   END IF;
   IF v_s = '' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
   END IF;
   SET v_n = CHAR_LENGTH(v_s);
 
@@ -15786,61 +15817,61 @@ BEGIN
         SET v_gan = 1; SET v_yv = 1; SET v_ykind = 'g'; SET v_i = v_i + 1;
       ELSE
         SET v_t = _tx_read_num(v_s, v_i);
-        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_tk = _tx_part(v_t, '|', 1);
-        IF v_tk = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 3 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF v_tk = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 3 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_ykind = v_tk; SET v_yv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
       END IF;
     ELSE
       SET v_t = _tx_read_num(v_s, v_i);
-      IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+      IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       SET v_tk = _tx_part(v_t, '|', 1);
       SET v_tf = _tx_part(v_t, '|', 3);
       -- 西暦の年の書き方: 半角は 4 桁、漢数字は 〇 の並べ書き 4 文字か千の位がある位取り
       IF v_tk = 'a' THEN
-        IF CAST(v_tf AS SIGNED) <> 4 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF CAST(v_tf AS SIGNED) <> 4 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       ELSEIF NOT (v_tf = 'p4' OR v_tf = 'l1') THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
       END IF;
       SET v_ykind = v_tk; SET v_yv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
     END IF;
-    IF v_i > v_n THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+    IF v_i > v_n THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
     SET v_sep = SUBSTRING(v_s, v_i, 1);
     IF v_sep = '年' THEN
       SET v_marker = 1;
     ELSEIF v_sep IN ('.', '/', '-') AND v_gan = 0 AND v_ykind = 'a' THEN
       SET v_marker = 0;
     ELSE
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
     END IF;
     SET v_i = v_i + 1;
     SET v_t = _tx_read_num(v_s, v_i);
-    IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+    IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
     SET v_tk = _tx_part(v_t, '|', 1);
     IF (v_tk = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2) OR (v_marker = 0 AND v_tk <> 'a') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
     END IF;
     SET v_mv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
     IF v_marker = 1 THEN
-      IF SUBSTRING(v_s, v_i, 1) <> '月' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+      IF SUBSTRING(v_s, v_i, 1) <> '月' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       SET v_i = v_i + 1;
       IF p_with_day = 1 THEN
         SET v_t = _tx_read_num(v_s, v_i);
-        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
-        IF _tx_part(v_t, '|', 1) = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
+        IF _tx_part(v_t, '|', 1) = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_dv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
-        IF SUBSTRING(v_s, v_i, 1) <> '日' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF SUBSTRING(v_s, v_i, 1) <> '日' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_i = v_i + 1;
       END IF;
     ELSEIF p_with_day = 1 THEN
-      IF SUBSTRING(v_s, v_i, 1) <> v_sep THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+      IF SUBSTRING(v_s, v_i, 1) <> v_sep THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       SET v_t = _tx_read_num(v_s, v_i + 1);
       IF v_t = '' OR _tx_part(v_t, '|', 1) <> 'a' OR CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
       END IF;
       SET v_dv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
     END IF;
-    IF v_i <> v_n + 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+    IF v_i <> v_n + 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
   END IF;
 
   -- ---- 意味を確かめる
@@ -15852,37 +15883,37 @@ BEGIN
   IF p_with_day = 1 THEN
     IF v_era = 0 THEN
       IF v_mv < 1 OR v_mv > 12 OR v_dv < 1 OR v_dv > _dx_dim(v_yv, v_mv) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 不正な値です';
       END IF;
-      IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+      IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0011] 日付が範囲外です'; END IF;
       SET v_ord = _dx_to_ord(v_yv, v_mv, v_dv);
     ELSE
-      IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+      IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0005] 不正な値です'; END IF;
       SET v_gy = v_sy + v_yv - 1;
       IF v_mv < 1 OR v_mv > 12 OR v_dv < 1 OR v_dv > _dx_dim(v_gy, v_mv) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 不正な値です';
       END IF;
       SET v_ord = _dx_to_ord(v_gy, v_mv, v_dv);
-      IF v_ord < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
-      IF v_ord < v_start OR (v_end IS NOT NULL AND v_ord > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
-      IF v_ord > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+      IF v_ord < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
+      IF v_ord < v_start OR (v_end IS NOT NULL AND v_ord > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0004] 不正な値です'; END IF;
+      IF v_ord > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
     END IF;
-    IF v_wd > 0 AND (v_ord - 1) % 7 + 1 <> v_wd THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+    IF v_wd > 0 AND (v_ord - 1) % 7 + 1 <> v_wd THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DTEXT-0002] 不正な値です'; END IF;
     RETURN CAST(_dx_dt(v_ord) AS CHAR);
   END IF;
   -- 年月
-  IF v_mv < 1 OR v_mv > 12 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF v_mv < 1 OR v_mv > 12 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0003] 不正な値です'; END IF;
   IF v_era = 0 THEN
-    IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+    IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0011] 日付が範囲外です'; END IF;
     RETURN _dx_fmt_ym(v_yv, v_mv);
   END IF;
-  IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0005] 不正な値です'; END IF;
   SET v_gy = v_sy + v_yv - 1;
   SET v_first = _dx_to_ord(v_gy, v_mv, 1);
   SET v_last = _dx_to_ord(v_gy, v_mv, _dx_dim(v_gy, v_mv));
-  IF v_last < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
-  IF v_last < v_start OR (v_end IS NOT NULL AND v_first > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
-  IF v_first > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+  IF v_last < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
+  IF v_last < v_start OR (v_end IS NOT NULL AND v_first > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0004] 不正な値です'; END IF;
+  IF v_first > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
   RETURN _dx_fmt_ym(v_gy, v_mv);
 END$$
 
@@ -15934,7 +15965,7 @@ BEGIN
     SET v_c = SUBSTRING(p_pattern, v_i, 1);
     IF v_c = '"' THEN
       SET v_j = LOCATE('"', SUBSTRING(p_pattern, v_i + 1));
-      IF v_j = 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+      IF v_j = 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DTEXT-0003] 不正な値です'; END IF;
       SET v_out = CONCAT(v_out, SUBSTRING(p_pattern, v_i + 1, v_j - 1));
       SET v_i = v_i + v_j + 1;
     ELSE
@@ -15991,8 +16022,8 @@ BEGIN
   IF p_from IS NULL OR p_to IS NULL OR p_style IS NULL THEN RETURN NULL; END IF;
   SET v_x = _dx_ord(p_from);
   SET v_x = _dx_ord(p_to);
-  IF p_style NOT IN (0, 1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
-  IF p_from > p_to THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF p_style NOT IN (0, 1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 不正な値です'; END IF;
+  IF p_from > p_to THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0007] 不正な値です'; END IF;
   SET v_ay = YEAR(p_from); SET v_am = MONTH(p_from); SET v_ad = DAY(p_from);
   SET v_by = YEAR(p_to); SET v_bm = MONTH(p_to); SET v_bd = DAY(p_to);
   IF p_style IN (0, 1) THEN
@@ -16047,7 +16078,7 @@ BEGIN
   SET v_y = v_p DIV 100;
   SET v_m = v_p % 100;
   IF p_style = 0 THEN RETURN CONCAT(v_y, '年', v_m, '月'); END IF;
-  IF p_style NOT IN (1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF p_style NOT IN (1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 不正な値です'; END IF;
   SET v_last = _dx_mk(v_y, v_m, _dx_dim(v_y, v_m));
   SET v_e = _dx_era_idx(v_last);
   SET v_ey = v_y - ELT(v_e, 1868, 1912, 1926, 1989, 2019) + 1;
@@ -16084,7 +16115,7 @@ CREATE FUNCTION _cal_holiday_name(p_d DATE) RETURNS VARCHAR(40) CHARSET utf8mb4 
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF YEAR(p_d) < 1955 OR YEAR(p_d) > 2099 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 祝日は 1955〜2099 年だけです';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0001] 祝日は 1955〜2099 年だけです';
   END IF;
   RETURN (SELECT h.hname FROM hikarikit.calendar_holiday h WHERE h.hday = p_d);
 END$$
@@ -16123,12 +16154,12 @@ BEGIN
   DECLARE v_m INT;
   DECLARE v_d INT;
   IF CHAR_LENGTH(p_t) <> 5 OR p_t NOT REGEXP '^[0-9]{2}-[0-9]{2}$' THEN
-    DO _dx_invalid_at(CONCAT(p_nm, ':', p_idx), NULL);
+    DO _dx_invalid_at('HK-CAL-0005', CONCAT(p_nm, ':', p_idx), NULL);
   END IF;
   SET v_m = CAST(SUBSTRING(p_t, 1, 2) AS UNSIGNED);
   SET v_d = CAST(SUBSTRING(p_t, 4, 2) AS UNSIGNED);
   IF v_m < 1 OR v_m > 12 OR v_d < 1 OR v_d > _dx_dim(2000, v_m) THEN
-    DO _dx_invalid_at(CONCAT(p_nm, ':', p_idx), NULL);
+    DO _dx_invalid_at('HK-CAL-0005', CONCAT(p_nm, ':', p_idx), NULL);
   END IF;
   RETURN CONCAT(SUBSTRING(p_t, 1, 2), SUBSTRING(p_t, 4, 2));
 END$$
@@ -16194,15 +16225,15 @@ BEGIN
     IF v_seg = '' THEN ITERATE seg_loop; END IF;
     SET v_eq = LOCATE('=', v_seg);
     IF v_eq = 0 THEN SET v_nm = v_seg; SET v_val = ''; ELSE SET v_nm = SUBSTRING(v_seg, 1, v_eq - 1); SET v_val = SUBSTRING(v_seg, v_eq + 1); END IF;
-    IF v_nm NOT IN ('base', 'weekly', 'nth', 'yearly', 'holiday', 'dates', 'work') THEN DO _dx_invalid_at(v_nm, NULL); END IF;
-    IF LOCATE(CONCAT(',', v_nm, ','), v_seen) > 0 THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+    IF v_nm NOT IN ('base', 'weekly', 'nth', 'yearly', 'holiday', 'dates', 'work') THEN DO _dx_invalid_at('HK-CAL-0001', v_nm, NULL); END IF;
+    IF LOCATE(CONCAT(',', v_nm, ','), v_seen) > 0 THEN DO _dx_invalid_at('HK-CAL-0001', v_nm, NULL); END IF;
     SET v_seen = CONCAT(v_seen, v_nm, ',');
-    IF v_eq = 0 THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+    IF v_eq = 0 THEN DO _dx_invalid_at('HK-CAL-0002', v_nm, NULL); END IF;
     IF v_nm = 'base' THEN
-      IF v_val NOT IN ('none', 'std', 'bank', 'gov') THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+      IF v_val NOT IN ('none', 'std', 'bank', 'gov') THEN DO _dx_invalid_at('HK-CAL-0003', v_nm, NULL); END IF;
       SET v_base = v_val;
     ELSEIF v_nm = 'holiday' THEN
-      IF v_val NOT IN ('jp', 'none') THEN DO _dx_invalid_at(v_nm, NULL); END IF;
+      IF v_val NOT IN ('jp', 'none') THEN DO _dx_invalid_at('HK-CAL-0003', v_nm, NULL); END IF;
       SET v_hol = v_val;
     ELSE
       SET v_nit = IF(v_val = '', 0, CHAR_LENGTH(v_val) - CHAR_LENGTH(REPLACE(v_val, ',', '')) + 1);
@@ -16211,7 +16242,7 @@ BEGIN
         WHILE v_i < v_nit DO
           SET v_i = v_i + 1;
           SET v_w = FIND_IN_SET(_cal_part(v_val, ',', v_i), 'mon,tue,wed,thu,fri,sat,sun');
-          IF v_w = 0 THEN DO _dx_invalid_at(CONCAT('weekly:', v_i), NULL); END IF;
+          IF v_w = 0 THEN DO _dx_invalid_at('HK-CAL-0004', CONCAT('weekly:', v_i), NULL); END IF;
           SET v_weekly = _cal_keys_add(v_weekly, CAST(v_w AS CHAR));
         END WHILE;
       ELSEIF v_nm = 'nth' THEN
@@ -16221,7 +16252,7 @@ BEGIN
           SET v_w = FIND_IN_SET(RIGHT(v_t, 3), 'mon,tue,wed,thu,fri,sat,sun');
           SET v_head = IF(CHAR_LENGTH(v_t) >= 3, LEFT(v_t, CHAR_LENGTH(v_t) - 3), '');
           IF CHAR_LENGTH(v_t) < 3 OR v_w = 0 OR v_head NOT IN ('1', '2', '3', '4', '5', '-1', '-2', '-3', '-4', '-5') THEN
-            DO _dx_invalid_at(CONCAT('nth:', v_i), NULL);
+            DO _dx_invalid_at('HK-CAL-0004', CONCAT('nth:', v_i), NULL);
           END IF;
           SET v_nth = _cal_keys_add(v_nth, CONCAT(v_w, LPAD(CAST(v_head AS SIGNED) + 10, 2, '0')));
         END WHILE;
@@ -16230,14 +16261,14 @@ BEGIN
           SET v_i = v_i + 1;
           SET v_t = _cal_part(v_val, ',', v_i);
           SET v_p = LOCATE('..', v_t);
-          IF v_t = '' THEN DO _dx_invalid_at(CONCAT('yearly:', v_i), NULL); END IF;
+          IF v_t = '' THEN DO _dx_invalid_at('HK-CAL-0005', CONCAT('yearly:', v_i), NULL); END IF;
           IF v_p = 0 THEN
             SET v_ka = _cal_md(v_t, 'yearly', v_i);
             SET v_kb = v_ka;
           ELSE
             SET v_pa = LEFT(v_t, v_p - 1);
             SET v_pb = SUBSTRING(v_t, v_p + 2);
-            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at(CONCAT('yearly:', v_i), NULL); END IF;
+            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at('HK-CAL-0005', CONCAT('yearly:', v_i), NULL); END IF;
             SET v_ka = _cal_md(v_pa, 'yearly', v_i);
             SET v_kb = _cal_md(v_pb, 'yearly', v_i);
           END IF;
@@ -16248,18 +16279,18 @@ BEGIN
           SET v_i = v_i + 1;
           SET v_t = _cal_part(v_val, ',', v_i);
           SET v_p = LOCATE('..', v_t);
-          IF v_t = '' THEN DO _dx_invalid_at(CONCAT(v_nm, ':', v_i), NULL); END IF;
+          IF v_t = '' THEN DO _dx_invalid_at('HK-CAL-0006', CONCAT(v_nm, ':', v_i), NULL); END IF;
           IF v_p = 0 THEN
             SET v_ka = _cal_iso(v_t);
             SET v_kb = v_ka;
           ELSE
             SET v_pa = LEFT(v_t, v_p - 1);
             SET v_pb = SUBSTRING(v_t, v_p + 2);
-            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at(CONCAT(v_nm, ':', v_i), NULL); END IF;
+            IF LOCATE('..', v_pb) > 0 THEN DO _dx_invalid_at('HK-CAL-0006', CONCAT(v_nm, ':', v_i), NULL); END IF;
             SET v_ka = _cal_iso(v_pa);
             SET v_kb = _cal_iso(v_pb);
           END IF;
-          IF v_ka IS NULL OR v_kb IS NULL OR v_ka > v_kb THEN DO _dx_invalid_at(CONCAT(v_nm, ':', v_i), NULL); END IF;
+          IF v_ka IS NULL OR v_kb IS NULL OR v_ka > v_kb THEN DO _dx_invalid_at('HK-CAL-0006', CONCAT(v_nm, ':', v_i), NULL); END IF;
           IF v_nm = 'dates' THEN SET v_dates = _cal_keys_add(v_dates, CONCAT(v_ka, v_kb));
           ELSE SET v_work = _cal_keys_add(v_work, CONCAT(v_ka, v_kb));
           END IF;
@@ -16396,7 +16427,7 @@ BEGIN
   IF _cal_in_ranges(v_ds, _cal_sec(p_nc, 'work')) THEN RETURN NULL; END IF;
   SET v_uses = v_base <> 'none' OR IFNULL(_cal_sec(p_nc, 'holiday'), 'none') = 'jp';
   IF v_uses AND (v_y < 1955 OR v_y > 2099) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0001] 日付が範囲外です';
   END IF;
   SET v_w = (_dx_ord(p_d) - 1) % 7 + 1;
   IF v_base <> 'none' THEN
@@ -16462,11 +16493,11 @@ BEGIN
     SET v_i = v_i + 1;
     SET v_c = v_c + p_direction;
     IF v_c < 1 OR v_c > 3652059 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外です';
     END IF;
     IF _cal_reason(FROM_DAYS(v_c + 365), p_nc) IS NULL THEN RETURN v_c; END IF;
   END WHILE;
-  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-CAL-0010] 日付が範囲外です';
   RETURN NULL;
 END$$
 
@@ -16487,7 +16518,7 @@ BEGIN
   DECLARE v_i INT DEFAULT 0;
   DECLARE v_c INT DEFAULT 0;
   DECLARE v_d DATE;
-  IF p_k = 0 THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_k = 0 THEN DO _dx_invalid_at('HK-DATE-0010', NULL, NULL); END IF;
   DO _dx_need_month(p_m);
   DO _dx_need_year(p_y);
   SET v_first = _dx_to_ord(p_y, p_m, 1);
@@ -16500,20 +16531,20 @@ BEGIN
     END IF;
     SET v_i = v_i + 1;
   END WHILE;
-  DO _dx_invalid_at(NULL, NULL);
+  DO _dx_invalid_at('HK-DATE-0012', NULL, NULL);
   RETURN NULL;
 END$$
 
 DROP FUNCTION IF EXISTS _cal_hm$$
-CREATE FUNCTION _cal_hm(p_t TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_allow24 INT) RETURNS INT
+CREATE FUNCTION _cal_hm(p_t TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin, p_allow24 INT, p_code VARCHAR(12) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETURNS INT
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_h INT;
   DECLARE v_mi INT;
-  IF CHAR_LENGTH(p_t) <> 5 OR p_t NOT REGEXP '^[0-9]{2}:[0-9]{2}$' THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF CHAR_LENGTH(p_t) <> 5 OR p_t NOT REGEXP '^[0-9]{2}:[0-9]{2}$' THEN DO _dx_invalid_at(p_code, NULL, NULL); END IF;
   SET v_h = CAST(SUBSTRING(p_t, 1, 2) AS UNSIGNED);
   SET v_mi = CAST(SUBSTRING(p_t, 4, 2) AS UNSIGNED);
-  IF v_mi > 59 OR v_h > 24 OR (v_h = 24 AND (v_mi <> 0 OR NOT p_allow24)) THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF v_mi > 59 OR v_h > 24 OR (v_h = 24 AND (v_mi <> 0 OR NOT p_allow24)) THEN DO _dx_invalid_at(p_code, NULL, NULL); END IF;
   RETURN v_h * 60 + v_mi;
 END$$
 
@@ -16529,15 +16560,15 @@ BEGIN
   DECLARE v_out TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT '';
   DECLARE v_n INT;
   DECLARE v_i INT DEFAULT 0;
-  IF p_text = '' THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_text = '' THEN DO _dx_invalid_at('HK-CAL-0007', NULL, NULL); END IF;
   SET v_n = CHAR_LENGTH(p_text) - CHAR_LENGTH(REPLACE(p_text, ',', '')) + 1;
   WHILE v_i < v_n DO
     SET v_i = v_i + 1;
     SET v_part = _cal_part(p_text, ',', v_i);
-    IF CHAR_LENGTH(v_part) <> 11 OR SUBSTRING(v_part, 6, 1) <> '-' THEN DO _dx_invalid_at(NULL, NULL); END IF;
-    SET v_a = _cal_hm(SUBSTRING(v_part, 1, 5), 0);
-    SET v_b = _cal_hm(SUBSTRING(v_part, 7, 5), 1);
-    IF v_a >= v_b OR (v_last >= 0 AND v_a < v_last) THEN DO _dx_invalid_at(NULL, NULL); END IF;
+    IF CHAR_LENGTH(v_part) <> 11 OR SUBSTRING(v_part, 6, 1) <> '-' THEN DO _dx_invalid_at('HK-CAL-0007', NULL, NULL); END IF;
+    SET v_a = _cal_hm(SUBSTRING(v_part, 1, 5), 0, 'HK-CAL-0007');
+    SET v_b = _cal_hm(SUBSTRING(v_part, 7, 5), 1, 'HK-CAL-0007');
+    IF v_a >= v_b OR (v_last >= 0 AND v_a < v_last) THEN DO _dx_invalid_at('HK-CAL-0007', NULL, NULL); END IF;
     SET v_last = v_b;
     SET v_out = CONCAT(v_out, IF(v_out = '', '', ','), v_a, '-', v_b);
   END WHILE;
@@ -16550,11 +16581,15 @@ CREATE FUNCTION _cal_dt(p_s TEXT CHARSET utf8mb4 COLLATE utf8mb4_0900_bin) RETUR
   DETERMINISTIC READS SQL DATA
 BEGIN
   DECLARE v_iso VARCHAR(8) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
-  IF CHAR_LENGTH(p_s) <> 16 OR SUBSTRING(p_s, 11, 1) <> ' ' THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF CHAR_LENGTH(p_s) <> 16 OR SUBSTRING(p_s, 11, 1) <> ' ' THEN DO _dx_invalid_at('HK-CAL-0008', NULL, NULL); END IF;
   SET v_iso = _cal_iso(SUBSTRING(p_s, 1, 10));
-  IF v_iso IS NULL THEN DO _dx_invalid(NULL); END IF;
+  IF v_iso IS NULL THEN
+    -- 形の誤りと、存在しない日付で番号が分かれる（手本の parse_iso と同じ）
+    IF SUBSTRING(p_s, 1, 10) NOT REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN DO _dx_invalid('HK-CALC-0001', NULL); END IF;
+    DO _dx_invalid('HK-COM-0002', NULL);
+  END IF;
   RETURN _dx_to_ord(CAST(SUBSTRING(v_iso, 1, 4) AS UNSIGNED), CAST(SUBSTRING(v_iso, 5, 2) AS UNSIGNED), CAST(SUBSTRING(v_iso, 7, 2) AS UNSIGNED)) * 10000
-         + _cal_hm(SUBSTRING(p_s, 12, 5), 0);
+         + _cal_hm(SUBSTRING(p_s, 12, 5), 0, 'HK-CAL-0008');
 END$$
 
 -- ---- 公開 ----
@@ -16643,7 +16678,7 @@ BEGIN
   DECLARE v_x INT;
   IF p_date IS NULL OR p_mode IS NULL OR p_calendar IS NULL THEN RETURN NULL; END IF;
   SET v_x = _dx_ord(p_date);
-  IF p_mode NOT IN (0, 1, 2, 3, 4) THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_mode NOT IN (0, 1, 2, 3, 4) THEN DO _dx_invalid_at('HK-COM-0001', NULL, NULL); END IF;
   SET v_nc = _cal_normalize(p_calendar);
   IF p_mode = 0 OR _cal_reason(p_date, v_nc) IS NULL THEN RETURN p_date; END IF;
   IF p_mode = 1 THEN RETURN _cal_step(p_date, 1, v_nc); END IF;
@@ -16706,7 +16741,7 @@ BEGIN
     IF (p_closed = 0 AND v_r IS NULL) OR (p_closed = 1 AND v_r IS NOT NULL) THEN
       SET v_k = v_k + 1;
       IF v_k > 3700 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-CALC-0009] 日付が範囲外です';
       END IF;
       IF p_closed = 0 THEN
         SET v_item = IF(p_json = 1, CONCAT('"', v_d, '"'), v_d);
@@ -16817,7 +16852,7 @@ BEGIN
   DECLARE v_mm INT;
   IF p_datetime IS NULL OR p_minutes IS NULL OR p_hours IS NULL OR p_calendar IS NULL THEN RETURN NULL; END IF;
   SET v_dt = _cal_dt(p_datetime);
-  IF p_minutes < 0 THEN DO _dx_invalid_at(NULL, NULL); END IF;
+  IF p_minutes < 0 THEN DO _dx_invalid_at('HK-CAL-0009', NULL, NULL); END IF;
   SET v_ph = _cal_hours(p_hours);
   SET v_nc = _cal_normalize(p_calendar);
   SET v_np = CHAR_LENGTH(v_ph) - CHAR_LENGTH(REPLACE(v_ph, ',', '')) + 1;
@@ -16843,7 +16878,7 @@ BEGIN
             SET v_day = v_day + 1;
             SET v_mm = v_mm - 1440;
             IF v_day > 3652059 THEN
-              SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です';
+              SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0002] 日付が範囲外です';
             END IF;
           END IF;
           RETURN CONCAT(CAST(FROM_DAYS(v_day + 365) AS CHAR), ' ', LPAD(v_mm DIV 60, 2, '0'), ':', LPAD(v_mm % 60, 2, '0'));
@@ -16930,7 +16965,7 @@ CREATE FUNCTION dates_holidays_list_year(p_year INT) RETURNS JSON
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_year IS NULL THEN RETURN NULL; END IF;
-  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range(NULL); END IF;
+  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   RETURN CAST(_cal_hol_rows(_dx_mk(p_year, 1, 1), _dx_mk(p_year, 12, 31), 1) AS JSON);
 END$$
 
@@ -16939,7 +16974,7 @@ CREATE FUNCTION dates_holidays_list_year_text(p_year INT) RETURNS LONGTEXT CHARS
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_year IS NULL THEN RETURN NULL; END IF;
-  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range(NULL); END IF;
+  IF p_year < 1955 OR p_year > 2099 THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   RETURN _cal_hol_rows(_dx_mk(p_year, 1, 1), _dx_mk(p_year, 12, 31), 0);
 END$$
 
@@ -16952,10 +16987,10 @@ BEGIN
   SET v_x = _dx_ord(p_from);
   SET v_x = _dx_ord(p_to);
   IF YEAR(p_from) < 1955 OR YEAR(p_from) > 2099 OR YEAR(p_to) < 1955 OR YEAR(p_to) > 2099 THEN
-    DO _dx_range(NULL);
+    DO _dx_range('HK-DATE-0001', NULL);
   END IF;
   IF (SELECT COUNT(*) FROM hikarikit.calendar_holiday h WHERE h.hday BETWEEN p_from AND p_to) > 3700 THEN
-    DO _dx_range(NULL);
+    DO _dx_range('HK-CALC-0009', NULL);
   END IF;
   RETURN 0;
 END$$
@@ -16989,9 +17024,9 @@ BEGIN
   DECLARE v_h DATE;
   DECLARE v_nm VARCHAR(40) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin;
   SET v_x = _dx_ord(p_d);
-  IF YEAR(p_d) < 1955 OR YEAR(p_d) > 2099 THEN DO _dx_range(NULL); END IF;
+  IF YEAR(p_d) < 1955 OR YEAR(p_d) > 2099 THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   SET v_h = (SELECT MIN(h.hday) FROM hikarikit.calendar_holiday h WHERE h.hday > p_d);
-  IF v_h IS NULL THEN DO _dx_range(NULL); END IF;
+  IF v_h IS NULL THEN DO _dx_range('HK-DATE-0001', NULL); END IF;
   SET v_nm = (SELECT h.hname FROM hikarikit.calendar_holiday h WHERE h.hday = v_h);
   IF p_json = 1 THEN
     RETURN CONCAT('[{"day":"', CAST(v_h AS CHAR), '","name":"', v_nm, '"}]');

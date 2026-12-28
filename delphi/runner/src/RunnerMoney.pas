@@ -7,7 +7,7 @@ interface
 implementation
 
 uses
-  SysUtils, HikariKit.Common, HikariKit.Money, RunnerCore;
+  HikariKit.Money.ErrorCodes, SysUtils, HikariKit.Common, HikariKit.Money, RunnerCore;
 
 function Mode(const A: TRunArgs; K: Integer): TRounding;
 begin
@@ -59,7 +59,7 @@ begin
       RaiseProtocol('行は 税率|金額 の 2 列です');
     Rate := CellToInt64(Rows[I][0]);
     if (Rate < Low(Integer)) or (Rate > High(Integer)) then
-      raise ERunErr.CreateCode('!INVALID', '税率が大きすぎます');
+      raise ERunErr.CreateCode('!INVALID', '税率が大きすぎます', MONEY_E_RATE_OUT_OF_RANGE);
     Lines[I] := TaxLine(Integer(Rate), CellToInt64(Rows[I][1]));
   end;
   Totals := TConsumptionTax.Invoice(Lines, ArgBool(A, 1), M);

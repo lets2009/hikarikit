@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.textcheck
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.encoding.codePointsOf
 
@@ -12,7 +13,7 @@ object Clean {
     }
 
     private fun scopeOk(scope: Int) {
-        if (scope != 0 && scope != 1) throw HikariKitError.invalidMsg("空白の範囲の番号が不正です")
+        if (scope != 0 && scope != 1) throw HikariKitError.invalidMsg("空白の範囲の番号が不正です", ComErrorCodes.BAD_ENUM)
     }
 
     private fun build(c: IntArray, from: Int, to: Int): String {
@@ -25,7 +26,7 @@ object Clean {
     @JvmStatic
     fun trim(s: String, scope: Int, mode: Int): String {
         scopeOk(scope)
-        if (mode < 0 || mode > 2) throw HikariKitError.invalidMsg("取り除く側の番号が不正です")
+        if (mode < 0 || mode > 2) throw HikariKitError.invalidMsg("取り除く側の番号が不正です", ComErrorCodes.BAD_ENUM)
         val c = codePointsOf(s)
         var a = 0
         var b = c.size
@@ -42,7 +43,7 @@ object Clean {
     @JvmStatic
     fun squeezeSpaces(s: String, scope: Int, keep: Int): String {
         scopeOk(scope)
-        if (keep != 0 && keep != 1) throw HikariKitError.invalidMsg("残し方の番号が不正です")
+        if (keep != 0 && keep != 1) throw HikariKitError.invalidMsg("残し方の番号が不正です", ComErrorCodes.BAD_ENUM)
         val c = codePointsOf(s)
         val out = StringBuilder(s.length)
         var i = 0
@@ -63,7 +64,7 @@ object Clean {
     /** CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない。 */
     @JvmStatic
     fun normalizeNewline(s: String, style: Int): String {
-        if (style < 0 || style > 2) throw HikariKitError.invalidMsg("改行の番号が不正です")
+        if (style < 0 || style > 2) throw HikariKitError.invalidMsg("改行の番号が不正です", ComErrorCodes.BAD_ENUM)
         val nl = if (style == 0) "\r\n" else if (style == 1) "\n" else "\r"
         val out = StringBuilder(s.length)
         var i = 0
@@ -98,7 +99,7 @@ object Clean {
     /** [Kind.findControl] と同じ種類の文字を取り除く。 */
     @JvmStatic
     fun removeControl(s: String, flags: Int): String {
-        if (flags < 0 || flags > 15) throw HikariKitError.invalidMsg("flags が不正です")
+        if (flags < 0 || flags > 15) throw HikariKitError.invalidMsg("flags が不正です", TextCheckErrorCodes.BAD_FLAGS)
         val out = StringBuilder(s.length)
         for (cp in codePointsOf(s)) {
             if (!Kind.isCtl(cp, flags)) out.appendCodePoint(cp)

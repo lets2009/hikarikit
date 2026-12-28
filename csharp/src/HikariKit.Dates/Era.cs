@@ -37,7 +37,7 @@ namespace MileageTechno.HikariKit.Dates
             int i = (int)era;
             if (i < 1 || i > 5)
             {
-                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "元号が不正です: " + i);
+                throw new HikariKitDateException(HikariKitDateErrorKind.Invalid, "元号が不正です: " + i, ComErrorCodes.BadEnum);
             }
             return i;
         }

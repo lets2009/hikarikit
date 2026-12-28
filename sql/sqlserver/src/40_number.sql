@@ -27,7 +27,7 @@ BEGIN
     DECLARE @e int;
     IF hikarikit._is_digits(@s, @len) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: ' + @what + N'は半角数字' + CASE WHEN @len >= 0 THEN CAST(@len AS nvarchar(10)) + N' 桁' ELSE N'' END
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0001] ' + @what + N'は半角数字' + CASE WHEN @len >= 0 THEN CAST(@len AS nvarchar(10)) + N' 桁' ELSE N'' END
                                  + N'で指定してください: ' + COALESCE(@s, N'(null)'));
         RETURN NULL;
     END;
@@ -118,7 +118,7 @@ BEGIN
     SET @len = DATALENGTH(@body) / 2;
     IF @len NOT IN (7, 11, 12, 13)
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' + CAST(@len AS nvarchar(10)));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0002] GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: ' + CAST(@len AS nvarchar(10)));
         RETURN NULL;
     END;
     WHILE @n <= @len
@@ -277,7 +277,7 @@ BEGIN
     DECLARE @e int, @r nvarchar(40) = hikarikit._phone_format_or_null(@input);
     IF @r IS NULL
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 整形できない番号です: ' + COALESCE(@input, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0004] 整形できない番号です: ' + COALESCE(@input, N'(null)'));
         RETURN NULL;
     END;
     RETURN @r;
@@ -301,7 +301,7 @@ BEGIN
     DECLARE @e int, @t nvarchar(max);
     IF @input IS NULL
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 整形できない番号です: (null)');
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0005] 整形できない番号です: (null)');
         RETURN NULL;
     END;
     SET @t = TRIM(N' 　' FROM @input);
@@ -309,7 +309,7 @@ BEGIN
     SET @t = hikarikit.number_check_digits_normalize(@t);
     IF hikarikit._is_digits(@t, 7) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 整形できない番号です: ' + @input);
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0005] 整形できない番号です: ' + @input);
         RETURN NULL;
     END;
     RETURN LEFT(@t, 3) + N'-' + SUBSTRING(@t, 4, 4);
@@ -343,7 +343,7 @@ BEGIN
     DECLARE @e int, @sum int = 0, @i int = 1;
     IF hikarikit._is_digits(@body, 5) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' + COALESCE(@body, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: ' + COALESCE(@body, N'(null)'));
         RETURN NULL;
     END;
     WHILE @i <= 5
@@ -392,7 +392,7 @@ BEGIN
     IF @body IS NULL OR DATALENGTH(@body) / 2 <> 12 OR UNICODE(SUBSTRING(@body COLLATE Latin1_General_100_BIN2, 1, 1)) NOT BETWEEN 65 AND 72
        OR hikarikit._is_digits(SUBSTRING(@body, 2, 11), 11) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 学校コードの先頭 12 桁が不正です: ' + COALESCE(@body, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 学校コードの先頭 12 桁が不正です: ' + COALESCE(@body, N'(null)'));
         RETURN NULL;
     END;
     RETURN hikarikit._school_cd(@body, 1);
@@ -440,7 +440,7 @@ BEGIN
     DECLARE @e int, @sum int = 0, @p int, @len int, @n int = 1;
     IF hikarikit._is_digits(@body, 7) = 0 AND hikarikit._is_digits(@body, 5) = 0
     BEGIN
-        SET @e = hikarikit._raise(N'INVALID: 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' + COALESCE(@body, N'(null)'));
+        SET @e = hikarikit._raise(N'INVALID: [HK-NUM-0003] 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: ' + COALESCE(@body, N'(null)'));
         RETURN NULL;
     END;
     SET @len = DATALENGTH(@body) / 2;

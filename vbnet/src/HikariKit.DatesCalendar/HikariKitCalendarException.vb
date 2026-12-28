@@ -16,8 +16,8 @@ Namespace MileageTechno.HikariKit.DatesCalendar
         Inherits HikariKitLocatedDateException
 
         ''' <summary>種類が Invalid の例外を作る</summary>
-        Public Sub New(message As String, [where] As String)
-            MyBase.New(message, [where])
+        Public Sub New(message As String, [where] As String, Optional errorCode As String = Nothing)
+            MyBase.New(message, [where], errorCode)
         End Sub
     End Class
 

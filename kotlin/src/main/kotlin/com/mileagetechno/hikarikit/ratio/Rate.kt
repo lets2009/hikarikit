@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.ratio
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList
 import com.mileagetechno.hikarikit.bizcore.Scaled.divRoundNock
@@ -36,17 +37,17 @@ object Rate {
     private fun seriesKey(s: String): LongArray {
         if (s.length == 4 && isDigits(s, 0, 4)) {
             val y = s.toLong()
-            if (y < 1) throw HikariKitError.range("0000 年は扱えません")
+            if (y < 1) throw HikariKitError.range("0000 年は扱えません", RatioErrorCodes.YEAR_ZERO)
             return longArrayOf(0, y)
         }
         if (s.length == 7 && s[4] == '-' && isDigits(s, 0, 4) && isDigits(s, 5, 7)) {
             val y = s.substring(0, 4).toLong()
             val mo = s.substring(5).toLong()
-            if (mo < 1 || mo > 12) throw HikariKitError.invalidMsg("月が不正です")
-            if (y < 1) throw HikariKitError.range("0000 年は扱えません")
+            if (mo < 1 || mo > 12) throw HikariKitError.invalidMsg("月が不正です", RatioErrorCodes.BAD_PERIOD_MONTH)
+            if (y < 1) throw HikariKitError.range("0000 年は扱えません", RatioErrorCodes.YEAR_ZERO)
             return longArrayOf(1, y * 12 + mo - 1)
         }
-        throw HikariKitError.invalidMsg("期の書き方が不正です")
+        throw HikariKitError.invalidMsg("期の書き方が不正です", RatioErrorCodes.BAD_PERIOD_TEXT)
     }
 
     /** 割合（numer ÷ denom × 単位）。unit 0 は %・1 は ‰・2 は比。denom が 0 なら null。 */
@@ -54,7 +55,7 @@ object Rate {
     fun percent(numer: String, denom: String, unit: Int, digits: Int, mode: Int): String? {
         val n = parseDec(numer)
         val dn = parseDec(denom)
-        if (unit < 0 || unit > 2) throw HikariKitError.invalidMsg("単位は 0〜2 です")
+        if (unit < 0 || unit > 2) throw HikariKitError.invalidMsg("単位は 0〜2 です", ComErrorCodes.BAD_ENUM)
         val d = pDigits(digits)
         val m = pMode(mode)
         if (dn.m.signum() == 0) return null
@@ -81,7 +82,7 @@ object Rate {
         val l = parseDlist(values)
         val d = pDigits(digits)
         for (x in l.xs) {
-            if (x.signum() < 0) throw HikariKitError.invalidMsg("値が負です")
+            if (x.signum() < 0) throw HikariKitError.invalidMsg("値が負です", RatioErrorCodes.NEGATIVE_VALUE)
         }
         val out = ArrayList<String>()
         if (l.xs.isEmpty()) return out
@@ -139,10 +140,10 @@ object Rate {
         var capv: BigInteger? = null
         if (cap.isNotEmpty()) {
             val c = parseDec(cap)
-            if (c.m.signum() < 0) throw HikariKitError.invalidMsg("上限が負です")
+            if (c.m.signum() < 0) throw HikariKitError.invalidMsg("上限が負です", RatioErrorCodes.NEGATIVE_VALUE)
             capv = divRoundNock(c.m, BigInteger.ONE, d - c.sc, m)
         }
-        if (a.m.signum() < 0 || t.m.signum() < 0) throw HikariKitError.invalidMsg("実績・目標が負です")
+        if (a.m.signum() < 0 || t.m.signum() < 0) throw HikariKitError.invalidMsg("実績・目標が負です", RatioErrorCodes.NEGATIVE_VALUE)
         if (t.m.signum() == 0) return null
         var v = decRatio(a.m, a.sc, t.m, t.sc, 100, d, m)
         if (capv != null && v > capv) v = capv
@@ -157,7 +158,7 @@ object Rate {
         val k = needFlag(kind)
         val d = pDigits(digits)
         val m = pMode(mode)
-        if (c.xs.size != p.xs.size) throw HikariKitError.invalidMsg("件数が違います")
+        if (c.xs.size != p.xs.size) throw HikariKitError.invalidMsg("件数が違います", RatioErrorCodes.COUNT_MISMATCH)
         val out = ArrayList<String>()
         if (c.xs.isEmpty()) return out
         val s = maxOf(c.s, p.s)
@@ -178,11 +179,11 @@ object Rate {
     @JvmStatic
     fun seriesChange(table: List<List<String>>, lag: Int, digits: Int, mode: Int): List<List<String>> {
         val rows = needRows(table)
-        if (lag < 1 || lag > 1200) throw HikariKitError.invalidMsg("期数は 1〜1200 です")
+        if (lag < 1 || lag > 1200) throw HikariKitError.invalidMsg("期数は 1〜1200 です", RatioErrorCodes.BAD_LAG)
         val d = pDigits(digits)
         val m = pMode(mode)
         for (r in rows) {
-            if (r.size < 2) throw HikariKitError.invalidMsg("行の列が足りません")
+            if (r.size < 2) throw HikariKitError.invalidMsg("行の列が足りません", RatioErrorCodes.ROW_TOO_SHORT)
         }
         val keys = ArrayList<LongArray>()
         for (r in rows) keys.add(seriesKey(r[0]))
@@ -191,11 +192,11 @@ object Rate {
         if (rows.isEmpty()) return out
         val kinds = HashSet<Long>()
         for (k in keys) kinds.add(k[0])
-        if (kinds.size > 1) throw HikariKitError.invalidMsg("期の書き方がそろっていません")
+        if (kinds.size > 1) throw HikariKitError.invalidMsg("期の書き方がそろっていません", RatioErrorCodes.PERIOD_STYLE_MIXED)
         val pos = HashMap<Long, BigInteger>()
         for (i in rows.indices) {
             val idx = keys[i][1]
-            if (pos.containsKey(idx)) throw HikariKitError.invalidMsg("同じ期が 2 回あります")
+            if (pos.containsKey(idx)) throw HikariKitError.invalidMsg("同じ期が 2 回あります", RatioErrorCodes.DUPLICATE_PERIOD)
             pos[idx] = l.xs[i]
         }
         for (i in rows.indices) {

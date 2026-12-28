@@ -123,7 +123,7 @@ BEGIN
         WHILE v_j <= v_n AND LOCATE(SUBSTRING(p_s, v_j, 1), v_ws) > 0 DO SET v_j = v_j + 1; END WHILE;
         SET v_b = IF(v_j <= v_n, SUBSTRING(p_s, v_j, 1), '');
         IF _tx_is_numch(v_a) AND v_b <> '' AND _tx_is_numch(v_b) THEN
-          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
         END IF;
       END IF;
     ELSE
@@ -202,7 +202,7 @@ BEGIN
     WHILE v_j <= v_n AND LOCATE(SUBSTRING(p_s, v_j, 1), '〇一二三四五六七八九十百千') > 0 DO SET v_j = v_j + 1; END WHILE;
     SET v_r = _tx_kanji_value(SUBSTRING(p_s, p_i, v_j - p_i));
     IF v_r = '' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
     END IF;
     RETURN CONCAT('k|', v_r, '|', v_j);
   END IF;
@@ -258,14 +258,14 @@ BEGIN
     END IF;
   END IF;
   IF p_with_day = 1 AND v_s = '' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
   END IF;
   SET v_s = _tx_squeeze(v_s);
   IF p_with_day = 0 AND CHAR_LENGTH(v_s) > 1 AND RIGHT(v_s, 1) IN ('分', '度') THEN
     SET v_s = SUBSTRING(v_s, 1, CHAR_LENGTH(v_s) - 1);
   END IF;
   IF v_s = '' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
   END IF;
   SET v_n = CHAR_LENGTH(v_s);
 
@@ -301,61 +301,61 @@ BEGIN
         SET v_gan = 1; SET v_yv = 1; SET v_ykind = 'g'; SET v_i = v_i + 1;
       ELSE
         SET v_t = _tx_read_num(v_s, v_i);
-        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_tk = _tx_part(v_t, '|', 1);
-        IF v_tk = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 3 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF v_tk = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 3 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_ykind = v_tk; SET v_yv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
       END IF;
     ELSE
       SET v_t = _tx_read_num(v_s, v_i);
-      IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+      IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       SET v_tk = _tx_part(v_t, '|', 1);
       SET v_tf = _tx_part(v_t, '|', 3);
       -- 西暦の年の書き方: 半角は 4 桁、漢数字は 〇 の並べ書き 4 文字か千の位がある位取り
       IF v_tk = 'a' THEN
-        IF CAST(v_tf AS SIGNED) <> 4 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF CAST(v_tf AS SIGNED) <> 4 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       ELSEIF NOT (v_tf = 'p4' OR v_tf = 'l1') THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
       END IF;
       SET v_ykind = v_tk; SET v_yv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
     END IF;
-    IF v_i > v_n THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+    IF v_i > v_n THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
     SET v_sep = SUBSTRING(v_s, v_i, 1);
     IF v_sep = '年' THEN
       SET v_marker = 1;
     ELSEIF v_sep IN ('.', '/', '-') AND v_gan = 0 AND v_ykind = 'a' THEN
       SET v_marker = 0;
     ELSE
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
     END IF;
     SET v_i = v_i + 1;
     SET v_t = _tx_read_num(v_s, v_i);
-    IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+    IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
     SET v_tk = _tx_part(v_t, '|', 1);
     IF (v_tk = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2) OR (v_marker = 0 AND v_tk <> 'a') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
     END IF;
     SET v_mv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
     IF v_marker = 1 THEN
-      IF SUBSTRING(v_s, v_i, 1) <> '月' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+      IF SUBSTRING(v_s, v_i, 1) <> '月' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       SET v_i = v_i + 1;
       IF p_with_day = 1 THEN
         SET v_t = _tx_read_num(v_s, v_i);
-        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
-        IF _tx_part(v_t, '|', 1) = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF v_t = '' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
+        IF _tx_part(v_t, '|', 1) = 'a' AND CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_dv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
-        IF SUBSTRING(v_s, v_i, 1) <> '日' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+        IF SUBSTRING(v_s, v_i, 1) <> '日' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
         SET v_i = v_i + 1;
       END IF;
     ELSEIF p_with_day = 1 THEN
-      IF SUBSTRING(v_s, v_i, 1) <> v_sep THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+      IF SUBSTRING(v_s, v_i, 1) <> v_sep THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
       SET v_t = _tx_read_num(v_s, v_i + 1);
       IF v_t = '' OR _tx_part(v_t, '|', 1) <> 'a' OR CAST(_tx_part(v_t, '|', 3) AS SIGNED) > 2 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません';
       END IF;
       SET v_dv = CAST(_tx_part(v_t, '|', 2) AS SIGNED); SET v_i = CAST(_tx_part(v_t, '|', 4) AS SIGNED);
     END IF;
-    IF v_i <> v_n + 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: 読み取れません'; END IF;
+    IF v_i <> v_n + 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'PARSE: [HK-DTEXT-0001] 読み取れません'; END IF;
   END IF;
 
   -- ---- 意味を確かめる
@@ -367,37 +367,37 @@ BEGIN
   IF p_with_day = 1 THEN
     IF v_era = 0 THEN
       IF v_mv < 1 OR v_mv > 12 OR v_dv < 1 OR v_dv > _dx_dim(v_yv, v_mv) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 不正な値です';
       END IF;
-      IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+      IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0011] 日付が範囲外です'; END IF;
       SET v_ord = _dx_to_ord(v_yv, v_mv, v_dv);
     ELSE
-      IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+      IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0005] 不正な値です'; END IF;
       SET v_gy = v_sy + v_yv - 1;
       IF v_mv < 1 OR v_mv > 12 OR v_dv < 1 OR v_dv > _dx_dim(v_gy, v_mv) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0002] 不正な値です';
       END IF;
       SET v_ord = _dx_to_ord(v_gy, v_mv, v_dv);
-      IF v_ord < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
-      IF v_ord < v_start OR (v_end IS NOT NULL AND v_ord > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
-      IF v_ord > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+      IF v_ord < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
+      IF v_ord < v_start OR (v_end IS NOT NULL AND v_ord > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0004] 不正な値です'; END IF;
+      IF v_ord > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
     END IF;
-    IF v_wd > 0 AND (v_ord - 1) % 7 + 1 <> v_wd THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+    IF v_wd > 0 AND (v_ord - 1) % 7 + 1 <> v_wd THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DTEXT-0002] 不正な値です'; END IF;
     RETURN CAST(_dx_dt(v_ord) AS CHAR);
   END IF;
   -- 年月
-  IF v_mv < 1 OR v_mv > 12 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF v_mv < 1 OR v_mv > 12 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0003] 不正な値です'; END IF;
   IF v_era = 0 THEN
-    IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+    IF v_yv < 1 OR v_yv > 9999 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0011] 日付が範囲外です'; END IF;
     RETURN _dx_fmt_ym(v_yv, v_mv);
   END IF;
-  IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF v_yv < 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0005] 不正な値です'; END IF;
   SET v_gy = v_sy + v_yv - 1;
   SET v_first = _dx_to_ord(v_gy, v_mv, 1);
   SET v_last = _dx_to_ord(v_gy, v_mv, _dx_dim(v_gy, v_mv));
-  IF v_last < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
-  IF v_last < v_start OR (v_end IS NOT NULL AND v_first > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
-  IF v_first > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: 日付が範囲外です'; END IF;
+  IF v_last < v_wmin THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
+  IF v_last < v_start OR (v_end IS NOT NULL AND v_first > v_end) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DATE-0004] 不正な値です'; END IF;
+  IF v_first > v_wmax THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RANGE: [HK-DATE-0003] 日付が範囲外です'; END IF;
   RETURN _dx_fmt_ym(v_gy, v_mv);
 END$$
 
@@ -449,7 +449,7 @@ BEGIN
     SET v_c = SUBSTRING(p_pattern, v_i, 1);
     IF v_c = '"' THEN
       SET v_j = LOCATE('"', SUBSTRING(p_pattern, v_i + 1));
-      IF v_j = 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+      IF v_j = 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-DTEXT-0003] 不正な値です'; END IF;
       SET v_out = CONCAT(v_out, SUBSTRING(p_pattern, v_i + 1, v_j - 1));
       SET v_i = v_i + v_j + 1;
     ELSE
@@ -506,8 +506,8 @@ BEGIN
   IF p_from IS NULL OR p_to IS NULL OR p_style IS NULL THEN RETURN NULL; END IF;
   SET v_x = _dx_ord(p_from);
   SET v_x = _dx_ord(p_to);
-  IF p_style NOT IN (0, 1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
-  IF p_from > p_to THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF p_style NOT IN (0, 1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 不正な値です'; END IF;
+  IF p_from > p_to THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-CALC-0007] 不正な値です'; END IF;
   SET v_ay = YEAR(p_from); SET v_am = MONTH(p_from); SET v_ad = DAY(p_from);
   SET v_by = YEAR(p_to); SET v_bm = MONTH(p_to); SET v_bd = DAY(p_to);
   IF p_style IN (0, 1) THEN
@@ -562,7 +562,7 @@ BEGIN
   SET v_y = v_p DIV 100;
   SET v_m = v_p % 100;
   IF p_style = 0 THEN RETURN CONCAT(v_y, '年', v_m, '月'); END IF;
-  IF p_style NOT IN (1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 不正な値です'; END IF;
+  IF p_style NOT IN (1, 2, 3) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-COM-0001] 不正な値です'; END IF;
   SET v_last = _dx_mk(v_y, v_m, _dx_dim(v_y, v_m));
   SET v_e = _dx_era_idx(v_last);
   SET v_ey = v_y - ELT(v_e, 1868, 1912, 1926, 1989, 2019) + 1;

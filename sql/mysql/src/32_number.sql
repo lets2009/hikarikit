@@ -27,7 +27,7 @@ BEGIN
   DECLARE q INT;
   DECLARE r INT;
   IF NOT _number_is_digits(p_body, 11) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 個人番号の先頭 11 桁は半角数字 11 桁で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] 個人番号の先頭 11 桁は半角数字 11 桁で指定してください';
   END IF;
   WHILE n <= 11 DO
     SET q = IF(n <= 6, n + 1, n - 5);
@@ -55,7 +55,7 @@ BEGIN
   DECLARE total INT DEFAULT 0;
   DECLARE n INT DEFAULT 1;
   IF NOT _number_is_digits(p_body, 12) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 法人番号の基礎番号 12 桁は半角数字 12 桁で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] 法人番号の基礎番号 12 桁は半角数字 12 桁で指定してください';
   END IF;
   WHILE n <= 12 DO
     SET total = total + CAST(SUBSTRING(p_body, 12 - n + 1, 1) AS UNSIGNED) * IF(n % 2 = 1, 1, 2);
@@ -91,11 +91,11 @@ BEGIN
   DECLARE n INT DEFAULT 1;
   DECLARE len INT;
   IF NOT _number_is_digits(p_body, -1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: GTIN は半角数字で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] GTIN は半角数字で指定してください';
   END IF;
   SET len = CHAR_LENGTH(p_body);
   IF len NOT IN (7, 11, 12, 13) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0002] GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）';
   END IF;
   WHILE n <= len DO
     SET total = total + CAST(SUBSTRING(p_body, len - n + 1, 1) AS UNSIGNED) * IF(n % 2 = 1, 3, 1);
@@ -126,7 +126,7 @@ BEGIN
   DECLARE len INT;
   DECLARE x INT;
   IF NOT _number_is_digits(p_body, -1) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: Luhn は半角数字で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0001] Luhn は半角数字で指定してください';
   END IF;
   SET len = CHAR_LENGTH(p_body);
   WHILE n <= len DO
@@ -254,7 +254,7 @@ CREATE FUNCTION number_phone_numbers_format_phone(p_input TEXT CHARSET utf8mb4 C
 BEGIN
   DECLARE r VARCHAR(40) CHARSET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT _number_format_phone(p_input);
   IF r IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 整形できない番号です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0004] 整形できない番号です';
   END IF;
   RETURN r;
 END$$
@@ -276,7 +276,7 @@ BEGIN
   DECLARE a INT DEFAULT 1;
   DECLARE b INT;
   IF p_input IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 整形できない番号です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0005] 整形できない番号です';
   END IF;
   SET b = CHAR_LENGTH(p_input);
   WHILE a <= b AND SUBSTRING(p_input, a, 1) IN (' ', _chr(12288)) DO SET a = a + 1; END WHILE;
@@ -285,7 +285,7 @@ BEGIN
   IF LEFT(t, 1) = _chr(12306) THEN SET t = SUBSTRING(t, 2); END IF;
   SET t = number_check_digits_normalize(t);
   IF CHAR_LENGTH(t) <> 7 OR NOT (t REGEXP '^[0-9]{7}$') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 整形できない番号です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0005] 整形できない番号です';
   END IF;
   RETURN CONCAT(LEFT(t, 3), '-', SUBSTRING(t, 4));
 END$$
@@ -316,7 +316,7 @@ BEGIN
   DECLARE total INT DEFAULT 0;
   DECLARE i INT DEFAULT 1;
   IF NOT _number_is_digits(p_body, 5) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0003] 地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください';
   END IF;
   WHILE i <= 5 DO
     SET total = total + CAST(SUBSTRING(p_body, i, 1) AS UNSIGNED) * (7 - i);
@@ -358,7 +358,7 @@ CREATE FUNCTION number_public_codes_school_code_check_digit(p_body TEXT CHARSET 
   DETERMINISTIC READS SQL DATA
 BEGIN
   IF p_body IS NULL OR CHAR_LENGTH(p_body) <> 12 OR NOT (p_body REGEXP '^[A-H][0-9]{11}$') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 学校コードの先頭 12 桁が不正です';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0003] 学校コードの先頭 12 桁が不正です';
   END IF;
   RETURN _number_school_cd(p_body, 1);
 END$$
@@ -399,7 +399,7 @@ BEGIN
   DECLARE len INT;
   DECLARE p INT;
   IF NOT _number_is_digits(p_body, 7) AND NOT _number_is_digits(p_body, 5) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID: [HK-NUM-0003] 保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください';
   END IF;
   SET len = CHAR_LENGTH(p_body);
   WHILE n <= len DO

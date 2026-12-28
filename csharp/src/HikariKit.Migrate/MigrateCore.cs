@@ -72,6 +72,19 @@ namespace MileageTechno.HikariKit.Migrate
             return e is HikariKitException || e is HikariKitDateException;
         }
 
+        /// <summary>例外が持つエラー番号（日付・このモジュール・既存のモジュールの例外。無ければ null）</summary>
+        public static string ErrorCodeOf(Exception e)
+        {
+            var p = e.GetType().GetProperty("ErrorCode");
+            return p == null ? null : (string)p.GetValue(e, null);
+        }
+
+        /// <summary>種類が Invalid か</summary>
+        public static bool KindIsInvalid(Exception e)
+        {
+            return KindOf(e) == HikariKitErrorKind.Invalid;
+        }
+
         private static HikariKitErrorKind KindOf(Exception e)
         {
             var he = e as HikariKitException;
@@ -97,9 +110,15 @@ namespace MileageTechno.HikariKit.Migrate
         public static HikariKitException At(Exception e, string where)
         {
             HikariKitErrorKind kind = KindOf(e);
-            if (kind == HikariKitErrorKind.Range) return Fail.Range();
-            if (kind == HikariKitErrorKind.Parse) kind = HikariKitErrorKind.Invalid;
-            return new HikariKitException(kind, kind == HikariKitErrorKind.Invalid ? "不正な値です（" + where + "）" : "表の形が違います", where);
+            string code = ErrorCodeOf(e);
+            if (kind == HikariKitErrorKind.Range) return Fail.Range(errorCode: code);
+            // 種類が !INVALID に変わるので、元の番号（!PARSE の番号）は引き継げない（番号の種類は 1 つ）
+            if (kind == HikariKitErrorKind.Parse)
+            {
+                kind = HikariKitErrorKind.Invalid;
+                code = MigrateErrorCodes.CellUnreadable;
+            }
+            return new HikariKitException(kind, kind == HikariKitErrorKind.Invalid ? "不正な値です（" + where + "）" : "表の形が違います", where, code);
         }
 
         /// <summary>
@@ -116,9 +135,9 @@ namespace MileageTechno.HikariKit.Migrate
             {
                 throw;
             }
-            catch (ArgumentException)
+            catch (ArgumentException e)
             {
-                throw Fail.Invalid();
+                throw Fail.Invalid(errorCode: ErrorCodeOf(e));
             }
         }
 
@@ -192,13 +211,13 @@ namespace MileageTechno.HikariKit.Migrate
         public static List<int> ParseCols(string v, string where, int maxn = 100)
         {
             string[] parts = v.Split(',');
-            if (parts.Length > maxn) throw Fail.Invalid(where);
+            if (parts.Length > maxn) throw Fail.Invalid(where, "不正な値です", MigrateErrorCodes.BadColumnList);
             var output = new List<int>();
             foreach (string p in parts)
             {
-                if (!IsDig(p) || p.Length > 4 || p[0] == '0') throw Fail.Invalid(where);
+                if (!IsDig(p) || p.Length > 4 || p[0] == '0') throw Fail.Invalid(where, "不正な値です", MigrateErrorCodes.BadColumnList);
                 int n = int.Parse(p, System.Globalization.CultureInfo.InvariantCulture);
-                if (n < 1 || n > MaxCols || output.Contains(n)) throw Fail.Invalid(where);
+                if (n < 1 || n > MaxCols || output.Contains(n)) throw Fail.Invalid(where, "不正な値です", MigrateErrorCodes.BadColumnList);
                 output.Add(n);
             }
             return output;
@@ -207,7 +226,7 @@ namespace MileageTechno.HikariKit.Migrate
         /// <summary>表の行数が上限を超えたら !RANGE</summary>
         public static void CheckTable(IList<string[]> t)
         {
-            if (t.Count > MaxRows) throw Fail.Range();
+            if (t.Count > MaxRows) throw Fail.Range("範囲の外です", MigrateErrorCodes.TooManyRows);
         }
 
         /// <summary>1 始まりの列番号のセル。行が短ければ空</summary>
@@ -227,8 +246,8 @@ namespace MileageTechno.HikariKit.Migrate
         /// <summary>列番号の確かめ（1 未満は !INVALID・1000 を超えると !RANGE）。c を返す</summary>
         public static int NeedCol(int c)
         {
-            if (c < 1) throw Fail.Invalid();
-            if (c > MaxCols) throw Fail.Range();
+            if (c < 1) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadColumnNumber);
+            if (c > MaxCols) throw Fail.Range("範囲の外です", MigrateErrorCodes.ColumnTooLarge);
             return c;
         }
 
@@ -344,14 +363,14 @@ namespace MileageTechno.HikariKit.Migrate
                 neg++;
                 s = Strip(s.Substring(0, s.Length - 1));
             }
-            if (neg > 1 || s.Length == 0) throw Fail.Parse();
+            if (neg > 1 || s.Length == 0) throw Fail.Parse("読み取れません", null, MigrateErrorCodes.NumberUnreadable);
             string ip, fp;
             int dot = s.IndexOf('.');
             if (dot >= 0)
             {
                 ip = s.Substring(0, dot);
                 fp = s.Substring(dot + 1);
-                if (!IsDig(fp)) throw Fail.Parse();
+                if (!IsDig(fp)) throw Fail.Parse("読み取れません", null, MigrateErrorCodes.NumberUnreadable);
             }
             else
             {
@@ -364,18 +383,18 @@ namespace MileageTechno.HikariKit.Migrate
                 bool ok = g[0].Length >= 1 && g[0].Length <= 3;
                 for (int i = 1; ok && i < g.Length; i++) if (g[i].Length != 3) ok = false;
                 for (int i = 0; ok && i < g.Length; i++) if (!IsDig(g[i])) ok = false;
-                if (!ok) throw Fail.Parse();
+                if (!ok) throw Fail.Parse("読み取れません", null, MigrateErrorCodes.NumberUnreadable);
                 ip = string.Concat(g);
             }
-            if (!IsDig(ip)) throw Fail.Parse();
+            if (!IsDig(ip)) throw Fail.Parse("読み取れません", null, MigrateErrorCodes.NumberUnreadable);
             ip = StripLeadingZeros(ip);
             if (mode == 2) fp = fp.TrimEnd('0');
             else if (mode == 1)
             {
-                if (fp.Trim('0').Length != 0) throw Fail.Invalid();
+                if (fp.Trim('0').Length != 0) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.NotWholeNumber);
                 fp = "";
             }
-            if ((ip == "0" ? 0 : ip.Length) + fp.Length > MaxDigits) throw Fail.Range();      // 整数部が 0 だけなら 0 桁と数える
+            if ((ip == "0" ? 0 : ip.Length) + fp.Length > MaxDigits) throw Fail.Range("範囲の外です", MigrateErrorCodes.NumberTooLong);      // 整数部が 0 だけなら 0 桁と数える
             BigInteger v = BigInteger.Parse(ip + fp, System.Globalization.CultureInfo.InvariantCulture);
             return new DecNum(neg != 0 && !v.IsZero ? BigInteger.Negate(v) : v, fp.Length);
         }
@@ -444,7 +463,7 @@ namespace MileageTechno.HikariKit.Migrate
             if (Array.IndexOf(BlankTokens, t) >= 0) return null;
             if (Array.IndexOf(TrueTokens, t) >= 0) return true;
             if (Array.IndexOf(FalseTokens, t) >= 0) return false;
-            throw Fail.Invalid();
+            throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadBool);
         }
 
         // ---------------------------------------------------------------- 長さ・文字
@@ -454,7 +473,7 @@ namespace MileageTechno.HikariKit.Migrate
         {
             if (unit == 0) return 1;
             if (unit == 2) return cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
-            if (!MileageTechno.HikariKit.Text.Cp932.IsCp932Char(cp)) throw Fail.Invalid();
+            if (!MileageTechno.HikariKit.Text.Cp932.IsCp932Char(cp)) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.CharNotCp932);
             return (cp <= 0x7F || (cp >= 0xFF61 && cp <= 0xFF9F)) ? 1 : 2;
         }
 
@@ -477,7 +496,7 @@ namespace MileageTechno.HikariKit.Migrate
                     i++;
                     continue;
                 }
-                if (char.IsSurrogate(c)) throw Fail.Invalid();
+                if (char.IsSurrogate(c)) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.SurrogateChar);
             }
         }
 
@@ -490,10 +509,10 @@ namespace MileageTechno.HikariKit.Migrate
         {
             int sc = 0;
             foreach (DecNum d in vals) if (d.S > sc) sc = d.S;
-            if (sc > MaxScaleSum) throw Fail.Range();
+            if (sc > MaxScaleSum) throw Fail.Range("範囲の外です", MigrateErrorCodes.ScaleTooLarge);
             BigInteger total = BigInteger.Zero;
             foreach (DecNum d in vals) total += d.V * Num.Pow10(sc - d.S);
-            if (check && BigInteger.Abs(total) > I63) throw Fail.Range();
+            if (check && BigInteger.Abs(total) > I63) throw Fail.Range("範囲の外です", MigrateErrorCodes.SumOutOfRange);
             return new DecNum(total, sc);
         }
     }

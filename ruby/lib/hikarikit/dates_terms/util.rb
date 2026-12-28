@@ -32,7 +32,7 @@ module HikariKit
       def digits_at(s, i, maxlen)
         j = i
         j += 1 while j < s.length && digit?(s[j])
-        raise B.parse_error if j == i || j - i > maxlen
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if j == i || j - i > maxlen
 
         [s[i...j].to_i, j]
       end
@@ -55,7 +55,7 @@ module HikariKit
 
       # 列挙の番号の確かめ（範囲の検査より先に行う。boundary-rules §4）
       def need_enum(value, allowed)
-        raise B.invalid(nil, '番号が不正です') unless allowed.include?(value)
+        raise B.invalid(nil, '番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless allowed.include?(value)
       end
 
       def parse_calendar(text)

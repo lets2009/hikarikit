@@ -1,3 +1,4 @@
+use crate::com_error_codes as com;
 use super::error::DateError;
 
 /// 休みの日を営業日に寄せる方法
@@ -24,7 +25,7 @@ impl Adjust {
             2 => Ok(Adjust::Preceding),
             3 => Ok(Adjust::ModifiedFollowing),
             4 => Ok(Adjust::ModifiedPreceding),
-            _ => Err(DateError::invalid(format!("寄せ方の番号が不正です: {}", code))),
+            _ => Err(DateError::invalid(format!("寄せ方の番号が不正です: {}", code)).with_code(com::BAD_ENUM)),
         }
     }
 }

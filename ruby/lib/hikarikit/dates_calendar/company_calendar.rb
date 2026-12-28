@@ -43,26 +43,26 @@ module HikariKit
       end
 
       def parse_md(t, name, idx)
-        raise E.invalid_at("#{name}:#{idx}") unless t.length == 5 && t[2] == '-' && C.isdig(t[0, 2]) && C.isdig(t[3, 2])
+        raise E.invalid_at("#{name}:#{idx}", error_code: ErrorCodes::BAD_YEARLY_ITEM) unless t.length == 5 && t[2] == '-' && C.isdig(t[0, 2]) && C.isdig(t[3, 2])
 
         m = t[0, 2].to_i
         d = t[3, 2].to_i
-        raise E.invalid_at("#{name}:#{idx}") if m < 1 || m > 12 || d < 1 || d > C.dim(2000, m) # 2/29 は書いてよい
+        raise E.invalid_at("#{name}:#{idx}", error_code: ErrorCodes::BAD_YEARLY_ITEM) if m < 1 || m > 12 || d < 1 || d > C.dim(2000, m) # 2/29 は書いてよい
 
         [m, d]
       end
 
       def parse_date_item(t, name, idx)
         parts = spl(t, '..')
-        raise E.invalid_at("#{name}:#{idx}") if parts.length > 2
+        raise E.invalid_at("#{name}:#{idx}", error_code: ErrorCodes::BAD_DATE_ITEM) if parts.length > 2
 
         begin
           a = C.parse_iso(parts[0])
           b = parts.length == 1 ? a : C.parse_iso(parts[1])
         rescue HikariKit::DatesCalc::DateError
-          raise E.invalid_at("#{name}:#{idx}")
+          raise E.invalid_at("#{name}:#{idx}", error_code: ErrorCodes::BAD_DATE_ITEM)
         end
-        raise E.invalid_at("#{name}:#{idx}") if a > b
+        raise E.invalid_at("#{name}:#{idx}", error_code: ErrorCodes::BAD_DATE_ITEM) if a > b
 
         [a, b]
       end
@@ -81,25 +81,25 @@ module HikariKit
           next if seg.empty?
 
           name, eq, value = seg.partition('=')
-          raise E.invalid_at(name) unless CAL_NAMES.include?(name)
-          raise E.invalid_at(name) if seen.include?(name)
+          raise E.invalid_at(name, error_code: ErrorCodes::UNKNOWN_OR_DUPLICATE_NAME) unless CAL_NAMES.include?(name)
+          raise E.invalid_at(name, error_code: ErrorCodes::UNKNOWN_OR_DUPLICATE_NAME) if seen.include?(name)
 
           seen << name
-          raise E.invalid_at(name) if eq.empty?
+          raise E.invalid_at(name, error_code: ErrorCodes::MISSING_EQUALS) if eq.empty?
 
           case name
           when 'base'
-            raise E.invalid_at(name) unless CAL_BASES.include?(value)
+            raise E.invalid_at(name, error_code: ErrorCodes::BAD_BASE_OR_HOLIDAY) unless CAL_BASES.include?(value)
 
             cal.base = value
           when 'holiday'
-            raise E.invalid_at(name) unless %w[jp none].include?(value)
+            raise E.invalid_at(name, error_code: ErrorCodes::BAD_BASE_OR_HOLIDAY) unless %w[jp none].include?(value)
 
             cal.holiday = value
           when 'weekly'
             got = []
             items(value).each_with_index do |t, i|
-              raise E.invalid_at("weekly:#{i + 1}") unless CAL_WD.include?(t)
+              raise E.invalid_at("weekly:#{i + 1}", error_code: ErrorCodes::BAD_WEEKLY_OR_NTH) unless CAL_WD.include?(t)
 
               got << CAL_WD.index(t) + 1
             end
@@ -109,7 +109,7 @@ module HikariKit
             items(value).each_with_index do |t, i|
               w = t.length >= 3 ? t[-3..] : t
               head = t.length >= 3 ? t[0...-3] : ''
-              raise E.invalid_at("nth:#{i + 1}") unless CAL_WD.include?(w) && NTH_HEADS.include?(head)
+              raise E.invalid_at("nth:#{i + 1}", error_code: ErrorCodes::BAD_WEEKLY_OR_NTH) unless CAL_WD.include?(w) && NTH_HEADS.include?(head)
 
               got << [head.to_i, CAL_WD.index(w) + 1]
             end
@@ -118,7 +118,7 @@ module HikariKit
             got = []
             items(value).each_with_index do |t, i|
               parts = spl(t, '..')
-              raise E.invalid_at("yearly:#{i + 1}") if parts.length > 2
+              raise E.invalid_at("yearly:#{i + 1}", error_code: ErrorCodes::BAD_YEARLY_ITEM) if parts.length > 2
 
               a = parse_md(parts[0], 'yearly', i + 1)
               b = parts.length == 1 ? a : parse_md(parts[1], 'yearly', i + 1)
@@ -172,7 +172,7 @@ module HikariKit
         return nil if in_ranges?(n, cal.work) # 決め: work に当たれば祝日の範囲も見ずに営業日
 
         y, m, d = C.from_ord(n)
-        raise C.range_error if cal.uses_holiday && (y < C::HOL_MIN || y > C::HOL_MAX)
+        raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if cal.uses_holiday && (y < C::HOL_MIN || y > C::HOL_MAX)
 
         w = C.iso_wd(n)
         if cal.base != 'none'
@@ -218,11 +218,11 @@ module HikariKit
         c = n
         C::LIST_LIMIT.times do
           c += direction
-          raise C.range_error if c < C::MIN_ORD || c > C::MAX_ORD
+          raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE) if c < C::MIN_ORD || c > C::MAX_ORD
 
           return c if bd?(cal, c)
         end
-        raise C.range_error
+        raise C.range_error(error_code: ErrorCodes::NO_BUSINESS_DAY_IN_LIMIT)
       end
 
       def add_business_days(n, k, text)
@@ -233,7 +233,7 @@ module HikariKit
       end
 
       def adjust(n, mode, text)
-        raise E.invalid_at unless [0, 1, 2, 3, 4].include?(mode) # 列挙の番号の誤りは、定義の誤りより先
+        raise E.invalid_at(error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2, 3, 4].include?(mode) # 列挙の番号の誤りは、定義の誤りより先
 
         cal = parse_calendar(text)
         return n if mode.zero? || bd?(cal, n)
@@ -268,7 +268,7 @@ module HikariKit
           next unless bd?(cal, n)
 
           out << n
-          raise C.range_error if out.length > C::LIST_LIMIT
+          raise C.range_error(error_code: HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if out.length > C::LIST_LIMIT
         end
         out
       end
@@ -281,7 +281,7 @@ module HikariKit
           next if r.nil?
 
           out << [C.fmt_date(n), r]
-          raise C.range_error if out.length > C::LIST_LIMIT
+          raise C.range_error(error_code: HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if out.length > C::LIST_LIMIT
         end
         out
       end
@@ -299,7 +299,7 @@ module HikariKit
       end
 
       def nth_bd(cal, y, m, k)
-        raise E.invalid_at if k.zero?
+        raise E.invalid_at(error_code: HikariKit::Dates::ErrorCodes::BAD_NTH_OR_MONTH) if k.zero?
 
         days = month_days(y, m).to_a
         days.reverse! if k.negative?
@@ -310,7 +310,7 @@ module HikariKit
           c += 1
           return n if c == k.abs
         end
-        raise E.invalid_at
+        raise E.invalid_at(error_code: HikariKit::Dates::ErrorCodes::NOT_ENOUGH_BUSINESS_DAYS)
       end
 
       # ---- 祝日の一覧
@@ -321,13 +321,13 @@ module HikariKit
           next if h.nil?
 
           rows << [C.fmt_date(n), h]
-          raise C.range_error if rows.length > C::LIST_LIMIT
+          raise C.range_error(error_code: HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if rows.length > C::LIST_LIMIT
         end
         rows
       end
 
       def hol_list_year(y)
-        raise C.range_error if y < C::HOL_MIN || y > C::HOL_MAX
+        raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if y < C::HOL_MIN || y > C::HOL_MAX
 
         hol_rows(C.to_ord(y, 1, 1), C.to_ord(y, 12, 31))
       end
@@ -335,20 +335,20 @@ module HikariKit
       def hol_list_range(a, b)
         [a, b].each do |n|
           y = C.from_ord(n)[0]
-          raise C.range_error if y < C::HOL_MIN || y > C::HOL_MAX
+          raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if y < C::HOL_MIN || y > C::HOL_MAX
         end
         hol_rows(a, b)
       end
 
       def hol_next_holiday(n)
         y = C.from_ord(n)[0]
-        raise C.range_error if y < C::HOL_MIN || y > C::HOL_MAX
+        raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE) if y < C::HOL_MIN || y > C::HOL_MAX
 
         ((n + 1)..C.to_ord(C::HOL_MAX, 12, 31)).each do |c|
           h = C.holiday_name(c)
           return [C.fmt_date(c), h] unless h.nil?
         end
-        raise C.range_error
+        raise C.range_error(error_code: HikariKit::Dates::ErrorCodes::HOLIDAY_YEAR_OUT_OF_RANGE)
       end
 
       # ---- 営業時間
@@ -356,37 +356,37 @@ module HikariKit
       # 営業時間の定義 `09:00-12:00,13:00-18:00` → [[開始の分, 終了の分], ...]。誤りは INVALID。
       # 決め: 空白は許さない（空白があれば INVALID）。時間帯が接している（09:00-12:00,12:00-13:00）のは可。
       def parse_hours(text)
-        raise E.invalid_at unless text.is_a?(String)
-        raise E.invalid_at if text.empty?
+        raise E.invalid_at(error_code: ErrorCodes::BAD_HOURS) unless text.is_a?(String)
+        raise E.invalid_at(error_code: ErrorCodes::BAD_HOURS) if text.empty?
 
         out = []
         spl(text, ',').each do |part|
-          raise E.invalid_at unless part.length == 11 && part[5] == '-'
+          raise E.invalid_at(error_code: ErrorCodes::BAD_HOURS) unless part.length == 11 && part[5] == '-'
 
-          a = hm(part[0, 5], false)
-          b = hm(part[6, 5], true)
-          raise E.invalid_at if a >= b || (!out.empty? && a < out[-1][1])
+          a = hm(part[0, 5], false, error_code: ErrorCodes::BAD_HOURS)
+          b = hm(part[6, 5], true, error_code: ErrorCodes::BAD_HOURS)
+          raise E.invalid_at(error_code: ErrorCodes::BAD_HOURS) if a >= b || (!out.empty? && a < out[-1][1])
 
           out << [a, b]
         end
         out
       end
 
-      def hm(t, allow24)
-        raise E.invalid_at unless t.length == 5 && t[2] == ':' && C.isdig(t[0, 2]) && C.isdig(t[3, 2])
+      def hm(t, allow24, error_code: nil)
+        raise E.invalid_at(error_code: error_code) unless t.length == 5 && t[2] == ':' && C.isdig(t[0, 2]) && C.isdig(t[3, 2])
 
         h = t[0, 2].to_i
         mi = t[3, 2].to_i
-        raise E.invalid_at if mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))
+        raise E.invalid_at(error_code: error_code) if mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))
 
         h * 60 + mi
       end
 
       # `YYYY-MM-DD HH:MM` → [通日, 0 時からの分]。形の誤りは INVALID
       def parse_dt(s)
-        raise E.invalid_at unless s.is_a?(String) && s.length == 16 && s[10] == ' '
+        raise E.invalid_at(error_code: ErrorCodes::BAD_DATETIME) unless s.is_a?(String) && s.length == 16 && s[10] == ' '
 
-        [C.parse_iso(s[0, 10]), hm(s[11, 5], false)]
+        [C.parse_iso(s[0, 10]), hm(s[11, 5], false, error_code: ErrorCodes::BAD_DATETIME)]
       end
 
       def fmt_dt(n, hm)
@@ -400,7 +400,7 @@ module HikariKit
 
       def add_business_minutes(dt, minutes, hours, text)
         n, t = parse_dt(dt)
-        raise E.invalid_at if minutes.negative?
+        raise E.invalid_at(error_code: ErrorCodes::NEGATIVE_MINUTES) if minutes.negative?
 
         periods = parse_hours(hours)
         cal = parse_calendar(text)

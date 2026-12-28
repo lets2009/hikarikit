@@ -4,6 +4,10 @@ import '../bizcore/num.dart';
 import '../bizcore/spec.dart';
 import '../dates_calendar/company_calendar.dart';
 import 'terms_util.dart';
+import '../bizcore/error_codes.dart';
+import '../dates/error_codes.dart';
+import '../dates_calendar/error_codes.dart';
+import 'error_codes.dart';
 
 const List<String> _recCommon = ['type', 'include', 'adjust'];
 const Map<String, List<String>> _recKeys = {
@@ -48,9 +52,9 @@ _Rule _parseRule(String rule) {
   }
   final spec = parseSpec(rule, allowed);
   final typ = spec['type'];
-  if (typ == null || !_recKeys.containsKey(typ)) throw invalid('type');
+  if (typ == null || !_recKeys.containsKey(typ)) throw invalid('type', '不正な値です', DatesTermsErrorCodes.badRule);
   for (final k in spec.keys) {
-    if (!_recCommon.contains(k) && !_recKeys[typ]!.contains(k)) throw invalid(k);
+    if (!_recCommon.contains(k) && !_recKeys[typ]!.contains(k)) throw invalid(k, '不正な値です', DatesTermsErrorCodes.specKeyNotAllowed);
   }
   final r = _Rule()..type = typ;
   r.interval = specInt(spec, 'interval', lo: 1, hi: _recIntervalMax[typ], defaultValue: 1);
@@ -58,13 +62,13 @@ _Rule _parseRule(String rule) {
   r.adjust = specInt(spec, 'adjust', lo: 0, hi: 4, defaultValue: 0);
   if (_recKeys[typ]!.contains('short')) {
     final sh = spec['short'] ?? 'clip';
-    if (sh != 'clip' && sh != 'skip') throw invalid('short');
+    if (sh != 'clip' && sh != 'skip') throw invalid('short', '不正な値です', DatesTermsErrorCodes.badRule);
     r.short = sh;
   }
   if (typ == 'weekly') {
-    if (!spec.containsKey('weekday')) throw invalid('weekday');
+    if (!spec.containsKey('weekday')) throw invalid('weekday', '不正な値です', DatesTermsErrorCodes.badRule);
     final items = spec['weekday']!.split(',');
-    if (items.any((t) => !_wd.contains(t))) throw invalid('weekday');
+    if (items.any((t) => !_wd.contains(t))) throw invalid('weekday', '不正な値です', DatesTermsErrorCodes.badRule);
     r.weekdays = (items.map((t) => _wd.indexOf(t) + 1).toSet().toList())..sort();
   }
   if (typ == 'monthly_day') {
@@ -72,21 +76,21 @@ _Rule _parseRule(String rule) {
   }
   if (typ == 'monthly_nth') {
     final nth = specInt(spec, 'nth', lo: -5, hi: 5);
-    if (nth == 0) throw invalid('nth');
+    if (nth == 0) throw invalid('nth', '不正な値です', DatesTermsErrorCodes.badRule);
     r.nth = nth;
     final wd = spec['weekday'];
-    if (wd == null || !_wd.contains(wd)) throw invalid('weekday');
+    if (wd == null || !_wd.contains(wd)) throw invalid('weekday', '不正な値です', DatesTermsErrorCodes.badRule);
     r.weekday = _wd.indexOf(wd) + 1;
   }
   if (typ == 'monthly_bd') {
     final nth = specInt(spec, 'nth', lo: -23, hi: 23);
-    if (nth == 0) throw invalid('nth');
+    if (nth == 0) throw invalid('nth', '不正な値です', DatesTermsErrorCodes.badRule);
     r.nth = nth;
   }
   if (typ == 'yearly') {
     r.month = specInt(spec, 'month', lo: 1, hi: 12);
     r.day = specInt(spec, 'day', lo: 1, hi: 31);
-    if (r.day > DatesCore.dim(2000, r.month)) throw invalid('day');
+    if (r.day > DatesCore.dim(2000, r.month)) throw invalid('day', '不正な値です', DatesTermsErrorCodes.badRule);
   }
   return r;
 }
@@ -131,7 +135,7 @@ Iterable<int> _candidates(_Rule r, int anchor, int lo, _Budget cal) sync* {
       final y = ay + k * itv;
       if (y > 9999) return;
       scans += 1;
-      if (scans > _recScanLimit) throw rangeError('探す範囲が広すぎます');
+      if (scans > _recScanLimit) throw rangeError('探す範囲が広すぎます', DatesTermsErrorCodes.searchTooWide);
       final mo = r.month, d = r.day;
       int? c;
       if (d <= DatesCore.dim(y, mo)) {
@@ -153,7 +157,7 @@ Iterable<int> _candidates(_Rule r, int anchor, int lo, _Budget cal) sync* {
     final m = fmod(t, 12) + 1;
     if (y > 9999) return;
     scans += 1;
-    if (scans > _recScanLimit) throw rangeError('探す範囲が広すぎます');
+    if (scans > _recScanLimit) throw rangeError('探す範囲が広すぎます', DatesTermsErrorCodes.searchTooWide);
     final dm = DatesCore.dim(y, m);
     int? c;
     if (typ == 'monthly_day') {
@@ -200,7 +204,7 @@ class _Budget {
 
   bool bd(int d) {
     n += 1;
-    if (n > recBdBudget) throw rangeError('カレンダーを調べる回数が多すぎます');
+    if (n > recBdBudget) throw rangeError('カレンダーを調べる回数が多すぎます', DatesTermsErrorCodes.searchTooWide);
     return isBusinessDay(cal, d);
   }
 
@@ -208,10 +212,10 @@ class _Budget {
     var c = d;
     for (var i = 0; i < DatesCore.listLimit; i++) {
       c += direction;
-      if (c < DatesCore.minOrd || c > DatesCore.maxOrd) throw rangeError();
+      if (c < DatesCore.minOrd || c > DatesCore.maxOrd) throw rangeError('範囲の外です', DatesErrorCodes.dateOutOfRange);
       if (bd(c)) return c;
     }
-    throw rangeError();
+    throw rangeError('範囲の外です', DatesCalendarErrorCodes.noBusinessDayInLimit);
   }
 
   int _ym(int d) {
@@ -233,7 +237,7 @@ class _Budget {
   }
 
   int nthBd(int y, int m, int k) {
-    if (k == 0) throw DatesCore.invalid('n が 0 です');
+    if (k == 0) throw DatesCore.invalid('n が 0 です', DatesErrorCodes.notEnoughBusinessDays);
     final (first, last) = CompanyCalendar.internalMonthRange(y, m);
     var c = 0;
     final want = k < 0 ? -k : k;
@@ -252,7 +256,7 @@ class _Budget {
         }
       }
     }
-    throw DatesCore.invalid('その月に無い営業日です');
+    throw DatesCore.invalid('その月に無い営業日です', DatesErrorCodes.notEnoughBusinessDays);
   }
 }
 
@@ -262,8 +266,8 @@ abstract final class Recur {
   /// （`include=1` ならその日も）の [n] 件（1〜3700）返す。休みの日の寄せ方は規則の `adjust`。9999-12-31 までに n 件なければ !RANGE。
   static List<Ymd> recurNext(String rule, Ymd anchor, Ymd fromDate, int n, String calendar) {
     final r = _parseRule(rule);
-    if (n < 1) throw invalid(null, '個数は 1 以上です');
-    if (n > listLimit) throw rangeError('個数は 3700 までです');
+    if (n < 1) throw invalid(null, '個数は 1 以上です', DatesTermsErrorCodes.badCount);
+    if (n > listLimit) throw rangeError('個数は 3700 までです', BizcoreErrorCodes.tooManyItems);
     final cal = _Budget(parseCalendar(calendar));
     final a = DatesCore.ordOf(anchor), f = DatesCore.ordOf(fromDate);
     final lo = a > f + (r.include != 0 ? 0 : 1) ? a : f + (r.include != 0 ? 0 : 1);
@@ -279,6 +283,6 @@ abstract final class Recur {
         if (out.length == n) return out;
       }
     }
-    throw rangeError('予定が 9999-12-31 までに足りません');
+    throw rangeError('予定が 9999-12-31 までに足りません', DatesErrorCodes.dateOutOfRange);
   }
 }

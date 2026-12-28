@@ -2,6 +2,8 @@
 //!
 //! 金額の絶対値は 1,000 兆円未満（10^15 未満）、税率は 0〜100（%）の整数。範囲外は [`MoneyError`]。
 
+use crate::com_error_codes as com;
+use crate::money::error_codes as ec;
 use super::error::MoneyError;
 use super::rounding::Rounding;
 use std::collections::BTreeMap;
@@ -12,10 +14,10 @@ pub const LIMIT: i64 = 1_000_000_000_000_000;
 /// numerator / denominator を端数処理して整数にする（denominator は正）
 pub fn round(numerator: i64, denominator: i64, mode: Rounding) -> Result<i64, MoneyError> {
     if denominator <= 0 {
-        return Err(MoneyError::new(format!("割る数は正にしてください: {}", denominator)));
+        return Err(MoneyError::new(format!("割る数は正にしてください: {}", denominator)).with_code(ec::DENOMINATOR_NOT_POSITIVE));
     }
     if numerator == i64::MIN {
-        return Err(MoneyError::new("範囲外です"));
+        return Err(MoneyError::new("範囲外です").with_code(com::INT64_MIN));
     }
     Ok(round_i128(i128::from(numerator), i128::from(denominator), mode) as i64)
 }
@@ -126,14 +128,14 @@ fn check_amount(a: i64) -> Result<(), MoneyError> {
         return Err(MoneyError::new(format!(
             "金額が範囲外です（絶対値 1,000 兆円未満）: {}",
             a
-        )));
+        )).with_code(ec::AMOUNT_OUT_OF_RANGE));
     }
     Ok(())
 }
 
 fn check_rate(rate: i32) -> Result<(), MoneyError> {
     if !(0..=100).contains(&rate) {
-        return Err(MoneyError::new(format!("税率が範囲外です（0〜100）: {}", rate)));
+        return Err(MoneyError::new(format!("税率が範囲外です（0〜100）: {}", rate)).with_code(ec::RATE_OUT_OF_RANGE));
     }
     Ok(())
 }

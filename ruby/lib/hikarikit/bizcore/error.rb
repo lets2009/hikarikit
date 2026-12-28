@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../error_coded'
+
 module HikariKit
   module Bizcore
     # 拡充の新しいモジュールの例外。kind は :range / :invalid / :parse / :protocol、where は場所（無ければ nil。nil と空文字を区別する）。
@@ -7,8 +9,10 @@ module HikariKit
     class Error < ArgumentError
       attr_reader :kind, :where
 
-      def initialize(kind, message = nil, where = nil)
-        super(message || kind.to_s.upcase)
+      include ErrorCoded
+
+      def initialize(kind, message = nil, where = nil, error_code: nil)
+        super(message || kind.to_s.upcase, error_code: error_code)
         @kind = kind
         @where = where
       end
@@ -22,16 +26,16 @@ module HikariKit
     module_function
 
     # 範囲の外。場所は付けない（場所 @ は !INVALID だけ。docs/boundary-rules.md §1.2）
-    def range_error(message = '範囲の外です')
-      Error.new(:range, message)
+    def range_error(message = '範囲の外です', error_code: nil)
+      Error.new(:range, message, error_code: error_code)
     end
 
-    def invalid(where = nil, message = '不正な値です')
-      Error.new(:invalid, message + (where.nil? || where.empty? ? '' : "（#{where}）"), where)
+    def invalid(where = nil, message = '不正な値です', error_code: nil)
+      Error.new(:invalid, message + (where.nil? || where.empty? ? '' : "（#{where}）"), where, error_code: error_code)
     end
 
-    def parse_error(message = '読み取れません', where = nil)
-      Error.new(:parse, message, where)
+    def parse_error(message = '読み取れません', where = nil, error_code: nil)
+      Error.new(:parse, message, where, error_code: error_code)
     end
 
     # 表の引数の行の列の数が決まった形と違う（実行役では !PROTOCOL）

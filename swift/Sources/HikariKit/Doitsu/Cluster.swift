@@ -18,7 +18,7 @@ public enum Cluster {
     private static func candidates(_ rows: [[String]], _ sp: Core.Spec) throws -> [(Int, Int)] {
         let n = rows.count
         if sp.block.isEmpty {
-            if n * (n - 1) / 2 > sp.maxPairs { throw Core.bad("比べる組の数が max_pairs を超えています") }
+            if n * (n - 1) / 2 > sp.maxPairs { throw Core.bad("比べる組の数が max_pairs を超えています", errorCode: DoitsuErrorCodes.tooManyPairs) }
             var out: [(Int, Int)] = []
             out.reserveCapacity(n * (n - 1) / 2)
             for i in 0..<n { for j in (i + 1)..<max(n, i + 1) { out.append((i, j)) } }
@@ -34,7 +34,7 @@ public enum Cluster {
                 for x in 0..<idx.count {
                     for y in (x + 1)..<max(idx.count, x + 1) {
                         seen.insert(idx[x] * n + idx[y])
-                        if seen.count > sp.maxPairs { throw Core.bad("比べる組の数が max_pairs を超えています") }
+                        if seen.count > sp.maxPairs { throw Core.bad("比べる組の数が max_pairs を超えています", errorCode: DoitsuErrorCodes.tooManyPairs) }
                     }
                 }
             }
@@ -46,7 +46,7 @@ public enum Cluster {
         let sp = try Core.parseSpec(spec, ["fields", "threshold", "block", "max_pairs"])
         if !rows.isEmpty {
             let w = rows.map { $0.count }.max() ?? 0
-            if (sp.fields + sp.block).contains(where: { $0.col > w }) { throw Core.bad("列の番号が表の幅を超えています") }
+            if (sp.fields + sp.block).contains(where: { $0.col > w }) { throw Core.bad("列の番号が表の幅を超えています", errorCode: DoitsuErrorCodes.columnBeyondWidth) }
         }
         let norms = try rows.map { try Core.normRow($0, sp.fields) }
         var edges: [Edge] = []

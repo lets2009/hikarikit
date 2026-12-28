@@ -10,13 +10,19 @@ object DateTime {
 
     /** `YYYY-MM-DD HH:MM`（時は 00〜23）→ 0001-01-01 00:00 からの分。形の誤りは INVALID。 */
     private fun parseDt(s: String): Long {
-        if (s.length != 16 || s[10] != ' ' || s[13] != ':' || !TimeText.digits(s.substring(11, 13)) || !TimeText.digits(s.substring(14))) {
-            throw HikariKitError.invalidMsg("YYYY-MM-DD HH:MM の形ではありません")
+        // Python の len は文字（コードポイント）数。サロゲートペアを含む文字列も同じ数え方にする
+        if (s.codePointCount(0, s.length) != 16) {
+            throw HikariKitError.invalidMsg("YYYY-MM-DD HH:MM の形ではありません", TimeErrorCodes.DATETIME_FORMAT)
         }
-        val n = DateCore.parseIso(s.substring(0, 10)).toLong()
-        val h = s.substring(11, 13).toInt()
-        val m = s.substring(14).toInt()
-        if (h > 23 || m > 59) throw HikariKitError.invalidMsg("時刻が不正です")
+        val d10 = s.offsetByCodePoints(0, 10)
+        val tail = s.substring(d10)
+        if (tail.length != 6 || tail[0] != ' ' || tail[3] != ':' || !TimeText.digits(tail.substring(1, 3)) || !TimeText.digits(tail.substring(4))) {
+            throw HikariKitError.invalidMsg("YYYY-MM-DD HH:MM の形ではありません", TimeErrorCodes.DATETIME_FORMAT)
+        }
+        val n = DateCore.parseIso(s.substring(0, d10)).toLong()
+        val h = tail.substring(1, 3).toInt()
+        val m = tail.substring(4).toInt()
+        if (h > 23 || m > 59) throw HikariKitError.invalidMsg("時刻が不正です", TimeErrorCodes.BAD_DATETIME_TIME)
         return n * 1440 + h * 60 + m
     }
 
@@ -24,11 +30,11 @@ object DateTime {
     @JvmStatic
     fun addMinutes(datetimeText: String, minutes: Long): String {
         var t = parseDt(datetimeText)
-        if (minutes > ADD_LIMIT || minutes < -ADD_LIMIT) throw HikariKitError.range("分が大きすぎます")
+        if (minutes > ADD_LIMIT || minutes < -ADD_LIMIT) throw HikariKitError.range("分が大きすぎます", TimeErrorCodes.ADD_MINUTES_TOO_LARGE)
         t += minutes
         val n = Math.floorDiv(t, 1440L)
         val hm = Math.floorMod(t, 1440L)
-        if (n < DateCore.MIN_ORD || n > DateCore.MAX_ORD) throw HikariKitError.range("日時が範囲の外です")
+        if (n < DateCore.MIN_ORD || n > DateCore.MAX_ORD) throw HikariKitError.range("日時が範囲の外です", TimeErrorCodes.DATETIME_OUT_OF_RANGE)
         return DateCore.fmtDate(n.toInt()) + " " + TimeText.pad2(hm / 60) + ":" + TimeText.pad2(hm % 60)
     }
 

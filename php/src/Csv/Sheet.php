@@ -6,6 +6,8 @@ namespace MileageTechno\HikariKit\Csv;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Csv\ErrorCodes as CsvErrorCodes;
 
 /** CSV 全体の読み書き。 */
 final class Sheet
@@ -33,10 +35,10 @@ final class Sheet
     {
         $d = Util::delim($delim);
         if (!array_key_exists($newline, Util::NEWLINES)) {
-            throw Err::invalid(null, '改行の番号が不正です');
+            throw Err::invalid(null, '改行の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
         if ($flags < 0 || $flags > 3) {
-            throw Err::invalid(null, 'flags が不正です');
+            throw Err::invalid(null, 'flags が不正です', CsvErrorCodes::BAD_FLAGS);
         }
         $nl = Util::NEWLINES[$newline];
         $lines = [];
@@ -122,7 +124,7 @@ final class Sheet
     public static function checkColumns(string $text, int $delim, int $expected): int
     {
         if ($expected < 0) {
-            throw Err::invalid(null, '項目の数が負です');
+            throw Err::invalid(null, '項目の数が負です', CsvErrorCodes::NEGATIVE_COLUMN_COUNT);
         }
         $counts = self::columnCounts($text, $delim);
         if (count($counts) === 0) {
@@ -141,7 +143,7 @@ final class Sheet
     public static function getCell(string $text, int $delim, int $row, int $col): ?string
     {
         if ($row < 1 || $col < 1) {
-            throw Err::invalid(null, '行・列は 1 以上です');
+            throw Err::invalid(null, '行・列は 1 以上です', CsvErrorCodes::ROW_COL_TOO_SMALL);
         }
         $recs = Util::sheetParse($text, $delim, true);
         if ($row > count($recs) || $col > count($recs[$row - 1])) {

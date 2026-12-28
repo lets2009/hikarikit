@@ -62,7 +62,7 @@ public final class Holidays {
 
     private static void checkRange(LocalDate date) {
         if (date.getYear() < MIN_YEAR || date.getYear() > MAX_YEAR) {
-            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE,
+            throw new HikariKitDateException(HikariKitDateException.Kind.RANGE, DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE,
                     "祝日は " + MIN_YEAR + "〜" + MAX_YEAR + " 年だけ扱えます: " + date);
         }
     }

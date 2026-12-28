@@ -7,6 +7,7 @@ import static com.mileagetechno.hikarikit.bizcore.Scaled.realign;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.rescale;
 import static com.mileagetechno.hikarikit.bizcore.Scaled.sDec;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import com.mileagetechno.hikarikit.bizcore.Scaled.DList;
@@ -47,7 +48,7 @@ public final class Histogram {
         Dec s0 = sp.containsKey("start") ? sDec(sp, "start") : new Dec(BigInteger.ZERO, 0);
         int right = (int) Spec.specInt(sp, "right", 0L, 1L, 0L);
         if (w0.m.signum() <= 0) {
-            throw HikariKitError.invalid("width", "階級の幅は正です");
+            throw HikariKitError.invalid("width", "階級の幅は正です", AggregateErrorCodes.BAD_CLASS_WIDTH);
         }
         List<List<String>> out = new ArrayList<List<String>>();
         if (l.xs.isEmpty()) {
@@ -67,7 +68,7 @@ public final class Histogram {
             k1 = k1 == null || k.compareTo(k1) > 0 ? k : k1;
         }
         if (k1.subtract(k0).add(BigInteger.ONE).compareTo(BigInteger.valueOf(HIST_MAX)) > 0) {
-            throw HikariKitError.range("階級が多すぎます");
+            throw HikariKitError.range("階級が多すぎます", AggregateErrorCodes.TOO_MANY_CLASSES);
         }
         Map<BigInteger, Integer> cnt = new HashMap<BigInteger, Integer>();
         for (BigInteger k : ks) {
@@ -88,10 +89,10 @@ public final class Histogram {
         Dec w0 = parseDec(width);
         Dec s0 = parseDec(start);
         if (right < 0 || right > 1) {
-            throw HikariKitError.invalidMsg("right は 0 か 1 です");
+            throw HikariKitError.invalidMsg("right は 0 か 1 です", ComErrorCodes.BAD_ENUM);
         }
         if (w0.m.signum() <= 0) {
-            throw HikariKitError.invalidMsg("階級の幅は正です");
+            throw HikariKitError.invalidMsg("階級の幅は正です", AggregateErrorCodes.BAD_CLASS_WIDTH);
         }
         int sh = Math.max(v.sc, Math.max(w0.sc, s0.sc));
         BigInteger x = rescale(v.m, v.sc, sh);

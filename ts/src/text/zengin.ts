@@ -12,6 +12,7 @@
  */
 import { halfKana, hiraToKata } from './kana.js';
 import { HikariKitTextError } from './error.js';
+import * as ec from './error_codes.js';
 
 const SMALL_FULL = 'ァィゥェォッャュョヮヵヶヰヱ';
 const LARGE_FULL = 'アイウエオツヤユヨワカケイエ';
@@ -62,7 +63,7 @@ function convert(s: string, ext: boolean, offset: number): string {
     }
     if (c === 0x5c || c === 0xa5 || c === 0xffe5) {
       if (!ext) {
-        throw invalid(offset + idx, c);
+        throw invalid(offset + idx, c, ec.CHAR_NOT_ZENGIN);
       }
       sb += '\\';
       continue;
@@ -93,7 +94,7 @@ function convert(s: string, ext: boolean, offset: number): string {
         x = LARGE_HALF.charCodeAt(k);
       }
       if (!allowed(x, ext)) {
-        throw invalid(offset + idx, c);
+        throw invalid(offset + idx, c, ec.CHAR_NOT_ZENGIN);
       }
       sb += String.fromCharCode(x);
     }
@@ -114,9 +115,9 @@ function allowed(x: number, ext: boolean): boolean {
   return ext && (x === 0x5c || x === 0x2f || x === 0xff62 || x === 0xff63);
 }
 
-function invalid(index: number, c: number): HikariKitTextError {
+function invalid(index: number, c: number, errorCode: string | null = null): HikariKitTextError {
   return new HikariKitTextError(index,
-    '全銀フォーマットで使えない文字です: 位置 ' + index + ' 「' + String.fromCodePoint(c) + '」');
+    '全銀フォーマットで使えない文字です: 位置 ' + index + ' 「' + String.fromCodePoint(c) + '」', errorCode);
 }
 
 // ---- 口座名義の略語 --------------------------------------------------
@@ -231,7 +232,7 @@ export function accountName(s: string, ext: boolean = false): string {
       continue;
     }
     if (used.has(hit.category)) {
-      throw new HikariKitTextError(i, '同じ種類の略語が 2 回あります: 位置 ' + i + ' 「' + hit.name + '」');
+      throw new HikariKitTextError(i, '同じ種類の略語が 2 回あります: 位置 ' + i + ' 「' + hit.name + '」', ec.DUPLICATE_ABBREVIATION);
     }
     used.add(hit.category);
     out += appendText(cps, bufStart, i, afterAbbrev, true, ext);

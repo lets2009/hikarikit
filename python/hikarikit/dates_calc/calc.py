@@ -8,7 +8,10 @@ from ._core import (
     ERAS, LIST_LIMIT, WAREKI_MAX_YEAR, WAREKI_MIN_YEAR, WD_EN, WD_EN3, WD_KANJI, date_of, dim, era_of_ord,
     era_parts, fmt_date, fmt_ym, from_ord, invalid, is_leap, isdig, iso_wd, need_month, need_year, ord_of, parse_error, parse_iso,
     parse_ym, range_error, to_ord, ym_add)
+from .. import com_error_codes as com
+from ..dates import error_codes as dec
 from ..dates.errors import HikariKitDateError
+from . import error_codes as ec
 
 _STEMS = "甲乙丙丁戊己庚辛壬癸"
 _BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
@@ -22,7 +25,7 @@ def _tdiv(a, b):
 
 def add_months_ord(n, k, mode):
     if mode not in (0, 1, 2):
-        raise invalid("月末の扱いは 0・1・2 です")
+        raise invalid("月末の扱いは 0・1・2 です", com.BAD_ENUM)
     y, m, d = from_ord(n)
     y2, m2 = ym_add(y, m, k)
     dm = dim(y2, m2)
@@ -48,12 +51,12 @@ def _week_offset(n, start):
         return iso_wd(n) - 1
     if start == 1:
         return iso_wd(n) % 7
-    raise invalid("週の始まりは 0（月曜）か 1（日曜）です")
+    raise invalid("週の始まりは 0（月曜）か 1（日曜）です", com.BAD_ENUM)
 
 
 def _need_start(sm):
     if sm < 1 or sm > 12:
-        raise invalid("年度の始まりの月は 1〜12 です")
+        raise invalid("年度の始まりの月は 1〜12 です", ec.BAD_FISCAL_START_MONTH)
 
 
 def _fiscal_k(n, sm):
@@ -73,16 +76,16 @@ def _era_by_name(tok):
 def _split_code(text, width):
     """半角数字 width けたを確かめ、(元号の番号, 年) を返す。"""
     if not isinstance(text, str) or len(text) != width or not isdig(text):
-        raise parse_error("半角数字 %d けたで書いてください" % width)
+        raise parse_error("半角数字 %d けたで書いてください" % width, ec.CODE_DIGITS)
     g, yy = int(text[0]), int(text[1:3])
     if g < 1 or g > 5 or yy < 1:
-        raise invalid("元号の番号（1〜5）か年が不正です")
+        raise invalid("元号の番号（1〜5）か年が不正です", ec.BAD_ERA_NUMBER_OR_YEAR)
     return g, yy
 
 
 def _need_rule(rule):
     if not isinstance(rule, int) or isinstance(rule, bool) or rule not in (0, 1):
-        raise invalid("rule は 0（法律どおり）か 1（年度で切り替え）です")
+        raise invalid("rule は 0（法律どおり）か 1（年度で切り替え）です", com.BAD_ENUM)
     return rule
 
 
@@ -106,9 +109,9 @@ def _code_year(g, yy, rule):
     first, last = _era_years(g, rule)
     gy = from_ord(ERAS[g - 1][3])[0] + yy - 1
     if gy < first or (last is not None and gy > last):
-        raise invalid("その元号にない年です")
+        raise invalid("その元号にない年です", ec.NO_SUCH_ERA_YEAR)
     if gy < WAREKI_MIN_YEAR or gy > WAREKI_MAX_YEAR:
-        raise range_error("和暦は 1873〜2099 年だけです")
+        raise range_error("和暦は 1873〜2099 年だけです", dec.WAREKI_OUT_OF_RANGE)
     return gy
 
 
@@ -161,7 +164,7 @@ class DateCalc:
             return w
         if style == 1:
             return w % 7
-        raise invalid("style は 0 か 1 です")
+        raise invalid("style は 0 か 1 です", com.BAD_ENUM)
 
     @staticmethod
     def weekday_name(date, style=0):
@@ -175,7 +178,7 @@ class DateCalc:
             return WD_EN3[w]
         if style == 3:
             return WD_EN[w]
-        raise invalid("style は 0〜3 です")
+        raise invalid("style は 0〜3 です", com.BAD_ENUM)
 
     @staticmethod
     def is_weekend(date):
@@ -186,7 +189,7 @@ class DateCalc:
         """その日より後の最初の ○曜日（weekday は ISO の 1〜7）。include なら当日も含める。"""
         n = ord_of(date)
         if weekday < 1 or weekday > 7:
-            raise invalid("曜日は 1〜7 です")
+            raise invalid("曜日は 1〜7 です", com.BAD_ENUM)
         delta = (weekday - iso_wd(n)) % 7
         if delta == 0 and not include:
             delta = 7
@@ -196,7 +199,7 @@ class DateCalc:
     def prev_weekday(date, weekday, include=False):
         n = ord_of(date)
         if weekday < 1 or weekday > 7:
-            raise invalid("曜日は 1〜7 です")
+            raise invalid("曜日は 1〜7 です", com.BAD_ENUM)
         delta = (iso_wd(n) - weekday) % 7
         if delta == 0 and not include:
             delta = 7
@@ -207,7 +210,7 @@ class DateCalc:
         """第 n ○曜日。n は 1〜5・-1〜-5（後ろから）。その月に無ければ INVALID。"""
         need_month(month)
         if weekday < 1 or weekday > 7 or n == 0 or n > 5 or n < -5:
-            raise invalid("n か曜日が範囲外です")
+            raise invalid("n か曜日が範囲外です", ec.BAD_NTH_OR_WEEKDAY)
         need_year(year)
         first = to_ord(year, month, 1)
         dm = dim(year, month)
@@ -216,7 +219,7 @@ class DateCalc:
         else:
             day = dm - (iso_wd(first + dm - 1) - weekday) % 7 - 7 * (-n - 1)
         if day < 1 or day > dm:
-            raise invalid("その月に該当の日がありません")
+            raise invalid("その月に該当の日がありません", ec.NO_SUCH_WEEKDAY_IN_MONTH)
         return date_of(first + day - 1)
 
     # ---------------------------------------------------------------- 足し引き
@@ -236,7 +239,7 @@ class DateCalc:
     def add_years(date, n, leap_mode=0):
         """年を足す。2/29 だけ leap_mode（0: 2/28、1: 3/1）で扱う。"""
         if leap_mode not in (0, 1):
-            raise invalid("leap_mode は 0 か 1 です")
+            raise invalid("leap_mode は 0 か 1 です", com.BAD_ENUM)
         y, m, d = from_ord(ord_of(date))
         y2 = y + n
         need_year(y2)
@@ -272,7 +275,7 @@ class DateCalc:
         """``[年, 月, 日]``。to が from より前なら INVALID。"""
         a, b = ord_of(from_date, "from"), ord_of(to_date, "to")
         if b < a:
-            raise invalid("終了日が開始日より前です")
+            raise invalid("終了日が開始日より前です", ec.END_BEFORE_START)
         m = _diff_months(a, b)
         base = add_months_ord(a, m, 0)
         return [m // 12, m % 12, b - base]
@@ -326,7 +329,7 @@ class DateCalc:
         if cnt <= 0:
             return []
         if cnt > LIST_LIMIT:
-            raise range_error("一覧が 3,700 個を超えます")
+            raise range_error("一覧が 3,700 個を超えます", ec.LIST_TOO_LONG)
         return [fmt_ym(*ym_add(fy, fm, i)) for i in range(cnt)]
 
     # ---------------------------------------------------------------- 週
@@ -413,14 +416,14 @@ class DateCalc:
     def overlaps(a_from, a_to, b_from, b_to):
         af, at, bf, bt = (ord_of(x) for x in (a_from, a_to, b_from, b_to))
         if af > at or bf > bt:
-            raise invalid("期間の始めが終わりより後です")
+            raise invalid("期間の始めが終わりより後です", ec.PERIOD_REVERSED)
         return max(af, bf) <= min(at, bt)
 
     @staticmethod
     def overlap_days(a_from, a_to, b_from, b_to):
         af, at, bf, bt = (ord_of(x) for x in (a_from, a_to, b_from, b_to))
         if af > at or bf > bt:
-            raise invalid("期間の始めが終わりより後です")
+            raise invalid("期間の始めが終わりより後です", ec.PERIOD_REVERSED)
         return max(0, min(at, bt) - max(af, bf) + 1)
 
     @staticmethod
@@ -428,13 +431,13 @@ class DateCalc:
         """期間の日付の一覧（weekdays は 1=月 2=火 4=水 8=木 16=金 32=土 64=日 の足し合わせ）。"""
         f, t = ord_of(from_date, "from"), ord_of(to_date, "to")
         if weekdays < 1 or weekdays > 127:
-            raise invalid("weekdays は 1〜127 です")
+            raise invalid("weekdays は 1〜127 です", ec.BAD_WEEKDAY_MASK)
         out = []
         for n in range(f, t + 1):
             if weekdays & (1 << (iso_wd(n) - 1)):
                 out.append(date_of(n))
                 if len(out) > LIST_LIMIT:
-                    raise range_error("一覧が 3,700 個を超えます")
+                    raise range_error("一覧が 3,700 個を超えます", ec.LIST_TOO_LONG)
         return out
 
     @staticmethod
@@ -467,12 +470,12 @@ class DateCalc:
         """元号（令和・R・令）と年から西暦の年。元号の期間に無い年は INVALID、1873〜2099 年の外は RANGE。"""
         e = _era_by_name(era)
         if e is None or year < 1:
-            raise invalid("元号か年が不正です")
+            raise invalid("元号か年が不正です", ec.BAD_ERA_NAME_OR_YEAR)
         gy = from_ord(e[3])[0] + year - 1
         if e[4] is not None and gy > from_ord(e[4])[0]:
-            raise invalid("その元号にない年です")
+            raise invalid("その元号にない年です", ec.NO_SUCH_ERA_YEAR)
         if gy < WAREKI_MIN_YEAR or gy > WAREKI_MAX_YEAR:
-            raise range_error("和暦は 1873〜2099 年だけです")
+            raise range_error("和暦は 1873〜2099 年だけです", dec.WAREKI_OUT_OF_RANGE)
         return gy
 
     #: 元号の切り替わりのルール
@@ -502,10 +505,10 @@ class DateCalc:
         gy = _code_year(g, yy, r)
         m, d = int(text[3:5]), int(text[5:7])
         if m < 1 or m > 12 or d < 1 or d > dim(gy, m):
-            raise invalid("存在しない日です")
+            raise invalid("存在しない日です", com.NO_SUCH_DATE)
         n = to_ord(gy, m, d)
         if _era_index(n, r) != g:
-            raise invalid("その元号の期間にない日です")
+            raise invalid("その元号の期間にない日です", dec.OUTSIDE_ERA)
         return date_of(n)
 
     @staticmethod
@@ -531,10 +534,10 @@ class DateCalc:
         半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
         """
         if not isinstance(text, str) or len(text) != 8 or not isdig(text):
-            raise parse_error("半角数字 8 けたで書いてください")
+            raise parse_error("半角数字 8 けたで書いてください", ec.CODE_DIGITS)
         y, m, d = int(text[:4]), int(text[4:6]), int(text[6:])
         if y < 1 or m < 1 or m > 12 or d < 1 or d > dim(y, m):
-            raise invalid("存在しない日です")
+            raise invalid("存在しない日です", com.NO_SUCH_DATE)
         return DateCalc.to_code(date_of(to_ord(y, m, d)), rule)
 
     @staticmethod
@@ -545,7 +548,7 @@ class DateCalc:
         n = ord_of(date)
         era_of_ord(n)                                    # 1873〜2099 年の外は RANGE（style・rule より先）
         if not isinstance(style, int) or isinstance(style, bool) or style < 0 or style > 3:
-            raise invalid("style は 0〜3 です")
+            raise invalid("style は 0〜3 です", com.BAD_ENUM)
         r = _need_rule(rule)
         g, ey = _era_index_year(n, r)
         _, m, d = from_ord(n)
@@ -577,7 +580,7 @@ class DateCalc:
         """基準日の学年。0 未就学・1〜6 小学校・7〜9 中学校・10〜12 高校・13 それより後（学年は 4/1 に上がる）。"""
         b, o = ord_of(birth, "birth"), ord_of(on, "on")
         if o < b:
-            raise invalid("基準日が生年月日より前です")
+            raise invalid("基準日が生年月日より前です", dec.BASE_BEFORE_BIRTH)
         by, bm, bd = from_ord(b)
         oy, om, _ = from_ord(o)
         school_year = oy if om >= 4 else oy - 1

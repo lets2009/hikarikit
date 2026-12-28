@@ -27,11 +27,21 @@
       *   3,700 日まで（見つからなければ -1）。一覧は 3,700 個まで。
       *   定義の数が表の上限（yearly・dates・work は各 400 個）を超える
       *   と -5（対応外）。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-COM-0001 HK-CAL-0009 HK-CALC-0003 HK-DATE-0010 HK-DATE-0012
+      *       HK-CAL-0007 HK-CAL-0008 HK-CALC-0001
+      *   rc -1 : HK-CALC-0009 HK-DATE-0001 HK-DATE-0002 HK-CAL-0010
+      *       HK-DATE-0011
+      *   rc -2（定義の読み取り。場所は DCP-WHERE）: HK-CAL-0001
+      *       HK-CAL-0002 HK-CAL-0003 HK-CAL-0004 HK-CAL-0005
+      *       HK-CAL-0006 HK-CAL-0007 HK-CAL-0008
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFDKCAL.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFDCKJ.
        01  WS-S                PIC X(4100).
        01  WS-SL               PIC 9(5).
@@ -52,6 +62,7 @@
        01  WS-L                PIC S9(5).
        01  WS-DD               PIC S9(5).
        01  WS-OK               PIC 9.
+       01  WS-HMCODE           PIC X(16).
        01  WS-LEAD             PIC 9(4).
        01  WS-TRAIL            PIC 9(4).
        01  WS-B1               PIC 9(4).
@@ -147,6 +158,10 @@
        01  WS-DTN              PIC S9(9).
        01  WS-DTM              PIC S9(5).
        01  WS-DTSTR            PIC X(16).
+       01  WS-DTSRC            PIC X(32).
+       01  WS-CC               PIC 9(3).
+       01  WS-CI               PIC 9(3).
+       01  WS-P11              PIC 9(3).
        01  WS-LO               PIC S9(5).
        01  WS-HI               PIC S9(5).
        01  WS-START            PIC S9(5).
@@ -293,6 +308,7 @@
        F-07.
            PERFORM P-ORD1
            IF DCP-I (1) < 0 OR DCP-I (1) > 4
+               MOVE "HK-COM-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -342,6 +358,7 @@
                    ADD 1 TO DCP-RN
                    IF DCP-RN > 3700
                        MOVE 0 TO DCP-RN
+                       MOVE "HK-CALC-0009" TO UF-LAST-ERROR-CODE
                        MOVE -1 TO DCP-RC
                        GOBACK
                    END-IF
@@ -361,6 +378,7 @@
                    ADD 1 TO DCP-RN
                    IF DCP-RN > 3700
                        MOVE 0 TO DCP-RN
+                       MOVE "HK-CALC-0009" TO UF-LAST-ERROR-CODE
                        MOVE -1 TO DCP-RC
                        GOBACK
                    END-IF
@@ -406,6 +424,7 @@
        F-14.
            PERFORM P-DT1
            IF DCP-I (1) < 0
+               MOVE "HK-CAL-0009" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -664,13 +683,16 @@
                END-IF
            END-PERFORM
            IF WS-K = 0
+               MOVE "HK-CAL-0001" TO UF-LAST-ERROR-CODE
                PERFORM P-BAD
            END-IF
            IF WS-SEEN (WS-K) = 1
+               MOVE "HK-CAL-0001" TO UF-LAST-ERROR-CODE
                PERFORM P-BAD
            END-IF
            MOVE 1 TO WS-SEEN (WS-K)
            IF WS-EQ = 0
+               MOVE "HK-CAL-0002" TO UF-LAST-ERROR-CODE
                PERFORM P-BAD
            END-IF
            EVALUATE WS-K
@@ -685,6 +707,7 @@
                    END-IF
                END-PERFORM
                IF WS-FOUND-B = 0
+                   MOVE "HK-CAL-0003" TO UF-LAST-ERROR-CODE
                    PERFORM P-BAD
                END-IF
            WHEN 5
@@ -694,6 +717,7 @@
                    IF WS-VL = 4 AND WS-S (WS-VS:4) = "none"
                        MOVE 0 TO WS-CAL-HOL
                    ELSE
+                       MOVE "HK-CAL-0003" TO UF-LAST-ERROR-CODE
                        PERFORM P-BAD
                    END-IF
                END-IF
@@ -738,6 +762,7 @@
                    END-PERFORM
                END-IF
                IF WS-OK = 0
+                   MOVE "HK-CAL-0004" TO UF-LAST-ERROR-CODE
                    PERFORM P-BAD
                END-IF
            WHEN 3
@@ -772,6 +797,7 @@
                    END-IF
                END-IF
                IF WS-OK = 0
+                   MOVE "HK-CAL-0004" TO UF-LAST-ERROR-CODE
                    PERFORM P-BAD
                END-IF
                COMPUTE WS-J = (WS-Q - 1) * 10 + WS-KK
@@ -810,6 +836,7 @@
                    MOVE WS-TA TO WS-TB
                END-IF
                IF WS-TA > WS-TB
+                   MOVE "HK-CAL-0006" TO UF-LAST-ERROR-CODE
                    PERFORM P-BAD
                END-IF
                PERFORM P-ADDRNG THRU P-ADDRNG-X
@@ -836,6 +863,11 @@
                PERFORM VARYING WS-W FROM WS-S2 BY 1
                        UNTIL WS-W >= WS-S2 + WS-L2 - 1
                    IF WS-S (WS-W:2) = ".."
+                       IF WS-K = 4
+                           MOVE "HK-CAL-0005" TO UF-LAST-ERROR-CODE
+                       ELSE
+                           MOVE "HK-CAL-0006" TO UF-LAST-ERROR-CODE
+                       END-IF
                        PERFORM P-BAD
                    END-IF
                END-PERFORM
@@ -871,6 +903,7 @@
                END-IF
            END-IF
            IF WS-OK = 0
+               MOVE "HK-CAL-0005" TO UF-LAST-ERROR-CODE
                PERFORM P-BAD
            END-IF
            COMPUTE WS-MDK = WS-MA * 100 + WS-MB.
@@ -905,6 +938,7 @@
                END-IF
            END-IF
            IF WS-OK = 0
+               MOVE "HK-CAL-0006" TO UF-LAST-ERROR-CODE
                PERFORM P-BAD
            END-IF.
 
@@ -1212,6 +1246,7 @@
            DIVIDE WS-P1 BY 10000 GIVING WS-Y REMAINDER WS-MD
            DIVIDE WS-MD BY 100 GIVING WS-M REMAINDER WS-D
            IF WS-USEHOL = 1 AND (WS-Y < 1955 OR WS-Y > 2099)
+               MOVE "HK-DATE-0001" TO UF-LAST-ERROR-CODE
                MOVE -1 TO DCP-RC
                GOBACK
            END-IF
@@ -1374,6 +1409,7 @@
            PERFORM VARYING WS-SI FROM 1 BY 1 UNTIL WS-SI > 3700
                COMPUTE WS-SC = WS-SC + WS-DIRN
                IF WS-SC < 1 OR WS-SC > 3652059
+                   MOVE "HK-DATE-0002" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF
@@ -1384,6 +1420,7 @@
                    GO TO P-STEP-X
                END-IF
            END-PERFORM
+           MOVE "HK-CAL-0010" TO UF-LAST-ERROR-CODE
            MOVE -1 TO DCP-RC
            GOBACK.
        P-STEP-X.
@@ -1420,10 +1457,12 @@
       *    年 I1・月 I2 の検査 → WS-N1（月初の通日）・WS-DIM
        P-MONTH.
            IF DCP-I (2) < 1 OR DCP-I (2) > 12
+               MOVE "HK-CALC-0003" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
            IF DCP-I (1) < 1 OR DCP-I (1) > 9999
+               MOVE "HK-DATE-0011" TO UF-LAST-ERROR-CODE
                MOVE -1 TO DCP-RC
                GOBACK
            END-IF
@@ -1437,6 +1476,7 @@
       *    月の WS-A 番目の営業日（負なら後ろから）→ 結果の日付
        P-NTHBD.
            IF WS-A = 0
+               MOVE "HK-DATE-0010" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -1463,6 +1503,7 @@
                    END-IF
                END-IF
            END-PERFORM
+           MOVE "HK-DATE-0012" TO UF-LAST-ERROR-CODE
            MOVE -2 TO DCP-RC
            GOBACK.
 
@@ -1487,6 +1528,7 @@
                END-IF
            END-IF
            IF WS-OK = 0
+               MOVE WS-HMCODE TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -1495,6 +1537,7 @@
       *    営業時間 S3 → WS-PER（開始・終了の分）・WS-NP
        P-HOURS.
            IF DCP-S3L = 0
+               MOVE "HK-CAL-0007" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -1503,33 +1546,40 @@
            MOVE 0 TO WS-FOUND
            PERFORM UNTIL WS-FOUND = 1
                IF DCP-S3L - WS-I + 1 < 11
+                   MOVE "HK-CAL-0007" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                IF DCP-S3L - WS-I + 1 > 11
                    IF DCP-S3 (WS-I + 11:1) NOT = ","
+                       MOVE "HK-CAL-0007" TO UF-LAST-ERROR-CODE
                        MOVE -2 TO DCP-RC
                        GOBACK
                    END-IF
                END-IF
                IF DCP-S3 (WS-I + 5:1) NOT = "-"
+                   MOVE "HK-CAL-0007" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                MOVE DCP-S3 (WS-I:5) TO WS-HMS
                MOVE 0 TO WS-ALLOW24
+               MOVE "HK-CAL-0007" TO WS-HMCODE
                PERFORM P-HM
                MOVE WS-HM TO WS-RA
                MOVE DCP-S3 (WS-I + 6:5) TO WS-HMS
                MOVE 1 TO WS-ALLOW24
+               MOVE "HK-CAL-0007" TO WS-HMCODE
                PERFORM P-HM
                MOVE WS-HM TO WS-RB
                IF WS-RA >= WS-RB
+                   MOVE "HK-CAL-0007" TO UF-LAST-ERROR-CODE
                    MOVE -2 TO DCP-RC
                    GOBACK
                END-IF
                IF WS-NP > 0
                    IF WS-RA < WS-PE (WS-NP)
+                       MOVE "HK-CAL-0007" TO UF-LAST-ERROR-CODE
                        MOVE -2 TO DCP-RC
                        GOBACK
                    END-IF
@@ -1551,16 +1601,51 @@
       *    日時 S1・S2（"YYYY-MM-DD HH:MM"）→ WS-DTN（通日）・WS-DTM（分）
        P-DT1.
            MOVE DCP-S1L TO WS-L
-           MOVE DCP-S1 (1:16) TO WS-DTSTR
+           MOVE DCP-S1 (1:32) TO WS-DTSRC
            PERFORM P-DT.
 
        P-DT2.
            MOVE DCP-S2L TO WS-L
-           MOVE DCP-S2 (1:16) TO WS-DTSTR
+           MOVE DCP-S2 (1:32) TO WS-DTSRC
            PERFORM P-DT.
 
        P-DT.
-           IF WS-L NOT = 16 OR WS-DTSTR (11:1) NOT = SPACE
+      *    長さは文字で数える（CP932 の 2 バイト文字は 1 文字）
+           MOVE 0 TO WS-CC
+           MOVE 0 TO WS-P11
+           MOVE 1 TO WS-CI
+           IF WS-L <= 32
+               PERFORM UNTIL WS-CI > WS-L
+                   ADD 1 TO WS-CC
+                   IF WS-CC = 11
+                       MOVE WS-CI TO WS-P11
+                   END-IF
+                   IF (WS-DTSRC (WS-CI:1) >= X"81"
+                       AND WS-DTSRC (WS-CI:1) <= X"9F")
+                      OR (WS-DTSRC (WS-CI:1) >= X"E0"
+                          AND WS-DTSRC (WS-CI:1) <= X"FC")
+                       ADD 2 TO WS-CI
+                   ELSE
+                       ADD 1 TO WS-CI
+                   END-IF
+               END-PERFORM
+           END-IF
+           MOVE 1 TO WS-OK
+           IF WS-L > 32 OR WS-CC NOT = 16
+               MOVE 0 TO WS-OK
+           ELSE
+               IF WS-DTSRC (WS-P11:1) NOT = SPACE
+                   MOVE 0 TO WS-OK
+               END-IF
+           END-IF
+           IF WS-OK = 0
+               MOVE "HK-CAL-0008" TO UF-LAST-ERROR-CODE
+               MOVE -2 TO DCP-RC
+               GOBACK
+           END-IF
+           MOVE WS-DTSRC (1:16) TO WS-DTSTR
+           IF WS-P11 NOT = 11
+               MOVE "HK-CALC-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -1568,6 +1653,7 @@
               OR WS-DTSTR (1:4) IS NOT NUMERIC
               OR WS-DTSTR (6:2) IS NOT NUMERIC
               OR WS-DTSTR (9:2) IS NOT NUMERIC
+               MOVE "HK-CALC-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO DCP-RC
                GOBACK
            END-IF
@@ -1581,6 +1667,7 @@
            END-IF
            MOVE WS-DTSTR (12:5) TO WS-HMS
            MOVE 0 TO WS-ALLOW24
+           MOVE "HK-CAL-0008" TO WS-HMCODE
            PERFORM P-HM
            MOVE WS-HM TO WS-DTM.
 
@@ -1590,6 +1677,7 @@
                ADD 1 TO WS-DAY
                SUBTRACT 1440 FROM WS-A
                IF WS-DAY > 3652059
+                   MOVE "HK-DATE-0002" TO UF-LAST-ERROR-CODE
                    MOVE -1 TO DCP-RC
                    GOBACK
                END-IF

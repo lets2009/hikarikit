@@ -22,11 +22,11 @@ public final class Fixed {
         Check.mode(rounding);
         Num.checkLongArg(value);
         if (fromScale < 0 || fromScale > 18 || toScale < 0 || toScale > 18) {
-            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です");
+            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.SCALE_OUT_OF_RANGE);
         }
         BigInteger a = BigInteger.valueOf(value);
         if (a.abs().compareTo(Check.FIXED_LIMIT) >= 0) {
-            throw HikariKitError.range("値が範囲の外です");
+            throw HikariKitError.range("値が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         BigInteger v;
         if (toScale >= fromScale) {
@@ -35,7 +35,7 @@ public final class Fixed {
             v = Num.roundDiv(a, Num.pow10(fromScale - toScale), rounding);
         }
         if (v.abs().compareTo(Check.FIXED_LIMIT) >= 0) {
-            throw HikariKitError.range("結果が範囲の外です");
+            throw HikariKitError.range("結果が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         return v.longValue();
     }

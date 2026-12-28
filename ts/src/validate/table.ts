@@ -4,6 +4,7 @@ import {
   MAX_COLS, cell, checkTable, cmpStr, dataRows, decCmp, fmtDec, foldKey, isBlank, isCatch, isDig, optInt, parseOpts, readNumber, strip, sumScaled,
 } from '../migrate/core.js';
 import { REASONS, RULES, dateIso, prepRules, reasonText, runRule } from './rules.js';
+import * as ec from './error_codes.js';
 
 type Table = readonly (readonly string[])[];
 
@@ -14,10 +15,10 @@ function optsCheck(options: string): [number, number, number, number, number] {
 }
 
 function keyCols(cols: readonly string[]): number[] {
-  if (cols.length === 0 || cols.length > 20) throw invalid();
+  if (cols.length === 0 || cols.length > 20) throw invalid(null, 'キーの列の指定が不正です', ec.BAD_KEY_COLUMNS);
   const out: number[] = [];
   for (const c of cols) {
-    if (!isDig(c) || c.length > 4 || c[0] === '0' || Number(c) > MAX_COLS || out.includes(Number(c))) throw invalid();
+    if (!isDig(c) || c.length > 4 || c[0] === '0' || Number(c) > MAX_COLS || out.includes(Number(c))) throw invalid(null, 'キーの列の指定が不正です', ec.BAD_KEY_COLUMNS);
     out.push(Number(c));
   }
   return out;
@@ -29,30 +30,30 @@ const ROW_KINDS = ['le', 'lt', 'eq', 'ne', 'sumeq', 'prodeq', 'reqif', 'reqany']
 type RowRule = [kind: string, cols: number[], extra: string | null];
 
 function prepRowRules(rr: Table): RowRule[] {
-  if (rr.length > 10000) throw rangeError();
+  if (rr.length > 10000) throw rangeError('規則の行が多すぎます', ec.TOO_MANY_RULES);
   const out: RowRule[] = [];
   const col = (x: string, w: string): number => {
-    if (!isDig(x) || x.length > 4 || x[0] === '0' || Number(x) > MAX_COLS) throw invalid(w);
+    if (!isDig(x) || x.length > 4 || x[0] === '0' || Number(x) > MAX_COLS) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
     return Number(x);
   };
   rr.forEach((r, idx) => {
     const w = 'rules:' + (idx + 1);
-    if (r.length === 0 || !ROW_KINDS.includes(r[0]!)) throw invalid(w);
+    if (r.length === 0 || !ROW_KINDS.includes(r[0]!)) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
     const k = r[0]!;
     if (k === 'le' || k === 'lt' || k === 'eq' || k === 'ne') {
-      if (!(r.length === 3 || r.length === 4) || (r.length === 4 && !['n', 'd', 's'].includes(r[3]!))) throw invalid(w);
+      if (!(r.length === 3 || r.length === 4) || (r.length === 4 && !['n', 'd', 's'].includes(r[3]!))) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
       out.push([k, [col(r[1]!, w), col(r[2]!, w)], r.length === 4 ? r[3]! : 'n']);
     } else if (k === 'sumeq') {
-      if (r.length < 3) throw invalid(w);
+      if (r.length < 3) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
       out.push([k, r.slice(1).map((x) => col(x, w)), null]);
     } else if (k === 'prodeq') {
-      if (r.length !== 4) throw invalid(w);
+      if (r.length !== 4) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
       out.push([k, r.slice(1).map((x) => col(x, w)), null]);
     } else if (k === 'reqif') {
-      if (r.length !== 4) throw invalid(w);
+      if (r.length !== 4) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
       out.push([k, [col(r[1]!, w), col(r[3]!, w)], r[2]!]);
     } else {
-      if (r.length < 3) throw invalid(w);
+      if (r.length < 3) throw invalid(w, '規則の行の形が不正です', ec.BAD_RULE_ROW);
       out.push([k, r.slice(1).map((x) => col(x, w)), null]);
     }
   });
@@ -133,7 +134,7 @@ export class TableCheck {
     const cnt = new Map<bigint, number>();
     for (const r of errors) if (r.length !== 5) throw shapeError(); // 誤りの一覧は 行|列|番号|理由|値 の 5 列（boundary-rules §2.1）
     for (const r of errors) {
-      if (!isDig(r[2]!)) throw invalid();
+      if (!isDig(r[2]!)) throw invalid(null, '誤りの一覧の番号が数字ではありません', ec.BAD_ERROR_LIST);
       const k = BigInt(r[2]!);
       cnt.set(k, (cnt.get(k) ?? 0) + 1);
     }
@@ -169,7 +170,7 @@ export class TableCheck {
     const skip = optInt(o, 'skip_blank', 0, 1, 1);
     const kc = keyCols(cols);
     const rc = keyCols(refcols);
-    if (kc.length !== rc.length) throw invalid();
+    if (kc.length !== rc.length) throw invalid(null, 'キーの列の数が合いません', ec.KEY_COLUMN_COUNT_MISMATCH);
     const keys = new Set<string>();
     for (const [, r] of dataRows(ref, rheader)) keys.add(tkey(rc.map((c) => foldKey(cell(r, c), fold))));
     const out: string[][] = [];
@@ -257,7 +258,7 @@ export class TableCheck {
     const cs: number[] = [];
     for (const name of ['key', 'value', 'tkey', 'tvalue']) {
       const v = o.get(name)!;
-      if (!isDig(v) || v.length > 4 || v[0] === '0' || Number(v) > MAX_COLS) throw invalid(name);
+      if (!isDig(v) || v.length > 4 || v[0] === '0' || Number(v) > MAX_COLS) throw invalid(name, '合計の突き合わせの列の指定が不正です', ec.BAD_SUM_COLUMN);
       cs.push(Number(v));
     }
     const [kcol, vcol, tkcol, tvcol] = cs as [number, number, number, number];

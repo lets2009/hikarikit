@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.datescalendar
 
+import com.mileagetechno.hikarikit.date.DateErrorCodes
 import com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MAX
 import com.mileagetechno.hikarikit.datescalc.DateCore.HOL_MIN
 import com.mileagetechno.hikarikit.datescalc.DateCore.LIST_LIMIT
@@ -9,6 +10,7 @@ import com.mileagetechno.hikarikit.datescalc.DateCore.holidayName
 import com.mileagetechno.hikarikit.datescalc.DateCore.ordOf
 import com.mileagetechno.hikarikit.datescalc.DateCore.rangeError
 import com.mileagetechno.hikarikit.datescalc.DateCore.toOrd
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes
 import java.time.LocalDate
 
 /** 祝日の一覧（関数 id `dates.holidays.list_year` ほか）。1955〜2099 年だけ（外は RANGE）。 */
@@ -19,7 +21,7 @@ object HolidayList {
             val h = holidayName(n)
             if (h != null) {
                 rows.add(listOf(fmtDate(n), h))
-                if (rows.size > LIST_LIMIT) throw rangeError()
+                if (rows.size > LIST_LIMIT) throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG)
             }
         }
         return rows
@@ -28,7 +30,7 @@ object HolidayList {
     /** その年の祝日の表 `[[YYYY-MM-DD, 名前], ...]`（振替休日・国民の休日を含む）。 */
     @JvmStatic
     fun listYear(year: Int): List<List<String>> {
-        if (year < HOL_MIN || year > HOL_MAX) throw rangeError()
+        if (year < HOL_MIN || year > HOL_MAX) throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE)
         return rows(toOrd(year, 1, 1), toOrd(year, 12, 31))
     }
 
@@ -39,7 +41,7 @@ object HolidayList {
         val b = ordOf(to)
         for (n in intArrayOf(a, b)) {
             val y = fromOrd(n)[0]
-            if (y < HOL_MIN || y > HOL_MAX) throw rangeError()
+            if (y < HOL_MIN || y > HOL_MAX) throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE)
         }
         return rows(a, b)
     }
@@ -49,12 +51,12 @@ object HolidayList {
     fun nextHoliday(date: LocalDate): List<String> {
         val n = ordOf(date)
         val y = fromOrd(n)[0]
-        if (y < HOL_MIN || y > HOL_MAX) throw rangeError()
+        if (y < HOL_MIN || y > HOL_MAX) throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE)
         val last = toOrd(HOL_MAX, 12, 31)
         for (c in n + 1..last) {
             val h = holidayName(c)
             if (h != null) return listOf(fmtDate(c), h)
         }
-        throw rangeError()
+        throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE)
     }
 }

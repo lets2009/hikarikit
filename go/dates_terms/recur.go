@@ -4,7 +4,9 @@ import (
 	"sort"
 	"time"
 
+	"mileage-techno.com/hikarikit/bizcore"
 	"mileage-techno.com/hikarikit/bizcore/bz"
+	"mileage-techno.com/hikarikit/dates"
 	dc "mileage-techno.com/hikarikit/dates_calc"
 	cc "mileage-techno.com/hikarikit/dates_calendar"
 )
@@ -80,11 +82,11 @@ func parseRule(text string) *rule {
 	spec := bz.ParseSpec(text, names, nil)
 	typ, ok := spec["type"]
 	if !ok || recKeys[typ] == nil {
-		panic(bz.InvalidW("type", "不正な値です"))
+		panic(bz.InvalidW("type", "不正な値です", CodeBadRule))
 	}
 	for _, k := range bizcoreOrder(text) {
 		if !inStrings(recCommon, k) && !inStrings(recKeys[typ], k) {
-			panic(bz.InvalidW(k, "不正な値です"))
+			panic(bz.InvalidW(k, "不正な値です", CodeSpecKeyNotAllowed))
 		}
 	}
 	r := &rule{typ: typ}
@@ -97,7 +99,7 @@ func parseRule(text string) *rule {
 			sh = "clip"
 		}
 		if sh != "clip" && sh != "skip" {
-			panic(bz.InvalidW("short", "不正な値です"))
+			panic(bz.InvalidW("short", "不正な値です", CodeBadRule))
 		}
 		r.short = sh
 	}
@@ -105,13 +107,13 @@ func parseRule(text string) *rule {
 	case "weekly":
 		w, has := spec["weekday"]
 		if !has {
-			panic(bz.InvalidW("weekday", "不正な値です"))
+			panic(bz.InvalidW("weekday", "不正な値です", CodeBadRule))
 		}
 		seen := map[int]bool{}
 		for _, t := range splitComma(w) {
 			i := wdIndex(t)
 			if i < 0 {
-				panic(bz.InvalidW("weekday", "不正な値です"))
+				panic(bz.InvalidW("weekday", "不正な値です", CodeBadRule))
 			}
 			seen[i+1] = true
 		}
@@ -124,25 +126,25 @@ func parseRule(text string) *rule {
 	case "monthly_nth":
 		nth := int(bz.SpecInt(spec, "nth", -5, 5, bz.Required))
 		if nth == 0 {
-			panic(bz.InvalidW("nth", "不正な値です"))
+			panic(bz.InvalidW("nth", "不正な値です", CodeBadRule))
 		}
 		r.nth = nth
 		i := wdIndex(spec["weekday"])
 		if _, has := spec["weekday"]; !has || i < 0 {
-			panic(bz.InvalidW("weekday", "不正な値です"))
+			panic(bz.InvalidW("weekday", "不正な値です", CodeBadRule))
 		}
 		r.weekday = i + 1
 	case "monthly_bd":
 		nth := int(bz.SpecInt(spec, "nth", -23, 23, bz.Required))
 		if nth == 0 {
-			panic(bz.InvalidW("nth", "不正な値です"))
+			panic(bz.InvalidW("nth", "不正な値です", CodeBadRule))
 		}
 		r.nth = nth
 	case "yearly":
 		r.month = int(bz.SpecInt(spec, "month", 1, 12, bz.Required))
 		r.day = int(bz.SpecInt(spec, "day", 1, 31, bz.Required))
 		if r.day > dc.Dim(2000, r.month) {
-			panic(bz.InvalidW("day", "不正な値です"))
+			panic(bz.InvalidW("day", "不正な値です", CodeBadRule))
 		}
 	}
 	return r
@@ -171,7 +173,7 @@ type budget struct {
 func (b *budget) bd(d int) bool {
 	b.n++
 	if b.n > recBDBudget {
-		panic(bz.RangeErr("カレンダーを調べる回数が多すぎます"))
+		panic(bz.RangeErr("カレンダーを調べる回数が多すぎます", CodeSearchTooWide))
 	}
 	return isBD(b.cal, d)
 }
@@ -181,13 +183,13 @@ func (b *budget) step(d, dir int) int {
 	for i := 0; i < dc.ListLimit; i++ {
 		c += dir
 		if c < dc.MinOrd || c > dc.MaxOrd {
-			panic(bz.RangeErr("範囲の外です"))
+			panic(bz.RangeErr("範囲の外です", dates.CodeDateOutOfRange))
 		}
 		if b.bd(c) {
 			return c
 		}
 	}
-	panic(bz.RangeErr("範囲の外です"))
+	panic(bz.RangeErr("範囲の外です", cc.CodeNoBusinessDayInLimit))
 }
 
 func (b *budget) adjust(d, mode int) int {
@@ -301,7 +303,7 @@ func candidates(r *rule, anchor, lo int, b *budget, yield func(c int) bool) {
 			}
 			scans++
 			if scans > recScanLimit {
-				panic(bz.RangeErr("探す範囲が広すぎます"))
+				panic(bz.RangeErr("探す範囲が広すぎます", CodeSearchTooWide))
 			}
 			mo, d := r.month, r.day
 			c := -1
@@ -328,7 +330,7 @@ func candidates(r *rule, anchor, lo int, b *budget, yield func(c int) bool) {
 		}
 		scans++
 		if scans > recScanLimit {
-			panic(bz.RangeErr("探す範囲が広すぎます"))
+			panic(bz.RangeErr("探す範囲が広すぎます", CodeSearchTooWide))
 		}
 		dm := dc.Dim(y, m)
 		c := -1
@@ -374,10 +376,10 @@ func RecurNext(ruleText string, anchor, from time.Time, n int, calendar string) 
 	defer bz.Catch(&err)
 	rl := parseRule(ruleText)
 	if n < 1 {
-		panic(bz.Invalid("個数は 1 以上です"))
+		panic(bz.Invalid("個数は 1 以上です", CodeBadCount))
 	}
 	if n > listLimit {
-		panic(bz.RangeErr("個数は 3700 までです"))
+		panic(bz.RangeErr("個数は 3700 までです", bizcore.CodeTooManyItems))
 	}
 	b := &budget{cal: parseCalendar(calendar)}
 	a, f := ordOf(anchor), ordOf(from)
@@ -408,5 +410,5 @@ func RecurNext(ruleText string, anchor, from time.Time, n int, calendar string) 
 	if done {
 		return out, nil
 	}
-	panic(bz.RangeErr("予定が 9999-12-31 までに足りません"))
+	panic(bz.RangeErr("予定が 9999-12-31 までに足りません", dates.CodeDateOutOfRange))
 }

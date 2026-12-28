@@ -1,5 +1,9 @@
 //! aggregate.period: 期間の名前と期間ごとの集計。
 
+use crate::bizcore::error_codes as bec;
+use crate::dates_calc::error_codes as cec;
+use crate::com_error_codes as com;
+use crate::aggregate::error_codes as ec;
 use super::util::Bz;
 use crate::dates_terms::fiscal_month;
 use super::util::{col_dec, pdate};
@@ -16,16 +20,16 @@ const PERIOD_KNOWN: [&str; 4] = ["start", "closing", "naming", "fill"];
 fn period_args(spec: &str, unit: i64) -> Res<(i64, i64, i64, i64)> {
     let sp: Spec = parse_spec(spec, &PERIOD_KNOWN, &[])?;
     if (3..=5).contains(&unit) && !sp.has("start") {
-        return Err(invalid_w("start", "start が必要です"));
+        return Err(invalid_w("start", "start が必要です").with_code(bec::SPEC_MISSING_NAME));
     }
     if unit == 7 && !sp.has("closing") {
-        return Err(invalid_w("closing", "closing が必要です"));
+        return Err(invalid_w("closing", "closing が必要です").with_code(bec::SPEC_MISSING_NAME));
     }
     let start = spec_int(&sp, "start", IntOpt::new(1, 12, Some(4)))?;
     let closing = spec_int(&sp, "closing", IntOpt::new(0, 31, Some(31)))?;
     let naming = spec_int(&sp, "naming", IntOpt::new(0, 1, Some(0)))?;
     if unit == 7 && naming == 1 && closing > 28 {
-        return Err(invalid_w("naming", "naming=1 の締め日は 0〜28 です"));
+        return Err(invalid_w("naming", "naming=1 の締め日は 0〜28 です").with_code(ec::BAD_NAMING_CLOSING));
     }
     let fill = spec_int(&sp, "fill", IntOpt::new(0, 1, Some(0)))?;
     Ok((start, closing, naming, fill))
@@ -34,7 +38,7 @@ fn period_args(spec: &str, unit: i64) -> Res<(i64, i64, i64, i64)> {
 /// 単位の番号（0〜7）の確かめ
 fn need_unit(unit: i64) -> Res<i64> {
     if !(0..=7).contains(&unit) {
-        return Err(invalid("単位は 0〜7 です"));
+        return Err(invalid("単位は 0〜7 です").with_code(com::BAD_ENUM));
     }
     Ok(unit)
 }
@@ -64,7 +68,7 @@ pub(crate) fn period_label(n: i64, unit: i64, start: i64, closing: i64, naming: 
 /// 期間 n1〜n2 に出てくる期間の名前の昇順
 fn all_labels(n1: i64, n2: i64, unit: i64, start: i64, closing: i64, naming: i64) -> Res<Vec<String>> {
     if n2 - n1 > SPAN_MAX {
-        return Err(range_msg("期間が長すぎます"));
+        return Err(range_msg("期間が長すぎます").with_code(ec::PERIOD_TOO_LONG));
     }
     let mut seen = BTreeSet::new();
     for n in n1..=n2 {
@@ -88,7 +92,7 @@ pub fn list_periods(from_date: &str, to_date: &str, unit: i64, spec: &str) -> Re
     let u = need_unit(unit)?;
     let (start, closing, naming, _) = period_args(spec, u)?;
     if a > b {
-        return Err(invalid("開始が終了より後です"));
+        return Err(invalid("開始が終了より後です").with_code(cec::PERIOD_REVERSED));
     }
     all_labels(a, b, u, start, closing, naming)
 }
@@ -101,7 +105,7 @@ pub fn by_period(table: &[Vec<String>], unit: i64, spec: &str) -> Res<Vec<Vec<St
     let mut dates = Vec::with_capacity(table.len());
     for r in table {
         if r.len() < 2 {
-            return Err(invalid("行の列が足りません"));
+            return Err(invalid("行の列が足りません").with_code(ec::ROW_TOO_SHORT));
         }
         dates.push(pdate(&r[0])?);
     }

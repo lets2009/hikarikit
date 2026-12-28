@@ -42,8 +42,8 @@ module HikariKit
 
       module_function
 
-      def bad(msg)
-        raise TsugoError, msg
+      def bad(msg, error_code)
+        raise TsugoError.new(msg, error_code: error_code)
       end
 
       # 空の文字列は [''] にする（空の部分を不正として扱うため）
@@ -55,36 +55,36 @@ module HikariKit
         seen = {}
         spl(spec, ';').each do |part|
           i = part.index('=')
-          bad('spec は 名前=値 を ; でつなぐ') if i.nil?
+          bad('spec は 名前=値 を ; でつなぐ', ErrorCodes::SPEC_SYNTAX) if i.nil?
           name = part[0, i]
-          bad("spec の名前が不正です: #{name}") if !%w[key cmp norm match].include?(name) || seen.key?(name)
+          bad("spec の名前が不正です: #{name}", ErrorCodes::BAD_SPEC_NAME) if !%w[key cmp norm match].include?(name) || seen.key?(name)
           seen[name] = part[(i + 1)..]
         end
-        bad('spec に key がありません') unless seen.key?('key')
+        bad('spec に key がありません', ErrorCodes::MISSING_KEY) unless seen.key?('key')
         keys = spl(seen['key'], ',').map do |x|
           m = COLS.match(x)
-          bad('key の列の組が不正です') unless m
+          bad('key の列の組が不正です', ErrorCodes::BAD_KEY) unless m
           [m[1].to_i, m[2].to_i]
         end
         cmps = []
         spl(seen['cmp'], ',').each { |x| cmps << parse_cmp(x) } if seen.key?('cmp')
         norm = 0
         if seen.key?('norm')
-          bad('norm は 0〜255') if !NORM.match?(seen['norm']) || seen['norm'].to_i > 255
+          bad('norm は 0〜255', ErrorCodes::BAD_NORM) if !NORM.match?(seen['norm']) || seen['norm'].to_i > 255
           norm = seen['norm'].to_i
         end
         mode = seen.fetch('match', 'order')
-        bad('match は order か best') unless %w[order best].include?(mode)
+        bad('match は order か best', ErrorCodes::BAD_MATCH_MODE) unless %w[order best].include?(mode)
         [keys, cmps, norm, mode]
       end
 
       def parse_cmp(item)
         f = spl(item, ':')
-        bad('cmp の項目が不正です') if f.length != 4 || !KINDS.include?(f[2]) || !TOL.match?(f[3])
+        bad('cmp の項目が不正です', ErrorCodes::BAD_CMP) if f.length != 4 || !KINDS.include?(f[2]) || !TOL.match?(f[3])
         m = COLS.match("#{f[0]}:#{f[1]}")
-        bad('cmp の列の組が不正です') unless m
+        bad('cmp の列の組が不正です', ErrorCodes::BAD_CMP) unless m
         tol = f[3].to_i
-        bad('text・number の許容は 0') if %w[text number].include?(f[2]) && tol != 0
+        bad('text・number の許容は 0', ErrorCodes::BAD_CMP) if %w[text number].include?(f[2]) && tol != 0
         [m[1].to_i, m[2].to_i, f[2], tol]
       end
 
@@ -158,7 +158,7 @@ module HikariKit
 
           width = tbl.map(&:length).max
           cols = keys.map { |k| k[side] } + cmps.map { |c| c[side] }
-          bad('列の番号が表の幅を超えています') if cols.any? { |c| c > width }
+          bad('列の番号が表の幅を超えています', ErrorCodes::COLUMN_BEYOND_WIDTH) if cols.any? { |c| c > width }
         end
         keyof = lambda do |row, side|
           v = keys.map { |k| nz(cell(row, k[side]), norm) }
@@ -225,7 +225,7 @@ module HikariKit
       def summary(result)
         counts = STATUSES.to_h { |s| [s, 0] }
         result.each do |r|
-          bad("状態が不正です: #{r.status}") unless counts.key?(r.status)
+          bad("状態が不正です: #{r.status}", ErrorCodes::BAD_STATUS) unless counts.key?(r.status)
           counts[r.status] += 1
         end
         STATUSES.map { |s| "#{s} #{counts[s]}" }.join('|')

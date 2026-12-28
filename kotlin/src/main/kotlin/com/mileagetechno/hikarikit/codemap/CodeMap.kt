@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.codemap
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.migrate.MigrateCore
 import com.mileagetechno.hikarikit.migrate.MigrateCore.MAX_LIST
@@ -40,7 +41,7 @@ object CodeMap {
         r.blank = MigrateCore.optInt(o, "blank", 0, 1, 0)
         r.unmatched = MigrateCore.optInt(o, "unmatched", 0, 2, 0)
         r.dflt = o["default"]
-        if (r.missing == 3 && r.dflt == null) throw HikariKitError.invalid("default")
+        if (r.missing == 3 && r.dflt == null) throw HikariKitError.invalid("default", "不正な値です", CodemapErrorCodes.MISSING_DEFAULT)
         return r
     }
 
@@ -54,7 +55,7 @@ object CodeMap {
         for (i in 1..table.size) {
             if (header == 1 && i == 1) continue
             val r = table[i - 1]
-            if (r.size < 2) throw HikariKitError.invalid("$label:$i")
+            if (r.size < 2) throw HikariKitError.invalid("$label:$i", "不正な値です", CodemapErrorCodes.SHORT_MAP_ROW)
             out.add(Ent(i, r[0], r[1]))
         }
         return out
@@ -77,13 +78,13 @@ object CodeMap {
         val news = idx[key]
         if (news == null) {
             val m = o.missing
-            if (m == 0) throw HikariKitError.invalid()
+            if (m == 0) throw HikariKitError.invalid(null, "不正な値です", CodemapErrorCodes.CODE_NOT_FOUND)
             if (m == 1) return code
             if (m == 2) return ""
             return o.dflt!!
         }
         if (distinct(news) > 1) {
-            if (o.dup == 0) throw HikariKitError.invalid()
+            if (o.dup == 0) throw HikariKitError.invalid(null, "不正な値です", CodemapErrorCodes.CONFLICTING_MAPPING)
             return if (o.dup == 1) news[0] else news[news.size - 1]
         }
         return news[0]
@@ -183,7 +184,7 @@ object CodeMap {
     /** 変換表のキーのゆれをそろえる。 */
     @JvmStatic
     fun normalizeKey(code: String, fold: Int): String {
-        if (fold < 0 || fold > 7) throw HikariKitError.invalid()
+        if (fold < 0 || fold > 7) throw HikariKitError.invalid(null, "不正な値です", ComErrorCodes.BAD_ENUM)
         return foldKey(code, fold)
     }
 
@@ -198,7 +199,7 @@ object CodeMap {
     @JvmStatic
     fun applyAll(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
         val o = mapOpts(options, *APPLY_OPTS)
-        if (codes.size > MAX_LIST) throw HikariKitError.range()
+        if (codes.size > MAX_LIST) throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG)
         val idx = index(loadMap(mp, o.header, "map"), o.fold)
         val out = ArrayList<String>()
         var i = 0
@@ -349,7 +350,7 @@ object CodeMap {
         val order = ArrayList<String>()
         val olds = HashMap<String, MutableList<String>>()
         for (e in loadMap(mp, o.header, "map")) {
-            if (strip(e.oldc).isEmpty() || strip(e.newc).isEmpty()) throw HikariKitError.invalid("map:" + e.i)
+            if (strip(e.oldc).isEmpty() || strip(e.newc).isEmpty()) throw HikariKitError.invalid("map:" + e.i, "不正な値です", CodemapErrorCodes.BLANK_CODE_IN_MAP)
             var l = olds[e.newc]
             if (l == null) {
                 l = ArrayList()
@@ -358,7 +359,7 @@ object CodeMap {
             }
             if (!l.contains(e.oldc)) {
                 l.add(e.oldc)
-                if (l.size > 1 && o.dup == 0) throw HikariKitError.invalid("map:" + e.i)
+                if (l.size > 1 && o.dup == 0) throw HikariKitError.invalid("map:" + e.i, "不正な値です", CodemapErrorCodes.CONFLICTING_MAPPING)
             }
         }
         val out = ArrayList<List<String>>()
@@ -373,7 +374,7 @@ object CodeMap {
     @JvmStatic
     fun unmapped(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
         val o = mapOpts(options, "fold", "header")
-        if (codes.size > MAX_LIST) throw HikariKitError.range()
+        if (codes.size > MAX_LIST) throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG)
         val keys = HashSet<String>()
         for (e in loadMap(mp, o.header, "map")) keys.add(foldKey(e.oldc, o.fold))
         val out = ArrayList<String>()
@@ -392,7 +393,7 @@ object CodeMap {
     @JvmStatic
     fun unused(codes: List<String>, mp: List<List<String>>, options: String): List<String> {
         val o = mapOpts(options, "fold", "header")
-        if (codes.size > MAX_LIST) throw HikariKitError.range()
+        if (codes.size > MAX_LIST) throw HikariKitError.range("範囲の外です", CodemapErrorCodes.LIST_TOO_LONG)
         val used = HashSet<String>()
         for (c in codes) used.add(foldKey(c, o.fold))
         val out = ArrayList<String>()
@@ -421,10 +422,10 @@ object CodeMap {
                     out.add(row(e.oldc, e.newc))
                     continue
                 }
-                throw HikariKitError.invalid("a:" + e.i)
+                throw HikariKitError.invalid("a:" + e.i, "不正な値です", CodemapErrorCodes.UNMATCHED_MIDDLE)
             }
             if (distinct(news) > 1) {
-                if (o.dup == 0) throw HikariKitError.invalid("a:" + e.i)
+                if (o.dup == 0) throw HikariKitError.invalid("a:" + e.i, "不正な値です", CodemapErrorCodes.CONFLICTING_MAPPING)
                 out.add(row(e.oldc, if (o.dup == 1) news[0] else news[news.size - 1]))
             } else {
                 out.add(row(e.oldc, news[0]))

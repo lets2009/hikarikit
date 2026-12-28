@@ -41,7 +41,7 @@ namespace MileageTechno.HikariKit.Number
         {
             if (!IsDigits(body, 5))
             {
-                throw new HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " + (body ?? "null"));
+                throw new HikariKitNumberException("地方公共団体コードの第 1〜5 桁は半角数字 5 桁で指定してください: " + (body ?? "null"), NumberErrorCodes.BadPublicCodeBody);
             }
             int[] w = { 6, 5, 4, 3, 2 };
             int sum = 0;
@@ -74,7 +74,7 @@ namespace MileageTechno.HikariKit.Number
             if (body == null || body.Length != 12 || body[0] < 'A' || body[0] > 'H'
                 || !IsDigits(body.Substring(1), 11))
             {
-                throw new HikariKitNumberException("学校コードの先頭 12 桁が不正です: " + (body ?? "null"));
+                throw new HikariKitNumberException("学校コードの先頭 12 桁が不正です: " + (body ?? "null"), NumberErrorCodes.BadPublicCodeBody);
             }
             return SchoolCd(body, true);
         }
@@ -146,7 +146,7 @@ namespace MileageTechno.HikariKit.Number
         {
             if (!IsDigits(body, 7) && !IsDigits(body, 5))
             {
-                throw new HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " + (body ?? "null"));
+                throw new HikariKitNumberException("保険者番号は検証番号を除いて 7 桁（国民健康保険は 5 桁）で指定してください: " + (body ?? "null"), NumberErrorCodes.BadPublicCodeBody);
             }
             int sum = 0;
             for (int n = 1; n <= body.Length; n++)

@@ -6,6 +6,7 @@ namespace MileageTechno\HikariKit\Report;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Utf8;
+use MileageTechno\HikariKit\Report\ErrorCodes as ReportErrorCodes;
 
 /**
  * 帳票の組み立て（report）が使う内部の小さな部品（列番号の読み取り・表の形の検査・切れ目の段・文字の幅）。
@@ -40,11 +41,11 @@ final class Util
         $out = [];
         foreach (explode(',', $s) as $p) {
             if (!self::digits($p) || strlen($p) > 4 || (int) $p < 1) {
-                throw Err::invalid($what, '列番号が不正です');
+                throw Err::invalid($what, '列番号が不正です', ReportErrorCodes::BAD_COLUMN_LIST);
             }
             $v = (int) $p;
             if (in_array($v, $out, true)) {
-                throw Err::invalid($what, '列番号が重複しています');
+                throw Err::invalid($what, '列番号が重複しています', ReportErrorCodes::BAD_COLUMN_LIST);
             }
             $out[] = $v;
         }
@@ -64,11 +65,11 @@ final class Util
         $w = count($rows[0]);
         foreach ($rows as $r) {
             if (count($r) !== $w) {
-                throw Err::invalid(null, '行の列数がそろっていません');
+                throw Err::invalid(null, '行の列数がそろっていません', ReportErrorCodes::RAGGED_ROWS);
             }
         }
         if ($w < $minw) {
-            throw Err::invalid(null, '列がありません');
+            throw Err::invalid(null, '列がありません', ReportErrorCodes::NO_COLUMNS);
         }
         return $w;
     }
@@ -103,7 +104,7 @@ final class Util
     public static function cpWidth(int $o): int
     {
         if ($o < 0x20 || $o === 0x7F) {
-            throw Err::invalid(null, '制御文字は幅を決められません');
+            throw Err::invalid(null, '制御文字は幅を決められません', ReportErrorCodes::CONTROL_CHAR);
         }
         if (($o <= 0x7E) || ($o >= 0xFF61 && $o <= 0xFF9F)) {
             return 1;

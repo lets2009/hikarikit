@@ -3,6 +3,8 @@ package HikariKit::Csv;
 # 表は「行 × 文字列の列」（配列リファレンスの配列リファレンス）。区切り delim: 0 ``,``・1 タブ・2 ``;``・3 ``|``。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Csv::ErrorCodes;
 use utf8;
 
 use HikariKit::Bizcore qw(invalid parse_error range_error);
@@ -14,7 +16,7 @@ my $BOM = "\x{FEFF}";
 
 sub _delim {
     my ($d) = @_;
-    invalid(undef, '区切りの番号が不正です') if $d < 0 || $d > 3;
+    invalid(undef, '区切りの番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) if $d < 0 || $d > 3;
     return $DELIMS[$d];
 }
 
@@ -31,7 +33,7 @@ sub _is_plain_number {
 
 sub _quote {
     my ($s, $d, $mode) = @_;
-    invalid(undef, '引用の番号が不正です') unless $mode == 0 || $mode == 1 || $mode == 2;
+    invalid(undef, '引用の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1 || $mode == 2;
     my $need = (index($s, $d) >= 0 || index($s, '"') >= 0 || index($s, "\r") >= 0 || index($s, "\n") >= 0) ? 1 : 0;
     if ($mode == 1) { $need = 1 }
     elsif ($mode == 2) { $need = ($need || !($s eq '' || _is_plain_number($s))) ? 1 : 0 }
@@ -53,7 +55,7 @@ sub _parse_records {
                 $i++;
                 my $buf = '';
                 while (1) {
-                    parse_error('引用符が閉じていません') if $i >= $n;
+                    parse_error('引用符が閉じていません', undef, HikariKit::Csv::ErrorCodes::UNCLOSED_QUOTE) if $i >= $n;
                     my $c = $t[$i];
                     if ($c eq '"') {
                         if ($i + 1 < $n && $t[$i + 1] eq '"') { $buf .= '"'; $i += 2; next }
@@ -65,7 +67,7 @@ sub _parse_records {
                 }
                 push @row, $buf;
                 if ($i < $n && $t[$i] ne $d && $t[$i] ne "\r" && $t[$i] ne "\n") {
-                    parse_error('閉じ引用符のあとに余計な文字があります');
+                    parse_error('閉じ引用符のあとに余計な文字があります', undef, HikariKit::Csv::ErrorCodes::TEXT_AFTER_QUOTE);
                 }
             } else {
                 my $j = $i;
@@ -81,7 +83,7 @@ sub _parse_records {
             last;
         }
         push @recs, \@row;
-        range_error('行が多すぎます') if @recs > MAX_RECORDS;
+        range_error('行が多すぎます', HikariKit::Csv::ErrorCodes::TOO_MANY_RECORDS) if @recs > MAX_RECORDS;
         if ($i < $n) {
             if ($t[$i] eq "\r") { $i += ($i + 1 < $n && $t[$i + 1] eq "\n") ? 2 : 1 }
             else { $i++ }
@@ -112,14 +114,14 @@ sub line_parse_record {
     my ($text, $delim) = @_;
     my $d = _delim($delim);
     my $recs = _parse_records($text, $d);
-    parse_error('1 件ではありません') if @$recs != 1;
+    parse_error('1 件ではありません', undef, HikariKit::Csv::ErrorCodes::NOT_ONE_RECORD) if @$recs != 1;
     return $recs;
 }
 
 sub line_format_record {
     my ($table, $delim, $mode) = @_;
     my $d = _delim($delim);
-    invalid(undef, '1 行ではありません') if @$table != 1;
+    invalid(undef, '1 行ではありません', HikariKit::Csv::ErrorCodes::NOT_ONE_ROW) if @$table != 1;
     return join $d, map { _quote($_, $d, $mode) } @{ $table->[0] };
 }
 
@@ -128,8 +130,8 @@ sub sheet_parse { my ($text, $delim, $bom) = @_; return _sheet_parse($text, $del
 sub sheet_format {
     my ($table, $delim, $newline, $mode, $flags) = @_;
     my $d = _delim($delim);
-    invalid(undef, '改行の番号が不正です') if $newline < 0 || $newline > 2;
-    invalid(undef, 'flags が不正です') if $flags < 0 || $flags > 3;
+    invalid(undef, '改行の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) if $newline < 0 || $newline > 2;
+    invalid(undef, 'flags が不正です', HikariKit::Csv::ErrorCodes::BAD_FLAGS) if $flags < 0 || $flags > 3;
     my $nl = $NEWLINES[$newline];
     my $body = join $nl, map { my $row = $_; join $d, map { _quote($_, $d, $mode) } @$row } @$table;
     $body .= $nl if $flags & 2 && @$table;
@@ -168,7 +170,7 @@ sub sheet_column_counts { my ($text, $delim) = @_; return [ map { scalar @$_ } @
 
 sub sheet_check_columns {
     my ($text, $delim, $expected) = @_;
-    invalid(undef, '項目の数が負です') if $expected < 0;
+    invalid(undef, '項目の数が負です', HikariKit::Csv::ErrorCodes::NEGATIVE_COLUMN_COUNT) if $expected < 0;
     my $counts = sheet_column_counts($text, $delim);
     return 0 unless @$counts;
     my $want = $expected == 0 ? $counts->[0] : $expected;
@@ -178,7 +180,7 @@ sub sheet_check_columns {
 
 sub sheet_get_cell {
     my ($text, $delim, $row, $col) = @_;
-    invalid(undef, '行・列は 1 以上です') if $row < 1 || $col < 1;
+    invalid(undef, '行・列は 1 以上です', HikariKit::Csv::ErrorCodes::ROW_COL_TOO_SMALL) if $row < 1 || $col < 1;
     my $recs = _sheet_parse($text, $delim, 1);
     return undef if $row > @$recs || $col > @{ $recs->[ $row - 1 ] };
     return $recs->[ $row - 1 ][ $col - 1 ];
@@ -191,7 +193,7 @@ sub _col_num {
     my $v = 0;
     for my $c (split //, $letters) {
         $v = $v * 26 + (ord(uc $c) - 64);
-        range_error('列が XFD を超えています') if $v > MAX_COL;
+        range_error('列が XFD を超えています', HikariKit::Csv::ErrorCodes::COLUMN_BEYOND_XFD) if $v > MAX_COL;
     }
     return $v;
 }
@@ -200,8 +202,8 @@ sub _is_letters { return $_[0] =~ /\A[A-Za-z]+\z/ ? 1 : 0 }
 
 sub _col_name {
     my ($n) = @_;
-    invalid(undef, '列番号は 1 以上です') if $n < 1;
-    range_error('列番号が 16384 を超えています') if $n > MAX_COL;
+    invalid(undef, '列番号は 1 以上です', HikariKit::Csv::ErrorCodes::COLUMN_NUMBER_TOO_SMALL) if $n < 1;
+    range_error('列番号が 16384 を超えています', HikariKit::Csv::ErrorCodes::COLUMN_BEYOND_XFD) if $n > MAX_COL;
     my @out;
     while ($n > 0) {
         my $r = ($n - 1) % 26;
@@ -218,18 +220,18 @@ sub _parse_ref {
     my $len = length $s;
     $j++ while $j < $len && substr($s, $j, 1) =~ /\A[A-Za-z]\z/;
     my $letters = substr($s, $i, $j - $i);
-    invalid(undef, '列の英字がありません') if $letters eq '';
+    invalid(undef, '列の英字がありません', HikariKit::Csv::ErrorCodes::BAD_COLUMN_NAME) if $letters eq '';
     $j++ if substr($s, $j, 1) eq '$';
     my $digits = substr($s, $j);
-    invalid(undef, '行番号が不正です') if $digits eq '' || $digits !~ /\A[0-9]+\z/ || substr($digits, 0, 1) eq '0';
+    invalid(undef, '行番号が不正です', HikariKit::Csv::ErrorCodes::BAD_ROW_NUMBER) if $digits eq '' || $digits !~ /\A[0-9]+\z/ || substr($digits, 0, 1) eq '0';
     my $col = _col_num($letters);
-    range_error('行が 1048576 を超えています') if length($digits) > 7 || $digits > MAX_ROW;
+    range_error('行が 1048576 を超えています', HikariKit::Csv::ErrorCodes::ROW_BEYOND_LIMIT) if length($digits) > 7 || $digits > MAX_ROW;
     return ($col, 0 + $digits);
 }
 
 sub cell_column_to_number {
     my ($letters) = @_;
-    invalid(undef, '列名ではありません') unless _is_letters($letters);
+    invalid(undef, '列名ではありません', HikariKit::Csv::ErrorCodes::BAD_COLUMN_NAME) unless _is_letters($letters);
     return _col_num($letters);
 }
 
@@ -239,10 +241,10 @@ sub cell_parse_ref { return [ _parse_ref($_[0]) ] }
 
 sub cell_format_ref {
     my ($col, $row, $absolute) = @_;
-    invalid(undef, '絶対参照の番号が不正です') if $absolute < 0 || $absolute > 3;
+    invalid(undef, '絶対参照の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) if $absolute < 0 || $absolute > 3;
     my $name = _col_name($col);
-    invalid(undef, '行番号は 1 以上です') if $row < 1;
-    range_error('行が 1048576 を超えています') if $row > MAX_ROW;
+    invalid(undef, '行番号は 1 以上です', HikariKit::Csv::ErrorCodes::BAD_ROW_NUMBER) if $row < 1;
+    range_error('行が 1048576 を超えています', HikariKit::Csv::ErrorCodes::ROW_BEYOND_LIMIT) if $row > MAX_ROW;
     my $ca = ($absolute == 1 || $absolute == 2) ? '$' : '';
     my $ra = ($absolute == 1 || $absolute == 3) ? '$' : '';
     return sprintf('%s%s%s%d', $ca, $name, $ra, $row);
@@ -250,7 +252,7 @@ sub cell_format_ref {
 
 sub cell_parse_range {
     my ($ref) = @_;
-    invalid(undef, '範囲の書き方が不正です') if ($ref =~ tr/://) > 1;
+    invalid(undef, '範囲の書き方が不正です', HikariKit::Csv::ErrorCodes::BAD_RANGE) if ($ref =~ tr/://) > 1;
     my ($a, $b);
     if (index($ref, ':') >= 0) { ($a, $b) = split /:/, $ref, -1 }
     else { $a = $b = $ref }

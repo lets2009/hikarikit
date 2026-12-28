@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using MileageTechno.HikariKit.Dates;
 
 namespace MileageTechno.HikariKit.DatesCalc
 {
@@ -46,7 +47,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         /// <summary>通日に k か月を足す（mode 0 月末に収める・1 あふれた日数を翌月へ・2 月末は月末へ）</summary>
         public static long AddMonthsOrd(long n, long k, int mode)
         {
-            if (mode < 0 || mode > 2) throw DateCore.InvalidError("月末の扱いは 0・1・2 です");
+            if (mode < 0 || mode > 2) throw DateCore.InvalidError("月末の扱いは 0・1・2 です", ComErrorCodes.BadEnum);
             Ymd p = DateCore.FromOrd(n);
             Ymd q = DateCore.YmAdd(p.Year, p.Month, k);
             int dm = DateCore.Dim(q.Year, q.Month);
@@ -71,12 +72,12 @@ namespace MileageTechno.HikariKit.DatesCalc
         {
             if (start == 0) return DateCore.IsoWd(n) - 1;
             if (start == 1) return DateCore.IsoWd(n) % 7;
-            throw DateCore.InvalidError("週の始まりは 0（月曜）か 1（日曜）です");
+            throw DateCore.InvalidError("週の始まりは 0（月曜）か 1（日曜）です", ComErrorCodes.BadEnum);
         }
 
         private static void NeedStart(int sm)
         {
-            if (sm < 1 || sm > 12) throw DateCore.InvalidError("年度の始まりの月は 1〜12 です");
+            if (sm < 1 || sm > 12) throw DateCore.InvalidError("年度の始まりの月は 1〜12 です", DatesCalcErrorCodes.BadFiscalStartMonth);
         }
 
         /// <summary>年度の最初の月から何か月目か（0〜11）</summary>
@@ -105,15 +106,15 @@ namespace MileageTechno.HikariKit.DatesCalc
         /// <summary>半角数字 width けたを確かめ、元号の番号と年を返す</summary>
         private static void SplitCode(string text, int width, out int g, out int yy)
         {
-            if (text == null || text.Length != width || !DateCore.IsDig(text)) throw DateCore.ParseError("半角数字 " + width + " けたで書いてください");
+            if (text == null || text.Length != width || !DateCore.IsDig(text)) throw DateCore.ParseError("半角数字 " + width + " けたで書いてください", DatesCalcErrorCodes.CodeDigits);
             g = text[0] - '0';
             yy = (text[1] - '0') * 10 + (text[2] - '0');
-            if (g < 1 || g > 5 || yy < 1) throw DateCore.InvalidError("元号の番号（1〜5）か年が不正です");
+            if (g < 1 || g > 5 || yy < 1) throw DateCore.InvalidError("元号の番号（1〜5）か年が不正です", DatesCalcErrorCodes.BadEraNumberOrYear);
         }
 
         private static int NeedRule(int rule)
         {
-            if (rule != 0 && rule != 1) throw DateCore.InvalidError("rule は 0（法律どおり）か 1（年度で切り替え）です");
+            if (rule != 0 && rule != 1) throw DateCore.InvalidError("rule は 0（法律どおり）か 1（年度で切り替え）です", ComErrorCodes.BadEnum);
             return rule;
         }
 
@@ -143,8 +144,8 @@ namespace MileageTechno.HikariKit.DatesCalc
             int first, last;
             EraYears(g, rule, out first, out last);
             int gy = DateCore.FromOrd(DateCore.EraTable[g - 1].Start).Year + yy - 1;
-            if (gy < first || gy > last) throw DateCore.InvalidError("その元号にない年です");
-            if (gy < DateCore.WarekiMinYear || gy > DateCore.WarekiMaxYear) throw DateCore.RangeError("和暦は 1873〜2099 年だけです");
+            if (gy < first || gy > last) throw DateCore.InvalidError("その元号にない年です", DatesCalcErrorCodes.NoSuchEraYear);
+            if (gy < DateCore.WarekiMinYear || gy > DateCore.WarekiMaxYear) throw DateCore.RangeError("和暦は 1873〜2099 年だけです", DatesErrorCodes.WarekiOutOfRange);
             return gy;
         }
 
@@ -179,7 +180,7 @@ namespace MileageTechno.HikariKit.DatesCalc
             int w = DateCore.IsoWd(DateCore.OrdOf(date));
             if (style == 0) return w;
             if (style == 1) return w % 7;
-            throw DateCore.InvalidError("style は 0 か 1 です");
+            throw DateCore.InvalidError("style は 0 か 1 です", ComErrorCodes.BadEnum);
         }
 
         /// <summary>曜日の名前。style 0 「月」・1 「月曜日」・2 「Mon」・3 「Monday」</summary>
@@ -190,7 +191,7 @@ namespace MileageTechno.HikariKit.DatesCalc
             if (style == 1) return DateCore.WdKanji.Substring(w, 1) + "曜日";
             if (style == 2) return DateCore.WdEn3[w];
             if (style == 3) return DateCore.WdEn[w];
-            throw DateCore.InvalidError("style は 0〜3 です");
+            throw DateCore.InvalidError("style は 0〜3 です", ComErrorCodes.BadEnum);
         }
 
         /// <summary>土曜か日曜か</summary>
@@ -203,7 +204,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static DateTime NextWeekday(DateTime date, int weekday, bool include = false)
         {
             int n = DateCore.OrdOf(date);
-            if (weekday < 1 || weekday > 7) throw DateCore.InvalidError("曜日は 1〜7 です");
+            if (weekday < 1 || weekday > 7) throw DateCore.InvalidError("曜日は 1〜7 です", ComErrorCodes.BadEnum);
             long delta = DateCore.FloorMod(weekday - DateCore.IsoWd(n), 7);
             if (delta == 0 && !include) delta = 7;
             return DateCore.DateOf(n + delta);
@@ -213,7 +214,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static DateTime PrevWeekday(DateTime date, int weekday, bool include = false)
         {
             int n = DateCore.OrdOf(date);
-            if (weekday < 1 || weekday > 7) throw DateCore.InvalidError("曜日は 1〜7 です");
+            if (weekday < 1 || weekday > 7) throw DateCore.InvalidError("曜日は 1〜7 です", ComErrorCodes.BadEnum);
             long delta = DateCore.FloorMod(DateCore.IsoWd(n) - weekday, 7);
             if (delta == 0 && !include) delta = 7;
             return DateCore.DateOf(n - delta);
@@ -223,14 +224,14 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static DateTime NthWeekday(int year, int month, int n, int weekday)
         {
             DateCore.NeedMonth(month);
-            if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) throw DateCore.InvalidError("n か曜日が範囲外です");
+            if (weekday < 1 || weekday > 7 || n == 0 || n > 5 || n < -5) throw DateCore.InvalidError("n か曜日が範囲外です", DatesCalcErrorCodes.BadNthOrWeekday);
             DateCore.NeedYear(year);
             long first = DateCore.ToOrd(year, month, 1);
             int dm = DateCore.Dim(year, month);
             long day;
             if (n > 0) day = 1 + DateCore.FloorMod(weekday - DateCore.IsoWd(first), 7) + 7 * (n - 1);
             else day = dm - DateCore.FloorMod(DateCore.IsoWd(first + dm - 1) - weekday, 7) - 7 * (-n - 1);
-            if (day < 1 || day > dm) throw DateCore.InvalidError("その月に該当の日がありません");
+            if (day < 1 || day > dm) throw DateCore.InvalidError("その月に該当の日がありません", DatesCalcErrorCodes.NoSuchWeekdayInMonth);
             return DateCore.DateOf(first + day - 1);
         }
 
@@ -257,7 +258,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         /// <summary>n 年後（負なら前）。2/29 だけ leapMode（0: 2/28、1: 3/1）で扱う</summary>
         public static DateTime AddYears(DateTime date, int n, int leapMode = 0)
         {
-            if (leapMode != 0 && leapMode != 1) throw DateCore.InvalidError("leap_mode は 0 か 1 です");
+            if (leapMode != 0 && leapMode != 1) throw DateCore.InvalidError("leap_mode は 0 か 1 です", ComErrorCodes.BadEnum);
             Ymd p = DateCore.FromOrd(DateCore.OrdOf(date));
             long y2 = (long)p.Year + n;
             DateCore.NeedYear(y2);
@@ -303,7 +304,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static int[] DiffYmd(DateTime fromDate, DateTime toDate)
         {
             int a = DateCore.OrdOf(fromDate), b = DateCore.OrdOf(toDate);
-            if (b < a) throw DateCore.InvalidError("終了日が開始日より前です");
+            if (b < a) throw DateCore.InvalidError("終了日が開始日より前です", DatesCalcErrorCodes.EndBeforeStart);
             long m = DiffMonthsOrd(a, b);
             long baseOrd = AddMonthsOrd(a, m, 0);
             return new[] { (int)(m / 12), (int)(m % 12), (int)(b - baseOrd) };
@@ -372,7 +373,7 @@ namespace MileageTechno.HikariKit.DatesCalc
             long cnt = ((long)t.Year * 12 + t.Month) - ((long)f.Year * 12 + f.Month) + 1;
             var res = new List<string>();
             if (cnt <= 0) return res;
-            if (cnt > DateCore.ListLimit) throw DateCore.RangeError("一覧が 3,700 個を超えます");
+            if (cnt > DateCore.ListLimit) throw DateCore.RangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.ListTooLong);
             for (int i = 0; i < cnt; i++)
             {
                 Ymd q = DateCore.YmAdd(f.Year, f.Month, i);
@@ -491,7 +492,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static bool Overlaps(DateTime aFrom, DateTime aTo, DateTime bFrom, DateTime bTo)
         {
             int af = DateCore.OrdOf(aFrom), at = DateCore.OrdOf(aTo), bf = DateCore.OrdOf(bFrom), bt = DateCore.OrdOf(bTo);
-            if (af > at || bf > bt) throw DateCore.InvalidError("期間の始めが終わりより後です");
+            if (af > at || bf > bt) throw DateCore.InvalidError("期間の始めが終わりより後です", DatesCalcErrorCodes.PeriodReversed);
             return Math.Max(af, bf) <= Math.Min(at, bt);
         }
 
@@ -499,7 +500,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static int OverlapDays(DateTime aFrom, DateTime aTo, DateTime bFrom, DateTime bTo)
         {
             int af = DateCore.OrdOf(aFrom), at = DateCore.OrdOf(aTo), bf = DateCore.OrdOf(bFrom), bt = DateCore.OrdOf(bTo);
-            if (af > at || bf > bt) throw DateCore.InvalidError("期間の始めが終わりより後です");
+            if (af > at || bf > bt) throw DateCore.InvalidError("期間の始めが終わりより後です", DatesCalcErrorCodes.PeriodReversed);
             return Math.Max(0, Math.Min(at, bt) - Math.Max(af, bf) + 1);
         }
 
@@ -507,14 +508,14 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static List<DateTime> ListDays(DateTime fromDate, DateTime toDate, int weekdays = 127)
         {
             int f = DateCore.OrdOf(fromDate), t = DateCore.OrdOf(toDate);
-            if (weekdays < 1 || weekdays > 127) throw DateCore.InvalidError("weekdays は 1〜127 です");
+            if (weekdays < 1 || weekdays > 127) throw DateCore.InvalidError("weekdays は 1〜127 です", DatesCalcErrorCodes.BadWeekdayMask);
             var res = new List<DateTime>();
             for (int n = f; n <= t; n++)
             {
                 if ((weekdays & (1 << (DateCore.IsoWd(n) - 1))) != 0)
                 {
                     res.Add(DateCore.DateOf(n));
-                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("一覧が 3,700 個を超えます");
+                    if (res.Count > DateCore.ListLimit) throw DateCore.RangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.ListTooLong);
                 }
             }
             return res;
@@ -555,10 +556,10 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static int ToSeireki(string era, int year)
         {
             EraRow e = EraByName(era);
-            if (e == null || year < 1) throw DateCore.InvalidError("元号か年が不正です");
+            if (e == null || year < 1) throw DateCore.InvalidError("元号か年が不正です", DatesCalcErrorCodes.BadEraNameOrYear);
             long gy = (long)DateCore.FromOrd(e.Start).Year + year - 1;
-            if (e.End != EraRow.NoEnd && gy > DateCore.FromOrd(e.End).Year) throw DateCore.InvalidError("その元号にない年です");
-            if (gy < DateCore.WarekiMinYear || gy > DateCore.WarekiMaxYear) throw DateCore.RangeError("和暦は 1873〜2099 年だけです");
+            if (e.End != EraRow.NoEnd && gy > DateCore.FromOrd(e.End).Year) throw DateCore.InvalidError("その元号にない年です", DatesCalcErrorCodes.NoSuchEraYear);
+            if (gy < DateCore.WarekiMinYear || gy > DateCore.WarekiMaxYear) throw DateCore.RangeError("和暦は 1873〜2099 年だけです", DatesErrorCodes.WarekiOutOfRange);
             return (int)gy;
         }
 
@@ -590,9 +591,9 @@ namespace MileageTechno.HikariKit.DatesCalc
             int r = NeedRule(rule);
             int gy = CodeYear(g, yy, r);
             int m = (text[3] - '0') * 10 + (text[4] - '0'), d = (text[5] - '0') * 10 + (text[6] - '0');
-            if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(gy, m)) throw DateCore.InvalidError("存在しない日です");
+            if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(gy, m)) throw DateCore.InvalidError("存在しない日です", ComErrorCodes.NoSuchDate);
             int n = (int)DateCore.ToOrd(gy, m, d);
-            if (EraIndex(n, r) != g) throw DateCore.InvalidError("その元号の期間にない日です");
+            if (EraIndex(n, r) != g) throw DateCore.InvalidError("その元号の期間にない日です", DatesErrorCodes.OutsideEra);
             return DateCore.DateOf(n);
         }
 
@@ -621,10 +622,10 @@ namespace MileageTechno.HikariKit.DatesCalc
         /// </summary>
         public static string YmdToCode(string text, int rule = 0)
         {
-            if (text == null || text.Length != 8 || !DateCore.IsDig(text)) throw DateCore.ParseError("半角数字 8 けたで書いてください");
+            if (text == null || text.Length != 8 || !DateCore.IsDig(text)) throw DateCore.ParseError("半角数字 8 けたで書いてください", DatesCalcErrorCodes.CodeDigits);
             int y = (text[0] - '0') * 1000 + (text[1] - '0') * 100 + (text[2] - '0') * 10 + (text[3] - '0');
             int m = (text[4] - '0') * 10 + (text[5] - '0'), d = (text[6] - '0') * 10 + (text[7] - '0');
-            if (y < 1 || m < 1 || m > 12 || d < 1 || d > DateCore.Dim(y, m)) throw DateCore.InvalidError("存在しない日です");
+            if (y < 1 || m < 1 || m > 12 || d < 1 || d > DateCore.Dim(y, m)) throw DateCore.InvalidError("存在しない日です", ComErrorCodes.NoSuchDate);
             return ToCode(DateCore.DateOf((int)DateCore.ToOrd(y, m, d)), rule);
         }
 
@@ -637,7 +638,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         {
             int n = DateCore.OrdOf(date);
             DateCore.EraOfOrd(n);                                 // 1873〜2099 年の外は Range（style・rule より先）
-            if (style < 0 || style > 3) throw DateCore.InvalidError("style は 0〜3 です");
+            if (style < 0 || style > 3) throw DateCore.InvalidError("style は 0〜3 です", ComErrorCodes.BadEnum);
             int r = NeedRule(rule);
             int g, ey;
             EraIndexYear(n, r, out g, out ey);
@@ -670,7 +671,7 @@ namespace MileageTechno.HikariKit.DatesCalc
         public static int SchoolGrade(DateTime birth, DateTime on)
         {
             int b = DateCore.OrdOf(birth), o = DateCore.OrdOf(on);
-            if (o < b) throw DateCore.InvalidError("基準日が生年月日より前です");
+            if (o < b) throw DateCore.InvalidError("基準日が生年月日より前です", DatesErrorCodes.BaseBeforeBirth);
             Ymd bp = DateCore.FromOrd(b);
             Ymd op = DateCore.FromOrd(o);
             int schoolYear = op.Month >= 4 ? op.Year : op.Year - 1;

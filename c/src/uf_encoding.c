@@ -4,9 +4,11 @@
  * 表は uf_encoding_table.c（生成物）。EBCDIC の変換器は static const の表をそのまま使い、利用者の表だけ呼び出しのたびに一時メモリへ作る。
  */
 #include "uf_encoding.h"
+#include "uf_encoding_errors.h"
 
 #include <stdlib.h>
 #include <string.h>
+#include "uf_com_errors.h"
 
 #define MAX_MAP 10000          /* 置き換え表の項目数の上限 */
 #define MAX_TABLE 100000       /* 利用者の変換表の項目数の上限 */
@@ -64,7 +66,7 @@ static void bytes_out(uf_ctx *c, uf_sb *b, unsigned char **out, size_t *n)
     *n = b->len;
 }
 
-static void where_pos(uf_ctx *c, size_t pos) { uf_invalidf(c, "不正な値です", "%zu", pos); }
+static void where_pos(uf_ctx *c, const char *code, size_t pos) { uf_invalidf_code(c, code, "不正な値です", "%zu", pos); }
 
 /* ======================================================================
  * 外字の置き換え表（`U+XXXX=U+YYYY,U+ZZZZ;…`）
@@ -98,7 +100,7 @@ static long parse_u(const char *p, size_t n)
     return v;
 }
 
-static void map_fail(uf_ctx *c, size_t k) { uf_invalidf(c, "置き換え表が不正です", "map:%zu", k); }
+static void map_fail(uf_ctx *c, size_t k) { uf_invalidf_code(c, UF_ENCODING_E_BAD_REPLACE_TABLE, "置き換え表が不正です", "map:%zu", k); }
 
 /* 置き換え表を読む。空なら NULL。誤りは INVALID@map:何番目（1 始まり）、項目が多すぎるのは RANGE */
 static repl_map *parse_map(uf_ctx *c, const char *m)
@@ -108,7 +110,7 @@ static repl_map *parse_map(uf_ctx *c, const char *m)
     const char *p, *q;
     if (m[0] == '\0') return NULL;
     for (p = m; *p; p++) if (*p == ';') count++;
-    if (count > MAX_MAP) uf_range_msg(c, "置き換え表の項目が多すぎます");
+    if (count > MAX_MAP) uf_range_msg_code(c, UF_ENCODING_E_TABLE_TOO_LARGE, "置き換え表の項目が多すぎます");
     r = (repl_map *)uf_alloc(c, sizeof *r);
     r->ents = (repl_ent *)uf_alloc(c, count * sizeof(repl_ent));
     nslots = 16;
@@ -268,7 +270,7 @@ int uf_encoding_utf8_decode(uf_err *err, const unsigned char *data, size_t n, ch
     *out = NULL;
     if (outlen) *outlen = 0;
     uf_sb_init(&c, &sb);
-    if (!utf8_strict(&c, data, n, &sb, &pos)) where_pos(&c, pos);
+    if (!utf8_strict(&c, data, n, &sb, &pos)) where_pos(&c, UF_ENCODING_E_BAD_UTF8, pos);
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
 }
@@ -299,7 +301,7 @@ int uf_encoding_utf16_encode(uf_err *err, const char *s, int endian, int bom, un
     uf_sb sb;
     *out = NULL;
     *n = 0;
-    if (endian != 0 && endian != 1) uf_invalid_msg(&c, NULL, "バイト順が不正です");
+    if (endian != 0 && endian != 1) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "バイト順が不正です");
     cn = uf_utf8_decode(&c, s, &cps);
     uf_sb_init(&c, &sb);
     if (bom) put16(&c, &sb, 0xFEFFu, endian);
@@ -324,26 +326,26 @@ int uf_encoding_utf16_decode(uf_err *err, const unsigned char *d, size_t n, int 
     size_t i = 0;
     *out = NULL;
     if (outlen) *outlen = 0;
-    if (endian < 0 || endian > 2) uf_invalid_msg(&c, NULL, "バイト順が不正です");
+    if (endian < 0 || endian > 2) uf_invalid_msg_code(&c, UF_COM_E_BAD_ENUM, NULL, "バイト順が不正です");
     if (endian == 2) {
         if (n >= 2 && d[0] == 0xFE && d[1] == 0xFF) endian = 0;
         else if (n >= 2 && d[0] == 0xFF && d[1] == 0xFE) endian = 1;
-        else uf_invalid(&c, "0");
+        else uf_invalid_code(&c, UF_ENCODING_E_NO_BOM, "0");
         i = 2;
     }
     uf_sb_init(&c, &sb);
     while (i < n) {
         unsigned u, v;
-        if (i + 1 >= n) where_pos(&c, i);
+        if (i + 1 >= n) where_pos(&c, UF_ENCODING_E_BAD_UTF16, i);
         u = endian == 0 ? ((unsigned)d[i] << 8 | d[i + 1]) : ((unsigned)d[i + 1] << 8 | d[i]);
         if (u >= 0xD800u && u <= 0xDBFFu) {
-            if (i + 3 >= n) where_pos(&c, i);
+            if (i + 3 >= n) where_pos(&c, UF_ENCODING_E_BAD_UTF16, i);
             v = endian == 0 ? ((unsigned)d[i + 2] << 8 | d[i + 3]) : ((unsigned)d[i + 3] << 8 | d[i + 2]);
-            if (v < 0xDC00u || v > 0xDFFFu) where_pos(&c, i);
+            if (v < 0xDC00u || v > 0xDFFFu) where_pos(&c, UF_ENCODING_E_BAD_UTF16, i);
             uf_sb_put_cp(&c, &sb, 0x10000u + ((u - 0xD800u) << 10) + (v - 0xDC00u));
             i += 4;
         } else if (u >= 0xDC00u && u <= 0xDFFFu) {
-            where_pos(&c, i);
+            where_pos(&c, UF_ENCODING_E_BAD_UTF16, i);
         } else {
             uf_sb_put_cp(&c, &sb, u);
             i += 2;
@@ -465,7 +467,7 @@ size_t uf_enc_cp932_decode_at(const unsigned char *d, size_t n, size_t i, unsign
 
 static void check_on_error(uf_ctx *c, int on_error, int mx, const char *msg)
 {
-    if (on_error < 0 || on_error > mx) uf_invalid_msg(c, NULL, msg);
+    if (on_error < 0 || on_error > mx) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, msg);
 }
 
 int uf_encoding_cp932_encode(uf_err *err, const char *s, int on_error, const char *replace_map, unsigned char **out, size_t *n)
@@ -487,7 +489,7 @@ int uf_encoding_cp932_encode(uf_err *err, const char *s, int on_error, const cha
         unsigned char b[2];
         int w = uf_enc_cp932_char(cp, b);
         if (w == 0) {
-            if (on_error == 0) where_pos(&c, pos);
+            if (on_error == 0) where_pos(&c, UF_ENCODING_E_CHAR_NOT_CONVERTIBLE, pos);
             if (on_error == 1) { sb_byte(&c, &sb, SUBCHAR); continue; }
             if (on_error == 2) w = uf_enc_cp932_char(0x3013u, b);     /* 〓 */
             else continue;
@@ -530,7 +532,7 @@ int uf_encoding_cp932_decode(uf_err *err, const unsigned char *d, size_t n, int 
         unsigned cp;
         size_t used = uf_enc_cp932_decode_at(d, n, i, &cp);
         if (cp == UF_ENC_NONE) {
-            if (on_error == 0) where_pos(&c, i);
+            if (on_error == 0) where_pos(&c, UF_ENCODING_E_BAD_BYTES, i);
             if (on_error == 1) uf_sb_put_cp(&c, &sb, FFFD);
         } else {
             uf_sb_put_cp(&c, &sb, cp);
@@ -605,7 +607,7 @@ static void codec_encode(uf_ctx *c, const uf_enc_codec *k, const unsigned *s, si
         char kind;
         unsigned code;
         if (!codec_find(k, s, n, i, &length, &kind, &code)) {
-            if (on_error == 0) where_pos(c, i);
+            if (on_error == 0) where_pos(c, UF_ENCODING_E_CHAR_NOT_CONVERTIBLE, i);
             if (on_error == 1) {
                 if (shifted) { sb_byte(c, sb, (unsigned)k->si); shifted = 0; }
                 sb_byte(c, sb, SUBCHAR);
@@ -686,7 +688,7 @@ static const uf_enc_codec *ebcdic_codec(uf_ctx *c, int ccsid)
     case 939: return &uf_enc_ccsid[3];
     case 1390: return &uf_enc_ccsid[4];
     case 1399: return &uf_enc_ccsid[5];
-    default: uf_invalid_msg(c, NULL, "CCSID が不正です");
+    default: uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "CCSID が不正です");
     }
 }
 
@@ -719,7 +721,7 @@ int uf_encoding_ebcdic_decode(uf_err *err, const unsigned char *d, size_t n, int
     k = ebcdic_codec(&c, ccsid);
     check_on_error(&c, on_error, 2, "読めないバイトの扱いが不正です");
     uf_sb_init(&c, &sb);
-    if (!codec_decode(&c, k, d, n, on_error, &sb, &pos)) where_pos(&c, pos);
+    if (!codec_decode(&c, k, d, n, on_error, &sb, &pos)) where_pos(&c, UF_ENCODING_E_BAD_BYTES, pos);
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
 }
@@ -796,7 +798,7 @@ static uf_enc_eent *build_enc(uf_ctx *c, const cent *ents, size_t n, size_t *out
     return res;
 }
 
-static void table_fail(uf_ctx *c, size_t k) { uf_invalidf(c, "変換表が不正です", "table:%zu", k); }
+static void table_fail(uf_ctx *c, size_t k) { uf_invalidf_code(c, UF_ENCODING_E_BAD_CONVERSION_TABLE, "変換表が不正です", "table:%zu", k); }
 
 /* 利用者の変換表を変換器にする。誤りは INVALID@table:何番目（1 始まり）・table:so・table:lead、項目が多すぎるのは RANGE。*nitems に変換の項目数 */
 static uf_enc_codec *parse_custom(uf_ctx *c, const char *table, size_t *nitems)
@@ -818,7 +820,7 @@ static uf_enc_codec *parse_custom(uf_ctx *c, const char *table, size_t *nitems)
         count = 1;
         for (p = table; *p; p++) if (*p == ';') count++;
     }
-    if (count > MAX_TABLE) uf_range_msg(c, "変換表の項目が多すぎます");
+    if (count > MAX_TABLE) uf_range_msg_code(c, UF_ENCODING_E_TABLE_TOO_LARGE, "変換表の項目が多すぎます");
     sent = (cent *)uf_alloc(c, (count + 1) * sizeof(cent));
     dent = (cent *)uf_alloc(c, (count + 1) * sizeof(cent));
     memset(seen_s, 0, sizeof seen_s);
@@ -896,11 +898,11 @@ static uf_enc_codec *parse_custom(uf_ctx *c, const char *table, size_t *nitems)
         }
         p = q + 1;
     }
-    if ((so < 0) != (si < 0) || (so >= 0 && so == si)) uf_invalid(c, "table:so");
-    if (so >= 0 && (sbytes[so] || sbytes[si])) uf_invalid(c, "table:so");
+    if ((so < 0) != (si < 0) || (so >= 0 && so == si)) uf_invalid_code(c, UF_ENCODING_E_BAD_CONVERSION_TABLE, "table:so");
+    if (so >= 0 && (sbytes[so] || sbytes[si])) uf_invalid_code(c, UF_ENCODING_E_BAD_CONVERSION_TABLE, "table:so");
     if (so < 0) {
         for (i = 0; i < nd; i++)
-            if (sbytes[dent[i].code >> 8]) uf_invalid(c, "table:lead");
+            if (sbytes[dent[i].code >> 8]) uf_invalid_code(c, UF_ENCODING_E_BAD_CONVERSION_TABLE, "table:lead");
     }
     /* 変換器を作る */
     kc = (uf_enc_codec *)uf_alloc(c, sizeof *kc);
@@ -974,7 +976,7 @@ int uf_encoding_custom_decode(uf_err *err, const unsigned char *d, size_t n, con
     k = parse_custom(&c, table, &ni);
     check_on_error(&c, on_error, 2, "読めないバイトの扱いが不正です");
     uf_sb_init(&c, &sb);
-    if (!codec_decode(&c, k, d, n, on_error, &sb, &pos)) where_pos(&c, pos);
+    if (!codec_decode(&c, k, d, n, on_error, &sb, &pos)) where_pos(&c, UF_ENCODING_E_BAD_BYTES, pos);
     *out = out_str(&c, &sb, outlen);
     return UF_END(c, err);
 }

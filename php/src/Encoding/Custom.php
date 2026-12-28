@@ -6,6 +6,7 @@ namespace MileageTechno\HikariKit\Encoding;
 
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\ComErrorCodes;
 
 /**
  * 利用者の変換表（JEF・KEIS・JIPS などを利用者が渡す）。書き方: `so=0E;si=0F;s:41=U+0041;d:4040=U+3000;d:4141=U+304B+309A|1`
@@ -35,7 +36,7 @@ final class Custom
     {
         $c = Tables::parseCustom($table);
         if ($onError < 0 || $onError > 2) {
-            throw Err::invalid(null, '変換できない文字の扱いが不正です');
+            throw Err::invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         return $c->encode($s, $onError);
     }
@@ -45,7 +46,7 @@ final class Custom
     {
         $c = Tables::parseCustom($table);
         if ($onError < 0 || $onError > 2) {
-            throw Err::invalid(null, '読めないバイトの扱いが不正です');
+            throw Err::invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes::BAD_ENUM);
         }
         return $c->decode($data, $onError);
     }

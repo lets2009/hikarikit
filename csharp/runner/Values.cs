@@ -166,7 +166,7 @@ namespace HikariKitRunner
                     if (!DateRe.IsMatch(s)) throw new ProtocolException("日付（YYYY-MM-DD）ではありません: " + s);
                     DateTime d;
                     if (!DateTime.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
-                        throw new Err("!INVALID", "存在しない日付です: " + s);      // 形は合うが存在しない日（2100-02-29・0000-01-01）
+                        throw new Err("!INVALID", "[HK-COM-0002] 存在しない日付です: " + s);      // 形は合うが存在しない日（2100-02-29・0000-01-01）
                     return d;
                 case "bytes":
                     if (s.Length % 2 != 0) throw new ProtocolException("16 進ではありません");
@@ -235,7 +235,7 @@ namespace HikariKitRunner
         {
             long v;
             if (!IntRe.IsMatch(s) || !long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out v))
-                throw new Err("!INVALID", what + "が整数ではありません: " + s);
+                throw new Err("!INVALID", "[HK-MONEY-0006] " + what + "が整数ではありません: " + (s.Length > 40 ? s.Substring(0, 40) : s));
             return v;
         }
 
@@ -252,7 +252,7 @@ namespace HikariKitRunner
         {
             int c = (int)code;
             foreach (int a in allowed) if (a == c) return c;
-            throw new Err("!INVALID", "列挙の番号が不正です: " + c);
+            throw new Err("!INVALID", "[HK-COM-0001] 列挙の番号が不正です: " + c);
         }
     }
 }

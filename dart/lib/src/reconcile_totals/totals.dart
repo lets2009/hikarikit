@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import '../bizcore/errors.dart';
 import '../migrate/migrate_core.dart';
 import 'sha256.dart';
+import '../migrate/error_codes.dart';
+import 'error_codes.dart';
 
 List<int> _enc(String c) {
   final b = utf8.encode(c);
@@ -96,7 +98,7 @@ List<(BigInt, int)> _readColNums(List<(int, List<String>)> rows, int col, int bl
   for (final (i, r) in rows) {
     final c = cell(r, col);
     if (strip(c) == '') {
-      if (blankMode == 1) throw invalid('$i');
+      if (blankMode == 1) throw invalid('$i', '不正な値です', ReconcileTotalsErrorCodes.blankNumber);
       continue;
     }
     try {
@@ -116,17 +118,17 @@ const List<String> _ctKinds = ['sum', 'hash', 'ordhash', 'nonblank', 'blank', 'd
   final items = <(int, String)>[];
   if (o.containsKey('cols')) {
     final parts = o['cols']!.split(',');
-    if (parts.length > maxCols) throw invalid('cols');
+    if (parts.length > maxCols) throw invalid('cols', '不正な値です', ReconcileTotalsErrorCodes.badControlSpec);
     for (final p in parts) {
       final i = p.indexOf(':');
       final c = i >= 0 ? p.substring(0, i) : p;
       final k = i >= 0 ? p.substring(i + 1) : '';
-      if (!isDig(c) || c.length > 4 || c[0] == '0' || int.parse(c) > maxCols || !_ctKinds.contains(k)) throw invalid('cols');
+      if (!isDig(c) || c.length > 4 || c[0] == '0' || int.parse(c) > maxCols || !_ctKinds.contains(k)) throw invalid('cols', '不正な値です', ReconcileTotalsErrorCodes.badControlSpec);
       items.add((int.parse(c), k));
     }
   }
   final tk = o['table'];
-  if (tk != null && tk != 'hash' && tk != 'ordhash') throw invalid('table');
+  if (tk != null && tk != 'hash' && tk != 'ordhash') throw invalid('table', '不正な値です', ReconcileTotalsErrorCodes.badControlSpec);
   return (items, tk);
 }
 
@@ -166,7 +168,7 @@ abstract final class ReconcileTotals {
     final o = parseOpts(options, const ['trim', 'num']);
     final t = optInt(o, 'trim', 0, 1, 0);
     final num = optCols(o, 'num', maxCols) ?? [];
-    if (cells.length > maxCols) throw rangeError();
+    if (cells.length > maxCols) throw rangeError('範囲の外です', ReconcileTotalsErrorCodes.rowTooWide);
     return hexOf(_rowDigest(_rowCells(cells, null, cells.length, t, num, 1))).substring(0, 32);
   }
 
@@ -223,7 +225,7 @@ abstract final class ReconcileTotals {
     for (final v in allv) {
       if (v.$2 > sc) sc = v.$2;
     }
-    if (sc > maxScaleSum) throw rangeError();
+    if (sc > maxScaleSum) throw rangeError('範囲の外です', MigrateErrorCodes.scaleTooLarge);
     final out = <List<String>>[];
     final keys = groups.keys.toList()..sort(cmpStr);
     for (final k in keys) {
@@ -275,7 +277,7 @@ abstract final class ReconcileTotals {
       if (r.length != 3) throw shapeError(); // 表の列の数が決まった形（列|種類|値）と違う
     }
     for (final r in all) {
-      if (!isDig(r[0])) throw invalid();
+      if (!isDig(r[0])) throw invalid(null, '不正な値です', ReconcileTotalsErrorCodes.badTotalColumn);
     }
     final da = <(BigInt, String), String>{for (final r in a) _totKey(r): r[2]};
     final db = <(BigInt, String), String>{for (final r in b) _totKey(r): r[2]};
@@ -352,8 +354,8 @@ abstract final class ReconcileTotals {
 
   /// 行を n 行ずつの区間に分けてハッシュを出す（違う所を絞る）
   static List<List<String>> blockHashes(List<List<String>> table, int size, String options) {
-    if (size < 1) throw invalid();
-    if (size > maxLen * 10) throw rangeError();
+    if (size < 1) throw invalid(null, '不正な値です', ReconcileTotalsErrorCodes.badBlockSize);
+    if (size > maxLen * 10) throw rangeError('範囲の外です', ReconcileTotalsErrorCodes.blockSizeTooLarge);
     final (h, t, num, cols) = _rowOpts(options);
     final rows = dataRows(table, h);
     final w = width(table);

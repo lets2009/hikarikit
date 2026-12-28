@@ -36,9 +36,9 @@ my $NULL = '!NULL';
 
 sub protocol { die Runner::Protocol->new($_[0]) }
 
-sub invalid {    # その言語の「不正な引数」と同じ（!INVALID）
+sub invalid {    # その言語の「不正な引数」と同じ（!INVALID）。第 2 引数はエラー番号
     require HikariKit::Error;
-    HikariKit::Error->throw(kind => 'INVALID', message => $_[0]);
+    HikariKit::Error->throw(kind => 'INVALID', message => $_[0], error_code => $_[1]);
 }
 
 # ---------------------------------------------------------------------------
@@ -154,7 +154,7 @@ sub parse_value {    # 型 t（int long string bool date enum bytes table list:�
     if ($t eq 'date') {
         protocol("日付（YYYY-MM-DD）ではありません: $s") unless $s =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/;
         # 形（YYYY-MM-DD）は合うが存在しない日（2100-02-29・0000-01-01 など）は、取り決めどおり !INVALID（!PROTOCOL ではない）
-        invalid("存在しない日付です: $s") unless valid_date($s);
+        invalid("存在しない日付です: $s", 'HK-COM-0002') unless valid_date($s);
         return $s;
     }
     if ($t eq 'bytes') {
@@ -189,7 +189,7 @@ sub format_value {
 sub enum_of {
     my ($table, $code) = @_;
     return $table->{$code} if exists $table->{$code};
-    invalid("列挙の番号が不正です: $code");
+    invalid("列挙の番号が不正です: $code", 'HK-COM-0001');
 }
 
 sub try_require {
@@ -279,12 +279,14 @@ sub load_number {
 
 sub invoice_cell {
     my ($v) = @_;
-    invalid("税率・金額が整数ではありません: $v") unless $v =~ /\A-?[0-9]+\z/;
+    require HikariKit::Money::ErrorCodes;
+    my $code = HikariKit::Money::ErrorCodes::CELL_NOT_INTEGER();
+    invalid("税率・金額が整数ではありません: $v", $code) unless $v =~ /\A-?[0-9]+\z/;
     my ($sign, $digits) = $v =~ /\A(-?)0*([0-9]+?)\z/;
     $digits = '0' if $digits eq '';
     $sign = '' if $digits eq '0';
     my $lim = $sign eq '-' ? '9223372036854775808' : '9223372036854775807';
-    invalid("税率・金額が 64 ビットに入りません: $v")
+    invalid("税率・金額が 64 ビットに入りません: $v", $code)
         if length($digits) > 19 || (length($digits) == 19 && $digits gt $lim);
     return $sign . $digits;
 }
@@ -592,7 +594,7 @@ sub handle {    # 返す 1 行（改行なし）。undef は終了
     if ($LONG_MIN_INVALID{$fid}) {
         for my $i (0 .. $#$types) {
             (my $t = $types->[$i]) =~ s/\?\z//;
-            return "ERR\t!INVALID\t64 ビットの最小値は受けません"
+            return "ERR\t!INVALID\t[HK-COM-0005] 64 ビットの最小値は受けません"
                 if $t eq 'long' && defined $args[$i] && $args[$i] eq '-9223372036854775808';
         }
     }

@@ -20,12 +20,12 @@ Namespace MileageTechno.HikariKit.DatesTerms
         Private Const AmountMax As Long = 1000000000000L
 
         Private Shared Sub Args(amount As Long, a As Long, b As Long, <Out> ByRef y As Integer, <Out> ByRef m As Integer, <Out> ByRef da As Integer, <Out> ByRef db As Integer)
-            If amount < 0 Then Throw Fail.Invalid(Nothing, "金額が負です")
-            If amount > AmountMax Then Throw Fail.Range("金額は 10^12 までです")
-            If a > b Then Throw Fail.Invalid(Nothing, "開始が終了より後です")
+            If amount < 0 Then Throw Fail.Invalid(Nothing, "金額が負です", DatesTermsErrorCodes.NegativeAmount)
+            If amount > AmountMax Then Throw Fail.Range("金額は 10^12 までです", DatesTermsErrorCodes.AmountTooLarge)
+            If a > b Then Throw Fail.Invalid(Nothing, "開始が終了より後です", DatesCalcErrorCodes.EndBeforeStart)
             Dim pa As Ymd = DateCore.FromOrd(a)
             Dim pb As Ymd = DateCore.FromOrd(b)
-            If pa.Year <> pb.Year OrElse pa.Month <> pb.Month Then Throw Fail.Invalid(Nothing, "開始と終了は同じ月です")
+            If pa.Year <> pb.Year OrElse pa.Month <> pb.Month Then Throw Fail.Invalid(Nothing, "開始と終了は同じ月です", DatesTermsErrorCodes.NotSameMonth)
             y = pa.Year
             m = pa.Month
             da = pa.Day
@@ -67,7 +67,7 @@ Namespace MileageTechno.HikariKit.DatesTerms
             For n As Long = first To last
                 If CompanyCalendar.IsBd(cal, n) Then den += 1
             Next
-            If den = 0 Then Throw Fail.Invalid(Nothing, "その月に営業日がありません")
+            If den = 0 Then Throw Fail.Invalid(Nothing, "その月に営業日がありません", DatesTermsErrorCodes.NoBusinessDayInMonth)
             Dim numr As Long = 0
             For n As Long = a To b
                 If CompanyCalendar.IsBd(cal, n) Then numr += 1

@@ -29,7 +29,7 @@ namespace MileageTechno.HikariKit.Csv
         {
             char d = Core.Delim(delim);
             List<string[]> recs = Core.ParseRecords(text, d);
-            if (recs.Count != 1) throw Fail.Parse("1 件ではありません");
+            if (recs.Count != 1) throw Fail.Parse("1 件ではありません", null, CsvErrorCodes.NotOneRecord);
             return recs;
         }
 
@@ -37,7 +37,7 @@ namespace MileageTechno.HikariKit.Csv
         public static string FormatRecord(IList<string[]> table, int delim, int mode)
         {
             char d = Core.Delim(delim);
-            if (table.Count != 1) throw Fail.Invalid(null, "1 行ではありません");
+            if (table.Count != 1) throw Fail.Invalid(null, "1 行ではありません", CsvErrorCodes.NotOneRow);
             var sb = new StringBuilder();
             string[] row = table[0];
             for (int i = 0; i < row.Length; i++)

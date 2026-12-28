@@ -4,6 +4,8 @@ import (
 	"math"
 	"sort"
 	"strconv"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // Limit は扱う金額の絶対値の上限（この値未満）。1,000 兆円。
@@ -12,10 +14,10 @@ const Limit int64 = 1_000_000_000_000_000
 // Round は numerator / denominator を端数処理して整数にする（denominator は正）。
 func Round(numerator, denominator int64, mode Rounding) (int64, error) {
 	if denominator <= 0 {
-		return 0, invalid("割る数は正にしてください: " + strconv.FormatInt(denominator, 10))
+		return 0, invalid("割る数は正にしてください: "+strconv.FormatInt(denominator, 10), CodeDenominatorNotPositive)
 	}
 	if numerator == math.MinInt64 {
-		return 0, invalid("範囲外です")
+		return 0, invalid("範囲外です", comcodes.CodeInt64Min)
 	}
 	a := numerator
 	if a < 0 {
@@ -34,7 +36,7 @@ func Round(numerator, denominator int64, mode Rounding) (int64, error) {
 	case HalfEven:
 		up = r > denominator-r || (r == denominator-r && q%2 == 1)
 	default:
-		return 0, invalid("端数処理の指定が不正です: " + strconv.Itoa(int(mode)))
+		return 0, invalid("端数処理の指定が不正です: "+strconv.Itoa(int(mode)), comcodes.CodeBadEnum)
 	}
 	v := q
 	if up {
@@ -140,14 +142,14 @@ func Invoice(lines []Line, inclusive bool, mode Rounding) ([]RateTotal, error) {
 
 func checkAmount(a int64) error {
 	if a <= -Limit || a >= Limit {
-		return invalid("金額が範囲外です（絶対値 1,000 兆円未満）: " + strconv.FormatInt(a, 10))
+		return invalid("金額が範囲外です（絶対値 1,000 兆円未満）: "+strconv.FormatInt(a, 10), CodeAmountOutOfRange)
 	}
 	return nil
 }
 
 func checkRate(rate int) error {
 	if rate < 0 || rate > 100 {
-		return invalid("税率が範囲外です（0〜100）: " + strconv.Itoa(rate))
+		return invalid("税率が範囲外です（0〜100）: "+strconv.Itoa(rate), CodeRateOutOfRange)
 	}
 	return nil
 }

@@ -1,3 +1,4 @@
+use crate::dates::error_codes as ec;
 use super::date::{Date, Weekday};
 use super::error::DateError;
 
@@ -64,7 +65,7 @@ fn check_range(date: Date) -> Result<(), DateError> {
         return Err(DateError::range(format!(
             "祝日は {}〜{} 年だけ扱えます: {}",
             MIN_YEAR, MAX_YEAR, date
-        )));
+        )).with_code(ec::HOLIDAY_YEAR_OUT_OF_RANGE));
     }
     Ok(())
 }

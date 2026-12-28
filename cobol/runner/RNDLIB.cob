@@ -27,6 +27,7 @@
        01  WS-D                PIC 99.
        01  WS-ORD              PIC S9(9).
        01  WS-RC               PIC S9(4).
+       COPY UFERRCD.
        LINKAGE SECTION.
        COPY RNCTX.
        01  LK-IDX              PIC X.
@@ -67,6 +68,7 @@
            CALL 'UFDCORD' USING LK-DATE WS-ORD WS-RC
            IF WS-RC NOT = 0
                MOVE "I" TO WS-K
+               MOVE "HK-COM-0002" TO UF-LAST-ERROR-CODE
                CALL 'RNFAIL' USING RN-CTX WS-K
            END-IF
            GOBACK.

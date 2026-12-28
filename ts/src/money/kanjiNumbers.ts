@@ -1,5 +1,7 @@
 // 数を漢数字・大字で書く。0 以上 1 京（10^16）未満。金額は bigint。
 import { HikariKitMoneyError } from './error.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 const DIGITS = '〇一二三四五六七八九';
 const GROUP_UNITS = ['', '万', '億', '兆'];
@@ -20,7 +22,7 @@ export function toDaiji(n: bigint): string {
 /** 領収書の金額欄の書き方: 金壱万弐千参百四拾五円也（1 以上 1 京未満。範囲外は RANGE） */
 export function receiptAmount(n: bigint): string {
   if (typeof n !== 'bigint' || n <= 0n || n >= MAX) {
-    throw new HikariKitMoneyError('RANGE', '金額が範囲外です（1 以上 1 京未満）: ' + String(n));
+    throw new HikariKitMoneyError('RANGE', '金額が範囲外です（1 以上 1 京未満）: ' + String(n), ec.RECEIPT_AMOUNT_OUT_OF_RANGE);
   }
   return '金' + toDaiji(n) + '円也';
 }
@@ -32,7 +34,7 @@ export function withCommas(n: bigint): string {
   }
   if (n < -9_223_372_036_854_775_807n) {
     // 64 ビットの最小値は範囲外（−(2^63−1)〜2^63−1。docs/boundary-rules.md の 3）
-    throw new HikariKitMoneyError('INVALID', '範囲外です: ' + n);
+    throw new HikariKitMoneyError('INVALID', '範囲外です: ' + n, com.INT64_MIN);
   }
   const s = (n < 0n ? -n : n).toString();
   const first = s.length % 3 === 0 ? 3 : s.length % 3;
@@ -45,7 +47,7 @@ export function withCommas(n: bigint): string {
 
 function build(n: bigint, daiji: boolean): string {
   if (typeof n !== 'bigint' || n < 0n || n >= MAX) {
-    throw new HikariKitMoneyError('RANGE', '範囲外です（0 以上 1 京未満）: ' + String(n));
+    throw new HikariKitMoneyError('RANGE', '範囲外です（0 以上 1 京未満）: ' + String(n), ec.KANJI_OUT_OF_RANGE);
   }
   if (n === 0n) {
     return '零';

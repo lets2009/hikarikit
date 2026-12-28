@@ -12,6 +12,7 @@
 # 環境変数: HIKARIKIT_TMP … 作業用の置き場（既定は $TMPDIR か /tmp。Docker から見える場所にすること）
 #          HIKARIKIT_MEMORY … コンテナのメモリ上限（既定 4g。21c XE は Rosetta 下で 2g だと起動しない）
 #          HIKARIKIT_VECTORS … 正解表の場所（既定 tests/vectors）
+#          HIKARIKIT_FUZZ … 関数ごとの入力の件数（手本の Python 版と、止まる・止まらない・種類・番号が同じかを乱数の入力でも確かめる。既定 0 = 流さない。リポジトリのときだけ）
 #          失敗したときは、sqlplus の出力とコンテナのログを $HIKARIKIT_TMP/hikarikit-oracle-fail-<時刻>-<イメージ>.log に残す（make dist の中など出力を絞って流す場合の原因調べ用）
 set -euo pipefail
 
@@ -30,7 +31,7 @@ docker info >/dev/null 2>&1 || { echo "Docker が動いていません" >&2; exi
 # 生成の道具と元データがあるとき（リポジトリ）だけ作り直す。組み立てツールで書き出したフォルダには
 # 選んだモジュールだけの hikarikit.sql とテストの SQL が入っているので、そのまま使う。
 if [ -f "$ROOT/tools/sql/gen_oracle.py" ] && [ -f "$ROOT/data/cp932_bmp.b64" ]; then
-    python3 "$ROOT/tools/sql/gen_oracle.py" all
+    python3 "$ROOT/tools/sql/gen_oracle.py" all ${HIKARIKIT_FUZZ:+--fuzz "$HIKARIKIT_FUZZ"}
 fi
 if [ ! -f "$HERE/hikarikit.sql" ]; then
     # src/*.sql を順につなぐ（モジュールを選んで書き出したときは、あるものだけ）

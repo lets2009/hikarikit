@@ -9,18 +9,18 @@ import (
 
 func prorateArgs(amount int64, a, b int) (y, m, da, db int) {
 	if amount < 0 {
-		panic(bz.Invalid("金額が負です"))
+		panic(bz.Invalid("金額が負です", CodeNegativeAmount))
 	}
 	if amount > amountMaxProra {
-		panic(bz.RangeErr("金額は 10^12 までです"))
+		panic(bz.RangeErr("金額は 10^12 までです", CodeAmountTooLarge))
 	}
 	if a > b {
-		panic(bz.Invalid("開始が終了より後です"))
+		panic(bz.Invalid("開始が終了より後です", dc.CodeEndBeforeStart))
 	}
 	ya, ma, da, _ := fromOrd4(a)
 	yb, mb, db, _ := fromOrd4(b)
 	if ya != yb || ma != mb {
-		panic(bz.Invalid("開始と終了は同じ月です"))
+		panic(bz.Invalid("開始と終了は同じ月です", CodeNotSameMonth))
 	}
 	return ya, ma, da, db
 }
@@ -66,7 +66,7 @@ func ProrateBusiness(amount int64, fromDate, toDate time.Time, calendar string, 
 		}
 	}
 	if den == 0 {
-		panic(bz.Invalid("その月に営業日がありません"))
+		panic(bz.Invalid("その月に営業日がありません", CodeNoBusinessDayInMonth))
 	}
 	num := int64(0)
 	for n := a; n <= b; n++ {

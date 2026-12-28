@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  HikariKit.Migrate;
+  HikariKit.Migrate, HikariKit.Codemap.ErrorCodes, HikariKit.ComErrorCodes;
 
 const
   REASONS: array[1..7] of UnicodeString = (
@@ -65,7 +65,7 @@ begin
   Result.HasDefault := SpecHas(O, 'default');
   Result.Default_ := SpecGet(O, 'default');
   if (Result.Missing = 3) and not Result.HasDefault then
-    RaiseInvalidAt('default');
+    RaiseInvalidAt('default', '不正な値です', CODEMAP_E_MISSING_DEFAULT);
 end;
 
 function LoadMap(const Table: TBizTable; Header: Boolean; const LabelStr: UnicodeString): TEntries;
@@ -81,7 +81,7 @@ begin
     if Header and (I = 1) then
       Continue;
     if Length(Table[I - 1]) < 2 then
-      RaiseInvalidAt(LabelStr + ':' + IntStr(I));
+      RaiseInvalidAt(LabelStr + ':' + IntStr(I), '不正な値です', CODEMAP_E_SHORT_MAP_ROW);
     Result[N].Row := I;
     Result[N].Old := Table[I - 1][0];
     Result[N].New_ := Table[I - 1][1];
@@ -162,7 +162,7 @@ begin
   if K < 0 then
   begin
     case O.Missing of
-      0: RaiseInvalid;
+      0: RaiseInvalid('不正な値です', CODEMAP_E_CODE_NOT_FOUND);
       1: Result := Code;
       2: Result := '';
     else
@@ -174,7 +174,7 @@ begin
   if DistinctCount(News) > 1 then
   begin
     if O.Dup = 0 then
-      RaiseInvalid;
+      RaiseInvalid('不正な値です', CODEMAP_E_CONFLICTING_MAPPING);
     if O.Dup = 1 then
       Result := News[0]
     else
@@ -191,7 +191,7 @@ const
 class function TCodeMap.NormalizeKey(const Code: UnicodeString; Fold: Int64): UnicodeString;
 begin
   if (Fold < 0) or (Fold > 7) then
-    RaiseInvalid;
+    RaiseInvalid('不正な値です', COM_E_BAD_ENUM);
   Result := MigFoldKey(Code, Integer(Fold));
 end;
 
@@ -217,7 +217,7 @@ var
 begin
   O := MapOpts(Options, APPLY_OPTS);
   if Length(Codes) > MIG_MAX_LIST then
-    RaiseRange;
+    RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
   Idx := BuildIndex(LoadMap(Mp, O.Header <> 0, 'map'), O.Fold);
   try
     Result := nil;
@@ -764,7 +764,7 @@ begin
     for I := 0 to High(Ent) do
     begin
       if (MigStrip(Ent[I].Old) = '') or (MigStrip(Ent[I].New_) = '') then
-        RaiseInvalidAt('map:' + IntStr(Ent[I].Row));
+        RaiseInvalidAt('map:' + IntStr(Ent[I].Row), '不正な値です', CODEMAP_E_BLANK_CODE_IN_MAP);
       K := Olds.Keys.Add(Ent[I].New_, Added);
       if Added then
         SetLength(Olds.Vals, K + 1);
@@ -777,7 +777,7 @@ begin
         SetLength(Olds.Vals[K], Length(Olds.Vals[K]) + 1);
         Olds.Vals[K][High(Olds.Vals[K])] := Ent[I].Old;
         if (Length(Olds.Vals[K]) > 1) and (O.Dup = 0) then
-          RaiseInvalidAt('map:' + IntStr(Ent[I].Row));
+          RaiseInvalidAt('map:' + IntStr(Ent[I].Row), '不正な値です', CODEMAP_E_CONFLICTING_MAPPING);
       end;
     end;
     Result := nil;
@@ -807,7 +807,7 @@ var
 begin
   O := MapOpts(Options, FOLD_HEADER);
   if Length(Codes) > MIG_MAX_LIST then
-    RaiseRange;
+    RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
   Ent := LoadMap(Mp, O.Header <> 0, 'map');
   Keys := TStrIndex.Create;
   Seen := TStrIndex.Create;
@@ -848,7 +848,7 @@ var
 begin
   O := MapOpts(Options, FOLD_HEADER);
   if Length(Codes) > MIG_MAX_LIST then
-    RaiseRange;
+    RaiseRange('範囲の外です', CODEMAP_E_LIST_TOO_LONG);
   Used := TStrIndex.Create;
   Seen := TStrIndex.Create;
   try
@@ -909,7 +909,7 @@ begin
           Inc(N);
           Continue;
         end;
-        RaiseInvalidAt('a:' + IntStr(EntA[I].Row));
+        RaiseInvalidAt('a:' + IntStr(EntA[I].Row), '不正な値です', CODEMAP_E_UNMATCHED_MIDDLE);
       end;
       News := Idx.News[K];
       SetLength(Result[N], 2);
@@ -917,7 +917,7 @@ begin
       if DistinctCount(News) > 1 then
       begin
         if O.Dup = 0 then
-          RaiseInvalidAt('a:' + IntStr(EntA[I].Row));
+          RaiseInvalidAt('a:' + IntStr(EntA[I].Row), '不正な値です', CODEMAP_E_CONFLICTING_MAPPING);
         if O.Dup = 1 then
           Result[N][1] := News[0]
         else

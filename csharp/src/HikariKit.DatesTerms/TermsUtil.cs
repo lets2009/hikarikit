@@ -40,7 +40,7 @@ namespace MileageTechno.HikariKit.DatesTerms
         {
             int j = i;
             while (j < s.Length && s[j] >= '0' && s[j] <= '9') j++;
-            if (j == i || j - i > maxlen) throw Fail.Parse();
+            if (j == i || j - i > maxlen) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
             long v = 0;
             for (int k = i; k < j; k++) v = v * 10 + (s[k] - '0');
             next = j;
@@ -77,7 +77,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             {
                 if (value == a) return;
             }
-            throw Fail.Invalid(null, "番号が不正です");
+            throw Fail.Invalid(null, "番号が不正です", ComErrorCodes.BadEnum);
         }
 
         private static bool SameMonth(long a, long b)

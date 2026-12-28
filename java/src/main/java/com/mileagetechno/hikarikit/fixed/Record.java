@@ -71,11 +71,11 @@ public final class Record {
     /** 項目の定義を読む。誤りは !INVALID@何番目（1 始まり）、大きすぎるのは !RANGE。 */
     private static List<Field> parseSpec(String spec) {
         if (spec.isEmpty()) {
-            throw HikariKitError.invalid("1");
+            throw HikariKitError.invalid("1", "不正な値です", FixedErrorCodes.SPEC_EMPTY);
         }
         String[] items = spec.split(",", -1);
         if (items.length > MAX_FIELDS) {
-            throw HikariKitError.range("項目が多すぎます");
+            throw HikariKitError.range("項目が多すぎます", FixedErrorCodes.TOO_MANY_FIELDS);
         }
         List<Field> out = new ArrayList<Field>();
         Set<String> names = new HashSet<String>();
@@ -83,28 +83,28 @@ public final class Record {
             String[] p = items[n - 1].split(":", -1);
             if (p.length != 4 || !isName(p[0]) || !(p[3].equals("X") || p[3].equals("M") || p[3].equals("C")
                     || p[3].equals("9") || p[3].equals("S"))) {
-                throw HikariKitError.invalid(Integer.toString(n));
+                throw HikariKitError.invalid(Integer.toString(n), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION);
             }
             for (int k = 1; k <= 2; k++) {
                 if (!digits(p[k]) || p[k].length() > 9) {
-                    throw HikariKitError.invalid(Integer.toString(n));
+                    throw HikariKitError.invalid(Integer.toString(n), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION);
                 }
             }
             int pos = Integer.parseInt(p[1]);
             int ln = Integer.parseInt(p[2]);
             if (pos < 1 || ln < 1) {
-                throw HikariKitError.invalid(Integer.toString(n));
+                throw HikariKitError.invalid(Integer.toString(n), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION);
             }
             if ((long) pos + ln - 1 > Width.MAX_WIDTH) {
-                throw HikariKitError.range("レコードが長すぎます");
+                throw HikariKitError.range("レコードが長すぎます", FixedErrorCodes.RECORD_TOO_LONG);
             }
             char kind = p[3].charAt(0);
             if (kind == 'M' && ln % 2 != 0) {
-                throw HikariKitError.invalid(Integer.toString(n));
+                throw HikariKitError.invalid(Integer.toString(n), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION);
             }
             if (p[0].charAt(0) != '_') {
                 if (names.contains(p[0])) {
-                    throw HikariKitError.invalid(Integer.toString(n));
+                    throw HikariKitError.invalid(Integer.toString(n), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION);
                 }
                 names.add(p[0]);
             }
@@ -131,7 +131,7 @@ public final class Record {
             int[] a = spans[i];
             int[] b = spans[i + 1];
             if (b[0] <= a[1]) {
-                throw HikariKitError.invalid(Integer.toString(Math.max(a[2], b[2])));
+                throw HikariKitError.invalid(Integer.toString(Math.max(a[2], b[2])), "不正な値です", FixedErrorCodes.BAD_FIELD_DEFINITION);
             }
         }
         return out;
@@ -164,7 +164,7 @@ public final class Record {
         while (i < raw.length) {
             Cp932.At a = Cp932.decodeAt(raw, i);
             if (a.cp < 0) {
-                throw HikariKitError.parse("CP932 として読めません");
+                throw HikariKitError.parse("CP932 として読めません", null, FixedErrorCodes.BAD_CP932_BYTES);
             }
             if (a.len != 1) {
                 allSingle = false;
@@ -177,13 +177,13 @@ public final class Record {
         }
         if (kind == 'X') {
             if (!allSingle) {
-                throw HikariKitError.parse("半角の項目に全角があります");
+                throw HikariKitError.parse("半角の項目に全角があります", null, FixedErrorCodes.FIELD_KIND_MISMATCH);
             }
             return rstrip(sb, ' ');
         }
         if (kind == 'M') {
             if (!allDouble) {
-                throw HikariKitError.parse("全角の項目に半角があります");
+                throw HikariKitError.parse("全角の項目に半角があります", null, FixedErrorCodes.FIELD_KIND_MISMATCH);
             }
             return rstrip(sb, 0x3000);
         }
@@ -192,7 +192,7 @@ public final class Record {
         }
         for (byte b : raw) {
             if ((b & 0xFF) >= 0x80) {
-                throw HikariKitError.parse("数字の項目に半角英数以外があります");
+                throw HikariKitError.parse("数字の項目に半角英数以外があります", null, FixedErrorCodes.NOT_A_NUMBER);
             }
         }
         String t = new String(raw, java.nio.charset.StandardCharsets.ISO_8859_1);
@@ -212,7 +212,7 @@ public final class Record {
             t = t.substring(1);
         }
         if (!digits(t)) {
-            throw HikariKitError.parse("数字の項目が数字ではありません");
+            throw HikariKitError.parse("数字の項目が数字ではありません", null, FixedErrorCodes.NOT_A_NUMBER);
         }
         int z = 0;
         while (z < t.length() && t.charAt(z) == '0') {
@@ -225,7 +225,7 @@ public final class Record {
     private static List<List<String>> splitBytes(byte[] data, String spec) {
         List<Field> fields = parseSpec(spec);
         if (data.length != recLen(fields)) {
-            throw HikariKitError.parse("レコードの長さが定義と違います");
+            throw HikariKitError.parse("レコードの長さが定義と違います", null, FixedErrorCodes.RECORD_LENGTH_MISMATCH);
         }
         List<List<String>> out = new ArrayList<List<String>>();
         for (Field f : fields) {
@@ -249,7 +249,7 @@ public final class Record {
             i += Character.charCount(cp);
             byte[] b = Cp932.encodeChar(cp);
             if (b == null) {
-                throw HikariKitError.invalid(Integer.toString(pos));
+                throw HikariKitError.invalid(Integer.toString(pos), "不正な値です", FixedErrorCodes.CHAR_NOT_IN_CP932);
             }
             out.write(b, 0, b.length);
             pos++;
@@ -263,7 +263,7 @@ public final class Record {
         try {
             b = lineBytes(value);
         } catch (HikariKitError e) {
-            throw HikariKitError.invalid(name);
+            throw HikariKitError.invalid(name, "不正な値です", e.getErrorCode());
         }
         byte[] pad;
         int chars = value.codePointCount(0, value.length());
@@ -271,13 +271,13 @@ public final class Record {
             for (byte x : b) {
                 int u = x & 0xFF;
                 if (u >= 0x80 && !(u >= 0xA1 && u <= 0xDF)) {
-                    throw HikariKitError.invalid(name);
+                    throw HikariKitError.invalid(name, "不正な値です", FixedErrorCodes.VALUE_KIND_MISMATCH);
                 }
             }
             pad = new byte[] {' '}; // 半角（1 バイトの文字）だけを上で確かめたので、バイト数は文字数に等しい
         } else if (kind == 'M') {
             if (b.length != 2 * chars) {
-                throw HikariKitError.invalid(name);
+                throw HikariKitError.invalid(name, "不正な値です", FixedErrorCodes.VALUE_KIND_MISMATCH);
             }
             pad = Cp932.encodeChar(0x3000);
         } else if (kind == 'C') {
@@ -295,7 +295,7 @@ public final class Record {
                 t = t.substring(1);
             }
             if (!digits(t)) {
-                throw HikariKitError.invalid(name);
+                throw HikariKitError.invalid(name, "不正な値です", FixedErrorCodes.VALUE_NOT_A_NUMBER);
             }
             int z = 0;
             while (z < t.length() && t.charAt(z) == '0') {
@@ -307,7 +307,7 @@ public final class Record {
             }
             int digitLen = t.length() + (neg ? 1 : 0);
             if (digitLen > len) {
-                throw HikariKitError.range("桁があふれます");
+                throw HikariKitError.range("桁があふれます", FixedErrorCodes.DIGITS_OVERFLOW);
             }
             StringBuilder sb = new StringBuilder(len);
             if (neg) {
@@ -320,7 +320,7 @@ public final class Record {
             return sb.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         }
         if (b.length > len) {
-            throw HikariKitError.range("項目の長さを超えています");
+            throw HikariKitError.range("項目の長さを超えています", FixedErrorCodes.VALUE_TOO_LONG);
         }
         byte[] out = new byte[len];
         System.arraycopy(b, 0, out, 0, b.length);
@@ -338,7 +338,7 @@ public final class Record {
         Map<String, String> vals = new LinkedHashMap<String, String>();
         for (List<String> row : table) {
             if (vals.containsKey(row.get(0))) {
-                throw HikariKitError.invalid(row.get(0));
+                throw HikariKitError.invalid(row.get(0), "不正な値です", FixedErrorCodes.FIELD_NAME_MISMATCH);
             }
             vals.put(row.get(0), row.get(1));
         }
@@ -350,7 +350,7 @@ public final class Record {
         }
         for (String k : vals.keySet()) {
             if (!names.contains(k)) {
-                throw HikariKitError.invalid(k);
+                throw HikariKitError.invalid(k, "不正な値です", FixedErrorCodes.FIELD_NAME_MISMATCH);
             }
         }
         byte[] buf = new byte[recLen(fields)];
@@ -361,7 +361,7 @@ public final class Record {
             }
             String v = vals.get(f.name);
             if (v == null) {
-                throw HikariKitError.invalid(f.name);
+                throw HikariKitError.invalid(f.name, "不正な値です", FixedErrorCodes.FIELD_NAME_MISMATCH);
             }
             byte[] enc = encodeField(f.name, v, f.len, f.kind);
             System.arraycopy(enc, 0, buf, f.pos - 1, f.len);

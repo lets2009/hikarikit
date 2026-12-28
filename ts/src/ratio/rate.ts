@@ -4,6 +4,8 @@ import {
   N_MAX, divRound, divRoundNock, fmtAns, fmtDec, needRows, pDigits, pMode, parseDec, parseDlist, pow10, realign,
   rescale,
 } from '../bizcore/scaled.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 const UNITS = [100n, 1000n, 1n];
 
@@ -25,7 +27,7 @@ function colDec(rows: readonly (readonly string[])[], c: number): [bigint[], num
   const ps: [bigint, number][] = [];
   for (const r of rows) {
     /* node:coverage ignore next 2 */
-    if (r.length <= c) throw invalid(null, '行の列が足りません'); // 呼び出し側が先に列数を検査する
+    if (r.length <= c) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT); // 呼び出し側が先に列数を検査する
     ps.push(parseDec(r[c]!));
   }
   if (ps.length === 0) return [[], 0];
@@ -35,7 +37,7 @@ function colDec(rows: readonly (readonly string[])[], c: number): [bigint[], num
 }
 
 function needFlag(v: number): number {
-  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です');
+  if (v < 0 || v > 1) throw invalid(null, '0 か 1 です', com.BAD_ENUM);
   return v;
 }
 
@@ -49,17 +51,17 @@ function seriesKey(s: string): [number, number] {
   const cp = Array.from(s);
   if (cp.length === 4 && isAsciiDigits(s)) {
     const y = Number(s);
-    if (y < 1) throw rangeError('0000 年は扱えません');
+    if (y < 1) throw rangeError('0000 年は扱えません', ec.YEAR_ZERO);
     return [0, y];
   }
   if (cp.length === 7 && cp[4] === '-' && isAsciiDigits(cp.slice(0, 4).join('')) && isAsciiDigits(cp.slice(5).join(''))) {
     const y = Number(cp.slice(0, 4).join(''));
     const mo = Number(cp.slice(5).join(''));
-    if (mo < 1 || mo > 12) throw invalid(null, '月が不正です');
-    if (y < 1) throw rangeError('0000 年は扱えません');
+    if (mo < 1 || mo > 12) throw invalid(null, '月が不正です', ec.BAD_PERIOD_MONTH);
+    if (y < 1) throw rangeError('0000 年は扱えません', ec.YEAR_ZERO);
     return [1, y * 12 + mo - 1];
   }
-  throw invalid(null, '期の書き方が不正です');
+  throw invalid(null, '期の書き方が不正です', ec.BAD_PERIOD_TEXT);
 }
 
 /** 割合・伸び率（ratio.rate.*） */
@@ -67,7 +69,7 @@ export class Rate {
   static percent(numer: string, denom: string, unit: number, digits: number, mode: number): string | null {
     const [nm, ns] = parseDec(numer);
     const [dm, ds] = parseDec(denom);
-    if (unit < 0 || unit > 2) throw invalid(null, '単位は 0〜2 です');
+    if (unit < 0 || unit > 2) throw invalid(null, '単位は 0〜2 です', com.BAD_ENUM);
     const d = pDigits(digits);
     const m = pMode(mode);
     if (dm === 0n) return null;
@@ -87,7 +89,7 @@ export class Rate {
   static shareFit(values: readonly string[], digits: number): string[] | null {
     const [xs] = parseDlist(values);
     const d = pDigits(digits);
-    if (xs.some((x) => x < 0n)) throw invalid(null, '値が負です');
+    if (xs.some((x) => x < 0n)) throw invalid(null, '値が負です', ec.NEGATIVE_VALUE);
     if (xs.length === 0) return [];
     const total = sumB(xs);
     if (total === 0n) return null;
@@ -126,10 +128,10 @@ export class Rate {
     let capv: bigint | null = null;
     if (cap !== '') {
       const [cm, cs] = parseDec(cap);
-      if (cm < 0n) throw invalid(null, '上限が負です');
+      if (cm < 0n) throw invalid(null, '上限が負です', ec.NEGATIVE_VALUE);
       capv = divRoundNock(cm, 1n, d - cs, m);
     }
-    if (am < 0n || tm < 0n) throw invalid(null, '実績・目標が負です');
+    if (am < 0n || tm < 0n) throw invalid(null, '実績・目標が負です', ec.NEGATIVE_VALUE);
     if (tm === 0n) return null;
     let v = decRatio(am, as_, tm, ts, 100n, d, m);
     if (capv !== null && v > capv) v = capv;
@@ -144,7 +146,7 @@ export class Rate {
     const k = needFlag(kind);
     const d = pDigits(digits);
     const m = pMode(mode);
-    if (cs_.length !== ps_.length) throw invalid(null, '件数が違います');
+    if (cs_.length !== ps_.length) throw invalid(null, '件数が違います', ec.COUNT_MISMATCH);
     if (cs_.length === 0) return [];
     const s = Math.max(sc, sp);
     const cs2 = realign(cs_, sc, s);
@@ -158,19 +160,19 @@ export class Rate {
 
   static seriesChange(table: readonly (readonly string[])[], lag: number, digits: number, mode: number): string[][] {
     const rows = needRows(table);
-    if (lag < 1 || lag > 1200) throw invalid(null, '期数は 1〜1200 です');
+    if (lag < 1 || lag > 1200) throw invalid(null, '期数は 1〜1200 です', ec.BAD_LAG);
     const d = pDigits(digits);
     const m = pMode(mode);
     for (const r of rows) {
-      if (r.length < 2) throw invalid(null, '行の列が足りません');
+      if (r.length < 2) throw invalid(null, '行の列が足りません', ec.ROW_TOO_SHORT);
     }
     const keys = rows.map((r) => seriesKey(r[0]!));
     const [xs, S] = colDec(rows, 1);
     if (rows.length === 0) return [];
-    if (new Set(keys.map((k) => k[0])).size > 1) throw invalid(null, '期の書き方がそろっていません');
+    if (new Set(keys.map((k) => k[0])).size > 1) throw invalid(null, '期の書き方がそろっていません', ec.PERIOD_STYLE_MIXED);
     const pos = new Map<number, bigint>();
     keys.forEach(([, idx], i) => {
-      if (pos.has(idx)) throw invalid(null, '同じ期が 2 回あります');
+      if (pos.has(idx)) throw invalid(null, '同じ期が 2 回あります', ec.DUPLICATE_PERIOD);
       pos.set(idx, xs[i]!);
     });
     const out: string[][] = [];
@@ -193,7 +195,7 @@ export class Rate {
 export class Series {
   static movingAverage(values: readonly string[], window: number, partial: number, digits: number, mode: number): string[] {
     const [xs, S] = parseDlist(values);
-    if (window < 1 || window > N_MAX) throw invalid(null, '窓は 1〜100000 です');
+    if (window < 1 || window > N_MAX) throw invalid(null, '窓は 1〜100000 です', ec.BAD_WINDOW);
     const pt = needFlag(partial);
     const d = pDigits(digits);
     const m = pMode(mode);
@@ -238,10 +240,10 @@ export class Series {
 
   static index(values: readonly string[], basePos: number, digits: number, mode: number): string[] | null {
     const [xs, S] = parseDlist(values);
-    if (basePos < 1) throw invalid(null, '基準の位置は 1 以上です');
+    if (basePos < 1) throw invalid(null, '基準の位置は 1 以上です', ec.BAD_BASE_POSITION);
     const d = pDigits(digits);
     const m = pMode(mode);
-    if (basePos > xs.length) throw invalid(null, '基準の位置が件数を超えています');
+    if (basePos > xs.length) throw invalid(null, '基準の位置が件数を超えています', ec.BAD_BASE_POSITION);
     const base = xs[basePos - 1]!;
     if (base === 0n) return null;
     return xs.map((x) => fmtDec(decRatio(x, S, base, S, 100n, d, m), d));

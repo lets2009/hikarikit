@@ -10,11 +10,15 @@
       *   flags・rc は UFNYTXT と同じ。規則は Java 版
       *   Nayose.normalizeAddress と同じ（docs/nayose.md 2.6）。
       *   町字の辞書は使わない。
+      *
+      * エラー番号（UF-LAST-ERROR-CODE。失敗のとき入る。成功では変わらない）
+      *   rc -2 : HK-NAYOSE-0001
       *****************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. UFNYADR.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
+       COPY UFERRCD.
        COPY UFNYKR.
        COPY UFNYCH.
        01  WS-T-G.
@@ -76,6 +80,7 @@
                MOVE SPACES TO LK-OUT (1:LK-SIZE)
            END-IF
            IF LK-FLAGS < 0 OR LK-FLAGS > 255
+               MOVE "HK-NAYOSE-0001" TO UF-LAST-ERROR-CODE
                MOVE -2 TO LK-RC
                GOBACK
            END-IF

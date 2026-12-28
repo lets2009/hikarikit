@@ -17,13 +17,13 @@ namespace MileageTechno.HikariKit.Validate
 
         private static List<int> KeyCols(IList<string> cols)
         {
-            if (cols.Count == 0 || cols.Count > 20) throw Fail.Invalid();
+            if (cols.Count == 0 || cols.Count > 20) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadKeyColumns);
             var output = new List<int>();
             foreach (string c in cols)
             {
                 if (!MigrateCore.IsDig(c) || c.Length > 4 || c[0] == '0' || int.Parse(c, CultureInfo.InvariantCulture) > MigrateCore.MaxCols
                     || output.Contains(int.Parse(c, CultureInfo.InvariantCulture)))
-                    throw Fail.Invalid();
+                    throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadKeyColumns);
                 output.Add(int.Parse(c, CultureInfo.InvariantCulture));
             }
             return output;
@@ -48,43 +48,43 @@ namespace MileageTechno.HikariKit.Validate
 
         private static int RuleCol(string x, string w)
         {
-            if (!MigrateCore.IsDig(x) || x.Length > 4 || x[0] == '0' || int.Parse(x, CultureInfo.InvariantCulture) > MigrateCore.MaxCols) throw Fail.Invalid(w);
+            if (!MigrateCore.IsDig(x) || x.Length > 4 || x[0] == '0' || int.Parse(x, CultureInfo.InvariantCulture) > MigrateCore.MaxCols) throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
             return int.Parse(x, CultureInfo.InvariantCulture);
         }
 
         private static List<RowRule> PrepRowRules(IList<string[]> rr)
         {
-            if (rr.Count > 10000) throw Fail.Range();
+            if (rr.Count > 10000) throw Fail.Range("範囲の外です", ValidateErrorCodes.TooManyRules);
             var output = new List<RowRule>();
             for (int i = 1; i <= rr.Count; i++)
             {
                 string[] r = rr[i - 1];
                 string w = "rules:" + S(i);
-                if (r.Length == 0 || Array.IndexOf(RowKinds, r[0]) < 0) throw Fail.Invalid(w);
+                if (r.Length == 0 || Array.IndexOf(RowKinds, r[0]) < 0) throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
                 string k = r[0];
                 if (k == "le" || k == "lt" || k == "eq" || k == "ne")
                 {
-                    if ((r.Length != 3 && r.Length != 4) || (r.Length == 4 && r[3] != "n" && r[3] != "d" && r[3] != "s")) throw Fail.Invalid(w);
+                    if ((r.Length != 3 && r.Length != 4) || (r.Length == 4 && r[3] != "n" && r[3] != "d" && r[3] != "s")) throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
                     output.Add(new RowRule { K = k, Cols = new List<int> { RuleCol(r[1], w), RuleCol(r[2], w) }, Extra = r.Length == 4 ? r[3] : "n" });
                 }
                 else if (k == "sumeq")
                 {
-                    if (r.Length < 3) throw Fail.Invalid(w);
+                    if (r.Length < 3) throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
                     output.Add(new RowRule { K = k, Cols = AllCols(r, w) });
                 }
                 else if (k == "prodeq")
                 {
-                    if (r.Length != 4) throw Fail.Invalid(w);
+                    if (r.Length != 4) throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
                     output.Add(new RowRule { K = k, Cols = AllCols(r, w) });
                 }
                 else if (k == "reqif")
                 {
-                    if (r.Length != 4) throw Fail.Invalid(w);
+                    if (r.Length != 4) throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
                     output.Add(new RowRule { K = k, Cols = new List<int> { RuleCol(r[1], w), RuleCol(r[3], w) }, Extra = r[2] });
                 }
                 else
                 {
-                    if (r.Length < 3) throw Fail.Invalid(w);
+                    if (r.Length < 3) throw Fail.Invalid(w, "不正な値です", ValidateErrorCodes.BadRuleRow);
                     output.Add(new RowRule { K = k, Cols = AllCols(r, w) });
                 }
             }
@@ -192,7 +192,7 @@ namespace MileageTechno.HikariKit.Validate
             foreach (string[] r in errors) if (r.Length != 5) throw Fail.Shape();
             foreach (string[] r in errors)
             {
-                if (!MigrateCore.IsDig(r[2])) throw Fail.Invalid();
+                if (!MigrateCore.IsDig(r[2])) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.BadErrorList);
                 BigInteger k = BigInteger.Parse(r[2], CultureInfo.InvariantCulture);
                 int n;
                 cnt.TryGetValue(k, out n);
@@ -259,7 +259,7 @@ namespace MileageTechno.HikariKit.Validate
             bool skip = MigrateCore.OptInt(o, "skip_blank", 0, 1, 1) != 0;
             List<int> kc = KeyCols(cols);
             List<int> rc = KeyCols(refcols);
-            if (kc.Count != rc.Count) throw Fail.Invalid();
+            if (kc.Count != rc.Count) throw Fail.Invalid(null, "不正な値です", ValidateErrorCodes.KeyColumnCountMismatch);
             var keys = new HashSet<string>(StringComparer.Ordinal);
             foreach (NumberedRow nr in MigrateCore.DataRows(reference, rheader))
             {
@@ -397,7 +397,7 @@ namespace MileageTechno.HikariKit.Validate
             foreach (string name in SumNames)
             {
                 string v = o.Get(name);
-                if (!MigrateCore.IsDig(v) || v.Length > 4 || v[0] == '0' || int.Parse(v, CultureInfo.InvariantCulture) > MigrateCore.MaxCols) throw Fail.Invalid(name);
+                if (!MigrateCore.IsDig(v) || v.Length > 4 || v[0] == '0' || int.Parse(v, CultureInfo.InvariantCulture) > MigrateCore.MaxCols) throw Fail.Invalid(name, "不正な値です", ValidateErrorCodes.BadSumColumn);
                 cs.Add(int.Parse(v, CultureInfo.InvariantCulture));
             }
             int kcol = cs[0], vcol = cs[1], tkcol = cs[2], tvcol = cs[3];

@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.numtext;
 
+import com.mileagetechno.hikarikit.bizcore.BizcoreErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.bizcore.Num;
 import java.math.BigInteger;
@@ -28,7 +29,7 @@ public final class Format {
     public static String fixed(long value, int scale, boolean withComma) {
         Num.checkLongArg(value);
         if (scale < 0 || scale > 18) {
-            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です");
+            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜18 の外です", NumtextErrorCodes.SCALE_OUT_OF_RANGE);
         }
         boolean neg = value < 0;
         StringBuilder s = new StringBuilder(absDigits(value));
@@ -82,7 +83,7 @@ public final class Format {
         Num.checkLongArg(amount);
         long a = Math.abs(amount);
         if (BigInteger.valueOf(a).compareTo(VALUE_LIMIT) >= 0) {
-            throw HikariKitError.range("範囲の外です");
+            throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         long[] vals = {a / 1000000000000L, a / 100000000L % 10000L, a / 10000L % 10000L, a % 10000L};
         String[] units = {"兆", "億", "万", ""};
@@ -114,15 +115,15 @@ public final class Format {
         Check.mode(rounding);
         Num.checkLongArg(amount);
         if (scale < 0 || scale > 9) {
-            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です");
+            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS);
         }
         BigInteger a = BigInteger.valueOf(amount);
         if (a.abs().compareTo(Check.AMOUNT_LIMIT) >= 0) {
-            throw HikariKitError.range("金額が範囲の外です");
+            throw HikariKitError.range("金額が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         BigInteger v = Num.roundDiv(a.multiply(Num.pow10(scale)), BigInteger.valueOf(UNIT_FACTOR[unit]), rounding);
         if (v.abs().compareTo(Check.FIXED_LIMIT) >= 0) {
-            throw HikariKitError.range("結果が範囲の外です");
+            throw HikariKitError.range("結果が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         return v.longValue();
     }
@@ -141,15 +142,15 @@ public final class Format {
         Check.mode(rounding);
         Num.checkLongArg(value);
         if (scale < 0 || scale > 9) {
-            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です");
+            throw HikariKitError.invalidMsg("小数点以下の桁数が 0〜9 の外です", BizcoreErrorCodes.BAD_DIGITS);
         }
         BigInteger a = BigInteger.valueOf(value);
         if (a.abs().compareTo(Check.FIXED_LIMIT) >= 0) {
-            throw HikariKitError.range("値が範囲の外です");
+            throw HikariKitError.range("値が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         BigInteger v = Num.roundDiv(a.multiply(BigInteger.valueOf(UNIT_FACTOR[unit])), Num.pow10(scale), rounding);
         if (v.abs().compareTo(Check.AMOUNT_LIMIT) >= 0) {
-            throw HikariKitError.range("結果が範囲の外です");
+            throw HikariKitError.range("結果が範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE);
         }
         return v.longValue();
     }

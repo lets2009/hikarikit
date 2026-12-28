@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using MileageTechno.HikariKit.Bizcore;
 using MileageTechno.HikariKit.DatesCalc;
 using MileageTechno.HikariKit.DatesCalendar;
+using MileageTechno.HikariKit.Dates;
 
 namespace MileageTechno.HikariKit.DatesTerms
 {
@@ -59,7 +60,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             {
                 foreach (string k in new[] { "after", "pay" })
                 {
-                    if (spec.Has(k)) throw Fail.Invalid(k);
+                    if (spec.Has(k)) throw Fail.Invalid(k, "不正な値です", DatesTermsErrorCodes.SpecKeyNotAllowed);
                 }
                 t.Close = Day31(close);
                 t.Days = spec.Int("days", 1, TermsUtil.SiteDaysMax);
@@ -103,7 +104,7 @@ namespace MileageTechno.HikariKit.DatesTerms
                 long n = TermsUtil.DigitsAt(s, i, 3, out j);
                 if (j < s.Length && s[j] == '日')
                 {
-                    if (n < 1 || n > 31) throw Fail.Invalid(null, "日は 1〜31 です");
+                    if (n < 1 || n > 31) throw Fail.Invalid(null, "日は 1〜31 です", DatesTermsErrorCodes.BadClosingDay);
                     day = Day31(n);
                     next = j + 1;
                     return true;
@@ -116,8 +117,8 @@ namespace MileageTechno.HikariKit.DatesTerms
         {
             long pay;
             int j;
-            if (!DayAt(s, i, out pay, out j)) throw Fail.Parse();
-            if (!InSuffix(s.Substring(j))) throw Fail.Parse();
+            if (!DayAt(s, i, out pay, out j)) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
+            if (!InSuffix(s.Substring(j))) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
             var t = new TermRule();
             t.Close = close;
             t.After = after;
@@ -131,19 +132,19 @@ namespace MileageTechno.HikariKit.DatesTerms
             if (s.StartsWith("毎月", StringComparison.Ordinal)) s = s.Substring(2);
             long close;
             int i;
-            if (!DayAt(s, 0, out close, out i)) throw Fail.Parse();
+            if (!DayAt(s, 0, out close, out i)) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
             if (TermsUtil.StartsAt(s, i, "締め")) i += 2;
             else if (TermsUtil.StartsAt(s, i, "締")) i += 1;
-            else throw Fail.Parse();
+            else throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
             if (i < s.Length && s[i] >= '0' && s[i] <= '9')
             {
                 int j;
                 long n = TermsUtil.DigitsAt(s, i, 4, out j);
                 if (j < s.Length && s[j] == '日' && (TermsUtil.StartsAt(s, j + 1, "後") || TermsUtil.StartsAt(s, j + 1, "サイト")))
                 {
-                    if (n < 1 || n > TermsUtil.SiteDaysMax) throw Fail.Invalid(null, "日数は 1〜3650 です");
+                    if (n < 1 || n > TermsUtil.SiteDaysMax) throw Fail.Invalid(null, "日数は 1〜3650 です", DatesTermsErrorCodes.BadTermLength);
                     j = TermsUtil.StartsAt(s, j + 1, "後") ? j + 2 : j + 4;
-                    if (!InSuffix(s.Substring(j))) throw Fail.Parse();
+                    if (!InSuffix(s.Substring(j))) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
                     var t = new TermRule();
                     t.Close = close;
                     t.Days = n;
@@ -152,7 +153,7 @@ namespace MileageTechno.HikariKit.DatesTerms
                 }
                 if (j < s.Length && Ka.IndexOf(s[j]) >= 0 && TermsUtil.StartsAt(s, j + 1, "月後"))
                 {
-                    if (n < 1 || n > 120) throw Fail.Invalid(null, "月数は 1〜120 です");
+                    if (n < 1 || n > 120) throw Fail.Invalid(null, "月数は 1〜120 です", DatesTermsErrorCodes.BadTermLength);
                     long after = n;
                     i = j + 3;
                     if (TermsUtil.StartsAt(s, i, "の")) i += 1;
@@ -165,7 +166,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             {
                 if (TermsUtil.StartsAt(s, i, words[k])) return PhrasePay(s, i + words[k].Length, close, afters[k]);
             }
-            throw Fail.Parse();
+            throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
         }
 
         /// <summary>締めと支払いの書き方（日本語か <c>close=…;after=…;pay=…</c> の spec）を読む</summary>
@@ -176,7 +177,7 @@ namespace MileageTechno.HikariKit.DatesTerms
 
         private static void NeedClose(long c)
         {
-            if (c < 0 || c > 31) throw Fail.Invalid(null, "締め日は 0〜31 です（0 と 31 は月末）");
+            if (c < 0 || c > 31) throw Fail.Invalid(null, "締め日は 0〜31 です（0 と 31 は月末）", DatesTermsErrorCodes.BadClosingDay);
         }
 
         /// <summary>y 年 m 月の締めの期間の初日（前の月の締め日の翌日）</summary>
@@ -185,7 +186,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             if (y == 1 && m == 1)
             {
                 if (c == 0 || c >= 31) return 1;
-                throw Fail.Range("0001-01 より前の締め日は扱えません");
+                throw Fail.Range("0001-01 より前の締め日は扱えません", DatesErrorCodes.DateOutOfRange);
             }
             Ymd p = DateCore.YmAdd((int)y, m, -1);
             return TermsUtil.CloseOf(p.Year, p.Month, c) + 1;
@@ -202,7 +203,7 @@ namespace MileageTechno.HikariKit.DatesTerms
 
         private static void NeedNaming(long c, long naming)
         {
-            if (naming == 1 && c > 28) throw Fail.Invalid(null, "期間の始まりの月で名づけるのは締め日 0〜28 だけです");
+            if (naming == 1 && c > 28) throw Fail.Invalid(null, "期間の始まりの月で名づけるのは締め日 0〜28 だけです", DatesTermsErrorCodes.NamingClosingDay);
         }
 
         /// <summary>締めと支払いの書き方を spec（<c>close=20;after=1;pay=10</c>）にする</summary>
@@ -240,7 +241,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             Ymd b = DateCore.ParseYm(toYm);
             NeedClose(closingDay);
             long cnt = ((long)b.Year * 12 + b.Month) - ((long)a.Year * 12 + a.Month) + 1;
-            if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです");
+            if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths);
             var outl = new List<DateTime>();
             for (long k = 0; k < cnt; k++)
             {
@@ -302,7 +303,7 @@ namespace MileageTechno.HikariKit.DatesTerms
             TermRule t = ReadTerms(terms);
             CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
             long cnt = ((long)b.Year * 12 + b.Month) - ((long)a.Year * 12 + a.Month) + 1;
-            if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです");
+            if (cnt > TermsUtil.MonthLimit) throw Fail.Range("月の一覧は 1200 か月までです", DatesTermsErrorCodes.TooManyMonths);
             var outl = new List<DateTime>();
             for (long k = 0; k < cnt; k++)
             {
@@ -317,26 +318,26 @@ namespace MileageTechno.HikariKit.DatesTerms
         {
             TermsUtil.NeedEnum(adjust, 0, 1, 2, 3, 4);
             string s = TermsUtil.Squash(site);
-            if (s.Length == 0) throw Fail.Parse();
+            if (s.Length == 0) throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
             int j;
             long v = TermsUtil.DigitsAt(s, 0, 6, out j);
             string rest = s.Substring(j);
             char kind;
             if (rest == "日" || rest == "d" || rest == "日間") kind = 'd';
             else if (Array.IndexOf(new[] { "m", "か月", "ヶ月", "ケ月", "カ月", "ヵ月", "箇月", "月" }, rest) >= 0) kind = 'm';
-            else throw Fail.Parse();
-            if (v < 1) throw Fail.Invalid(null, "サイトは 1 以上です");
+            else throw Fail.Parse("読み取れません", null, DatesTermsErrorCodes.Unreadable);
+            if (v < 1) throw Fail.Invalid(null, "サイトは 1 以上です", DatesTermsErrorCodes.BadTermLength);
             CompanyCalendar.Cal cal = CompanyCalendar.ParseCalendar(calendar);
             long b = DateCore.OrdOf(date);
             long d;
             if (kind == 'd')
             {
-                if (v > TermsUtil.SiteDaysMax) throw Fail.Range("日数は 3650 までです");
+                if (v > TermsUtil.SiteDaysMax) throw Fail.Range("日数は 3650 までです", DatesTermsErrorCodes.TermTooLong);
                 d = DateCore.Chk(b + v);
             }
             else
             {
-                if (v > TermsUtil.SiteMonthsMax) throw Fail.Range("月数は 120 までです");
+                if (v > TermsUtil.SiteMonthsMax) throw Fail.Range("月数は 120 までです", DatesTermsErrorCodes.TermTooLong);
                 d = DateCalc.AddMonthsOrd(b, v, 0);
             }
             return DateCore.DateOf(TermsUtil.AdjustDay(cal, d, adjust));

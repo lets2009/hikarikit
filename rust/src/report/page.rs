@@ -1,5 +1,6 @@
 //! report.page: 改ページ（ページの先頭行・ページ番号・ページごとの繰越）。
 
+use crate::report::error_codes as ec;
 use super::util::{KEY_MAX, PER_PAGE_MAX};
 use crate::bizcore::scaled::{ck128, fmt_dec, need_list, parse_dec, rescale, N_MAX};
 use crate::bizcore::{invalid, parse_spec, range_msg, spec_int, IntOpt, Res, Spec};
@@ -12,7 +13,7 @@ fn check_kinds(ks: &[String]) -> Res<()> {
         let cs: Vec<char> = k.chars().collect();
         let ok = k == "D" || k == "G" || (cs.len() == 2 && cs[0] == 'S' && ('1'..='8').contains(&cs[1]));
         if !ok {
-            return Err(invalid("行の種類が不正です"));
+            return Err(invalid("行の種類が不正です").with_code(ec::BAD_ROW_KIND));
         }
     }
     Ok(())
@@ -25,7 +26,7 @@ fn page_starts(kinds: &[String], per_page: i64, sp: &Spec) -> Res<Vec<usize>> {
     let newpage = spec_int(sp, "newpage", IntOpt::new(0, KEY_MAX as i64, Some(0)))?;
     let cap = per_page - head;
     if cap < 1 {
-        return Err(crate::bizcore::invalid_w("head", "見出しの行数が 1 ページの行数以上です"));
+        return Err(crate::bizcore::invalid_w("head", "見出しの行数が 1 ページの行数以上です").with_code(ec::HEAD_TOO_LARGE));
     }
     let n = kinds.len();
     let mut starts = Vec::new();
@@ -68,10 +69,10 @@ fn page_starts(kinds: &[String], per_page: i64, sp: &Spec) -> Res<Vec<usize>> {
 /// 1 ページの行数の確かめ（1 未満は !INVALID・1000 超は !RANGE）
 fn check_per_page(v: i64) -> Res<i64> {
     if v < 1 {
-        return Err(invalid("1 ページの行数は 1 以上です"));
+        return Err(invalid("1 ページの行数は 1 以上です").with_code(ec::PER_PAGE_TOO_SMALL));
     }
     if v > PER_PAGE_MAX {
-        return Err(range_msg("1 ページの行数は 1000 までです"));
+        return Err(range_msg("1 ページの行数は 1000 までです").with_code(ec::PER_PAGE_TOO_LARGE));
     }
     Ok(v)
 }
@@ -110,13 +111,13 @@ pub fn carry(amounts: &[String], pages: &[i64]) -> Res<Vec<Vec<String>>> {
     need_list(amounts.len(), N_MAX)?;
     need_list(pages.len(), N_MAX)?;
     if amounts.len() != pages.len() {
-        return Err(invalid("件数が違います"));
+        return Err(invalid("件数が違います").with_code(ec::COUNT_MISMATCH));
     }
     if pages.is_empty() {
         return Ok(Vec::new());
     }
     if pages[0] != 1 || pages.windows(2).any(|w| !(0..=1).contains(&(w[1] as i128 - w[0] as i128))) {
-        return Err(invalid("ページ番号は 1 から 0 か 1 ずつ増えます"));
+        return Err(invalid("ページ番号は 1 から 0 か 1 ずつ増えます").with_code(ec::BAD_PAGE_NUMBERS));
     }
     let mut parsed: Vec<Option<(i64, usize)>> = Vec::with_capacity(amounts.len());
     for a in amounts {

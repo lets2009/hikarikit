@@ -1,5 +1,6 @@
 //! 契約の期間（`dates.terms.contract_end` ほか）。
 
+use crate::dates_terms::error_codes as ec;
 use super::*;
 use crate::bizcore::range_msg;
 
@@ -8,9 +9,9 @@ use crate::bizcore::range_msg;
 pub(crate) fn parse_period(text: &str) -> Res<(char, i64)> {
     let s = squash(text);
     if s.is_empty() {
-        return Err(parse_err("読み取れません"));
+        return Err(parse_err("読み取れません").with_code(ec::UNREADABLE));
     }
-    let bad = || parse_err("読み取れません");
+    let bad = || parse_err("読み取れません").with_code(ec::UNREADABLE);
     let mut i = 0;
     let (mut months, mut days) = (-1i64, -1i64);
     let (mut last_m, mut last_d) = (-1i64, -1i64);
@@ -70,18 +71,18 @@ pub(crate) fn parse_period(text: &str) -> Res<(char, i64)> {
     }
     if months >= 0 {
         if months == 0 {
-            return Err(invalid("期間が 0 です"));
+            return Err(invalid("期間が 0 です").with_code(ec::BAD_TERM_LENGTH));
         }
         if months > TERM_MONTHS_MAX {
-            return Err(range_msg("期間が長すぎます"));
+            return Err(range_msg("期間が長すぎます").with_code(ec::TERM_TOO_LONG));
         }
         return Ok(('m', months));
     }
     if days == 0 {
-        return Err(invalid("期間が 0 です"));
+        return Err(invalid("期間が 0 です").with_code(ec::BAD_TERM_LENGTH));
     }
     if days > TERM_DAYS_MAX {
-        return Err(range_msg("期間が長すぎます"));
+        return Err(range_msg("期間が長すぎます").with_code(ec::TERM_TOO_LONG));
     }
     Ok(('d', days))
 }
@@ -126,10 +127,10 @@ pub fn renewal_end(start: Date, term: &str, n: i64, first_day: i64) -> Res<Date>
     need_enum(first_day, &[0, 1])?;
     let (kind, k) = parse_period(term)?;
     if n < 0 {
-        return Err(invalid("更新の回数が負です"));
+        return Err(invalid("更新の回数が負です").with_code(ec::BAD_COUNT));
     }
     if n > RENEW_LIMIT {
-        return Err(range_msg("更新の回数は 10000 までです"));
+        return Err(range_msg("更新の回数は 10000 までです").with_code(ec::TOO_MANY_RENEWALS));
     }
     let mut e = period_end(first_base(ord_of(start), first_day)?, kind, k)?;
     for _ in 0..n {
@@ -145,7 +146,7 @@ pub fn current_term(start: Date, term: &str, on: Date, first_day: i64) -> Res<Ve
     let (s, o) = (ord_of(start), ord_of(on));
     let base = first_base(s, first_day)?;
     if o < s {
-        return Err(invalid("調べる日が開始日より前です"));
+        return Err(invalid("調べる日が開始日より前です").with_code(ec::ON_BEFORE_START));
     }
     let (mut frm, mut e) = (s, period_end(base, kind, k)?);
     let mut cnt = 0;
@@ -154,7 +155,7 @@ pub fn current_term(start: Date, term: &str, on: Date, first_day: i64) -> Res<Ve
         e = period_end(frm, kind, k)?;
         cnt += 1;
         if cnt > RENEW_LIMIT {
-            return Err(range_msg("更新の回数が 10000 を超えます"));
+            return Err(range_msg("更新の回数が 10000 を超えます").with_code(ec::TOO_MANY_RENEWALS));
         }
     }
     Ok(vec![date_of(frm)?, date_of(e)?])

@@ -33,7 +33,7 @@ func splitAbs(total int64, w []int64, mode int) []int64 {
 		}
 		shares[pos[len(pos)-1]] += total - sum
 		if shares[pos[len(pos)-1]] < 0 {
-			panic(bz.RangeErr("調整した値が負になります"))
+			panic(bz.RangeErr("調整した値が負になります", CodeAdjustedNegative))
 		}
 		return shares
 	}
@@ -78,11 +78,11 @@ func byRatio(total int64, weights []int64, mode int) []int64 {
 		}
 	}
 	if len(weights) == 0 || neg || sumW.Sign() == 0 {
-		panic(bz.Invalid("重みが不正です"))
+		panic(bz.Invalid("重みが不正です", CodeWeightsInvalid))
 	}
 	amountOK(bi(total))
 	if sumW.Cmp(amountLimit) >= 0 {
-		panic(bz.RangeErr("重みの合計が範囲の外です"))
+		panic(bz.RangeErr("重みの合計が範囲の外です", CodeSumOutOfRange))
 	}
 	a := total
 	if a < 0 {
@@ -116,11 +116,11 @@ func SplitEqual(total int64, n, remainder int) (r []int64, err error) {
 	checkEnum(remainder, 4)
 	checkLongs([]int64{total})
 	if n < 1 {
-		panic(bz.Invalid("人数が 1 未満です"))
+		panic(bz.Invalid("人数が 1 未満です", CodePeopleLessThan1))
 	}
 	amountOK(bi(total))
 	if n > 1000 {
-		panic(bz.RangeErr("人数が多すぎます"))
+		panic(bz.RangeErr("人数が多すぎます", CodePeopleTooMany))
 	}
 	a := total
 	if a < 0 {
@@ -168,7 +168,7 @@ func SplitDiscountShares(amounts []int64, discount int64, remainder int) (r []in
 		}
 	}
 	if len(amounts) == 0 || neg || discount < 0 || bi(discount).Cmp(sumBig(amounts)) > 0 {
-		panic(bz.Invalid("明細・値引きが不正です"))
+		panic(bz.Invalid("明細・値引きが不正です", CodeLinesDiscountInvalid))
 	}
 	return discountShares(amounts, discount, remainder), nil
 }
@@ -190,14 +190,14 @@ func SplitDiscount(amounts []int64, discount int64, remainder int) (r []int64, e
 	}
 	total := sumBig(amounts)
 	if len(amounts) == 0 || neg || discount < 0 || bi(discount).Cmp(total) > 0 {
-		panic(bz.Invalid("明細・値引きが不正です"))
+		panic(bz.Invalid("明細・値引きが不正です", CodeLinesDiscountInvalid))
 	}
 	if discount == 0 {
 		return append([]int64(nil), amounts...), nil
 	}
 	amountOK(bi(discount))
 	if total.Cmp(amountLimit) >= 0 {
-		panic(bz.RangeErr("明細の合計が範囲の外です"))
+		panic(bz.RangeErr("明細の合計が範囲の外です", CodeSumOutOfRange))
 	}
 	sh := discountShares(amounts, discount, remainder)
 	out := make([]int64, len(amounts))
@@ -222,7 +222,7 @@ func SplitTaxToLines(nets []int64, rate, rounding, remainder int) (r [][]string,
 		}
 	}
 	if len(nets) == 0 || neg || rate < 0 || rate > 100 {
-		panic(bz.Invalid("明細・税率が不正です"))
+		panic(bz.Invalid("明細・税率が不正です", CodeLinesTaxInvalid))
 	}
 	total := sumBig(nets)
 	amountOK(total)

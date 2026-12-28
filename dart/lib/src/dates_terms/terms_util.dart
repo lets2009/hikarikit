@@ -4,6 +4,8 @@ import '../bizcore/num.dart';
 import '../bizcore/table.dart';
 import '../dates_calc/core.dart';
 import '../dates_calendar/company_calendar.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 export '../dates_calc/core.dart' show DateErrorKind, DatesCore, HikariKitDateException, Ymd;
 
@@ -51,7 +53,7 @@ bool isDigitAt(List<int> s, int i) => i < s.length && s[i] >= 0x30 && s[i] <= 0x
   while (j < s.length && s[j] >= 0x30 && s[j] <= 0x39) {
     j++;
   }
-  if (j == i || j - i > maxlen) throw parseError();
+  if (j == i || j - i > maxlen) throw parseError('読み取れません', null, DatesTermsErrorCodes.unreadable);
   return (digitsValue(s, i, j), j);
 }
 
@@ -72,7 +74,7 @@ int closingOrd(int n, int c) {
 
 /// 列挙の番号の確かめ（範囲の検査より先に行う。boundary-rules §4）
 void needEnum(int value, List<int> allowed) {
-  if (!allowed.contains(value)) throw invalid(null, '番号が不正です');
+  if (!allowed.contains(value)) throw invalid(null, '番号が不正です', ComErrorCodes.badEnum);
 }
 
 Object parseCalendar(String text) => CompanyCalendar.internalParse(text);

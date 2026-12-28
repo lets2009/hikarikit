@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -136,7 +137,7 @@ final class EbcdicTables {
             }
         }
         if (!ok) {
-            throw HikariKitError.invalidMsg("CCSID が不正です");
+            throw HikariKitError.invalidMsg("CCSID が不正です", ComErrorCodes.BAD_ENUM);
         }
         TableCodec c = CODECS.get(Integer.valueOf(ccsid));
         if (c == null) {

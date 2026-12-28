@@ -30,7 +30,7 @@ Namespace MileageTechno.HikariKit.TextCheck
         Private Shared Function Ws(scope As Integer) As HashSet(Of Integer)
             If scope = 0 Then Return WsSpaces
             If scope = 1 Then Return WsAll
-            Throw Fail.Invalid(Nothing, "空白の範囲の番号が不正です")
+            Throw Fail.Invalid(Nothing, "空白の範囲の番号が不正です", ComErrorCodes.BadEnum)
         End Function
 
         Private Shared Function Cu(c As Char) As Integer
@@ -40,7 +40,7 @@ Namespace MileageTechno.HikariKit.TextCheck
         ''' <summary>前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ</summary>
         Public Shared Function Trim(s As String, scope As Integer, mode As Integer) As String
             Dim wss As HashSet(Of Integer) = Ws(scope)
-            If mode < 0 OrElse mode > 2 Then Throw Fail.Invalid(Nothing, "取り除く側の番号が不正です")
+            If mode < 0 OrElse mode > 2 Then Throw Fail.Invalid(Nothing, "取り除く側の番号が不正です", ComErrorCodes.BadEnum)
             Dim a As Integer = 0
             Dim b As Integer = s.Length
             If mode = 0 OrElse mode = 1 Then
@@ -59,7 +59,7 @@ Namespace MileageTechno.HikariKit.TextCheck
         ''' <summary>空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す</summary>
         Public Shared Function SqueezeSpaces(s As String, scope As Integer, keep As Integer) As String
             Dim wss As HashSet(Of Integer) = Ws(scope)
-            If keep <> 0 AndAlso keep <> 1 Then Throw Fail.Invalid(Nothing, "残し方の番号が不正です")
+            If keep <> 0 AndAlso keep <> 1 Then Throw Fail.Invalid(Nothing, "残し方の番号が不正です", ComErrorCodes.BadEnum)
             Dim o As New StringBuilder()
             Dim i As Integer = 0
             While i < s.Length
@@ -80,7 +80,7 @@ Namespace MileageTechno.HikariKit.TextCheck
 
         ''' <summary>CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない</summary>
         Public Shared Function NormalizeNewline(s As String, style As Integer) As String
-            If style < 0 OrElse style > 2 Then Throw Fail.Invalid(Nothing, "改行の番号が不正です")
+            If style < 0 OrElse style > 2 Then Throw Fail.Invalid(Nothing, "改行の番号が不正です", ComErrorCodes.BadEnum)
             Dim nl As String = If(style = 0, ChrW(13) & ChrW(10), If(style = 1, ChrW(10).ToString(), ChrW(13).ToString()))
             Dim o As New StringBuilder()
             Dim i As Integer = 0

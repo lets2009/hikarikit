@@ -19,14 +19,14 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' <summary>文字列 → EBCDIC のバイト列。onError 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす</summary>
         Public Shared Function Encode(s As String, ccsid As Integer, onError As Integer) As Byte()
             Dim c As Codec = Codec.Ebcdic(ccsid)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です")
+            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
             Return c.Encode(CodePoints.ToArray(s), onError)
         End Function
 
         ''' <summary>EBCDIC のバイト列 → 文字列。onError 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす</summary>
         Public Shared Function Decode(data As Byte(), ccsid As Integer, onError As Integer) As String
             Dim c As Codec = Codec.Ebcdic(ccsid)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です")
+            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
             Return c.Decode(data, onError)
         End Function
 
@@ -71,14 +71,14 @@ Namespace MileageTechno.HikariKit.CharEncoding
         ''' <summary>文字列 → バイト列。onError 0 エラー・1 代わりの文字（3F）・2 読み飛ばす</summary>
         Public Shared Function Encode(s As String, table As String, onError As Integer) As Byte()
             Dim c As Codec = Codec.ParseCustom(table)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です")
+            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "変換できない文字の扱いが不正です", ComErrorCodes.BadEnum)
             Return c.Encode(CodePoints.ToArray(s), onError)
         End Function
 
         ''' <summary>バイト列 → 文字列。onError 0 エラー・1 U+FFFD・2 読み飛ばす</summary>
         Public Shared Function Decode(data As Byte(), table As String, onError As Integer) As String
             Dim c As Codec = Codec.ParseCustom(table)
-            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です")
+            If onError < 0 OrElse onError > 2 Then Throw Fail.Invalid(Nothing, "読めないバイトの扱いが不正です", ComErrorCodes.BadEnum)
             Return c.Decode(data, onError)
         End Function
     End Class

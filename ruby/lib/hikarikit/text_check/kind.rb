@@ -31,7 +31,7 @@ module HikariKit
       end
 
       def flags_ok(flags, mx)
-        raise B.invalid(nil, 'flags が不正です') if flags.negative? || flags > mx
+        raise B.invalid(nil, 'flags が不正です', error_code: ErrorCodes::BAD_FLAGS) if flags.negative? || flags > mx
       end
 
       def alnum_ch?(o, width, letters)
@@ -78,7 +78,7 @@ module HikariKit
       end
 
       def postal_digits(s, style)
-        raise B.invalid(nil, '形の番号が不正です') unless [0, 1, 2].include?(style)
+        raise B.invalid(nil, '形の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(style)
 
         if s.length == 8 && s[3] == '-' && [0, 2].include?(style)
           d = s[0, 3] + s[4..]
@@ -138,14 +138,14 @@ module HikariKit
 
       # 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも
       def is_alnum(s, width)
-        raise B.invalid(nil, '幅の番号が不正です') unless [0, 1, 2].include?(width)
+        raise B.invalid(nil, '幅の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(width)
 
         !s.empty? && s.codepoints.all? { |o| alnum_ch?(o, width, true) }
       end
 
       # 数字だけ。width は is_alnum と同じ
       def is_digits(s, width)
-        raise B.invalid(nil, '幅の番号が不正です') unless [0, 1, 2].include?(width)
+        raise B.invalid(nil, '幅の番号が不正です', error_code: ComErrorCodes::BAD_ENUM) unless [0, 1, 2].include?(width)
 
         !s.empty? && s.codepoints.all? { |o| alnum_ch?(o, width, false) }
       end
@@ -161,14 +161,14 @@ module HikariKit
 
       # 1 文字の水準。0 1 バイト文字・1 JIS X 0208 の非漢字・2 第 1 水準・3 第 2 水準・4 JIS X 0208 の外の CP932 の字・-1 CP932 に無い
       def jis_level(ch)
-        raise B.invalid(nil, '1 文字ではありません') if ch.length != 1
+        raise B.invalid(nil, '1 文字ではありません', error_code: ErrorCodes::NOT_ONE_CHAR) if ch.length != 1
 
         level_of(ch)
       end
 
       # 全部が JIS X 0208 の字。max_level 1 は第 1 水準まで・2 は第 2 水準まで。single_byte が true なら半角（ASCII・半角カナ）も許す
       def is_jis_x0208(s, max_level, single_byte)
-        raise B.invalid(nil, '水準が不正です') unless [1, 2].include?(max_level)
+        raise B.invalid(nil, '水準が不正です', error_code: ErrorCodes::BAD_LEVEL) unless [1, 2].include?(max_level)
         return false if s.empty?
 
         s.each_char do |c|
@@ -211,7 +211,7 @@ module HikariKit
       # どちらの形も受けて、hyphen が true なら 123-4567、false なら 1234567。形が違えば !INVALID
       def format_postal_code(s, hyphen)
         d = postal_digits(s, 2)
-        raise B.invalid(nil, '郵便番号の形ではありません') if d.nil?
+        raise B.invalid(nil, '郵便番号の形ではありません', error_code: ErrorCodes::BAD_POSTAL_FORMAT) if d.nil?
 
         hyphen ? "#{d[0, 3]}-#{d[3..]}" : d
       end
@@ -241,7 +241,7 @@ module HikariKit
 
       # カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも
       def is_kana_name(s, kind, sep)
-        raise B.invalid(nil, '種類・区切りの番号が不正です') if ![0, 1, 2].include?(kind) || ![0, 1, 2].include?(sep)
+        raise B.invalid(nil, '種類・区切りの番号が不正です', error_code: ComErrorCodes::BAD_ENUM) if ![0, 1, 2].include?(kind) || ![0, 1, 2].include?(sep)
 
         ok = %i[zkana? hkana? hira?][kind]
         part = ->(p) { !p.empty? && p.codepoints.all? { |o| send(ok, o) } }

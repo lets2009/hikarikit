@@ -64,6 +64,7 @@ object Holidays {
             throw HikariKitDateException(
                 HikariKitDateException.Kind.RANGE,
                 "祝日は $MIN_YEAR〜$MAX_YEAR 年だけ扱えます: $date",
+                DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE,
             )
         }
     }

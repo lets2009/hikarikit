@@ -4,6 +4,7 @@
 -- エラーの決まり（RAISE_APPLICATION_ERROR）:
 --   ORA-20001 = RANGE（対応範囲の外）  ORA-20002 = INVALID（存在しない日付・不正な引数・使えない文字）  ORA-20003 = PARSE（読み取れない）
 --   メッセージの頭は 'RANGE: ' 'INVALID: ' 'PARSE: '。文字の位置が分かるもの（全銀カナの変換）は 'INVALID@3: '（0 始まり・コードポイント単位）。
+--   種類のあとに、理由ごとの番号が付く: 'INVALID: [HK-TAX-0001] 文面'（'INVALID@3: [HK-TEXT-0001] 文面'）。番号の一覧は docs/error-codes.md。
 -- 内部用の部品はパッケージ UF_ERR・UF_CHAR・UF_DATES・UF_TEXT・UF_NUMBER・UF_MONEY にまとめてあります（直接は呼ばないでください）。
 
 set define off
@@ -26,28 +27,29 @@ create or replace type money_invoice_list as table of money_invoice_row;
 /
 
 create or replace package uf_err as
-    procedure err_range(p_msg varchar2);
-    procedure err_invalid(p_msg varchar2);
-    procedure err_invalid_at(p_pos number, p_msg varchar2);
-    procedure err_parse(p_msg varchar2);
+    -- 先頭の引数は理由ごとの番号（'HK-TAX-0001'）。メッセージは 'INVALID: [HK-TAX-0001] 文面'
+    procedure err_range(p_code varchar2, p_msg varchar2);
+    procedure err_invalid(p_code varchar2, p_msg varchar2);
+    procedure err_invalid_at(p_code varchar2, p_pos number, p_msg varchar2);
+    procedure err_parse(p_code varchar2, p_msg varchar2);
 end uf_err;
 /
 create or replace package body uf_err as
-    procedure err_range(p_msg varchar2) is
+    procedure err_range(p_code varchar2, p_msg varchar2) is
     begin
-        raise_application_error(-20001, 'RANGE: ' || p_msg);
+        raise_application_error(-20001, 'RANGE: [' || p_code || '] ' || p_msg);
     end;
-    procedure err_invalid(p_msg varchar2) is
+    procedure err_invalid(p_code varchar2, p_msg varchar2) is
     begin
-        raise_application_error(-20002, 'INVALID: ' || p_msg);
+        raise_application_error(-20002, 'INVALID: [' || p_code || '] ' || p_msg);
     end;
-    procedure err_invalid_at(p_pos number, p_msg varchar2) is
+    procedure err_invalid_at(p_code varchar2, p_pos number, p_msg varchar2) is
     begin
-        raise_application_error(-20002, 'INVALID@' || p_pos || ': ' || p_msg);
+        raise_application_error(-20002, 'INVALID@' || p_pos || ': [' || p_code || '] ' || p_msg);
     end;
-    procedure err_parse(p_msg varchar2) is
+    procedure err_parse(p_code varchar2, p_msg varchar2) is
     begin
-        raise_application_error(-20003, 'PARSE: ' || p_msg);
+        raise_application_error(-20003, 'PARSE: [' || p_code || '] ' || p_msg);
     end;
 end uf_err;
 /

@@ -34,6 +34,9 @@ type
 
 implementation
 
+uses
+  HikariKit.Bizcore.ErrorCodes, HikariKit.ComErrorCodes, HikariKit.DecimalFormat.ErrorCodes;
+
 const
   MAX_DIGITS = 18;
   MAX_PACKED_BYTES = 16;
@@ -44,13 +47,13 @@ const
 procedure CheckDigits(D: Int64);
 begin
   if (D < 1) or (D > MAX_DIGITS) then
-    RaiseInvalid('桁数が 1〜18 の外です');
+    RaiseInvalid('桁数が 1〜18 の外です', DECIMAL_FORMAT_E_BAD_DIGIT_COUNT);
 end;
 
 procedure CheckEnum(V, N: Int64);
 begin
   if (V < 0) or (V >= N) then
-    RaiseInvalid('番号が不正です');
+    RaiseInvalid('番号が不正です', COM_E_BAD_ENUM);
 end;
 
 procedure StoreMagnitude(Value, Digits: Int64; Signed: Boolean; Overflow: Int64; out A: Int64; out Neg: Boolean);
@@ -58,14 +61,14 @@ var
   Lim: Int64;
 begin
   if (Overflow <> 0) and (Overflow <> 1) then
-    RaiseInvalid('あふれの扱いの番号が不正です');
+    RaiseInvalid('あふれの扱いの番号が不正です', COM_E_BAD_ENUM);
   Lim := Pow10(Integer(Digits));
   Neg := Value < 0;
   A := Abs(Value);
   if Overflow = 0 then
   begin
     if (A >= Lim) or (Neg and not Signed) then
-      RaiseRange('桁があふれます');
+      RaiseRange('桁があふれます', DECIMAL_FORMAT_E_DIGITS_OVERFLOW);
     Exit;
   end;
   A := A mod Lim;
@@ -92,7 +95,7 @@ begin
     Inc(K);
   T := Copy(Digs, K, MaxInt);
   if Length(T) > 18 then
-    RaiseRange('18 桁を超えます');
+    RaiseRange('18 桁を超えます', DECIMAL_FORMAT_E_VALUE_TOO_MANY_DIGITS);
   Result := DigitsToInt(T);
   if Neg then
     Result := -Result;
@@ -136,7 +139,7 @@ var
   Nibs: array of Integer;
 begin
   if Length(D) = 0 then
-    RaiseParse('空です');
+    RaiseParse('空です', DECIMAL_FORMAT_E_EMPTY_DATA);
   N := Length(D) * 2;
   SetLength(Nibs, N);
   for I := 0 to Length(D) - 1 do
@@ -146,10 +149,10 @@ begin
   end;
   for I := 0 to N - 2 do
     if Nibs[I] > 9 then
-      RaiseParse('桁に 0〜9 以外があります');
+      RaiseParse('桁に 0〜9 以外があります', DECIMAL_FORMAT_E_BAD_DIGIT_BYTE);
   S := PackedSign(Nibs[N - 1], Style, Signed);
   if S < 0 then
-    RaiseParse('符号の半バイトが不正です');
+    RaiseParse('符号の半バイトが不正です', DECIMAL_FORMAT_E_BAD_SIGN);
   Neg := S = 1;
   Digs := '';
   SetLength(Digs, N - 1);
@@ -199,7 +202,7 @@ begin
   CheckEnum(Style, 3);
   PackedRead(Data, Style, Signed, Digs, Neg);
   if Length(Data) > MAX_PACKED_BYTES then
-    RaiseRange('バイト数が多すぎます');
+    RaiseRange('バイト数が多すぎます', DECIMAL_FORMAT_E_TOO_MANY_BYTES);
   if Digs = '' then
     Result := 0
   else
@@ -234,7 +237,7 @@ var
   P: Integer;
 begin
   if Length(Bs) = 0 then
-    RaiseParse('空です');
+    RaiseParse('空です', DECIMAL_FORMAT_E_EMPTY_DATA);
   Neg := False;
   Digs := '';
   SetLength(Digs, Length(Bs));
@@ -248,11 +251,11 @@ begin
       Z := B shr 4;
       D := B and 15;
       if D > 9 then
-        RaiseParse('桁に 0〜9 以外があります');
+        RaiseParse('桁に 0〜9 以外があります', DECIMAL_FORMAT_E_BAD_DIGIT_BYTE);
       if (not Last) or (not Signed) then
       begin
         if Z <> $F then
-          RaiseParse('ゾーンが F ではありません');
+          RaiseParse('ゾーンが F ではありません', DECIMAL_FORMAT_E_BAD_DIGIT_BYTE);
       end
       else
       begin
@@ -262,7 +265,7 @@ begin
             $C, $F: Neg := False;
             $D: Neg := True;
           else
-            RaiseParse('符号のゾーンが不正です');
+            RaiseParse('符号のゾーンが不正です', DECIMAL_FORMAT_E_BAD_SIGN);
           end;
         end
         else
@@ -270,7 +273,7 @@ begin
             $A, $C, $E, $F: Neg := False;
             $B, $D: Neg := True;
           else
-            RaiseParse('符号のゾーンが不正です');
+            RaiseParse('符号のゾーンが不正です', DECIMAL_FORMAT_E_BAD_SIGN);
           end;
       end;
     end
@@ -284,7 +287,7 @@ begin
         Neg := True;
       end
       else
-        RaiseParse('桁が不正です');
+        RaiseParse('桁が不正です', DECIMAL_FORMAT_E_BAD_DIGIT_BYTE);
     end
     else
     begin
@@ -309,13 +312,13 @@ begin
             Neg := True;
           end
           else
-            RaiseParse('符号の文字が不正です');
+            RaiseParse('符号の文字が不正です', DECIMAL_FORMAT_E_BAD_SIGN);
         end;
       end
       else if (B >= $30) and (B <= $39) then
         D := B - $30
       else
-        RaiseParse('桁が不正です');
+        RaiseParse('桁が不正です', DECIMAL_FORMAT_E_BAD_DIGIT_BYTE);
     end;
     Digs[I + 1] := WideChar(48 + D);
   end;
@@ -386,7 +389,7 @@ begin
   CheckEnum(Style, 4);
   ZonedRead(Data, Style, Signed, Digs, Neg);
   if Length(Data) > MAX_ZONED_BYTES then
-    RaiseRange('バイト数が多すぎます');
+    RaiseRange('バイト数が多すぎます', DECIMAL_FORMAT_E_TOO_MANY_BYTES);
   Result := ValueOfDigits(Digs, Neg);
 end;
 
@@ -482,7 +485,7 @@ begin
   CheckDigits(Digits);
   Sz := BinSize(Digits, Table);
   if Length(Data) <> Sz then
-    RaiseParse('バイト数が合いません');
+    RaiseParse('バイト数が合いません', DECIMAL_FORMAT_E_BYTE_LENGTH_MISMATCH);
   U := 0;
   for I := 0 to Sz - 1 do
   begin
@@ -505,12 +508,12 @@ begin
   else
     M := U;
   if M > QWord(High(Int64)) then
-    RaiseRange('64 ビットに入りません');
+    RaiseRange('64 ビットに入りません', BIZCORE_E_INT64_OVERFLOW);
   Result := Int64(M);
   if Neg then
     Result := -Result;
   if Check and (Abs(Result) >= Pow10(Integer(Digits))) then
-    RaiseRange('PICTURE の桁数に収まりません');
+    RaiseRange('PICTURE の桁数に収まりません', DECIMAL_FORMAT_E_PICTURE_OVERFLOW);
 end;
 
 end.

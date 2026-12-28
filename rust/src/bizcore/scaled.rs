@@ -4,6 +4,7 @@
 //! 途中の計算は 64 ビットを超えてよい（多倍長 [`Big`]）。答え（と関数の決まった範囲）が 64 ビットに入るなら正しい答えを返す。
 //! 手本は Python 版 `python/hikarikit/bizcore/scaled.py`。
 
+use crate::bizcore::error_codes as ec;
 use super::big::Big;
 use super::decimal::{format_decimal_big, split_decimal};
 use super::error::{invalid, invalid_w, range_msg, Res};
@@ -37,9 +38,9 @@ pub fn ck_big(x: &Big) -> Res<i64> {
 
 /// 小数の文字列 → (整数, 小数点以下の桁数)。形の誤りは !INVALID、数字が 15 個・小数が 9 桁を超えれば !RANGE
 pub fn parse_dec(s: &str) -> Res<(i64, usize)> {
-    let (neg, ip, fp) = split_decimal(s).ok_or_else(|| invalid("小数ではありません"))?;
+    let (neg, ip, fp) = split_decimal(s).ok_or_else(|| invalid("小数ではありません").with_code(ec::NOT_DECIMAL))?;
     if ip.len() + fp.len() > DIG_TOTAL || fp.len() > DIG_FRAC {
-        return Err(range_msg("小数の桁が多すぎます"));
+        return Err(range_msg("小数の桁が多すぎます").with_code(ec::DECIMAL_TOO_LONG));
     }
     let mut v: i64 = 0;
     for c in ip.bytes().chain(fp.bytes()) {
@@ -50,17 +51,17 @@ pub fn parse_dec(s: &str) -> Res<(i64, usize)> {
 
 /// spec の小数 → (整数, 桁数)。形・桁数の誤りは !INVALID@名前
 pub fn s_dec(spec: &Spec, name: &str) -> Res<(i64, usize)> {
-    parse_dec(spec.get(name).unwrap_or("")).map_err(|_| invalid_w(name, "小数の指定が不正です"))
+    parse_dec(spec.get(name).unwrap_or("")).map_err(|_| invalid_w(name, "小数の指定が不正です").with_code(ec::BAD_DECIMAL_SPEC))
 }
 
 /// 桁数 sc の整数 m を桁数 s（s >= sc）にそろえる。絶対値が 10^15 以上なら !RANGE
 pub fn rescale(m: i64, sc: usize, s: usize) -> Res<i64> {
     let mut x = m;
     for _ in sc..s {
-        x = x.checked_mul(10).ok_or_else(|| range_msg("値が大きすぎます"))?;
+        x = x.checked_mul(10).ok_or_else(|| range_msg("値が大きすぎます").with_code(ec::VALUE_TOO_LARGE))?;
     }
     if x >= SCALED_MAX || x <= -SCALED_MAX {
-        return Err(range_msg("値が大きすぎます"));
+        return Err(range_msg("値が大きすぎます").with_code(ec::VALUE_TOO_LARGE));
     }
     Ok(x)
 }
@@ -75,7 +76,7 @@ pub fn parse_dlist<S: AsRef<str>>(items: &[S], nmax: usize) -> Res<(Vec<i64>, us
         ps.push(parse_dec(p.as_ref())?);
     }
     if ps.len() > nmax {
-        return Err(range_msg("件数が多すぎます"));
+        return Err(range_msg("件数が多すぎます").with_code(ec::TOO_MANY_ITEMS));
     }
     let s = ps.iter().map(|p| p.1).max().unwrap_or(0);
     let mut out = Vec::with_capacity(ps.len());
@@ -93,7 +94,7 @@ pub fn realign(xs: &[i64], s: usize, s2: usize) -> Res<Vec<i64>> {
 /// 一覧の件数を確かめる（nmax を超えたら !RANGE）
 pub fn need_list(n: usize, nmax: usize) -> Res<()> {
     if n > nmax {
-        return Err(range_msg("件数が多すぎます"));
+        return Err(range_msg("件数が多すぎます").with_code(ec::TOO_MANY_ITEMS));
     }
     Ok(())
 }
@@ -101,7 +102,7 @@ pub fn need_list(n: usize, nmax: usize) -> Res<()> {
 /// 表の行数を確かめる（nmax を超えたら !RANGE）
 pub fn need_rows(n: usize, nmax: usize) -> Res<()> {
     if n > nmax {
-        return Err(range_msg("行が多すぎます"));
+        return Err(range_msg("行が多すぎます").with_code(ec::TOO_MANY_ROWS));
     }
     Ok(())
 }
@@ -124,7 +125,7 @@ pub fn p_mode(mode: i64) -> Res<i32> {
 /// 小数点以下の桁数 0〜9（外は !INVALID）
 pub fn p_digits(d: i64) -> Res<usize> {
     if !(0..=DIG_FRAC as i64).contains(&d) {
-        return Err(invalid("桁数が 0〜9 ではありません"));
+        return Err(invalid("桁数が 0〜9 ではありません").with_code(ec::BAD_DIGITS));
     }
     Ok(d as usize)
 }
@@ -152,7 +153,7 @@ pub fn scaled_div(num: &Big, den: &Big, s_from: i64, d: i64, mode: i32) -> Res<i
 pub fn sqrt_ratio_round(w: &Big, d: &Big, e: i64, mode: i32) -> Res<i64> {
     let x = w.mul(&Big::pow10((2 * e) as usize));
     let (q, _) = x.div_mod_floor(d);
-    let mut r = q.isqrt().ok_or_else(|| invalid("負の数の平方根です"))?;
+    let mut r = q.isqrt().ok_or_else(|| invalid("負の数の平方根です").with_code(ec::NEGATIVE_SQRT))?;
     if mode == 0 {
         return ck_big(&r);
     }

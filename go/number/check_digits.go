@@ -8,12 +8,21 @@ import (
 // Error は検査用数字を計算できない入力（桁数違い・数字以外を含む など）。
 type Error struct {
 	Message string
+	Code    string
 }
 
-// Error はエラーの文を返す。
+// Error はエラーの文を返す。番号があれば、文の先頭に「[HK-NUM-0001] 」が付いている。
 func (e *Error) Error() string { return e.Message }
 
-func newErr(msg string) error { return &Error{Message: msg} }
+// ErrorCode はエラー番号（一覧は docs/error-codes.md）。番号が無ければ空文字。
+func (e *Error) ErrorCode() string { return e.Code }
+
+func newErr(msg, code string) error {
+	if code != "" {
+		msg = "[" + code + "] " + msg
+	}
+	return &Error{Message: msg, Code: code}
+}
 
 // isDigits は半角数字だけで、n 桁（n<0 なら 1 桁以上）。
 func isDigits(s string, n int) bool {
@@ -36,7 +45,7 @@ func requireDigits(s string, n int, what string) error {
 	if n >= 0 {
 		digits = fmt.Sprintf("%d 桁", n)
 	}
-	return newErr(fmt.Sprintf("%sは半角数字%sで指定してください: %s", what, digits, s))
+	return newErr(fmt.Sprintf("%sは半角数字%sで指定してください: %s", what, digits, s), CodeBadDigits)
 }
 
 // ---- 個人番号（マイナンバー） ------------------------------------------
@@ -115,7 +124,7 @@ func GtinCheckDigit(body string) (int, error) {
 	}
 	n := len(body)
 	if n != 7 && n != 11 && n != 12 && n != 13 {
-		return 0, newErr(fmt.Sprintf("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %d", n))
+		return 0, newErr(fmt.Sprintf("GTIN の桁数が不正です（検査用数字を除いて 7・11・12・13 桁）: %d", n), CodeBadGtinLength)
 	}
 	sum := 0
 	for i := 1; i <= n; i++ {

@@ -11,6 +11,8 @@ module HikariKit
   VERSION = '1.0.0'
 end
 
+require_relative 'hikarikit/com_error_codes'
+require_relative 'hikarikit/error_coded'
 require_relative 'hikarikit/dates'
 require_relative 'hikarikit/text'
 require_relative 'hikarikit/number'

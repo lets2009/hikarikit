@@ -25,14 +25,14 @@ Namespace MileageTechno.HikariKit.DatesCalc
         End Property
 
         ''' <summary>例外を作る</summary>
-        Public Sub New(kind As HikariKitDateErrorKind, message As String, [where] As String)
-            MyBase.New(kind, message)
+        Public Sub New(kind As HikariKitDateErrorKind, message As String, [where] As String, Optional errorCode As String = Nothing)
+            MyBase.New(kind, message, errorCode)
             _where = [where]
         End Sub
 
         ''' <summary>種類が Invalid の例外を作る</summary>
-        Public Sub New(message As String, [where] As String)
-            Me.New(HikariKitDateErrorKind.Invalid, message, [where])
+        Public Sub New(message As String, [where] As String, Optional errorCode As String = Nothing)
+            Me.New(HikariKitDateErrorKind.Invalid, message, [where], errorCode)
         End Sub
     End Class
 

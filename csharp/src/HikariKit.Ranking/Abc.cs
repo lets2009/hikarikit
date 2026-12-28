@@ -14,14 +14,14 @@ namespace MileageTechno.HikariKit.Ranking
         private static BigInteger Pct2(Spec sp, string name)
         {
             Dec d = Scaled.SDec(sp, name);
-            if (d.Sc > 2) throw Fail.Invalid(name, "小数点以下は 2 桁までです");
+            if (d.Sc > 2) throw Fail.Invalid(name, "小数点以下は 2 桁までです", RankingErrorCodes.PercentTooManyDecimals);
             return d.M * Num.Pow10(2 - d.Sc);
         }
 
         private static BigInteger Pct2Arg(string s)
         {
             Dec d = Scaled.ParseDec(s);
-            if (d.Sc > 2) throw Fail.Invalid(null, "小数点以下は 2 桁までです");
+            if (d.Sc > 2) throw Fail.Invalid(null, "小数点以下は 2 桁までです", RankingErrorCodes.PercentTooManyDecimals);
             return d.M * Num.Pow10(2 - d.Sc);
         }
 
@@ -32,18 +32,18 @@ namespace MileageTechno.HikariKit.Ranking
             Spec sp = Spec.Parse(spec, Known, new[] { "a", "b" });
             BigInteger a100 = Pct2(sp, "a");
             BigInteger b100 = Pct2(sp, "b");
-            if (!(a100.Sign > 0 && a100 < b100 && b100 <= 10000)) throw Fail.Invalid("b", "境目は 0 < a < b <= 100 です");
+            if (!(a100.Sign > 0 && a100 < b100 && b100 <= 10000)) throw Fail.Invalid("b", "境目は 0 < a < b <= 100 です", RankingErrorCodes.BadAbcBoundary);
             long edge = sp.IntOr("edge", 0, 0, 1);
             int d = (int)sp.IntOr("digits", 2, 0, Scaled.DigFrac);
             int m = (int)sp.IntOr("mode", 1, 0, 3);
             int S;
             var xs = Rank.ColDec(table, 1, out S);
-            foreach (BigInteger x in xs) if (x.Sign < 0) throw Fail.Invalid(null, "金額が負です");
+            foreach (BigInteger x in xs) if (x.Sign < 0) throw Fail.Invalid(null, "金額が負です", RankingErrorCodes.NegativeAmount);
             var res = new List<string[]>();
             if (table.Count == 0) return res;
             BigInteger total = BigInteger.Zero;
             foreach (BigInteger x in xs) total += x;
-            if (total.IsZero) throw Fail.Invalid(null, "合計が 0 です");
+            if (total.IsZero) throw Fail.Invalid(null, "合計が 0 です", RankingErrorCodes.TotalZero);
             List<int> idx = Rank.OrderIdx(xs, 0);
             BigInteger cum = BigInteger.Zero;
             int rk = 0;
@@ -74,7 +74,7 @@ namespace MileageTechno.HikariKit.Ranking
             var xs = Rank.ColDec(result, 2, out S);
             foreach (string[] r in result)
                 if (r.Length < 6 || (r[5] != "A" && r[5] != "B" && r[5] != "C"))
-                    throw Fail.Invalid(null, "classify の結果の形ではありません");
+                    throw Fail.Invalid(null, "classify の結果の形ではありません", RankingErrorCodes.BadClassifyResult);
             var cnt = new Dictionary<string, int> { { "A", 0 }, { "B", 0 }, { "C", 0 } };
             var amt = new Dictionary<string, BigInteger> { { "A", BigInteger.Zero }, { "B", BigInteger.Zero }, { "C", BigInteger.Zero } };
             BigInteger total = BigInteger.Zero;
@@ -99,8 +99,8 @@ namespace MileageTechno.HikariKit.Ranking
             int S;
             var xs = Scaled.ParseDlist(values, out S);
             BigInteger p = Pct2Arg(pct);
-            if (!(p.Sign > 0 && p <= 10000)) throw Fail.Invalid(null, "累積構成比は 0 より大きく 100 以下です");
-            foreach (BigInteger x in xs) if (x.Sign < 0) throw Fail.Invalid(null, "金額が負です");
+            if (!(p.Sign > 0 && p <= 10000)) throw Fail.Invalid(null, "累積構成比は 0 より大きく 100 以下です", RankingErrorCodes.BadParetoPercent);
+            foreach (BigInteger x in xs) if (x.Sign < 0) throw Fail.Invalid(null, "金額が負です", RankingErrorCodes.NegativeAmount);
             BigInteger total = BigInteger.Zero;
             foreach (BigInteger x in xs) total += x;
             if (total.IsZero) return null;

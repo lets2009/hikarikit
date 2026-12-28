@@ -31,11 +31,11 @@ object Cross {
         val order = sp["order"] ?: "first"
         val total = Spec.specInt(sp, "total", 0L, 1L, 0L).toInt()
         val label = sp["label"] ?: "合計"
-        if (agg != "sum" && agg != "count") throw HikariKitError.invalid("agg", "agg は sum か count です")
-        if (order != "first" && order != "asc") throw HikariKitError.invalid("order", "order は first か asc です")
+        if (agg != "sum" && agg != "count") throw HikariKitError.invalid("agg", "agg は sum か count です", AggregateErrorCodes.BAD_AGG)
+        if (order != "first" && order != "asc") throw HikariKitError.invalid("order", "order は first か asc です", AggregateErrorCodes.BAD_ORDER)
         val isSum = agg == "sum"
         for (r in rows) {
-            if (r.size < (if (isSum) 3 else 2)) throw HikariKitError.invalidMsg("行の列が足りません")
+            if (r.size < (if (isSum) 3 else 2)) throw HikariKitError.invalidMsg("行の列が足りません", AggregateErrorCodes.ROW_TOO_SHORT)
         }
         val xs: List<BigInteger>
         val s: Int

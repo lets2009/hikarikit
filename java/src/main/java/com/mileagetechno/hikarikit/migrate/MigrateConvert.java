@@ -170,11 +170,11 @@ public final class MigrateConvert {
     private static Object[] normParams(String kind, List<String> params) {
         Kind k = KINDS.get(kind);
         if (k == null) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
         }
         ArgSpec[] spec = k.spec;
         if (params.size() > spec.length) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
         }
         Object[] out = new Object[spec.length];
         for (int i = 0; i < spec.length; i++) {
@@ -183,40 +183,40 @@ public final class MigrateConvert {
                 String p = params.get(i);
                 if (sp.type == 'I') {
                     if (!isDig(p) || p.length() > 9) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
                     }
                     int v = Integer.parseInt(p);
                     if (v < sp.lo || v > sp.hi) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
                     }
                     out[i] = Integer.valueOf(v);
                 } else if (sp.type == 'E') {
                     if (!sp.cands.contains(p)) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
                     }
                     out[i] = p;
                 } else {
                     if (p.isEmpty() && sp.type == 'N') {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
                     }
                     out[i] = p;
                 }
             } else {
                 if (sp.type == 'I') {
                     if (!sp.hasIdef) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
                     }
                     out[i] = Integer.valueOf((int) sp.idef);
                 } else {
                     if (sp.sdef == null) {
-                        throw HikariKitError.invalid();
+                        throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
                     }
                     out[i] = sp.sdef;
                 }
             }
         }
         if (kind.equals("decimal") && pi(out, 1) > pi(out, 0)) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_PARAM);
         }
         return out;
     }
@@ -225,7 +225,7 @@ public final class MigrateConvert {
         Object[] p = normParams(kind, params);
         Kind k = KINDS.get(kind);
         if (k.fn == null) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.CONCAT_NEEDS_TABLE);
         }
         if (k.readsNumber && MigrateCore.isBlank(text)) {
             return "";
@@ -251,10 +251,10 @@ public final class MigrateConvert {
 
     private static List<Rule> prepDefs(List<List<String>> defs, int ncols) {
         if (defs.size() > MAX_COLS) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.TOO_MANY_RULES);
         }
         if (defs.isEmpty()) {
-            throw HikariKitError.invalid("defs:0");
+            throw HikariKitError.invalid("defs:0", "不正な値です", MigrateErrorCodes.EMPTY_DEFS);
         }
         List<Rule> rules = new ArrayList<Rule>();
         int i = 0;
@@ -262,45 +262,45 @@ public final class MigrateConvert {
             i++;
             String w = "defs:" + i;
             if (r.size() < 3) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW);
             }
             String name = r.get(0);
             String src = r.get(1);
             String kind = r.get(2);
             if (!KINDS.containsKey(kind)) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW);
             }
             List<Integer> srcs = new ArrayList<Integer>();
             if (src.equals("0")) {
                 if (!kind.equals("const")) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW);
                 }
             } else {
                 List<String> parts = MigrateCore.splitStr(src, "+");
                 if (parts.size() > 1 && !kind.equals("concat")) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW);
                 }
                 for (String p : parts) {
                     if (!isDig(p) || p.length() > 4 || p.charAt(0) == '0' || Integer.parseInt(p) > MAX_COLS) {
-                        throw HikariKitError.invalid(w);
+                        throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_SOURCE);
                     }
                     if (ncols > 0 && Integer.parseInt(p) > ncols) {
-                        throw HikariKitError.invalid(w);
+                        throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_SOURCE);
                     }
                     srcs.add(Integer.valueOf(Integer.parseInt(p)));
                 }
                 if (parts.size() > MAX_LEN) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_SOURCE);
                 }
             }
             if (kind.equals("const") && !src.equals("0") && srcs.size() != 1) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_DEF_ROW);
             }
             Object[] params;
             try {
                 params = normParams(kind, r.subList(3, r.size()));
             } catch (HikariKitError | HikariKitDateException e) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateCore.errorCodeOf(e));   // 引数の誤りの番号を引き継ぐ
             }
             rules.add(new Rule(name, srcs, kind, params));
         }
@@ -398,7 +398,7 @@ public final class MigrateConvert {
     /** 変換の定義の誤りを調べる。規則の数を返す。 */
     public static int checkDefs(List<List<String>> defs, int ncols) {
         if (ncols < 0) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.BAD_ARGUMENT);
         }
         return prepDefs(defs, ncols).size();
     }
@@ -420,7 +420,7 @@ public final class MigrateConvert {
         MigrateCore.needCol(col);
         normParams(kind, params);
         if (KINDS.get(kind).fn == null) {
-            throw HikariKitError.invalid();
+            throw HikariKitError.invalid(null, "不正な値です", MigrateErrorCodes.CONCAT_NEEDS_TABLE);
         }
         MigrateCore.checkTable(table);
         List<List<String>> out = new ArrayList<List<String>>();
@@ -472,7 +472,7 @@ public final class MigrateConvert {
 
     private static List<Limit> prepLimits(List<List<String>> limits) {
         if (limits.size() > MAX_COLS) {
-            throw HikariKitError.range();
+            throw HikariKitError.range("範囲の外です", MigrateErrorCodes.TOO_MANY_RULES);
         }
         List<Limit> out = new ArrayList<Limit>();
         int i = 0;
@@ -481,16 +481,16 @@ public final class MigrateConvert {
             String w = "limits:" + i;
             if (r.size() < 3 || !isDig(r.get(0)) || r.get(0).length() > 4 || r.get(0).charAt(0) == '0'
                     || Integer.parseInt(r.get(0)) > MAX_COLS) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW);
             }
             String k = r.get(1);
             int na = limitArgs(k);
             if (na < 0 || r.size() != 2 + na) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW);
             }
             for (int j = 2; j < r.size(); j++) {
                 if (!isDig(r.get(j)) || r.get(j).length() > 9) {
-                    throw HikariKitError.invalid(w);
+                    throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW);
                 }
             }
             int[] a = new int[na];
@@ -498,13 +498,13 @@ public final class MigrateConvert {
                 a[j] = Integer.parseInt(r.get(2 + j));
             }
             if (na == 1 && !(a[0] >= 1 && a[0] <= MAX_LEN)) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW);
             }
             if (k.equals("decimal") && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW);
             }
             if (k.equals("int") && !((a[0] == 8 || a[0] == 16 || a[0] == 32 || a[0] == 64) && (a[1] == 0 || a[1] == 1))) {
-                throw HikariKitError.invalid(w);
+                throw HikariKitError.invalid(w, "不正な値です", MigrateErrorCodes.BAD_LIMIT_ROW);
             }
             out.add(new Limit(Integer.parseInt(r.get(0)), k, a));
         }

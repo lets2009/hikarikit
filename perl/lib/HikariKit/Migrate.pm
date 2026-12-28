@@ -5,6 +5,8 @@ package HikariKit::Migrate;
 # 数は「整数 ＋ 小数点以下の桁数」の組で持ち、途中の値は 64 ビットを超えるので Bizcore の imul・iadd・round_div（BigInt）を通す。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Migrate::ErrorCodes;
 use utf8;
 use Exporter 'import';
 use Scalar::Util ();
@@ -46,16 +48,21 @@ sub code_of {
 sub at {
     my ($e, $where) = @_;
     my $kind = $e->kind;
-    HikariKit::Error->throw(kind => 'RANGE', message => '') if $kind eq 'RANGE';
-    $kind = 'INVALID' if $kind eq 'PARSE';
-    HikariKit::Error->throw(kind => $kind, message => '', where => $where);
+    my $code = $e->error_code;
+    HikariKit::Error->throw(kind => 'RANGE', message => '', error_code => $code) if $kind eq 'RANGE';
+    if ($kind eq 'PARSE') {
+        # 種類が INVALID に変わるので、元の番号（PARSE の番号）は引き継げない（番号の種類は 1 つ）
+        $kind = 'INVALID';
+        $code = HikariKit::Migrate::ErrorCodes::CELL_UNREADABLE;
+    }
+    HikariKit::Error->throw(kind => $kind, message => '', where => $where, error_code => $code);
 }
 
 # 既存のモジュール（text・nayose・number）の例外は INVALID（場所・位置は付けない）にする
 sub lib_call {
     my ($code) = @_;
     my ($ok, @r) = try_hk($code);
-    invalid() unless $ok;
+    invalid(undef, undef, $r[0]->error_code) unless $ok;
     return wantarray ? @r : $r[0];
 }
 
@@ -92,12 +99,12 @@ sub parse_cols {
     my ($v, $where, $maxn) = @_;
     $maxn = 100 unless defined $maxn;
     my @parts = split_c($v, ',');
-    invalid($where) if @parts > $maxn;
+    invalid($where, undef, HikariKit::Migrate::ErrorCodes::BAD_COLUMN_LIST) if @parts > $maxn;
     my (@out, %seen);
     for my $p (@parts) {
-        invalid($where) if !isdig($p) || length($p) > 4 || substr($p, 0, 1) eq '0';
+        invalid($where, undef, HikariKit::Migrate::ErrorCodes::BAD_COLUMN_LIST) if !isdig($p) || length($p) > 4 || substr($p, 0, 1) eq '0';
         my $n = 0 + $p;
-        invalid($where) if $n < 1 || $n > MAX_COLS || $seen{$n};
+        invalid($where, undef, HikariKit::Migrate::ErrorCodes::BAD_COLUMN_LIST) if $n < 1 || $n > MAX_COLS || $seen{$n};
         $seen{$n} = 1;
         push @out, $n;
     }
@@ -110,7 +117,7 @@ sub opt_cols {
     return parse_cols($o->{$name}, $name, $maxn);
 }
 
-sub check_table { range_error() if @{ $_[0] } > MAX_ROWS }
+sub check_table { range_error(undef, HikariKit::Migrate::ErrorCodes::TOO_MANY_ROWS) if @{ $_[0] } > MAX_ROWS }
 
 sub cell { my ($row, $c) = @_; return $c <= @$row ? $row->[ $c - 1 ] : '' }
 
@@ -118,8 +125,8 @@ sub width { my $m = 0; for my $r (@{ $_[0] }) { $m = @$r if @$r > $m } return $m
 
 sub need_col {
     my ($c) = @_;
-    invalid() if $c < 1;
-    range_error() if $c > MAX_COLS;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_COLUMN_NUMBER) if $c < 1;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::COLUMN_TOO_LARGE) if $c > MAX_COLS;
     return $c;
 }
 
@@ -170,31 +177,31 @@ sub read_number {
     }
     $s = strip(substr($s, 0, length($s) - 1)) if substr($s, -1) eq '円';
     if (substr($s, -1) eq '-') { $neg++; $s = strip(substr($s, 0, length($s) - 1)) }
-    parse_error() if $neg > 1 || $s eq '';
+    parse_error(undef, undef, HikariKit::Migrate::ErrorCodes::NUMBER_UNREADABLE) if $neg > 1 || $s eq '';
     my ($ip, $fp);
     my $dot = index($s, '.');
     if ($dot >= 0) {
         ($ip, $fp) = (substr($s, 0, $dot), substr($s, $dot + 1));
-        parse_error() unless isdig($fp);
+        parse_error(undef, undef, HikariKit::Migrate::ErrorCodes::NUMBER_UNREADABLE) unless isdig($fp);
     } else {
         ($ip, $fp) = ($s, '');
     }
     if (index($ip, ',') >= 0) {
         my @g = split /,/, $ip, -1;
-        parse_error() unless length($g[0]) >= 1 && length($g[0]) <= 3;
-        for my $x (@g[ 1 .. $#g ]) { parse_error() if length($x) != 3 }
-        for my $x (@g) { parse_error() unless isdig($x) }
+        parse_error(undef, undef, HikariKit::Migrate::ErrorCodes::NUMBER_UNREADABLE) unless length($g[0]) >= 1 && length($g[0]) <= 3;
+        for my $x (@g[ 1 .. $#g ]) { parse_error(undef, undef, HikariKit::Migrate::ErrorCodes::NUMBER_UNREADABLE) if length($x) != 3 }
+        for my $x (@g) { parse_error(undef, undef, HikariKit::Migrate::ErrorCodes::NUMBER_UNREADABLE) unless isdig($x) }
         $ip = join '', @g;
     }
-    parse_error() unless isdig($ip);
+    parse_error(undef, undef, HikariKit::Migrate::ErrorCodes::NUMBER_UNREADABLE) unless isdig($ip);
     $ip =~ s/\A0+//;
     $ip = '0' if $ip eq '';
     if ($mode == 2) { $fp =~ s/0+\z// }
     elsif ($mode == 1) {
-        invalid() if $fp =~ /[^0]/;
+        invalid(undef, undef, HikariKit::Migrate::ErrorCodes::NOT_WHOLE_NUMBER) if $fp =~ /[^0]/;
         $fp = '';
     }
-    range_error() if ($ip eq '0' ? 0 : length $ip) + length($fp) > MAX_DIGITS;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::NUMBER_TOO_LONG) if ($ip eq '0' ? 0 : length $ip) + length($fp) > MAX_DIGITS;
     my $v = _int_of($ip . $fp);
     $v = -$v if $neg && $v != 0;
     return ($v, length $fp);
@@ -233,10 +240,10 @@ sub sum_scaled {
     $check = 1 unless defined $check;
     my $sc = 0;
     for my $p (@$vals) { $sc = $p->[1] if $p->[1] > $sc }
-    range_error() if $sc > MAX_SCALE_SUM;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::SCALE_TOO_LARGE) if $sc > MAX_SCALE_SUM;
     my $total = 0;
     for my $p (@$vals) { $total = iadd($total, imul($p->[0], pow10($sc - $p->[1]))) }
-    range_error() if $check && abs($total) > I63;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::SUM_OUT_OF_RANGE) if $check && abs($total) > I63;
     return ($total, $sc);
 }
 
@@ -256,7 +263,7 @@ sub parse_bool {
     return undef if $BLANK{$t};
     return 1 if $TRUE{$t};
     return 0 if $FALSE{$t};
-    invalid();
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_BOOL);
 }
 
 # ---- 長さ・文字
@@ -267,7 +274,7 @@ sub char_len {
     my $o = ord $c;
     return ($o < 0x80 ? 1 : $o < 0x800 ? 2 : $o < 0x10000 ? 3 : 4) if $unit == 2;
     require HikariKit::Text;
-    invalid() unless HikariKit::Text::is_cp932($c);
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::CHAR_NOT_CP932) unless HikariKit::Text::is_cp932($c);
     return ($o <= 0x7F || ($o >= 0xFF61 && $o <= 0xFF9F)) ? 1 : 2;
 }
 
@@ -279,49 +286,49 @@ sub text_length {
 }
 
 sub surrogate_free {
-    for my $c (split //, $_[0]) { my $o = ord $c; invalid() if $o >= 0xD800 && $o <= 0xDFFF }
+    for my $c (split //, $_[0]) { my $o = ord $c; invalid(undef, undef, HikariKit::Migrate::ErrorCodes::SURROGATE_CHAR) if $o >= 0xD800 && $o <= 0xDFFF }
 }
 
 sub str_of { return "$_[0]" }
 
 # ================================================================ 項目の値 1 つの変換（migrate.value.*）
 
-sub _need_mode4 { invalid() unless $_[0] == 0 || $_[0] == 1 || $_[0] == 2 || $_[0] == 3 }
+sub _need_mode4 { invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $_[0] == 0 || $_[0] == 1 || $_[0] == 2 || $_[0] == 3 }
 
 sub value_is_blank { return is_blank($_[0]) }
 sub value_parse_bool { return parse_bool($_[0]) }
 
 sub value_parse_number {
     my ($t, $mode) = @_;
-    invalid() unless $mode == 0 || $mode == 1 || $mode == 2;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1 || $mode == 2;
     my ($v, $s) = read_number($t, $mode);
     return fmt_dec($v, $s);
 }
 
 sub value_set_scale {
     my ($t, $scale, $mode) = @_;
-    invalid() if $scale < 0 || $scale > 18;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if $scale < 0 || $scale > 18;
     _need_mode4($mode);
     my ($v, $s) = read_number($t, 0);
     my $r = rescale($v, $s, $scale, $mode);
-    range_error() if ndigits($r) > MAX_DIGITS;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::NUMBER_TOO_LONG) if ndigits($r) > MAX_DIGITS;
     return fmt_dec($r, $scale);
 }
 
 sub value_fit_decimal {
     my ($t, $prec, $scale, $mode) = @_;
-    invalid() if $prec < 1 || $prec > MAX_DIGITS || $scale < 0 || $scale > $prec;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if $prec < 1 || $prec > MAX_DIGITS || $scale < 0 || $scale > $prec;
     _need_mode4($mode);
     my ($v, $s) = read_number($t, 0);
     my $r = rescale($v, $s, $scale, $mode);
     my $ip = (divmod(abs($r), pow10($scale)))[0];
-    range_error() if ($ip != 0 ? length("$ip") : 0) > $prec - $scale;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::DECIMAL_OVERFLOW) if ($ip != 0 ? length("$ip") : 0) > $prec - $scale;
     return fmt_dec($r, $scale);
 }
 
 sub value_fit_int {
     my ($t, $bits, $signed) = @_;
-    invalid() unless $bits == 8 || $bits == 16 || $bits == 32 || $bits == 64;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $bits == 8 || $bits == 16 || $bits == 32 || $bits == 64;
     my ($v) = read_number($t, 1);
     my ($lo, $hi);
     if ($signed) {
@@ -331,36 +338,36 @@ sub value_fit_int {
         $lo = Math::BigInt->new(0);
         $hi = Math::BigInt->new(2)->bpow($bits)->bsub(1);
     }
-    range_error() if $v < $lo || $v > $hi;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::INT_OVERFLOW) if $v < $lo || $v > $hi;
     return "$v";
 }
 
 sub value_length {
     my ($t, $unit) = @_;
-    invalid() unless $unit == 0 || $unit == 1 || $unit == 2;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) unless $unit == 0 || $unit == 1 || $unit == 2;
     surrogate_free($t);
     return text_length($t, $unit);
 }
 
 sub value_fit_text {
     my ($t, $mx, $unit, $mode) = @_;
-    invalid() if $mx < 1;
-    range_error() if $mx > MAX_LEN;
-    invalid() if !($unit == 0 || $unit == 1 || $unit == 2) || !($mode == 0 || $mode == 1);
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if $mx < 1;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::VALUE_TOO_LARGE) if $mx > MAX_LEN;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) if !($unit == 0 || $unit == 1 || $unit == 2) || !($mode == 0 || $mode == 1);
     surrogate_free($t);
     my @c = split //, $t;
     my @lens = map { char_len($_, $unit) } @c;
     my ($total, $k) = (0, 0);
     while ($k < @c && $total + $lens[$k] <= $mx) { $total += $lens[$k]; $k++ }
-    range_error() if $k < @c && $mode == 1;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::TEXT_TOO_LONG) if $k < @c && $mode == 1;
     return join '', @c[ 0 .. $k - 1 ];
 }
 
 sub value_pad {
     my ($t, $w, $fill, $side) = @_;
-    invalid() if $w < 0;
-    range_error() if $w > MAX_LEN;
-    invalid() if length($fill) != 1 || !($side == 0 || $side == 1);
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if $w < 0;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::VALUE_TOO_LARGE) if $w > MAX_LEN;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if length($fill) != 1 || !($side == 0 || $side == 1);
     my $n = length $t;
     return $t if $n >= $w;
     return $side == 0 ? ($fill x ($w - $n)) . $t : $t . ($fill x ($w - $n));
@@ -368,16 +375,16 @@ sub value_pad {
 
 sub value_substr {
     my ($t, $start, $ln) = @_;
-    invalid() if $start < 1 || $ln < 0;
-    range_error() if $start > MAX_LEN || $ln > MAX_LEN;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if $start < 1 || $ln < 0;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::VALUE_TOO_LARGE) if $start > MAX_LEN || $ln > MAX_LEN;
     return '' if $start - 1 >= length $t;
     return substr($t, $start - 1, $ln);
 }
 
 sub value_split_part {
     my ($t, $delim, $idx) = @_;
-    invalid() if $delim eq '' || $idx < 1;
-    range_error() if $idx > MAX_LEN;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if $delim eq '' || $idx < 1;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::VALUE_TOO_LARGE) if $idx > MAX_LEN;
     my @parts = split /\Q$delim\E/, $t, -1;
     return $idx <= @parts ? $parts[ $idx - 1 ] : '';
 }
@@ -452,31 +459,31 @@ my %KINDS = (
 
 sub norm_params {
     my ($kind, $params) = @_;
-    invalid() unless exists $KINDS{$kind};
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_PARAM) unless exists $KINDS{$kind};
     my $spec = $KINDS{$kind}[0];
-    invalid() if @$params > @$spec;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_PARAM) if @$params > @$spec;
     my @out;
     for my $i (0 .. $#$spec) {
         my $sp = $spec->[$i];
         if ($i < @$params) {
             my $p = $params->[$i];
             if ($sp->[0] eq 'int') {
-                invalid() if !isdig($p) || length($p) > 9 || $p < $sp->[1] || $p > $sp->[2];
+                invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_PARAM) if !isdig($p) || length($p) > 9 || $p < $sp->[1] || $p > $sp->[2];
                 push @out, 0 + $p;
             } elsif ($sp->[0] eq 'enum') {
-                invalid() unless grep { $_ eq $p } @{ $sp->[1] };
+                invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_PARAM) unless grep { $_ eq $p } @{ $sp->[1] };
                 push @out, $p;
             } else {
-                invalid() if $p eq '' && !$sp->[2];
+                invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_PARAM) if $p eq '' && !$sp->[2];
                 push @out, $p;
             }
         } else {
             my $d = $sp->[0] eq 'int' ? $sp->[3] : ($sp->[0] eq 'enum' ? $sp->[2] : $sp->[1]);
-            invalid() unless defined $d;
+            invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_PARAM) unless defined $d;
             push @out, $d;
         }
     }
-    invalid() if $kind eq 'decimal' && $out[1] > $out[0];
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_PARAM) if $kind eq 'decimal' && $out[1] > $out[0];
     return \@out;
 }
 
@@ -484,7 +491,7 @@ sub convert_value {
     my ($text, $kind, $params) = @_;
     my $p = norm_params($kind, $params);
     my $fn = $KINDS{$kind}[2];
-    invalid() unless defined $fn;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::CONCAT_NEEDS_TABLE) unless defined $fn;
     return '' if $KINDS{$kind}[1] && is_blank($text);
     surrogate_free($text);
     return $fn->($text, @$p);
@@ -493,32 +500,32 @@ sub convert_value {
 # 定義の表 `新しい列の名前|元の列|種類|引数…`
 sub prep_defs {
     my ($defs, $ncols) = @_;
-    range_error() if @$defs > MAX_COLS;
-    invalid('defs:0') unless @$defs;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::TOO_MANY_RULES) if @$defs > MAX_COLS;
+    invalid('defs:0', undef, HikariKit::Migrate::ErrorCodes::EMPTY_DEFS) unless @$defs;
     my @rules;
     my $i = 0;
     for my $r (@$defs) {
         $i++;
         my $w = "defs:$i";
-        invalid($w) if @$r < 3;
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_ROW) if @$r < 3;
         my ($name, $src, $kind) = @$r[0 .. 2];
-        invalid($w) unless exists $KINDS{$kind};
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_ROW) unless exists $KINDS{$kind};
         my @srcs;
         if ($src eq '0') {
-            invalid($w) if $kind ne 'const';
+            invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_ROW) if $kind ne 'const';
         } else {
             my @parts = split_c($src, '+');
-            invalid($w) if @parts > 1 && $kind ne 'concat';
+            invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_ROW) if @parts > 1 && $kind ne 'concat';
             for my $p (@parts) {
-                invalid($w) if !isdig($p) || length($p) > 4 || substr($p, 0, 1) eq '0' || $p > MAX_COLS;
-                invalid($w) if $ncols && $p > $ncols;
+                invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_SOURCE) if !isdig($p) || length($p) > 4 || substr($p, 0, 1) eq '0' || $p > MAX_COLS;
+                invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_SOURCE) if $ncols && $p > $ncols;
                 push @srcs, 0 + $p;
             }
-            invalid($w) if @parts > MAX_LEN;
+            invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_SOURCE) if @parts > MAX_LEN;
         }
-        invalid($w) if $kind eq 'const' && $src ne '0' && @srcs != 1;
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_DEF_ROW) if $kind eq 'const' && $src ne '0' && @srcs != 1;
         my ($ok, $params) = try_hk(sub { norm_params($kind, [ @$r[ 3 .. $#$r ] ]) });
-        invalid($w) unless $ok;
+        invalid($w, undef, $params->error_code) unless $ok;
         push @rules, [ $name, \@srcs, $kind, $params ];
     }
     return \@rules;
@@ -586,7 +593,7 @@ sub convert_apply {
 
 sub convert_check_defs {
     my ($defs, $ncols) = @_;
-    invalid() if $ncols < 0;
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::BAD_ARGUMENT) if $ncols < 0;
     return scalar @{ prep_defs($defs, $ncols) };
 }
 
@@ -604,7 +611,7 @@ sub convert_apply_column {
     my ($header, $on_error) = _conv_opts($options);
     need_col($col);
     norm_params($kind, $params);
-    invalid() unless defined $KINDS{$kind}[2];
+    invalid(undef, undef, HikariKit::Migrate::ErrorCodes::CONCAT_NEEDS_TABLE) unless defined $KINDS{$kind}[2];
     check_table($table);
     my @out;
     my $ri = 0;
@@ -630,20 +637,20 @@ my %LIMIT_KINDS = (chars => 1, cp932 => 1, utf8 => 1, decimal => 2, int => 2);
 
 sub _prep_limits {
     my ($limits) = @_;
-    range_error() if @$limits > MAX_COLS;
+    range_error(undef, HikariKit::Migrate::ErrorCodes::TOO_MANY_RULES) if @$limits > MAX_COLS;
     my @out;
     my $i = 0;
     for my $r (@$limits) {
         $i++;
         my $w = "limits:$i";
-        invalid($w) if @$r < 3 || !isdig($r->[0]) || length($r->[0]) > 4 || substr($r->[0], 0, 1) eq '0' || $r->[0] > MAX_COLS;
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_LIMIT_ROW) if @$r < 3 || !isdig($r->[0]) || length($r->[0]) > 4 || substr($r->[0], 0, 1) eq '0' || $r->[0] > MAX_COLS;
         my $k = $r->[1];
-        invalid($w) if !exists $LIMIT_KINDS{$k} || @$r != 2 + $LIMIT_KINDS{$k};
-        for my $x (@$r[ 2 .. $#$r ]) { invalid($w) if !isdig($x) || length($x) > 9 }
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_LIMIT_ROW) if !exists $LIMIT_KINDS{$k} || @$r != 2 + $LIMIT_KINDS{$k};
+        for my $x (@$r[ 2 .. $#$r ]) { invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_LIMIT_ROW) if !isdig($x) || length($x) > 9 }
         my @a = map { 0 + $_ } @$r[ 2 .. $#$r ];
-        invalid($w) if ($k eq 'chars' || $k eq 'cp932' || $k eq 'utf8') && !($a[0] >= 1 && $a[0] <= MAX_LEN);
-        invalid($w) if $k eq 'decimal' && !($a[0] >= 1 && $a[0] <= 38 && $a[1] >= 0 && $a[1] <= $a[0]);
-        invalid($w) if $k eq 'int' && !(($a[0] == 8 || $a[0] == 16 || $a[0] == 32 || $a[0] == 64) && ($a[1] == 0 || $a[1] == 1));
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_LIMIT_ROW) if ($k eq 'chars' || $k eq 'cp932' || $k eq 'utf8') && !($a[0] >= 1 && $a[0] <= MAX_LEN);
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_LIMIT_ROW) if $k eq 'decimal' && !($a[0] >= 1 && $a[0] <= 38 && $a[1] >= 0 && $a[1] <= $a[0]);
+        invalid($w, undef, HikariKit::Migrate::ErrorCodes::BAD_LIMIT_ROW) if $k eq 'int' && !(($a[0] == 8 || $a[0] == 16 || $a[0] == 32 || $a[0] == 64) && ($a[1] == 0 || $a[1] == 1));
         push @out, [ 0 + $r->[0], $k, \@a ];
     }
     return \@out;

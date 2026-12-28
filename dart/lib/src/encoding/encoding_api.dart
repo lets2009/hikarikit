@@ -9,6 +9,8 @@ import '../bizcore/errors.dart';
 import '../bizcore/table.dart';
 import 'codec.dart';
 import 'cp932.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 /// 置き換え表の項目数の上限
 const int maxMap = 10000;
@@ -31,24 +33,24 @@ Map<int, List<int>> _parseMap(String m) {
   final out = <int, List<int>>{};
   if (m == '') return out;
   final items = m.split(';');
-  if (items.length > maxMap) throw rangeError('置き換え表の項目が多すぎます');
+  if (items.length > maxMap) throw rangeError('置き換え表の項目が多すぎます', EncodingErrorCodes.tableTooLarge);
   for (var n = 1; n <= items.length; n++) {
     final item = items[n - 1];
     final where = 'map:$n';
     final eq = item.indexOf('=');
-    if (eq < 0) throw invalid(where);
+    if (eq < 0) throw invalid(where, '不正な値です', EncodingErrorCodes.badReplaceTable);
     final left = item.substring(0, eq), right = item.substring(eq + 1);
     final src = _parseU(left);
-    if (src == null) throw invalid(where);
+    if (src == null) throw invalid(where, '不正な値です', EncodingErrorCodes.badReplaceTable);
     final dst = <int>[];
     if (right != '') {
       for (final tok in right.split(',')) {
         final v = _parseU(tok);
-        if (v == null) throw invalid(where);
+        if (v == null) throw invalid(where, '不正な値です', EncodingErrorCodes.badReplaceTable);
         dst.add(v);
       }
     }
-    if (dst.length > 8 || out.containsKey(src)) throw invalid(where);
+    if (dst.length > 8 || out.containsKey(src)) throw invalid(where, '不正な値です', EncodingErrorCodes.badReplaceTable);
     out[src] = dst;
   }
   return out;
@@ -119,12 +121,12 @@ String _utf8Decode(List<int> d) {
       lo = 0x80;
       hi = 0x8F;
     } else {
-      throw invalid('$i');
+      throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf8);
     }
-    if (i + need >= n) throw invalid('$i');
-    if (d[i + 1] < lo || d[i + 1] > hi) throw invalid('$i');
+    if (i + need >= n) throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf8);
+    if (d[i + 1] < lo || d[i + 1] > hi) throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf8);
     for (var k = 2; k <= need; k++) {
-      if (d[i + k] < 0x80 || d[i + k] > 0xBF) throw invalid('$i');
+      if (d[i + k] < 0x80 || d[i + k] > 0xBF) throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf8);
     }
     int o;
     if (need == 1) {
@@ -182,7 +184,7 @@ abstract final class EncodingUtf8 {
 abstract final class EncodingUtf16 {
   /// 文字列 → UTF-16 のバイト列。[bom] が true なら先頭に BOM（U+FEFF）を付ける。
   static Uint8List encode(String s, int endian, bool bom) {
-    if (endian != 0 && endian != 1) throw invalid(null, 'バイト順が不正です');
+    if (endian != 0 && endian != 1) throw invalid(null, 'バイト順が不正です', ComErrorCodes.badEnum);
     final units = <int>[if (bom) 0xFEFF];
     for (var o in s.runes) {
       if (o >= 0x10000) {
@@ -206,7 +208,7 @@ abstract final class EncodingUtf16 {
   /// UTF-16 のバイト列 → 文字列。対のないサロゲート・奇数の長さは !INVALID@バイト位置。
   /// endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0）。
   static String decode(List<int> d, int endian) {
-    if (endian < 0 || endian > 2) throw invalid(null, 'バイト順が不正です');
+    if (endian < 0 || endian > 2) throw invalid(null, 'バイト順が不正です', ComErrorCodes.badEnum);
     var start = 0;
     var e = endian;
     if (e == 2) {
@@ -215,7 +217,7 @@ abstract final class EncodingUtf16 {
       } else if (d.length >= 2 && d[0] == 0xFF && d[1] == 0xFE) {
         e = 1;
       } else {
-        throw invalid('0');
+        throw invalid('0', '不正な値です', EncodingErrorCodes.noBom);
       }
       start = 2;
     }
@@ -224,16 +226,16 @@ abstract final class EncodingUtf16 {
     final n = d.length;
     int unit(int p) => e == 0 ? (d[p] << 8 | d[p + 1]) : (d[p + 1] << 8 | d[p]);
     while (i < n) {
-      if (i + 1 >= n) throw invalid('$i');
+      if (i + 1 >= n) throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf16);
       final u = unit(i);
       if (u >= 0xD800 && u <= 0xDBFF) {
-        if (i + 3 >= n) throw invalid('$i');
+        if (i + 3 >= n) throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf16);
         final v = unit(i + 2);
-        if (!(v >= 0xDC00 && v <= 0xDFFF)) throw invalid('$i');
+        if (!(v >= 0xDC00 && v <= 0xDFFF)) throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf16);
         out.writeCharCode(0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00));
         i += 4;
       } else if (u >= 0xDC00 && u <= 0xDFFF) {
-        throw invalid('$i');
+        throw invalid('$i', '不正な値です', EncodingErrorCodes.badUtf16);
       } else {
         out.writeCharCode(u);
         i += 2;
@@ -291,13 +293,13 @@ abstract final class EncodingCp932 {
   /// 文字列 → CP932 のバイト列。置き換え表を先に適用する。
   /// [onError]（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす。
   static Uint8List encode(String s, int onError, [String replaceMap = '']) {
-    if (onError < 0 || onError > 3) throw invalid(null, '変換できない文字の扱いが不正です');
+    if (onError < 0 || onError > 3) throw invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes.badEnum);
     final mp = _parseMap(replaceMap);
     final out = <int>[];
     for (final (i, c) in _cp932Pieces(cps(s), mp)) {
       var b = cp932EncodeChar(c);
       if (b == null) {
-        if (onError == 0) throw invalid('$i');
+        if (onError == 0) throw invalid('$i', '不正な値です', EncodingErrorCodes.charNotConvertible);
         if (onError == 1) {
           b = const [0x3F];
         } else if (onError == 2) {
@@ -322,13 +324,13 @@ abstract final class EncodingCp932 {
 
   /// CP932 のバイト列 → 文字列。[onError]（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。
   static String decode(List<int> d, int onError) {
-    if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です');
+    if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes.badEnum);
     final out = StringBuffer();
     var i = 0;
     while (i < d.length) {
       final (c, n) = cp932DecodeAt(d, i);
       if (c == null) {
-        if (onError == 0) throw invalid('$i');
+        if (onError == 0) throw invalid('$i', '不正な値です', EncodingErrorCodes.badBytes);
         if (onError == 1) out.writeCharCode(0xFFFD);
       } else {
         out.writeCharCode(c);
@@ -355,14 +357,14 @@ abstract final class EncodingEbcdic {
   /// 文字列 → EBCDIC のバイト列。[onError] 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす。
   static Uint8List encode(String s, int ccsid, int onError) {
     final c = ebcdicCodec(ccsid);
-    if (onError < 0 || onError > 2) throw invalid(null, '変換できない文字の扱いが不正です');
+    if (onError < 0 || onError > 2) throw invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes.badEnum);
     return Uint8List.fromList(c.encode(cps(s), onError));
   }
 
   /// EBCDIC のバイト列 → 文字列。[onError] 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす。
   static String decode(List<int> d, int ccsid, int onError) {
     final c = ebcdicCodec(ccsid);
-    if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です');
+    if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes.badEnum);
     return c.decode(d, onError);
   }
 
@@ -406,14 +408,14 @@ abstract final class EncodingCustom {
   /// 文字列 → バイト列。[onError] 0 エラー・1 代わりの文字（3F）・2 読み飛ばす。
   static Uint8List encode(String s, String table, int onError) {
     final c = parseCustom(table);
-    if (onError < 0 || onError > 2) throw invalid(null, '変換できない文字の扱いが不正です');
+    if (onError < 0 || onError > 2) throw invalid(null, '変換できない文字の扱いが不正です', ComErrorCodes.badEnum);
     return Uint8List.fromList(c.encode(cps(s), onError));
   }
 
   /// バイト列 → 文字列。[onError] 0 エラー・1 U+FFFD・2 読み飛ばす。
   static String decode(List<int> d, String table, int onError) {
     final c = parseCustom(table);
-    if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です');
+    if (onError < 0 || onError > 2) throw invalid(null, '読めないバイトの扱いが不正です', ComErrorCodes.badEnum);
     return c.decode(d, onError);
   }
 }

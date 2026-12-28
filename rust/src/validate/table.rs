@@ -1,6 +1,7 @@
 //! 表の検査（`validate.table.*`）。
 
 use super::reason;
+use crate::validate::error_codes as ec;
 use super::rule::{prep_rules, rule_def};
 use crate::bizcore::{invalid, invalid_w, range, shape_err, Big, Res};
 use crate::dates_text;
@@ -27,16 +28,16 @@ fn col_ok(x: &str) -> bool {
 
 fn key_cols(cols: &[String]) -> Res<Vec<i64>> {
     if cols.is_empty() || cols.len() > 20 {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::BAD_KEY_COLUMNS));
     }
     let mut out: Vec<i64> = Vec::new();
     for c in cols {
         if !col_ok(c) {
-            return Err(invalid("不正な値です"));
+            return Err(invalid("不正な値です").with_code(ec::BAD_KEY_COLUMNS));
         }
         let n = atoi(c);
         if out.contains(&n) {
-            return Err(invalid("不正な値です"));
+            return Err(invalid("不正な値です").with_code(ec::BAD_KEY_COLUMNS));
         }
         out.push(n);
     }
@@ -72,12 +73,12 @@ struct RowRule {
 
 fn prep_row_rules(rr: &[Vec<String>]) -> Res<Vec<RowRule>> {
     if rr.len() > 10000 {
-        return Err(range());
+        return Err(range().with_code(ec::TOO_MANY_RULES));
     }
     let mut out = Vec::new();
     for (idx, r) in rr.iter().enumerate() {
         let w = format!("rules:{}", idx + 1);
-        let bad = || invalid_w(&w, "");
+        let bad = || invalid_w(&w, "").with_code(ec::BAD_RULE_ROW);
         let col = |x: &str| -> Res<i64> {
             if !col_ok(x) {
                 return Err(bad());
@@ -170,7 +171,7 @@ pub fn check(table: &[Vec<String>], rs: &[Vec<String>], options: &str) -> Res<Ve
             let v = if trim { strip(raw) } else { raw };
             let blank = if nulls { is_blank(v) } else { strip(v).is_empty() };
             for rp in rules {
-                let rd = rule_def(&rp.kind).ok_or_else(|| invalid("不正な値です"))?;
+                let rd = rule_def(&rp.kind).ok_or_else(|| invalid("不正な値です").with_code(ec::UNKNOWN_RULE))?;
                 let code = rd.code;
                 let bad = if rp.kind == "required" {
                     blank
@@ -215,7 +216,7 @@ pub fn summary(errors: &[Vec<String>]) -> Res<Vec<Vec<String>>> {
     let mut cnt: HashMap<String, i64> = HashMap::new();
     for row in errors {
         if !is_dig(&row[2]) {
-            return Err(invalid("不正な値です"));
+            return Err(invalid("不正な値です").with_code(ec::BAD_ERROR_LIST));
         }
         *cnt.entry(norm_num(&row[2])).or_insert(0) += 1;
     }
@@ -270,7 +271,7 @@ pub fn check_ref(table: &[Vec<String>], cols: &[String], rf: &[Vec<String>], ref
     let kc = key_cols(cols)?;
     let rc = key_cols(refcols)?;
     if kc.len() != rc.len() {
-        return Err(invalid("不正な値です"));
+        return Err(invalid("不正な値です").with_code(ec::KEY_COLUMN_COUNT_MISMATCH));
     }
     let mut keys: HashSet<String> = HashSet::new();
     for row in data_rows(rf, rheader)? {
@@ -407,7 +408,7 @@ pub fn check_sum(detail: &[Vec<String>], totals: &[Vec<String>], spec: &str) -> 
     for name in ["key", "value", "tkey", "tvalue"] {
         let v = o.get(name).unwrap_or("");
         if !col_ok(v) {
-            return Err(invalid_w(name, ""));
+            return Err(invalid_w(name, "").with_code(ec::BAD_SUM_COLUMN));
         }
         cs.push(atoi(v));
     }

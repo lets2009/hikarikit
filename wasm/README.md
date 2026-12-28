@@ -46,7 +46,7 @@ CommonJS は `const { init, dates } = require('hikarikit-wasm');`（`init` は�
 
 ### エラー
 
-関数の失敗は `HikariKitError`（`Error` の子）を投げます。`code` は正解表と同じ書き方（`!RANGE`・`!INVALID`・`!PARSE`・`!INVALID@3`・`!INVALID@2:account_number`）、
+関数の失敗は `HikariKitError`（`Error` の子）を投げます。`errorCode` は理由ごとの番号（`HK-CSV-0001` など。一覧は [docs/error-codes.md](../docs/error-codes.md)）です。`code` は正解表と同じ書き方（`!RANGE`・`!INVALID`・`!PARSE`・`!INVALID@3`・`!INVALID@2:account_number`）、
 `kind` は `RANGE` / `INVALID` / `PARSE` など、`position`（文字の位置）・`record`・`field`（全銀ファイル）も取れます。
 引数の型の誤りは呼ぶ前に `TypeError`、取り決めの違反は `kind === 'PROTOCOL'` です。
 

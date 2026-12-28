@@ -54,7 +54,7 @@ create or replace function hikarikit._nayose_check_flags(flags int) returns void
 language plpgsql immutable as $$
 begin
     if flags < 0 or flags > 255 then
-        raise exception 'INVALID: flags は 0〜255' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-NAYOSE-0001] flags は 0〜255' using errcode = 'UF002';
     end if;
 end
 $$;
@@ -260,7 +260,7 @@ declare
 begin
     perform hikarikit._nayose_check_flags(flags);
     if corp_mode < 0 or corp_mode > 2 then
-        raise exception 'INVALID: corp_mode は 0〜2' using errcode = 'UF002';
+        raise exception 'INVALID: [HK-COM-0001] corp_mode は 0〜2' using errcode = 'UF002';
     end if;
     if corp_mode = 0 then
         return hikarikit._nayose_normalize(input, flags);

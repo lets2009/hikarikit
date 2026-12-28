@@ -4,6 +4,8 @@
 // 依存: encoding（CP932 の表。検査の 3 関数だけ）。エラーは bizcore の HikariKitError。
 import { invalid } from '../bizcore/index.js';
 import { Cp932 } from '../encoding/index.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 const SPACE_FULL = 0x3000;
 const SPACE_HALF = 0x20;
@@ -30,7 +32,7 @@ const hkana = (o: number): boolean => o >= 0xff66 && o <= 0xff9f;
 const hira = (o: number): boolean => (o >= 0x3041 && o <= 0x3096) || o === 0x309d || o === 0x309e || o === 0x30fc;
 
 function flagsOk(flags: number, mx: number): void {
-  if (flags < 0 || flags > mx) throw invalid(null, 'flags が不正です');
+  if (flags < 0 || flags > mx) throw invalid(null, 'flags が不正です', ec.BAD_FLAGS);
 }
 
 function alnumCh(o: number, width: number, letters: boolean): boolean {
@@ -72,7 +74,7 @@ function isCtl(o: number, flags: number): boolean {
 const cpsOf = (s: string): number[] => Array.from(s, (c) => c.codePointAt(0)!);
 
 function postalDigits(s: string, style: number): string | null {
-  if (style !== 0 && style !== 1 && style !== 2) throw invalid(null, '形の番号が不正です');
+  if (style !== 0 && style !== 1 && style !== 2) throw invalid(null, '形の番号が不正です', com.BAD_ENUM);
   const cs = Array.from(s);
   let d: string;
   if (cs.length === 8 && cs[3] === '-' && (style === 0 || style === 2)) d = cs.slice(0, 3).join('') + cs.slice(4).join('');
@@ -129,13 +131,13 @@ export class Kind {
 
   /** 英数字だけ。width 0 半角・1 全角・2 文字ごとにどちらでも */
   static isAlnum(s: string, width: number): boolean {
-    if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です');
+    if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です', com.BAD_ENUM);
     return s !== '' && cpsOf(s).every((o) => alnumCh(o, width, true));
   }
 
   /** 数字だけ。width は isAlnum と同じ */
   static isDigits(s: string, width: number): boolean {
-    if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です');
+    if (width !== 0 && width !== 1 && width !== 2) throw invalid(null, '幅の番号が不正です', com.BAD_ENUM);
     return s !== '' && cpsOf(s).every((o) => alnumCh(o, width, false));
   }
 
@@ -158,13 +160,13 @@ export class Kind {
    */
   static jisLevel(ch: string): number {
     const cs = Array.from(ch);
-    if (cs.length !== 1) throw invalid(null, '1 文字ではありません');
+    if (cs.length !== 1) throw invalid(null, '1 文字ではありません', ec.NOT_ONE_CHAR);
     return levelOf(cs[0]!.codePointAt(0)!);
   }
 
   /** 全部が JIS X 0208 の字。maxLevel 1 は第 1 水準まで・2 は第 2 水準まで（ほかは !INVALID）。singleByte が true なら半角（ASCII・半角カナ）も許す */
   static isJisX0208(s: string, maxLevel: number, singleByte: boolean): boolean {
-    if (maxLevel !== 1 && maxLevel !== 2) throw invalid(null, '水準が不正です');
+    if (maxLevel !== 1 && maxLevel !== 2) throw invalid(null, '水準が不正です', ec.BAD_LEVEL);
     if (s === '') return false;
     for (const o of cpsOf(s)) {
       const lv = levelOf(o);
@@ -209,7 +211,7 @@ export class Kind {
   /** どちらの形も受けて、hyphen が true なら `123-4567`、false なら `1234567`。形が違えば !INVALID */
   static formatPostalCode(s: string, hyphen: boolean): string {
     const d = postalDigits(s, 2);
-    if (d === null) throw invalid(null, '郵便番号の形ではありません');
+    if (d === null) throw invalid(null, '郵便番号の形ではありません', ec.BAD_POSTAL_FORMAT);
     return hyphen ? d.slice(0, 3) + '-' + d.slice(3) : d;
   }
 
@@ -236,7 +238,7 @@ export class Kind {
 
   /** カナ（ひらがな）の氏名。kind 0 全角カナ・1 半角カナ・2 ひらがな。sep 0 空白 1 つで姓と名を区切る・1 区切りなし・2 どちらでも */
   static isKanaName(s: string, kind: number, sep: number): boolean {
-    if ((kind !== 0 && kind !== 1 && kind !== 2) || (sep !== 0 && sep !== 1 && sep !== 2)) throw invalid(null, '種類・区切りの番号が不正です');
+    if ((kind !== 0 && kind !== 1 && kind !== 2) || (sep !== 0 && sep !== 1 && sep !== 2)) throw invalid(null, '種類・区切りの番号が不正です', com.BAD_ENUM);
     const ok = [zkana, hkana, hira][kind]!;
     const cps = cpsOf(s);
     const part = (p: number[]): boolean => p.length > 0 && p.every((o) => ok(o));
@@ -254,7 +256,7 @@ export class Kind {
 function wsOf(scope: number): ReadonlySet<number> {
   if (scope === 0) return WS_SPACES;
   if (scope === 1) return WS_ALL;
-  throw invalid(null, '空白の範囲の番号が不正です');
+  throw invalid(null, '空白の範囲の番号が不正です', com.BAD_ENUM);
 }
 
 /** 文字の整え。空白の範囲 scope 0 空白類（U+0020・U+3000・U+00A0・タブ）・1 Unicode の White_Space 全部 */
@@ -262,7 +264,7 @@ export class Clean {
   /** 前後の空白を取り除く。mode 0 両端・1 前だけ・2 後ろだけ */
   static trim(s: string, scope: number, mode: number): string {
     const ws = wsOf(scope);
-    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '取り除く側の番号が不正です');
+    if (mode !== 0 && mode !== 1 && mode !== 2) throw invalid(null, '取り除く側の番号が不正です', com.BAD_ENUM);
     let a = 0;
     let b = s.length;
     if (mode === 0 || mode === 1) while (a < b && ws.has(s.charCodeAt(a))) a++;
@@ -273,7 +275,7 @@ export class Clean {
   /** 空白の並びを 1 つにする。keep 0 半角空白にする・1 並びの最初の文字を残す */
   static squeezeSpaces(s: string, scope: number, keep: number): string {
     const ws = wsOf(scope);
-    if (keep !== 0 && keep !== 1) throw invalid(null, '残し方の番号が不正です');
+    if (keep !== 0 && keep !== 1) throw invalid(null, '残し方の番号が不正です', com.BAD_ENUM);
     const out: string[] = [];
     let i = 0;
     while (i < s.length) {
@@ -292,7 +294,7 @@ export class Clean {
 
   /** CRLF・LF・CR を style（0 CRLF・1 LF・2 CR）にそろえる。U+2028・U+0085・VT・FF は改行として扱わない */
   static normalizeNewline(s: string, style: number): string {
-    if (style !== 0 && style !== 1 && style !== 2) throw invalid(null, '改行の番号が不正です');
+    if (style !== 0 && style !== 1 && style !== 2) throw invalid(null, '改行の番号が不正です', com.BAD_ENUM);
     const nl = ['\r\n', '\n', '\r'][style]!;
     const out: string[] = [];
     let i = 0;

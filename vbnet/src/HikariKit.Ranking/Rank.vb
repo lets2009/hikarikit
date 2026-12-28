@@ -20,7 +20,7 @@ Namespace MileageTechno.HikariKit.Ranking
             Dim ps As List(Of Dec) = New List(Of Dec)()
             For Each r As String() In rows
                 If r.Length <= c Then
-                    Throw Fail.Invalid(Nothing, "行の列が足りません")
+                    Throw Fail.Invalid(Nothing, "行の列が足りません", RankingErrorCodes.RowTooShort)
                 End If
                 ps.Add(Scaled.ParseDec(r(c)))
             Next
@@ -42,14 +42,14 @@ Namespace MileageTechno.HikariKit.Ranking
 
         Friend Shared Function Need01(v As Long) As Integer
             If (v < 0) OrElse (v > 1) Then
-                Throw Fail.Invalid(Nothing, "0 か 1 です")
+                Throw Fail.Invalid(Nothing, "0 か 1 です", ComErrorCodes.BadEnum)
             End If
             Return CInt(v)
         End Function
 
         Private Shared Function NeedTies(v As Long) As Integer
             If (v < 0) OrElse (v > 3) Then
-                Throw Fail.Invalid(Nothing, "同順位の付け方は 0〜3 です")
+                Throw Fail.Invalid(Nothing, "同順位の付け方は 0〜3 です", ComErrorCodes.BadEnum)
             End If
             Return CInt(v)
         End Function
@@ -153,10 +153,10 @@ Namespace MileageTechno.HikariKit.Ranking
         Public Shared Function TopN(table As IList(Of String()), n As Long, order As Long, withTies As Boolean) As IList(Of String())
             Scaled.NeedRows(table.Count)
             If n < 0 Then
-                Throw Fail.Invalid(Nothing, "件数が負です")
+                Throw Fail.Invalid(Nothing, "件数が負です", RankingErrorCodes.TopNNegative)
             End If
             If n > Scaled.NMax Then
-                Throw Fail.Range("件数が多すぎます")
+                Throw Fail.Range("件数が多すぎます", RankingErrorCodes.TopNTooLarge)
             End If
             Dim o As Integer = Need01(order)
             Dim S As Integer

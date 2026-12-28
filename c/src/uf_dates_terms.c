@@ -8,6 +8,12 @@
 #include <string.h>
 
 #include "uf_dates_calendar.h"
+#include "uf_bizcore_errors.h"
+#include "uf_com_errors.h"
+#include "uf_date_errors.h"
+#include "uf_dates_calc_errors.h"
+#include "uf_dates_calendar_errors.h"
+#include "uf_dates_terms_errors.h"
 
 typedef long long ll;
 
@@ -45,7 +51,7 @@ static uf_ymd date_of(uf_ctx *c, ll n)
 
 static ll chk(uf_ctx *c, ll n)
 {
-    if (n < MIN_ORD || n > MAX_ORD) uf_range(c);
+    if (n < MIN_ORD || n > MAX_ORD) uf_range_code(c, UF_DATE_E_DATE_OUT_OF_RANGE);
     return n;
 }
 
@@ -89,7 +95,7 @@ static ll digits_at(uf_ctx *c, const char *s, size_t i, size_t maxlen, size_t *n
     size_t j = i;
     ll v = 0;
     while (is_dig(s[j])) j++;
-    if (j == i || j - i > maxlen) uf_parse_err(c, "読み取れません");
+    if (j == i || j - i > maxlen) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
     for (; i < j; i++) v = v * 10 + (s[i] - '0');
     *next = j;
     return v;
@@ -114,12 +120,12 @@ static ll closing_ord(uf_ctx *c, ll n, int cl)
 
 static void need_enum(uf_ctx *c, ll v, int lo, int hi)
 {
-    if (v < lo || v > hi) uf_invalid_msg(c, NULL, "番号が不正です");
+    if (v < lo || v > hi) uf_invalid_msg_code(c, UF_COM_E_BAD_ENUM, NULL, "番号が不正です");
 }
 
 static void need_close(uf_ctx *c, ll cl)
 {
-    if (cl < 0 || cl > 31) uf_invalid_msg(c, NULL, "締め日は 0〜31 です（0 と 31 は月末）");
+    if (cl < 0 || cl > 31) uf_invalid_msg_code(c, UF_DATES_TERMS_E_BAD_CLOSING_DAY, NULL, "締め日は 0〜31 です（0 と 31 は月末）");
 }
 
 /* カレンダーの定義を読む（定義の誤りは INVALID@場所） */
@@ -129,9 +135,9 @@ static const uf_cal_def *load_cal(uf_ctx *c, const char *text)
     int rc = 0;
     uf_cal_def *p = uf_cal_load(text, &rc, &e);
     if (!p) {
-        if (rc == UF_ERR_INVALID) uf_invalid(c, e.has_where ? e.where : NULL);
+        if (rc == UF_ERR_INVALID) uf_invalid_code(c, uf_last_error_code(), e.has_where ? e.where : NULL);   /* カレンダーの番号のまま通す */
         uf_chk(c, rc);
-        uf_range(c);
+        uf_range_code(c, uf_last_error_code());
     }
     return (const uf_cal_def *)uf_adopt(c, p);
 }
@@ -220,8 +226,8 @@ static terms_t spec_terms(uf_ctx *c, const char *text)
     memset(&t, 0, sizeof t);
     close = day31(spec_i(c, sp, "close", 0, 31, 0, 0));
     if (uf_spec_has(sp, "days")) {
-        if (uf_spec_has(sp, "after")) uf_invalid(c, "after");
-        if (uf_spec_has(sp, "pay")) uf_invalid(c, "pay");
+        if (uf_spec_has(sp, "after")) uf_invalid_code(c, UF_DATES_TERMS_E_SPEC_KEY_NOT_ALLOWED, "after");
+        if (uf_spec_has(sp, "pay")) uf_invalid_code(c, UF_DATES_TERMS_E_SPEC_KEY_NOT_ALLOWED, "pay");
         t.close = close;
         t.has_days = 1;
         t.days = (int)spec_i(c, sp, "days", 1, SITE_DAYS_MAX, 0, 0);
@@ -264,7 +270,7 @@ static int day_at(uf_ctx *c, const char *s, size_t i, int *day, size_t *next)
         size_t j;
         ll n = digits_at(c, s, i, 3, &j);
         if (sw(s, j, "日")) {
-            if (n < 1 || n > 31) uf_invalid_msg(c, NULL, "日は 1〜31 です");
+            if (n < 1 || n > 31) uf_invalid_msg_code(c, UF_DATES_TERMS_E_BAD_CLOSING_DAY, NULL, "日は 1〜31 です");
             *day = day31(n);
             *next = j + strlen("日");
             return 1;
@@ -278,8 +284,8 @@ static terms_t phrase_pay(uf_ctx *c, const char *s, size_t i, int close, int aft
     terms_t t;
     int pay;
     size_t j;
-    if (!day_at(c, s, i, &pay, &j)) uf_parse_err(c, "読み取れません");
-    if (!pay_suffix_ok(s + j)) uf_parse_err(c, "読み取れません");
+    if (!day_at(c, s, i, &pay, &j)) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
+    if (!pay_suffix_ok(s + j)) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
     memset(&t, 0, sizeof t);
     t.close = close; t.after = after; t.pay = pay;
     return t;
@@ -305,18 +311,18 @@ static terms_t phrase_terms(uf_ctx *c, const char *text)
     size_t i, j, k;
     int close;
     if (sw(s, 0, "毎月")) s += strlen("毎月");
-    if (!day_at(c, s, 0, &close, &i)) uf_parse_err(c, "読み取れません");
+    if (!day_at(c, s, 0, &close, &i)) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
     if (sw(s, i, "締め")) i += strlen("締め");
     else if (sw(s, i, "締")) i += strlen("締");
-    else uf_parse_err(c, "読み取れません");
+    else uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
     if (is_dig(s[i])) {
         ll n = digits_at(c, s, i, 4, &j);
         if (sw(s, j, "日") && (sw(s, j + strlen("日"), "後") || sw(s, j + strlen("日"), "サイト"))) {
             terms_t t;
-            if (n < 1 || n > SITE_DAYS_MAX) uf_invalid_msg(c, NULL, "日数は 1〜3650 です");
+            if (n < 1 || n > SITE_DAYS_MAX) uf_invalid_msg_code(c, UF_DATES_TERMS_E_BAD_TERM_LENGTH, NULL, "日数は 1〜3650 です");
             j += strlen("日");
             j += sw(s, j, "後") ? strlen("後") : strlen("サイト");
-            if (!pay_suffix_ok(s + j)) uf_parse_err(c, "読み取れません");
+            if (!pay_suffix_ok(s + j)) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
             memset(&t, 0, sizeof t);
             t.close = close; t.has_days = 1; t.days = (int)n;
             return t;
@@ -324,7 +330,7 @@ static terms_t phrase_terms(uf_ctx *c, const char *text)
         {
             size_t kl = ka_len(s, j);
             if (kl && sw(s, j + kl, "月後")) {
-                if (n < 1 || n > 120) uf_invalid_msg(c, NULL, "月数は 1〜120 です");
+                if (n < 1 || n > 120) uf_invalid_msg_code(c, UF_DATES_TERMS_E_BAD_TERM_LENGTH, NULL, "月数は 1〜120 です");
                 i = j + kl + strlen("月後");
                 if (sw(s, i, "の")) i += strlen("の");
                 return phrase_pay(c, s, i, close, (int)n);
@@ -333,7 +339,7 @@ static terms_t phrase_terms(uf_ctx *c, const char *text)
     }
     for (k = 0; k < 4; k++)
         if (sw(s, i, WN[k])) return phrase_pay(c, s, i + strlen(WN[k]), close, WA[k]);
-    uf_parse_err(c, "読み取れません");
+    uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
 }
 
 static terms_t read_terms(uf_ctx *c, const char *text)
@@ -364,7 +370,7 @@ static ll prev_close_next_day(uf_ctx *c, ll y, int m, int cl)
     int pm;
     if (y == 1 && m == 1) {
         if (cl == 0 || cl >= 31) return 1;
-        uf_range_msg(c, "0001-01 より前の締め日は扱えません");
+        uf_range_msg_code(c, UF_DATE_E_DATE_OUT_OF_RANGE, "0001-01 より前の締め日は扱えません");
     }
     ym_add(c, y, m, -1, &py, &pm);
     return close_of(py, pm, cl) + 1;
@@ -382,7 +388,7 @@ static ll pay_ord(uf_ctx *c, ll n, const terms_t *t)
 
 static void need_naming(uf_ctx *c, ll cl, int naming)
 {
-    if (naming == 1 && cl > 28) uf_invalid_msg(c, NULL, "期間の始まりの月で名づけるのは締め日 0〜28 だけです");
+    if (naming == 1 && cl > 28) uf_invalid_msg_code(c, UF_DATES_TERMS_E_NAMING_CLOSING_DAY, NULL, "期間の始まりの月で名づけるのは締め日 0〜28 だけです");
 }
 
 int uf_dates_terms_parse(uf_err *err, const char *text, char **out)
@@ -442,7 +448,7 @@ int uf_dates_terms_closing_dates(uf_err *err, const char *from_ym, const char *t
     parse_ym(&c, to_ym, &yb, &mb);
     need_close(&c, closing_day);
     cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1;
-    if (cnt > MONTH_LIMIT) uf_range_msg(&c, "月の一覧は 1200 か月までです");
+    if (cnt > MONTH_LIMIT) uf_range_msg_code(&c, UF_DATES_TERMS_E_TOO_MANY_MONTHS, "月の一覧は 1200 か月までです");
     if (cnt < 0) cnt = 0;
     ords = (ll *)uf_alloc(&c, (size_t)cnt * sizeof(ll) + 1);
     for (k = 0; k < cnt; k++) {
@@ -535,7 +541,7 @@ int uf_dates_terms_payment_dates(uf_err *err, const char *from_ym, const char *t
     t = read_terms(&c, terms);
     cal = load_cal(&c, calendar);
     cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1;
-    if (cnt > MONTH_LIMIT) uf_range_msg(&c, "月の一覧は 1200 か月までです");
+    if (cnt > MONTH_LIMIT) uf_range_msg_code(&c, UF_DATES_TERMS_E_TOO_MANY_MONTHS, "月の一覧は 1200 か月までです");
     if (cnt < 0) cnt = 0;
     ords = (ll *)uf_alloc(&c, (size_t)cnt * sizeof(ll) + 1);
     for (k = 0; k < cnt; k++) {
@@ -563,21 +569,21 @@ int uf_dates_terms_bill_due_date(uf_err *err, uf_ymd date, const char *site, con
     uf_ymd r;
     need_enum(&c, adjust, 0, 4);
     s = squash(&c, site);
-    if (*s == '\0') uf_parse_err(&c, "読み取れません");
+    if (*s == '\0') uf_parse_code(&c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
     v = digits_at(&c, s, 0, 6, &j);
     rest = s + j;
     if (!strcmp(rest, "日") || !strcmp(rest, "d") || !strcmp(rest, "日間")) kind = 'd';
     else if (!strcmp(rest, "m") || !strcmp(rest, "か月") || !strcmp(rest, "ヶ月") || !strcmp(rest, "ケ月") || !strcmp(rest, "カ月") ||
              !strcmp(rest, "ヵ月") || !strcmp(rest, "箇月") || !strcmp(rest, "月")) kind = 'm';
-    else uf_parse_err(&c, "読み取れません");
-    if (v < 1) uf_invalid_msg(&c, NULL, "サイトは 1 以上です");
+    else uf_parse_code(&c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
+    if (v < 1) uf_invalid_msg_code(&c, UF_DATES_TERMS_E_BAD_TERM_LENGTH, NULL, "サイトは 1 以上です");
     cal = load_cal(&c, calendar);
     base = ord_of(&c, date);
     if (kind == 'd') {
-        if (v > SITE_DAYS_MAX) uf_range_msg(&c, "日数は 3650 までです");
+        if (v > SITE_DAYS_MAX) uf_range_msg_code(&c, UF_DATES_TERMS_E_TERM_TOO_LONG, "日数は 3650 までです");
         d = chk(&c, base + v);
     } else {
-        if (v > SITE_MONTHS_MAX) uf_range_msg(&c, "月数は 120 までです");
+        if (v > SITE_MONTHS_MAX) uf_range_msg_code(&c, UF_DATES_TERMS_E_TERM_TOO_LONG, "月数は 120 までです");
         d = add_months_ord(&c, base, v, 0);
     }
     r = date_of(&c, adjust_day(&c, cal, d, adjust));
@@ -597,37 +603,37 @@ static ll parse_period(uf_ctx *c, const char *text, int *kind)
     size_t i = 0, j, n = strlen(s);
     int last_m = -1, last_d = -1, has_m = 0, has_d = 0;
     ll months = 0, days = 0;
-    if (n == 0) uf_parse_err(c, "読み取れません");
+    if (n == 0) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
     while (i < n) {
         ll v, mult;
         int grp, rank;
         size_t kl;
-        if (!is_dig(s[i])) uf_parse_err(c, "読み取れません");
+        if (!is_dig(s[i])) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
         v = digits_at(c, s, i, 7, &j);
-        if (j >= n) uf_parse_err(c, "読み取れません");
+        if (j >= n) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
         if (sw(s, j, "年") || s[j] == 'y') { grp = 'm'; rank = 0; mult = 12; j += s[j] == 'y' ? 1 : strlen("年"); }
         else if ((kl = ka_len(s, j)) != 0 && sw(s, j + kl, "月")) { grp = 'm'; rank = 1; mult = 1; j += kl + strlen("月"); }
         else if (sw(s, j, "月") || s[j] == 'm') { grp = 'm'; rank = 1; mult = 1; j += s[j] == 'm' ? 1 : strlen("月"); }
         else if (sw(s, j, "週間")) { grp = 'd'; rank = 0; mult = 7; j += strlen("週間"); }
         else if (sw(s, j, "週") || s[j] == 'w') { grp = 'd'; rank = 0; mult = 7; j += s[j] == 'w' ? 1 : strlen("週"); }
         else if (sw(s, j, "日") || s[j] == 'd') { grp = 'd'; rank = 1; mult = 1; j += s[j] == 'd' ? 1 : strlen("日"); }
-        else uf_parse_err(c, "読み取れません");
-        if (rank <= (grp == 'm' ? last_m : last_d)) uf_parse_err(c, "読み取れません");
+        else uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
+        if (rank <= (grp == 'm' ? last_m : last_d)) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
         if (grp == 'm') last_m = rank; else last_d = rank;
         if (j < n && sw(s, j, "間") && !(rank == 0 && grp == 'd')) j += strlen("間");
         if (grp == 'm') { months += v * mult; has_m = 1; }
         else { days += v * mult; has_d = 1; }
         i = j;
     }
-    if (has_m && has_d) uf_parse_err(c, "読み取れません");
+    if (has_m && has_d) uf_parse_code(c, UF_DATES_TERMS_E_UNREADABLE, "読み取れません");
     if (has_m) {
-        if (months == 0) uf_invalid_msg(c, NULL, "期間が 0 です");
-        if (months > TERM_MONTHS_MAX) uf_range_msg(c, "期間が長すぎます");
+        if (months == 0) uf_invalid_msg_code(c, UF_DATES_TERMS_E_BAD_TERM_LENGTH, NULL, "期間が 0 です");
+        if (months > TERM_MONTHS_MAX) uf_range_msg_code(c, UF_DATES_TERMS_E_TERM_TOO_LONG, "期間が長すぎます");
         *kind = 'm';
         return months;
     }
-    if (days == 0) uf_invalid_msg(c, NULL, "期間が 0 です");
-    if (days > TERM_DAYS_MAX) uf_range_msg(c, "期間が長すぎます");
+    if (days == 0) uf_invalid_msg_code(c, UF_DATES_TERMS_E_BAD_TERM_LENGTH, NULL, "期間が 0 です");
+    if (days > TERM_DAYS_MAX) uf_range_msg_code(c, UF_DATES_TERMS_E_TERM_TOO_LONG, "期間が長すぎます");
     *kind = 'd';
     return days;
 }
@@ -680,8 +686,8 @@ int uf_dates_terms_renewal_end(uf_err *err, uf_ymd start, const char *term, int 
     uf_ymd r;
     need_enum(&c, first_day, 0, 1);
     k = parse_period(&c, term, &kind);
-    if (n < 0) uf_invalid_msg(&c, NULL, "更新の回数が負です");
-    if (n > RENEW_LIMIT) uf_range_msg(&c, "更新の回数は 10000 までです");
+    if (n < 0) uf_invalid_msg_code(&c, UF_DATES_TERMS_E_BAD_COUNT, NULL, "更新の回数が負です");
+    if (n > RENEW_LIMIT) uf_range_msg_code(&c, UF_DATES_TERMS_E_TOO_MANY_RENEWALS, "更新の回数は 10000 までです");
     e = period_end(&c, first_base(&c, ord_of(&c, start), first_day), kind, k);
     for (i = 0; i < n; i++) e = period_end(&c, chk(&c, e + 1), kind, k);
     r = date_of(&c, e);
@@ -700,14 +706,14 @@ int uf_dates_terms_current_term(uf_err *err, uf_ymd start, const char *term, uf_
     s = ord_of(&c, start);
     o = ord_of(&c, on);
     base = first_base(&c, s, first_day);
-    if (o < s) uf_invalid_msg(&c, NULL, "調べる日が開始日より前です");
+    if (o < s) uf_invalid_msg_code(&c, UF_DATES_TERMS_E_ON_BEFORE_START, NULL, "調べる日が開始日より前です");
     frm = s;
     e = period_end(&c, base, kind, k);
     while (e < o) {
         frm = chk(&c, e + 1);
         e = period_end(&c, frm, kind, k);
         cnt++;
-        if (cnt > RENEW_LIMIT) uf_range_msg(&c, "更新の回数が 10000 を超えます");
+        if (cnt > RENEW_LIMIT) uf_range_msg_code(&c, UF_DATES_TERMS_E_TOO_MANY_RENEWALS, "更新の回数が 10000 を超えます");
     }
     a = date_of(&c, frm);
     b = date_of(&c, e);
@@ -744,12 +750,12 @@ static void prorate_args(uf_ctx *c, ll amount, ll a, ll b, ll *y, int *m, int *d
 {
     int mb;
     ll yb;
-    if (amount < 0) uf_invalid_msg(c, NULL, "金額が負です");
-    if (amount > AMOUNT_MAX) uf_range_msg(c, "金額は 10^12 までです");
-    if (a > b) uf_invalid_msg(c, NULL, "開始が終了より後です");
+    if (amount < 0) uf_invalid_msg_code(c, UF_DATES_TERMS_E_NEGATIVE_AMOUNT, NULL, "金額が負です");
+    if (amount > AMOUNT_MAX) uf_range_msg_code(c, UF_DATES_TERMS_E_AMOUNT_TOO_LARGE, "金額は 10^12 までです");
+    if (a > b) uf_invalid_msg_code(c, UF_DATES_CALC_E_END_BEFORE_START, NULL, "開始が終了より後です");
     *y = from_ord_y(a, m, da);
     yb = from_ord_y(b, &mb, db);
-    if (*y != yb || *m != mb) uf_invalid_msg(c, NULL, "開始と終了は同じ月です");
+    if (*y != yb || *m != mb) uf_invalid_msg_code(c, UF_DATES_TERMS_E_NOT_SAME_MONTH, NULL, "開始と終了は同じ月です");
 }
 
 int uf_dates_terms_prorate(uf_err *err, long long amount, uf_ymd from, uf_ymd to, int basis, int mode, long long *out)
@@ -788,7 +794,7 @@ int uf_dates_terms_prorate_business(uf_err *err, long long amount, uf_ymd from, 
     first = to_ord(y, m, 1);
     last = to_ord(y, m, uf_calc_dim(y, m));
     for (n = first; n <= last; n++) if (is_bd(&c, cal, n)) den++;
-    if (den == 0) uf_invalid_msg(&c, NULL, "その月に営業日がありません");
+    if (den == 0) uf_invalid_msg_code(&c, UF_DATES_TERMS_E_NO_BUSINESS_DAY_IN_MONTH, NULL, "その月に営業日がありません");
     for (n = a; n <= b; n++) if (is_bd(&c, cal, n)) num++;
     r = uf_bz_round_div(&c, amount * num, den, mode);
     *out = r;
@@ -844,9 +850,9 @@ static rule_t parse_rule(uf_ctx *c, const char *text)
     int t = -1, i;
     memset(&r, 0, sizeof r);
     if (typ) for (i = 0; i < 7; i++) if (!strcmp(typ, names[i])) t = i;
-    if (t < 0) uf_invalid(c, "type");
+    if (t < 0) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "type");
     for (i = 0; i < (int)sp->n; i++)
-        if (!in_list(common, sp->names[i]) && !in_list(keys[t], sp->names[i])) uf_invalid(c, sp->names[i]);
+        if (!in_list(common, sp->names[i]) && !in_list(keys[t], sp->names[i])) uf_invalid_code(c, UF_DATES_TERMS_E_SPEC_KEY_NOT_ALLOWED, sp->names[i]);
     r.typ = t;
     r.itv = (int)spec_i(c, sp, "interval", 1, imax[t], 1, 1);
     r.include = (int)spec_i(c, sp, "include", 0, 1, 1, 0);
@@ -854,20 +860,20 @@ static rule_t parse_rule(uf_ctx *c, const char *text)
     if (in_list(keys[t], "short")) {
         const char *sh = uf_spec_get(sp, "short");
         if (!sh) sh = "clip";
-        if (strcmp(sh, "clip") && strcmp(sh, "skip")) uf_invalid(c, "short");
+        if (strcmp(sh, "clip") && strcmp(sh, "skip")) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "short");
         r.clip = !strcmp(sh, "clip");
     }
     if (t == T_WEEKLY) {
         const char *w = uf_spec_get(sp, "weekday"), *p;
         int mask = 0;
-        if (!w) uf_invalid(c, "weekday");
+        if (!w) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "weekday");
         p = w;
         for (;;) {
             const char *e = strchr(p, ',');
             size_t len = e ? (size_t)(e - p) : strlen(p);
             char *tok = uf_strndup(c, p, len);
             int k = wd_index(tok);
-            if (k < 0) uf_invalid(c, "weekday");
+            if (k < 0) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "weekday");
             mask |= 1 << k;
             if (!e) break;
             p = e + 1;
@@ -877,19 +883,19 @@ static rule_t parse_rule(uf_ctx *c, const char *text)
     if (t == T_MDAY) r.day = (int)spec_i(c, sp, "day", 1, 31, 0, 0);
     if (t == T_MNTH) {
         r.nth = (int)spec_i(c, sp, "nth", -5, 5, 0, 0);
-        if (r.nth == 0) uf_invalid(c, "nth");
+        if (r.nth == 0) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "nth");
         i = wd_index(uf_spec_get(sp, "weekday"));
-        if (i < 0) uf_invalid(c, "weekday");
+        if (i < 0) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "weekday");
         r.weekday = i + 1;
     }
     if (t == T_MBD) {
         r.nth = (int)spec_i(c, sp, "nth", -23, 23, 0, 0);
-        if (r.nth == 0) uf_invalid(c, "nth");
+        if (r.nth == 0) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "nth");
     }
     if (t == T_YEARLY) {
         r.month = (int)spec_i(c, sp, "month", 1, 12, 0, 0);
         r.day = (int)spec_i(c, sp, "day", 1, 31, 0, 0);
-        if (r.day > uf_calc_dim(2000, r.month)) uf_invalid(c, "day");
+        if (r.day > uf_calc_dim(2000, r.month)) uf_invalid_code(c, UF_DATES_TERMS_E_BAD_RULE, "day");
     }
     return r;
 }
@@ -900,7 +906,7 @@ typedef struct { const uf_cal_def *cal; ll n; } budget_t;
 static int bg_bd(uf_ctx *c, budget_t *b, ll d)
 {
     b->n++;
-    if (b->n > REC_BD_BUDGET) uf_range_msg(c, "カレンダーを調べる回数が多すぎます");
+    if (b->n > REC_BD_BUDGET) uf_range_msg_code(c, UF_DATES_TERMS_E_SEARCH_TOO_WIDE, "カレンダーを調べる回数が多すぎます");
     return is_bd(c, b->cal, d);
 }
 
@@ -910,10 +916,10 @@ static ll bg_step(uf_ctx *c, budget_t *b, ll d, int dir)
     int i;
     for (i = 0; i < UF_LIST_LIMIT; i++) {
         cur += dir;
-        if (cur < MIN_ORD || cur > MAX_ORD) uf_range(c);
+        if (cur < MIN_ORD || cur > MAX_ORD) uf_range_code(c, UF_DATE_E_DATE_OUT_OF_RANGE);
         if (bg_bd(c, b, cur)) return cur;
     }
-    uf_range(c);
+    uf_range_code(c, UF_DATES_CALENDAR_E_NO_BUSINESS_DAY_IN_LIMIT);
 }
 
 static ll bg_adjust(uf_ctx *c, budget_t *b, ll d, int mode)
@@ -1017,7 +1023,7 @@ static int cand_next(uf_ctx *c, const rule_t *r, cit_t *it, budget_t *bg, ll *ou
         }
         if (y > 9999) return 0;
         it->scans++;
-        if (it->scans > REC_SCAN_LIMIT) uf_range_msg(c, "探す範囲が広すぎます");
+        if (it->scans > REC_SCAN_LIMIT) uf_range_msg_code(c, UF_DATES_TERMS_E_SEARCH_TOO_WIDE, "探す範囲が広すぎます");
         dm = uf_calc_dim(y, m);
         switch (r->typ) {
         case T_YEARLY:
@@ -1064,8 +1070,8 @@ int uf_dates_terms_recur_next(uf_err *err, const char *rule, uf_ymd anchor, uf_y
     *out = NULL;
     *nout = 0;
     r = parse_rule(&c, rule);
-    if (n < 1) uf_invalid_msg(&c, NULL, "個数は 1 以上です");
-    if (n > LIST_LIMIT) uf_range_msg(&c, "個数は 3700 までです");
+    if (n < 1) uf_invalid_msg_code(&c, UF_DATES_TERMS_E_BAD_COUNT, NULL, "個数は 1 以上です");
+    if (n > LIST_LIMIT) uf_range_msg_code(&c, UF_BIZCORE_E_TOO_MANY_ITEMS, "個数は 3700 までです");
     bg.cal = load_cal(&c, calendar);
     bg.n = 0;
     a = ord_of(&c, anchor);
@@ -1090,5 +1096,5 @@ int uf_dates_terms_recur_next(uf_err *err, const char *rule, uf_ymd anchor, uf_y
             }
         }
     }
-    uf_range_msg(&c, "予定が 9999-12-31 までに足りません");
+    uf_range_msg_code(&c, UF_DATE_E_DATE_OUT_OF_RANGE, "予定が 9999-12-31 までに足りません");
 }

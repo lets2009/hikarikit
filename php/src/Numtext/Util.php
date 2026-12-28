@@ -9,6 +9,8 @@ use MileageTechno\HikariKit\Bizcore\N;
 use MileageTechno\HikariKit\Bizcore\Table;
 use MileageTechno\HikariKit\Bizcore\Utf8;
 use MileageTechno\HikariKit\Bizcore\Str;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Numtext\ErrorCodes as NumtextErrorCodes;
 
 /**
  * 数値の読み書き（numtext）の内部の部品。設計書 docs/numtext-design.md・説明書 docs/numtext.md。
@@ -35,14 +37,14 @@ final class Util
     public static function checkMode(int $mode): void
     {
         if ($mode < 0 || $mode > 3) {
-            throw Err::invalid(null, '端数処理の番号が不正です');
+            throw Err::invalid(null, '端数処理の番号が不正です', ComErrorCodes::BAD_ENUM);
         }
     }
 
     public static function checkEnum(int $v, int $n): void
     {
         if ($v < 0 || $v >= $n) {
-            throw Err::invalid(null, '番号が不正です');
+            throw Err::invalid(null, '番号が不正です', ComErrorCodes::BAD_ENUM);
         }
     }
 
@@ -101,7 +103,7 @@ final class Util
     public static function stripWrappers(string $text): array
     {
         if (Utf8::length($text) > self::TEXT_MAX) {
-            throw Err::parse('文字列が長すぎます');
+            throw Err::parse('文字列が長すぎます', null, NumtextErrorCodes::TEXT_TOO_LONG);
         }
         $t = self::strip(self::toHalf($text));
         $signs = [];
@@ -118,12 +120,12 @@ final class Util
         $t = self::takeSign($t, $signs);
         if (self::endsWith($t, '円')) {
             if ($cur) {
-                throw Err::parse('¥ と 円 が両方あります');
+                throw Err::parse('¥ と 円 が両方あります', null, NumtextErrorCodes::CURRENCY_MARK_CONFLICT);
             }
             $t = self::strip(Str::sub($t, 0, strlen($t) - 3), false, true);
         }
         if (count($signs) > 1) {
-            throw Err::parse('符号が 2 つあります');
+            throw Err::parse('符号が 2 つあります', null, NumtextErrorCodes::TOO_MANY_SIGNS);
         }
         $neg = count($signs) > 0 && in_array($signs[0], ['(', '-', '▲', '△'], true);
         return [$t, $neg];

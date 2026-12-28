@@ -1,6 +1,7 @@
 """年齢・学年。"""
 
 from ._util import to_date
+from . import error_codes as ec
 from .errors import DateErrorKind, HikariKitDateError
 
 
@@ -16,7 +17,7 @@ class Ages:
         birth = to_date(birth, "birth")
         on = to_date(on, "on")
         if on < birth:
-            raise HikariKitDateError(DateErrorKind.INVALID, "基準日が生年月日より前です")
+            raise HikariKitDateError(DateErrorKind.INVALID, "基準日が生年月日より前です", ec.BASE_BEFORE_BIRTH)
         age = on.year - birth.year
         if on.month * 100 + on.day < birth.month * 100 + birth.day:
             age -= 1

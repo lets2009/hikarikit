@@ -75,21 +75,21 @@ public final class Break {
         if (sp.containsKey("labelcol")) {
             List<Integer> lcs = Util.cols(sp.get("labelcol"), "labelcol");
             if (lcs.size() != 1) {
-                throw HikariKitError.invalid("labelcol", "labelcol は列 1 つです");
+                throw HikariKitError.invalid("labelcol", "labelcol は列 1 つです", ReportErrorCodes.BAD_LABEL_COLUMN);
             }
             labelcol = lcs.get(0);
         }
         if (keys.size() > Util.KEY_MAX) {
-            throw HikariKitError.invalid("keys", "キーは 8 つまでです");
+            throw HikariKitError.invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TOO_MANY_KEYS);
         }
         Set<Integer> ks = new HashSet<Integer>(keys);
         for (Integer s : sums) {
             if (ks.contains(s)) {
-                throw HikariKitError.invalid("sum", "キーの列は合計できません");
+                throw HikariKitError.invalid("sum", "キーの列は合計できません", ReportErrorCodes.SUM_KEY_OVERLAP);
             }
         }
         if (labelcol != null && (keys.contains(labelcol) || sums.contains(labelcol))) {
-            throw HikariKitError.invalid("labelcol", "見出しの列がキー・合計の列と重なっています");
+            throw HikariKitError.invalid("labelcol", "見出しの列がキー・合計の列と重なっています", ReportErrorCodes.BAD_LABEL_COLUMN);
         }
         final int nKeys = keys.size();
         String[] labels = new String[nKeys + 1];
@@ -99,7 +99,7 @@ public final class Break {
         final String glabel = sp.containsKey("g") ? sp.get("g") : "合計";
         for (String name : sp.keySet()) {
             if (name.startsWith("s") && Util.digits(name.substring(1)) && Integer.parseInt(name.substring(1)) > nKeys) {
-                throw HikariKitError.invalid(name, "キーの数より大きい段の見出しです");
+                throw HikariKitError.invalid(name, "キーの数より大きい段の見出しです", ReportErrorCodes.BAD_LEVEL_LABEL);
             }
         }
         final int w = Util.rect(rows);
@@ -110,7 +110,7 @@ public final class Break {
         }
         for (Integer c : all) {
             if (c > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています");
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE);
             }
         }
         List<List<String>> out = new ArrayList<List<String>>();
@@ -200,12 +200,12 @@ public final class Break {
         List<List<String>> rows = needRows(table);
         List<Integer> ks = Util.cols(keys, "keys");
         if (ks.size() > Util.KEY_MAX) {
-            throw HikariKitError.invalid("keys", "キーは 8 つまでです");
+            throw HikariKitError.invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TOO_MANY_KEYS);
         }
         int w = Util.rect(rows);
         for (Integer k : ks) {
             if (k > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています");
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE);
             }
         }
         List<Integer> out = new ArrayList<Integer>();
@@ -222,17 +222,17 @@ public final class Break {
         List<Integer> keys = Util.cols(sp.containsKey("keys") ? sp.get("keys") : "", "keys");
         List<Integer> sc = Util.cols(sp.containsKey("sum") ? sp.get("sum") : "", "sum");
         if (sc.size() != 1) {
-            throw HikariKitError.invalid("sum", "sum は列 1 つです");
+            throw HikariKitError.invalid("sum", "sum は列 1 つです", ReportErrorCodes.BAD_SUM_COUNT);
         }
         if (keys.size() > Util.KEY_MAX) {
-            throw HikariKitError.invalid("keys", "キーは 8 つまでです");
+            throw HikariKitError.invalid("keys", "キーは 8 つまでです", ReportErrorCodes.TOO_MANY_KEYS);
         }
         int w = Util.rect(rows);
         List<Integer> all = new ArrayList<Integer>(keys);
         all.addAll(sc);
         for (Integer k : all) {
             if (k > w) {
-                throw HikariKitError.invalidMsg("列番号が列数を超えています");
+                throw HikariKitError.invalidMsg("列番号が列数を超えています", ReportErrorCodes.COLUMN_OUT_OF_TABLE);
             }
         }
         List<Dec> ps = new ArrayList<Dec>();

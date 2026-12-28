@@ -6,6 +6,8 @@
 import { HikariKitError, invalid, rangeError } from '../bizcore/index.js';
 import * as cp from './cp932.js';
 import { cpsToString, ebcdicCodec, parseCustom, toCps } from './codec.js';
+import * as com from '../com_error_codes.js';
+import * as ec from './error_codes.js';
 
 /** 置き換え表の項目数の上限 */
 const MAX_MAP = 10000;
@@ -28,23 +30,23 @@ function parseMap(m: string): Map<number, number[]> {
   const out = new Map<number, number[]>();
   if (m === '') return out;
   const items = m.split(';');
-  if (items.length > MAX_MAP) throw rangeError('置き換え表の項目が多すぎます');
+  if (items.length > MAX_MAP) throw rangeError('置き換え表の項目が多すぎます', ec.TABLE_TOO_LARGE);
   items.forEach((item, idx) => {
     const where = 'map:' + (idx + 1);
     const eq = item.indexOf('=');
-    if (eq < 0) throw invalid(where);
+    if (eq < 0) throw invalid(where, '置き換え表の書き方が不正です', ec.BAD_REPLACE_TABLE);
     const src = parseU(item.slice(0, eq));
-    if (src === null) throw invalid(where);
+    if (src === null) throw invalid(where, '置き換え表の書き方が不正です', ec.BAD_REPLACE_TABLE);
     const right = item.slice(eq + 1);
     const dst: number[] = [];
     if (right !== '') {
       for (const tok of right.split(',')) {
         const v = parseU(tok);
-        if (v === null) throw invalid(where);
+        if (v === null) throw invalid(where, '置き換え表の書き方が不正です', ec.BAD_REPLACE_TABLE);
         dst.push(v);
       }
     }
-    if (dst.length > 8 || out.has(src)) throw invalid(where);
+    if (dst.length > 8 || out.has(src)) throw invalid(where, '置き換え表の書き方が不正です', ec.BAD_REPLACE_TABLE);
     out.set(src, dst);
   });
   return out;
@@ -88,13 +90,13 @@ function utf8Decode(d: Uint8Array): string {
     else if (b === 0xf0) [need, lo, hi] = [3, 0x90, 0xbf];
     else if (b >= 0xf1 && b <= 0xf3) [need, lo, hi] = [3, 0x80, 0xbf];
     else if (b === 0xf4) [need, lo, hi] = [3, 0x80, 0x8f];
-    else throw invalid(String(i));
-    if (i + need >= n) throw invalid(String(i));
+    else throw invalid(String(i), 'UTF-8 として読めないバイトがあります', ec.BAD_UTF8);
+    if (i + need >= n) throw invalid(String(i), 'UTF-8 として読めないバイトがあります', ec.BAD_UTF8);
     const b1 = d[i + 1]!;
-    if (!(b1 >= lo && b1 <= hi)) throw invalid(String(i));
+    if (!(b1 >= lo && b1 <= hi)) throw invalid(String(i), 'UTF-8 として読めないバイトがあります', ec.BAD_UTF8);
     for (let k = 2; k <= need; k++) {
       const t = d[i + k]!;
-      if (!(t >= 0x80 && t <= 0xbf)) throw invalid(String(i));
+      if (!(t >= 0x80 && t <= 0xbf)) throw invalid(String(i), 'UTF-8 として読めないバイトがあります', ec.BAD_UTF8);
     }
     let o: number;
     if (need === 1) o = ((b & 0x1f) << 6) | (b1 & 0x3f);
@@ -144,7 +146,7 @@ export class Utf8 {
 export class Utf16 {
   /** 文字列 → UTF-16 のバイト列。bom が true なら先頭に BOM（U+FEFF）を付ける */
   static encode(s: string, endian: number, bom: boolean): Uint8Array {
-    if (endian !== 0 && endian !== 1) throw invalid(null, 'バイト順が不正です');
+    if (endian !== 0 && endian !== 1) throw invalid(null, 'バイト順が不正です', com.BAD_ENUM);
     const units: number[] = bom ? [0xfeff] : [];
     for (const c of s) {
       let o = c.codePointAt(0)!;
@@ -166,28 +168,28 @@ export class Utf16 {
   /** UTF-16 のバイト列 → 文字列。対のないサロゲート・奇数の長さは !INVALID@バイト位置。endian 2 は先頭の BOM で判定して取り除く（無ければ !INVALID@0） */
   static decode(d: Uint8Array, endian0: number): string {
     let endian = endian0;
-    if (endian !== 0 && endian !== 1 && endian !== 2) throw invalid(null, 'バイト順が不正です');
+    if (endian !== 0 && endian !== 1 && endian !== 2) throw invalid(null, 'バイト順が不正です', com.BAD_ENUM);
     let start = 0;
     if (endian === 2) {
       if (d.length >= 2 && d[0] === 0xfe && d[1] === 0xff) endian = 0;
       else if (d.length >= 2 && d[0] === 0xff && d[1] === 0xfe) endian = 1;
-      else throw invalid('0');
+      else throw invalid('0', '先頭に BOM がありません', ec.NO_BOM);
       start = 2;
     }
     const out: string[] = [];
     let i = start;
     const n = d.length;
     while (i < n) {
-      if (i + 1 >= n) throw invalid(String(i));
+      if (i + 1 >= n) throw invalid(String(i), 'UTF-16 として読めないバイトがあります', ec.BAD_UTF16);
       const u = endian === 0 ? (d[i]! << 8) | d[i + 1]! : (d[i + 1]! << 8) | d[i]!;
       if (u >= 0xd800 && u <= 0xdbff) {
-        if (i + 3 >= n) throw invalid(String(i));
+        if (i + 3 >= n) throw invalid(String(i), 'UTF-16 として読めないバイトがあります', ec.BAD_UTF16);
         const v = endian === 0 ? (d[i + 2]! << 8) | d[i + 3]! : (d[i + 3]! << 8) | d[i + 2]!;
-        if (!(v >= 0xdc00 && v <= 0xdfff)) throw invalid(String(i));
+        if (!(v >= 0xdc00 && v <= 0xdfff)) throw invalid(String(i), 'UTF-16 として読めないバイトがあります', ec.BAD_UTF16);
         out.push(String.fromCodePoint(0x10000 + ((u - 0xd800) << 10) + (v - 0xdc00)));
         i += 4;
       } else if (u >= 0xdc00 && u <= 0xdfff) {
-        throw invalid(String(i));
+        throw invalid(String(i), 'UTF-16 として読めないバイトがあります', ec.BAD_UTF16);
       } else {
         out.push(String.fromCharCode(u));
         i += 2;
@@ -240,13 +242,13 @@ function* cp932Pieces(cps: readonly number[], mp: Map<number, number[]>): Genera
 export class Cp932 {
   /** 文字列 → CP932 のバイト列。置き換え表を先に適用する。onError（変換できない文字）0 エラー（!INVALID@位置）・1 ?・2 〓・3 読み飛ばす */
   static encode(s: string, onError: number, replaceMap: string): Uint8Array {
-    if (onError !== 0 && onError !== 1 && onError !== 2 && onError !== 3) throw invalid(null, '変換できない文字の扱いが不正です');
+    if (onError !== 0 && onError !== 1 && onError !== 2 && onError !== 3) throw invalid(null, '変換できない文字の扱いが不正です', com.BAD_ENUM);
     const mp = parseMap(replaceMap);
     const out: number[] = [];
     for (const [i, c] of cp932Pieces(toCps(s), mp)) {
       let b = cp.encodeChar(c);
       if (b === null) {
-        if (onError === 0) throw invalid(String(i));
+        if (onError === 0) throw invalid(String(i), '変換できない文字があります', ec.CHAR_NOT_CONVERTIBLE);
         if (onError === 1) b = [0x3f];
         else if (onError === 2) b = cp.encodeChar(0x3013); // 〓
         else continue;
@@ -267,13 +269,13 @@ export class Cp932 {
 
   /** CP932 のバイト列 → 文字列。onError（読めないバイト）0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす */
   static decode(d: Uint8Array, onError: number): string {
-    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '読めないバイトの扱いが不正です');
+    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '読めないバイトの扱いが不正です', com.BAD_ENUM);
     const out: string[] = [];
     let i = 0;
     while (i < d.length) {
       const [c, n] = cp.decodeAt(d, i);
       if (c === null) {
-        if (onError === 0) throw invalid(String(i));
+        if (onError === 0) throw invalid(String(i), '読めないバイトがあります', ec.BAD_BYTES);
         if (onError === 1) out.push(FFFD);
       } else {
         out.push(String.fromCodePoint(c));
@@ -308,14 +310,14 @@ export class Ebcdic {
   /** 文字列 → EBCDIC のバイト列。onError 0 エラー（!INVALID@位置）・1 代わりの文字（3F）・2 読み飛ばす */
   static encode(s: string, ccsid: number, onError: number): Uint8Array {
     const c = ebcdicCodec(ccsid);
-    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '変換できない文字の扱いが不正です');
+    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '変換できない文字の扱いが不正です', com.BAD_ENUM);
     return c.encode(s, onError);
   }
 
   /** EBCDIC のバイト列 → 文字列。onError 0 エラー（!INVALID@バイト位置）・1 U+FFFD・2 読み飛ばす */
   static decode(data: Uint8Array, ccsid: number, onError: number): string {
     const c = ebcdicCodec(ccsid);
-    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '読めないバイトの扱いが不正です');
+    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '読めないバイトの扱いが不正です', com.BAD_ENUM);
     return c.decode(data, onError);
   }
 
@@ -362,14 +364,14 @@ export class Custom {
   /** 文字列 → バイト列。onError 0 エラー・1 代わりの文字（3F）・2 読み飛ばす */
   static encode(s: string, table: string, onError: number): Uint8Array {
     const c = parseCustom(table);
-    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '変換できない文字の扱いが不正です');
+    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '変換できない文字の扱いが不正です', com.BAD_ENUM);
     return c.encode(s, onError);
   }
 
   /** バイト列 → 文字列。onError 0 エラー・1 U+FFFD・2 読み飛ばす */
   static decode(data: Uint8Array, table: string, onError: number): string {
     const c = parseCustom(table);
-    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '読めないバイトの扱いが不正です');
+    if (onError !== 0 && onError !== 1 && onError !== 2) throw invalid(null, '読めないバイトの扱いが不正です', com.BAD_ENUM);
     return c.decode(data, onError);
   }
 }

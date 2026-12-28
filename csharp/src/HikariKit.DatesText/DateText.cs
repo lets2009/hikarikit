@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using MileageTechno.HikariKit.DatesCalc;
+using MileageTechno.HikariKit.Dates;
 
 namespace MileageTechno.HikariKit.DatesText
 {
@@ -120,7 +121,7 @@ namespace MileageTechno.HikariKit.DatesText
                         while (j < s.Length && Ws.IndexOf(s[j]) >= 0) j++;
                         bool aNum = (a >= '0' && a <= '9') || IsKall(a);
                         bool bNum = j >= s.Length || (s[j] >= '0' && s[j] <= '9') || IsKall(s[j]);   // 末尾は空の文字として「含まれる」扱い（手本と同じ）
-                        if (aNum && bNum) throw DateCore.ParseError();
+                        if (aNum && bNum) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                     }
                     continue;
                 }
@@ -242,7 +243,7 @@ namespace MileageTechno.HikariKit.DatesText
                 int j = i;
                 while (j < s.Length && IsKall(s[j])) j++;
                 Num r = KanjiValue(s.Substring(i, j - i));
-                if (r == null) throw DateCore.ParseError();
+                if (r == null) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                 r.Next = j;
                 return r;
             }
@@ -330,8 +331,8 @@ namespace MileageTechno.HikariKit.DatesText
                 else
                 {
                     Num t = ReadNum(s, i);
-                    if (t == null) throw DateCore.ParseError();
-                    if (t.Arabic && t.Digits > 3) throw DateCore.ParseError();
+                    if (t == null) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
+                    if (t.Arabic && t.Digits > 3) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                     y = t;
                     i = t.Next;
                 }
@@ -339,45 +340,45 @@ namespace MileageTechno.HikariKit.DatesText
             else
             {
                 Num t = ReadNum(s, i);
-                if (t == null || !GregYearOk(t)) throw DateCore.ParseError();
+                if (t == null || !GregYearOk(t)) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                 y = t;
                 i = t.Next;
             }
-            if (i >= s.Length) throw DateCore.ParseError();
+            if (i >= s.Length) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
             char sep = s[i];
             bool marker;
             if (sep == '年') marker = true;
             else if ((sep == '.' || sep == '/' || sep == '-') && !gan && y.Arabic) marker = false;   // 記号の区切りは半角の数だけ
-            else throw DateCore.ParseError();
+            else throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
             i += 1;
             Num tm = ReadNum(s, i);
-            if (tm == null || (tm.Arabic && tm.Digits > 2) || (!marker && !tm.Arabic)) throw DateCore.ParseError();
+            if (tm == null || (tm.Arabic && tm.Digits > 2) || (!marker && !tm.Arabic)) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
             long mv = tm.Value;
             i = tm.Next;
             long dv = -1;
             if (marker)
             {
-                if (!StartsAt(s, i, "月")) throw DateCore.ParseError();
+                if (!StartsAt(s, i, "月")) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                 i += 1;
                 if (withDay)
                 {
                     Num td = ReadNum(s, i);
-                    if (td == null || (td.Arabic && td.Digits > 2)) throw DateCore.ParseError();
+                    if (td == null || (td.Arabic && td.Digits > 2)) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                     dv = td.Value;
                     i = td.Next;
-                    if (!StartsAt(s, i, "日")) throw DateCore.ParseError();
+                    if (!StartsAt(s, i, "日")) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                     i += 1;
                 }
             }
             else if (withDay)
             {
-                if (i >= s.Length || s[i] != sep) throw DateCore.ParseError();
+                if (i >= s.Length || s[i] != sep) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                 Num td = ReadNum(s, i + 1);
-                if (td == null || !td.Arabic || td.Digits > 2) throw DateCore.ParseError();
+                if (td == null || !td.Arabic || td.Digits > 2) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
                 dv = td.Value;
                 i = td.Next;
             }
-            if (i != s.Length) throw DateCore.ParseError();
+            if (i != s.Length) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
             return new Scanned { Era = era, Year = y, Month = mv, Day = dv };
         }
 
@@ -388,20 +389,20 @@ namespace MileageTechno.HikariKit.DatesText
             Num yv = sc.Year;
             if (era == null)
             {
-                if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(yv.Value, (int)m)) throw DateCore.InvalidError();
-                if (yv.Value < 1 || yv.Value > 9999) throw DateCore.RangeError();
+                if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(yv.Value, (int)m)) throw DateCore.InvalidError("存在しない日付です", ComErrorCodes.NoSuchDate);
+                if (yv.Value < 1 || yv.Value > 9999) throw DateCore.RangeError("年は 1〜9999 です", DatesErrorCodes.YearOutOfRange);
                 return (int)DateCore.ToOrd(yv.Value, (int)m, (int)d);
             }
-            if (yv.Value < 1) throw DateCore.InvalidError();
+            if (yv.Value < 1) throw DateCore.InvalidError("和暦の年は 1 以上です", DatesErrorCodes.BadEraYear);
             long eraYear = DateCore.FromOrd(era.Start).Year;
             long gy = eraYear + yv.Value - 1;
             // うるう年かどうかは年を 400 で割った余りだけで決まる（長い並べ書きで頭打ちになっても正しく判定できる）
             long g400 = DateCore.FloorMod(eraYear + yv.Mod400 - 1, 400);
-            if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(g400, (int)m)) throw DateCore.InvalidError();
+            if (m < 1 || m > 12 || d < 1 || d > DateCore.Dim(g400, (int)m)) throw DateCore.InvalidError("存在しない日付です", ComErrorCodes.NoSuchDate);
             long n = DateCore.ToOrd(gy, (int)m, (int)d);
-            if (n < DateCore.WarekiMinOrd) throw DateCore.RangeError();
-            if (n < era.Start || (era.End != EraRow.NoEnd && n > era.End)) throw DateCore.InvalidError();
-            if (n > DateCore.WarekiMaxOrd) throw DateCore.RangeError();
+            if (n < DateCore.WarekiMinOrd) throw DateCore.RangeError("和暦は 1873-01-01〜2099-12-31 だけです", DatesErrorCodes.WarekiOutOfRange);
+            if (n < era.Start || (era.End != EraRow.NoEnd && n > era.End)) throw DateCore.InvalidError("その元号の期間にない日です", DatesErrorCodes.OutsideEra);
+            if (n > DateCore.WarekiMaxOrd) throw DateCore.RangeError("和暦は 1873-01-01〜2099-12-31 だけです", DatesErrorCodes.WarekiOutOfRange);
             return (int)n;
         }
 
@@ -410,11 +411,11 @@ namespace MileageTechno.HikariKit.DatesText
             string s = StripWs(Norm(text));
             int wd;
             s = StripWeekday(s, out wd);
-            if (s.Length == 0) throw DateCore.ParseError();
+            if (s.Length == 0) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
             s = SqueezeWs(s);
             Scanned sc = Scan(s, true);
             int n = ResolveDate(sc);
-            if (wd != 0 && DateCore.IsoWd(n) != wd) throw DateCore.InvalidError();      // 曜日が日付と合わない
+            if (wd != 0 && DateCore.IsoWd(n) != wd) throw DateCore.InvalidError("曜日が日付と合いません", DatesTextErrorCodes.WeekdayMismatch);      // 曜日が日付と合わない
             return n;
         }
 
@@ -441,7 +442,7 @@ namespace MileageTechno.HikariKit.DatesText
                 if (c == '"')
                 {
                     int j = pattern.IndexOf('"', i + 1);
-                    if (j < 0) throw DateCore.InvalidError();          // 決め: 閉じていない引用符は Invalid
+                    if (j < 0) throw DateCore.InvalidError("引用符が閉じていません", DatesTextErrorCodes.UnclosedQuote);          // 決め: 閉じていない引用符は Invalid
                     sb.Append(pattern, i + 1, j - i - 1);
                     i = j + 1;
                     continue;
@@ -494,8 +495,8 @@ namespace MileageTechno.HikariKit.DatesText
 
         private static string FormatRangeOrd(int a, int b, int style)
         {
-            if (style < 0 || style > 3) throw DateCore.InvalidError();
-            if (a > b) throw DateCore.InvalidError();
+            if (style < 0 || style > 3) throw DateCore.InvalidError("書式の番号が不正です", ComErrorCodes.BadEnum);
+            if (a > b) throw DateCore.InvalidError("終了日が開始日より前です", DatesCalcErrorCodes.EndBeforeStart);
             if (style == 0 || style == 1)
             {
                 Ymd ap = DateCore.FromOrd(a);
@@ -531,23 +532,23 @@ namespace MileageTechno.HikariKit.DatesText
             s = SqueezeWs(s);
             if (s.Length > 1 && (s[s.Length - 1] == '分' || s[s.Length - 1] == '度'))      // 決め: 分 度 はどの書き方の後ろにもつけてよい
                 s = s.Substring(0, s.Length - 1);
-            if (s.Length == 0) throw DateCore.ParseError();
+            if (s.Length == 0) throw DateCore.ParseError("読み取れません", DatesTextErrorCodes.Unreadable);
             Scanned sc = Scan(s, false);
             long m = sc.Month;
-            if (m < 1 || m > 12) throw DateCore.InvalidError();
+            if (m < 1 || m > 12) throw DateCore.InvalidError("不正な値です", DatesCalcErrorCodes.BadMonth);
             Num yv = sc.Year;
             if (sc.Era == null)
             {
-                if (yv.Value < 1 || yv.Value > 9999) throw DateCore.RangeError();
+                if (yv.Value < 1 || yv.Value > 9999) throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.YearOutOfRange);
                 return DateCore.FmtYm((int)yv.Value, (int)m);
             }
             EraRow era = sc.Era;
-            if (yv.Value < 1) throw DateCore.InvalidError();
+            if (yv.Value < 1) throw DateCore.InvalidError("不正な値です", DatesErrorCodes.BadEraYear);
             long gy = DateCore.FromOrd(era.Start).Year + yv.Value - 1;
             long first = DateCore.ToOrd(gy, (int)m, 1), last = DateCore.ToOrd(gy, (int)m, DateCore.Dim(gy, (int)m));
-            if (last < DateCore.WarekiMinOrd) throw DateCore.RangeError();
-            if (last < era.Start || (era.End != EraRow.NoEnd && first > era.End)) throw DateCore.InvalidError();   // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
-            if (first > DateCore.WarekiMaxOrd) throw DateCore.RangeError();
+            if (last < DateCore.WarekiMinOrd) throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.WarekiOutOfRange);
+            if (last < era.Start || (era.End != EraRow.NoEnd && first > era.End)) throw DateCore.InvalidError("不正な値です", DatesErrorCodes.OutsideEra);   // 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+            if (first > DateCore.WarekiMaxOrd) throw DateCore.RangeError("日付が範囲外です", DatesErrorCodes.WarekiOutOfRange);
             return DateCore.FmtYm((int)gy, (int)m);
         }
 
@@ -555,7 +556,7 @@ namespace MileageTechno.HikariKit.DatesText
         {
             Ymd p = DateCore.ParseYm(ym);
             if (style == 0) return DateCore.Str(p.Year) + "年" + DateCore.Str(p.Month) + "月";
-            if (style < 1 || style > 3) throw DateCore.InvalidError();
+            if (style < 1 || style > 3) throw DateCore.InvalidError("不正な値です", ComErrorCodes.BadEnum);
             long last = DateCore.ToOrd(p.Year, p.Month, DateCore.Dim(p.Year, p.Month));    // 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
             EraRow e = DateCore.EraOfOrd(last);
             int ey = DateCore.EraYearOf(last);

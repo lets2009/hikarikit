@@ -23,6 +23,9 @@ import static com.mileagetechno.hikarikit.datescalc.DateCore.rangeError;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.toOrd;
 import static com.mileagetechno.hikarikit.datescalc.DateCore.zpad;
 
+import com.mileagetechno.hikarikit.datescalc.DatesCalcErrorCodes;
+import com.mileagetechno.hikarikit.date.DateErrorCodes;
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.datescalc.DateCore;
 import com.mileagetechno.hikarikit.datescalc.HikariKitCalcException;
 import java.time.LocalDate;
@@ -76,14 +79,14 @@ public final class CompanyCalendar {
         boolean usesHoliday;
     }
 
-    private static HikariKitCalendarException invalidAt(String where) {
+    private static HikariKitCalendarException invalidAt(String where, String code) {
         String msg = "カレンダーの定義が不正です" + (where != null && !where.isEmpty() ? "（" + where + "）" : "");
-        return new HikariKitCalendarException(DateCore.invalid(msg), where);
+        return new HikariKitCalendarException(code, msg, where);
     }
 
-    /** 場所なしの INVALID（営業時間・日時・列挙の番号の誤りなど） */
-    private static HikariKitCalendarException invalidAt() {
-        return invalidAt(null);
+    /** 場所なしの INVALID（営業時間・日時・列挙の番号の誤りなど。文面は呼ぶ側が決める） */
+    private static HikariKitCalendarException invalidAtMsg(String message, String code) {
+        return new HikariKitCalendarException(code, message, null);
     }
 
     /** Python の str.split(sep) と同じ（区切りは文字どおり。空の要素も残す） */
@@ -117,12 +120,12 @@ public final class CompanyCalendar {
     /** {@code MM-DD} → 月*100+日 */
     private static int parseMd(String t, String name, int idx) {
         if (t.length() != 5 || t.charAt(2) != '-' || !isDig(t.substring(0, 2)) || !isDig(t.substring(3))) {
-            throw invalidAt(name + ":" + idx);
+            throw invalidAt(name + ":" + idx, DatesCalendarErrorCodes.BAD_YEARLY_ITEM);
         }
         int m = digVal(t.substring(0, 2));
         int d = digVal(t.substring(3));
         if (m < 1 || m > 12 || d < 1 || d > dim(2000, m)) { // 2/29 は書いてよい（うるう年だけ休み）
-            throw invalidAt(name + ":" + idx);
+            throw invalidAt(name + ":" + idx, DatesCalendarErrorCodes.BAD_YEARLY_ITEM);
         }
         return m * 100 + d;
     }
@@ -130,7 +133,7 @@ public final class CompanyCalendar {
     private static long[] parseDateItem(String t, String name, int idx) {
         List<String> parts = splitLit(t, "..");
         if (parts.size() > 2) {
-            throw invalidAt(name + ":" + idx);
+            throw invalidAt(name + ":" + idx, DatesCalendarErrorCodes.BAD_DATE_ITEM);
         }
         long a;
         long b;
@@ -138,10 +141,10 @@ public final class CompanyCalendar {
             a = parseIso(parts.get(0));
             b = parts.size() == 1 ? a : parseIso(parts.get(1));
         } catch (HikariKitCalcException e) {
-            throw invalidAt(name + ":" + idx);
+            throw invalidAt(name + ":" + idx, DatesCalendarErrorCodes.BAD_DATE_ITEM);
         }
         if (a > b) {
-            throw invalidAt(name + ":" + idx);
+            throw invalidAt(name + ":" + idx, DatesCalendarErrorCodes.BAD_DATE_ITEM);
         }
         return new long[] {a, b};
     }
@@ -195,23 +198,23 @@ public final class CompanyCalendar {
             String name = eqAt < 0 ? seg : seg.substring(0, eqAt);
             String value = eqAt < 0 ? "" : seg.substring(eqAt + 1);
             if (indexOf(CAL_NAMES, name) < 0) {
-                throw invalidAt(name);
+                throw invalidAt(name, DatesCalendarErrorCodes.UNKNOWN_OR_DUPLICATE_NAME);
             }
             if (seen.contains(name)) {
-                throw invalidAt(name);
+                throw invalidAt(name, DatesCalendarErrorCodes.UNKNOWN_OR_DUPLICATE_NAME);
             }
             seen.add(name);
             if (eqAt < 0) {
-                throw invalidAt(name);
+                throw invalidAt(name, DatesCalendarErrorCodes.MISSING_EQUALS);
             }
             if (name.equals("base")) {
                 if (indexOf(CAL_BASES, value) < 0) {
-                    throw invalidAt(name);
+                    throw invalidAt(name, DatesCalendarErrorCodes.BAD_BASE_OR_HOLIDAY);
                 }
                 cal.base = value;
             } else if (name.equals("holiday")) {
                 if (!value.equals("jp") && !value.equals("none")) {
-                    throw invalidAt(name);
+                    throw invalidAt(name, DatesCalendarErrorCodes.BAD_BASE_OR_HOLIDAY);
                 }
                 cal.holiday = value;
             } else if (name.equals("weekly")) {
@@ -220,7 +223,7 @@ public final class CompanyCalendar {
                     i++;
                     int w = indexOf(CAL_WD, t);
                     if (w < 0) {
-                        throw invalidAt("weekly:" + i);
+                        throw invalidAt("weekly:" + i, DatesCalendarErrorCodes.BAD_WEEKLY_OR_NTH);
                     }
                     cal.weekly[w + 1] = true;
                 }
@@ -233,7 +236,7 @@ public final class CompanyCalendar {
                     String head = t.length() >= 3 ? t.substring(0, t.length() - 3) : "";
                     int wi = indexOf(CAL_WD, w);
                     if (wi < 0 || indexOf(NTH_HEADS, head) < 0) {
-                        throw invalidAt("nth:" + i);
+                        throw invalidAt("nth:" + i, DatesCalendarErrorCodes.BAD_WEEKLY_OR_NTH);
                     }
                     got.add((wi + 1) * 100 + Integer.parseInt(head) + 5);
                 }
@@ -249,7 +252,7 @@ public final class CompanyCalendar {
                     i++;
                     List<String> parts = splitLit(t, "..");
                     if (parts.size() > 2) {
-                        throw invalidAt("yearly:" + i);
+                        throw invalidAt("yearly:" + i, DatesCalendarErrorCodes.BAD_YEARLY_ITEM);
                     }
                     int a = parseMd(parts.get(0), "yearly", i);
                     int b = parts.size() == 1 ? a : parseMd(parts.get(1), "yearly", i);
@@ -356,7 +359,7 @@ public final class CompanyCalendar {
         int m = v[1];
         int d = v[2];
         if (cal.usesHoliday && (y < HOL_MIN || y > HOL_MAX)) {
-            throw rangeError();
+            throw rangeError("祝日は 1955〜2099 年だけです", DateErrorCodes.HOLIDAY_YEAR_OUT_OF_RANGE);
         }
         int w = isoWd(n);
         if (!cal.base.equals("none")) {
@@ -429,7 +432,7 @@ public final class CompanyCalendar {
                 return c;
             }
         }
-        throw rangeError();
+        throw rangeError("3,700 日探しても営業日がありません", DatesCalendarErrorCodes.NO_BUSINESS_DAY_IN_LIMIT);
     }
 
     private static int addBusinessDaysOrd(int n, int k, String text) {
@@ -444,7 +447,7 @@ public final class CompanyCalendar {
 
     private static int adjustOrd(int n, int mode, String text) {
         if (mode < 0 || mode > 4) {
-            throw invalidAt(); // 列挙の番号の誤りは、定義の誤りより先
+            throw invalidAtMsg("寄せ方の番号が不正です", ComErrorCodes.BAD_ENUM); // 列挙の番号の誤りは、定義の誤りより先
         }
         Cal cal = parseCalendar(text);
         if (mode == 0 || isBd(cal, n)) {
@@ -469,7 +472,7 @@ public final class CompanyCalendar {
 
     public static int nthBd(Cal cal, int y, int m, int k) {
         if (k == 0) {
-            throw invalidAt();
+            throw invalidAtMsg("何番目かに 0 は渡せません", DateErrorCodes.BAD_NTH_OR_MONTH);
         }
         needMonth(m);
         needYear(y);
@@ -486,49 +489,54 @@ public final class CompanyCalendar {
                 }
             }
         }
-        throw invalidAt();
+        throw invalidAtMsg("その月に指定した番目の営業日がありません", DateErrorCodes.NOT_ENOUGH_BUSINESS_DAYS);
     }
 
     // ---------------------------------------------------------------- 営業時間
     /** 営業時間の定義 {@code 09:00-12:00,13:00-18:00} → {{開始の分, 終了の分}, ...}。誤りは INVALID。 */
     public static int[][] parseHours(String text) {
         if (text.isEmpty()) {
-            throw invalidAt();
+            throw invalidAtMsg("営業時間が空です", DatesCalendarErrorCodes.BAD_HOURS);
         }
         List<int[]> out = new ArrayList<int[]>();
         for (String part : splitLit(text, ",")) {
             if (part.length() != 11 || part.charAt(5) != '-') {
-                throw invalidAt();
+                throw invalidAtMsg("営業時間の形が不正です", DatesCalendarErrorCodes.BAD_HOURS);
             }
-            int a = hm(part.substring(0, 5), false);
-            int b = hm(part.substring(6), true);
+            int a = hm(part.substring(0, 5), false, DatesCalendarErrorCodes.BAD_HOURS);
+            int b = hm(part.substring(6), true, DatesCalendarErrorCodes.BAD_HOURS);
             if (a >= b || (!out.isEmpty() && a < out.get(out.size() - 1)[1])) {
-                throw invalidAt();
+                throw invalidAtMsg("営業時間の順序か重なりが不正です", DatesCalendarErrorCodes.BAD_HOURS);
             }
             out.add(new int[] {a, b});
         }
         return out.toArray(new int[0][]);
     }
 
-    public static int hm(String t, boolean allow24) {
+    public static int hm(String t, boolean allow24, String code) {
         if (t.length() != 5 || t.charAt(2) != ':' || !isDig(t.substring(0, 2)) || !isDig(t.substring(3))) {
-            throw invalidAt();
+            throw invalidAtMsg("HH:MM の形ではありません", code);
         }
         int h = digVal(t.substring(0, 2));
         int mi = digVal(t.substring(3));
         if (mi > 59 || h > 24 || (h == 24 && (mi != 0 || !allow24))) {
-            throw invalidAt();
+            throw invalidAtMsg("時刻が不正です", code);
         }
         return h * 60 + mi;
     }
 
     /** {@code YYYY-MM-DD HH:MM} → {通日, 0 時からの分}。形の誤りは INVALID */
     public static int[] parseDt(String s) {
-        if (s.length() != 16 || s.charAt(10) != ' ') {
-            throw invalidAt();
+        // Python の len・添字は文字（コードポイント）単位。サロゲートペアを含む文字列も同じ数え方にする
+        if (s.codePointCount(0, s.length()) != 16) {
+            throw invalidAtMsg("YYYY-MM-DD HH:MM の形ではありません", DatesCalendarErrorCodes.BAD_DATETIME);
         }
-        int n = parseIso(s.substring(0, 10));
-        int t = hm(s.substring(11), false);
+        int d10 = s.offsetByCodePoints(0, 10);
+        if (s.length() == d10 || s.charAt(d10) != ' ') {
+            throw invalidAtMsg("YYYY-MM-DD HH:MM の形ではありません", DatesCalendarErrorCodes.BAD_DATETIME);
+        }
+        int n = parseIso(s.substring(0, d10));
+        int t = hm(s.substring(d10 + 1), false, DatesCalendarErrorCodes.BAD_DATETIME);
         return new int[] {n, t};
     }
 
@@ -613,7 +621,7 @@ public final class CompanyCalendar {
             if (isBd(cal, n)) {
                 out.add(dateOf(n));
                 if (out.size() > LIST_LIMIT) {
-                    throw rangeError();
+                    throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG);
                 }
             }
         }
@@ -631,7 +639,7 @@ public final class CompanyCalendar {
             if (r != null) {
                 out.add(Arrays.asList(fmtDate(n), r));
                 if (out.size() > LIST_LIMIT) {
-                    throw rangeError();
+                    throw rangeError("一覧が 3,700 個を超えます", DatesCalcErrorCodes.LIST_TOO_LONG);
                 }
             }
         }
@@ -673,7 +681,7 @@ public final class CompanyCalendar {
     public static String addBusinessMinutes(String datetime, int minutes, String hours, String calendar) {
         int[] dt = parseDt(datetime);
         if (minutes < 0) {
-            throw invalidAt();
+            throw invalidAtMsg("分は 0 以上です", DatesCalendarErrorCodes.NEGATIVE_MINUTES);
         }
         int[][] periods = parseHours(hours);
         Cal cal = parseCalendar(calendar);

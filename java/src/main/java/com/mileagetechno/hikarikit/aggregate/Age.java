@@ -31,23 +31,23 @@ public final class Age {
 
     private static void needBand(int width, int openFrom) {
         if (width < 1 || width > 100) {
-            throw HikariKitError.invalidMsg("幅は 1〜100 です");
+            throw HikariKitError.invalidMsg("幅は 1〜100 です", AggregateErrorCodes.BAD_BAND_WIDTH);
         }
         if (openFrom < 0 || openFrom > AGE_MAX) {
-            throw HikariKitError.invalidMsg("まとめる年齢は 0〜200 です");
+            throw HikariKitError.invalidMsg("まとめる年齢は 0〜200 です", AggregateErrorCodes.BAD_OPEN_FROM);
         }
         if (openFrom > 0 && openFrom % width != 0) {
-            throw HikariKitError.invalidMsg("まとめる年齢は幅の倍数です");
+            throw HikariKitError.invalidMsg("まとめる年齢は幅の倍数です", AggregateErrorCodes.BAD_OPEN_FROM);
         }
     }
 
     /** 年齢の階級名（幅 width ごと「35-39」、openFrom 以上は「65+」。openFrom 0 はまとめない）。 */
     public static String ageBand(int age, int width, int openFrom) {
         if (age < 0) {
-            throw HikariKitError.invalidMsg("年齢が負です");
+            throw HikariKitError.invalidMsg("年齢が負です", AggregateErrorCodes.AGE_NEGATIVE);
         }
         if (age > AGE_MAX) {
-            throw HikariKitError.range("年齢は 200 までです");
+            throw HikariKitError.range("年齢は 200 までです", AggregateErrorCodes.AGE_TOO_LARGE);
         }
         needBand(width, openFrom);
         if (openFrom > 0 && age >= openFrom) {
@@ -68,7 +68,7 @@ public final class Age {
         }
         for (int d : ds) {
             if (d > on) {
-                throw HikariKitError.invalidMsg("基準日より後の生年月日があります");
+                throw HikariKitError.invalidMsg("基準日より後の生年月日があります", AggregateErrorCodes.BIRTH_AFTER_BASE_DATE);
             }
         }
         List<List<String>> out = new ArrayList<List<String>>();
@@ -83,7 +83,7 @@ public final class Age {
             mx = ages.size() == 1 ? a : Math.max(mx, a);
         }
         if (mx > AGE_MAX) {
-            throw HikariKitError.range("年齢は 200 までです");
+            throw HikariKitError.range("年齢は 200 までです", AggregateErrorCodes.AGE_TOO_LARGE);
         }
         Map<Integer, Integer> cnt = new HashMap<Integer, Integer>();
         int lo = 0;

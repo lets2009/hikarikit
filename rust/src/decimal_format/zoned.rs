@@ -1,5 +1,6 @@
 //! ゾーン 10 進（`decimal_format.zoned.*`）。
 
+use crate::decimal_format::error_codes as ec;
 use super::*;
 use crate::bizcore::{check_long_arg, parse_err};
 
@@ -7,9 +8,9 @@ const MAX_ZONED_BYTES: usize = 31;
 const POS_LETTERS: &[u8] = b"{ABCDEFGHI";
 const NEG_LETTERS: &[u8] = b"}JKLMNOPQR";
 
-fn zoned_read(data: &[u8], style: i64, signed: bool) -> Option<(String, bool)> {
+fn zoned_read(data: &[u8], style: i64, signed: bool) -> Result<(String, bool), &'static str> {
     if data.is_empty() {
-        return None;
+        return Err(ec::EMPTY_DATA);
     }
     let mut digs = String::new();
     let mut neg = false;
@@ -20,12 +21,12 @@ fn zoned_read(data: &[u8], style: i64, signed: bool) -> Option<(String, bool)> {
             0 | 1 => {
                 let (z, dd) = (b >> 4, b & 15);
                 if dd > 9 {
-                    return None;
+                    return Err(ec::BAD_DIGIT_BYTE);
                 }
                 d = dd;
                 if !last || !signed {
                     if z != 0xF {
-                        return None;
+                        return Err(ec::BAD_DIGIT_BYTE);
                     }
                 } else {
                     let (n, ok) = if style == 0 {
@@ -42,7 +43,7 @@ fn zoned_read(data: &[u8], style: i64, signed: bool) -> Option<(String, bool)> {
                         }
                     };
                     if !ok {
-                        return None;
+                        return Err(ec::BAD_SIGN);
                     }
                     neg = n;
                 }
@@ -54,7 +55,7 @@ fn zoned_read(data: &[u8], style: i64, signed: bool) -> Option<(String, bool)> {
                     d = b - 0x70;
                     neg = true;
                 } else {
-                    return None;
+                    return Err(ec::BAD_DIGIT_BYTE);
                 }
             }
             _ => {
@@ -62,19 +63,19 @@ fn zoned_read(data: &[u8], style: i64, signed: bool) -> Option<(String, bool)> {
                     if let Some(p) = POS_LETTERS.iter().position(|&x| x == b) {
                         d = p as u8;
                     } else {
-                        d = NEG_LETTERS.iter().position(|&x| x == b)? as u8;
+                        d = NEG_LETTERS.iter().position(|&x| x == b).ok_or(ec::BAD_SIGN)? as u8;
                         neg = true;
                     }
                 } else if (0x30..=0x39).contains(&b) {
                     d = b - 0x30;
                 } else {
-                    return None;
+                    return Err(ec::BAD_DIGIT_BYTE);
                 }
             }
         }
         digs.push((b'0' + d) as char);
     }
-    Some((digs, neg))
+    Ok((digs, neg))
 }
 
 /// 値をゾーン 10 進にする。style: 0 EBCDIC（F0〜F9・符号は最後のゾーン C/D/F）・1 EBCDIC 拡張・2 ASCII（負は 0x70〜0x79）・
@@ -119,9 +120,9 @@ pub fn encode(value: i64, digits: i64, signed: bool, style: i64, positive_sign: 
 /// ゾーン 10 進を読む。読めなければ !PARSE。31 バイトを超える・18 桁を超える値は !RANGE
 pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
     check_enum(style, 4)?;
-    let (digits, neg) = zoned_read(data, style, signed).ok_or_else(|| parse_err("読み取れません"))?;
+    let (digits, neg) = zoned_read(data, style, signed).map_err(|c| parse_err("読み取れません").with_code(c))?;
     if data.len() > MAX_ZONED_BYTES {
-        return Err(range_msg("バイト数が多すぎます"));
+        return Err(range_msg("バイト数が多すぎます").with_code(ec::TOO_MANY_BYTES));
     }
     let v = digits_to_int(&digits)?;
     Ok(if neg { -v } else { v })
@@ -130,5 +131,5 @@ pub fn decode(data: &[u8], style: i64, signed: bool) -> Res<i64> {
 /// ゾーン 10 進として正しいか。形が読めなければ偽。style の番号の誤りは !INVALID
 pub fn is_valid(data: &[u8], style: i64, signed: bool) -> Res<bool> {
     check_enum(style, 4)?;
-    Ok(zoned_read(data, style, signed).is_some())
+    Ok(zoned_read(data, style, signed).is_ok())
 }

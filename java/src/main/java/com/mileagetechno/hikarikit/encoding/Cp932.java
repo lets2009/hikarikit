@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.encoding;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import java.io.ByteArrayOutputStream;
 import java.util.Map;
@@ -124,7 +125,7 @@ public final class Cp932 {
      */
     public static byte[] encode(String s, int onError, String replaceMap) {
         if (onError < 0 || onError > 3) {
-            throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です");
+            throw HikariKitError.invalidMsg("変換できない文字の扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
         Map<Integer, int[]> mp = ReplaceMap.parse(replaceMap);
         int[][] pc = pieces(s, mp);
@@ -133,7 +134,7 @@ public final class Cp932 {
             byte[] b = encodeChar(pc[1][k]);
             if (b == null) {
                 if (onError == 0) {
-                    throw HikariKitError.invalid(Integer.toString(pc[0][k]));
+                    throw HikariKitError.invalid(Integer.toString(pc[0][k]), "不正な値です", EncodingErrorCodes.CHAR_NOT_CONVERTIBLE);
                 }
                 if (onError == 1) {
                     b = new byte[] {'?'};
@@ -167,7 +168,7 @@ public final class Cp932 {
      */
     public static String decode(byte[] data, int onError) {
         if (onError < 0 || onError > 2) {
-            throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です");
+            throw HikariKitError.invalidMsg("読めないバイトの扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
         StringBuilder out = new StringBuilder();
         int i = 0;
@@ -175,7 +176,7 @@ public final class Cp932 {
             At a = decodeAt(data, i);
             if (a.cp < 0) {
                 if (onError == 0) {
-                    throw HikariKitError.invalid(Integer.toString(i));
+                    throw HikariKitError.invalid(Integer.toString(i), "不正な値です", EncodingErrorCodes.BAD_BYTES);
                 }
                 if (onError == 1) {
                     out.append('�');

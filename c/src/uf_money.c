@@ -4,6 +4,10 @@
 #include <limits.h>
 #include <string.h>
 
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_money_errors.h"
+
 /* ---- 端数処理・消費税 ------------------------------------------------ */
 
 int uf_round_div(long long num, long long den, int mode, long long *out)
@@ -11,8 +15,10 @@ int uf_round_div(long long num, long long den, int mode, long long *out)
     unsigned long long a, d, q, r;
     int up;
 
-    if (!out || den <= 0 || mode < 0 || mode > 3) return UF_ERR_INVALID;
-    if (num == LLONG_MIN) return UF_ERR_RANGE;
+    if (!out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if (den <= 0) return uf_fail(UF_ERR_INVALID, UF_MONEY_E_DENOMINATOR_NOT_POSITIVE);
+    if (num == LLONG_MIN) return uf_fail(UF_ERR_RANGE, UF_COM_E_INT64_MIN);
+    if (mode < 0 || mode > 3) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);
     a = (unsigned long long)(num < 0 ? -num : num);
     d = (unsigned long long)den;
     q = a / d;
@@ -31,18 +37,20 @@ int uf_round_div(long long num, long long den, int mode, long long *out)
 
 static int check_amount(long long a)
 {
-    return (a > -UF_MONEY_LIMIT && a < UF_MONEY_LIMIT) ? UF_OK : UF_ERR_RANGE;
+    return (a > -UF_MONEY_LIMIT && a < UF_MONEY_LIMIT) ? UF_OK : uf_fail(UF_ERR_RANGE, UF_MONEY_E_AMOUNT_OUT_OF_RANGE);
 }
 
 static int check_rate(int rate)
 {
-    return (rate >= 0 && rate <= 100) ? UF_OK : UF_ERR_RANGE;
+    return (rate >= 0 && rate <= 100) ? UF_OK : uf_fail(UF_ERR_RANGE, UF_MONEY_E_RATE_OUT_OF_RANGE);
 }
 
 int uf_tax_of_net(long long net, int rate, int mode, long long *out)
 {
-    if (!out) return UF_ERR_INVALID;
-    if (check_amount(net) || check_rate(rate)) return UF_ERR_RANGE;
+    int rc;
+    if (!out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if ((rc = check_amount(net)) != UF_OK) return rc;
+    if ((rc = check_rate(rate)) != UF_OK) return rc;
     return uf_round_div(net * rate, 100, mode, out);
 }
 
@@ -57,8 +65,10 @@ int uf_gross_of_net(long long net, int rate, int mode, long long *out)
 
 int uf_tax_in_gross(long long gross, int rate, int mode, long long *out)
 {
-    if (!out) return UF_ERR_INVALID;
-    if (check_amount(gross) || check_rate(rate)) return UF_ERR_RANGE;
+    int rc;
+    if (!out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if ((rc = check_amount(gross)) != UF_OK) return rc;
+    if ((rc = check_rate(rate)) != UF_OK) return rc;
     return uf_round_div(gross * rate, 100 + rate, mode, out);
 }
 
@@ -81,27 +91,30 @@ int uf_invoice(const uf_invoice_line *lines, size_t n, int inclusive, int mode,
     size_t i, cnt = 0;
     int rate;
 
-    if (!outn) return UF_ERR_INVALID;
+    int rc;
+    if (!outn) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     *outn = 0;
-    if ((n > 0 && !lines) || (outcap > 0 && !out) || mode < 0 || mode > 3) return UF_ERR_INVALID;
+    if ((n > 0 && !lines) || (outcap > 0 && !out)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     memset(sum, 0, sizeof sum);
     memset(used, 0, sizeof used);
     for (i = 0; i < n; i++) {
         long long a = lines[i].amount;
         int r = lines[i].rate;
-        if (check_amount(a) || check_rate(r)) return UF_ERR_RANGE;
+        if ((rc = check_amount(a)) != UF_OK) return rc;
+        if ((rc = check_rate(r)) != UF_OK) return rc;
         /* 合計が 64 ビットを超えるほど行が多い入力は範囲外にする */
-        if ((a > 0 && sum[r] > LLONG_MAX - a) || (a < 0 && sum[r] < LLONG_MIN - a)) return UF_ERR_RANGE;
+        if ((a > 0 && sum[r] > LLONG_MAX - a) || (a < 0 && sum[r] < LLONG_MIN - a)) return uf_fail(UF_ERR_RANGE, UF_MONEY_E_AMOUNT_OUT_OF_RANGE);
         sum[r] += a;
         used[r] = 1;
     }
     for (rate = 0; rate <= 100; rate++) {
         if (used[rate]) {
-            if (check_amount(sum[rate])) return UF_ERR_RANGE;
+            if ((rc = check_amount(sum[rate])) != UF_OK) return rc;
             cnt++;
         }
     }
-    if (cnt > outcap) return UF_ERR_BUFFER;
+    if (cnt > 0 && (mode < 0 || mode > 3)) return uf_fail(UF_ERR_INVALID, UF_COM_E_BAD_ENUM);   /* 端数処理は、合計する税率があるときだけ確かめる（手本と同じ） */
+    if (cnt > outcap) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     cnt = 0;
     for (rate = 100; rate >= 0; rate--) {
         long long t, tax;
@@ -146,7 +159,7 @@ static void put(sbuf *b, const char *s)
 /* 出力の準備。size が 1 以上なら先に空文字列にしておく */
 static int begin(sbuf *b, char *out, size_t size)
 {
-    if (!out) return UF_ERR_INVALID;
+    if (!out) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     b->p = out; b->size = size; b->len = 0; b->over = 0;
     if (size > 0) out[0] = '\0';
     return UF_OK;
@@ -156,7 +169,7 @@ static int finish(sbuf *b)
 {
     if (b->over) {
         if (b->size > 0) b->p[0] = '\0';
-        return UF_ERR_BUFFER;
+        return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     }
     return UF_OK;
 }
@@ -170,10 +183,10 @@ static int build_kanji(long long n, int daiji, char *out, size_t size)
     static const int VALS[4] = {1000, 100, 10, 1};
     static const char *const UNITS[4] = {"千", "百", "十", ""};
     sbuf b;
-    int gi, k;
+    int gi, k, rc;
 
-    if (begin(&b, out, size)) return UF_ERR_INVALID;
-    if (n < 0 || n >= MAX_KANJI) return UF_ERR_RANGE;
+    if ((rc = begin(&b, out, size)) != UF_OK) return rc;
+    if (n < 0 || n >= MAX_KANJI) return uf_fail(UF_ERR_RANGE, UF_MONEY_E_KANJI_OUT_OF_RANGE);
     if (n == 0) {
         put(&b, "零");
         return finish(&b);
@@ -203,8 +216,8 @@ int uf_receipt_amount(long long n, char *out, size_t size)
     char tmp[160];
     int rc;
 
-    if (begin(&b, out, size)) return UF_ERR_INVALID;
-    if (n <= 0 || n >= MAX_KANJI) return UF_ERR_RANGE;
+    if ((rc = begin(&b, out, size)) != UF_OK) return rc;
+    if (n <= 0 || n >= MAX_KANJI) return uf_fail(UF_ERR_RANGE, UF_MONEY_E_RECEIPT_AMOUNT_OUT_OF_RANGE);
     rc = build_kanji(n, 1, tmp, sizeof tmp);
     if (rc != UF_OK) return rc;
     put(&b, "金");
@@ -219,9 +232,10 @@ int uf_with_commas(long long n, char *out, size_t size)
     char digits[24], one[2] = {0, 0};
     size_t len = 0, i, first;
     unsigned long long a;
+    int rc;
 
-    if (begin(&b, out, size)) return UF_ERR_INVALID;
-    if (n == LLONG_MIN) return UF_ERR_RANGE;
+    if ((rc = begin(&b, out, size)) != UF_OK) return rc;
+    if (n == LLONG_MIN) return uf_fail(UF_ERR_RANGE, UF_COM_E_INT64_MIN);
     a = (unsigned long long)(n < 0 ? -n : n);
     do { digits[len++] = (char)('0' + a % 10); a /= 10; } while (a > 0);
     if (n < 0) put(&b, "-");

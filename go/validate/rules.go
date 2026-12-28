@@ -1,6 +1,7 @@
 package validate
 
 import (
+	"errors"
 	"sort"
 	"strconv"
 	"strings"
@@ -200,11 +201,11 @@ func init() {
 func normRuleParams(kind string, params []string) []rparam {
 	rd, ok := rules[kind]
 	if !ok {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeUnknownRule))
 	}
 	if rd.list {
 		if len(params) == 0 {
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeBadRuleParam))
 		}
 		out := make([]rparam, len(params))
 		for i, p := range params {
@@ -213,7 +214,7 @@ func normRuleParams(kind string, params []string) []rparam {
 		return out
 	}
 	if len(params) > len(rd.spec) {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadRuleParam))
 	}
 	out := make([]rparam, 0, len(rd.spec))
 	for i, sp := range rd.spec {
@@ -222,7 +223,7 @@ func normRuleParams(kind string, params []string) []rparam {
 				out = append(out, rparam{i: sp.def})
 				continue
 			}
-			panic(bz.Invalid("不正な値です"))
+			panic(bz.Invalid("不正な値です", CodeBadRuleParam))
 		}
 		p := params[i]
 		switch sp.typ {
@@ -230,46 +231,51 @@ func normRuleParams(kind string, params []string) []rparam {
 			out = append(out, rparam{d: m.ReadNumber(p, 0)})
 		case "date":
 			if _, ok := dateParts(p, "-"); !ok {
-				panic(bz.Invalid("不正な値です"))
+				panic(bz.Invalid("不正な値です", CodeBadRuleParam))
 			}
 			out = append(out, rparam{s: p})
 		case "mask":
 			maskParse(p)
 			if p == "" {
-				panic(bz.Invalid("不正な値です"))
+				panic(bz.Invalid("不正な値です", CodeBadMask))
 			}
 			out = append(out, rparam{s: p})
 		case "int":
 			if !m.IsDig(p) || len(p) > 9 || m.Atoi(p) < sp.lo || m.Atoi(p) > sp.hi {
-				panic(bz.Invalid("不正な値です"))
+				panic(bz.Invalid("不正な値です", CodeBadRuleParam))
 			}
 			out = append(out, rparam{i: m.Atoi(p)})
 		default:
 			if p == "" && !sp.empty {
-				panic(bz.Invalid("不正な値です"))
+				panic(bz.Invalid("不正な値です", CodeBadRuleParam))
 			}
 			out = append(out, rparam{s: p})
 		}
 	}
 	if kind == "decimal" && out[1].i > out[0].i {
-		panic(bz.Invalid("不正な値です"))
+		panic(bz.Invalid("不正な値です", CodeBadRuleParam))
 	}
 	return out
 }
 
 func prepRules(rs [][]string) map[int][]ruleP {
 	if len(rs) > 10000 {
-		panic(bz.RangeErr("範囲の外です"))
+		panic(bz.RangeErr("範囲の外です", CodeTooManyRules))
 	}
 	cols := map[int][]ruleP{}
 	for idx, r := range rs {
 		w := "rules:" + strconv.Itoa(idx+1)
 		if len(r) < 2 || !m.IsDig(r[0]) || len(r[0]) > 4 || r[0][0] == '0' || m.Atoi(r[0]) > m.MaxCols {
-			panic(bz.InvalidW(w, ""))
+			panic(bz.InvalidW(w, "", CodeBadRuleRow))
 		}
 		var p []rparam
 		if e := m.Try(func() { p = normRuleParams(r[1], r[2:]) }); e != nil {
-			panic(bz.InvalidW(w, ""))
+			// !INVALID の誤りは番号を引き継ぐ。!RANGE・!PARSE（数の読み取り）は種類が変わるので、この行の番号にする
+			code := CodeBadRuleRow
+			if m.ErrKind(e) == "INVALID" {
+				code = errCodeOf(e)
+			}
+			panic(bz.InvalidW(w, "", code))
 		}
 		c := m.Atoi(r[0])
 		cols[c] = append(cols[c], ruleP{r[1], p})
@@ -327,4 +333,13 @@ func RuleCheckRules(rs [][]string) (r int, err error) {
 	defer bz.Catch(&err)
 	prepRules(rs)
 	return len(rs), nil
+}
+
+// errCodeOf は errors.As で取れるエラー番号（無ければ空文字）。
+func errCodeOf(err error) string {
+	var c interface{ ErrorCode() string }
+	if errors.As(err, &c) {
+		return c.ErrorCode()
+	}
+	return ""
 }

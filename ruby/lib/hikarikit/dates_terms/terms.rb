@@ -41,7 +41,7 @@ module HikariKit
         spec = B.parse_spec(text, %w[close after pay days])
         close = B.spec_int(spec, 'close', 0, 31)
         if spec.key?('days')
-          %w[after pay].each { |k| raise B.invalid(k) if spec.key?(k) }
+          %w[after pay].each { |k| raise B.invalid(k, error_code: ErrorCodes::SPEC_KEY_NOT_ALLOWED) if spec.key?(k) }
           return TermSpec.new(day31(close), nil, nil, B.spec_int(spec, 'days', 1, U::SITE_DAYS_MAX))
         end
         after = B.spec_int(spec, 'after', 0, 120)
@@ -57,7 +57,7 @@ module HikariKit
         if i < s.length && U.digit?(s[i])
           n, j = U.digits_at(s, i, 3)
           if j < s.length && s[j] == '日'
-            raise B.invalid(nil, '日は 1〜31 です') if n < 1 || n > 31
+            raise B.invalid(nil, '日は 1〜31 です', error_code: ErrorCodes::BAD_CLOSING_DAY) if n < 1 || n > 31
 
             return [day31(n), j + 1]
           end
@@ -71,10 +71,10 @@ module HikariKit
 
       def phrase_pay(s, i, close, after)
         got = day_at(s, i)
-        raise B.parse_error if got.nil?
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if got.nil?
 
         pay, j = got
-        raise B.parse_error unless [''].concat(PAY_SUFFIX).include?(s[j..])
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE) unless [''].concat(PAY_SUFFIX).include?(s[j..])
 
         TermSpec.new(close, after, pay, nil)
       end
@@ -83,7 +83,7 @@ module HikariKit
         s = U.squash(text).gsub('〆', '締め')
         s = s[2..] if s.start_with?('毎月')
         got = day_at(s, 0)
-        raise B.parse_error if got.nil?
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if got.nil?
 
         close, i = got
         if starts?(s, '締め', i)
@@ -91,20 +91,20 @@ module HikariKit
         elsif starts?(s, '締', i)
           i += 1
         else
-          raise B.parse_error
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE)
         end
         if i < s.length && U.digit?(s[i])
           n, j = U.digits_at(s, i, 4)
           if j < s.length && s[j] == '日' && (starts?(s, '後', j + 1) || starts?(s, 'サイト', j + 1))
-            raise B.invalid(nil, '日数は 1〜3650 です') if n < 1 || n > U::SITE_DAYS_MAX
+            raise B.invalid(nil, '日数は 1〜3650 です', error_code: ErrorCodes::BAD_TERM_LENGTH) if n < 1 || n > U::SITE_DAYS_MAX
 
             j = starts?(s, '後', j + 1) ? j + 2 : j + 4
-            raise B.parse_error unless [''].concat(PAY_SUFFIX).include?(s[j..])
+            raise B.parse_error(error_code: ErrorCodes::UNREADABLE) unless [''].concat(PAY_SUFFIX).include?(s[j..])
 
             return TermSpec.new(close, nil, nil, n)
           end
           if j < s.length && KA.include?(s[j]) && starts?(s, '月後', j + 1)
-            raise B.invalid(nil, '月数は 1〜120 です') if n < 1 || n > 120
+            raise B.invalid(nil, '月数は 1〜120 です', error_code: ErrorCodes::BAD_TERM_LENGTH) if n < 1 || n > 120
 
             after = n
             i = j + 3
@@ -115,7 +115,7 @@ module HikariKit
         [['翌々月', 2], ['翌翌月', 2], ['翌月', 1], ['当月', 0]].each do |w, a|
           return phrase_pay(s, i + w.length, close, a) if starts?(s, w, i)
         end
-        raise B.parse_error
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE)
       end
 
       # 締めと支払いの書き方（日本語か close=…;after=…;pay=… の spec）を読む
@@ -124,7 +124,7 @@ module HikariKit
       end
 
       def need_close(c)
-        raise B.invalid(nil, '締め日は 0〜31 です（0 と 31 は月末）') if c.negative? || c > 31
+        raise B.invalid(nil, '締め日は 0〜31 です（0 と 31 は月末）', error_code: ErrorCodes::BAD_CLOSING_DAY) if c.negative? || c > 31
       end
 
       # y 年 m 月の締めの期間の初日（前の月の締め日の翌日）
@@ -132,7 +132,7 @@ module HikariKit
         if y == 1 && m == 1
           return 1 if c.zero? || c >= 31
 
-          raise B.range_error('0001-01 より前の締め日は扱えません')
+          raise B.range_error('0001-01 より前の締め日は扱えません', error_code: HikariKit::Dates::ErrorCodes::DATE_OUT_OF_RANGE)
         end
         py, pm = C.ym_add(y, m, -1)
         U.close_of(py, pm, c) + 1
@@ -153,12 +153,12 @@ module HikariKit
 
       # 期間の始まりの月で名づけるのは締め日 0〜28 だけ
       def need_naming(c, naming)
-        raise B.invalid(nil, '期間の始まりの月で名づけるのは締め日 0〜28 だけです') if naming == 1 && c > 28
+        raise B.invalid(nil, '期間の始まりの月で名づけるのは締め日 0〜28 だけです', error_code: ErrorCodes::NAMING_CLOSING_DAY) if naming == 1 && c > 28
       end
 
       def count_months(ya, ma, yb, mb)
         cnt = (yb * 12 + mb) - (ya * 12 + ma) + 1
-        raise B.range_error('月の一覧は 1200 か月までです') if cnt > U::MONTH_LIMIT
+        raise B.range_error('月の一覧は 1200 か月までです', error_code: ErrorCodes::TOO_MANY_MONTHS) if cnt > U::MONTH_LIMIT
 
         cnt
       end
@@ -248,7 +248,7 @@ module HikariKit
       def bill_due_date(date, site, calendar, adjust)
         U.need_enum(adjust, [0, 1, 2, 3, 4])
         s = U.squash(site)
-        raise B.parse_error if s.empty?
+        raise B.parse_error(error_code: ErrorCodes::UNREADABLE) if s.empty?
 
         v, j = U.digits_at(s, 0, 6)
         rest = s[j..]
@@ -257,18 +257,18 @@ module HikariKit
         elsif ['m', 'か月', 'ヶ月', 'ケ月', 'カ月', 'ヵ月', '箇月', '月'].include?(rest)
           kind = 'm'
         else
-          raise B.parse_error
+          raise B.parse_error(error_code: ErrorCodes::UNREADABLE)
         end
-        raise B.invalid(nil, 'サイトは 1 以上です') if v < 1
+        raise B.invalid(nil, 'サイトは 1 以上です', error_code: ErrorCodes::BAD_TERM_LENGTH) if v < 1
 
         cal = U.parse_calendar(calendar)
         base = C.ord_of(date)
         if kind == 'd'
-          raise B.range_error('日数は 3650 までです') if v > U::SITE_DAYS_MAX
+          raise B.range_error('日数は 3650 までです', error_code: ErrorCodes::TERM_TOO_LONG) if v > U::SITE_DAYS_MAX
 
           d = C.chk(base + v)
         else
-          raise B.range_error('月数は 120 までです') if v > U::SITE_MONTHS_MAX
+          raise B.range_error('月数は 120 までです', error_code: ErrorCodes::TERM_TOO_LONG) if v > U::SITE_MONTHS_MAX
 
           d = U.add_months_ord(base, v, 0)
         end

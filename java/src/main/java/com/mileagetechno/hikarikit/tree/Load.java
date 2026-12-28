@@ -49,7 +49,7 @@ public final class Load {
         Load t = new Load();
         for (List<String> r : rows) {
             if (r.size() < 2 || r.get(0).isEmpty()) {
-                throw HikariKitError.invalidMsg("行の形が不正です（子|親|…）");
+                throw HikariKitError.invalidMsg("行の形が不正です（子|親|…）", TreeErrorCodes.BAD_ROW);
             }
         }
         for (List<String> r : rows) {
@@ -76,7 +76,7 @@ public final class Load {
         }
         t.cyc = cycleSet(t.ids, t.par);
         if (!tolerant && (!t.dups.isEmpty() || !t.cyc.isEmpty())) {
-            throw HikariKitError.invalidMsg("id の重複か循環があります");
+            throw HikariKitError.invalidMsg("id の重複か循環があります", TreeErrorCodes.DUP_OR_CYCLE);
         }
         for (String k : t.ids) {
             t.kids.put(k, new ArrayList<String>());

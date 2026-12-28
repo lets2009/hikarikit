@@ -7,6 +7,7 @@
 --             UF003 = PARSE（文字列を読み取れない）
 --   メッセージの頭は 'RANGE: ' 'INVALID: ' 'PARSE: '。文字の位置が分かるもの（text モジュールの全銀変換）は
 --   'INVALID@3: ' のように @位置（0 始まり・コードポイント単位）が付く。
+--   種類のあとに、理由ごとの番号が付く: 'INVALID: [HK-TAX-0001] 文面'（'INVALID@3: [HK-TEXT-0001] 文面'）。番号の一覧は docs/error-codes.md。
 
 create schema if not exists hikarikit;
 comment on schema hikarikit is 'JP Hikari Kit: 日本の業務計算の部品（日付・文字・番号・金額ほか）';

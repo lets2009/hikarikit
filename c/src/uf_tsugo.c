@@ -7,6 +7,9 @@
 #include <string.h>
 
 #include "uf_nayose.h"
+#include "uf_com_errors.h"
+#include "uf_error.h"
+#include "uf_tsugo_errors.h"
 
 #define AMOUNT_MAX 1000000000000000LL
 
@@ -83,11 +86,11 @@ static int parse_key(const char *s, size_t n, spec_t *sp)
     size_t i = 0;
     sp->nkeys = count_char(s, n, ',') + 1;
     sp->keys = (keycol *)malloc(sp->nkeys * sizeof *sp->keys);
-    if (!sp->keys) return UF_ERR_BUFFER;
+    if (!sp->keys) return uf_fail(UF_ERR_BUFFER, NULL);
     for (size_t k = 0; k < sp->nkeys; k++) {
         size_t st = i;
         while (i < n && s[i] != ',') i++;
-        if (!read_cols(s + st, i - st, &sp->keys[k].left, &sp->keys[k].right)) return UF_ERR_INVALID;
+        if (!read_cols(s + st, i - st, &sp->keys[k].left, &sp->keys[k].right)) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_KEY);
         i++;
     }
     return UF_OK;
@@ -98,7 +101,7 @@ static int parse_cmp(const char *s, size_t n, spec_t *sp)
     size_t i = 0, k;
     sp->ncmps = count_char(s, n, ',') + 1;
     sp->cmps = (cmpcol *)malloc(sp->ncmps * sizeof *sp->cmps);
-    if (!sp->cmps) return UF_ERR_BUFFER;
+    if (!sp->cmps) return uf_fail(UF_ERR_BUFFER, NULL);
     for (k = 0; k < sp->ncmps; k++) {
         size_t st = i, len, c1, c2, c3;
         const char *x;
@@ -106,11 +109,11 @@ static int parse_cmp(const char *s, size_t n, spec_t *sp)
         x = s + st;
         len = i - st;
         i++;
-        if (count_char(x, len, ':') != 3) return UF_ERR_INVALID;
+        if (count_char(x, len, ':') != 3) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_CMP);
         for (c1 = 0; x[c1] != ':'; c1++) {}
         for (c2 = c1 + 1; x[c2] != ':'; c2++) {}
         for (c3 = c2 + 1; x[c3] != ':'; c3++) {}
-        if (!read_cols(x, c2, &sp->cmps[k].left, &sp->cmps[k].right)) return UF_ERR_INVALID;
+        if (!read_cols(x, c2, &sp->cmps[k].left, &sp->cmps[k].right)) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_CMP);
         {
             const char *kd = x + c2 + 1;
             size_t kn = c3 - c2 - 1;
@@ -118,54 +121,53 @@ static int parse_cmp(const char *s, size_t n, spec_t *sp)
             else if (kn == 6 && memcmp(kd, "amount", 6) == 0) sp->cmps[k].kind = K_AMOUNT;
             else if (kn == 4 && memcmp(kd, "date", 4) == 0) sp->cmps[k].kind = K_DATE;
             else if (kn == 6 && memcmp(kd, "number", 6) == 0) sp->cmps[k].kind = K_NUMBER;
-            else return UF_ERR_INVALID;
+            else return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_CMP);
         }
-        if (!read_digits(x + c3 + 1, len - c3 - 1, 18, 1, &sp->cmps[k].tol)) return UF_ERR_INVALID;
-        if ((sp->cmps[k].kind == K_TEXT || sp->cmps[k].kind == K_NUMBER) && sp->cmps[k].tol != 0) return UF_ERR_INVALID;
+        if (!read_digits(x + c3 + 1, len - c3 - 1, 18, 1, &sp->cmps[k].tol)) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_CMP);
+        if ((sp->cmps[k].kind == K_TEXT || sp->cmps[k].kind == K_NUMBER) && sp->cmps[k].tol != 0) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_CMP);
     }
     return UF_OK;
 }
 
 static int parse_spec(const char *spec, spec_t *sp)
 {
-    int seen_key = 0, seen_cmp = 0, seen_norm = 0, seen_match = 0;
+    /* 手本と同じ順: まず全部の「名前=値」の形と名前（SPEC_SYNTAX・BAD_SPEC_NAME）、次に key の有無、そのあと key・cmp・norm・match の中身 */
+    static const char *const NAMES[4] = {"key", "cmp", "norm", "match"};
+    const char *val[4] = {NULL, NULL, NULL, NULL};
+    size_t vl[4] = {0, 0, 0, 0};
     size_t i = 0, len = strlen(spec);
-    int rc;
+    int rc = UF_OK, k;
     memset(sp, 0, sizeof *sp);
     for (;;) {
-        size_t st = i, eq;
-        const char *v;
-        size_t nlen, vlen;
+        size_t st = i, eq, nlen;
         while (i < len && spec[i] != ';') i++;
         for (eq = st; eq < i && spec[eq] != '='; eq++) {}
-        if (eq >= i) { rc = UF_ERR_INVALID; goto fail; }   /* 名前=値 の形でない */
+        if (eq >= i) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_SPEC_SYNTAX);   /* 名前=値 の形でない */
         nlen = eq - st;
-        v = spec + eq + 1;
-        vlen = i - eq - 1;
-        if (nlen == 3 && memcmp(spec + st, "key", 3) == 0 && !seen_key) {
-            seen_key = 1;
-            rc = parse_key(v, vlen, sp);
-        } else if (nlen == 3 && memcmp(spec + st, "cmp", 3) == 0 && !seen_cmp) {
-            seen_cmp = 1;
-            rc = parse_cmp(v, vlen, sp);
-        } else if (nlen == 4 && memcmp(spec + st, "norm", 4) == 0 && !seen_norm) {
-            long long nv;
-            seen_norm = 1;
-            if (read_digits(v, vlen, 3, 1, &nv) && nv <= 255) { sp->norm = (int)nv; rc = UF_OK; }
-            else rc = UF_ERR_INVALID;
-        } else if (nlen == 5 && memcmp(spec + st, "match", 5) == 0 && !seen_match) {
-            seen_match = 1;
-            if (vlen == 5 && memcmp(v, "order", 5) == 0) { sp->best = 0; rc = UF_OK; }
-            else if (vlen == 4 && memcmp(v, "best", 4) == 0) { sp->best = 1; rc = UF_OK; }
-            else rc = UF_ERR_INVALID;
-        } else {
-            rc = UF_ERR_INVALID;
-        }
-        if (rc != UF_OK) goto fail;
+        for (k = 0; k < 4; k++) if (strlen(NAMES[k]) == nlen && memcmp(spec + st, NAMES[k], nlen) == 0) break;
+        if (k == 4 || val[k]) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_SPEC_NAME);
+        val[k] = spec + eq + 1;
+        vl[k] = i - eq - 1;
         if (i >= len) break;
         i++;
     }
-    if (!seen_key) { rc = UF_ERR_INVALID; goto fail; }
+    if (!val[0]) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_MISSING_KEY);
+    rc = parse_key(val[0], vl[0], sp);
+    if (rc != UF_OK) goto fail;
+    if (val[1]) {
+        rc = parse_cmp(val[1], vl[1], sp);
+        if (rc != UF_OK) goto fail;
+    }
+    if (val[2]) {
+        long long nv;
+        if (read_digits(val[2], vl[2], 3, 1, &nv) && nv <= 255) sp->norm = (int)nv;
+        else { rc = uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_NORM); goto fail; }
+    }
+    if (val[3]) {
+        if (vl[3] == 5 && memcmp(val[3], "order", 5) == 0) sp->best = 0;
+        else if (vl[3] == 4 && memcmp(val[3], "best", 4) == 0) sp->best = 1;
+        else { rc = uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_MATCH_MODE); goto fail; }
+    }
     return UF_OK;
 fail:
     spec_free(sp);
@@ -240,7 +242,7 @@ static int nz(const char *s, int norm, const char **view, char **owned)
     if (!norm) { *view = s; return UF_OK; }
     n = strlen(s) * 8 + 64;
     buf = (char *)malloc(n);
-    if (!buf) return UF_ERR_BUFFER;
+    if (!buf) return uf_fail(UF_ERR_BUFFER, NULL);
     rc = uf_nayose_normalize_text(s, norm, buf, n);
     if (rc != UF_OK) { free(buf); return rc; }
     *owned = buf;
@@ -314,7 +316,7 @@ static int make_key(const uf_tsugo_row *row, const spec_t *sp, int side, keyed *
 {
     size_t k, cap = 64, len = 0;
     char *buf = (char *)malloc(cap);
-    if (!buf) return UF_ERR_BUFFER;
+    if (!buf) return uf_fail(UF_ERR_BUFFER, NULL);
     for (k = 0; k < sp->nkeys; k++) {
         const char *view;
         char *owned;
@@ -327,7 +329,7 @@ static int make_key(const uf_tsugo_row *row, const spec_t *sp, int side, keyed *
             char *nb;
             while (len + n + 1 > cap) cap *= 2;
             nb = (char *)realloc(buf, cap);
-            if (!nb) { free(owned); free(buf); return UF_ERR_BUFFER; }
+            if (!nb) { free(owned); free(buf); return uf_fail(UF_ERR_BUFFER, NULL); }
             buf = nb;
         }
         memcpy(buf + len, view, n);
@@ -394,8 +396,8 @@ int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, 
     size_t nres = 0;
     int rc;
 
-    if (!left || !right || !spec || !out || !outn) return UF_ERR_INVALID;
-    if ((left->nrows && !left->rows) || (right->nrows && !right->rows)) return UF_ERR_INVALID;
+    if (!left || !right || !spec || !out || !outn) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
+    if ((left->nrows && !left->rows) || (right->nrows && !right->rows)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     rc = parse_spec(spec, &sp);
     if (rc != UF_OK) return rc;
     tb[0] = left;
@@ -406,8 +408,8 @@ int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, 
         size_t w;
         if (tb[side]->nrows == 0) continue;
         w = table_width(tb[side]);
-        for (i = 0; i < sp.nkeys; i++) if ((side == 0 ? sp.keys[i].left : sp.keys[i].right) > w) { rc = UF_ERR_INVALID; goto done; }
-        for (i = 0; i < sp.ncmps; i++) if ((side == 0 ? sp.cmps[i].left : sp.cmps[i].right) > w) { rc = UF_ERR_INVALID; goto done; }
+        for (i = 0; i < sp.nkeys; i++) if ((side == 0 ? sp.keys[i].left : sp.keys[i].right) > w) { rc = uf_fail(UF_ERR_INVALID, UF_TSUGO_E_COLUMN_BEYOND_WIDTH); goto done; }
+        for (i = 0; i < sp.ncmps; i++) if ((side == 0 ? sp.cmps[i].left : sp.cmps[i].right) > w) { rc = uf_fail(UF_ERR_INVALID, UF_TSUGO_E_COLUMN_BEYOND_WIDTH); goto done; }
     }
     cx.sp = &sp;
     cx.badv = (int *)malloc((sp.ncmps + 1) * sizeof(int));
@@ -432,7 +434,7 @@ int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, 
     usedr = (unsigned char *)calloc(nr + 1, 1);
     if (!cx.badv || !cx.diffv || !colbuf || !lk || !rk || !allk || !tabv || !lcnt || !rcnt || !loff || !roff || !lidx || !ridx
         || !fill || !pairr || !pstat || !pcols || !usedr) {
-        rc = UF_ERR_BUFFER;
+        rc = uf_fail(UF_ERR_BUFFER, NULL);
         goto done;
     }
     /* キーを作り、同じキーに同じ番号（gid）を付ける */
@@ -483,7 +485,7 @@ int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, 
                 pstat[ls[t] - 1] = st;
                 if (colbuf[0]) {
                     pcols[ls[t] - 1] = (char *)malloc(strlen(colbuf) + 1);
-                    if (!pcols[ls[t] - 1]) { rc = UF_ERR_BUFFER; goto done; }
+                    if (!pcols[ls[t] - 1]) { rc = uf_fail(UF_ERR_BUFFER, NULL); goto done; }
                     strcpy(pcols[ls[t] - 1], colbuf);
                 }
                 usedr[rs[t] - 1] = 1;
@@ -491,11 +493,11 @@ int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, 
         } else {
             size_t a, b, np = 0;
             unsigned char *ul, *ur;
-            if (nls > SIZE_MAX / nrs / sizeof *pc) { rc = UF_ERR_BUFFER; goto done; }
+            if (nls > SIZE_MAX / nrs / sizeof *pc) { rc = uf_fail(UF_ERR_BUFFER, NULL); goto done; }
             pc = (pairc *)malloc(nls * nrs * sizeof *pc);
             ul = (unsigned char *)calloc(nls, 1);
             ur = (unsigned char *)calloc(nrs, 1);
-            if (!pc || !ul || !ur) { free(ul); free(ur); rc = UF_ERR_BUFFER; goto done; }
+            if (!pc || !ul || !ur) { free(ul); free(ur); rc = uf_fail(UF_ERR_BUFFER, NULL); goto done; }
             for (a = 0; a < nls; a++) {
                 for (b = 0; b < nrs; b++) {
                     int st;
@@ -521,7 +523,7 @@ int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, 
                 pstat[ls[a] - 1] = st;
                 if (colbuf[0]) {
                     pcols[ls[a] - 1] = (char *)malloc(strlen(colbuf) + 1);
-                    if (!pcols[ls[a] - 1]) { free(ul); free(ur); rc = UF_ERR_BUFFER; goto done; }
+                    if (!pcols[ls[a] - 1]) { free(ul); free(ur); rc = uf_fail(UF_ERR_BUFFER, NULL); goto done; }
                     strcpy(pcols[ls[a] - 1], colbuf);
                 }
                 usedr[rs[b] - 1] = 1;
@@ -534,7 +536,7 @@ int uf_tsugo_reconcile(const uf_tsugo_table *left, const uf_tsugo_table *right, 
     }
     /* 結果の表: 左の件番号順、そのあとに右だけのもの */
     res = (uf_tsugo_match_row *)calloc(nl + nr + 1, sizeof *res);
-    if (!res) { rc = UF_ERR_BUFFER; goto done; }
+    if (!res) { rc = uf_fail(UF_ERR_BUFFER, NULL); goto done; }
     for (i = 0; i < nl; i++) {
         uf_tsugo_match_row *r = &res[nres++];
         r->columns = (char *)EMPTY;
@@ -579,14 +581,14 @@ int uf_tsugo_summary(const uf_tsugo_match_row *rows, size_t n, char *out, size_t
     char tmp[256];
     size_t i, w = 0, len;
     if (outsize > 0 && out) out[0] = '\0';
-    if (!out || outsize == 0 || (n && !rows)) return UF_ERR_INVALID;
+    if (!out || outsize == 0 || (n && !rows)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     for (i = 0; i < n; i++) {
-        if (rows[i].status < 0 || rows[i].status > 4) return UF_ERR_INVALID;
+        if (rows[i].status < 0 || rows[i].status > 4) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_STATUS);
         counts[rows[i].status]++;
     }
     for (i = 0; i < 5; i++) w += (size_t)sprintf(tmp + w, i ? "|%s %llu" : "%s %llu", names[i], counts[i]);
     len = strlen(tmp);
-    if (len + 1 > outsize) return UF_ERR_BUFFER;
+    if (len + 1 > outsize) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
     memcpy(out, tmp, len + 1);
     return UF_OK;
 }
@@ -607,7 +609,7 @@ int uf_tsugo_find(const long long *amounts, size_t n, long long target, const ch
     size_t idx[UF_TSUGO_MAX_ITEMS];
     size_t i;
     if (outn) *outn = 0;
-    if (!out || !outn || (n && !amounts)) return UF_ERR_INVALID;
+    if (!out || !outn || (n && !amounts)) return uf_fail(UF_ERR_INVALID, UF_COM_E_NULL_ARGUMENT);
     if (!spec) spec = "";
     if (spec[0] != '\0') {
         int seen_max = 0, seen_tol = 0, seen_limit = 0;
@@ -618,21 +620,21 @@ int uf_tsugo_find(const long long *amounts, size_t n, long long target, const ch
             size_t nl, vl;
             while (p < len && spec[p] != ';') p++;
             for (eq = st; eq < p && spec[eq] != '='; eq++) {}
-            if (eq >= p) return UF_ERR_INVALID;
+            if (eq >= p) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_SPEC_SYNTAX);
             nl = eq - st;
             v = spec + eq + 1;
             vl = p - eq - 1;
             if (nl == 3 && memcmp(spec + st, "max", 3) == 0 && !seen_max && read_num_spec(v, vl, 3, 0, &mx)) seen_max = 1;
             else if (nl == 3 && memcmp(spec + st, "tol", 3) == 0 && !seen_tol && read_num_spec(v, vl, 15, 1, &tol)) seen_tol = 1;
             else if (nl == 5 && memcmp(spec + st, "limit", 5) == 0 && !seen_limit && read_num_spec(v, vl, 12, 0, &limit)) seen_limit = 1;
-            else return UF_ERR_INVALID;
+            else return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_BAD_FIND_SPEC);
             if (p >= len) break;
             p++;
         }
-        if (mx > UF_TSUGO_MAX_ITEMS) return UF_ERR_INVALID;
+        if (mx > UF_TSUGO_MAX_ITEMS) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_MAX_TOO_LARGE);
     }
-    if (target < 0 || target > AMOUNT_MAX) return UF_ERR_INVALID;
-    for (i = 0; i < n; i++) if (amounts[i] < 0 || amounts[i] > AMOUNT_MAX) return UF_ERR_INVALID;
+    if (target < 0 || target > AMOUNT_MAX) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_AMOUNT_OUT_OF_RANGE);
+    for (i = 0; i < n; i++) if (amounts[i] < 0 || amounts[i] > AMOUNT_MAX) return uf_fail(UF_ERR_INVALID, UF_TSUGO_E_AMOUNT_OUT_OF_RANGE);
     kmax = (size_t)mx < n ? (size_t)mx : n;
     for (k = 1; k <= kmax; k++) {
         for (i = 0; i < k; i++) idx[i] = i;
@@ -643,7 +645,7 @@ int uf_tsugo_find(const long long *amounts, size_t n, long long target, const ch
             for (i = 0; i < k; i++) total += amounts[idx[i]];
             d = total > target ? total - target : target - total;
             if (d <= tol) {
-                if (outcap < k) return UF_ERR_BUFFER;
+                if (outcap < k) return uf_fail(UF_ERR_BUFFER, UF_COM_E_BUFFER_TOO_SMALL);
                 for (i = 0; i < k; i++) out[i] = idx[i] + 1;
                 *outn = k;
                 return UF_OK;

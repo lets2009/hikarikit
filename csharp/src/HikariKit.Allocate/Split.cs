@@ -28,7 +28,7 @@ namespace MileageTechno.HikariKit.Allocate
                 }
                 int last = pos[pos.Count - 1];
                 shares[last] += total - sum3;
-                if (shares[last].Sign < 0) throw Fail.Range("調整した値が負になります");
+                if (shares[last].Sign < 0) throw Fail.Range("調整した値が負になります", AllocateErrorCodes.AdjustedNegative);
                 return shares;
             }
             BigInteger sumd = BigInteger.Zero;
@@ -59,9 +59,9 @@ namespace MileageTechno.HikariKit.Allocate
         private static List<long> ByRatioInner(long total, IList<long> weights, int mode)
         {
             AllocCore.CheckEnum(mode, RemainderModes);
-            if (weights.Count == 0 || AllocCore.AnyNegative(weights) || AllocCore.Sum(weights).IsZero) throw Fail.Invalid(null, "重みが不正です");
+            if (weights.Count == 0 || AllocCore.AnyNegative(weights) || AllocCore.Sum(weights).IsZero) throw Fail.Invalid(null, "重みが不正です", AllocateErrorCodes.WeightsInvalid);
             AllocCore.AmountOk(total);
-            if (AllocCore.Sum(weights) >= AllocCore.AmountLimit) throw Fail.Range("重みの合計が範囲の外です");
+            if (AllocCore.Sum(weights) >= AllocCore.AmountLimit) throw Fail.Range("重みの合計が範囲の外です", AllocateErrorCodes.SumOutOfRange);
             List<BigInteger> sh = SplitAbs(BigInteger.Abs(total), weights, mode);
             var res = new List<long>();
             foreach (BigInteger x in sh) res.Add((long)(total < 0 ? BigInteger.Negate(x) : x));
@@ -83,9 +83,9 @@ namespace MileageTechno.HikariKit.Allocate
         {
             AllocCore.CheckEnum(remainder, 4);
             Num.CheckLongArg(total);
-            if (n < 1) throw Fail.Invalid(null, "人数が 1 未満です");
+            if (n < 1) throw Fail.Invalid(null, "人数が 1 未満です", AllocateErrorCodes.PeopleLessThan1);
             AllocCore.AmountOk(total);
-            if (n > 1000) throw Fail.Range("人数が多すぎます");
+            if (n > 1000) throw Fail.Range("人数が多すぎます", AllocateErrorCodes.PeopleTooMany);
             long a = total < 0 ? -total : total;
             long q = a / n, r = a % n;
             var outl = new List<long>();
@@ -105,7 +105,7 @@ namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckLongs(amounts);
             Num.CheckLongArg(discount);
             if (amounts.Count == 0 || AllocCore.AnyNegative(amounts) || discount < 0 || discount > AllocCore.Sum(amounts))
-                throw Fail.Invalid(null, "明細・値引きが不正です");
+                throw Fail.Invalid(null, "明細・値引きが不正です", AllocateErrorCodes.LinesDiscountInvalid);
             return DiscountSharesInner(amounts, discount, remainder);
         }
 
@@ -117,10 +117,10 @@ namespace MileageTechno.HikariKit.Allocate
             Num.CheckLongArg(discountAmount);
             AllocCore.NeedItems(amounts);
             if (amounts.Count == 0 || AllocCore.AnyNegative(amounts) || discountAmount < 0 || discountAmount > AllocCore.Sum(amounts))
-                throw Fail.Invalid(null, "明細・値引きが不正です");
+                throw Fail.Invalid(null, "明細・値引きが不正です", AllocateErrorCodes.LinesDiscountInvalid);
             if (discountAmount == 0) return new List<long>(amounts);
             AllocCore.AmountOk(discountAmount);
-            if (AllocCore.Sum(amounts) >= AllocCore.AmountLimit) throw Fail.Range("明細の合計が範囲の外です");
+            if (AllocCore.Sum(amounts) >= AllocCore.AmountLimit) throw Fail.Range("明細の合計が範囲の外です", AllocateErrorCodes.SumOutOfRange);
             List<long> sh = DiscountSharesInner(amounts, discountAmount, remainder);
             var res = new List<long>();
             for (int i = 0; i < sh.Count; i++) res.Add(amounts[i] - sh[i]);
@@ -134,7 +134,7 @@ namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckEnum(remainder, RemainderModes);
             AllocCore.CheckLongs(nets);
             AllocCore.NeedItems(nets);
-            if (nets.Count == 0 || AllocCore.AnyNegative(nets) || rate < 0 || rate > 100) throw Fail.Invalid(null, "明細・税率が不正です");
+            if (nets.Count == 0 || AllocCore.AnyNegative(nets) || rate < 0 || rate > 100) throw Fail.Invalid(null, "明細・税率が不正です", AllocateErrorCodes.LinesTaxInvalid);
             BigInteger total = AllocCore.Sum(nets);
             AllocCore.AmountOk(total);
             long tax = Tax.TaxOfNet((long)total, rate, (Rounding)rounding);

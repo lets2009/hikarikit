@@ -3,6 +3,7 @@
 //! 日付は年月日だけを持つ [`Date`] で表し、時刻やタイムゾーンには左右されない。
 //! 失敗は [`DateError`]（種類は [`DateErrorKind`]）で返す。
 
+pub mod error_codes;
 mod adjust;
 mod ages;
 mod business;

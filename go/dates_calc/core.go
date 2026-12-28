@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"mileage-techno.com/hikarikit/dates"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // 一覧の要素・営業日を探す日数の上限、祝日・和暦の範囲（年）、通日の範囲。
@@ -26,13 +27,15 @@ var cum = [12]int{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
 type Error = dates.Error
 
 // RangeErr は範囲外（RANGE）のエラー。
-func RangeErr(msg string) error { return &dates.Error{Kind: dates.KindRange, Message: msg} }
+func RangeErr(msg string, code ...string) error { return dates.NewError(dates.KindRange, msg, code...) }
 
 // InvalidErr は不正な値（INVALID）のエラー。
-func InvalidErr(msg string) error { return &dates.Error{Kind: dates.KindInvalid, Message: msg} }
+func InvalidErr(msg string, code ...string) error {
+	return dates.NewError(dates.KindInvalid, msg, code...)
+}
 
 // ParseErr は読み取れない（PARSE）エラー。
-func ParseErr(msg string) error { return &dates.Error{Kind: dates.KindParse, Message: msg} }
+func ParseErr(msg string, code ...string) error { return dates.NewError(dates.KindParse, msg, code...) }
 
 // FloorDiv は切り下げる整数の割り算（b > 0）。
 func FloorDiv(a, b int) int {
@@ -105,7 +108,7 @@ func IsoWd(n int) int { return FloorMod(n-1, 7) + 1 }
 // Chk は通日が範囲の中か確かめる（外なら RANGE）。
 func Chk(n int) error {
 	if n < MinOrd || n > MaxOrd {
-		return RangeErr("日付が範囲外です")
+		return RangeErr("日付が範囲外です", dates.CodeDateOutOfRange)
 	}
 	return nil
 }
@@ -159,11 +162,11 @@ func Atoi(s string) int { return atoi(s) }
 // ParseISO は YYYY-MM-DD（ゼロ埋め必須・半角）→ 通日。形の誤り・存在しない日・0000 年は INVALID。
 func ParseISO(s string) (int, error) {
 	if len(s) != 10 || s[4] != '-' || s[7] != '-' || !IsDig(s[:4]) || !IsDig(s[5:7]) || !IsDig(s[8:]) {
-		return 0, InvalidErr("YYYY-MM-DD の形ではありません")
+		return 0, InvalidErr("YYYY-MM-DD の形ではありません", CodeDateFormat)
 	}
 	y, m, d := atoi(s[:4]), atoi(s[5:7]), atoi(s[8:])
 	if y < 1 || m < 1 || m > 12 || d < 1 || d > Dim(y, m) {
-		return 0, InvalidErr("存在しない日付です")
+		return 0, InvalidErr("存在しない日付です", comcodes.CodeNoSuchDate)
 	}
 	return ToOrd(y, m, d), nil
 }
@@ -171,14 +174,14 @@ func ParseISO(s string) (int, error) {
 // ParseYM は YYYY-MM → 年・月。形の誤り・月が 1〜12 以外は INVALID、0000 年は RANGE。
 func ParseYM(s string) (int, int, error) {
 	if len(s) != 7 || s[4] != '-' || !IsDig(s[:4]) || !IsDig(s[5:]) {
-		return 0, 0, InvalidErr("YYYY-MM の形ではありません")
+		return 0, 0, InvalidErr("YYYY-MM の形ではありません", CodeYearMonthFormat)
 	}
 	y, m := atoi(s[:4]), atoi(s[5:])
 	if m < 1 || m > 12 {
-		return 0, 0, InvalidErr("月は 1〜12 です")
+		return 0, 0, InvalidErr("月は 1〜12 です", CodeBadMonth)
 	}
 	if y < 1 {
-		return 0, 0, RangeErr("日付が範囲外です")
+		return 0, 0, RangeErr("日付が範囲外です", dates.CodeDateOutOfRange)
 	}
 	return y, m, nil
 }
@@ -191,7 +194,7 @@ func YmAdd(y, m, k int) (int, int, error) {
 	t := y*12 + (m - 1) + k
 	y2, m2 := FloorDiv(t, 12), FloorMod(t, 12)+1
 	if y2 < 1 || y2 > 9999 {
-		return 0, 0, RangeErr("日付が範囲外です")
+		return 0, 0, RangeErr("日付が範囲外です", dates.CodeDateOutOfRange)
 	}
 	return y2, m2, nil
 }
@@ -199,7 +202,7 @@ func YmAdd(y, m, k int) (int, int, error) {
 // NeedYear は年が 1〜9999 か確かめる（外なら RANGE）。
 func NeedYear(y int) error {
 	if y < 1 || y > 9999 {
-		return RangeErr("年は 1〜9999 です")
+		return RangeErr("年は 1〜9999 です", dates.CodeYearOutOfRange)
 	}
 	return nil
 }
@@ -207,7 +210,7 @@ func NeedYear(y int) error {
 // NeedMonth は月が 1〜12 か確かめる（外なら INVALID）。
 func NeedMonth(m int) error {
 	if m < 1 || m > 12 {
-		return InvalidErr("月は 1〜12 です")
+		return InvalidErr("月は 1〜12 です", CodeBadMonth)
 	}
 	return nil
 }
@@ -220,10 +223,11 @@ const (
 	guardMonths = 1_000_000   // 月数・年数（年は 12 倍する）
 )
 
-func bigGuard(limit int, ns ...int) error {
+// bigGuard は引数が極端に大きいとき（手本は多倍長で計算して範囲の外になる）に範囲の外を返す。code は手本がその場合に出す番号。
+func bigGuard(limit int, code string, ns ...int) error {
 	for _, n := range ns {
 		if n > limit || n < -limit {
-			return RangeErr("日付が範囲外です")
+			return RangeErr("日付が範囲外です", code)
 		}
 	}
 	return nil
@@ -271,14 +275,14 @@ var (
 // EraOfOrd は通日の元号の行の番号（Eras の添字。1873-01-01〜2099-12-31 の外は RANGE）。
 func EraOfOrd(n int) (int, error) {
 	if n < WarekiMinOrd || n > WarekiMaxOrd {
-		return 0, RangeErr("和暦は 1873-01-01〜2099-12-31 だけです")
+		return 0, RangeErr("和暦は 1873-01-01〜2099-12-31 だけです", dates.CodeWarekiOutOfRange)
 	}
 	for i := len(Eras) - 1; i >= 0; i-- {
 		if n >= Eras[i].Start {
 			return i, nil
 		}
 	}
-	return 0, RangeErr("和暦は 1873-01-01〜2099-12-31 だけです")
+	return 0, RangeErr("和暦は 1873-01-01〜2099-12-31 だけです", dates.CodeWarekiOutOfRange)
 }
 
 // EraParts は (元号の行の番号, 元号の年)。
@@ -305,7 +309,7 @@ func HolidayName(n int) (name string, ok bool, err error) {
 	if !hit {
 		y, m, d := FromOrd(n)
 		if y < HolMin || y > HolMax {
-			return "", false, RangeErr("祝日は 1955〜2099 年だけです")
+			return "", false, RangeErr("祝日は 1955〜2099 年だけです", dates.CodeHolidayYearOutOfRange)
 		}
 		// 年は上で 1955〜2099 年に確かめ済みなので dates.HolidayName は誤りを返さない。
 		s, _ = dates.HolidayName(time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC))

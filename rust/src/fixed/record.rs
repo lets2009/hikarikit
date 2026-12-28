@@ -1,5 +1,6 @@
 //! レコードの切り出しと組み立て（`fixed.record.*`）。
 
+use crate::fixed::error_codes as ec;
 use super::*;
 use crate::bizcore::{invalid_at, is_ascii_digits, need_columns, parse_err};
 use std::collections::{HashMap, HashSet};
@@ -27,11 +28,11 @@ fn is_name(n: &str) -> bool {
 /// [(名前, 位置(1 始まり), 長さ, 種類)]。誤りは !INVALID@何番目（1 始まり）、大きすぎるのは !RANGE
 fn parse_spec(spec: &str) -> Res<Vec<Field>> {
     if spec.is_empty() {
-        return Err(invalid_w("1", ""));
+        return Err(invalid_w("1", "").with_code(ec::SPEC_EMPTY));
     }
     let items: Vec<&str> = spec.split(',').collect();
     if items.len() > MAX_FIELDS {
-        return Err(range_msg("項目が多すぎます"));
+        return Err(range_msg("項目が多すぎます").with_code(ec::TOO_MANY_FIELDS));
     }
     let mut out = Vec::new();
     let mut names: HashSet<&str> = HashSet::new();
@@ -39,27 +40,27 @@ fn parse_spec(spec: &str) -> Res<Vec<Field>> {
         let n = (i + 1).to_string();
         let p: Vec<&str> = it.split(':').collect();
         if p.len() != 4 || !is_name(p[0]) || p[3].len() != 1 || !"XMC9S".contains(p[3]) {
-            return Err(invalid_w(&n, ""));
+            return Err(invalid_w(&n, "").with_code(ec::BAD_FIELD_DEFINITION));
         }
         for x in &p[1..3] {
             if !is_ascii_digits(x) || x.len() > 9 {
-                return Err(invalid_w(&n, ""));
+                return Err(invalid_w(&n, "").with_code(ec::BAD_FIELD_DEFINITION));
             }
         }
         let pos: usize = p[1].parse().unwrap_or(0);
         let ln: usize = p[2].parse().unwrap_or(0);
         if pos < 1 || ln < 1 {
-            return Err(invalid_w(&n, ""));
+            return Err(invalid_w(&n, "").with_code(ec::BAD_FIELD_DEFINITION));
         }
         if (pos + ln - 1) as i64 > MAX_WIDTH {
-            return Err(range_msg("レコードが長すぎます"));
+            return Err(range_msg("レコードが長すぎます").with_code(ec::RECORD_TOO_LONG));
         }
         if p[3] == "M" && ln % 2 != 0 {
-            return Err(invalid_w(&n, ""));
+            return Err(invalid_w(&n, "").with_code(ec::BAD_FIELD_DEFINITION));
         }
         if !p[0].starts_with('_') {
             if names.contains(p[0]) {
-                return Err(invalid_w(&n, ""));
+                return Err(invalid_w(&n, "").with_code(ec::BAD_FIELD_DEFINITION));
             }
             names.insert(p[0]);
         }
@@ -75,7 +76,7 @@ fn parse_spec(spec: &str) -> Res<Vec<Field>> {
     for k in 0..spans.len().saturating_sub(1) {
         let (a, b) = (spans[k], spans[k + 1]);
         if b.0 <= a.1 {
-            return Err(invalid_w(&a.2.max(b.2).to_string(), ""));
+            return Err(invalid_w(&a.2.max(b.2).to_string(), "").with_code(ec::BAD_FIELD_DEFINITION));
         }
     }
     Ok(out)
@@ -97,7 +98,7 @@ fn decode_field(raw: &[u8], kind: u8) -> Res<String> {
         let (c, n) = cp932::decode_at(raw, i);
         match c {
             Some(c) => chars.push((c, n)),
-            None => return Err(parse_err("CP932 として読めません")),
+            None => return Err(parse_err("CP932 として読めません").with_code(ec::BAD_CP932_BYTES)),
         }
         i += n;
     }
@@ -105,13 +106,13 @@ fn decode_field(raw: &[u8], kind: u8) -> Res<String> {
     match kind {
         b'X' => {
             if chars.iter().any(|c| c.1 != 1) {
-                return Err(parse_err("半角の項目に全角があります"));
+                return Err(parse_err("半角の項目に全角があります").with_code(ec::FIELD_KIND_MISMATCH));
             }
             return Ok(text().trim_end_matches(' ').to_string());
         }
         b'M' => {
             if chars.iter().any(|c| c.1 != 2) {
-                return Err(parse_err("全角の項目に半角があります"));
+                return Err(parse_err("全角の項目に半角があります").with_code(ec::FIELD_KIND_MISMATCH));
             }
             return Ok(text().trim_end_matches('　').to_string());
         }
@@ -119,7 +120,7 @@ fn decode_field(raw: &[u8], kind: u8) -> Res<String> {
         _ => {}
     }
     if raw.iter().any(|&b| b >= 0x80) {
-        return Err(parse_err("数字の項目に半角英数以外があります"));
+        return Err(parse_err("数字の項目に半角英数以外があります").with_code(ec::NOT_A_NUMBER));
     }
     let t0 = String::from_utf8_lossy(raw).to_string();
     if t0.trim_matches(' ').is_empty() {
@@ -133,7 +134,7 @@ fn decode_field(raw: &[u8], kind: u8) -> Res<String> {
         t = &t[1..];
     }
     if t.is_empty() || !is_digits_str(t) {
-        return Err(parse_err("数字の項目が数字ではありません"));
+        return Err(parse_err("数字の項目が数字ではありません").with_code(ec::NOT_A_NUMBER));
     }
     let mut t = t.trim_start_matches('0');
     if t.is_empty() {
@@ -148,7 +149,7 @@ fn decode_field(raw: &[u8], kind: u8) -> Res<String> {
 fn split_bytes(data: &[u8], spec: &str) -> Res<Vec<Vec<String>>> {
     let fs = parse_spec(spec)?;
     if data.len() != rec_len(&fs) {
-        return Err(parse_err("レコードの長さが定義と違います"));
+        return Err(parse_err("レコードの長さが定義と違います").with_code(ec::RECORD_LENGTH_MISMATCH));
     }
     let mut out = Vec::new();
     for f in &fs {
@@ -173,18 +174,18 @@ fn line_bytes(line: &str) -> Res<Vec<u8>> {
 
 /// 値 → ちょうど ln バイト
 fn encode_field(name: &str, value: &str, ln: usize, kind: u8) -> Res<Vec<u8>> {
-    let b = line_bytes(value).map_err(|_| invalid_at(Some(name), ""))?;
+    let b = line_bytes(value).map_err(|e| invalid_at(Some(name), "").inherit(&e))?;
     let vlen = value.chars().count();
     let pad: Vec<u8> = match kind {
         b'X' => {
             if b.iter().any(|&x| x >= 0x80 && !(0xA1..=0xDF).contains(&x)) || b.len() != vlen {
-                return Err(invalid_at(Some(name), ""));
+                return Err(invalid_at(Some(name), "").with_code(ec::VALUE_KIND_MISMATCH));
             }
             vec![b' ']
         }
         b'M' => {
             if b.len() != 2 * vlen {
-                return Err(invalid_at(Some(name), ""));
+                return Err(invalid_at(Some(name), "").with_code(ec::VALUE_KIND_MISMATCH));
             }
             cp932::encode_char('　').unwrap_or_default()
         }
@@ -200,7 +201,7 @@ fn encode_field(name: &str, value: &str, ln: usize, kind: u8) -> Res<Vec<u8>> {
                 t = &t[1..];
             }
             if t.is_empty() || !is_digits_str(t) {
-                return Err(invalid_at(Some(name), ""));
+                return Err(invalid_at(Some(name), "").with_code(ec::VALUE_NOT_A_NUMBER));
             }
             let mut t = t.trim_start_matches('0');
             if t.is_empty() {
@@ -211,14 +212,14 @@ fn encode_field(name: &str, value: &str, ln: usize, kind: u8) -> Res<Vec<u8>> {
             }
             let dlen = t.len() + usize::from(neg);
             if dlen > ln {
-                return Err(range_msg("桁があふれます"));
+                return Err(range_msg("桁があふれます").with_code(ec::DIGITS_OVERFLOW));
             }
             let zeros = "0".repeat(ln - dlen);
             return Ok(if neg { format!("-{}{}", zeros, t) } else { format!("{}{}", zeros, t) }.into_bytes());
         }
     };
     if b.len() > ln {
-        return Err(range_msg("項目の長さを超えています"));
+        return Err(range_msg("項目の長さを超えています").with_code(ec::VALUE_TOO_LONG));
     }
     let mut out = b.clone();
     for _ in 0..(ln - b.len()) / pad.len() {
@@ -234,7 +235,7 @@ fn join_bytes(spec: &str, table: &[Vec<String>]) -> Res<Vec<u8>> {
     let mut order: Vec<&str> = Vec::new();
     for row in table {
         if vals.contains_key(row[0].as_str()) {
-            return Err(invalid_at(Some(&row[0]), ""));
+            return Err(invalid_at(Some(&row[0]), "").with_code(ec::FIELD_NAME_MISMATCH));
         }
         vals.insert(&row[0], &row[1]);
         order.push(&row[0]);
@@ -242,7 +243,7 @@ fn join_bytes(spec: &str, table: &[Vec<String>]) -> Res<Vec<u8>> {
     let names: HashSet<&str> = fs.iter().filter(|f| !f.name.starts_with('_')).map(|f| f.name.as_str()).collect();
     for k in &order {
         if !names.contains(k) {
-            return Err(invalid_at(Some(k), ""));
+            return Err(invalid_at(Some(k), "").with_code(ec::FIELD_NAME_MISMATCH));
         }
     }
     let mut buf = vec![b' '; rec_len(&fs)];
@@ -250,7 +251,7 @@ fn join_bytes(spec: &str, table: &[Vec<String>]) -> Res<Vec<u8>> {
         if f.name.starts_with('_') {
             continue;
         }
-        let v = vals.get(f.name.as_str()).ok_or_else(|| invalid_at(Some(&f.name), ""))?;
+        let v = vals.get(f.name.as_str()).ok_or_else(|| invalid_at(Some(&f.name), "").with_code(ec::FIELD_NAME_MISMATCH))?;
         let e = encode_field(&f.name, v, f.ln, f.kind)?;
         buf[f.pos - 1..f.pos - 1 + f.ln].copy_from_slice(&e);
     }

@@ -25,7 +25,7 @@ object Zoned {
     }
 
     private fun read(data: ByteArray, style: Int, signed: Boolean): Pair<String, Boolean> {
-        if (data.isEmpty()) throw HikariKitError.parse("空です")
+        if (data.isEmpty()) throw HikariKitError.parse("空です", null, DecimalFormatErrorCodes.EMPTY_DATA)
         val digs = StringBuilder()
         var neg = false
         for (i in data.indices) {
@@ -35,12 +35,12 @@ object Zoned {
             if (style == 0 || style == 1) {
                 val z = b shr 4
                 d = b and 15
-                if (d > 9) throw HikariKitError.parse("桁に 0〜9 以外があります")
+                if (d > 9) throw HikariKitError.parse("桁に 0〜9 以外があります", null, DecimalFormatErrorCodes.BAD_DIGIT_BYTE)
                 if (!last || !signed) {
-                    if (z != 0xF) throw HikariKitError.parse("ゾーンが F ではありません")
+                    if (z != 0xF) throw HikariKitError.parse("ゾーンが F ではありません", null, DecimalFormatErrorCodes.BAD_DIGIT_BYTE)
                 } else {
                     val s = zoneSign(z, style)
-                    if (s < 0) throw HikariKitError.parse("符号のゾーンが不正です")
+                    if (s < 0) throw HikariKitError.parse("符号のゾーンが不正です", null, DecimalFormatErrorCodes.BAD_SIGN)
                     neg = s == 1
                 }
             } else if (style == 2) {
@@ -50,7 +50,7 @@ object Zoned {
                     d = b - 0x70
                     neg = true
                 } else {
-                    throw HikariKitError.parse("桁が不正です")
+                    throw HikariKitError.parse("桁が不正です", null, DecimalFormatErrorCodes.BAD_DIGIT_BYTE)
                 }
             } else {
                 if (last && signed) {
@@ -62,12 +62,12 @@ object Zoned {
                         d = n
                         neg = true
                     } else {
-                        throw HikariKitError.parse("符号の文字が不正です")
+                        throw HikariKitError.parse("符号の文字が不正です", null, DecimalFormatErrorCodes.BAD_SIGN)
                     }
                 } else if (b in 0x30..0x39) {
                     d = b - 0x30
                 } else {
-                    throw HikariKitError.parse("桁が不正です")
+                    throw HikariKitError.parse("桁が不正です", null, DecimalFormatErrorCodes.BAD_DIGIT_BYTE)
                 }
             }
             digs.append('0' + d)
@@ -112,9 +112,9 @@ object Zoned {
     fun decode(data: ByteArray, style: Int, signed: Boolean): Long {
         Core.checkEnum(style, 4)
         val (digits, neg) = read(data, style, signed)
-        if (data.size > Core.MAX_ZONED_BYTES) throw HikariKitError.range("バイト数が多すぎます")
+        if (data.size > Core.MAX_ZONED_BYTES) throw HikariKitError.range("バイト数が多すぎます", DecimalFormatErrorCodes.TOO_MANY_BYTES)
         val v = BigInteger(digits)
-        if (v >= BigInteger.TEN.pow(18)) throw HikariKitError.range("18 桁を超えます")
+        if (v >= BigInteger.TEN.pow(18)) throw HikariKitError.range("18 桁を超えます", DecimalFormatErrorCodes.VALUE_TOO_MANY_DIGITS)
         return if (neg) -v.toLong() else v.toLong()
     }
 

@@ -16,7 +16,7 @@ type
   private
     FIndex: Integer;
   public
-    constructor CreateAt(AIndex: Integer; const AMessage: UnicodeString);
+    constructor CreateAt(AIndex: Integer; const AMessage: UnicodeString; const ACode: UnicodeString = '');
     property Index: Integer read FIndex;
   end;
 
@@ -105,11 +105,11 @@ type
 implementation
 
 uses
-  HikariKit.Text.Cp932Table;
+  HikariKit.Text.Cp932Table, HikariKit.Text.ErrorCodes;
 
-constructor EHikariKitTextError.CreateAt(AIndex: Integer; const AMessage: UnicodeString);
+constructor EHikariKitTextError.CreateAt(AIndex: Integer; const AMessage: UnicodeString; const ACode: UnicodeString);
 begin
-  CreateKind(ukInvalid, AMessage);
+  CreateCoded(ukInvalid, ACode, AMessage);
   FIndex := AIndex;
 end;
 
@@ -409,7 +409,7 @@ var
 function InvalidChar(Index, C: Integer): EHikariKitTextError;
 begin
   Result := EHikariKitTextError.CreateAt(Index,
-    'Character not allowed in Zengin format: position ' + IntStr(Index) + ' "' + CodePointStr(C) + '"');
+    'Character not allowed in Zengin format: position ' + IntStr(Index) + ' "' + CodePointStr(C) + '"', TEXT_E_CHAR_NOT_ZENGIN);
 end;
 
 function ZenginAllowed(X: WideChar; Ext: Boolean): Boolean;
@@ -658,7 +658,8 @@ begin
     end;
     if Used[Hit.Category] then
       raise EHikariKitTextError.CreateAt(I,
-        'The same kind of abbreviation appears twice: position ' + IntStr(I) + ' "' + Hit.Name + '"');
+        'The same kind of abbreviation appears twice: position ' + IntStr(I) + ' "' + Hit.Name + '"',
+        TEXT_E_DUPLICATE_ABBREVIATION);
     Used[Hit.Category] := True;
     AppendText(Result, Cps, BufStart, I, AfterAbbrev, True, Ext);
     Len := CodePointCount(Hit.Name);

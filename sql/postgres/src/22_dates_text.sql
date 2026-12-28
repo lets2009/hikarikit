@@ -76,7 +76,7 @@ begin
                 b := case when j <= n then substr(s, j, 1) else '' end;
                 if (ascii(a) between 48 and 57 or position(a in kall) > 0)
                    and b <> '' and (ascii(b) between 48 and 57 or position(b in kall) > 0) then
-                    perform hikarikit._e_parse();
+                    perform hikarikit._e_parse('HK-DTEXT-0001');
                 end if;
             end if;
         else
@@ -159,7 +159,7 @@ begin
             j := j + 1;
         end loop;
         r := hikarikit._tx_kanji_value(substr(s, i, j - i));
-        if r = '' then perform hikarikit._e_parse(); end if;
+        if r = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         return 'k|' || r || '|' || j;
     end if;
     return '';
@@ -221,12 +221,12 @@ begin
             s := hikarikit._tx_strip(substr(s, 1, length(s) - 3));
         end if;
     end if;
-    if with_day = 1 and s = '' then perform hikarikit._e_parse(); end if;
+    if with_day = 1 and s = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
     s := hikarikit._tx_squeeze(s);
     if with_day = 0 and length(s) > 1 and right(s, 1) in ('分', '度') then
         s := substr(s, 1, length(s) - 1);
     end if;
-    if s = '' then perform hikarikit._e_parse(); end if;
+    if s = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
     n := length(s);
 
     -- ---- 書き方を読む（_scan）
@@ -255,90 +255,90 @@ begin
                 gan := true; yv := 1; ykind := 'g'; i := i + 1;
             else
                 t := hikarikit._tx_read_num(s, i);
-                if t = '' then perform hikarikit._e_parse(); end if;
+                if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 tk := split_part(t, '|', 1);
-                if tk = 'a' and split_part(t, '|', 3)::int > 3 then perform hikarikit._e_parse(); end if;
+                if tk = 'a' and split_part(t, '|', 3)::int > 3 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 ykind := tk; yv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
             end if;
         else
             t := hikarikit._tx_read_num(s, i);
-            if t = '' then perform hikarikit._e_parse(); end if;
+            if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             tk := split_part(t, '|', 1);
             tf := split_part(t, '|', 3);
             -- 西暦の年の書き方: 半角は 4 桁、漢数字は 〇 の並べ書き 4 文字か千の位がある位取り
             if tk = 'a' then
-                if tf::int <> 4 then perform hikarikit._e_parse(); end if;
+                if tf::int <> 4 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             elsif not (tf = 'p4' or tf = 'l1') then
-                perform hikarikit._e_parse();
+                perform hikarikit._e_parse('HK-DTEXT-0001');
             end if;
             ykind := tk; yv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
         end if;
-        if i > n then perform hikarikit._e_parse(); end if;
+        if i > n then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         sep := substr(s, i, 1);
         if sep = '年' then
             marker := true;
         elsif sep in ('.', '/', '-') and not gan and ykind = 'a' then
             marker := false;
         else
-            perform hikarikit._e_parse();
+            perform hikarikit._e_parse('HK-DTEXT-0001');
         end if;
         i := i + 1;
         t := hikarikit._tx_read_num(s, i);
-        if t = '' then perform hikarikit._e_parse(); end if;
+        if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         tk := split_part(t, '|', 1);
-        if (tk = 'a' and split_part(t, '|', 3)::int > 2) or (not marker and tk <> 'a') then perform hikarikit._e_parse(); end if;
+        if (tk = 'a' and split_part(t, '|', 3)::int > 2) or (not marker and tk <> 'a') then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
         mv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
         if marker then
-            if substr(s, i, 1) <> '月' then perform hikarikit._e_parse(); end if;
+            if substr(s, i, 1) <> '月' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             i := i + 1;
             if with_day = 1 then
                 t := hikarikit._tx_read_num(s, i);
-                if t = '' then perform hikarikit._e_parse(); end if;
-                if split_part(t, '|', 1) = 'a' and split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse(); end if;
+                if t = '' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
+                if split_part(t, '|', 1) = 'a' and split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 dv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
-                if substr(s, i, 1) <> '日' then perform hikarikit._e_parse(); end if;
+                if substr(s, i, 1) <> '日' then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
                 i := i + 1;
             end if;
         elsif with_day = 1 then
-            if substr(s, i, 1) <> sep then perform hikarikit._e_parse(); end if;
+            if substr(s, i, 1) <> sep then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             t := hikarikit._tx_read_num(s, i + 1);
-            if t = '' or split_part(t, '|', 1) <> 'a' or split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse(); end if;
+            if t = '' or split_part(t, '|', 1) <> 'a' or split_part(t, '|', 3)::int > 2 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
             dv := split_part(t, '|', 2)::bigint; i := split_part(t, '|', 4)::int;
         end if;
-        if i <> n + 1 then perform hikarikit._e_parse(); end if;
+        if i <> n + 1 then perform hikarikit._e_parse('HK-DTEXT-0001'); end if;
     end if;
 
     -- ---- 意味を確かめる
     if with_day = 1 then
         if era = 0 then
-            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(yv, mv::int) then perform hikarikit._e_invalid(); end if;
-            if yv < 1 or yv > 9999 then perform hikarikit._e_range(); end if;
+            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(yv, mv::int) then perform hikarikit._e_invalid('HK-COM-0002'); end if;
+            if yv < 1 or yv > 9999 then perform hikarikit._e_range('HK-DATE-0011'); end if;
             ord_ := hikarikit._to_ord(yv, mv::int, dv::int);
         else
-            if yv < 1 then perform hikarikit._e_invalid(); end if;
+            if yv < 1 then perform hikarikit._e_invalid('HK-DATE-0005'); end if;
             gy := start_years[era] + yv - 1;
-            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(gy, mv::int) then perform hikarikit._e_invalid(); end if;
+            if mv < 1 or mv > 12 or dv < 1 or dv > hikarikit._dim(gy, mv::int) then perform hikarikit._e_invalid('HK-COM-0002'); end if;
             ord_ := hikarikit._to_ord(gy, mv::int, dv::int);
-            if ord_ < wmin then perform hikarikit._e_range(); end if;
-            if ord_ < starts[era] or (ends[era] is not null and ord_ > ends[era]) then perform hikarikit._e_invalid(); end if;
-            if ord_ > wmax then perform hikarikit._e_range(); end if;
+            if ord_ < wmin then perform hikarikit._e_range('HK-DATE-0003'); end if;
+            if ord_ < starts[era] or (ends[era] is not null and ord_ > ends[era]) then perform hikarikit._e_invalid('HK-DATE-0004'); end if;
+            if ord_ > wmax then perform hikarikit._e_range('HK-DATE-0003'); end if;
         end if;
-        if wd > 0 and (ord_ - 1) % 7 + 1 <> wd then perform hikarikit._e_invalid(); end if;
+        if wd > 0 and (ord_ - 1) % 7 + 1 <> wd then perform hikarikit._e_invalid('HK-DTEXT-0002'); end if;
         return to_char(hikarikit._dt(ord_), 'YYYY-MM-DD');
     end if;
     -- 年月
-    if mv < 1 or mv > 12 then perform hikarikit._e_invalid(); end if;
+    if mv < 1 or mv > 12 then perform hikarikit._e_invalid('HK-CALC-0003'); end if;
     if era = 0 then
-        if yv < 1 or yv > 9999 then perform hikarikit._e_range(); end if;
+        if yv < 1 or yv > 9999 then perform hikarikit._e_range('HK-DATE-0011'); end if;
         return hikarikit._fmt_ym(yv, mv::int);
     end if;
-    if yv < 1 then perform hikarikit._e_invalid(); end if;
+    if yv < 1 then perform hikarikit._e_invalid('HK-DATE-0005'); end if;
     gy := start_years[era] + yv - 1;
     first_ := hikarikit._to_ord(gy, mv::int, 1);
     last_ := hikarikit._to_ord(gy, mv::int, hikarikit._dim(gy, mv::int));
-    if last_ < wmin then perform hikarikit._e_range(); end if;
-    if last_ < starts[era] or (ends[era] is not null and first_ > ends[era]) then perform hikarikit._e_invalid(); end if;
-    if first_ > wmax then perform hikarikit._e_range(); end if;
+    if last_ < wmin then perform hikarikit._e_range('HK-DATE-0003'); end if;
+    if last_ < starts[era] or (ends[era] is not null and first_ > ends[era]) then perform hikarikit._e_invalid('HK-DATE-0004'); end if;
+    if first_ > wmax then perform hikarikit._e_range('HK-DATE-0003'); end if;
     return hikarikit._fmt_ym(gy, mv::int);
 end
 $$;
@@ -377,7 +377,7 @@ begin
         c := substr(pattern, i, 1);
         if c = '"' then
             j := position('"' in substr(pattern, i + 1));
-            if j = 0 then perform hikarikit._e_invalid(); end if;
+            if j = 0 then perform hikarikit._e_invalid('HK-DTEXT-0003'); end if;
             out := out || substr(pattern, i + 1, j - 1);
             i := i + j + 1;
             continue;
@@ -432,8 +432,8 @@ declare
 begin
     perform hikarikit._ord(from_date);
     perform hikarikit._ord(to_date);
-    if style not in (0, 1, 2, 3) then perform hikarikit._e_invalid(); end if;
-    if from_date > to_date then perform hikarikit._e_invalid(); end if;
+    if style not in (0, 1, 2, 3) then perform hikarikit._e_invalid('HK-COM-0001'); end if;
+    if from_date > to_date then perform hikarikit._e_invalid('HK-CALC-0007'); end if;
     if style in (0, 1) then
         left_ := ay || '年' || am || '月' || ad || '日';
         if style = 1 and from_date = to_date then return left_; end if;
@@ -477,7 +477,7 @@ declare
     ey int;
 begin
     if style = 0 then return y || '年' || m || '月'; end if;
-    if style not in (1, 2, 3) then perform hikarikit._e_invalid(); end if;
+    if style not in (1, 2, 3) then perform hikarikit._e_invalid('HK-COM-0001'); end if;
     last_ := make_date(y, m, hikarikit._dim(y, m));
     e := hikarikit._era_idx(last_);
     ey := y - (array[1868, 1912, 1926, 1989, 2019])[e] + 1;

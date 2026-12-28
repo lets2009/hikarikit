@@ -11,7 +11,7 @@ namespace MileageTechno.HikariKit.DatesCalendar
     public class HikariKitCalendarException : HikariKitLocatedDateException
     {
         /// <summary>種類が Invalid の例外を作る</summary>
-        public HikariKitCalendarException(string message, string where) : base(message, where)
+        public HikariKitCalendarException(string message, string where, string errorCode = null) : base(message, where, errorCode)
         {
         }
     }

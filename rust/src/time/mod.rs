@@ -3,6 +3,7 @@
 //! 共通部品（bizcore）と日付の計算（dates_calc）に依存する。仕様は docs/time.md・docs/time-design.md、手本は Python 版 python/hikarikit/time/。
 //! 関数 id `time.clock.parse` → [`clock::parse`]。
 
+pub mod error_codes;
 pub mod clock;
 pub mod datetime;
 pub mod duration;

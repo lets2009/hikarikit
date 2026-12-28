@@ -3,6 +3,9 @@ package HikariKit::DatesCalc;
 # 日付モジュール（HikariKit::Dates）に依存する（エラーの型・祝日）。仕様は docs/dates-ext.md。
 use strict;
 use warnings;
+use HikariKit::ComErrorCodes;
+use HikariKit::Dates::ErrorCodes;
+use HikariKit::DatesCalc::ErrorCodes;
 use utf8;
 
 use HikariKit::Error;
@@ -63,7 +66,7 @@ sub _tdiv {
 
 sub _add_months_ord {
     my ($n, $k, $mode) = @_;
-    invalid('月末の扱いは 0・1・2 です') unless $mode == 0 || $mode == 1 || $mode == 2;
+    invalid('月末の扱いは 0・1・2 です', HikariKit::ComErrorCodes::BAD_ENUM) unless $mode == 0 || $mode == 1 || $mode == 2;
     my ($y, $m, $d) = from_ord($n);
     my ($y2, $m2) = ym_add($y, $m, $k);
     my $dm = dim($y2, $m2);
@@ -86,11 +89,11 @@ sub _week_offset {
     my ($n, $start) = @_;
     return iso_wd($n) - 1 if $start == 0;
     return iso_wd($n) % 7 if $start == 1;
-    invalid('週の始まりは 0（月曜）か 1（日曜）です');
+    invalid('週の始まりは 0（月曜）か 1（日曜）です', HikariKit::ComErrorCodes::BAD_ENUM);
 }
 
 sub _need_start {
-    invalid('年度の始まりの月は 1〜12 です') if $_[0] < 1 || $_[0] > 12;
+    invalid('年度の始まりの月は 1〜12 です', HikariKit::DatesCalc::ErrorCodes::BAD_FISCAL_START_MONTH) if $_[0] < 1 || $_[0] > 12;
 }
 
 # (年, 月, 年度の最初の月から何か月目か（0〜11）)
@@ -119,7 +122,7 @@ sub weekday {
     my $w = iso_wd(ord_of($date));
     return $w if $style == 0;
     return $w % 7 if $style == 1;
-    invalid('style は 0 か 1 です');
+    invalid('style は 0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM);
 }
 
 # 曜日の名前。style 0 `月`・1 `月曜日`・2 `Mon`・3 `Monday`。
@@ -131,7 +134,7 @@ sub weekday_name {
     return substr($WD_KANJI, $w, 1) . '曜日' if $style == 1;
     return $WD_EN3[$w] if $style == 2;
     return $WD_EN[$w] if $style == 3;
-    invalid('style は 0〜3 です');
+    invalid('style は 0〜3 です', HikariKit::ComErrorCodes::BAD_ENUM);
 }
 
 sub is_weekend { return iso_wd(ord_of($_[0])) >= 6 ? 1 : 0 }
@@ -140,7 +143,7 @@ sub is_weekend { return iso_wd(ord_of($_[0])) >= 6 ? 1 : 0 }
 sub next_weekday {
     my ($date, $weekday, $include) = @_;
     my $n = ord_of($date);
-    invalid('曜日は 1〜7 です') if $weekday < 1 || $weekday > 7;
+    invalid('曜日は 1〜7 です', HikariKit::ComErrorCodes::BAD_ENUM) if $weekday < 1 || $weekday > 7;
     my $delta = ($weekday - iso_wd($n)) % 7;
     $delta = 7 if $delta == 0 && !$include;
     return date_of($n + $delta);
@@ -149,7 +152,7 @@ sub next_weekday {
 sub prev_weekday {
     my ($date, $weekday, $include) = @_;
     my $n = ord_of($date);
-    invalid('曜日は 1〜7 です') if $weekday < 1 || $weekday > 7;
+    invalid('曜日は 1〜7 です', HikariKit::ComErrorCodes::BAD_ENUM) if $weekday < 1 || $weekday > 7;
     my $delta = (iso_wd($n) - $weekday) % 7;
     $delta = 7 if $delta == 0 && !$include;
     return date_of($n - $delta);
@@ -159,7 +162,7 @@ sub prev_weekday {
 sub nth_weekday {
     my ($year, $month, $n, $weekday) = @_;
     need_month($month);
-    invalid('n か曜日が範囲外です') if $weekday < 1 || $weekday > 7 || $n == 0 || $n > 5 || $n < -5;
+    invalid('n か曜日が範囲外です', HikariKit::DatesCalc::ErrorCodes::BAD_NTH_OR_WEEKDAY) if $weekday < 1 || $weekday > 7 || $n == 0 || $n > 5 || $n < -5;
     need_year($year);
     my $first = to_ord($year, $month, 1);
     my $dm = dim($year, $month);
@@ -169,7 +172,7 @@ sub nth_weekday {
     } else {
         $day = $dm - (iso_wd($first + $dm - 1) - $weekday) % 7 - 7 * (-$n - 1);
     }
-    invalid('その月に該当の日がありません') if $day < 1 || $day > $dm;
+    invalid('その月に該当の日がありません', HikariKit::DatesCalc::ErrorCodes::NO_SUCH_WEEKDAY_IN_MONTH) if $day < 1 || $day > $dm;
     return date_of($first + $day - 1);
 }
 
@@ -189,7 +192,7 @@ sub add_months {
 sub add_years {
     my ($date, $n, $leap_mode) = @_;
     $leap_mode = _def($leap_mode, 0);
-    invalid('leap_mode は 0 か 1 です') unless $leap_mode == 0 || $leap_mode == 1;
+    invalid('leap_mode は 0 か 1 です', HikariKit::ComErrorCodes::BAD_ENUM) unless $leap_mode == 0 || $leap_mode == 1;
     my ($y, $m, $d) = from_ord(ord_of($date));
     my $y2 = $y + $n;
     need_year($y2);
@@ -219,7 +222,7 @@ sub diff_years { return _tdiv(_diff_months(ord_of($_[0]), ord_of($_[1])), 12) }
 # [年, 月, 日]（整数 3 つ）。to が from より前なら INVALID。
 sub diff_ymd {
     my ($a, $b) = (ord_of($_[0]), ord_of($_[1]));
-    invalid('終了日が開始日より前です') if $b < $a;
+    invalid('終了日が開始日より前です', HikariKit::DatesCalc::ErrorCodes::END_BEFORE_START) if $b < $a;
     my $m = _diff_months($a, $b);
     my $base = _add_months_ord($a, $m, 0);
     return [idiv($m, 12), $m % 12, $b - $base];
@@ -274,7 +277,7 @@ sub list_year_months {
     my ($ty, $tm) = parse_ym($_[1]);
     my $cnt = ($ty * 12 + $tm) - ($fy * 12 + $fm) + 1;
     return [] if $cnt <= 0;
-    range_error('一覧が 3,700 個を超えます') if $cnt > LIST_LIMIT;
+    range_error('一覧が 3,700 個を超えます', HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if $cnt > LIST_LIMIT;
     return [ map { fmt_ym(ym_add($fy, $fm, $_)) } 0 .. $cnt - 1 ];
 }
 
@@ -382,13 +385,13 @@ sub _min { return $_[0] < $_[1] ? $_[0] : $_[1] }
 
 sub overlaps {
     my ($af, $at, $bf, $bt) = map { ord_of($_) } @_[0 .. 3];
-    invalid('期間の始めが終わりより後です') if $af > $at || $bf > $bt;
+    invalid('期間の始めが終わりより後です', HikariKit::DatesCalc::ErrorCodes::PERIOD_REVERSED) if $af > $at || $bf > $bt;
     return _max($af, $bf) <= _min($at, $bt) ? 1 : 0;
 }
 
 sub overlap_days {
     my ($af, $at, $bf, $bt) = map { ord_of($_) } @_[0 .. 3];
-    invalid('期間の始めが終わりより後です') if $af > $at || $bf > $bt;
+    invalid('期間の始めが終わりより後です', HikariKit::DatesCalc::ErrorCodes::PERIOD_REVERSED) if $af > $at || $bf > $bt;
     return _max(0, _min($at, $bt) - _max($af, $bf) + 1);
 }
 
@@ -397,12 +400,12 @@ sub list_days {
     my ($from, $to, $weekdays) = @_;
     $weekdays = _def($weekdays, 127);
     my ($f, $t) = (ord_of($from), ord_of($to));
-    invalid('weekdays は 1〜127 です') if $weekdays < 1 || $weekdays > 127;
+    invalid('weekdays は 1〜127 です', HikariKit::DatesCalc::ErrorCodes::BAD_WEEKDAY_MASK) if $weekdays < 1 || $weekdays > 127;
     my @out;
     for (my $n = $f; $n <= $t; $n++) {
         next unless $weekdays & (1 << (iso_wd($n) - 1));
         push @out, date_of($n);
-        range_error('一覧が 3,700 個を超えます') if @out > LIST_LIMIT;
+        range_error('一覧が 3,700 個を超えます', HikariKit::DatesCalc::ErrorCodes::LIST_TOO_LONG) if @out > LIST_LIMIT;
     }
     return \@out;
 }
@@ -432,10 +435,10 @@ sub eras {
 sub to_seireki {
     my ($era, $year) = @_;
     my $e = _era_by_name($era);
-    invalid('元号か年が不正です') if !defined $e || $year < 1;
+    invalid('元号か年が不正です', HikariKit::DatesCalc::ErrorCodes::BAD_ERA_NAME_OR_YEAR) if !defined $e || $year < 1;
     my $gy = (from_ord($e->[3]))[0] + $year - 1;
-    invalid('その元号にない年です') if defined $e->[4] && $gy > (from_ord($e->[4]))[0];
-    range_error('和暦は 1873〜2099 年だけです') if $gy < WAREKI_MIN_YEAR || $gy > WAREKI_MAX_YEAR;
+    invalid('その元号にない年です', HikariKit::DatesCalc::ErrorCodes::NO_SUCH_ERA_YEAR) if defined $e->[4] && $gy > (from_ord($e->[4]))[0];
+    range_error('和暦は 1873〜2099 年だけです', HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $gy < WAREKI_MIN_YEAR || $gy > WAREKI_MAX_YEAR;
     return $gy;
 }
 
@@ -444,16 +447,16 @@ sub to_seireki {
 # 半角数字 $width けたを確かめ、(元号の番号, 年) を返す。
 sub _split_code {
     my ($text, $width) = @_;
-    parse_error("半角数字 $width けたで書いてください")
+    parse_error("半角数字 $width けたで書いてください", HikariKit::DatesCalc::ErrorCodes::CODE_DIGITS)
         unless defined $text && !ref $text && length($text) == $width && isdig($text);
     my ($g, $yy) = (substr($text, 0, 1) + 0, substr($text, 1, 2) + 0);
-    invalid('元号の番号（1〜5）か年が不正です') if $g < 1 || $g > 5 || $yy < 1;
+    invalid('元号の番号（1〜5）か年が不正です', HikariKit::DatesCalc::ErrorCodes::BAD_ERA_NUMBER_OR_YEAR) if $g < 1 || $g > 5 || $yy < 1;
     return ($g, $yy);
 }
 
 sub _need_rule {
     my ($rule) = @_;
-    invalid('rule は 0（法律どおり）か 1（年度で切り替え）です')
+    invalid('rule は 0（法律どおり）か 1（年度で切り替え）です', HikariKit::ComErrorCodes::BAD_ENUM)
         unless defined $rule && !ref $rule && $rule =~ /\A[01]\z/;
     return $rule + 0;
 }
@@ -476,8 +479,8 @@ sub _code_year {
     my ($g, $yy, $rule) = @_;
     my ($first, $last) = _era_years($g, $rule);
     my $gy = (from_ord($ERAS[$g - 1]->[3]))[0] + $yy - 1;
-    invalid('その元号にない年です') if $gy < $first || (defined $last && $gy > $last);
-    range_error('和暦は 1873〜2099 年だけです') if $gy < WAREKI_MIN_YEAR || $gy > WAREKI_MAX_YEAR;
+    invalid('その元号にない年です', HikariKit::DatesCalc::ErrorCodes::NO_SUCH_ERA_YEAR) if $gy < $first || (defined $last && $gy > $last);
+    range_error('和暦は 1873〜2099 年だけです', HikariKit::Dates::ErrorCodes::WAREKI_OUT_OF_RANGE) if $gy < WAREKI_MIN_YEAR || $gy > WAREKI_MAX_YEAR;
     return $gy;
 }
 
@@ -518,9 +521,9 @@ sub from_code {
     my $r = _need_rule(_def($rule, 0));
     my $gy = _code_year($g, $yy, $r);
     my ($m, $d) = (substr($text, 3, 2) + 0, substr($text, 5, 2) + 0);
-    invalid('存在しない日です') if $m < 1 || $m > 12 || $d < 1 || $d > dim($gy, $m);
+    invalid('存在しない日です', HikariKit::ComErrorCodes::NO_SUCH_DATE) if $m < 1 || $m > 12 || $d < 1 || $d > dim($gy, $m);
     my $n = to_ord($gy, $m, $d);
-    invalid('その元号の期間にない日です') if _era_index($n, $r) != $g;
+    invalid('その元号の期間にない日です', HikariKit::Dates::ErrorCodes::OUTSIDE_ERA) if _era_index($n, $r) != $g;
     return date_of($n);
 }
 
@@ -546,10 +549,10 @@ sub code_to_ymd {
 # 半角数字 8 けた以外は PARSE、存在しない日は INVALID、1873-01-01〜2099-12-31 の外は RANGE（rule より先）。
 sub ymd_to_code {
     my ($text, $rule) = @_;
-    parse_error('半角数字 8 けたで書いてください')
+    parse_error('半角数字 8 けたで書いてください', HikariKit::DatesCalc::ErrorCodes::CODE_DIGITS)
         unless defined $text && !ref $text && length($text) == 8 && isdig($text);
     my ($y, $m, $d) = (substr($text, 0, 4) + 0, substr($text, 4, 2) + 0, substr($text, 6, 2) + 0);
-    invalid('存在しない日です') if $y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > dim($y, $m);
+    invalid('存在しない日です', HikariKit::ComErrorCodes::NO_SUCH_DATE) if $y < 1 || $m < 1 || $m > 12 || $d < 1 || $d > dim($y, $m);
     return to_code(date_of(to_ord($y, $m, $d)), $rule);
 }
 
@@ -560,7 +563,7 @@ sub format_with_rule {
     my ($date, $style, $rule) = @_;
     my $n = ord_of($date);
     era_of_ord($n);    # 1873〜2099 年の外は RANGE（style・rule より先）
-    invalid('style は 0〜3 です') unless defined $style && !ref $style && $style =~ /\A[0-3]\z/;
+    invalid('style は 0〜3 です', HikariKit::ComErrorCodes::BAD_ENUM) unless defined $style && !ref $style && $style =~ /\A[0-3]\z/;
     my $r = _need_rule($rule);
     my ($g, $ey) = _era_index_year($n, $r);
     my (undef, $m, $d) = from_ord($n);
@@ -590,7 +593,7 @@ sub eto_of_day {
 sub school_grade {
     my ($birth, $on) = @_;
     my ($b, $o) = (ord_of($birth), ord_of($on));
-    invalid('基準日が生年月日より前です') if $o < $b;
+    invalid('基準日が生年月日より前です', HikariKit::Dates::ErrorCodes::BASE_BEFORE_BIRTH) if $o < $b;
     my ($by, $bm, $bd) = from_ord($b);
     my ($oy, $om) = from_ord($o);
     my $school_year = $om >= 4 ? $oy : $oy - 1;

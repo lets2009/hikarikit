@@ -8,6 +8,11 @@ from ..dates_calc._core import (
     ERAS, WAREKI_MAX_ORD, WAREKI_MIN_ORD, WD_EN, WD_EN3, WD_KANJI, date_of, dim, era_parts, fmt_ym, from_ord,
     invalid, isdig, iso_wd, ord_of, parse_error, parse_ym, range_error, to_ord)
 
+from .. import com_error_codes as com
+from ..dates import error_codes as dec
+from ..dates_calc import error_codes as cec
+from . import error_codes as ec
+
 _WS = " \t\r\n　"
 
 
@@ -56,7 +61,7 @@ def _squeeze_ws(s):
                 j += 1
             b = s[j] if j < len(s) else ""
             if (("0" <= a <= "9") or a in _KALL) and (("0" <= b <= "9") or b in _KALL):
-                raise parse_error()
+                raise parse_error("読み取れません", ec.UNREADABLE)
             continue
         out.append(c)
     return "".join(out)
@@ -122,7 +127,7 @@ def _read_num(s, i):
             j += 1
         r = _kanji_value(s[i:j])
         if r is None:
-            raise parse_error()
+            raise parse_error("読み取れません", ec.UNREADABLE)
         return ("k", r[0], r[1], j)
     return None
 
@@ -167,73 +172,73 @@ def _scan(s, with_day):
         else:
             t = _read_num(s, i)
             if t is None:
-                raise parse_error()
+                raise parse_error("読み取れません", ec.UNREADABLE)
             if t[0] == "a" and t[2] > 3:
-                raise parse_error()
+                raise parse_error("読み取れません", ec.UNREADABLE)
             ykind, yv, i = t[0], t[1], t[3]
     else:
         t = _read_num(s, i)
         if t is None or not _greg_year_ok(t):
-            raise parse_error()
+            raise parse_error("読み取れません", ec.UNREADABLE)
         ykind, yv, i = t[0], t[1], t[3]
     if i >= len(s):
-        raise parse_error()
+        raise parse_error("読み取れません", ec.UNREADABLE)
     sep = s[i]
     if sep == "年":
         marker = True
     elif sep in "./-" and not gan and ykind == "a":
         marker = False                    # 記号の区切りは半角の数だけ
     else:
-        raise parse_error()
+        raise parse_error("読み取れません", ec.UNREADABLE)
     i += 1
     t = _read_num(s, i)
     if t is None or (t[0] == "a" and t[2] > 2) or (not marker and t[0] != "a"):
-        raise parse_error()
+        raise parse_error("読み取れません", ec.UNREADABLE)
     mv, i = t[1], t[3]
     dv = None
     if marker:
         if not s.startswith("月", i):
-            raise parse_error()
+            raise parse_error("読み取れません", ec.UNREADABLE)
         i += 1
         if with_day:
             t = _read_num(s, i)
             if t is None or (t[0] == "a" and t[2] > 2):
-                raise parse_error()
+                raise parse_error("読み取れません", ec.UNREADABLE)
             dv, i = t[1], t[3]
             if not s.startswith("日", i):
-                raise parse_error()
+                raise parse_error("読み取れません", ec.UNREADABLE)
             i += 1
     elif with_day:
         if not s.startswith(sep, i):
-            raise parse_error()
+            raise parse_error("読み取れません", ec.UNREADABLE)
         t = _read_num(s, i + 1)
         if t is None or t[0] != "a" or t[2] > 2:
-            raise parse_error()
+            raise parse_error("読み取れません", ec.UNREADABLE)
         dv, i = t[1], t[3]
     if i != len(s):
-        raise parse_error()
+        raise parse_error("読み取れません", ec.UNREADABLE)
     return era, yv, mv, dv
 
 
 def _resolve_date(era, yv, m, d):
     if era is None:
         if m < 1 or m > 12 or d < 1 or d > dim(yv, m):
-            raise invalid()
+            raise invalid("存在しない日付です", com.NO_SUCH_DATE)
         if yv < 1 or yv > 9999:
-            raise range_error()
+            raise range_error("年は 1〜9999 です", dec.YEAR_OUT_OF_RANGE)
         return to_ord(yv, m, d)
     if yv < 1:
-        raise invalid()
+        raise invalid("和暦の年は 1 以上です", dec.BAD_ERA_YEAR)
     gy = from_ord(era[3])[0] + yv - 1
     if m < 1 or m > 12 or d < 1 or d > dim(gy, m):
-        raise invalid()
+        raise invalid("存在しない日付です", com.NO_SUCH_DATE)
     n = to_ord(gy, m, d)
     if n < WAREKI_MIN_ORD:
-        raise range_error()
+        raise range_error("和暦は 1873-01-01〜2099-12-31 だけです", dec.WAREKI_OUT_OF_RANGE)
     if n < era[3] or (era[4] is not None and n > era[4]):
-        raise invalid()
+        raise invalid("その元号の期間にない日です", dec.OUTSIDE_ERA)
     if n > WAREKI_MAX_ORD:
-        raise range_error()
+        raise range_error("和暦は 1873-01-01〜2099-12-31 だけです", dec.WAREKI_OUT_OF_RANGE)
     return n
 
 
@@ -241,12 +246,12 @@ def _parse_date_ord(text):
     s = _strip_ws(_norm(text))
     s, wd = _strip_weekday(s)
     if s == "":
-        raise parse_error()
+        raise parse_error("読み取れません", ec.UNREADABLE)
     s = _squeeze_ws(s)
     era, yv, m, d = _scan(s, True)
     n = _resolve_date(era, yv, m, d)
     if wd is not None and iso_wd(n) != wd:
-        raise invalid()                   # 曜日が日付と合わない
+        raise invalid("曜日が日付と合いません", ec.WEEKDAY_MISMATCH)   # 曜日が日付と合わない
     return n
 
 
@@ -268,7 +273,7 @@ def _format_date_ord(n, pattern):
         if c == '"':
             j = pattern.find('"', i + 1)
             if j < 0:
-                raise invalid()            # 決め: 閉じていない引用符は !INVALID
+                raise invalid("引用符が閉じていません", ec.UNCLOSED_QUOTE)   # 決め: 閉じていない引用符は !INVALID
             out.append(pattern[i + 1:j])
             i = j + 1
             continue
@@ -321,9 +326,9 @@ def _format_date_ord(n, pattern):
 
 def _format_range_ord(a, b, style):
     if style not in (0, 1, 2, 3):
-        raise invalid()
+        raise invalid("書式の番号が不正です", com.BAD_ENUM)
     if a > b:
-        raise invalid()
+        raise invalid("終了日が開始日より前です", cec.END_BEFORE_START)
     if style in (0, 1):
         ay, am, ad = from_ord(a)
         by, bm, bd = from_ord(b)
@@ -359,24 +364,24 @@ def _parse_year_month(text):
     if len(s) > 1 and s[-1] in "分度":       # 決め: `分` `度` はどの書き方の後ろにもつけてよい
         s = s[:-1]
     if s == "":
-        raise parse_error()
+        raise parse_error("読み取れません", ec.UNREADABLE)
     era, yv, m, _ = _scan(s, False)
     if m < 1 or m > 12:
-        raise invalid()
+        raise invalid("月は 1〜12 です", cec.BAD_MONTH)
     if era is None:
         if yv < 1 or yv > 9999:
-            raise range_error()
+            raise range_error("年は 1〜9999 です", dec.YEAR_OUT_OF_RANGE)
         return fmt_ym(yv, m)
     if yv < 1:
-        raise invalid()
+        raise invalid("和暦の年は 1 以上です", dec.BAD_ERA_YEAR)
     gy = from_ord(era[3])[0] + yv - 1
     first, last = to_ord(gy, m, 1), to_ord(gy, m, dim(gy, m))
     if last < WAREKI_MIN_ORD:
-        raise range_error()
+        raise range_error("和暦は 1873-01-01〜2099-12-31 だけです", dec.WAREKI_OUT_OF_RANGE)
     if last < era[3] or (era[4] is not None and first > era[4]):
-        raise invalid()                  # 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
+        raise invalid("その元号の期間にない月です", dec.OUTSIDE_ERA)                  # 平成 31 年 5 月・令和元年 4 月など、その元号の日が 1 日も無い月
     if first > WAREKI_MAX_ORD:
-        raise range_error()
+        raise range_error("和暦は 1873-01-01〜2099-12-31 だけです", dec.WAREKI_OUT_OF_RANGE)
     return fmt_ym(gy, m)
 
 
@@ -385,7 +390,7 @@ def _format_year_month(ym, style):
     if style == 0:
         return "%d年%d月" % (y, m)
     if style not in (1, 2, 3):
-        raise invalid()
+        raise invalid("書式の番号が不正です", com.BAD_ENUM)
     last = to_ord(y, m, dim(y, m))        # 決め: 元号をまたぐ月（1989-01 など）は月末の日の元号で書く
     e, ey = era_parts(last)
     if style == 1:

@@ -10,6 +10,7 @@
 //! 月度の名前だけは `dates_terms` の機能が要るため、仮の `fiscal_shim` を経由する（dates_terms の完成後に差し替える）。
 //! 設計書: `docs/analytics-design.md`、説明書: `docs/analytics.md`。手本は Python 版 `python/hikarikit/aggregate/aggregate.py`。
 
+pub mod error_codes;
 pub mod age;
 pub mod cross;
 pub mod group;

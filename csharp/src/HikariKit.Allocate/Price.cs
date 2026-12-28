@@ -23,7 +23,7 @@ namespace MileageTechno.HikariKit.Allocate
             Num.CheckLongArg(amount);
             int s;
             BigInteger r = AllocCore.ParseDec(rate, out s);
-            if (r.Sign < 0) throw Fail.Invalid(null, "掛け率が負です");
+            if (r.Sign < 0) throw Fail.Invalid(null, "掛け率が負です", AllocateErrorCodes.NegativeValue);
             AllocCore.AmountOk(amount);
             return (long)AllocCore.AmountOk(Num.RoundDiv(amount * r, 100 * Num.Pow10(s), rounding));
         }
@@ -36,16 +36,16 @@ namespace MileageTechno.HikariKit.Allocate
             Num.CheckLongArg(amount);
             int s;
             BigInteger v = AllocCore.ParseDec(value, out s);
-            if (amount < 0 || v.Sign < 0) throw Fail.Invalid(null, "金額・値が負です");
+            if (amount < 0 || v.Sign < 0) throw Fail.Invalid(null, "金額・値が負です", AllocateErrorCodes.NegativeValue);
             bool haveD = false;
             BigInteger d = BigInteger.Zero;
             if (kind == 0)
             {
-                if (v > 100 * Num.Pow10(s)) throw Fail.Invalid(null, "率が 100 を超えています");
+                if (v > 100 * Num.Pow10(s)) throw Fail.Invalid(null, "率が 100 を超えています", AllocateErrorCodes.DiscountRateOver100);
             }
             else
             {
-                if (s != 0 || v > amount) throw Fail.Invalid(null, "値引きの額が不正です");
+                if (s != 0 || v > amount) throw Fail.Invalid(null, "値引きの額が不正です", AllocateErrorCodes.DiscountAmountInvalid);
                 d = v;
                 haveD = true;
             }
@@ -60,7 +60,7 @@ namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckEnum(rounding, 4);
             int s;
             BigInteger m = AllocCore.ParseDec(margin, out s);
-            if (scale < 0 || scale > 9 || m >= 100 * Num.Pow10(s)) throw Fail.Invalid(null, "桁数・利益率が不正です");
+            if (scale < 0 || scale > 9 || m >= 100 * Num.Pow10(s)) throw Fail.Invalid(null, "桁数・利益率が不正です", AllocateErrorCodes.MarginInvalid);
             return AllocCore.FmtDecChecked(Num.RoundDiv(100 * m * Num.Pow10(scale), 100 * Num.Pow10(s) - m, rounding), scale);
         }
 
@@ -70,7 +70,7 @@ namespace MileageTechno.HikariKit.Allocate
             AllocCore.CheckEnum(rounding, 4);
             int s;
             BigInteger u = AllocCore.ParseDec(markup, out s);
-            if (scale < 0 || scale > 9 || 100 * Num.Pow10(s) + u <= 0) throw Fail.Invalid(null, "桁数・値入率が不正です");
+            if (scale < 0 || scale > 9 || 100 * Num.Pow10(s) + u <= 0) throw Fail.Invalid(null, "桁数・値入率が不正です", AllocateErrorCodes.MarkupInvalid);
             return AllocCore.FmtDecChecked(Num.RoundDiv(100 * u * Num.Pow10(scale), 100 * Num.Pow10(s) + u, rounding), scale);
         }
 
@@ -83,9 +83,9 @@ namespace MileageTechno.HikariKit.Allocate
             int s;
             BigInteger p = AllocCore.ParseDec(percent, out s);
             BigInteger one = 100 * Num.Pow10(s);
-            if (cost < 0) throw Fail.Invalid(null, "原価が負です");
-            if (kind == 0 && p >= one) throw Fail.Invalid(null, "利益率が 100 以上です");
-            if (kind == 1 && one + p <= 0) throw Fail.Invalid(null, "値入率が −100 以下です");
+            if (cost < 0) throw Fail.Invalid(null, "原価が負です", AllocateErrorCodes.NegativeValue);
+            if (kind == 0 && p >= one) throw Fail.Invalid(null, "利益率が 100 以上です", AllocateErrorCodes.MarginInvalid);
+            if (kind == 1 && one + p <= 0) throw Fail.Invalid(null, "値入率が −100 以下です", AllocateErrorCodes.MarkupInvalid);
             AllocCore.AmountOk(cost);
             BigInteger v;
             if (kind == 0) v = Num.RoundDiv(new BigInteger(cost) * one, one - p, rounding);

@@ -168,9 +168,9 @@ namespace MileageTechno.HikariKit.Migrate
         internal static object[] NormParams(string kind, IList<string> parameters)
         {
             KindDef kd = FindKind(kind);
-            if (kd == null) throw Fail.Invalid();
+            if (kd == null) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
             PSpec[] spec = kd.Spec;
-            if (parameters.Count > spec.Length) throw Fail.Invalid();
+            if (parameters.Count > spec.Length) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
             var output = new object[spec.Length];
             for (int i = 0; i < spec.Length; i++)
             {
@@ -180,30 +180,30 @@ namespace MileageTechno.HikariKit.Migrate
                     string p = parameters[i];
                     if (sp.Type == 0)
                     {
-                        if (!MigrateCore.IsDig(p) || p.Length > 9) throw Fail.Invalid();
+                        if (!MigrateCore.IsDig(p) || p.Length > 9) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
                         long v = long.Parse(p, CultureInfo.InvariantCulture);
-                        if (v < sp.Lo || v > sp.Hi) throw Fail.Invalid();
+                        if (v < sp.Lo || v > sp.Hi) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
                         output[i] = (int)v;
                     }
                     else if (sp.Type == 2)
                     {
-                        if (Array.IndexOf(sp.Cands, p) < 0) throw Fail.Invalid();
+                        if (Array.IndexOf(sp.Cands, p) < 0) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
                         output[i] = p;
                     }
                     else
                     {
-                        if (p.Length == 0 && !sp.AllowEmpty) throw Fail.Invalid();
+                        if (p.Length == 0 && !sp.AllowEmpty) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
                         output[i] = p;
                     }
                 }
                 else
                 {
-                    if (!sp.HasDefault) throw Fail.Invalid();
+                    if (!sp.HasDefault) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
                     if (sp.Type == 0) output[i] = (int)sp.IntDefault;
                     else output[i] = sp.StrDefault;
                 }
             }
-            if (kind == "decimal" && (int)output[1] > (int)output[0]) throw Fail.Invalid();
+            if (kind == "decimal" && (int)output[1] > (int)output[0]) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadParam);
             return output;
         }
 
@@ -212,7 +212,7 @@ namespace MileageTechno.HikariKit.Migrate
         {
             object[] p = NormParams(kind, parameters);
             KindDef kd = FindKind(kind);
-            if (kd.Fn == null) throw Fail.Invalid();
+            if (kd.Fn == null) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.ConcatNeedsTable);
             if (kd.Reads && MigrateCore.IsBlank(text)) return "";
             MigrateCore.SurrogateFree(text);
             return kd.Fn(text, p);
@@ -230,36 +230,36 @@ namespace MileageTechno.HikariKit.Migrate
         // ---- 定義の表 `新しい列の名前|元の列|種類|引数…`
         internal static List<Rule> PrepDefs(IList<string[]> defs, int ncols)
         {
-            if (defs.Count > MigrateCore.MaxCols) throw Fail.Range();
-            if (defs.Count == 0) throw Fail.Invalid("defs:0");
+            if (defs.Count > MigrateCore.MaxCols) throw Fail.Range("範囲の外です", MigrateErrorCodes.TooManyRules);
+            if (defs.Count == 0) throw Fail.Invalid("defs:0", "不正な値です", MigrateErrorCodes.EmptyDefs);
             var rules = new List<Rule>();
             for (int i = 1; i <= defs.Count; i++)
             {
                 string[] r = defs[i - 1];
                 string w = "defs:" + i.ToString(CultureInfo.InvariantCulture);
-                if (r.Length < 3) throw Fail.Invalid(w);
+                if (r.Length < 3) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow);
                 string name = r[0], src = r[1], kind = r[2];
-                if (FindKind(kind) == null) throw Fail.Invalid(w);
+                if (FindKind(kind) == null) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow);
                 var srcs = new List<int>();
                 if (src == "0")
                 {
-                    if (kind != "const") throw Fail.Invalid(w);
+                    if (kind != "const") throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow);
                 }
                 else
                 {
                     string[] parts = src.Split('+');
-                    if (parts.Length > 1 && kind != "concat") throw Fail.Invalid(w);
+                    if (parts.Length > 1 && kind != "concat") throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow);
                     foreach (string p in parts)
                     {
                         if (!MigrateCore.IsDig(p) || p.Length > 4 || p[0] == '0' || int.Parse(p, CultureInfo.InvariantCulture) > MigrateCore.MaxCols)
-                            throw Fail.Invalid(w);
+                            throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefSource);
                         int n = int.Parse(p, CultureInfo.InvariantCulture);
-                        if (ncols != 0 && n > ncols) throw Fail.Invalid(w);
+                        if (ncols != 0 && n > ncols) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefSource);
                         srcs.Add(n);
                     }
-                    if (parts.Length > MigrateCore.MaxLen) throw Fail.Invalid(w);
+                    if (parts.Length > MigrateCore.MaxLen) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefSource);
                 }
-                if (kind == "const" && src != "0" && srcs.Count != 1) throw Fail.Invalid(w);
+                if (kind == "const" && src != "0" && srcs.Count != 1) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadDefRow);
                 object[] prm;
                 try
                 {
@@ -269,7 +269,7 @@ namespace MileageTechno.HikariKit.Migrate
                 }
                 catch (Exception e) when (MigrateCore.IsCaught(e))
                 {
-                    throw Fail.Invalid(w);
+                    throw Fail.Invalid(w, errorCode: MigrateCore.ErrorCodeOf(e));
                 }
                 rules.Add(new Rule { Name = name, Srcs = srcs, Kind = kind, Params = prm });
             }
@@ -363,7 +363,7 @@ namespace MileageTechno.HikariKit.Migrate
         /// <summary>変換の定義の誤りを調べる（規則の数を返す）</summary>
         public static int CheckDefs(IList<string[]> defs, int ncols)
         {
-            if (ncols < 0) throw Fail.Invalid();
+            if (ncols < 0) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.BadArgument);
             return PrepDefs(defs, ncols).Count;
         }
 
@@ -387,7 +387,7 @@ namespace MileageTechno.HikariKit.Migrate
             ConvOpts(options, out header, out onError);
             MigrateCore.NeedCol(col);
             NormParams(kind, parameters);
-            if (FindKind(kind).Fn == null) throw Fail.Invalid();
+            if (FindKind(kind).Fn == null) throw Fail.Invalid(null, "不正な値です", MigrateErrorCodes.ConcatNeedsTable);
             MigrateCore.CheckTable(table);
             var output = new List<string[]>();
             for (int ri = 1; ri <= table.Count; ri++)
@@ -440,7 +440,7 @@ namespace MileageTechno.HikariKit.Migrate
 
         private static List<Limit> PrepLimits(IList<string[]> limits)
         {
-            if (limits.Count > MigrateCore.MaxCols) throw Fail.Range();
+            if (limits.Count > MigrateCore.MaxCols) throw Fail.Range("範囲の外です", MigrateErrorCodes.TooManyRules);
             var output = new List<Limit>();
             for (int i = 1; i <= limits.Count; i++)
             {
@@ -448,16 +448,16 @@ namespace MileageTechno.HikariKit.Migrate
                 string w = "limits:" + i.ToString(CultureInfo.InvariantCulture);
                 if (r.Length < 3 || !MigrateCore.IsDig(r[0]) || r[0].Length > 4 || r[0][0] == '0'
                     || int.Parse(r[0], CultureInfo.InvariantCulture) > MigrateCore.MaxCols)
-                    throw Fail.Invalid(w);
+                    throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow);
                 string k = r[1];
                 int arity = LimitArity(k);
-                if (arity < 0 || r.Length != 2 + arity) throw Fail.Invalid(w);
-                for (int x = 2; x < r.Length; x++) if (!MigrateCore.IsDig(r[x]) || r[x].Length > 9) throw Fail.Invalid(w);
+                if (arity < 0 || r.Length != 2 + arity) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow);
+                for (int x = 2; x < r.Length; x++) if (!MigrateCore.IsDig(r[x]) || r[x].Length > 9) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow);
                 var a = new int[r.Length - 2];
                 for (int x = 0; x < a.Length; x++) a[x] = int.Parse(r[x + 2], CultureInfo.InvariantCulture);
-                if (arity == 1 && !(a[0] >= 1 && a[0] <= MigrateCore.MaxLen)) throw Fail.Invalid(w);
-                if (k == "decimal" && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])) throw Fail.Invalid(w);
-                if (k == "int" && !((a[0] == 8 || a[0] == 16 || a[0] == 32 || a[0] == 64) && (a[1] == 0 || a[1] == 1))) throw Fail.Invalid(w);
+                if (arity == 1 && !(a[0] >= 1 && a[0] <= MigrateCore.MaxLen)) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow);
+                if (k == "decimal" && !(a[0] >= 1 && a[0] <= 38 && a[1] >= 0 && a[1] <= a[0])) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow);
+                if (k == "int" && !((a[0] == 8 || a[0] == 16 || a[0] == 32 || a[0] == 64) && (a[1] == 0 || a[1] == 1))) throw Fail.Invalid(w, "不正な値です", MigrateErrorCodes.BadLimitRow);
                 output.Add(new Limit { Col = int.Parse(r[0], CultureInfo.InvariantCulture), Kind = k, A = a });
             }
             return output;

@@ -1,5 +1,6 @@
 //! report.format: 表示の整え（同じ値の空白化・表示幅・桁そろえ・金額の書式）。
 
+use crate::report::error_codes as ec;
 use super::util::{cols, rect};
 use crate::bizcore::scaled::{fmt_dec, need_rows, parse_dec, N_MAX};
 use crate::bizcore::{invalid, parse_spec, range_msg, spec_int, IntOpt, Res};
@@ -11,7 +12,7 @@ const FW_DIGIT: [char; 10] = ['０', '１', '２', '３', '４', '５', '６', '
 fn cp_width(ch: char) -> Res<i64> {
     let o = ch as u32;
     if o < 0x20 || o == 0x7F {
-        return Err(invalid("制御文字は幅を決められません"));
+        return Err(invalid("制御文字は幅を決められません").with_code(ec::CONTROL_CHAR));
     }
     if (0x20..=0x7E).contains(&o) || (0xFF61..=0xFF9F).contains(&o) {
         return Ok(1);
@@ -29,9 +30,9 @@ fn width(s: &str) -> Res<i64> {
 }
 
 /// lo〜hi の外は !INVALID
-fn need_range(v: i64, lo: i64, hi: i64) -> Res<i64> {
+fn need_range(v: i64, lo: i64, hi: i64, code: &'static str) -> Res<i64> {
     if v < lo || v > hi {
-        return Err(invalid("範囲の外です"));
+        return Err(invalid("範囲の外です").with_code(code));
     }
     Ok(v)
 }
@@ -46,7 +47,7 @@ pub fn blank_repeats(table: &[Vec<String>], spec: &str) -> Res<Vec<Vec<String>>>
     let st = cols(sp.get("starts").unwrap_or(""), "starts")?;
     let w = rect(rows)?;
     if cs.iter().any(|&c| c > w) {
-        return Err(invalid("列番号が列数を超えています"));
+        return Err(invalid("列番号が列数を超えています").with_code(ec::COLUMN_OUT_OF_TABLE));
     }
     let mut out = Vec::with_capacity(rows.len());
     for (i, r) in rows.iter().enumerate() {
@@ -78,14 +79,14 @@ pub fn display_width(text: &str) -> Res<i64> {
 
 /// report.format.fit: 指定の幅に収める（左・右・中央そろえ。あふれは !RANGE か切り詰め）
 pub fn fit(text: &str, width_: i64, align: i64, overflow: i64) -> Res<String> {
-    let w = need_range(width_, 0, 1000)?;
-    let al = need_range(align, 0, 2)?;
-    let ov = need_range(overflow, 0, 1)?;
+    let w = need_range(width_, 0, 1000, ec::BAD_WIDTH)?;
+    let al = need_range(align, 0, 2, crate::com_error_codes::BAD_ENUM)?;
+    let ov = need_range(overflow, 0, 1, crate::com_error_codes::BAD_ENUM)?;
     let mut tw = width(text)?;
     let mut body = text.to_string();
     if tw > w {
         if ov == 0 {
-            return Err(range_msg("幅に入りません"));
+            return Err(range_msg("幅に入りません").with_code(ec::TEXT_TOO_WIDE));
         }
         let mut cut = String::new();
         let mut acc = 0;
@@ -114,8 +115,8 @@ pub fn fit(text: &str, width_: i64, align: i64, overflow: i64) -> Res<String> {
 /// report.format.amount: 金額の書式（カンマ・全角・負の書き方・桁そろえ）
 pub fn amount(value: &str, width_: i64, neg_style: i64, comma: bool, fullwidth: bool) -> Res<String> {
     let (m, sc) = parse_dec(value)?;
-    let w = need_range(width_, 0, 1000)?;
-    let ns = need_range(neg_style, 0, 4)?;
+    let w = need_range(width_, 0, 1000, ec::BAD_WIDTH)?;
+    let ns = need_range(neg_style, 0, 4, crate::com_error_codes::BAD_ENUM)?;
     let neg = m < 0;
     let body = fmt_dec(m.abs(), sc);
     let (ip0, fp) = match body.find('.') {
@@ -163,7 +164,7 @@ pub fn amount(value: &str, width_: i64, neg_style: i64, comma: bool, fullwidth: 
     }
     let tw = width(&s)?;
     if tw > w && w > 0 {
-        return Err(range_msg("幅に入りません"));
+        return Err(range_msg("幅に入りません").with_code(ec::TEXT_TOO_WIDE));
     }
     if w > 0 {
         let unit = if fullwidth { 2 } else { 1 };

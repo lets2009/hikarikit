@@ -3,6 +3,8 @@ package HikariKit::Codemap;
 # Python 版 hikarikit/codemap の Perl 版（docs/migrate.md）。表は「旧|新」の 2 列の行（足りない行は INVALID@map:行）。
 use strict;
 use warnings;
+use HikariKit::Codemap::ErrorCodes;
+use HikariKit::ComErrorCodes;
 use utf8;
 
 use HikariKit::Bizcore qw(invalid range_error);
@@ -21,7 +23,7 @@ sub _map_opts {
         blank => opt_int($o, 'blank', 0, 1, 0), unmatched => opt_int($o, 'unmatched', 0, 2, 0),
         default => $o->{default},
     );
-    invalid('default') if $r{missing} == 3 && !defined $r{default};
+    invalid('default', undef, HikariKit::Codemap::ErrorCodes::MISSING_DEFAULT) if $r{missing} == 3 && !defined $r{default};
     return \%r;
 }
 
@@ -35,7 +37,7 @@ sub _load_map {
     for my $r (@$table) {
         $i++;
         next if $header && $i == 1;
-        invalid("$label:$i") if @$r < 2;
+        invalid("$label:$i", undef, HikariKit::Codemap::ErrorCodes::SHORT_MAP_ROW) if @$r < 2;
         push @out, [ $i, $r->[0], $r->[1] ];
     }
     return \@out;
@@ -57,13 +59,13 @@ sub _lookup {
     my $news = $idx->{ fold_key($code, $o->{fold}) };
     if (!defined $news) {
         my $m = $o->{missing};
-        invalid() if $m == 0;
+        invalid(undef, undef, HikariKit::Codemap::ErrorCodes::CODE_NOT_FOUND) if $m == 0;
         return $code if $m == 1;
         return '' if $m == 2;
         return $o->{default};
     }
     if (_distinct(@$news) > 1) {
-        invalid() if $o->{dup} == 0;
+        invalid(undef, undef, HikariKit::Codemap::ErrorCodes::CONFLICTING_MAPPING) if $o->{dup} == 0;
         return $o->{dup} == 1 ? $news->[0] : $news->[-1];
     }
     return $news->[0];
@@ -137,7 +139,7 @@ sub _scc {
 
 sub map_normalize_key {
     my ($code, $fold) = @_;
-    invalid() if $fold < 0 || $fold > 7;
+    invalid(undef, undef, HikariKit::ComErrorCodes::BAD_ENUM) if $fold < 0 || $fold > 7;
     return fold_key($code, $fold);
 }
 
@@ -152,7 +154,7 @@ sub map_apply {
 sub map_apply_all {
     my ($codes, $mp, $options) = @_;
     my $o = _map_opts($options, $APPLY_KEYS);
-    range_error() if @$codes > MAX_LIST;
+    range_error(undef, HikariKit::Codemap::ErrorCodes::LIST_TOO_LONG) if @$codes > MAX_LIST;
     my $idx = _index(_load_map($mp, $o->{header}), $o->{fold});
     my @out;
     my $i = 0;
@@ -274,11 +276,11 @@ sub map_invert {
     my (@order, %olds);
     for my $e (@{ _load_map($mp, $o->{header}) }) {
         my ($i, $old, $new) = @$e;
-        invalid("map:$i") if strip($old) eq '' || strip($new) eq '';
+        invalid("map:$i", undef, HikariKit::Codemap::ErrorCodes::BLANK_CODE_IN_MAP) if strip($old) eq '' || strip($new) eq '';
         if (!exists $olds{$new}) { $olds{$new} = []; push @order, $new }
         if (!grep { $_ eq $old } @{ $olds{$new} }) {
             push @{ $olds{$new} }, $old;
-            invalid("map:$i") if @{ $olds{$new} } > 1 && $o->{dup} == 0;
+            invalid("map:$i", undef, HikariKit::Codemap::ErrorCodes::CONFLICTING_MAPPING) if @{ $olds{$new} } > 1 && $o->{dup} == 0;
         }
     }
     return [ map { [ $_, $o->{dup} != 2 ? $olds{$_}[0] : $olds{$_}[-1] ] } @order ];
@@ -287,7 +289,7 @@ sub map_invert {
 sub map_unmapped {
     my ($codes, $mp, $options) = @_;
     my $o = _map_opts($options, [qw(fold header)]);
-    range_error() if @$codes > MAX_LIST;
+    range_error(undef, HikariKit::Codemap::ErrorCodes::LIST_TOO_LONG) if @$codes > MAX_LIST;
     my %keys = map { fold_key($_->[1], $o->{fold}) => 1 } @{ _load_map($mp, $o->{header}) };
     my (@out, %seen);
     for my $c (@$codes) {
@@ -300,7 +302,7 @@ sub map_unmapped {
 sub map_unused {
     my ($codes, $mp, $options) = @_;
     my $o = _map_opts($options, [qw(fold header)]);
-    range_error() if @$codes > MAX_LIST;
+    range_error(undef, HikariKit::Codemap::ErrorCodes::LIST_TOO_LONG) if @$codes > MAX_LIST;
     my %used = map { fold_key($_, $o->{fold}) => 1 } @$codes;
     my (@out, %seen);
     for my $e (@{ _load_map($mp, $o->{header}) }) {
@@ -321,10 +323,10 @@ sub map_compose {
         if (!defined $news) {
             next if $o->{unmatched} == 0;
             if ($o->{unmatched} == 1) { push @out, [ $old, $mid ]; next }
-            invalid("a:$i");
+            invalid("a:$i", undef, HikariKit::Codemap::ErrorCodes::UNMATCHED_MIDDLE);
         }
         if (_distinct(@$news) > 1) {
-            invalid("a:$i") if $o->{dup} == 0;
+            invalid("a:$i", undef, HikariKit::Codemap::ErrorCodes::CONFLICTING_MAPPING) if $o->{dup} == 0;
             push @out, [ $old, $o->{dup} == 1 ? $news->[0] : $news->[-1] ];
         } else {
             push @out, [ $old, $news->[0] ];

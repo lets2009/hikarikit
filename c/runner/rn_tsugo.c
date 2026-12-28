@@ -35,7 +35,7 @@ static int f_reconcile(const rn_val *a, rn_buf *o, rn_err *e)
     free(rrows);
     if (rc != UF_OK) {
         if (rc == UF_ERR_BUFFER) return rn_fail(e, "!INTERNAL", "メモリが足りません");
-        return rn_rc(e, rc);
+        return rn_rc_code(e, rc);
     }
     for (i = 0; i < n; i++) {
         static const char *const names[] = {"MATCH", "DIFF", "LEFT", "RIGHT", "BAD"};
@@ -73,7 +73,7 @@ static int f_summary(const rn_val *a, rn_buf *o, rn_err *e)
     }
     rc = uf_tsugo_summary(rows, n, out, sizeof out);
     free(rows);
-    if (rc != UF_OK) return rn_rc(e, rc);
+    if (rc != UF_OK) return rn_rc_code(e, rc);
     rn_put_str(o, out);
     return 0;
 }
@@ -82,7 +82,7 @@ static int f_find(const rn_val *a, rn_buf *o, rn_err *e)
 {
     size_t idx[UF_TSUGO_MAX_ITEMS], n = 0, i;
     int rc = uf_tsugo_find(a[0].ll, a[0].nll, a[1].n, a[2].s, idx, UF_TSUGO_MAX_ITEMS, &n);
-    if (rc != UF_OK) return rn_rc(e, rc);
+    if (rc != UF_OK) return rn_rc_code(e, rc);
     for (i = 0; i < n; i++) {
         if (i) rn_putc(o, '|');
         rn_put_ll(o, (long long)idx[i]);

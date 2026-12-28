@@ -1,6 +1,8 @@
 // 1 バイト・2 バイト＋シフトの表で変換する部品（EBCDIC と利用者の変換表で共通）。浮動小数点・言語の変換機能は使わない（内部用）。
 import '../bizcore/errors.dart';
 import 'tables.dart';
+import '../com_error_codes.dart';
+import 'error_codes.dart';
 
 const int _subchar = 0x3F; // 「代わりの文字」（?）
 const int _ffFd = 0xFFFD;
@@ -77,7 +79,7 @@ class Codec {
     while (i < s.length) {
       final r = find(s, i);
       if (r == null) {
-        if (onError == 0) throw invalid('$i');
+        if (onError == 0) throw invalid('$i', '不正な値です', EncodingErrorCodes.charNotConvertible);
         if (onError == 1) {
           if (shifted) {
             out.add(si!);
@@ -117,7 +119,7 @@ class Codec {
     final n = d.length;
 
     int bad(int pos, int length) {
-      if (onError == 0) throw invalid('$pos');
+      if (onError == 0) throw invalid('$pos', '不正な値です', EncodingErrorCodes.badBytes);
       if (onError == 1) out.writeCharCode(_ffFd);
       return length;
     }
@@ -158,7 +160,7 @@ class Codec {
         i += 1;
       }
     }
-    if (shifted && onError == 0) throw invalid('$n');
+    if (shifted && onError == 0) throw invalid('$n', '不正な値です', EncodingErrorCodes.badBytes);
     return out.toString();
   }
 }
@@ -236,7 +238,7 @@ final Map<int, Codec> _codecs = {};
 
 /// CCSID の表（37・290・930・939・1390・1399 以外は !INVALID）。最初に使うときに表を読む。
 Codec ebcdicCodec(int ccsid) {
-  if (!ccsids.contains(ccsid)) throw invalid(null, 'CCSID が不正です');
+  if (!ccsids.contains(ccsid)) throw invalid(null, 'CCSID が不正です', ComErrorCodes.badEnum);
   var c = _codecs[ccsid];
   if (c == null) {
     _eb ??= _buildEbcdic();
@@ -285,7 +287,7 @@ Codec parseCustom(String table) {
 /// 誤りは !INVALID@table:何番目（1 始まり）。
 Codec _parseCustom(String table) {
   final items = table != '' ? table.split(';') : <String>[];
-  if (items.length > maxTable) throw rangeError('変換表の項目が多すぎます');
+  if (items.length > maxTable) throw rangeError('変換表の項目が多すぎます', EncodingErrorCodes.tableTooLarge);
   int? so, si;
   final sent = <CodecEntry>[], dent = <CodecEntry>[];
   final seenS = <int>{}, seenD = <int>{};
@@ -294,18 +296,18 @@ Codec _parseCustom(String table) {
     final where = 'table:$n';
     if (item.startsWith('so=') || item.startsWith('si=')) {
       final v = _hex(item.substring(3), 2);
-      if (v == null) throw invalid(where);
+      if (v == null) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
       if (item.substring(0, 2) == 'so') {
-        if (so != null) throw invalid(where);
+        if (so != null) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
         so = v;
       } else {
-        if (si != null) throw invalid(where);
+        if (si != null) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
         si = v;
       }
       continue;
     }
     final ir = item.runes.toList();
-    if (ir.length < 3 || ir[1] != 0x3A || (ir[0] != 0x73 && ir[0] != 0x64) || !item.contains('=')) throw invalid(where);
+    if (ir.length < 3 || ir[1] != 0x3A || (ir[0] != 0x73 && ir[0] != 0x64) || !item.contains('=')) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
     final kind = String.fromCharCode(ir[0]);
     final rest = String.fromCharCodes(ir.sublist(2));
     final eq = rest.indexOf('=');
@@ -316,31 +318,31 @@ Codec _parseCustom(String table) {
     if (bar >= 0) {
       final fl = right.substring(bar + 1);
       right = right.substring(0, bar);
-      if (fl != '0' && fl != '1' && fl != '3') throw invalid(where);
+      if (fl != '0' && fl != '1' && fl != '3') throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
       flag = int.parse(fl);
     }
     final code = _hex(left, kind == 's' ? 2 : 4);
-    if (code == null || !right.startsWith('U+')) throw invalid(where);
+    if (code == null || !right.startsWith('U+')) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
     final cps = <int>[];
     for (final h in right.substring(2).split('+')) {
       final v = (h.length >= 4 && h.length <= 6) ? _hex(h, h.length) : null;
-      if (v == null || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)) throw invalid(where);
+      if (v == null || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
       cps.add(v);
     }
-    if (cps.length > 2) throw invalid(where);
+    if (cps.length > 2) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
     final seen = kind == 's' ? seenS : seenD;
     if (flag == 0 || flag == 3) {
-      if (seen.contains(code)) throw invalid(where);
+      if (seen.contains(code)) throw invalid(where, '不正な値です', EncodingErrorCodes.badConversionTable);
       seen.add(code);
     }
     (kind == 's' ? sent : dent).add((code, cps, flag));
   }
-  if ((so == null) != (si == null) || (so != null && so == si)) throw invalid('table:so');
+  if ((so == null) != (si == null) || (so != null && so == si)) throw invalid('table:so', '不正な値です', EncodingErrorCodes.badConversionTable);
   final sbytes = {for (final e in sent) e.$1};
-  if (so != null && (sbytes.contains(so) || sbytes.contains(si))) throw invalid('table:so');
+  if (so != null && (sbytes.contains(so) || sbytes.contains(si))) throw invalid('table:so', '不正な値です', EncodingErrorCodes.badConversionTable);
   if (so == null) {
     final leads = {for (final e in dent) e.$1 >> 8};
-    if (leads.any(sbytes.contains)) throw invalid('table:lead');
+    if (leads.any(sbytes.contains)) throw invalid('table:lead', '不正な値です', EncodingErrorCodes.badConversionTable);
   }
   return Codec(sent, dent, so, si);
 }

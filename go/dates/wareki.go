@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"time"
 	"unicode"
+
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // Style は和暦の書式。
@@ -26,7 +28,7 @@ var MinDate = ymd(1873, 1, 1)
 var shortKanji = [...]rune{'明', '大', '昭', '平', '令'}
 
 func rangeErr(d time.Time) error {
-	return newErr(KindRange, "1873-01-01 より前は扱えません: "+d.Format("2006-01-02"))
+	return newErr(KindRange, "1873-01-01 より前は扱えません: "+d.Format("2006-01-02"), CodeWarekiOutOfRange)
 }
 
 // EraOf は日付の元号。1873-01-01 より前は RANGE。
@@ -56,15 +58,15 @@ func EraYear(date time.Time) (int, error) {
 // その元号の期間に無い日付（平成31年5月1日 など）は INVALID。
 func ToDate(era Era, eraYear, month, dayOfMonth int) (time.Time, error) {
 	if era < Meiji || era > Reiwa {
-		return time.Time{}, newErr(KindInvalid, "元号が不正です")
+		return time.Time{}, newErr(KindInvalid, "元号が不正です", comcodes.CodeBadEnum)
 	}
 	if eraYear < 1 || eraYear > 9999-era.Start().Year()+1 {
-		return time.Time{}, newErr(KindInvalid, fmt.Sprintf("和暦の年が不正です: %d", eraYear))
+		return time.Time{}, newErr(KindInvalid, fmt.Sprintf("和暦の年が不正です: %d", eraYear), CodeBadEraYear)
 	}
 	y := era.Start().Year() + eraYear - 1
 	label := fmt.Sprintf("%s%d年%d月%d日", era.Kanji(), eraYear, month, dayOfMonth)
 	if month < 1 || month > 12 || dayOfMonth < 1 || dayOfMonth > daysInMonth(y, month) {
-		return time.Time{}, newErr(KindInvalid, "存在しない日付です: "+label)
+		return time.Time{}, newErr(KindInvalid, "存在しない日付です: "+label, comcodes.CodeNoSuchDate)
 	}
 	d := ymd(y, month, dayOfMonth)
 	if d.Before(MinDate) {
@@ -75,7 +77,7 @@ func ToDate(era Era, eraYear, month, dayOfMonth int) (time.Time, error) {
 		return time.Time{}, err
 	}
 	if e != era {
-		return time.Time{}, newErr(KindInvalid, era.Kanji()+"の期間外です: "+label)
+		return time.Time{}, newErr(KindInvalid, era.Kanji()+"の期間外です: "+label, CodeOutsideEra)
 	}
 	return d, nil
 }
@@ -103,7 +105,7 @@ func FormatStyle(date time.Time, style Style) (string, error) {
 	case StyleAlphaPad:
 		return fmt.Sprintf("%c%02d.%02d.%02d", era.Letter(), ey, m, d), nil
 	}
-	return "", newErr(KindInvalid, "書式が不正です")
+	return "", newErr(KindInvalid, "書式が不正です", comcodes.CodeBadEnum)
 }
 
 // Format は StyleKanji（令和元年5月1日）で文字列にする。
@@ -249,5 +251,5 @@ func readSeparator(s []rune, p int, kanji rune) (int, int) {
 }
 
 func parseError(text string) error {
-	return newErr(KindParse, "和暦として読めません: "+text)
+	return newErr(KindParse, "和暦として読めません: "+text, CodeWarekiUnreadable)
 }

@@ -8,6 +8,8 @@ package HikariKit::Bizcore;
 # で扱い、答えを返すときは範囲を確かめてから普通の整数に戻す。**呼び出す側も、あふれうる計算はここの部品（または Math::BigInt）を通す**。
 use strict;
 use warnings;
+use HikariKit::Bizcore::ErrorCodes;
+use HikariKit::ComErrorCodes;
 no warnings "once";
 use utf8;
 use Exporter 'import';
@@ -35,17 +37,18 @@ my $BNEG64 = Math::BigInt->new('-9223372036854775807');
 
 # ---- エラー（種類 RANGE・INVALID・PARSE・PROTOCOL と場所）
 
-sub range_error { HikariKit::Error->throw(kind => 'RANGE', message => ($_[0] // '範囲の外です')) }
+# 最後の引数 $code はエラー番号（HikariKit::<分野>::ErrorCodes の定数）。省くと番号なし。
+sub range_error { HikariKit::Error->throw(kind => 'RANGE', message => ($_[0] // '範囲の外です'), error_code => $_[1]) }
 
 sub invalid {
-    my ($where, $message) = @_;
+    my ($where, $message, $code) = @_;
     $message //= '不正な値です';
-    HikariKit::Error->throw(kind => 'INVALID', message => $message . (defined $where && length $where ? "（$where）" : ''), where => $where);
+    HikariKit::Error->throw(kind => 'INVALID', message => $message . (defined $where && length $where ? "（$where）" : ''), where => $where, error_code => $code);
 }
 
 sub parse_error {
-    my ($message, $where) = @_;
-    HikariKit::Error->throw(kind => 'PARSE', message => ($message // '読み取れません'), where => $where);
+    my ($message, $where, $code) = @_;
+    HikariKit::Error->throw(kind => 'PARSE', message => ($message // '読み取れません'), where => $where, error_code => $code);
 }
 
 sub shape_error { HikariKit::Error->throw(kind => 'PROTOCOL', message => ($_[0] // '表の列の数が違います')) }
@@ -73,7 +76,7 @@ sub norm {
 sub to_iv {
     my ($x) = @_;
     return $x unless ref $x;
-    range_error('64 ビットの整数に入りません') if $x > $BI64 || $x < $BNEG64;
+    range_error('64 ビットの整数に入りません', HikariKit::Bizcore::ErrorCodes::INT64_OVERFLOW) if $x > $BI64 || $x < $BNEG64;
     return 0 + "$x";
 }
 
@@ -81,7 +84,7 @@ sub to_iv {
 sub check_i64 {
     my ($x, $err) = @_;
     if (ref $x) {
-        if ($x > $BI64 || $x < $BNEG64) { die $err if $err; range_error('64 ビットの整数に入りません') }
+        if ($x > $BI64 || $x < $BNEG64) { die $err if $err; range_error('64 ビットの整数に入りません', HikariKit::Bizcore::ErrorCodes::INT64_OVERFLOW) }
         return 0 + "$x";
     }
     return $x;
@@ -90,13 +93,13 @@ sub check_i64 {
 
 sub check_long_arg {
     my ($x) = @_;
-    invalid(undef, '64 ビットの最小値は受けません') if !ref($x) && $x == -9223372036854775807 - 1;
+    invalid(undef, '64 ビットの最小値は受けません', HikariKit::ComErrorCodes::INT64_MIN) if !ref($x) && $x == -9223372036854775807 - 1;
     return $x;
 }
 
 sub check_round_mode {
     my ($mode, $allow_half_down) = @_;
-    invalid(undef, '端数処理の番号が不正です') if !defined $mode || $mode !~ /\A-?[0-9]+\z/ || $mode < 0 || $mode > ($allow_half_down ? 4 : 3);
+    invalid(undef, '端数処理の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) if !defined $mode || $mode !~ /\A-?[0-9]+\z/ || $mode < 0 || $mode > ($allow_half_down ? 4 : 3);
     return $mode;
 }
 
@@ -158,8 +161,8 @@ sub isub {
 # n ÷ d（d > 0）を端数処理した整数。負の n は絶対値で処理して符号を戻す（0 を中心に対称）。
 sub round_div {
     my ($n, $d, $mode) = @_;
-    invalid(undef, '割る数が 0 以下です') if $d <= 0;
-    invalid(undef, '端数処理の番号が不正です') unless defined $mode && $mode =~ /\A[0-4]\z/;
+    invalid(undef, '割る数が 0 以下です', HikariKit::Bizcore::ErrorCodes::BAD_DIVISOR) if $d <= 0;
+    invalid(undef, '端数処理の番号が不正です', HikariKit::ComErrorCodes::BAD_ENUM) unless defined $mode && $mode =~ /\A[0-4]\z/;
     if (!ref($n) && !ref($d) && $n > -9223372036854775807 && $n < 9223372036854775807) {
         my $neg = $n < 0;
         my $a = $neg ? -$n : $n;
@@ -208,7 +211,7 @@ sub muldiv {
     else { $prod = big($a) * big($b) }
     my $v = round_div($prod, $c, $mode);
     if (defined $limit) {
-        range_error('答えが範囲に入りません') if $v > $limit || $v < -$limit;
+        range_error('答えが範囲に入りません', HikariKit::Bizcore::ErrorCodes::ANSWER_OUT_OF_RANGE) if $v > $limit || $v < -$limit;
     }
     return to_iv($v);
 }
@@ -216,7 +219,7 @@ sub muldiv {
 # n（0 以上）の平方根の整数部（BigInt の整数平方根。浮動小数点を使わない）
 sub isqrt {
     my ($n) = @_;
-    invalid(undef, '負の数の平方根です') if $n < 0;
+    invalid(undef, '負の数の平方根です', HikariKit::Bizcore::ErrorCodes::NEGATIVE_SQRT) if $n < 0;
     return 0 if $n == 0;
     my $r = big($n)->copy->bsqrt;
     return norm($r);
@@ -227,12 +230,12 @@ sub is_ascii_digits { return (defined $_[0] && $_[0] =~ /\A[0-9]+\z/) ? 1 : 0 }
 # 文字列の中の整数。形は -?[0-9]+（ASCII だけ）で 18 桁まで。
 sub parse_ascii_int {
     my ($s, $lo, $hi, $where, $range_is_error) = @_;
-    invalid($where, '整数ではありません') if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)\z/ || length($2) > 18;
+    invalid($where, '整数ではありません', HikariKit::Bizcore::ErrorCodes::NOT_INTEGER) if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)\z/ || length($2) > 18;
     my $v = 0 + $s;
-    invalid($where, '範囲の外です') if defined $lo && $v < $lo;
+    invalid($where, '範囲の外です', HikariKit::Bizcore::ErrorCodes::INTEGER_NOT_ALLOWED) if defined $lo && $v < $lo;
     if (defined $hi && $v > $hi) {
-        range_error('範囲の外です') if $range_is_error;
-        invalid($where, '範囲の外です');
+        range_error('範囲の外です', HikariKit::Bizcore::ErrorCodes::INTEGER_TOO_LARGE) if $range_is_error;
+        invalid($where, '範囲の外です', HikariKit::Bizcore::ErrorCodes::INTEGER_NOT_ALLOWED);
     }
     return $v;
 }
@@ -241,7 +244,7 @@ sub parse_ascii_int {
 
 sub parse_decimal_parts {
     my ($s, $where) = @_;
-    invalid($where, '小数ではありません') if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)(?:\.([0-9]+))?\z/;
+    invalid($where, '小数ではありません', HikariKit::Bizcore::ErrorCodes::NOT_DECIMAL) if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)(?:\.([0-9]+))?\z/;
     my ($neg, $ip, $fp) = ($1, $2, $3 // '');
     my $digits = $ip . $fp;
     my $v = length($digits) <= 18 ? 0 + $digits : Math::BigInt->new($digits);
@@ -251,12 +254,12 @@ sub parse_decimal_parts {
 
 sub parse_decimal {
     my ($s, $scale, $allow_neg, $where, $max_int_digits) = @_;
-    invalid($where, '小数ではありません') if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)(?:\.([0-9]+))?\z/ || ($1 ne '' && !$allow_neg);
+    invalid($where, '小数ではありません', HikariKit::Bizcore::ErrorCodes::NOT_DECIMAL) if !defined $s || ref $s || $s !~ /\A(-?)([0-9]+)(?:\.([0-9]+))?\z/ || ($1 ne '' && !$allow_neg);
     my ($neg, $ip, $fp) = ($1, $2, $3 // '');
-    invalid($where, '小数点以下の桁が多すぎます') if length($fp) > $scale;
+    invalid($where, '小数点以下の桁が多すぎます', HikariKit::Bizcore::ErrorCodes::TOO_MANY_DECIMALS) if length($fp) > $scale;
     if (defined $max_int_digits) {
         (my $t = $ip) =~ s/\A0+//;
-        invalid($where, '桁が多すぎます') if length($t) > $max_int_digits;
+        invalid($where, '桁が多すぎます', HikariKit::Bizcore::ErrorCodes::TOO_MANY_INT_DIGITS) if length($t) > $max_int_digits;
     }
     $fp .= '0' x ($scale - length $fp);
     my $digits = $ip . $fp;
@@ -291,14 +294,14 @@ sub parse_spec {
         for my $part (split /;/, $text, -1) {
             next if $part eq '';
             my $i = index($part, '=');
-            invalid($where, 'spec の書き方が不正です') if $i <= 0;
+            invalid($where, 'spec の書き方が不正です', HikariKit::Bizcore::ErrorCodes::SPEC_SYNTAX) if $i <= 0;
             my ($name, $value) = (substr($part, 0, $i), substr($part, $i + 1));
-            invalid($name, 'spec の名前が不正です') if !$ok{$name} || exists $out{$name};
+            invalid($name, 'spec の名前が不正です', HikariKit::Bizcore::ErrorCodes::SPEC_UNKNOWN_NAME) if !$ok{$name} || exists $out{$name};
             $out{$name} = $value;
         }
     }
     for my $name (@{ $required || [] }) {
-        invalid($name, 'spec に必要な名前がありません') unless exists $out{$name};
+        invalid($name, 'spec に必要な名前がありません', HikariKit::Bizcore::ErrorCodes::SPEC_MISSING_NAME) unless exists $out{$name};
     }
     return \%out;
 }
@@ -307,7 +310,7 @@ sub parse_spec {
 sub spec_int {
     my ($spec, $name, $lo, $hi, $default, $range_is_error) = @_;
     if (!exists $spec->{$name}) {
-        invalid($name, 'spec に必要な名前がありません') unless $default;
+        invalid($name, 'spec に必要な名前がありません', HikariKit::Bizcore::ErrorCodes::SPEC_MISSING_NAME) unless $default;
         return $default->[0];
     }
     return parse_ascii_int($spec->{$name}, $lo, $hi, $name, $range_is_error);
@@ -316,7 +319,7 @@ sub spec_int {
 sub spec_decimal {
     my ($spec, $name, $scale, $allow_neg, $default, $max_int_digits) = @_;
     if (!exists $spec->{$name}) {
-        invalid($name, 'spec に必要な名前がありません') unless $default;
+        invalid($name, 'spec に必要な名前がありません', HikariKit::Bizcore::ErrorCodes::SPEC_MISSING_NAME) unless $default;
         return $default->[0];
     }
     return parse_decimal($spec->{$name}, $scale, $allow_neg, $name, $max_int_digits);
@@ -337,7 +340,7 @@ sub need_columns {
 
 sub need_count {
     my ($items, $limit) = @_;
-    range_error("件数が多すぎます（$limit 件まで）") if @$items > $limit;
+    range_error("件数が多すぎます（$limit 件まで）", HikariKit::Bizcore::ErrorCodes::TOO_MANY_ITEMS) if @$items > $limit;
     return $items;
 }
 

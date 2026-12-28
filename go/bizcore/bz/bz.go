@@ -12,6 +12,7 @@ import (
 	"runtime"
 
 	"mileage-techno.com/hikarikit/bizcore"
+	"mileage-techno.com/hikarikit/internal/comcodes"
 )
 
 // 端数処理の番号。
@@ -78,25 +79,25 @@ func Must2[A, B any](a A, b B, err error) (A, B) {
 
 // ---- エラー（panic(bz.Invalid(...)) の形で使う） ----
 
-// RangeErr は範囲の外（場所なし）。
-func RangeErr(msg string) error { return bizcore.RangeErr(msg) }
+// RangeErr は範囲の外（場所なし）。code はエラー番号（省略できる）。
+func RangeErr(msg string, code ...string) error { return bizcore.RangeErr(msg, code...) }
 
-// Invalid は場所なしの !INVALID。
-func Invalid(msg string) error { return bizcore.Invalid(msg) }
+// Invalid は場所なしの !INVALID。code はエラー番号（省略できる）。
+func Invalid(msg string, code ...string) error { return bizcore.Invalid(msg, code...) }
 
-// InvalidAt は場所つきの !INVALID@where。
-func InvalidAt(where, msg string) error { return bizcore.InvalidW(where, msg) }
+// InvalidAt は場所つきの !INVALID@where。code はエラー番号（省略できる）。
+func InvalidAt(where, msg string, code ...string) error { return bizcore.InvalidW(where, msg, code...) }
 
-// InvalidW は where が空文字なら場所なし。
-func InvalidW(where, msg string) error {
+// InvalidW は where が空文字なら場所なし。code はエラー番号（省略できる）。
+func InvalidW(where, msg string, code ...string) error {
 	if where == "" {
-		return bizcore.Invalid(msg)
+		return bizcore.Invalid(msg, code...)
 	}
-	return bizcore.InvalidW(where, msg)
+	return bizcore.InvalidW(where, msg, code...)
 }
 
-// ParseErr は !PARSE。
-func ParseErr(msg string) error { return bizcore.ParseErr(msg) }
+// ParseErr は !PARSE。code はエラー番号（省略できる）。
+func ParseErr(msg string, code ...string) error { return bizcore.ParseErr(msg, code...) }
 
 // ShapeErr は !PROTOCOL（表の列の数）。
 func ShapeErr(msg string) error { return bizcore.ShapeErr(msg) }
@@ -129,7 +130,7 @@ func CheckBigLimit(x *big.Int, limit int64) int64 { return Must(bizcore.CheckBig
 // CheckLongArg は long の引数の −2^63 を !INVALID にする。
 func CheckLongArg(x int64) int64 {
 	if x == math.MinInt64 {
-		panic(Invalid("64 ビットの最小値は受けません"))
+		panic(Invalid("64 ビットの最小値は受けません", comcodes.CodeInt64Min))
 	}
 	return x
 }
@@ -231,10 +232,10 @@ func ParseDecimal(s string, scale int, allowNeg bool, where string, maxIntDigits
 func ParseDecimalBig(s string, scale int, where string) *big.Int {
 	neg, ip, fp, ok := bizcore.SplitDecimal(s)
 	if !ok || neg {
-		panic(InvalidW(where, "小数ではありません"))
+		panic(InvalidW(where, "小数ではありません", bizcore.CodeNotDecimal))
 	}
 	if len(fp) > scale {
-		panic(InvalidW(where, "小数点以下の桁が多すぎます"))
+		panic(InvalidW(where, "小数点以下の桁が多すぎます", bizcore.CodeTooManyDecimals))
 	}
 	pad := make([]byte, scale-len(fp))
 	for i := range pad {

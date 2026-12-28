@@ -38,6 +38,7 @@
 #include <stdint.h>
 
 #include "uf_common.h"
+#include "uf_error.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -59,6 +60,7 @@ typedef struct uf_err {
     int kind;       /* UF_OK・UF_ERR_RANGE・UF_ERR_INVALID・UF_ERR_PARSE・UF_ERR_PROTOCOL・UF_ERR_NOMEM */
     char *where;    /* 場所（確保した文字列。無ければ NULL。"" と NULL は別） */
     char msg[96];   /* 人が読むメッセージ（日本語。実行役の 3 つ目の欄） */
+    const char *code; /* 理由ごとの番号（"HK-CSV-0001" など。定数の文字列を指す。解放しない。無ければ NULL）。失敗して返るとき uf_last_error_code() でも取れる */
 } uf_err;
 
 void uf_err_init(uf_err *e);      /* 空にする（確保済みの場所があれば解放しない。初期化のとき用。memset 0 でもよい） */
@@ -120,6 +122,16 @@ UF_NORETURN void uf_invalid_msg(uf_ctx *c, const char *where, const char *msg);
 UF_NORETURN void uf_invalidf(uf_ctx *c, const char *msg, const char *where_fmt, ...) UF_PRINTF(3, 4);
 UF_NORETURN void uf_parse_err(uf_ctx *c, const char *msg);             /* !PARSE */
 UF_NORETURN void uf_shape(uf_ctx *c, const char *msg);                 /* !PROTOCOL（表の列の数の誤り） */
+
+/* 理由ごとの番号を付けて投げる（uf_error.h・include/uf_<分野>_errors.h の定数 UF_<分野>_E_<名前>）。上の関数の第 2 引数に番号を足した形。
+ * 番号は消えない文字列（定数）だけを渡す。製品のエラーはすべてこちらで投げる（番号の無い上の関数は、メモリ不足と !PROTOCOL だけ） */
+UF_NORETURN void uf_throw_code(uf_ctx *c, const char *code, int kind, const char *where, const char *msg);
+UF_NORETURN void uf_range_code(uf_ctx *c, const char *code);
+UF_NORETURN void uf_range_msg_code(uf_ctx *c, const char *code, const char *msg);
+UF_NORETURN void uf_invalid_code(uf_ctx *c, const char *code, const char *where);
+UF_NORETURN void uf_invalid_msg_code(uf_ctx *c, const char *code, const char *where, const char *msg);
+UF_NORETURN void uf_invalidf_code(uf_ctx *c, const char *code, const char *msg, const char *where_fmt, ...) UF_PRINTF(4, 5);
+UF_NORETURN void uf_parse_code(uf_ctx *c, const char *code, const char *msg);
 
 /* ほかの公開関数の結果を引き継ぐ: uf_chk(c, uf_other(uf_cerr(c), ...))。rc が負なら同じ種類・場所で投げ直す。UF_ERR_BUFFER は INVALID 扱い */
 uf_err *uf_cerr(uf_ctx *c);
@@ -184,6 +196,8 @@ long long uf_bz_round_div(uf_ctx *c, long long n, long long d, int mode);
 /* a × b ÷ c（c > 0）を端数処理。途中の積は 64 ビットを超えてよく、答えが ±(2^63−1)（limit 以下）に入れば返す。入らなければ !RANGE */
 long long uf_muldiv(uf_ctx *c, long long a, long long b, long long cc, int mode);
 long long uf_muldiv_limit(uf_ctx *c, long long a, long long b, long long cc, int mode, long long limit);
+/* 答えが入らないときの番号を呼ぶ側が決める版（over_code） */
+long long uf_muldiv_limit_code(uf_ctx *c, long long a, long long b, long long cc, int mode, long long limit, const char *over_code);
 unsigned long long uf_isqrt_ull(unsigned long long n);  /* 平方根の整数部 */
 long long uf_pow10(uf_ctx *c, int k);                    /* 10^k（k は 0〜18。外は !RANGE） */
 long long uf_floor_div(long long a, long long b);        /* 床の商（b != 0） */
@@ -264,6 +278,7 @@ char *uf_fullwidth_to_half(uf_ctx *c, const char *s);
 /* UTF-8 → コードポイントの並び（一時メモリ）。不正なバイトは 1 バイトごとに U+FFFD */
 size_t uf_utf8_decode(uf_ctx *c, const char *s, unsigned **cps);
 size_t uf_utf8_decode_n(uf_ctx *c, const char *s, size_t len, unsigned **cps);
+const char *uf_utf8_skip(const char *s, size_t n);   /* 先頭から n コードポイント進んだ所（足りなければ終端） */
 size_t uf_utf8_len(const char *s);   /* コードポイントの数（不正なバイトは 1 バイト 1 文字） */
 /* 1 文字読む。*p を進めて、コードポイントを返す（不正なら U+FFFD で 1 バイト進む） */
 unsigned uf_utf8_next(const char **p);

@@ -1,12 +1,12 @@
 // ranking.rank・ranking.abc: 順位づけ・ABC 分析。仕様は docs/analytics.md。
 
 private func need01(_ v: Int) throws -> Int {
-    if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です") }
+    if v < 0 || v > 1 { throw BizError.invalid("0 か 1 です", errorCode: ComErrorCodes.badEnum) }
     return v
 }
 
 private func needTies(_ v: Int) throws -> Int {
-    if v < 0 || v > 3 { throw BizError.invalid("同順位の付け方は 0〜3 です") }
+    if v < 0 || v > 3 { throw BizError.invalid("同順位の付け方は 0〜3 です", errorCode: ComErrorCodes.badEnum) }
     return v
 }
 
@@ -61,17 +61,17 @@ public enum Rank {
         let rows = try Bz.needRows(table)
         let o = try need01(order)
         let t = try needTies(ties)
-        let (xs, _) = try Bz.colDec(rows, 1)
+        let (xs, _) = try Bz.colDec(rows, 1, rowTooShort: RankingErrorCodes.rowTooShort)
         let (rk, idx) = ranks(xs, o, t)
         return idx.map { [rows[$0][0], rows[$0][1], rk[$0]] }
     }
 
     public static func topN(_ table: [[String]], _ n: Int, _ order: Int, _ withTies: Bool) throws -> [[String]] {
         let rows = try Bz.needRows(table)
-        if n < 0 { throw BizError.invalid("件数が負です") }
-        if n > Bz.nMax { throw BizError.range("件数が多すぎます") }
+        if n < 0 { throw BizError.invalid("件数が負です", errorCode: RankingErrorCodes.topNNegative) }
+        if n > Bz.nMax { throw BizError.range("件数が多すぎます", errorCode: RankingErrorCodes.topNTooLarge) }
         let o = try need01(order)
-        let (xs, _) = try Bz.colDec(rows, 1)
+        let (xs, _) = try Bz.colDec(rows, 1, rowTooShort: RankingErrorCodes.rowTooShort)
         let (rk, idx) = ranks(xs, o, 0)
         if n == 0 || rows.isEmpty { return [] }
         var cut = Swift.min(n, idx.count)
@@ -120,13 +120,13 @@ public enum Rank {
 /// spec の百分率（小数点以下 2 桁まで）→ 1/100 % 単位の整数
 private func pct2(_ sp: Spec, _ name: String) throws -> Int {
     let (mm, sc) = try Bz.sDec(sp, name)
-    if sc > 2 { throw BizError.invalid(at: name, "小数点以下は 2 桁までです") }
+    if sc > 2 { throw BizError.invalid(at: name, "小数点以下は 2 桁までです", errorCode: RankingErrorCodes.percentTooManyDecimals) }
     return mm * (try Bz.pow10(2 - sc))
 }
 
 private func pct2Arg(_ s: String) throws -> Int {
     let (mm, sc) = try Bz.parseDec(s)
-    if sc > 2 { throw BizError.invalid("小数点以下は 2 桁までです") }
+    if sc > 2 { throw BizError.invalid("小数点以下は 2 桁までです", errorCode: RankingErrorCodes.percentTooManyDecimals) }
     return mm * (try Bz.pow10(2 - sc))
 }
 
@@ -138,15 +138,15 @@ public enum Abc {
         let sp = try Bz.parseSpec(spec, allowed: known, required: ["a", "b"])
         let a100 = try pct2(sp, "a")
         let b100 = try pct2(sp, "b")
-        if !(0 < a100 && a100 < b100 && b100 <= 10000) { throw BizError.invalid(at: "b", "境目は 0 < a < b <= 100 です") }
+        if !(0 < a100 && a100 < b100 && b100 <= 10000) { throw BizError.invalid(at: "b", "境目は 0 < a < b <= 100 です", errorCode: RankingErrorCodes.badAbcBoundary) }
         let edge = try Bz.specInt(sp, "edge", lo: 0, hi: 1, default: 0)
         let d = try Bz.specInt(sp, "digits", lo: 0, hi: Bz.digFrac, default: 2)
         let m = try Bz.specInt(sp, "mode", lo: 0, hi: 3, default: 1)
-        let (xs, S) = try Bz.colDec(rows, 1)
-        if xs.contains(where: { $0 < 0 }) { throw BizError.invalid("金額が負です") }
+        let (xs, S) = try Bz.colDec(rows, 1, rowTooShort: RankingErrorCodes.rowTooShort)
+        if xs.contains(where: { $0 < 0 }) { throw BizError.invalid("金額が負です", errorCode: RankingErrorCodes.negativeAmount) }
         if rows.isEmpty { return [] }
         let total = Stats.bsum(xs)
-        if total.isZero { throw BizError.invalid("合計が 0 です") }
+        if total.isZero { throw BizError.invalid("合計が 0 です", errorCode: RankingErrorCodes.totalZero) }
         let idx = Array(0..<xs.count).sorted { xs[$0] != xs[$1] ? xs[$0] > xs[$1] : $0 < $1 }
         var out: [[String]] = []
         var cum = Big.zero
@@ -176,10 +176,10 @@ public enum Abc {
         let rows = try Bz.needRows(result)
         let d = try Bz.pDigits(digits)
         let m = try Bz.pMode(mode)
-        let (xs, S) = try Bz.colDec(rows, 2)
+        let (xs, S) = try Bz.colDec(rows, 2, rowTooShort: RankingErrorCodes.rowTooShort)
         for r in rows {
             if r.count < 6 || !(same(r[5], "A") || same(r[5], "B") || same(r[5], "C")) {
-                throw BizError.invalid("classify の結果の形ではありません")
+                throw BizError.invalid("classify の結果の形ではありません", errorCode: RankingErrorCodes.badClassifyResult)
             }
         }
         var cnt = [0, 0, 0]
@@ -203,8 +203,8 @@ public enum Abc {
     public static func paretoCount(_ values: [String], _ pct: String) throws -> Int? {
         let (xs, _) = try Bz.parseDlist(values)
         let p = try pct2Arg(pct)
-        if !(0 < p && p <= 10000) { throw BizError.invalid("累積構成比は 0 より大きく 100 以下です") }
-        if xs.contains(where: { $0 < 0 }) { throw BizError.invalid("金額が負です") }
+        if !(0 < p && p <= 10000) { throw BizError.invalid("累積構成比は 0 より大きく 100 以下です", errorCode: RankingErrorCodes.badParetoPercent) }
+        if xs.contains(where: { $0 < 0 }) { throw BizError.invalid("金額が負です", errorCode: RankingErrorCodes.negativeAmount) }
         let total = Stats.bsum(xs)
         if total.isZero { return nil }
         var cum = Big.zero

@@ -25,7 +25,7 @@ object Group {
         val order = sp["order"] ?: "first"
         val d = Spec.specInt(sp, "digits", 0L, DIG_FRAC.toLong(), 2L).toInt()
         val m = Spec.specInt(sp, "mode", 0L, 3L, 1L).toInt()
-        if (order != "first" && order != "asc") throw HikariKitError.invalid("order", "order は first か asc です")
+        if (order != "first" && order != "asc") throw HikariKitError.invalid("order", "order は first か asc です", AggregateErrorCodes.BAD_ORDER)
         val l = colDec(rows, 1)
         val out = ArrayList<List<String>>()
         if (rows.isEmpty()) return out

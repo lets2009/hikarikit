@@ -7,6 +7,9 @@ namespace MileageTechno\HikariKit\Aggregate;
 use MileageTechno\HikariKit\Bizcore\Err;
 use MileageTechno\HikariKit\Bizcore\Scaled;
 use MileageTechno\HikariKit\DatesCalc\Core;
+use MileageTechno\HikariKit\DatesCalc\ErrorCodes as DatesCalcErrorCodes;
+use MileageTechno\HikariKit\ComErrorCodes;
+use MileageTechno\HikariKit\Aggregate\ErrorCodes as AggregateErrorCodes;
 
 /**
  * aggregate の内部の部品（日付の読み取り・表の読み取り）。Python 版 aggregate/aggregate.py の先頭の小さな関数に当たる。
@@ -24,13 +27,13 @@ final class Util
     public static function pdate(string $s): int
     {
         if (preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $s, $m) !== 1) {
-            throw Err::invalid(null, '日付の形が不正です');
+            throw Err::invalid(null, '日付の形が不正です', DatesCalcErrorCodes::DATE_FORMAT);
         }
         $y = (int) $m[1];
         $mo = (int) $m[2];
         $d = (int) $m[3];
         if ($y < 1 || $mo < 1 || $mo > 12 || $d < 1 || $d > Core::dim($y, $mo)) {
-            throw Err::invalid(null, '存在しない日付です');
+            throw Err::invalid(null, '存在しない日付です', ComErrorCodes::NO_SUCH_DATE);
         }
         return Core::toOrd($y, $mo, $d);
     }
@@ -46,7 +49,7 @@ final class Util
         $ps = [];
         foreach ($rows as $r) {
             if (count($r) <= $c) {
-                throw Err::invalid(null, '行の列が足りません');
+                throw Err::invalid(null, '行の列が足りません', AggregateErrorCodes::ROW_TOO_SHORT);
             }
             $ps[] = Scaled::parseDec($r[$c]);
         }

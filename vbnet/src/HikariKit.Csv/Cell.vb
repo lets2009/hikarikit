@@ -16,7 +16,7 @@ Namespace MileageTechno.HikariKit.Csv
 
         ''' <summary>列名 → 列番号（A=1・XFD=16384。大文字小文字は区別しない）。英字以外は !INVALID・XFD を超えると !RANGE</summary>
         Public Shared Function ColumnToNumber(letters As String) As Integer
-            If Not Core.IsLetters(letters) Then Throw Fail.Invalid(Nothing, "列名ではありません")
+            If Not Core.IsLetters(letters) Then Throw Fail.Invalid(Nothing, "列名ではありません", CsvErrorCodes.BadColumnName)
             Return Core.ColNum(letters)
         End Function
 
@@ -35,10 +35,10 @@ Namespace MileageTechno.HikariKit.Csv
 
         ''' <summary>列番号・行番号 → セル番地。absolute 0 <c>B2</c>・1 <c>$B$2</c>・2 <c>$B2</c>・3 <c>B$2</c></summary>
         Public Shared Function FormatRef(col As Long, row As Long, absolute As Integer) As String
-            If absolute < 0 OrElse absolute > 3 Then Throw Fail.Invalid(Nothing, "絶対参照の番号が不正です")
+            If absolute < 0 OrElse absolute > 3 Then Throw Fail.Invalid(Nothing, "絶対参照の番号が不正です", ComErrorCodes.BadEnum)
             Dim name As String = Core.ColName(col)
-            If row < 1 Then Throw Fail.Invalid(Nothing, "行番号は 1 以上です")
-            If row > Core.MaxRow Then Throw Fail.Range("行が 1048576 を超えています")
+            If row < 1 Then Throw Fail.Invalid(Nothing, "行番号は 1 以上です", CsvErrorCodes.BadRowNumber)
+            If row > Core.MaxRow Then Throw Fail.Range("行が 1048576 を超えています", CsvErrorCodes.RowBeyondLimit)
             Dim ca As String = If(absolute = 1 OrElse absolute = 2, "$", "")
             Dim ra As String = If(absolute = 1 OrElse absolute = 3, "$", "")
             Return ca & name & ra & Num.Str(row)
@@ -50,7 +50,7 @@ Namespace MileageTechno.HikariKit.Csv
             For Each ch As Char In reference
                 If ch = ":"c Then colons += 1
             Next
-            If colons > 1 Then Throw Fail.Invalid(Nothing, "範囲の書き方が不正です")
+            If colons > 1 Then Throw Fail.Invalid(Nothing, "範囲の書き方が不正です", CsvErrorCodes.BadRange)
             Dim a As String = reference
             Dim b As String = reference
             Dim p As Integer = reference.IndexOf(":"c)

@@ -12,11 +12,21 @@ enum Mg {
     static func i63() -> Big { Big(Int.max) }
 
     // ---------------------------------------------------------------- エラー
-    /// 場所つきのエラーにする。RANGE は場所なしのまま、それ以外は !INVALID@where
+    /// どのエラーの型でも、エラー番号（`errorCode`）を取り出す。無ければ nil
+    static func errorCodeOf(_ e: Error) -> String? {
+        for c in Mirror(reflecting: e).children where c.label == "errorCode" {
+            if let v = c.value as? String? { return v }
+        }
+        return nil
+    }
+
+    /// 場所つきのエラーにする。RANGE は場所なしのまま、それ以外は !INVALID@where（!PARSE は元の番号を引き継げないので CELL_UNREADABLE）
     static func at(_ e: Error, _ where_: String) -> BizError {
-        if let b = e as? BizError, b.kind == .range { return BizError.range("") }
-        if let d = e as? HikariKitDateError, d.kind == .range { return BizError.range("") }
-        return BizError.invalid(at: where_, "")
+        let code = errorCodeOf(e)
+        if let b = e as? BizError, b.kind == .range { return BizError.range("", errorCode: code) }
+        if let d = e as? HikariKitDateError, d.kind == .range { return BizError.range("", errorCode: code) }
+        let parse = (e as? BizError)?.kind == .parse || (e as? HikariKitDateError)?.kind == .parse
+        return BizError.invalid(at: where_, "", errorCode: parse ? MigrateErrorCodes.cellUnreadable : code)
     }
 
     static func codeOf(_ e: Error) -> String {
@@ -27,16 +37,18 @@ enum Mg {
 
     /// 他のモジュールのエラーを !INVALID にする
     static func lib<T>(_ f: () throws -> T) throws -> T {
-        do { return try f() } catch { throw BizError.invalid("不正な値です") }
+        do { return try f() } catch { throw BizError.invalid("不正な値です", errorCode: errorCodeOf(error)) }
     }
 
     /// 日付の部品のエラーは種類を変えずに通す
     static func libDate<T>(_ f: () throws -> T) throws -> T {
         do { return try f() } catch let e as HikariKitDateError {
+            // 文面の先頭の `[番号] ` は BizError が付け直すので、ここでは外す
+            let m = String(e.message.dropFirst(e.errorCode.map { "[\($0)] ".count } ?? 0))
             switch e.kind {
-            case .range: throw BizError(.range, e.message)
-            case .invalid: throw BizError(.invalid, e.message)
-            case .parse: throw BizError(.parse, e.message)
+            case .range: throw BizError(.range, m, errorCode: e.errorCode)
+            case .invalid: throw BizError(.invalid, m, errorCode: e.errorCode)
+            case .parse: throw BizError(.parse, m, errorCode: e.errorCode)
             }
         }
     }
@@ -87,12 +99,12 @@ enum Mg {
 
     static func parseCols(_ v: String, _ where_: String, _ maxn: Int) throws -> [Int] {
         let parts = cps(v).splitBy(cps(","))
-        if parts.count > maxn { throw BizError.invalid(at: where_, "") }
+        if parts.count > maxn { throw BizError.invalid(at: where_, "", errorCode: MigrateErrorCodes.badColumnList) }
         var out: [Int] = []
         for p in parts {
-            if !p.isAsciiDigits || p.count > 4 || p[0] == "0" { throw BizError.invalid(at: where_, "") }
+            if !p.isAsciiDigits || p.count > 4 || p[0] == "0" { throw BizError.invalid(at: where_, "", errorCode: MigrateErrorCodes.badColumnList) }
             let n = p.atoi
-            if n < 1 || n > maxCols || out.contains(n) { throw BizError.invalid(at: where_, "") }
+            if n < 1 || n > maxCols || out.contains(n) { throw BizError.invalid(at: where_, "", errorCode: MigrateErrorCodes.badColumnList) }
             out.append(n)
         }
         return out
@@ -101,7 +113,7 @@ enum Mg {
     static func atoi(_ s: String) -> Int { s.utf8.reduce(0) { $0 &* 10 &+ Int($1 &- 0x30) } }
 
     static func checkTable(_ t: [[String]]) throws {
-        if t.count > maxRows { throw BizError.range() }
+        if t.count > maxRows { throw BizError.range(errorCode: MigrateErrorCodes.tooManyRows) }
     }
 
     static func cell(_ row: [String], _ c: Int) -> String {
@@ -111,8 +123,8 @@ enum Mg {
     static func width(_ t: [[String]]) -> Int { t.map { $0.count }.max() ?? 0 }
 
     static func needCol(_ c: Int) throws -> Int {
-        if c < 1 { throw BizError.invalid("不正な値です") }
-        if c > maxCols { throw BizError.range() }
+        if c < 1 { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badColumnNumber) }
+        if c > maxCols { throw BizError.range(errorCode: MigrateErrorCodes.columnTooLarge) }
         return c
     }
 
@@ -136,7 +148,7 @@ enum Mg {
         s0 = strip(s0)
         var s = s0[...]
         func st(_ x: ArraySlice<Unicode.Scalar>) -> ArraySlice<Unicode.Scalar> { strip(Array(x))[...] }
-        let bad = BizError.parse("読み取れません")
+        let bad = BizError.parse("読み取れません", errorCode: MigrateErrorCodes.numberUnreadable)
         var neg = 0
         if s.count >= 2 && s.first == "(" && s.last == ")" {
             neg += 1
@@ -187,12 +199,12 @@ enum Mg {
         case 2:
             while fp.last == "0" { fp.removeLast() }
         case 1:
-            if fp.contains(where: { $0 != "0" }) { throw BizError.invalid("不正な値です") }
+            if fp.contains(where: { $0 != "0" }) { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.notWholeNumber) }
             fp = []
         default: break
         }
         let nd = ip == ["0"] ? 0 : ip.count
-        if nd + fp.count > maxDigits { throw BizError.range() }
+        if nd + fp.count > maxDigits { throw BizError.range(errorCode: MigrateErrorCodes.numberTooLong) }
         var v = Big.parseDigits((ip + fp).map { UInt8($0.value) }) ?? .zero
         if neg > 0 && !v.isZero { v = v.negated }
         return Dec(v: v, s: fp.count)
@@ -216,10 +228,10 @@ enum Mg {
 
     static func sumScaled(_ vals: [Dec], _ check: Bool) throws -> (Big, Int) {
         let sc = vals.map { $0.s }.max() ?? 0
-        if sc > maxScaleSum { throw BizError.range() }
+        if sc > maxScaleSum { throw BizError.range(errorCode: MigrateErrorCodes.scaleTooLarge) }
         var total = Big.zero
         for d in vals { total = total + d.v * Big.pow10(sc - d.s) }
-        if check && total.abs > i63() { throw BizError.range() }
+        if check && total.abs > i63() { throw BizError.range(errorCode: MigrateErrorCodes.sumOutOfRange) }
         return (total, sc)
     }
 
@@ -237,7 +249,7 @@ enum Mg {
         if blankTokens.contains(t) { return nil }
         if trueTokens.contains(t) { return true }
         if falseTokens.contains(t) { return false }
-        throw BizError.invalid("不正な値です")
+        throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.badBool)
     }
 
     // ---------------------------------------------------------------- 長さ・文字
@@ -247,7 +259,7 @@ enum Mg {
             let u = c.value
             return u < 0x80 ? 1 : (u < 0x800 ? 2 : (u < 0x10000 ? 3 : 4))
         }
-        if !Cp932.isCp932Char(Int(c.value)) { throw BizError.invalid("不正な値です") }
+        if !Cp932.isCp932Char(Int(c.value)) { throw BizError.invalid("不正な値です", errorCode: MigrateErrorCodes.charNotCp932) }
         let u = c.value
         return (u <= 0x7F || (0xFF61...0xFF9F).contains(u)) ? 1 : 2
     }

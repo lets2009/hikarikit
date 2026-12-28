@@ -9,6 +9,8 @@
 #include <string.h>
 
 #include "uf_text.h"
+#include "uf_com_errors.h"
+#include "uf_migrate_errors.h"
 
 /* ======================================================================
  * エラーを受ける
@@ -33,15 +35,17 @@ int uf_mg_try(uf_ctx *c, uf_mg_fn fn, void *arg, uf_mg_caught *out)
     if (setjmp(c->jb) == 0) {
         fn(c, arg);
         memcpy(&c->jb, &saved, sizeof saved);
-        if (out) { out->kind = 0; out->code = NULL; }
+        if (out) { out->kind = 0; out->code = NULL; out->num = NULL; }
         return 0;
     }
     memcpy(&c->jb, &saved, sizeof saved);
     kind = c->pending.kind ? c->pending.kind : UF_ERR_INVALID;
     if (kind == UF_ERR_NOMEM) longjmp(c->jb, 1);
     uf_ctx_release(c, m);
+    (void)uf_fail(kind, c->pending.code);   /* 場所つきで投げ直す uf_mg_at が番号を引き継ぐ */
     if (out) {
         out->kind = kind;
+        out->num = c->pending.code;
         out->code = c->pending.where ? uf_sprintf(c, "!%s@%s", kind_name(kind), c->pending.where)
                                      : uf_sprintf(c, "!%s", kind_name(kind));
     }
@@ -52,8 +56,10 @@ int uf_mg_try(uf_ctx *c, uf_mg_fn fn, void *arg, uf_mg_caught *out)
 
 void uf_mg_at(uf_ctx *c, int kind, const char *where)
 {
-    if (kind == UF_ERR_RANGE) uf_range(c);
-    uf_invalid(c, where);
+    const char *code = uf_last_error_code();   /* 直前に uf_mg_try が受けたエラーの番号 */
+    if (kind == UF_ERR_RANGE) uf_range_code(c, code);
+    if (kind == UF_ERR_PARSE) code = UF_MIGRATE_E_CELL_UNREADABLE;     /* 場所つきで !INVALID になるので、自分の番号 */
+    uf_invalid_code(c, code, where);
 }
 
 /* ======================================================================
@@ -75,13 +81,13 @@ size_t uf_mg_width(const uf_rows *t)
 
 void uf_mg_check_table(uf_ctx *c, const uf_rows *t)
 {
-    if (t->n > UF_MG_MAX_ROWS) uf_range(c);
+    if (t->n > UF_MG_MAX_ROWS) uf_range_code(c, UF_MIGRATE_E_TOO_MANY_ROWS);
 }
 
 int uf_mg_need_col(uf_ctx *c, long long col)
 {
-    if (col < 1) uf_invalid(c, NULL);
-    if (col > UF_MG_MAX_COLS) uf_range(c);
+    if (col < 1) uf_invalid_code(c, UF_MIGRATE_E_BAD_COLUMN_NUMBER, NULL);
+    if (col > UF_MG_MAX_COLS) uf_range_code(c, UF_MIGRATE_E_COLUMN_TOO_LARGE);
     return (int)col;
 }
 
@@ -178,7 +184,7 @@ int *uf_mg_parse_cols(uf_ctx *c, const char *v, const char *where, size_t maxn, 
     int *out;
     for (; *p; p++)
         if (*p == ',') parts++;
-    if (parts > maxn) uf_invalid(c, where);
+    if (parts > maxn) uf_invalid_code(c, UF_MIGRATE_E_BAD_COLUMN_LIST, where);
     out = (int *)uf_alloc(c, (parts + 1) * sizeof *out);
     p = v;
     for (;;) {
@@ -186,14 +192,14 @@ int *uf_mg_parse_cols(uf_ctx *c, const char *v, const char *where, size_t maxn, 
         size_t len = e ? (size_t)(e - p) : strlen(p);
         int x = 0;
         size_t j;
-        if (len == 0 || len > 4 || p[0] == '0') uf_invalid(c, where);
+        if (len == 0 || len > 4 || p[0] == '0') uf_invalid_code(c, UF_MIGRATE_E_BAD_COLUMN_LIST, where);
         for (j = 0; j < len; j++) {
-            if (p[j] < '0' || p[j] > '9') uf_invalid(c, where);
+            if (p[j] < '0' || p[j] > '9') uf_invalid_code(c, UF_MIGRATE_E_BAD_COLUMN_LIST, where);
             x = x * 10 + (p[j] - '0');
         }
-        if (x < 1 || x > UF_MG_MAX_COLS) uf_invalid(c, where);
+        if (x < 1 || x > UF_MG_MAX_COLS) uf_invalid_code(c, UF_MIGRATE_E_BAD_COLUMN_LIST, where);
         for (i = 0; i < k; i++)
-            if (out[i] == x) uf_invalid(c, where);
+            if (out[i] == x) uf_invalid_code(c, UF_MIGRATE_E_BAD_COLUMN_LIST, where);
         out[k++] = x;
         if (!e) break;
         p = e + 1;
@@ -296,14 +302,14 @@ uf_mg_dec uf_mg_read_number(uf_ctx *c, const char *text, int mode)
         n--;
         strip_range(&p, &n);
     }
-    if (neg > 1 || n == 0) uf_parse_err(c, "数として読み取れません");
+    if (neg > 1 || n == 0) uf_parse_code(c, UF_MIGRATE_E_NUMBER_UNREADABLE, "数として読み取れません");
     {
         const char *dot = (const char *)memchr(p, '.', n);
         if (dot) {
             ipn = (size_t)(dot - p);
             fp = dot + 1;
             fpn = n - ipn - 1;
-            if (!all_digits(fp, fpn)) uf_parse_err(c, "数として読み取れません");
+            if (!all_digits(fp, fpn)) uf_parse_code(c, UF_MIGRATE_E_NUMBER_UNREADABLE, "数として読み取れません");
         } else {
             ipn = n;
         }
@@ -322,11 +328,11 @@ uf_mg_dec uf_mg_read_number(uf_ctx *c, const char *text, int mode)
                 if (i == ipn || ip[i] == ',') {
                     size_t glen = i - gstart;
                     if (groups == 0) {
-                        if (glen < 1 || glen > 3) uf_parse_err(c, "数として読み取れません");
+                        if (glen < 1 || glen > 3) uf_parse_code(c, UF_MIGRATE_E_NUMBER_UNREADABLE, "数として読み取れません");
                     } else if (glen != 3) {
-                        uf_parse_err(c, "数として読み取れません");
+                        uf_parse_code(c, UF_MIGRATE_E_NUMBER_UNREADABLE, "数として読み取れません");
                     }
-                    if (!all_digits(ip + gstart, glen)) uf_parse_err(c, "数として読み取れません");
+                    if (!all_digits(ip + gstart, glen)) uf_parse_code(c, UF_MIGRATE_E_NUMBER_UNREADABLE, "数として読み取れません");
                     memcpy(joined + o, ip + gstart, glen);
                     o += glen;
                     groups++;
@@ -338,18 +344,18 @@ uf_mg_dec uf_mg_read_number(uf_ctx *c, const char *text, int mode)
             ipn = o;
         }
     }
-    if (!all_digits(ip, ipn)) uf_parse_err(c, "数として読み取れません");
+    if (!all_digits(ip, ipn)) uf_parse_code(c, UF_MIGRATE_E_NUMBER_UNREADABLE, "数として読み取れません");
     while (ipn > 1 && ip[0] == '0') { ip++; ipn--; }   /* 先頭の 0 を落とす（全部 0 なら "0" が残る） */
     if (mode == 2) {
         while (fpn > 0 && fp[fpn - 1] == '0') fpn--;
     } else if (mode == 1) {
         size_t i;
         for (i = 0; i < fpn; i++)
-            if (fp[i] != '0') uf_invalid(c, NULL);
+            if (fp[i] != '0') uf_invalid_code(c, UF_MIGRATE_E_NOT_WHOLE_NUMBER, NULL);
         fpn = 0;
     }
     nd = (ipn == 1 && ip[0] == '0') ? 0 : ipn;
-    if (nd + fpn > UF_MG_MAX_DIGITS) uf_range(c);
+    if (nd + fpn > UF_MG_MAX_DIGITS) uf_range_code(c, UF_MIGRATE_E_NUMBER_TOO_LONG);
     digits = (char *)uf_alloc(c, ipn + fpn + 1);
     memcpy(digits, ip, ipn);
     memcpy(digits + ipn, fp, fpn);
@@ -407,11 +413,11 @@ uf_big *uf_mg_sum_scaled(uf_ctx *c, const uf_mg_dec *vals, size_t n, int check, 
     uf_big *total;
     for (i = 0; i < n; i++)
         if (vals[i].s > sc) sc = vals[i].s;
-    if (sc > UF_MG_MAX_SCALE_SUM) uf_range(c);
+    if (sc > UF_MG_MAX_SCALE_SUM) uf_range_code(c, UF_MIGRATE_E_SCALE_TOO_LARGE);
     total = uf_big_from_ll(c, 0);
     for (i = 0; i < n; i++)
         total = uf_big_add(c, total, uf_big_mul(c, vals[i].v, uf_big_pow10(c, (unsigned)(sc - vals[i].s))));
-    if (check && !uf_big_fits_ll(total)) uf_range(c);
+    if (check && !uf_big_fits_ll(total)) uf_range_code(c, UF_MIGRATE_E_SUM_OUT_OF_RANGE);
     *scale = sc;
     return total;
 }
@@ -452,7 +458,7 @@ int uf_mg_parse_bool(uf_ctx *c, const char *text)
     if (in_tokens(BLANK_TOKENS, t)) r = -1;
     else if (in_tokens(TRUE_TOKENS, t)) r = 1;
     else if (in_tokens(FALSE_TOKENS, t)) r = 0;
-    else uf_invalid(c, NULL);
+    else uf_invalid_code(c, UF_MIGRATE_E_BAD_BOOL, NULL);
     uf_ctx_release(c, m);
     return r;
 }
@@ -465,7 +471,7 @@ int uf_mg_char_len(uf_ctx *c, unsigned cp, int unit)
 {
     if (unit == 0) return 1;
     if (unit == 2) return cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
-    if (!uf_cp932_is_char((int)cp)) uf_invalid(c, NULL);
+    if (!uf_cp932_is_char((int)cp)) uf_invalid_code(c, UF_MIGRATE_E_CHAR_NOT_CP932, NULL);
     return (cp <= 0x7F || (cp >= 0xFF61 && cp <= 0xFF9F)) ? 1 : 2;
 }
 
@@ -483,13 +489,13 @@ size_t uf_mg_text_length(uf_ctx *c, const char *s, int unit)
 
 void uf_mgv_need_mode4(uf_ctx *c, long long m)
 {
-    if (m < 0 || m > 3) uf_invalid(c, NULL);
+    if (m < 0 || m > 3) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
 }
 
 char *uf_mgv_parse_number(uf_ctx *c, const char *t, int mode)
 {
     uf_mg_dec d;
-    if (mode < 0 || mode > 2) uf_invalid(c, NULL);
+    if (mode < 0 || mode > 2) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     d = uf_mg_read_number(c, t, mode);
     return uf_mg_fmt_dec(c, d.v, d.s);
 }
@@ -498,11 +504,11 @@ char *uf_mgv_set_scale(uf_ctx *c, const char *t, int scale, int mode)
 {
     uf_mg_dec d;
     uf_big *r;
-    if (scale < 0 || scale > 18) uf_invalid(c, NULL);
+    if (scale < 0 || scale > 18) uf_invalid_code(c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
     uf_mgv_need_mode4(c, mode);
     d = uf_mg_read_number(c, t, 0);
     r = uf_mg_rescale(c, d.v, d.s, scale, mode);
-    if (uf_mg_ndigits(c, r) > UF_MG_MAX_DIGITS) uf_range(c);
+    if (uf_mg_ndigits(c, r) > UF_MG_MAX_DIGITS) uf_range_code(c, UF_MIGRATE_E_NUMBER_TOO_LONG);
     return uf_mg_fmt_dec(c, r, scale);
 }
 
@@ -511,13 +517,13 @@ char *uf_mgv_fit_decimal(uf_ctx *c, const char *t, int prec, int scale, int mode
     uf_mg_dec d;
     uf_big *r, *ip;
     size_t n;
-    if (prec < 1 || prec > UF_MG_MAX_DIGITS || scale < 0 || scale > prec) uf_invalid(c, NULL);
+    if (prec < 1 || prec > UF_MG_MAX_DIGITS || scale < 0 || scale > prec) uf_invalid_code(c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
     uf_mgv_need_mode4(c, mode);
     d = uf_mg_read_number(c, t, 0);
     r = uf_mg_rescale(c, d.v, d.s, scale, mode);
     ip = uf_big_div_trunc(c, uf_big_abs(c, r), uf_big_pow10(c, (unsigned)scale));
     n = uf_big_sign(ip) != 0 ? strlen(uf_big_to_str(c, ip)) : 0;
-    if (n > (size_t)(prec - scale)) uf_range(c);
+    if (n > (size_t)(prec - scale)) uf_range_code(c, UF_MIGRATE_E_DECIMAL_OVERFLOW);
     return uf_mg_fmt_dec(c, r, scale);
 }
 
@@ -525,7 +531,7 @@ char *uf_mgv_fit_int(uf_ctx *c, const char *t, int bits, int is_signed)
 {
     uf_mg_dec d;
     uf_big *lo, *hi, *p;
-    if (bits != 8 && bits != 16 && bits != 32 && bits != 64) uf_invalid(c, NULL);
+    if (bits != 8 && bits != 16 && bits != 32 && bits != 64) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     d = uf_mg_read_number(c, t, 1);
     if (is_signed) {
         p = uf_big_from_ull(c, 1ULL << (bits - 1));
@@ -537,14 +543,14 @@ char *uf_mgv_fit_int(uf_ctx *c, const char *t, int bits, int is_signed)
         hi = uf_big_sub(c, p, uf_big_from_ll(c, 1));
         lo = uf_big_from_ll(c, 0);
     }
-    if (uf_big_cmp(d.v, lo) < 0 || uf_big_cmp(d.v, hi) > 0) uf_range(c);
+    if (uf_big_cmp(d.v, lo) < 0 || uf_big_cmp(d.v, hi) > 0) uf_range_code(c, UF_MIGRATE_E_INT_OVERFLOW);
     return uf_big_to_str(c, d.v);
 }
 
 int uf_mgv_length(uf_ctx *c, const char *t, int unit)
 {
     size_t n;
-    if (unit < 0 || unit > 2) uf_invalid(c, NULL);
+    if (unit < 0 || unit > 2) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     n = uf_mg_text_length(c, t, unit);
     return (int)n;
 }
@@ -555,9 +561,9 @@ char *uf_mgv_fit_text(uf_ctx *c, const char *t, int mx, int unit, int mode)
     size_t n, i, k = 0;
     long long total = 0;
     int *lens;
-    if (mx < 1) uf_invalid(c, NULL);
-    if (mx > UF_MG_MAX_LEN) uf_range(c);
-    if (unit < 0 || unit > 2 || (mode != 0 && mode != 1)) uf_invalid(c, NULL);
+    if (mx < 1) uf_invalid_code(c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
+    if (mx > UF_MG_MAX_LEN) uf_range_code(c, UF_MIGRATE_E_VALUE_TOO_LARGE);
+    if (unit < 0 || unit > 2 || (mode != 0 && mode != 1)) uf_invalid_code(c, UF_COM_E_BAD_ENUM, NULL);
     n = uf_utf8_decode(c, t, &cps);
     lens = (int *)uf_alloc(c, (n + 1) * sizeof *lens);
     for (i = 0; i < n; i++) lens[i] = uf_mg_char_len(c, cps[i], unit);   /* 表せない文字は、長さの判定より先に !INVALID */
@@ -565,7 +571,7 @@ char *uf_mgv_fit_text(uf_ctx *c, const char *t, int mx, int unit, int mode)
         total += lens[k];
         k++;
     }
-    if (k < n && mode == 1) uf_range(c);
+    if (k < n && mode == 1) uf_range_code(c, UF_MIGRATE_E_TEXT_TOO_LONG);
     return uf_utf8_encode(c, cps, k);
 }
 
@@ -573,9 +579,9 @@ char *uf_mgv_pad(uf_ctx *c, const char *t, int w, const char *fill, int side)
 {
     size_t n, i, fl, tl;
     char *r, *p;
-    if (w < 0) uf_invalid(c, NULL);
-    if (w > UF_MG_MAX_LEN) uf_range(c);
-    if (uf_utf8_len(fill) != 1 || (side != 0 && side != 1)) uf_invalid(c, NULL);
+    if (w < 0) uf_invalid_code(c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
+    if (w > UF_MG_MAX_LEN) uf_range_code(c, UF_MIGRATE_E_VALUE_TOO_LARGE);
+    if (uf_utf8_len(fill) != 1 || (side != 0 && side != 1)) uf_invalid_code(c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
     n = uf_utf8_len(t);
     if (n >= (size_t)w) return uf_strdup(c, t);
     fl = strlen(fill);
@@ -593,8 +599,8 @@ char *uf_mgv_substr(uf_ctx *c, const char *t, int start, int len)
 {
     const char *p = t, *q;
     long long i;
-    if (start < 1 || len < 0) uf_invalid(c, NULL);
-    if (start > UF_MG_MAX_LEN || len > UF_MG_MAX_LEN) uf_range(c);
+    if (start < 1 || len < 0) uf_invalid_code(c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
+    if (start > UF_MG_MAX_LEN || len > UF_MG_MAX_LEN) uf_range_code(c, UF_MIGRATE_E_VALUE_TOO_LARGE);
     for (i = 0; i < start - 1 && *p; i++) (void)uf_utf8_next(&p);
     q = p;
     for (i = 0; i < len && *q; i++) (void)uf_utf8_next(&q);
@@ -606,8 +612,8 @@ char *uf_mgv_split_part(uf_ctx *c, const char *t, const char *delim, int idx)
     const char *start = t, *e;
     size_t dl;
     int k;
-    if (delim[0] == '\0' || idx < 1) uf_invalid(c, NULL);
-    if (idx > UF_MG_MAX_LEN) uf_range(c);
+    if (delim[0] == '\0' || idx < 1) uf_invalid_code(c, UF_MIGRATE_E_BAD_ARGUMENT, NULL);
+    if (idx > UF_MG_MAX_LEN) uf_range_code(c, UF_MIGRATE_E_VALUE_TOO_LARGE);
     dl = strlen(delim);
     for (k = 1; k < idx; k++) {
         const char *q = strstr(start, delim);

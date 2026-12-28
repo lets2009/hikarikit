@@ -13,13 +13,13 @@ module HikariKit
       module_function
 
       def prorate_args(amount, a, b)
-        raise B.invalid(nil, '金額が負です') if amount.negative?
-        raise B.range_error('金額は 10^12 までです') if amount > AMOUNT_MAX
-        raise B.invalid(nil, '開始が終了より後です') if a > b
+        raise B.invalid(nil, '金額が負です', error_code: ErrorCodes::NEGATIVE_AMOUNT) if amount.negative?
+        raise B.range_error('金額は 10^12 までです', error_code: ErrorCodes::AMOUNT_TOO_LARGE) if amount > AMOUNT_MAX
+        raise B.invalid(nil, '開始が終了より後です', error_code: HikariKit::DatesCalc::ErrorCodes::END_BEFORE_START) if a > b
 
         ya, ma, da = C.from_ord(a)
         yb, mb, db = C.from_ord(b)
-        raise B.invalid(nil, '開始と終了は同じ月です') if [ya, ma] != [yb, mb]
+        raise B.invalid(nil, '開始と終了は同じ月です', error_code: ErrorCodes::NOT_SAME_MONTH) if [ya, ma] != [yb, mb]
 
         [ya, ma, da, db]
       end
@@ -50,7 +50,7 @@ module HikariKit
         first = C.to_ord(y, m, 1)
         last = C.to_ord(y, m, C.dim(y, m))
         den = (first..last).count { |n| U.bd?(cal, n) }
-        raise B.invalid(nil, 'その月に営業日がありません') if den.zero?
+        raise B.invalid(nil, 'その月に営業日がありません', error_code: ErrorCodes::NO_BUSINESS_DAY_IN_MONTH) if den.zero?
 
         num = (a..b).count { |n| U.bd?(cal, n) }
         B.round_div(amount * num, den, mode)

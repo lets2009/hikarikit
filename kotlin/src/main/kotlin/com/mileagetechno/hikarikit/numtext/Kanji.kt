@@ -42,14 +42,14 @@ object Kanji {
      */
     @JvmStatic
     fun parse(text: String): Long {
-        if (text.codePointCount(0, text.length) > KANJI_MAX) throw HikariKitError.parse("文字列が長すぎます")
+        if (text.codePointCount(0, text.length) > KANJI_MAX) throw HikariKitError.parse("文字列が長すぎます", null, NumtextErrorCodes.TEXT_TOO_LONG)
         var t = text
         if (t.startsWith("金")) t = t.substring(1)
         if (t.endsWith("円也")) t = t.substring(0, t.length - 2) else if (t.endsWith("円")) t = t.substring(0, t.length - 1)
-        if (t.isEmpty()) throw HikariKitError.parse("数字がありません")
+        if (t.isEmpty()) throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER)
         if (t == "零") return 0
         if (t.all { digit(it) >= 0 }) {
-            if (t.length > 16) throw HikariKitError.range("桁数が多すぎます")
+            if (t.length > 16) throw HikariKitError.range("桁数が多すぎます", NumtextErrorCodes.TOO_MANY_DIGITS)
             var v = 0L
             for (c in t) v = v * 10 + digit(c)
             return v
@@ -70,7 +70,7 @@ object Kanji {
                 }
                 if (pos < n && smallOrder(t[pos]) > 0) {
                     val o = smallOrder(t[pos])
-                    if (o >= lastSmall) throw HikariKitError.parse("単位の順序が不正です")
+                    if (o >= lastSmall) throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER)
                     sec = sec.add(BigInteger.valueOf((if (d < 0) 1 else d).toLong()).multiply(Num.pow10(o)))
                     lastSmall = o
                     pos++
@@ -83,10 +83,10 @@ object Kanji {
                 }
                 break
             }
-            if (!anyTerm) throw HikariKitError.parse("数字がありません")
+            if (!anyTerm) throw HikariKitError.parse("数字がありません", null, NumtextErrorCodes.NOT_A_NUMBER)
             if (pos < n && bigOrder(t[pos]) > 0) {
                 val o = bigOrder(t[pos])
-                if (o >= lastBig) throw HikariKitError.parse("単位の順序が不正です")
+                if (o >= lastBig) throw HikariKitError.parse("単位の順序が不正です", null, NumtextErrorCodes.BAD_UNIT_ORDER)
                 total = total.add(sec.multiply(Num.pow10(4 * o)))
                 lastBig = o
                 pos++
@@ -94,7 +94,7 @@ object Kanji {
                 continue
             }
             total = total.add(sec)
-            if (pos != n) throw HikariKitError.parse("読めない文字があります")
+            if (pos != n) throw HikariKitError.parse("読めない文字があります", null, NumtextErrorCodes.NOT_A_NUMBER)
             break
         }
         return total.toLong()
@@ -104,7 +104,7 @@ object Kanji {
     @JvmStatic
     fun toPositional(number: Long): String {
         Num.checkLongArg(number)
-        if (number < 0 || BigInteger.valueOf(number) >= VALUE_LIMIT) throw HikariKitError.range("範囲の外です")
+        if (number < 0 || BigInteger.valueOf(number) >= VALUE_LIMIT) throw HikariKitError.range("範囲の外です", NumtextErrorCodes.VALUE_OUT_OF_RANGE)
         return number.toString().map { DIGITS[it - '0'] }.joinToString("")
     }
 }

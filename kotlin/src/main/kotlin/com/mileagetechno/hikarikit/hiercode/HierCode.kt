@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.hiercode
 
+import com.mileagetechno.hikarikit.ComErrorCodes
 import com.mileagetechno.hikarikit.bizcore.ErrorKind
 import com.mileagetechno.hikarikit.bizcore.HikariKitError
 import com.mileagetechno.hikarikit.bizcore.Scaled
@@ -45,11 +46,11 @@ object HierCode {
         val ws = split(sp["widths"]!!, ",")
         for (w in ws) {
             if (!(w.length == 1 && w[0] >= '0' && w[0] <= '9')) {
-                throw HikariKitError.invalid("widths", "widths の書き方が不正です")
+                throw HikariKitError.invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BAD_WIDTHS)
             }
         }
         if (ws.size > LEVEL_MAX) {
-            throw HikariKitError.invalid("widths", "widths の書き方が不正です")
+            throw HikariKitError.invalid("widths", "widths の書き方が不正です", HiercodeErrorCodes.BAD_WIDTHS)
         }
         val w = IntArray(ws.size)
         var sum = 0
@@ -62,16 +63,16 @@ object HierCode {
             mx = maxOf(mx, w[i])
         }
         if (mn < 1 || mx > WIDTH_MAX || sum > TOTAL_MAX) {
-            throw HikariKitError.invalid("widths", "widths の範囲が不正です")
+            throw HikariKitError.invalid("widths", "widths の範囲が不正です", HiercodeErrorCodes.BAD_WIDTHS)
         }
         val sep = if (sp.containsKey("sep")) sp["sep"]!! else ""
         if (!SEPS.contains(sep)) {
-            throw HikariKitError.invalid("sep", "sep が不正です")
+            throw HikariKitError.invalid("sep", "sep が不正です", HiercodeErrorCodes.BAD_SEP)
         }
         val pad = Spec.specInt(sp, "pad", 0L, 1L, 0L).toInt()
         val ch = if (sp.containsKey("chars")) sp["chars"]!! else "digit"
         if (ch != "digit" && ch != "alnum") {
-            throw HikariKitError.invalid("chars", "chars は digit か alnum です")
+            throw HikariKitError.invalid("chars", "chars は digit か alnum です", HiercodeErrorCodes.BAD_CHARS)
         }
         return Cfg(w, sep, pad, ch == "alnum")
     }
@@ -93,7 +94,7 @@ object HierCode {
         return true
     }
 
-    private fun bad(msg: String): HikariKitError = HikariKitError.invalidMsg(msg)
+    private fun bad(msg: String, code: String): HikariKitError = HikariKitError.invalidMsg(msg, code)
 
     private fun zeros(n: Int): String {
         val sb = StringBuilder()
@@ -118,7 +119,7 @@ object HierCode {
     /** コード → 段ごとの文字列のリスト。誤りは INVALID。 */
     private fun parseCode(code: String, c: Cfg): List<String> {
         if (code.isEmpty()) {
-            throw bad("コードが空です")
+            throw bad("コードが空です", HiercodeErrorCodes.CODE_EMPTY)
         }
         val parts: List<String>
         if (c.sep.isNotEmpty()) {
@@ -135,7 +136,7 @@ object HierCode {
             val len: Int
             if (c.pad == 1) {
                 if (n != tot) {
-                    throw bad("コードの長さが不正です")
+                    throw bad("コードの長さが不正です", HiercodeErrorCodes.BAD_CODE_LENGTH)
                 }
                 len = c.k
             } else {
@@ -147,7 +148,7 @@ object HierCode {
                     }
                 }
                 if (l < 0) {
-                    throw bad("コードの長さが不正です")
+                    throw bad("コードの長さが不正です", HiercodeErrorCodes.BAD_CODE_LENGTH)
                 }
                 len = l
             }
@@ -161,14 +162,14 @@ object HierCode {
         }
         if (c.pad == 1) {
             if (parts.size != c.k) {
-                throw bad("段の数が不正です")
+                throw bad("段の数が不正です", HiercodeErrorCodes.BAD_LEVEL_COUNT)
             }
         } else if (parts.size > c.k) {
-            throw bad("段の数が不正です")
+            throw bad("段の数が不正です", HiercodeErrorCodes.BAD_LEVEL_COUNT)
         }
         for (i in parts.indices) {
             if (!okseg(parts[i], c.w[i], c)) {
-                throw bad("段の書き方が不正です")
+                throw bad("段の書き方が不正です", HiercodeErrorCodes.BAD_SEGMENT)
             }
         }
         val segs = ArrayList<String>(parts)
@@ -178,11 +179,11 @@ object HierCode {
             }
         }
         if (segs.isEmpty()) {
-            throw bad("コードが全部 0 です")
+            throw bad("コードが全部 0 です", HiercodeErrorCodes.ZERO_SEGMENT)
         }
         for (i in segs.indices) {
             if (segs[i] == zeros(c.w[i])) {
-                throw bad("段が 0 です")
+                throw bad("段が 0 です", HiercodeErrorCodes.ZERO_SEGMENT)
             }
         }
         return segs
@@ -210,7 +211,7 @@ object HierCode {
     private fun segstr(v: Long, w: Int, c: Cfg): String {
         val s = v.toString(if (c.alnum) 36 else 10).uppercase()
         if (s.length > w) {
-            throw HikariKitError.range("段の桁数に入りません")
+            throw HikariKitError.range("段の桁数に入りません", HiercodeErrorCodes.SEGMENT_OVERFLOW)
         }
         return zeros(w - s.length) + s
     }
@@ -247,11 +248,11 @@ object HierCode {
         val c = cfg(spec)
         val segs = Scaled.needList(segments)
         if (segs.isEmpty() || segs.size > c.k) {
-            throw bad("段の数が不正です")
+            throw bad("段の数が不正です", HiercodeErrorCodes.BAD_LEVEL_COUNT)
         }
         for (i in segs.indices) {
             if (!okseg(segs[i], c.w[i], c) || segs[i] == zeros(c.w[i])) {
-                throw bad("段の書き方が不正です")
+                throw bad("段の書き方が不正です", HiercodeErrorCodes.BAD_SEGMENT)
             }
         }
         return fmtCode(segs, c)
@@ -355,7 +356,7 @@ object HierCode {
             val it = stack.removeAt(stack.size - 1)
             val len = it.psegs.size + 1
             if (len > c.k) {
-                throw HikariKitError.range("段の数が多すぎます")
+                throw HikariKitError.range("段の数が多すぎます", HiercodeErrorCodes.TOO_MANY_LEVELS)
             }
             val segs = ArrayList<String>(it.psegs)
             segs.add(segstr(it.no.toLong(), c.w[len - 1], c))
@@ -376,7 +377,7 @@ object HierCode {
     fun nextSibling(codes: List<String>, parent: String, spec: String, fill: Int): String {
         val c = cfg(spec)
         if (fill < 0 || fill > 1) {
-            throw bad("fill は 0 か 1 です")
+            throw bad("fill は 0 か 1 です", ComErrorCodes.BAD_ENUM)
         }
         val cs = ArrayList<List<String>>()
         for (x in Scaled.needList(codes)) {
@@ -385,7 +386,7 @@ object HierCode {
         val psegs: List<String> = if (parent.isEmpty()) ArrayList() else parseCode(parent, c)
         val len = psegs.size + 1
         if (len > c.k) {
-            throw HikariKitError.range("段の数が多すぎます")
+            throw HikariKitError.range("段の数が多すぎます", HiercodeErrorCodes.TOO_MANY_LEVELS)
         }
         val used = HashSet<Long>()
         var mx = 0L

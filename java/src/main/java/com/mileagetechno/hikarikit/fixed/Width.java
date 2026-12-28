@@ -1,5 +1,6 @@
 package com.mileagetechno.hikarikit.fixed;
 
+import com.mileagetechno.hikarikit.ComErrorCodes;
 import com.mileagetechno.hikarikit.bizcore.HikariKitError;
 import com.mileagetechno.hikarikit.encoding.Cp932;
 
@@ -19,7 +20,7 @@ public final class Width {
         int w = Cp932.charWidth(cp);
         if (w < 0) {
             if (other == 0) {
-                throw HikariKitError.invalid(Integer.toString(pos));
+                throw HikariKitError.invalid(Integer.toString(pos), "不正な値です", FixedErrorCodes.CHAR_NOT_IN_CP932);
             }
             return other;
         }
@@ -28,16 +29,16 @@ public final class Width {
 
     static void otherOk(int other) {
         if (other < 0 || other > 2) {
-            throw HikariKitError.invalidMsg("CP932 に無い文字の扱いが不正です");
+            throw HikariKitError.invalidMsg("CP932 に無い文字の扱いが不正です", ComErrorCodes.BAD_ENUM);
         }
     }
 
     static void widthArg(long width) {
         if (width < 0) {
-            throw HikariKitError.invalidMsg("幅が負です");
+            throw HikariKitError.invalidMsg("幅が負です", FixedErrorCodes.BAD_WIDTH);
         }
         if (width > MAX_WIDTH) {
-            throw HikariKitError.range("幅が大きすぎます");
+            throw HikariKitError.range("幅が大きすぎます", FixedErrorCodes.WIDTH_TOO_LARGE);
         }
     }
 

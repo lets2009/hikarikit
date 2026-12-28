@@ -14,7 +14,7 @@ module HikariKit
         o = K.parse_opts(spec, %w[key cols header dupkey trim num], ['key'])
         key = K.parse_cols(o['key'], 'key', 20)
         cols = K.opt_cols(o, 'cols', K::MAX_COLS)
-        raise B.invalid('cols') if !cols.nil? && cols.any? { |c| key.include?(c) }
+        raise B.invalid('cols', error_code: ErrorCodes::COLS_OVERLAP_KEY) if !cols.nil? && cols.any? { |c| key.include?(c) }
 
         num = K.opt_cols(o, 'num', K::MAX_COLS) || []
         [key, cols, K.opt_int(o, 'header', 0, 1, 0), K.opt_int(o, 'dupkey', 0, 2, 0), K.opt_int(o, 'trim', 0, 1, 0), num]
@@ -42,7 +42,7 @@ module HikariKit
           end
           out << [k, r]
         end
-        raise B.invalid("#{label}:#{dups.min}") if !dups.empty? && dupkey.zero?
+        raise B.invalid("#{label}:#{dups.min}", error_code: ErrorCodes::DUPLICATE_KEY) if !dups.empty? && dupkey.zero?
 
         out
       end

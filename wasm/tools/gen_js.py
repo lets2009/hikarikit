@@ -108,6 +108,8 @@ def build_dts(funcs, specs):
            "/** 関数のエラー。`code` は正解表と同じ書き方（`!RANGE`・`!INVALID@3` など） */",
            "export class HikariKitError extends Error {",
            "  readonly code: string;",
+           "  /** エラー番号（`HK-CSV-0001` など。一覧は docs/error-codes.md）。無ければ null。文面の先頭にも付く */",
+           "  readonly errorCode: string | null;",
            "  readonly kind: 'RANGE' | 'INVALID' | 'PARSE' | 'PROTOCOL' | 'INTERNAL' | string;",
            "  /** 文字モジュールの `!INVALID@位置`（0 始まり） */",
            "  readonly position: number | null;",
